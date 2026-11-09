@@ -153,15 +153,19 @@ export interface Recipe {
 }
 
 export interface GiftCardFaceContent {
-  /** "Aunt Rosie got you a cookbook". */
+  /** Which composition (lib/giftCard.ts `GIFT_CARD_LAYOUTS`). */
+  layout?: "kitchen" | "stub" | "stationery";
+  /** Who it's from: "Aunt Rosie". Empty when the buyer left it blank. */
+  from?: string;
+  /** What it is: "A cookbook of your own". */
   headline: string;
   message?: string;
   /** Formatted, `7KQ3-MHXR`. */
   code: string;
   /** The QR code as a `data:` URL, when the code is real. */
   qr?: string;
-  /** "Open it at recipeprinter.com/gift". */
-  footer: string;
+  /** "recipeprinter.com/gift". */
+  url: string;
 }
 
 /**

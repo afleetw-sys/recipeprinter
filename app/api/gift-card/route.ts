@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { giftCardQrDataUrl, giftCardRecipe, isGiftCardTheme } from "@/lib/giftCard";
+import { giftCardQrDataUrl, giftCardRecipe, isGiftCardLayout, isGiftCardTheme } from "@/lib/giftCard";
 import { giftUrl, normalizeGiftCode, type GiftKind } from "@/lib/giftProduct";
 import { callerKey, rateLimit } from "@/lib/server/rateLimit";
 import { jsonError, renderExport, rendererConfig } from "@/lib/server/renderExport";
@@ -62,6 +62,7 @@ export async function POST(request: Request) {
     },
     site,
     qr,
+    isGiftCardLayout(body.layout) ? body.layout : "kitchen",
   );
 
   const payload: ExportPayload & { fileName: string } = {

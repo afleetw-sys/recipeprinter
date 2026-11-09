@@ -61,37 +61,44 @@ function clip(text: string | null | undefined, max: number): string {
   return (text ?? "").replace(/\s+/g, " ").trim().slice(0, max).trim();
 }
 
-const HEADLINE_THING: Record<GiftKind, string> = {
-  cookbook: "a cookbook",
-  pro_year: "a year of RecipePrinter Pro",
+const HEADLINE: Record<GiftKind, string> = {
+  cookbook: "A cookbook of your own",
+  pro_year: "A year of RecipePrinter Pro",
 };
 
+export const GIFT_CARD_LAYOUTS = ["kitchen", "stub", "stationery"] as const;
+export type GiftCardLayout = (typeof GIFT_CARD_LAYOUTS)[number];
+
+export function isGiftCardLayout(value: unknown): value is GiftCardLayout {
+  return typeof value === "string" && (GIFT_CARD_LAYOUTS as readonly string[]).includes(value);
+}
+
 /**
- * The card's words. A greeting card's order: who it's from and what it is,
- * their message, then the code to open it with. Carried as a `Recipe` with a
- * `giftCard` face so the card renderer, the themes, the cut lines and the
- * PDF/PNG export all work unchanged; `RecipeCardFace` draws the gift layout.
+ * The card's words: who it's from, what it is, their message, and the code.
+ * Carried as a `Recipe` with a `giftCard` face so the card renderer, themes,
+ * cut lines and PDF/PNG export all work unchanged; `RecipeCardFace` draws it.
  */
 export function giftCardRecipe(
   content: GiftCardContent,
   origin = "https://recipeprinter.com",
   qr?: string,
+  layout: GiftCardLayout = "kitchen",
 ): Recipe {
-  const fromName = clip(content.fromName, GIFT_FROM_MAX);
+  const from = clip(content.fromName, GIFT_FROM_MAX);
   const message = clip(content.message, GIFT_MESSAGE_MAX);
-  const thing = HEADLINE_THING[content.kind];
-  const headline = fromName ? `${fromName} got you ${thing}` : `Here's ${thing}, just for you`;
-  const host = origin.replace(/^https?:\/\//, "");
+  const headline = HEADLINE[content.kind];
   return {
     title: headline,
     ingredients: [],
     instructions: [],
     giftCard: {
+      layout,
+      ...(from ? { from } : {}),
       headline,
       ...(message ? { message } : {}),
       code: content.code ? formatGiftCode(content.code) : "XXXX-XXXX",
       ...(qr ? { qr } : {}),
-      footer: `Open it at ${host}/gift`,
+      url: `${origin.replace(/^https?:\/\//, "")}/gift`,
     },
   };
 }
