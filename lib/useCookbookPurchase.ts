@@ -161,6 +161,29 @@ export function useCookbookPurchase({
         : "locked";
   const cookbookLocked = cookbookAccessStatus === "locked";
 
+  // A redeemed gift Cookbook (lib/gift.ts) waiting to be spent. Asked once the
+  // book is known to be locked, in the background, so the buy button can say
+  // so and the press never waits on it. Signed in only: credits belong to an
+  // account. Any failure reads as none, and the button buys as usual.
+  const [giftCredits, setGiftCredits] = useState(0);
+  useEffect(() => {
+    if (!cookbookLocked || !cookPilotUser) {
+      setGiftCredits(0);
+      return;
+    }
+    let cancelled = false;
+    import("@/lib/gift")
+      .then(({ cookbookCredits }) => cookbookCredits())
+      .then((count) => {
+        if (!cancelled) setGiftCredits(count);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cookbookLocked, cookPilotUser?.uid]);
+
   /** Buys the cookbook entitlement, then hands control back to `onUnlocked`
       (typically re-running the export/print gate) rather than printing
       directly — the caller may still have a locked premium template to
@@ -190,6 +213,24 @@ export function useCookbookPurchase({
         setProjectUnlocked(true);
         onUnlocked(false);
         return;
+      }
+
+      if (giftCredits > 0) {
+        // The gift pays for this book: the same server-written unlock a
+        // purchase makes, no checkout. "no_credit" (spent elsewhere since)
+        // falls through to buying it.
+        const { applyCookbookCredit } = await import("@/lib/gift");
+        const applied = await applyCookbookCredit(projectId);
+        if (applied.ok) {
+          setGiftCredits((count) => Math.max(0, count - 1));
+          track("gift_credit_applied", {});
+          markCookbookProjectUnlockedLocal(projectId);
+          setProjectUnlocked(true);
+          onCookbookGranted(false);
+          onUnlocked(true);
+          return;
+        }
+        setGiftCredits(0);
       }
 
       await linkCustomer(customerId);
@@ -264,6 +305,8 @@ export function useCookbookPurchase({
     cookbookLocked,
     cookbookAccessStatus,
     cookbookPurchaseBusy,
+    /** A redeemed gift will pay for this book: the buy button says so. */
+    hasGiftCredit: giftCredits > 0,
     purchaseCookbookAndContinue,
   };
 }

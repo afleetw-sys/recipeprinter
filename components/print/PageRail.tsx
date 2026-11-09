@@ -181,6 +181,8 @@ interface PageRailProps {
   /** An unbought cookbook's free preview is full: adding goes to checkout
       first, and the button says so. */
   bookCapReached?: boolean;
+  /** A redeemed gift will pay for the book, so the capped button unlocks rather than buys. */
+  bookUnlockIsGift?: boolean;
   /** Whether the NEXT recipe added here would be the one that requires Pro —
       true once a project already has a recipe and the customer lacks Pro
       (see `hasMultiRecipeEntitlement` in lib/recipePrinterPurchases.ts).
@@ -271,6 +273,7 @@ export function PageRail(props: PageRailProps) {
     hasRecipes,
     bookHeader,
     bookCapReached = false,
+    bookUnlockIsGift = false,
     multiRecipeAddLocked,
     railScrollRef,
     railDrag,
@@ -737,7 +740,7 @@ export function PageRail(props: PageRailProps) {
                     whole button read as smaller than the ones in the header. */}
                 <PlusIcon size={ICON_SIZE.md} />
                 {bookCapReached
-                  ? "Buy & add recipes"
+                  ? bookUnlockIsGift ? "Unlock & add recipes" : "Buy & add recipes"
                   : projectMeta.meta.cookbookMode
                     ? "Add recipes"
                     : hasRecipes

@@ -1,0 +1,106 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { giftCardQrDataUrl, giftCardRecipe, isGiftCardTheme } from "@/lib/giftCard";
+import { giftUrl, normalizeGiftCode, type GiftKind } from "@/lib/giftProduct";
+import { callerKey, rateLimit } from "@/lib/server/rateLimit";
+import { jsonError, renderExport, rendererConfig } from "@/lib/server/renderExport";
+import type { ExportPayload } from "@/types/export";
+
+export const runtime = "nodejs";
+export const maxDuration = 120;
+
+/**
+ * A gift's card as a file: a PDF to print at home, or a PNG to text.
+ *
+ * The same renderer as `/api/card-export`, but nothing of the card comes from
+ * the browser except the gift's own fields: the words are `giftCardRecipe`'s
+ * and the theme is one of `GIFT_CARD_THEMES`. That's why it needs no Pro check
+ * although the themes and the 4x6 size are Pro: it can only ever draw a gift
+ * card, never someone's recipe. A buyer without Pro gets the same card as one
+ * with it.
+ */
+
+const LIMIT = 12;
+const WINDOW_MS = 10 * 60 * 1000;
+const OUTPUTS = ["pdf", "png"] as const;
+const KINDS: readonly GiftKind[] = ["cookbook", "pro_year"];
+
+function origin(request: Request): string {
+  const host = new URL(request.url).host;
+  // Production cards always point at the real site; a local or preview build
+  // points at itself so a test card's link opens where it was made.
+  return /(^|\.)recipeprinter\.com$/.test(host) ? "https://recipeprinter.com" : new URL(request.url).origin;
+}
+
+export async function POST(request: Request) {
+  const requestId = randomUUID();
+  const limit = rateLimit(`gift-card:${callerKey(request)}`, LIMIT, WINDOW_MS);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "That's a lot of downloads at once. Wait a moment and try again." },
+      { status: 429, headers: { "retry-after": String(limit.retryAfterSeconds) } },
+    );
+  }
+  const config = rendererConfig();
+  if (!config) return jsonError("Downloads aren't configured on this deployment.", 503);
+
+  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+  const output = OUTPUTS.find((candidate) => candidate === body?.output);
+  const kind = KINDS.find((candidate) => candidate === body?.kind);
+  const theme = body?.theme;
+  if (!body || !output || !kind || !isGiftCardTheme(theme)) return jsonError("Malformed request.", 400);
+  const code = typeof body.code === "string" ? normalizeGiftCode(body.code) : null;
+
+  const site = origin(request);
+  const recipe = giftCardRecipe(
+    {
+      kind,
+      code,
+      fromName: typeof body.fromName === "string" ? body.fromName : null,
+      message: typeof body.message === "string" ? body.message : null,
+    },
+    site,
+  );
+  const image = code ? await giftCardQrDataUrl(giftUrl(code, site)) : undefined;
+
+  const payload: ExportPayload & { fileName: string } = {
+    preset: "us-letter",
+    output,
+    fileName: `RecipePrinter-gift.${output}`,
+    brandHidden: false,
+    project: {
+      id: "gift-card",
+      kind: "printProject",
+      createdAt: 0,
+      updatedAt: 0,
+      sections: [
+        {
+          id: "gift",
+          title: "",
+          items: [
+            {
+              id: "gift-card",
+              method: "manual",
+              addedAt: 0,
+              source: "RecipePrinter",
+              status: "ready",
+              title: recipe.title,
+              recipe: { ...recipe, ...(image ? { image } : {}) },
+            },
+          ],
+        },
+      ],
+      settings: {
+        cardSize: "card-6x4",
+        template: theme,
+        doubleSided: false,
+        showPhoto: Boolean(image),
+        showSourceUrl: false,
+        showDescription: true,
+        showCutLines: true,
+        cookbookMode: false,
+      },
+    },
+  };
+  return renderExport({ payload, requestId, logPrefix: "gift-card", config });
+}

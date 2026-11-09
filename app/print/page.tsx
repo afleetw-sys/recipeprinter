@@ -3593,6 +3593,7 @@ export default function PrintPage() {
     cookbookLocked,
     cookbookAccessStatus,
     cookbookPurchaseBusy,
+    hasGiftCredit,
     purchaseCookbookAndContinue,
   } = useCookbookPurchase({
     linkCustomer: linkAccountCustomer,
@@ -7307,7 +7308,7 @@ export default function PrintPage() {
                       the wrong currency and the wrong amount to anyone outside
                       the US, and would go stale the moment the product's price
                       changes. Checkout states the authoritative price. */}
-                  {cookbookLocked ? "Buy & Print" : "Print"}
+                  {cookbookLocked ? (hasGiftCredit ? "Unlock & Print" : "Buy & Print") : "Print"}
                 </button>
                 )}
                 {/* The other ways out, whichever one the main half is not.
@@ -7396,6 +7397,7 @@ export default function PrintPage() {
           hasRecipes={recipeCount > 0}
           bookHeader={railBookHeader}
           bookCapReached={bookCapReached}
+          bookUnlockIsGift={hasGiftCredit}
           multiRecipeAddLocked={multiRecipeAddLocked}
           railScrollRef={railScrollRef}
           railDrag={railDrag}
@@ -7808,7 +7810,7 @@ export default function PrintPage() {
             disabled={printBlocked}
           >
             {printSpinner ? <SpinnerIcon size={ICON_SIZE.md} /> : <PrintIcon size={ICON_SIZE.md} />}
-            {cookbookLocked ? "Buy & Print" : "Print"}
+            {cookbookLocked ? (hasGiftCredit ? "Unlock & Print" : "Buy & Print") : "Print"}
           </button>
           )}
           {!cookbookMode && (
