@@ -1,4 +1,4 @@
-import { formatGiftCode, GIFT_FROM_MAX, GIFT_MESSAGE_MAX, giftUrl, type GiftKind } from "@/lib/giftProduct";
+import { formatGiftCode, GIFT_FROM_MAX, GIFT_MESSAGE_MAX, type GiftKind } from "@/lib/giftProduct";
 import type { Recipe, RecipePrintTemplate } from "@/types/recipe";
 
 /**
@@ -41,7 +41,8 @@ export interface GiftCardContent {
   message?: string | null;
 }
 
-const WHATS_INSIDE: Record<GiftKind, string[]> = {
+/* What each gift is, for the /gift page (the card itself stays short). */
+export const WHATS_INSIDE: Record<GiftKind, string[]> = {
   cookbook: [
     "1 cookbook, as many recipes as you like",
     "Recipes from any website, photo or handwritten card",
@@ -56,41 +57,42 @@ const WHATS_INSIDE: Record<GiftKind, string[]> = {
   ],
 };
 
-const TITLE: Record<GiftKind, string> = {
-  cookbook: "A cookbook of your own",
-  pro_year: "A year of RecipePrinter Pro",
-};
-
-const LAST_STEP: Record<GiftKind, string> = {
-  cookbook: "Add your recipes and print your book.",
-  pro_year: "Print your recipes, any way you like.",
-};
-
 function clip(text: string | null | undefined, max: number): string {
   return (text ?? "").replace(/\s+/g, " ").trim().slice(0, max).trim();
 }
 
-/** The card's words. The code goes in step 2, where a recipe's measurements would. */
-export function giftCardRecipe(content: GiftCardContent, origin = "https://recipeprinter.com"): Recipe {
+const HEADLINE_THING: Record<GiftKind, string> = {
+  cookbook: "a cookbook",
+  pro_year: "a year of RecipePrinter Pro",
+};
+
+/**
+ * The card's words. A greeting card's order: who it's from and what it is,
+ * their message, then the code to open it with. Carried as a `Recipe` with a
+ * `giftCard` face so the card renderer, the themes, the cut lines and the
+ * PDF/PNG export all work unchanged; `RecipeCardFace` draws the gift layout.
+ */
+export function giftCardRecipe(
+  content: GiftCardContent,
+  origin = "https://recipeprinter.com",
+  qr?: string,
+): Recipe {
   const fromName = clip(content.fromName, GIFT_FROM_MAX);
   const message = clip(content.message, GIFT_MESSAGE_MAX);
-  const code = content.code ? formatGiftCode(content.code) : "XXXX-XXXX";
+  const thing = HEADLINE_THING[content.kind];
+  const headline = fromName ? `${fromName} got you ${thing}` : `Here's ${thing}, just for you`;
   const host = origin.replace(/^https?:\/\//, "");
-  // A plain card draws no note, so the giver's words are their own titled
-  // group under the steps: "From Aunt Rosie", then the message.
-  const noteTitle = fromName ? `From ${fromName}` : "A note for you";
   return {
-    title: TITLE[content.kind],
-    ingredientsHeading: "What's inside",
-    stepsHeading: "How to open it",
-    ingredients: WHATS_INSIDE[content.kind].map((name) => ({ name })),
-    instructions: [
-      { step: 1, text: `Go to ${host}/gift` },
-      { step: 2, text: `Enter your code: ${code}` },
-      { step: 3, text: LAST_STEP[content.kind] },
-      ...(message ? [{ step: 4, text: message, section: noteTitle }] : []),
-    ],
-    ...(content.code ? { sourceUrl: giftUrl(content.code, origin) } : {}),
+    title: headline,
+    ingredients: [],
+    instructions: [],
+    giftCard: {
+      headline,
+      ...(message ? { message } : {}),
+      code: content.code ? formatGiftCode(content.code) : "XXXX-XXXX",
+      ...(qr ? { qr } : {}),
+      footer: `Open it at ${host}/gift`,
+    },
   };
 }
 

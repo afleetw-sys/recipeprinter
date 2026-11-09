@@ -1356,6 +1356,33 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     );
   }
 
+  if (recipe.giftCard) {
+    // A gift card: the theme's paper, colours and art, its own layout.
+    const gift = recipe.giftCard;
+    return (
+      <article
+        className={`recipe-card recipe-card--${side} recipe-card--gift`}
+        data-preview-hidden={previewHidden ? "true" : undefined}
+        data-poster-color={template === "poster" ? posterColor(recipeIndex) : undefined}
+      >
+        <div className="recipe-card__accent" aria-hidden />
+        <TemplateDecoration template={template} show={showDecoration} recipeIndex={recipeIndex} />
+        <div className="gift-card">
+          <h1 className="gift-card__headline">{gift.headline}</h1>
+          {gift.message && <p className="gift-card__message">{gift.message}</p>}
+          <div className="gift-card__redeem">
+            {gift.qr && <img className="gift-card__qr" src={gift.qr} alt="" />}
+            <div className="gift-card__code-block">
+              <span className="gift-card__code-label">Your code</span>
+              <span className="gift-card__code">{gift.code}</span>
+              <span className="gift-card__footer">{gift.footer}</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    );
+  }
+
   return (
     <article
       className={`recipe-card recipe-card--${side} ${

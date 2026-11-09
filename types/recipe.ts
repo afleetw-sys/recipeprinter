@@ -146,6 +146,22 @@ export interface Recipe {
 
   author?: string;
   datePublished?: string;
+
+  /** Not a recipe: a gift card (lib/giftCard.ts), drawn in the theme like a
+      card but laid out like a greeting card. Only `giftCardRecipe` sets it. */
+  giftCard?: GiftCardFaceContent;
+}
+
+export interface GiftCardFaceContent {
+  /** "Aunt Rosie got you a cookbook". */
+  headline: string;
+  message?: string;
+  /** Formatted, `7KQ3-MHXR`. */
+  code: string;
+  /** The QR code as a `data:` URL, when the code is real. */
+  qr?: string;
+  /** "Open it at recipeprinter.com/gift". */
+  footer: string;
 }
 
 /**

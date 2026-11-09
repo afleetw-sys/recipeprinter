@@ -52,6 +52,7 @@ export async function POST(request: Request) {
   const code = typeof body.code === "string" ? normalizeGiftCode(body.code) : null;
 
   const site = origin(request);
+  const qr = code ? await giftCardQrDataUrl(giftUrl(code, site)) : undefined;
   const recipe = giftCardRecipe(
     {
       kind,
@@ -60,8 +61,8 @@ export async function POST(request: Request) {
       message: typeof body.message === "string" ? body.message : null,
     },
     site,
+    qr,
   );
-  const image = code ? await giftCardQrDataUrl(giftUrl(code, site)) : undefined;
 
   const payload: ExportPayload & { fileName: string } = {
     preset: "us-letter",
@@ -85,7 +86,7 @@ export async function POST(request: Request) {
               source: "RecipePrinter",
               status: "ready",
               title: recipe.title,
-              recipe: { ...recipe, ...(image ? { image } : {}) },
+              recipe,
             },
           ],
         },
@@ -94,7 +95,7 @@ export async function POST(request: Request) {
         cardSize: "card-6x4",
         template: theme,
         doubleSided: false,
-        showPhoto: Boolean(image),
+        showPhoto: false,
         showSourceUrl: false,
         showDescription: true,
         showCutLines: true,

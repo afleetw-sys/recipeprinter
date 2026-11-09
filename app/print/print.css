@@ -12454,3 +12454,90 @@ textarea.recipe-card__toc-title {
   font-weight: 600;
   white-space: nowrap;
 }
+
+/* ---- Gift card (lib/giftCard.ts) ----------------------------------------
+   A gift drawn in a theme: the theme's paper, colours, type and art, laid out
+   like a greeting card rather than a recipe. Who it's from and what it is,
+   large; their message; then the code, set apart, with its QR code. Sizes are
+   fractions of the card's width so a 4x6 and a Letter card keep proportions.
+   The code row sits on the left so corner art (Christmas hats, Garden
+   tomatoes) keeps its bottom-right corner. */
+.recipe-card--gift {
+  --gift-u: calc(var(--recipe-card-width) / 600);
+}
+
+.gift-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding-top: calc(var(--gift-u) * 6);
+}
+
+.gift-card__headline {
+  margin: 0;
+  max-width: 92%;
+  font-family: var(--recipe-title-font, inherit);
+  font-size: calc(var(--gift-u) * 40);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: var(--recipe-accent);
+  text-wrap: balance;
+}
+
+.gift-card__message {
+  margin: calc(var(--gift-u) * 14) 0 0;
+  max-width: 82%;
+  font-size: calc(var(--gift-u) * 19);
+  line-height: 1.4;
+  color: var(--recipe-ink);
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.gift-card__redeem {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--gift-u) * 18);
+  margin-top: auto;
+  padding-top: calc(var(--gift-u) * 16);
+}
+
+.gift-card__qr {
+  flex: none;
+  width: calc(var(--gift-u) * 96);
+  height: calc(var(--gift-u) * 96);
+  background: #fff;
+  border-radius: 2px;
+}
+
+.gift-card__code-block {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--gift-u) * 3);
+}
+
+.gift-card__code-label {
+  font-size: calc(var(--gift-u) * 11);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--recipe-muted);
+}
+
+.gift-card__code {
+  font-size: calc(var(--gift-u) * 34);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--recipe-ink);
+  white-space: nowrap;
+}
+
+.gift-card__footer {
+  font-size: calc(var(--gift-u) * 13);
+  color: var(--recipe-muted);
+}
