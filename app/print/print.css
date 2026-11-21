@@ -9863,24 +9863,25 @@ textarea.recipe-card__toc-title {
   outline: none;
 }
 
-/* Time and servings are the exception: hovering outlines the whole fact,
-   its label with its value ("Serves 4"), because a click anywhere on it
-   opens the value, the one part that changes (Amelia, 2026-11-04). On a
-   recipe card each is a single field that shows only its value while typed
-   in. Not while it's open: its field's focus ring is the only box. */
-.recipe-card__fact--editable {
+/* A fact's label and its value are each their own target (Amelia,
+   2026-11-21): hovering "Serves" outlines "Serves", which renames or goes;
+   hovering "4" outlines the count. Not while one is open: its field's focus
+   ring is the only box. */
+.recipe-card__label-editable {
   cursor: pointer;
 }
-.recipe-card__fact--editable:hover:not(:focus-within),
+.recipe-card__label-editable:hover,
+.recipe-card__fact--editable .recipe-card__fact-value:hover:not(:focus),
 .recipe-card__inline-input--meta:hover:not(:focus) {
   outline: 1px solid color-mix(in srgb, var(--cp-accent) 40%, transparent);
   outline-offset: 2px;
   border-radius: 3px;
 }
-/* A card's "Serves 4" outlines whole, label and all, like a cookbook fact;
-   not its count again inside that. */
-.recipe-card__meta-serves .recipe-card__inline-input--meta:hover {
-  outline: none;
+/* A label being typed in hugs its words, in the label's own type. */
+.recipe-card__label-field {
+  width: auto;
+  max-width: 1.6in;
+  field-sizing: content;
 }
 
 /* An ingredient's words as one block beside its bullet, so a ring round them

@@ -782,11 +782,12 @@ export function PrintDeck(props: PrintDeckProps) {
           photos: recipePhotos.shown,
           link: showSourceUrl,
         }).map((id) => rows[id]());
-        // A removed "Ingredients" / "Steps" heading comes back as the default.
+        // A removed heading ("Ingredients", "Steps", "Notes") or fact label
+        // ("Serves", "Source"...) comes back as the default.
         const headings = removedHeadingsName(recipe);
         if (headings) {
           lines.push({
-            name: headings === "heading" ? "Heading" : "Headings",
+            name: headings,
             restore: () => {
               restoreHeadings(recipeId);
             },

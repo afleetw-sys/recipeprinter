@@ -1,4 +1,5 @@
 import { formatRecipeTime } from "@/lib/time";
+import { recipeLabel, type RecipeLabelKind } from "@/lib/recipeHeadings";
 import { printableSourceUrl } from "@/lib/sourceUrl";
 import { stripRichText } from "@/lib/richText";
 import type { RecipeFieldId } from "@/lib/recipeFields";
@@ -271,7 +272,9 @@ export function metaBits(recipe: Recipe): string[] {
   const time = formatRecipeTime(recipe.totalTime || recipe.cookTime || recipe.prepTime);
   if (time) bits.push(time);
   const serves = recipe.servings ?? recipe.yield;
-  if (serves) bits.push(`Serves ${serves}`);
+  // The cook's own label, or none at all ("4" for a removed "Serves").
+  const servesLabel = recipeLabel(recipe, "servings");
+  if (serves) bits.push(servesLabel ? `${servesLabel} ${serves}` : String(serves));
   return bits;
 }
 
@@ -788,7 +791,8 @@ export type RecipeCardEditTarget =
   | { kind: "instructionSection"; index: number }
   | { kind: "ingredientsHeading" }
   | { kind: "stepsHeading" }
-  | { kind: "notesHeading" };
+  | { kind: "notesHeading" }
+  | { kind: "label"; label: RecipeLabelKind };
 
 export interface RecipeCardInlineEdit {
   /* No photo fields. A recipe's photo is changed from the page toolbar, which

@@ -76,6 +76,7 @@ export function printableRecipe(recipe: Recipe): Recipe {
     ingredientsHeading: recipe.ingredientsHeading,
     stepsHeading: recipe.stepsHeading,
     notesHeading: recipe.notesHeading,
+    labels: recipe.labels,
     contributor: recipe.contributor,
     category: recipe.category,
   };
