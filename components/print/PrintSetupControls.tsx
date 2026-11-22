@@ -182,7 +182,10 @@ export function PrintSetupControls({
           card. With one card possible, that card's own photo picker is the
           setting, so this waits until there can be more. */}
       {!cookbookMode && hasMultiRecipeEntitlement(customerInfo) && anyRecipeHasImage && (
-        <CardPhotosTiles showPhoto={showPhoto} setShowPhoto={(value) => setShowPhoto(value)} />
+        <CardPhotosTiles
+          showPhoto={bookPhotoStyle === null ? null : bookPhotoStyle === "card"}
+          setShowPhoto={(value) => setShowPhoto(value)}
+        />
       )}
     </>
   );
@@ -199,7 +202,8 @@ export function CardPhotosTiles({
   setShowPhoto,
   idPrefix = "recipe-card-photos",
 }: {
-  showPhoto: boolean;
+  /** null when the cards differ: no tile is shown as chosen. */
+  showPhoto: boolean | null;
   setShowPhoto: (value: boolean) => void;
   idPrefix?: string;
 }) {
@@ -212,7 +216,7 @@ export function CardPhotosTiles({
         </span>
         <div className="recipe-photo-style" role="radiogroup" aria-labelledby={`${idPrefix}-label`}>
           {options.map((option) => {
-            const selected = (option.id === "card") === showPhoto;
+            const selected = showPhoto !== null && (option.id === "card") === showPhoto;
             return (
               <SelectTile key={option.id} selected={selected} className="recipe-photo-style__tile">
                 <input
