@@ -3,6 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { BookIcon, ChevronDownIcon, ICON_SIZE, PlusIcon } from "@/components/icons";
+import { BUY_AND_ADD_RECIPES } from "@/lib/bookCapAdd";
 
 /** Where a chapter's recipes come from: a new import, or the book itself. */
 export type ChapterAddFrom = "new" | "book";
@@ -54,14 +55,21 @@ function subscribe(listener: () => void) {
  * last; the arrow offers the other, and choosing it there makes it the main
  * half from then on. With nothing elsewhere in the book to bring in, it is a
  * plain Add new button: an arrow onto an empty list is a dead end.
+ *
+ * On an unbought book whose free preview is full, "Add new" reads and acts
+ * like the rail's own Add button: checkout first, then the add. "Add
+ * existing" only moves a recipe already in the book, so it never needs it.
  */
 export function ChapterAddSplit({
   onAdd,
   canPickFromBook,
+  buyBookFirst,
 }: {
   onAdd: (from: ChapterAddFrom) => void;
   /** Some recipe in the book sits outside this chapter. */
   canPickFromBook: boolean;
+  /** Set while the free preview is full: buys the book, then runs `then`. */
+  buyBookFirst?: (then: () => void) => void;
 }) {
   const remembered = useSyncExternalStore(subscribe, read, () => "new" as const);
   const primary: ChapterAddFrom = canPickFromBook ? remembered : "new";
@@ -71,6 +79,11 @@ export function ChapterAddSplit({
   const Icon = (from: ChapterAddFrom) => (from === "new" ? PlusIcon : BookIcon);
   const PrimaryIcon = Icon(primary);
   const OtherIcon = Icon(other);
+  const label = (from: ChapterAddFrom) => (from === "new" && buyBookFirst ? BUY_AND_ADD_RECIPES : LABEL[from]);
+  const add = (from: ChapterAddFrom) => {
+    if (from === "new" && buyBookFirst) buyBookFirst(() => onAdd("new"));
+    else onAdd(from);
+  };
 
   return (
     <span
@@ -79,9 +92,9 @@ export function ChapterAddSplit({
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
     >
-      <button type="button" className="btn btn-secondary btn-header" onClick={() => onAdd(primary)}>
+      <button type="button" className="btn btn-secondary btn-header" onClick={() => add(primary)}>
         <PrimaryIcon size={ICON_SIZE.sm} />
-        {LABEL[primary]}
+        {label(primary)}
       </button>
       {canPickFromBook && (
         <button
@@ -111,11 +124,11 @@ export function ChapterAddSplit({
             onClick={() => {
               setOpen(false);
               remember(other);
-              onAdd(other);
+              add(other);
             }}
           >
             <OtherIcon size={ICON_SIZE.md} />
-            {LABEL[other]}
+            {label(other)}
           </button>
         </AnchoredMenu>
       )}
