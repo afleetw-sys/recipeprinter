@@ -27,6 +27,12 @@ export const BLACK_FRIDAY_STARTS_AT_MS = Date.UTC(2026, 10, 24, 22, 0, 0);
 /** Sun Nov 30 2026, 23:59:59 PST (end exclusive at midnight). */
 export const BLACK_FRIDAY_ENDS_AT_MS = Date.UTC(2026, 11, 1, 8, 0, 0);
 
+/** From the start of the sale's last day (Sun Nov 30, Pacific) the banner says
+ *  it ends tonight rather than "this week" / "until Sunday" (Amelia,
+ *  2026-11-28). The inline script marks `<html>` with this attribute. */
+export const BLACK_FRIDAY_LAST_DAY_FROM_MS = BLACK_FRIDAY_ENDS_AT_MS - 24 * 60 * 60 * 1000;
+export const BLACK_FRIDAY_LAST_DAY_ATTR = "data-bf-last-day";
+
 /** Local preview only: shows the sale on a dev server outside its dates. A
  *  deployed build never sets it. */
 const PREVIEW = process.env.NEXT_PUBLIC_BLACK_FRIDAY_PREVIEW === "1";
@@ -111,7 +117,8 @@ const PRO_HINT_KEY = "recipeprinter:import-unlimited:v1";
 /**
  * Runs in `<head>` before the page paints. Marks `<html>` with `data-sale`
  * while the sale runs, which switches the `rp-sale-only` / `rp-sale-hide`
- * text and shows the banner, plus whether the banner was dismissed and which
+ * text and shows the banner, plus whether it's the last day (the banner then
+ * says it ends tonight), whether the banner was dismissed and which
  * version to show. A browser that knows the cook is Pro but not yet whether
  * from before the sale is "pending": the banner waits for the check rather
  * than show a member the wrong offer. Server HTML is the same for everyone,
@@ -120,5 +127,5 @@ const PRO_HINT_KEY = "recipeprinter:import-unlimited:v1";
 export function saleInlineScript(): string {
   const start = BLACK_FRIDAY_STARTS_AT_MS;
   const end = BLACK_FRIDAY_ENDS_AT_MS;
-  return `(function(){try{var d=document.documentElement,n=Date.now();if(!(${PREVIEW ? "true" : "false"}||(n>=${start}&&n<${end})))return;d.setAttribute("data-sale","");var l=window.localStorage;if(l.getItem(${JSON.stringify(BLACK_FRIDAY_DISMISSED_KEY)}))d.setAttribute(${JSON.stringify(BLACK_FRIDAY_DISMISSED_ATTR)},"");var s=l.getItem(${JSON.stringify(SALE_STANDING_KEY)});if(s==="member"||s==="new"||s==="excluded")d.setAttribute(${JSON.stringify(BLACK_FRIDAY_PRO_ATTR)},s);else if(s!=="none"&&l.getItem(${JSON.stringify(PRO_HINT_KEY)})==="true")d.setAttribute(${JSON.stringify(BLACK_FRIDAY_PRO_ATTR)},"pending");}catch(e){}})();`;
+  return `(function(){try{var d=document.documentElement,n=Date.now();if(!(${PREVIEW ? "true" : "false"}||(n>=${start}&&n<${end})))return;d.setAttribute("data-sale","");if(n>=${BLACK_FRIDAY_LAST_DAY_FROM_MS})d.setAttribute(${JSON.stringify(BLACK_FRIDAY_LAST_DAY_ATTR)},"");var l=window.localStorage;if(l.getItem(${JSON.stringify(BLACK_FRIDAY_DISMISSED_KEY)}))d.setAttribute(${JSON.stringify(BLACK_FRIDAY_DISMISSED_ATTR)},"");var s=l.getItem(${JSON.stringify(SALE_STANDING_KEY)});if(s==="member"||s==="new"||s==="excluded")d.setAttribute(${JSON.stringify(BLACK_FRIDAY_PRO_ATTR)},s);else if(s!=="none"&&l.getItem(${JSON.stringify(PRO_HINT_KEY)})==="true")d.setAttribute(${JSON.stringify(BLACK_FRIDAY_PRO_ATTR)},"pending");}catch(e){}})();`;
 }
