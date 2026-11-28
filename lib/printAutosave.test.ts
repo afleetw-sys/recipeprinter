@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { autosaveVerdict, keepsItself, LOADED_BASELINE, shouldFlushOnHide, type FlushOnHideState, shouldSaveOnLeave } from "@/lib/printAutosave";
+import { autosaveVerdict, hasSomethingToSave, keepsItself, LOADED_BASELINE, shouldFlushOnHide, type FlushOnHideState, shouldSaveOnLeave } from "@/lib/printAutosave";
 
 describe("autosaveVerdict", () => {
   it("does nothing when the book matches what was last saved", () => {
@@ -105,5 +105,18 @@ describe("keepsItself", () => {
     expect(keepsItself({ cookbookMode: false, recipeCount: 1, askedToKeep: false })).toBe(false);
     expect(keepsItself({ cookbookMode: false, recipeCount: 2, askedToKeep: false })).toBe(true);
     expect(keepsItself({ cookbookMode: true, recipeCount: 1, askedToKeep: false })).toBe(true);
+  });
+});
+
+describe("hasSomethingToSave", () => {
+  // A cookbook bought before it had any recipes was never written to the
+  // account (2026-11-28, a Black Friday customer): "no recipes" meant "nothing
+  // to save", so the save the purchase asks for wrote nothing and the paid book
+  // lived only in one browser.
+  it("saves a paid cookbook with or without recipes, and anything else only once it has one", () => {
+    for (const itemCount of [0, 1, 3]) {
+      expect(hasSomethingToSave({ itemCount, paidCookbook: true })).toBe(true);
+      expect(hasSomethingToSave({ itemCount, paidCookbook: false })).toBe(itemCount > 0);
+    }
   });
 });
