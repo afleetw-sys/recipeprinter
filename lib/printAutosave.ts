@@ -117,3 +117,19 @@ export function keepsItself({
     Boolean(cardsFromCookbook && recipeCount >= 1)
   );
 }
+
+/**
+ * Whether the workspace is a document the account can hold at all. Every save
+ * goes through this, the automatic ones and the ones a cook or a purchase asks
+ * for alike.
+ *
+ * A paid cookbook is one from the moment it is bought, recipes or not. "No
+ * recipes, nothing to save" left a book bought before its first recipe in one
+ * browser only: the save the purchase asks for wrote nothing (2026-11-28). An
+ * unpaid empty book stays nothing, as an empty card job is: one emptied after
+ * saving is taken off the account (the emptied-project effect on the page),
+ * and saving it back would fight that.
+ */
+export function hasSomethingToSave({ itemCount, paidCookbook }: { itemCount: number; paidCookbook: boolean }): boolean {
+  return paidCookbook || itemCount > 0;
+}

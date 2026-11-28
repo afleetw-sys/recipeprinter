@@ -305,7 +305,7 @@ import { PostPrintInviteDialog } from "@/components/PostPrintInviteDialog";
 import { useToast } from "@/lib/useToast";
 import { printProjectFingerprint, type PendingSave } from "@/lib/printSave";
 import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
-import { autosaveVerdict, keepsItself, LOADED_BASELINE, shouldFlushOnHide, shouldSaveOnLeave } from "@/lib/printAutosave";
+import { autosaveVerdict, hasSomethingToSave, keepsItself, LOADED_BASELINE, shouldFlushOnHide, shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
 import { organizeFlipProgress } from "@/lib/organizeFlip";
 import { RailResizer } from "@/components/print/RailResizer";
@@ -3071,7 +3071,13 @@ export default function PrintPage() {
   }
 
   function currentProject(idOverride?: string): PrintProject | null {
-    if (!cookPilotUser || !items?.length) return null;
+    if (!cookPilotUser || !items) return null;
+    const projectId = idOverride ?? savedProjectIdRef.current ?? cookbookProjectId ?? accountProjectId;
+    // A paid book is kept even before its first recipe (lib/printAutosave).
+    // The local marker, set the moment checkout completes and whenever the
+    // account's unlock is read, so the save right after a purchase counts it.
+    const paidCookbook = cookbookMode && !!projectId && isCookbookProjectUnlocked(projectId);
+    if (!hasSomethingToSave({ itemCount: items.length, paidCookbook })) return null;
     // Cover, front matter, kind and the book's own settings all come from the
     // working copy's metadata, and a book set aside still counts as a book on
     // the way through — see `projectContentFromMeta`, which the device shelf
@@ -3096,7 +3102,7 @@ export default function PrintPage() {
       // The override wins: when leaving files this content back over an
       // earlier project, the account copy has to go to that same document or
       // the library gains the duplicate the shelf just avoided.
-      id: idOverride ?? savedProjectIdRef.current ?? cookbookProjectId ?? accountProjectId,
+      id: projectId,
       ownerUid: cookPilotUser.uid,
       title: defaultTitle,
       sections,
