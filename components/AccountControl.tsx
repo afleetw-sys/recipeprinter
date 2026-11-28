@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import { useCallback, useEffect, useState } from "react";
 import { IconButton } from "@/components/Controls";
 import { CheckIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
@@ -37,7 +38,7 @@ import { hasAuthRedirectPending } from "@/lib/authRedirect";
  * at all.
  */
 
-const AccountAvatarButton = dynamic(() => import("@/components/AccountAvatarButton"), {
+const AccountAvatarButton = dynamic(() => retryChunkLoad(() => import("@/components/AccountAvatarButton")), {
   ssr: false,
   // Nothing, deliberately: the placeholder below stays on screen until the
   // real button has actually mounted (`menuMounted`), rather than being

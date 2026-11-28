@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
+import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { useSaleLive } from "@/lib/useSaleLive";
 import {
@@ -39,7 +40,7 @@ function requestUpgrade(trigger: string) {
 // Loaded on the first request, not with the page: it brings the purchase flow
 // with it, and most visitors never ask.
 const FrontDoorUpgradeDialog = dynamic(
-  () => import("@/components/FrontDoorUpgradeDialog").then((mod) => mod.FrontDoorUpgradeDialog),
+  () => retryChunkLoad(() => import("@/components/FrontDoorUpgradeDialog")).then((mod) => mod.FrontDoorUpgradeDialog),
   { ssr: false },
 );
 

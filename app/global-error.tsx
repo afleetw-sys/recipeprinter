@@ -45,7 +45,10 @@ export default function GlobalError({
           background: "#faf9f7",
         }}
       >
-        <p style={{ fontSize: "1.25rem", fontWeight: 700, margin: 0 }}>
+        <p
+          role={reloading ? "status" : undefined}
+          style={{ fontSize: "1.25rem", fontWeight: 700, margin: 0 }}
+        >
           {reloading
             ? "Loading the latest version…"
             : "RecipePrinter ran into a problem"}

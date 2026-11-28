@@ -63,9 +63,14 @@ export function chunkReloadAllowed(now = Date.now()): boolean {
   return !(Number.isFinite(lastReload) && lastReload > 0 && now - lastReload < FAILURE_WINDOW_MS);
 }
 
+/** Set once this page has asked to reload for a chunk error. Lives in memory,
+ *  so the reloaded page starts without it. */
+let chunkReloadUnderWay = false;
+
 export function claimChunkErrorReload(now = Date.now()): boolean {
   if (!chunkReloadAllowed(now)) return false;
   sessionStore.set(CHUNK_RELOAD_STORAGE_KEY, String(now));
+  chunkReloadUnderWay = true;
   return true;
 }
 
@@ -78,8 +83,13 @@ export function claimChunkErrorReload(now = Date.now()): boolean {
  * so a reload that didn't fix it falls through to the page's error screen.
  */
 export function useReloadOnChunkError(error: Error): boolean {
-  // Decided once, from a read: StrictMode runs this initializer twice.
-  const [reloading] = useState(() => isChunkLoadError(error) && chunkReloadAllowed());
+  // Decided once, from a read: StrictMode runs this initializer twice. A
+  // second chunk error that lands while this page's reload is still on its way
+  // (2026-11-27: two chunks failing half a second apart) keeps the loading
+  // screen rather than putting the error up for the last moments of the page.
+  const [reloading] = useState(
+    () => isChunkLoadError(error) && (chunkReloadUnderWay || chunkReloadAllowed()),
+  );
   useEffect(() => {
     if (reloading && claimChunkErrorReload()) window.location.reload();
   }, [reloading]);
