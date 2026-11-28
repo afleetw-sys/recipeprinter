@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { HeaderActionsFit } from "@/components/HeaderActionsFit";
 import { HeroSplitRow } from "@/components/seo/HeroSplitRow";
 import { ICON_SIZE, PrintIcon } from "@/components/icons";
 
@@ -41,15 +42,14 @@ export function LandingCta({
   return (
     <Link
       href={href}
-      /* In the header on the narrowest phones (under 360px), just the printer
-         icon: the bar also holds the logo, "Upgrade" and the account. */
-      aria-label={compact ? label : undefined}
+      /* In the header it leaves the bar entirely when it doesn't fit
+         (HeaderActionsFit) rather than shrinking to a bare icon. */
       className={`btn ${variant === "primary" ? "btn-primary" : "btn-secondary"}${
-        compact ? " btn-header max-[359px]:w-8 max-[359px]:px-0" : ""
+        compact ? " btn-header" : ""
       }`}
     >
       <PrintIcon size={ICON_SIZE.md} />
-      {compact ? <span className="max-[359px]:hidden">{label}</span> : label}
+      {label}
     </Link>
   );
 }
@@ -290,7 +290,14 @@ export function LandingFrame({
           placeholder and submit wording; sending someone to the home page
           would throw all of that away and land them somewhere they did not
           ask for. */}
-      <SiteHeader actions={headerActions} sticky chrome="page" />
+      {/* On a phone the CTA steps out of the bar when it would run into the
+          logo and the label beside it; the page's own capture block is
+          still right there. See HeaderActionsFit. */}
+      <SiteHeader
+        actions={headerActions ? <HeaderActionsFit>{headerActions}</HeaderActionsFit> : undefined}
+        sticky
+        chrome="page"
+      />
       <main className="flex-1 px-cp-6 sm:px-cp-7 lg:px-[40px]">
         <div className="max-w-content mx-auto flex flex-col gap-[84px] lg:gap-[112px] pt-cp-5 pb-[80px]">
           {children}
