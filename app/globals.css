@@ -3520,6 +3520,14 @@ html[data-bf-pro] .rp-sale-banner__all,
 html[data-bf-pro] .rp-sale-banner__for-all {
   display: none;
 }
+/* The sale's last day says "ends tonight" (lib/blackFriday.ts). */
+.rp-sale-last-day,
+html[data-bf-last-day] .rp-sale-before-last-day {
+  display: none;
+}
+html[data-bf-last-day] .rp-sale-last-day {
+  display: inline;
+}
 /* Buttons change colour on hover, never position. */
 .rp-sale-btn {
   display: inline-flex;

@@ -165,15 +165,23 @@ export function SaleBanner() {
           <p className="rp-sale-banner__text">
             {/* Both offers, Pro first (Amelia, 2026-11-24): most people buy Pro,
                 not a book. */}
+            {/* "Ends tonight" on the sale's last day, Sunday (Amelia,
+                2026-11-28). The inline script picks the line before paint
+                (`data-bf-last-day`), so nobody sees "until Sunday" on Sunday. */}
             <span className="rp-sale-banner__all">
-              This week only: Pro is 50% off for {BLACK_FRIDAY_PRO_MONTHLY_MONTHS} months, and cookbooks are{" "}
-              {price(BLACK_FRIDAY_COOKBOOK_PRICE)}.
+              <span className="rp-sale-before-last-day">This week only</span>
+              <span className="rp-sale-last-day">Ends tonight</span>: Pro is 50% off for{" "}
+              {BLACK_FRIDAY_PRO_MONTHLY_MONTHS} months, and cookbooks are {price(BLACK_FRIDAY_COOKBOOK_PRICE)}.
             </span>
             <span className="rp-sale-banner__member">
-              Just for Pro members: every cookbook is {price(BLACK_FRIDAY_PRO_COOKBOOK_PRICE)} until Sunday.
+              Just for Pro members: every cookbook is {price(BLACK_FRIDAY_PRO_COOKBOOK_PRICE)}{" "}
+              <span className="rp-sale-before-last-day">until Sunday</span>
+              <span className="rp-sale-last-day">until tonight</span>.
             </span>
             <span className="rp-sale-banner__new">
-              Cookbooks are {price(BLACK_FRIDAY_COOKBOOK_PRICE)} until Sunday.
+              Cookbooks are {price(BLACK_FRIDAY_COOKBOOK_PRICE)}{" "}
+              <span className="rp-sale-before-last-day">until Sunday</span>
+              <span className="rp-sale-last-day">until tonight</span>.
             </span>
           </p>
           <div className="rp-sale-banner__actions">
