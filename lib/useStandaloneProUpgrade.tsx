@@ -42,7 +42,6 @@ export function useStandaloneProUpgrade(
     ctaLabel?: string;
     images?: ProDialogImage[];
     listHeading?: string;
-    referralChoice?: { inviteUrl: string; rewardDays: number };
   },
 ): {
   openProUpgrade: () => void;

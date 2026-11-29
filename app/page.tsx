@@ -1,8 +1,6 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PrinterWorkspace } from "@/components/PrinterWorkspace";
-import { InviteWelcome } from "@/components/InviteWelcome";
-import { REFERRALS_LIVE } from "@/lib/referral";
 import { HomeGallery, HomeKindProvider, HomeSubhead } from "@/components/HomeKind";
 import { homeJsonLd } from "@/lib/seo";
 
@@ -81,7 +79,6 @@ export default function Home() {
             <p className="mt-cp-3 mx-auto max-w-[38rem] text-ink-soft text-cp-body-lg leading-relaxed">
               <HomeSubhead />
             </p>
-            {REFERRALS_LIVE && <InviteWelcome />}
           </div>
 
           {/* The tool itself (interactive, client). It no longer finishes

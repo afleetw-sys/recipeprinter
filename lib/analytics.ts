@@ -586,10 +586,6 @@ type EventProps = {
     cycle?: "monthly" | "annual";
     discount?: "pro_first" | "black_friday" | "black_friday_pro";
     customerId?: string;
-    /** Referral facts, so paid conversion can be split by them (lib/referral). */
-    acquired_via_referral?: boolean;
-    had_referral_pro?: boolean;
-    referral_pro_active?: boolean;
   };
   purchase_cancelled: {
     product: PurchasedProduct;
@@ -714,35 +710,12 @@ type EventProps = {
   feedback_prompt_shown: { trigger: StruggleKind };
   feedback_prompt_dismissed: { trigger: StruggleKind };
 
-  /* The referral program (lib/referral.ts). Qualification, rewards and expiry
-     are sent by CookPilot itself (`referral_signup`, `referral_activated`,
-     `referral_reward_granted`, `referral_pro_expired`...), so they count even
-     when nobody has the app open. These are the moments only the page sees. */
-  /** An invite was offered: the account card, after a print, or when referral Pro ran out. */
-  referral_prompt_viewed: { placement: ReferralPlacement; cap_reached: boolean };
-  /** The invite link was copied or handed to the share sheet. */
-  referral_link_shared: { placement: ReferralPlacement; method: "copy" | "native_share" };
-  /** A friend's link was opened here. `first_touch` is false when an earlier link already holds credit. */
-  referral_link_opened: { first_touch: boolean; signed_in: boolean };
-  /** The choice offered when referral Pro ran out. */
-  referral_paywall_choice: { choice: "subscribe" | "invite" | "dismiss" };
-
   /** "Add yours" on the homepage's "Fresh off the printer" strip. Fires once
       the photo and doc have actually landed — see lib/gallerySubmissions. */
   gallery_photo_submitted: {};
 };
 
 export type AnalyticsEventName = keyof EventProps;
-
-export type ReferralPlacement = "account" | "post_print" | "expired_paywall";
-
-/** Who this person is to the referral program, on every event and on the person. */
-export function registerMembershipStatus(status: "free" | "referral_pro" | "paid_pro"): void {
-  enqueue((client) => {
-    client.register({ membership_status: status });
-    client.setPersonProperties({ membership_status: status });
-  });
-}
 
 /** Parser messages can be long and are for our eyes; keep them bounded. */
 export function truncateReason(value: unknown): string {

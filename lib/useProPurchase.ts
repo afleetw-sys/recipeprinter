@@ -12,7 +12,6 @@ import {
   loadStripeEarly,
   purchaseRecipePrinterPro,
 } from "@/lib/recipePrinterPurchases";
-import { cachedReferralSummary, referralPurchaseProps } from "@/lib/referral";
 import { announceProWelcome } from "@/lib/proWelcome";
 import type { ProBillingCycle } from "@/lib/proProduct";
 
@@ -149,7 +148,6 @@ export function useProPurchase({
         cycle,
         customerId,
         ...sale,
-        ...referralPurchaseProps(cachedReferralSummary()),
       });
 
       if (!hasProEntitlement(result.customerInfo)) {
@@ -159,7 +157,7 @@ export function useProPurchase({
       }
 
       onFreshPurchase();
-      announceProWelcome({ kind: "purchased" });
+      announceProWelcome();
       onSettled("purchased");
     } catch (error) {
       // See the same catch in usePremiumTemplatePurchase/useCookbookPurchase:
