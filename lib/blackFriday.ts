@@ -3,7 +3,7 @@ import { DEFAULT_PRO_CYCLE, RECIPEPRINTER_PRO_ENTITLEMENT_ID, type ProBillingCyc
 
 /**
  * Black Friday 2026 (Amelia, 2026-11-24): Tue Nov 24 5pm Eastern to the end of
- * Sun Nov 30 Pacific.
+ * Sun Nov 29, midnight Eastern (Amelia, 2026-11-29).
  *
  * - Pro members who were already Pro when the sale began: every cookbook $9.99.
  * - Everyone else: cookbooks $15.99, and Pro monthly $2.49 for 3 months, then
@@ -17,17 +17,20 @@ import { DEFAULT_PRO_CYCLE, RECIPEPRINTER_PRO_ENTITLEMENT_ID, type ProBillingCyc
  * offerings as extra packages, the same way `cookbook_pro_first` is. The
  * product ids must match CookPilot's `recipePrinterRevenueCat.ts`, or a paid
  * book never unlocks. This date window only decides what the site SHOWS and
- * which package it picks; removing the packages from the offerings on Dec 1 is
- * what actually ends the sale.
+ * which package it picks; removing the packages from the offerings on Mon Nov 30
+ * is what actually ends the sale.
  */
 
 /** Tue Nov 24 2026, 5:00pm Eastern (Amelia, 2026-11-24). Also the line for
  *  "Pro before the sale" and "bought a cookbook before the sale". */
 export const BLACK_FRIDAY_STARTS_AT_MS = Date.UTC(2026, 10, 24, 22, 0, 0);
-/** Sun Nov 30 2026, 23:59:59 PST (end exclusive at midnight). */
-export const BLACK_FRIDAY_ENDS_AT_MS = Date.UTC(2026, 11, 1, 8, 0, 0);
+/** Midnight Eastern as Sun Nov 29 2026 turns into Mon Nov 30 (Amelia,
+ *  2026-11-29), end exclusive. It used to say "Sun Nov 30" Pacific, which is a
+ *  Monday in 2026: the banner said "until Sunday" on the real Sunday and the
+ *  sale ran a day past it. lib/blackFriday.test.ts pins the weekday. */
+export const BLACK_FRIDAY_ENDS_AT_MS = Date.UTC(2026, 10, 30, 5, 0, 0);
 
-/** From the start of the sale's last day (Sun Nov 30, Pacific) the banner says
+/** From the start of the sale's last day (Sun Nov 29, Eastern) the banner says
  *  it ends tonight rather than "this week" / "until Sunday" (Amelia,
  *  2026-11-28). The inline script marks `<html>` with this attribute. */
 export const BLACK_FRIDAY_LAST_DAY_FROM_MS = BLACK_FRIDAY_ENDS_AT_MS - 24 * 60 * 60 * 1000;
