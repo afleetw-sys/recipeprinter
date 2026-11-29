@@ -705,6 +705,10 @@ type EventProps = {
       from accounts already swept would mean something is still forking. */
   duplicate_projects_cleaned: { count: number };
 
+  /** A cook renamed a project: from its card in Projects, or from the saved
+      menu inside the open project. */
+  project_renamed: { from: "projects" | "project"; kind: "cookbook" | "printProject" };
+
   /** Opening a saved book found this device holding edits the account never
       received (the tab closed before autosave landed), so the device copy
       opened instead and saved itself (lib/unsavedLocalCopy). Silent for the

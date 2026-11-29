@@ -63,6 +63,7 @@ import {
 import {
   buildSections,
   namedSectionCount,
+  projectDisplayTitle,
   readMeta,
   sectionDisplayTitle,
   useProjectMeta,
@@ -5876,6 +5877,14 @@ export default function PrintPage() {
         disabled={Boolean(cookPilotUser) && !cookbookMode && !items?.length}
         onSave={() => void handleSaveProject()}
         size={size}
+        // The name it goes by in Projects. Renaming sets the project's own
+        // name and leaves a cookbook's cover alone; autosave carries it to the
+        // account like any other edit.
+        name={projectDisplayTitle(projectMeta.meta, items?.find((item) => item.recipe)?.recipe?.title)}
+        onRename={(name) => {
+          projectMeta.setProjectTitle(name);
+          track("project_renamed", { from: "project", kind: cookbookMode ? "cookbook" : "printProject" });
+        }}
       />
     );
   }
