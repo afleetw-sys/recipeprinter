@@ -48,9 +48,9 @@ function usedIn(row: LibraryRow): string | null {
 /**
  * Your recipes, as a list: one line per recipe, which stays readable at
  * hundreds. Search, Sort and Filter above it; tick recipes to start a
- * cookbook or recipe cards from them (separate copies, see lib/recipeLibrary).
- * Any recipe can be deleted from here; one that is also in a project stays in
- * the project (`removeLibraryRows`).
+ * cookbook or recipe cards from them (separate copies, see lib/recipeLibrary),
+ * or delete them from the selection bar. One that is also in a project stays
+ * in the project (`removeLibraryRows`).
  */
 export function RecipeLibrary({
   rows,
@@ -72,7 +72,7 @@ export function RecipeLibrary({
   const [filter, setFilter] = useState<LibraryFilter>("all");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [shown, setShown] = useState(PAGE_SIZE);
-  /** The rows a Delete is asking about: one row's own button, or the selection. */
+  /** The selection a Delete is asking about. */
   const [pendingDelete, setPendingDelete] = useState<LibraryRow[] | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -220,7 +220,7 @@ export function RecipeLibrary({
             return (
               <li
                 key={row.key}
-                className={`flex items-center gap-cp-2 pr-cp-2 transition-colors ${
+                className={`flex items-center pr-cp-3 transition-colors ${
                   isChosen ? "bg-[var(--cp-selected-fill)]" : "hover:bg-page"
                 }`}
               >
@@ -262,9 +262,6 @@ export function RecipeLibrary({
                     {meta && <span className="block truncate text-cp-caption text-ink-soft">{meta}</span>}
                   </span>
                 </button>
-                <IconButton tone="danger" aria-label={`Delete ${row.title}`} onClick={() => setPendingDelete([row])}>
-                  <TrashIcon size={ICON_SIZE.md} />
-                </IconButton>
               </li>
             );
           })}
