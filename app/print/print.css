@@ -1568,12 +1568,42 @@
 
 .recipe-page-rail__book-meta {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 8px;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 4px 6px;
   margin: 0;
   padding: 0 2px;
   font-size: var(--cp-fs-caption);
+  color: var(--cp-ink-soft);
+}
+
+/* Buy now, right after "3 of 10 free": a text button, no underline, set apart
+   from the grey status by the accent and a heavier weight, so the line reads
+   as one status with an action in it. Colour-only hover. */
+.recipe-page-rail__book-buy {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--cp-accent);
+  cursor: pointer;
+}
+
+.recipe-page-rail__book-buy:hover {
+  color: var(--cp-ink);
+}
+
+.recipe-page-rail__book-buy:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.recipe-page-rail__book-buy:disabled {
+  cursor: default;
   color: var(--cp-ink-soft);
 }
 

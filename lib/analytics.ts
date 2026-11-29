@@ -362,6 +362,12 @@ type EventProps = {
    */
   cookbook_preview_full: { recipeCount: number; price?: string };
   /**
+   * The open cookbook's checkout, from somewhere that buys without
+   * downloading: the rail's Buy now beside "3 of 10 free", or the sale
+   * banner's Claim cookbook while that book is open.
+   */
+  cookbook_buy_here: { source: "rail" | "sale_banner"; recipeCount: number; price?: string };
+  /**
    * A free import didn't start because the allowance is used up. It follows a
    * `recipe_import_started` with the same `importId` and has no imported or
    * failed event after it: nothing was parsed. `used` and `limit` are absent

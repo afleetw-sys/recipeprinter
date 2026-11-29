@@ -32,6 +32,12 @@ function applyStanding(standing: SaleStanding) {
  *  banner asks for it with this event rather than opening a second one. */
 export const SALE_CLAIM_PRO_EVENT = "rp:sale-claim-pro";
 
+/** Set on `<html>` by /print while an unbought cookbook is open. The banner
+ *  then leads with Claim cookbook, which buys that book (by this event)
+ *  instead of starting a new one, and Claim Pro steps back. */
+export const SALE_OPEN_BOOK_ATTR = "data-sale-open-book";
+export const SALE_CLAIM_COOKBOOK_EVENT = "rp:sale-claim-cookbook";
+
 /** The banner's height on `<html>`, so /print, which fills exactly one screen,
  *  can leave room for it. 0 when it's hidden or dismissed. */
 const SALE_BANNER_HEIGHT_VAR = "--rp-sale-banner-h";
@@ -98,6 +104,11 @@ export function SaleBanner() {
       root.style.removeProperty(SALE_BANNER_HEIGHT_VAR);
     };
   }, []);
+
+  function claimThisCookbook() {
+    dismissSaleBanner("claim_cookbook");
+    window.dispatchEvent(new Event(SALE_CLAIM_COOKBOOK_EVENT));
+  }
 
   function claimPro() {
     dismissSaleBanner("claim_pro");
@@ -185,7 +196,24 @@ export function SaleBanner() {
             </span>
           </p>
           <div className="rp-sale-banner__actions">
-            <button type="button" className="rp-sale-btn rp-sale-btn--pro rp-sale-banner__for-all" onClick={claimPro}>
+            {/* Inside an unbought cookbook on /print it leads and buys that
+                book (Amelia, 2026-11-28). Shown by CSS once /print marks
+                <html> with SALE_OPEN_BOOK_ATTR, for members too: it's their
+                price as well. */}
+            {onPrint && (
+              <button
+                type="button"
+                className="rp-sale-btn rp-sale-btn--pro rp-sale-banner__this-book"
+                onClick={claimThisCookbook}
+              >
+                Claim cookbook
+              </button>
+            )}
+            <button
+              type="button"
+              className="rp-sale-btn rp-sale-btn--pro rp-sale-banner__for-all rp-sale-banner__claim-pro"
+              onClick={claimPro}
+            >
               Claim Pro
             </button>
             {/* Not on /print: a new book there would put away the one that's open. */}
