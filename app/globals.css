@@ -2631,19 +2631,26 @@
     text-align: left;
   }
 
-  /* The app's search box (components/SearchField): 32px and small type, the
-     size of the toolbars it sits in, not a 48px form field. */
+  /* The app's search box (components/SearchField). The default is 40px, the
+     height of an icon button, so the two sit level in a page's toolbar;
+     `--compact` is the organizer's 32px toolbar on /print. */
   .search-field {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
-    height: 32px;
-    padding: 0 2px 0 12px;
+    height: 40px;
+    padding: 0 4px 0 14px;
     border: 1px solid var(--cp-line-strong);
-    border-radius: 9px;
+    border-radius: var(--cp-radius-control);
     background: var(--cp-card);
     color: var(--cp-ink-soft);
+  }
+  .search-field--compact {
+    gap: 6px;
+    height: 32px;
+    padding: 0 2px 0 12px;
+    border-radius: 9px;
   }
   .search-field:focus-within {
     outline: var(--cp-focus-ring);
@@ -2652,11 +2659,14 @@
   .search-field__input {
     flex: 1;
     min-width: 0;
-    height: 30px;
+    height: 100%;
     border: 0;
     background: transparent;
     color: var(--cp-ink);
     font: inherit;
+    font-size: var(--cp-fs-body);
+  }
+  .search-field--compact .search-field__input {
     font-size: var(--cp-fs-small);
   }
   .search-field__input:focus {
@@ -2668,36 +2678,35 @@
   }
   /* The clear button sits inside the field's own height. */
   .search-field .icon-button {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+  .search-field--compact .icon-button {
     width: 28px;
     height: 28px;
     border-radius: 7px;
   }
 
-  /* "Sort and filter" (components/SortFilterMenu): one icon button, one menu. */
-  .sort-filter {
+  /* An icon button that opens a pick-one menu (components/MenuChoiceButton):
+     Sort, Filter. */
+  .menu-choice {
     position: relative;
     display: inline-flex;
     flex-shrink: 0;
   }
-  /* The same 32px and 9px corner as the search field it sits beside, as in
-     the organizer's toolbar on /print. */
-  .sort-filter .icon-button {
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-  }
-  .sort-filter__menu {
+  .menu-choice__menu {
     width: 244px;
     max-height: min(70vh, 480px);
     overflow-y: auto;
   }
   /* A fixed gutter for the tick, so labels line up whichever is chosen. */
-  .sort-filter__check {
+  .menu-choice__check {
     display: inline-flex;
     justify-content: center;
     flex: 0 0 14px;
   }
-  .sort-filter__label {
+  .menu-choice__label {
     flex: 1;
     min-width: 0;
     overflow: hidden;
@@ -2705,7 +2714,7 @@
     white-space: nowrap;
   }
   /* Each section after the first starts below a rule. */
-  .sort-filter__group {
+  .menu-choice__group {
     margin-top: 4px;
     padding-top: 4px;
     border-top: 1px solid var(--cp-line);

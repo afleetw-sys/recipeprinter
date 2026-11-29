@@ -34,6 +34,11 @@ export interface LibraryRecipeDoc {
   source: string;
   sourceUrl?: string;
   importedAt: number;
+  /** A row the cook removed from Your recipes that lives on in a project:
+      the project keeps its copy, the list stops showing it. `rowKey` is the
+      row's `key`. */
+  hidden?: boolean;
+  rowKey?: string;
 }
 
 export interface LibraryProjectRef {
@@ -127,6 +132,10 @@ function lastingImage(image: string | undefined): string | undefined {
   return image && /^https:\/\//.test(image) ? image : undefined;
 }
 
+function hiddenDocIdFor(rowKey: string): string {
+  return `h_${fnv1a(rowKey)}_${fnv1a(rowKey.split("").reverse().join(""))}`;
+}
+
 /** The same page imported again overwrites its row rather than adding one. */
 function libraryDocIdFor(item: QueueItem, recipe: Recipe): string {
   const key = sameRecipeKey(sourceUrlOf(item, recipe), recipe.title);
@@ -168,6 +177,9 @@ export async function keepImportedRecipes(items: QueueItem[]): Promise<void> {
         importedAt: now,
       };
       batch.set(doc(db, ...libraryPath(uid), libraryDocIdFor(item, recipe)), stripUndefined(entry));
+      // Importing a page again brings back a row that was removed from the list.
+      const page = sameRecipeKey(entry.sourceUrl, recipe.title);
+      if (page) batch.delete(doc(db, ...libraryPath(uid), hiddenDocIdFor(page)));
     }
     await batch.commit();
   } catch (error) {
@@ -186,12 +198,48 @@ export async function loadLibraryRecipes(uid: string): Promise<Array<LibraryReci
   return snapshot.docs.map((entry) => ({ id: entry.id, ...(entry.data() as LibraryRecipeDoc) }));
 }
 
-export async function deleteLibraryRecipe(uid: string, id: string): Promise<void> {
-  const [{ deleteDoc, doc }, { getDb }] = await Promise.all([
+/**
+ * Takes rows out of Your recipes (a recipe that imported wrong, say). A kept
+ * import is deleted. A recipe that is also in a project stays in the project,
+ * which is the cook's to edit there; the list just stops showing it. Answers
+ * the documents as they now stand, for the page to show without a re-read.
+ */
+export async function removeLibraryRows(
+  uid: string,
+  rows: LibraryRow[],
+): Promise<{ deletedIds: string[]; hidden: Array<LibraryRecipeDoc & { id: string }> }> {
+  const [{ doc, writeBatch }, { getDb }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
   ]);
-  await deleteDoc(doc(getDb(), ...libraryPath(uid), id));
+  const db = getDb();
+  const batch = writeBatch(db);
+  const deletedIds: string[] = [];
+  const hidden: Array<LibraryRecipeDoc & { id: string }> = [];
+  const now = Date.now();
+  for (const row of rows) {
+    if (row.libraryDocId) {
+      batch.delete(doc(db, ...libraryPath(uid), row.libraryDocId));
+      deletedIds.push(row.libraryDocId);
+    }
+    if (row.projects.length > 0) {
+      const marker = {
+        id: hiddenDocIdFor(row.key),
+        hidden: true,
+        rowKey: row.key,
+        title: row.title,
+        recipe: {} as Recipe,
+        method: "hidden",
+        source: "",
+        importedAt: now,
+      };
+      const { id, ...data } = marker;
+      batch.set(doc(db, ...libraryPath(uid), id), data);
+      hidden.push(marker);
+    }
+  }
+  await batch.commit();
+  return { deletedIds, hidden };
 }
 
 function searchTextOf(recipe: Recipe, ...extra: Array<string | undefined>): string {
@@ -215,6 +263,7 @@ export function buildLibraryRows(
   projects: PrintProject[],
 ): LibraryRow[] {
   const rows = new Map<string, LibraryRow>();
+  const hiddenKeys = new Set(docs.flatMap((entry) => (entry.hidden && entry.rowKey ? [entry.rowKey] : [])));
   const newestFirst = [...projects].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 
   for (const project of newestFirst) {
@@ -264,7 +313,7 @@ export function buildLibraryRows(
   });
 
   for (const entry of docs) {
-    if (!entry.recipe) continue;
+    if (!entry.recipe || entry.hidden) continue;
     const page = sameRecipeKey(entry.sourceUrl, entry.recipe.title);
     const match = page ? byPage.get(page) : undefined;
     if (match) {
@@ -298,7 +347,7 @@ export function buildLibraryRows(
     });
   }
 
-  return Array.from(rows.values()).map((row) => ({
+  return Array.from(rows.values()).filter((row) => !hiddenKeys.has(row.key)).map((row) => ({
     ...row,
     searchText: searchTextOf(row.recipe, row.sourceHost, ...row.projects.map((ref) => ref.title)),
   }));

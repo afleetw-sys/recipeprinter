@@ -5,9 +5,18 @@ import { IconButton } from "@/components/Controls";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { SearchField } from "@/components/SearchField";
-import { SortFilterMenu } from "@/components/SortFilterMenu";
-import { RecipeRow } from "@/components/import/RecipeSourceList";
-import { BookIcon, ICON_SIZE, PrintIcon, SpinnerIcon, TrashIcon, XIcon } from "@/components/icons";
+import { MenuChoiceButton } from "@/components/MenuChoiceButton";
+import {
+  BookIcon,
+  CheckIcon,
+  FilterIcon,
+  ICON_SIZE,
+  PrintIcon,
+  SortIcon,
+  SpinnerIcon,
+  TrashIcon,
+  XIcon,
+} from "@/components/icons";
 import {
   visibleLibraryRows,
   type LibraryFilter,
@@ -15,7 +24,13 @@ import {
   type LibrarySort,
 } from "@/lib/recipeLibrary";
 
-const PAGE_SIZE = 60;
+const PAGE_SIZE = 100;
+
+function shortDate(timestamp: number): string {
+  return Number.isFinite(timestamp) && timestamp > 0
+    ? new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(timestamp)
+    : "";
+}
 
 const SORT_OPTIONS: Array<{ value: LibrarySort; label: string }> = [
   { value: "newest", label: "Newest first" },
@@ -31,10 +46,11 @@ function usedIn(row: LibraryRow): string | null {
 }
 
 /**
- * Your recipes: the recipe pickers' own rows and grid (`RecipeRow`,
- * `.import-recipe-list`), the organizer's search field and Sort and filter
- * menu. Tick recipes to start a cookbook or recipe cards from them (separate
- * copies, see lib/recipeLibrary), or delete ones that are in no project.
+ * Your recipes, as a list: one line per recipe, which stays readable at
+ * hundreds. Search, Sort and Filter above it; tick recipes to start a
+ * cookbook or recipe cards from them (separate copies, see lib/recipeLibrary).
+ * Any recipe can be deleted from here; one that is also in a project stays in
+ * the project (`removeLibraryRows`).
  */
 export function RecipeLibrary({
   rows,
@@ -56,7 +72,8 @@ export function RecipeLibrary({
   const [filter, setFilter] = useState<LibraryFilter>("all");
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [shown, setShown] = useState(PAGE_SIZE);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  /** The rows a Delete is asking about: one row's own button, or the selection. */
+  const [pendingDelete, setPendingDelete] = useState<LibraryRow[] | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const filterOptions = useMemo(() => {
@@ -74,7 +91,6 @@ export function RecipeLibrary({
 
   const visible = useMemo(() => visibleLibraryRows(rows, { query, filter, sort }), [rows, query, filter, sort]);
   const chosen = useMemo(() => rows.filter((row) => selected.has(row.key)), [rows, selected]);
-  const deletable = chosen.filter((row) => row.projects.length === 0 && row.libraryDocId);
   const allVisibleChosen = visible.length > 0 && visible.every((row) => selected.has(row.key));
 
   function toggle(key: string) {
@@ -96,19 +112,22 @@ export function RecipeLibrary({
   }
 
   async function confirmDelete() {
+    if (!pendingDelete) return;
     setDeleting(true);
     try {
-      await onDelete(deletable);
+      await onDelete(pendingDelete);
       setSelected((current) => {
         const next = new Set(current);
-        deletable.forEach((row) => next.delete(row.key));
+        pendingDelete.forEach((row) => next.delete(row.key));
         return next;
       });
-      setConfirmingDelete(false);
+      setPendingDelete(null);
     } finally {
       setDeleting(false);
     }
   }
+
+  const deleteInProjects = (pendingDelete ?? []).filter((row) => row.projects.length > 0);
 
   if (loading) {
     return (
@@ -152,20 +171,22 @@ export function RecipeLibrary({
             setShown(PAGE_SIZE);
           }}
         />
-        <SortFilterMenu
-          label="Sort and filter recipes"
-          sections={[
-            { heading: "Sort", options: SORT_OPTIONS, value: sort, onChange: setSort },
-            {
-              heading: "Show",
-              options: filterOptions,
-              value: filter,
-              onChange: (next: LibraryFilter) => {
-                setFilter(next);
-                setShown(PAGE_SIZE);
-              },
+        <MenuChoiceButton
+          label="Sort recipes"
+          icon={<SortIcon size={ICON_SIZE.md} />}
+          sections={[{ options: SORT_OPTIONS, value: sort, onChange: setSort }]}
+        />
+        <MenuChoiceButton
+          label="Filter recipes"
+          icon={<FilterIcon size={ICON_SIZE.md} />}
+          sections={[{
+            options: filterOptions,
+            value: filter,
+            onChange: (next: LibraryFilter) => {
+              setFilter(next);
+              setShown(PAGE_SIZE);
             },
-          ]}
+          }]}
         />
       </div>
 
@@ -190,29 +211,63 @@ export function RecipeLibrary({
       {visible.length === 0 ? (
         <EmptyState title="No matches" description="Try a different name, ingredient or site." />
       ) : (
-        <ul className="import-recipe-list">
-          {visible.slice(0, shown).map((row) => (
-            <li key={row.key}>
-              <RecipeRow
-                summary={{
-                  id: row.key,
-                  queueId: row.key,
-                  title: row.title,
-                  imageURL: row.image,
-                  searchText: row.searchText,
-                }}
-                meta={[row.sourceHost, usedIn(row)].filter(Boolean).join(" · ") || "Added by you"}
-                thumbnail
-                showMeta
-                added={false}
-                selected={selected.has(row.key)}
-                locked={false}
-                singleSelect={false}
-                fallbackIcon={BookIcon}
-                onToggle={() => toggle(row.key)}
-              />
-            </li>
-          ))}
+        <ul className="divide-y divide-[var(--cp-line)] overflow-hidden rounded-xl border border-line bg-card">
+          {visible.slice(0, shown).map((row) => {
+            const isChosen = selected.has(row.key);
+            const meta = [row.sourceHost, usedIn(row), shortDate(row.addedAt) && `Added ${shortDate(row.addedAt)}`]
+              .filter(Boolean)
+              .join(" · ");
+            return (
+              <li
+                key={row.key}
+                className={`flex items-center gap-cp-2 pr-cp-2 transition-colors ${
+                  isChosen ? "bg-[var(--cp-selected-fill)]" : "hover:bg-page"
+                }`}
+              >
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={isChosen}
+                  aria-label={`Select ${row.title}`}
+                  className="flex min-w-0 flex-1 items-center gap-cp-3 py-cp-2 pl-cp-3 text-left"
+                  onClick={() => toggle(row.key)}
+                >
+                  {/* The recipe pickers' tickbox (RecipeRow). */}
+                  <span
+                    aria-hidden
+                    className={`grid h-6 w-6 flex-shrink-0 place-items-center rounded-md border transition-colors ${
+                      isChosen
+                        ? "border-[var(--cp-selected-border)] bg-[var(--cp-selected-border)] text-card"
+                        : "border-line-strong bg-card"
+                    }`}
+                  >
+                    {isChosen && <CheckIcon size={ICON_SIZE.sm} />}
+                  </span>
+                  {row.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={row.image}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      className="h-11 w-11 flex-shrink-0 rounded-lg object-cover"
+                    />
+                  ) : (
+                    <span className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-lg bg-page text-ink-soft" aria-hidden>
+                      <BookIcon size={ICON_SIZE.md} />
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-cp-body font-bold leading-snug text-ink">{row.title}</span>
+                    {meta && <span className="block truncate text-cp-caption text-ink-soft">{meta}</span>}
+                  </span>
+                </button>
+                <IconButton tone="danger" aria-label={`Delete ${row.title}`} onClick={() => setPendingDelete([row])}>
+                  <TrashIcon size={ICON_SIZE.md} />
+                </IconButton>
+              </li>
+            );
+          })}
         </ul>
       )}
 
@@ -233,12 +288,10 @@ export function RecipeLibrary({
             {chosen.length} selected
           </div>
           <div className="flex flex-wrap gap-cp-2">
-            {deletable.length > 0 && (
-              <button type="button" className="btn-ghost btn-ghost--danger btn-compact" onClick={() => setConfirmingDelete(true)}>
-                <TrashIcon size={ICON_SIZE.md} />
-                Delete
-              </button>
-            )}
+            <button type="button" className="btn-ghost btn-ghost--danger btn-compact" onClick={() => setPendingDelete(chosen)}>
+              <TrashIcon size={ICON_SIZE.md} />
+              Delete
+            </button>
             <button type="button" className="btn btn-secondary btn-compact" onClick={() => onStart(chosen, false)}>
               <PrintIcon size={ICON_SIZE.md} />
               Print as recipe cards
@@ -252,17 +305,23 @@ export function RecipeLibrary({
       )}
 
       <ConfirmDialog
-        open={confirmingDelete}
-        title={deletable.length === 1 ? "Delete recipe?" : `Delete ${deletable.length} recipes?`}
+        open={pendingDelete !== null}
+        title={
+          pendingDelete?.length === 1
+            ? `Delete “${pendingDelete[0].title}”?`
+            : `Delete ${pendingDelete?.length ?? 0} recipes?`
+        }
         description={
-          deletable.length === chosen.length
-            ? `${deletable.length === 1 ? "It" : "They"}’ll be permanently removed from your recipes.`
-            : "Only the ones in no project are deleted. Recipes in a project stay with it."
+          deleteInProjects.length === 0
+            ? `${pendingDelete?.length === 1 ? "It" : "They"}’ll be permanently removed from your recipes.`
+            : deleteInProjects.length === 1 && pendingDelete?.length === 1
+              ? `It’s removed from your recipes. It stays in ${deleteInProjects[0].projects.map((ref) => ref.title).join(" and ")}, where you can edit or remove it.`
+              : "They’re removed from your recipes. Any that are in a project stay there, where you can edit or remove them."
         }
         confirmLabel="Delete"
         confirmIcon={<TrashIcon size={ICON_SIZE.md} />}
         busy={deleting}
-        onCancel={() => setConfirmingDelete(false)}
+        onCancel={() => setPendingDelete(null)}
         onConfirm={() => void confirmDelete()}
       />
     </div>

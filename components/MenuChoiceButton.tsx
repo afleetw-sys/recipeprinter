@@ -1,38 +1,40 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { IconButton } from "@/components/Controls";
-import { CheckIcon, FilterIcon, ICON_SIZE } from "@/components/icons";
+import { CheckIcon, ICON_SIZE } from "@/components/icons";
 
-export interface SortFilterSection<T extends string> {
-  heading: string;
+export interface MenuChoiceSection<T extends string> {
+  /** Shown over the options when the menu has more than one section. */
+  heading?: string;
   options: Array<{ value: T; label: string }>;
   value: T;
   onChange: (value: T) => void;
 }
 
 /**
- * One "Sort and filter" icon button and its menu, the way the organizer's
- * toolbar on /print does it: a row of glyphs rather than form fields. Each
- * section is pick-one; the button shows as active while any section is off
- * its first option, so a narrowed list never passes for the whole one.
+ * An icon button that opens a pick-one menu on our own popover (`cp-menu`):
+ * Sort, Filter. It shows as active while its choice is off the first option,
+ * so a narrowed or reordered list never passes for the plain one.
  */
-export function SortFilterMenu({
+export function MenuChoiceButton({
   label,
+  icon,
   sections,
 }: {
   label: string;
+  icon: ReactNode;
   // Each section keeps its own option type at the call site.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  sections: Array<SortFilterSection<any>>;
+  sections: Array<MenuChoiceSection<any>>;
 }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement | null>(null);
   const changed = sections.some((section) => section.value !== section.options[0]?.value);
 
   return (
-    <div className="sort-filter" ref={anchorRef}>
+    <div className="menu-choice" ref={anchorRef}>
       <IconButton
         aria-label={label}
         title={label}
@@ -41,13 +43,13 @@ export function SortFilterMenu({
         selected={open || changed}
         onClick={() => setOpen((isOpen) => !isOpen)}
       >
-        <FilterIcon size={ICON_SIZE.md} />
+        {icon}
       </IconButton>
       {open && (
-        <AnchoredMenu anchorRef={anchorRef} onClose={() => setOpen(false)} label={label} align="end" className="sort-filter__menu">
+        <AnchoredMenu anchorRef={anchorRef} onClose={() => setOpen(false)} label={label} align="end" className="menu-choice__menu">
           {sections.map((section, index) => (
-            <div key={section.heading} className={index > 0 ? "sort-filter__group" : undefined}>
-              <p className="cp-menu__heading">{section.heading}</p>
+            <div key={section.heading ?? index} className={index > 0 ? "menu-choice__group" : undefined}>
+              {section.heading && <p className="cp-menu__heading">{section.heading}</p>}
               {section.options.map((option) => (
                 <button
                   key={option.value}
@@ -60,10 +62,10 @@ export function SortFilterMenu({
                     setOpen(false);
                   }}
                 >
-                  <span className="sort-filter__check">
+                  <span className="menu-choice__check">
                     {section.value === option.value && <CheckIcon size={ICON_SIZE.sm} />}
                   </span>
-                  <span className="sort-filter__label">{option.label}</span>
+                  <span className="menu-choice__label">{option.label}</span>
                 </button>
               ))}
             </div>

@@ -873,6 +873,7 @@ export function PageRail(props: PageRailProps) {
                   icon, the overflow menu and Add chapter. */}
               <div className="recipe-organize-bar__find">
                 <SearchField
+                  size="compact"
                   className="recipe-organize-bar__search"
                   placeholder="Search recipes"
                   label="Search recipes"

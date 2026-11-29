@@ -7,12 +7,12 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Badge, IconButton, SegmentedControl } from "@/components/Controls";
 import { SearchField } from "@/components/SearchField";
-import { SortFilterMenu } from "@/components/SortFilterMenu";
+import { MenuChoiceButton } from "@/components/MenuChoiceButton";
 import { RecipeLibrary } from "@/components/projects/RecipeLibrary";
 import {
   buildLibraryRows,
   copiesOfLibraryRows,
-  deleteLibraryRecipe,
+  removeLibraryRows,
   loadLibrary,
   type LibraryRecipeDoc,
   type LibraryRow,
@@ -23,7 +23,7 @@ import { useProjectMeta } from "@/lib/project";
 import { useQueue } from "@/lib/queue";
 import { releaseWorkingProject } from "@/lib/releaseWorkingProject";
 import { useRouter } from "next/navigation";
-import { BookIcon, CheckIcon, ICON_SIZE, PlusIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, ICON_SIZE, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import { deletePrintProject, loadPrintProjectSummaries, summarizePrintProject } from "@/lib/printProjects";
 import { forgetProjectId } from "@/lib/projectIdentity";
 import {
@@ -387,13 +387,15 @@ export default function ProjectsPage() {
 
   async function deleteFromLibrary(rows: LibraryRow[]) {
     if (!user) return;
-    const ids = new Set(rows.flatMap((row) => (row.libraryDocId ? [row.libraryDocId] : [])));
-    const results = await Promise.allSettled(Array.from(ids).map((id) => deleteLibraryRecipe(user.uid, id)));
-    const gone = new Set(Array.from(ids).filter((_, index) => results[index].status === "fulfilled"));
-    setLibrary((current) =>
-      current ? { ...current, docs: current.docs.filter((entry) => !gone.has(entry.id)) } : current,
-    );
-    if (gone.size < ids.size) setLibraryError("Some recipes couldn’t be deleted. Try again.");
+    try {
+      const { deletedIds, hidden } = await removeLibraryRows(user.uid, rows);
+      const gone = new Set(deletedIds);
+      setLibrary((current) =>
+        current ? { ...current, docs: [...current.docs.filter((entry) => !gone.has(entry.id)), ...hidden] } : current,
+      );
+    } catch {
+      setLibraryError("Those recipes couldn’t be deleted. Try again.");
+    }
   }
 
   async function confirmDelete() {
@@ -529,10 +531,10 @@ export default function ProjectsPage() {
                 value={projectQuery}
                 onChange={setProjectQuery}
               />
-              <SortFilterMenu
+              <MenuChoiceButton
                 label="Sort projects"
+                icon={<SortIcon size={ICON_SIZE.md} />}
                 sections={[{
-                  heading: "Sort",
                   value: projectSort,
                   onChange: setProjectSort,
                   options: [

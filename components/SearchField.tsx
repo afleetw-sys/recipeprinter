@@ -4,8 +4,7 @@ import { IconButton } from "@/components/Controls";
 import { ICON_SIZE, SearchIcon, XIcon } from "@/components/icons";
 
 /**
- * The app's search box: 32px, small type, its own clear button, Escape
- * clears. The organizer's toolbar on /print and the projects page share it,
+ * The app's search box: its own clear button, Escape clears. The organizer's toolbar on /print and the projects page share it,
  * so a list's search looks the same wherever there is one.
  */
 export function SearchField({
@@ -13,6 +12,7 @@ export function SearchField({
   onChange,
   placeholder,
   label,
+  size = "default",
   className = "",
 }: {
   value: string;
@@ -20,11 +20,14 @@ export function SearchField({
   placeholder: string;
   /** For screen readers; the placeholder alone disappears once typed in. */
   label: string;
+  /** "compact" is the 32px of the organizer's toolbar; the default is 40px,
+      level with an icon button. */
+  size?: "default" | "compact";
   className?: string;
 }) {
   return (
-    <div className={`search-field ${className}`.trim()}>
-      <SearchIcon size={ICON_SIZE.sm} />
+    <div className={`search-field ${size === "compact" ? "search-field--compact" : ""} ${className}`.trim()}>
+      <SearchIcon size={size === "compact" ? ICON_SIZE.sm : ICON_SIZE.md} />
       <input
         type="search"
         className="search-field__input"

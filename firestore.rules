@@ -272,13 +272,15 @@ service cloud.firestore {
       }
 
       // Your recipes (lib/recipeLibrary): every recipe a signed-in cook has
-      // imported, kept when the import succeeds. The owner's own recipe text,
+      // imported, kept when the import succeeds, and markers for recipes
+      // removed from the list that stay in a project. The owner's own recipe text,
       // which they may read, rewrite and delete as they may their projects.
       match /recipes/{recipeId} {
         allow read, delete: if owns(uid);
         allow create, update: if owns(uid)
           && request.resource.data.keys().hasOnly([
-            "recipe", "title", "method", "source", "sourceUrl", "importedAt"
+            "recipe", "title", "method", "source", "sourceUrl", "importedAt",
+            "hidden", "rowKey"
           ])
           && request.resource.data.recipe is map
           && request.resource.data.title is string
