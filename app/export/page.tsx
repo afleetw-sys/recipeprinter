@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { ScaledPage } from "@/components/print/ScaledPage";
 import { usePrintSheets } from "@/lib/usePrintSheets";
 import { bookRecipeImage } from "@/lib/bookPhotos";
+import { cardPhotoUrls, withoutUnavailablePhotos } from "@/lib/exportSkippedPhotos";
 import {
   getCookbookPreset,
   presetCardVars,
@@ -74,6 +75,37 @@ function withDeadline(promise: Promise<unknown>, ms: number): Promise<void> {
   });
 }
 
+/** Whether `src` loads and decodes here, within IMAGE_WAIT_MS. */
+function photoLoads(src: string): Promise<boolean> {
+  const probe = new Image();
+  probe.src = src;
+  let loaded = false;
+  const decode = probe.decode().then(() => {
+    loaded = true;
+  });
+  return withDeadline(decode, IMAGE_WAIT_MS).then(() => loaded);
+}
+
+/**
+ * The payload with any card photo this browser cannot load taken off its
+ * recipe, when the payload allows it (`skipUnavailablePhotos`, recipe cards
+ * only). Done before layout so the card is drawn as a photo-less card; the
+ * decode gate in `useExportReady` then holds every photo that remains to the
+ * same all-or-nothing rule a cookbook gets.
+ */
+async function withoutPhotosThatWontLoad(payload: ExportPayload): Promise<ExportPayload> {
+  window.__RP_EXPORT_SKIPPED_PHOTOS__ = [];
+  if (!payload.skipUnavailablePhotos) return payload;
+  const urls = cardPhotoUrls(payload.project);
+  const loads = await Promise.all(urls.map(photoLoads));
+  const unavailable = new Set(urls.filter((_, index) => !loads[index]));
+  if (unavailable.size === 0) return payload;
+  const { project, skippedTitles } = withoutUnavailablePhotos(payload.project, unavailable);
+  console.warn(`export: left ${unavailable.size} photo(s) that would not load off ${skippedTitles.length} card(s)`);
+  window.__RP_EXPORT_SKIPPED_PHOTOS__ = skippedTitles;
+  return { ...payload, project };
+}
+
 /**
  * The page the PDF renderer photographs.
  *
@@ -95,11 +127,19 @@ export default function ExportPage() {
   const [payload, setPayload] = useState<ExportPayload | null>(null);
 
   useEffect(() => {
+    let latest = 0;
+    const receive = (next: ExportPayload) => {
+      const request = ++latest;
+      void withoutPhotosThatWontLoad(next).then((ready) => {
+        if (request === latest) setPayload(ready);
+      });
+    };
     // Present already when the renderer injected it before navigation; the
     // setter covers driving this route by hand in a browser.
-    if (window.__RP_EXPORT__) setPayload(window.__RP_EXPORT__);
-    window.__rpExportSetPayload = (next) => setPayload(next);
+    if (window.__RP_EXPORT__) receive(window.__RP_EXPORT__);
+    window.__rpExportSetPayload = receive;
     return () => {
+      latest = -1;
       delete window.__rpExportSetPayload;
     };
   }, []);

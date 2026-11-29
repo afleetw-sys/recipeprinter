@@ -75,6 +75,13 @@ export interface ExportPayload {
    * the caller's own entitlements, never taken from the browser.
    */
   brandHidden?: boolean;
+  /**
+   * A photo the renderer cannot load is left off its recipe instead of failing
+   * the render, and the recipe is named back (`__RP_EXPORT_SKIPPED_PHOTOS__`).
+   * Recipe cards only: `/api/card-export` sets it, a cookbook never does, so a
+   * printed book still refuses to go out with a blank where a photo was.
+   */
+  skipUnavailablePhotos?: boolean;
 }
 
 export type ExportMode = "interior" | "cover-wrap";
@@ -96,5 +103,8 @@ declare global {
     /** Set instead of READY when required photos did not decode. The renderer
         treats this as a failed render, never as a successful partial book. */
     __RP_EXPORT_ERROR__?: string;
+    /** Titles of the recipes whose photo was left off because it could not be
+        loaded (`skipUnavailablePhotos`). Read by the renderer once ready. */
+    __RP_EXPORT_SKIPPED_PHOTOS__?: string[];
   }
 }

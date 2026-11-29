@@ -149,6 +149,7 @@ import {
 } from "@/lib/importMeter";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
 import { CardExportError, downloadCards } from "@/lib/cardExport";
+import { skippedPhotosMessage } from "@/lib/exportSkippedPhotos";
 import type { ExportOutput } from "@/types/export";
 import {
   PRINT_ACTION_LABEL,
@@ -4276,7 +4277,7 @@ export default function PrintPage() {
     choosePrintPrimary(output);
     setCardDownloadBusy(true);
     try {
-      await downloadCards({
+      const { skippedPhotos } = await downloadCards({
         project: assemblePrintProject({
           id: "card-export",
           ownerUid: "",
@@ -4288,6 +4289,12 @@ export default function PrintPage() {
         revenueCatUserId,
       });
       track("card_download_started", { output, recipeCount });
+      const skippedMessage = skippedPhotosMessage(skippedPhotos);
+      if (skippedMessage) {
+        track("card_download_photos_skipped", { output, count: skippedPhotos.length });
+        setToastTone("info");
+        setToastMessage(skippedMessage);
+      }
       // A download is an export like Print: the same one-time invite (or
       // feedback dialog), whichever of print or download comes first.
       if (referralInviteAllowed()) offerReferralInvite(600);

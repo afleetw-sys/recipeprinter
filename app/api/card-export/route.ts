@@ -29,6 +29,8 @@ const WINDOW_MS = 10 * 60 * 1000;
 /** Cards are text and photo URLs. Past this it is not a deck of cards. */
 const MAX_BODY_BYTES = 4_000_000;
 const RENDERER_TIMEOUT_MS = 100_000;
+const MAX_SKIPPED_PHOTO_TITLES = 60;
+const MAX_TITLE_LENGTH = 120;
 
 function jsonError(error: string, status: number, extra?: Record<string, unknown>) {
   return NextResponse.json({ error, ...extra }, { status });
@@ -53,6 +55,16 @@ async function callerEntitlements(request: Request, customerId: unknown): Promis
     console.warn("card-export: could not read entitlements", error);
     return null;
   }
+}
+
+/** The renderer's list of recipes printed without their photo, as names
+    short enough to show. Anything else it sends is dropped. */
+function skippedPhotoTitles(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((title): title is string => typeof title === "string" && title.trim().length > 0)
+    .slice(0, MAX_SKIPPED_PHOTO_TITLES)
+    .map((title) => title.trim().slice(0, MAX_TITLE_LENGTH));
 }
 
 export async function POST(request: Request) {
@@ -130,7 +142,7 @@ export async function POST(request: Request) {
   }
 
   const rendered = (await response.json().catch(() => null)) as
-    | { downloadUrl?: unknown; fileName?: unknown }
+    | { downloadUrl?: unknown; fileName?: unknown; skippedPhotos?: unknown }
     | null;
   if (typeof rendered?.downloadUrl !== "string" || !rendered.downloadUrl) {
     console.warn(`card-export: renderer returned an invalid success requestId=${requestId}`);
@@ -143,13 +155,15 @@ export async function POST(request: Request) {
     return jsonError("Picture downloads aren't available yet. Try PDF for now.", 503);
   }
   console.log(
-    `card-export: rendered requestId=${requestId} output=${plan.payload.output} ms=${Date.now() - startedAt}`,
+    `card-export: rendered requestId=${requestId} output=${plan.payload.output} ms=${Date.now() - startedAt} skippedPhotos=${Array.isArray(rendered.skippedPhotos) ? rendered.skippedPhotos.length : 0}`,
   );
   return NextResponse.json(
     {
       downloadUrl: rendered.downloadUrl,
       // Several pictures come back as one zip, which the renderer names.
       fileName: typeof rendered.fileName === "string" ? rendered.fileName : plan.payload.fileName,
+      // Recipes whose photo the renderer could not load and left off.
+      skippedPhotos: skippedPhotoTitles(rendered.skippedPhotos),
     },
     { status: 200, headers: { "cache-control": "no-store" } },
   );
