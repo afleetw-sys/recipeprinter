@@ -94,7 +94,7 @@ export async function downloadCards({
   output: ExportOutput;
   /** Signed out, a purchase belongs to the browser's anonymous RevenueCat id. */
   revenueCatUserId: string | null;
-}): Promise<void> {
+}): Promise<{ skippedPhotos: string[] }> {
   let ready: PrintProject;
   try {
     ready = await withReachablePhotos(project);
@@ -117,7 +117,14 @@ export async function downloadCards({
     }),
   });
   const body = (await response.json().catch(() => null)) as
-    | { error?: string; needsPro?: boolean; reasons?: ProLockReason[]; downloadUrl?: string; fileName?: string }
+    | {
+        error?: string;
+        needsPro?: boolean;
+        reasons?: ProLockReason[];
+        downloadUrl?: string;
+        fileName?: string;
+        skippedPhotos?: string[];
+      }
     | null;
   if (!response.ok || !body?.downloadUrl) {
     throw new CardExportError(body?.error ?? "The download couldn't be made. Try again in a moment.", {
@@ -136,4 +143,6 @@ export async function downloadCards({
   document.body.appendChild(link);
   link.click();
   link.remove();
+  // Recipes whose photo was left off because the renderer couldn't load it.
+  return { skippedPhotos: Array.isArray(body.skippedPhotos) ? body.skippedPhotos : [] };
 }

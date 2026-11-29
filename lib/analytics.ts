@@ -631,6 +631,9 @@ type EventProps = {
   cookbook_export_ready: { preset: CookbookPresetId; files: number; recipeCount: number; cookbookId?: string };
   /** Recipe cards were downloaded as a file from the Print button's menu. */
   card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number };
+  /** The download finished, but the renderer could not load these photos and
+      left them off their cards (a website refusing our server). */
+  card_download_photos_skipped: { output: "pdf" | "png" | "jpg"; count: number };
   /** A card download the cook asked for did not produce a file. `status` is
       the route's answer, absent when the request never got one. */
   card_download_failed: { output: "pdf" | "png" | "jpg"; status?: number };

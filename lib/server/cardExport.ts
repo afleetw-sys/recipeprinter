@@ -111,6 +111,9 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
       fileName: safeFileName(body.fileName, output),
       // The caller's own entitlement, never the request's word for it.
       brandHidden: pro,
+      // A website that blocks our renderer costs that card its photo, not the
+      // whole download (lib/exportSkippedPhotos.ts).
+      skipUnavailablePhotos: true,
       project: {
         id: "card-export",
         kind: "printProject",
