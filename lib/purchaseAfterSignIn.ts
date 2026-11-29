@@ -38,8 +38,15 @@ interface StoredCookbookPurchase {
   projectId: string;
   /** The page the press was on, path and query. */
   returnTo: string | null;
+  /** What the press asked for once it's bought: Buy & download goes on to
+   *  the download; the rail's Buy stays on the book. Absent on records
+   *  written before the rail had one, which were all Buy & download. */
+  then?: CookbookPurchaseThen;
   at: number;
 }
+
+/** Where a cookbook purchase goes once it's paid for. */
+export type CookbookPurchaseThen = "download" | "stay";
 
 function readLive(now: number): StoredCookbookPurchase | null {
   const intent = sessionStore.getJson<StoredCookbookPurchase>(COOKBOOK_PURCHASE_KEY);
@@ -52,10 +59,14 @@ function readLive(now: number): StoredCookbookPurchase | null {
 }
 
 /** Records that this book's purchase is waiting on a sign-in. */
-export function rememberCookbookPurchaseAfterSignIn(projectId: string): void {
+export function rememberCookbookPurchaseAfterSignIn(
+  projectId: string,
+  then: CookbookPurchaseThen = "download",
+): void {
   sessionStore.setJson(COOKBOOK_PURCHASE_KEY, {
     projectId,
     returnTo: currentPagePath(),
+    then,
     at: Date.now(),
   } satisfies StoredCookbookPurchase);
 }
@@ -71,10 +82,20 @@ export function forgetCookbookPurchaseAfterSignIn(): void {
  * the next token refresh or the next visit.
  */
 export function takeCookbookPurchaseAfterSignIn(projectId: string, now = Date.now()): boolean {
+  return takeCookbookPurchaseThenAfterSignIn(projectId, now) !== null;
+}
+
+/** As `takeCookbookPurchaseAfterSignIn`, also saying where the purchase goes
+ *  once it's paid for; null when there's nothing to resume for this book. */
+export function takeCookbookPurchaseThenAfterSignIn(
+  projectId: string,
+  now = Date.now(),
+): CookbookPurchaseThen | null {
   const intent = readLive(now);
-  if (!intent) return false;
+  if (!intent) return null;
   forgetCookbookPurchaseAfterSignIn();
-  return intent.projectId === projectId;
+  if (intent.projectId !== projectId) return null;
+  return intent.then ?? "download";
 }
 
 /**

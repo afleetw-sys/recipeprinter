@@ -91,7 +91,8 @@ import { forgetSaveIntent, rememberSaveIntent, takeSaveIntent } from "@/lib/save
 import {
   forgetCookbookPurchaseAfterSignIn,
   rememberCookbookPurchaseAfterSignIn,
-  takeCookbookPurchaseAfterSignIn,
+  takeCookbookPurchaseThenAfterSignIn,
+  type CookbookPurchaseThen,
 } from "@/lib/purchaseAfterSignIn";
 import {
   forgetPendingPrintAfterCheckout,
@@ -180,7 +181,11 @@ import { resolveEffectiveCustomerInfo } from "@/lib/proAccessFallback";
 import { cookbookOfferFor, isSaleDiscount } from "@/lib/cookbookProduct";
 import { wasProBeforeBlackFriday } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
-import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
+import {
+  SALE_CLAIM_COOKBOOK_EVENT,
+  SALE_CLAIM_PRO_EVENT,
+  SALE_OPEN_BOOK_ATTR,
+} from "@/components/SaleBanner";
 import {
   DEFAULT_COOKBOOK_PRESET_ID,
   getCookbookPreset,
@@ -3709,6 +3714,12 @@ export default function PrintPage() {
     saleLive,
   });
 
+  // Where a purchase that has to stop for sign-in goes once it's bought: Buy &
+  // download carries on to the download; the rail's Buy now and the sale
+  // banner's Claim cookbook stay on the book. Read synchronously by
+  // `onSignInRequired`, which runs before the purchase's first await, so it is
+  // set just for the one call (see buyCookbookAndStay).
+  const cookbookPurchaseThenRef = useRef<CookbookPurchaseThen>("download");
   const {
     cookbookPrice,
     cookbookFullPrice,
@@ -3738,7 +3749,7 @@ export default function PrintPage() {
     onSignInRequired: () => {
       // Written down before sign-in can take the page away (a phone's
       // redirect), so the purchase carries on once there is an account.
-      rememberCookbookPurchaseAfterSignIn(cookbookProjectId);
+      rememberCookbookPurchaseAfterSignIn(cookbookProjectId, cookbookPurchaseThenRef.current);
       setCookPilotLoginReason("purchase");
       setShowCookPilotLogin(true);
     },
@@ -3772,8 +3783,10 @@ export default function PrintPage() {
     if (!cookPilotUser || !projectAttachChecked || projectLoading || !items) return;
     if (!projectMeta.hydrated || !projectMeta.meta.cookbookMode) return;
     if (cookbookAccessStatus === "loading") return;
-    if (!takeCookbookPurchaseAfterSignIn(cookbookProjectId)) return;
-    void handlePrint({ deferred: true });
+    const then = takeCookbookPurchaseThenAfterSignIn(cookbookProjectId);
+    if (!then) return;
+    if (then === "stay") buyCookbookAndStay("rail");
+    else void handlePrint({ deferred: true });
     // The uid, not the User object — see the save-intent effect above.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -3870,6 +3883,40 @@ export default function PrintPage() {
     recipeCount,
   });
   const bookCapReached = bookRoom === 0;
+  const openBookUnbought = cookbookMode && cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId);
+  /**
+   * Buys the open book without downloading it: the rail's Buy now, beside
+   * "3 of 10 free", and the sale banner's Claim cookbook. For a cook who has
+   * decided to buy but isn't finished. Same checkout as Buy & download, but the
+   * book stays in front of them and the rail's line turns into its recipe
+   * count, which is the confirmation. Signed out, it asks for sign-in and
+   * carries on, still staying, once there is an account.
+   */
+  function buyCookbookAndStay(source: "rail" | "sale_banner") {
+    track("cookbook_buy_here", { source, recipeCount, price: cookbookPrice });
+    cookbookPurchaseThenRef.current = "stay";
+    void purchaseCookbookAndContinue((freshPurchase) => {
+      // Buying a book is asking us to keep it (as Buy & download does).
+      if (freshPurchase && cookPilotUser) void handleSaveProject();
+    });
+    cookbookPurchaseThenRef.current = "download";
+  }
+  // The sale banner (components/SaleBanner.tsx) lives in the layout and can't
+  // see the project: this tells it an unbought cookbook is open, so its Claim
+  // cookbook buys THIS book rather than starting another, and leads.
+  const buyCookbookAndStayRef = useRef(buyCookbookAndStay);
+  buyCookbookAndStayRef.current = buyCookbookAndStay;
+  useEffect(() => {
+    if (!openBookUnbought) return;
+    const root = document.documentElement;
+    root.setAttribute(SALE_OPEN_BOOK_ATTR, "");
+    const claim = () => buyCookbookAndStayRef.current("sale_banner");
+    window.addEventListener(SALE_CLAIM_COOKBOOK_EVENT, claim);
+    return () => {
+      root.removeAttribute(SALE_OPEN_BOOK_ATTR);
+      window.removeEventListener(SALE_CLAIM_COOKBOOK_EVENT, claim);
+    };
+  }, [openBookUnbought]);
   // More recipes arrived than the free preview holds: a dialog that stays
   // until it's answered (components/print/BookCapDialog), not a toast gone in
   // seconds. The ones that didn't fit wait in `bookCapWithheldRef` and are
@@ -5387,8 +5434,19 @@ export default function PrintPage() {
         <span>
           {bookRoom === null
             ? `${recipeCount} ${recipeCount === 1 ? "recipe" : "recipes"}`
-            : `Free preview: ${recipeCount} of ${FREE_COOKBOOK_RECIPES} recipes`}
+            : `${recipeCount} of ${FREE_COOKBOOK_RECIPES} free`}
         </span>
+        {bookRoom !== null ? <span aria-hidden="true">·</span> : null}
+        {bookRoom !== null ? (
+          <button
+            type="button"
+            className="recipe-page-rail__book-buy"
+            onClick={() => buyCookbookAndStay("rail")}
+            disabled={cookbookPurchaseBusy}
+          >
+            Buy now
+          </button>
+        ) : null}
       </p>
     </div>
   ) : null;

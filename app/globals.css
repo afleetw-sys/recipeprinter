@@ -3557,6 +3557,22 @@ html[data-bf-last-day] .rp-sale-last-day {
 .rp-sale-btn--book:hover {
   background: color-mix(in srgb, var(--cp-card) 12%, transparent);
 }
+/* Inside an unbought cookbook on /print (SALE_OPEN_BOOK_ATTR): Claim cookbook
+   buys this book and takes the gold; Claim Pro steps back to the outline. */
+.rp-sale-banner__this-book {
+  display: none;
+}
+html[data-sale-open-book] .rp-sale-banner__this-book {
+  display: inline-flex;
+}
+html[data-sale-open-book] .rp-sale-banner__claim-pro {
+  border-color: color-mix(in srgb, var(--cp-card) 55%, transparent);
+  background: transparent;
+  color: var(--cp-card);
+}
+html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
+  background: color-mix(in srgb, var(--cp-card) 12%, transparent);
+}
 .rp-sale-btn:focus-visible,
 .rp-sale-banner__close:focus-visible {
   outline: 2px solid var(--cp-premium-bright);
