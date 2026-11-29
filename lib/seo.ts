@@ -137,10 +137,9 @@ export const NAV_LINKS: NavLink[] = [
     href: "/about",
     label: "About",
     blurb: "Why we built a tool for moving recipes from the internet to the kitchen.",
-    // Off the homepage's footer (Amelia, 2026-11-18): it does little search
-    // work there, and the homepage row is better spent on pages that sell.
-    // Still in every other footer, so it keeps links in.
-    inFooter: "off-home",
+    // Out of every footer (Amelia, 2026-11-29: "no one cares about the about
+    // page"). Off the homepage's since 2026-11-18.
+    inFooter: false,
   },
 ];
 
