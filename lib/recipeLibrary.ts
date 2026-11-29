@@ -348,7 +348,13 @@ export async function loadLibrary(
 ): Promise<{ docs: Array<LibraryRecipeDoc & { id: string }>; projects: PrintProject[] }> {
   const { loadPrintProject } = await import("@/lib/printProjects");
   const projects: PrintProject[] = [];
-  const docsPromise = loadLibraryRecipes(uid);
+  // Kept imports are the newer half: until firestore.rules carries the
+  // recipes/{id} match, reading them is refused, and the projects' recipes
+  // should still show. Any other failure is still a failure to load.
+  const docsPromise = loadLibraryRecipes(uid).catch((error: { code?: string }) => {
+    if (error?.code === "permission-denied") return [];
+    throw error;
+  });
   for (let index = 0; index < projectIds.length; index += 4) {
     const batch = await Promise.all(
       projectIds.slice(index, index + 4).map((id) => loadPrintProject(uid, id).catch(() => null)),
