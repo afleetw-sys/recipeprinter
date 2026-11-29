@@ -50,7 +50,7 @@ import {
 export type LibraryCommitRef = MutableRefObject<(() => Promise<LibraryCommitResult>) | null>;
 export type LibraryCommitResult = boolean | "nothing";
 
-function RecipeRow({
+export function RecipeRow({
   summary,
   added,
   selected,
@@ -60,8 +60,13 @@ function RecipeRow({
   singleSelect,
   fallbackIcon: FallbackIcon,
   onToggle,
+  meta,
 }: {
   summary: ImportSummary;
+  /** The line under the title, where the list has its own to say (the site
+      and the projects a recipe is in). Otherwise the cooking time and serving
+      count, when `showMeta`. */
+  meta?: ReactNode;
   /** The picture square at the start of the row. Off for a list where no
       recipe has a picture, which would otherwise be a column of the same
       placeholder icon. Without it the row is one line of title. */
@@ -151,7 +156,11 @@ function RecipeRow({
             weighs the title down: a recipe with no time and no serving count
             centred its title-plus-an-invisible-line, which put the title a third
             of the way down its card while every card beside it looked centred. */}
-        {showMeta && thumbnail && (time || servings) && (
+        {meta && thumbnail ? (
+          <p className="import-recipe-row__meta">
+            <span className="block min-w-0 truncate">{meta}</span>
+          </p>
+        ) : showMeta && thumbnail && (time || servings) && (
           <p className="import-recipe-row__meta">
             {time && (
               <span>

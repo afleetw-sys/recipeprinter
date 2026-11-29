@@ -6,7 +6,8 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Badge, IconButton, SegmentedControl } from "@/components/Controls";
-import { Select } from "@/components/Select";
+import { SearchField } from "@/components/SearchField";
+import { SortFilterMenu } from "@/components/SortFilterMenu";
 import { RecipeLibrary } from "@/components/projects/RecipeLibrary";
 import {
   buildLibraryRows,
@@ -22,7 +23,7 @@ import { useProjectMeta } from "@/lib/project";
 import { useQueue } from "@/lib/queue";
 import { releaseWorkingProject } from "@/lib/releaseWorkingProject";
 import { useRouter } from "next/navigation";
-import { BookIcon, CheckIcon, ICON_SIZE, PlusIcon, SearchIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, ICON_SIZE, PlusIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import { deletePrintProject, loadPrintProjectSummaries, summarizePrintProject } from "@/lib/printProjects";
 import { forgetProjectId } from "@/lib/projectIdentity";
 import {
@@ -384,16 +385,15 @@ export default function ProjectsPage() {
     router.push("/print");
   }
 
-  async function deleteFromLibrary(row: LibraryRow) {
-    if (!user || !row.libraryDocId) return;
-    try {
-      await deleteLibraryRecipe(user.uid, row.libraryDocId);
-      setLibrary((current) =>
-        current ? { ...current, docs: current.docs.filter((entry) => entry.id !== row.libraryDocId) } : current,
-      );
-    } catch {
-      setLibraryError("That recipe couldn’t be deleted. Try again.");
-    }
+  async function deleteFromLibrary(rows: LibraryRow[]) {
+    if (!user) return;
+    const ids = new Set(rows.flatMap((row) => (row.libraryDocId ? [row.libraryDocId] : [])));
+    const results = await Promise.allSettled(Array.from(ids).map((id) => deleteLibraryRecipe(user.uid, id)));
+    const gone = new Set(Array.from(ids).filter((_, index) => results[index].status === "fulfilled"));
+    setLibrary((current) =>
+      current ? { ...current, docs: current.docs.filter((entry) => !gone.has(entry.id)) } : current,
+    );
+    if (gone.size < ids.size) setLibraryError("Some recipes couldn’t be deleted. Try again.");
   }
 
   async function confirmDelete() {
@@ -521,26 +521,27 @@ export default function ProjectsPage() {
         ) : (
           <>
             {error && <p className="mb-cp-4 rounded-lg border border-[var(--cp-error-border)] bg-[var(--cp-error-soft)] p-cp-3 text-cp-small text-error">{error}</p>}
-            <div className="mb-cp-6 flex flex-col gap-cp-3 sm:flex-row sm:items-center">
-              <div className="relative flex-1">
-                <SearchIcon size={ICON_SIZE.lg} className="absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" />
-                <input
-                  type="search"
-                  className="field !pl-11"
-                  placeholder="Search projects or the recipes in them"
-                  aria-label="Search projects"
-                  value={projectQuery}
-                  onChange={(event) => setProjectQuery(event.target.value)}
-                />
-                {projectQuery.trim() && libraryLoading && (
-                  <SpinnerIcon size={ICON_SIZE.md} className="absolute right-4 top-1/2 -translate-y-1/2 text-ink-soft" />
-                )}
-              </div>
-              <Select className="field" aria-label="Sort projects" value={projectSort} onChange={(event) => setProjectSort(event.target.value as ProjectSort)}>
-                <option value="updated">Recently updated</option>
-                <option value="oldest">Oldest first</option>
-                <option value="az">A to Z</option>
-              </Select>
+            <div className="mb-cp-6 flex items-center gap-cp-2">
+              <SearchField
+                className="flex-1"
+                placeholder="Search projects or the recipes in them"
+                label="Search projects"
+                value={projectQuery}
+                onChange={setProjectQuery}
+              />
+              <SortFilterMenu
+                label="Sort projects"
+                sections={[{
+                  heading: "Sort",
+                  value: projectSort,
+                  onChange: setProjectSort,
+                  options: [
+                    { value: "updated", label: "Recently updated" },
+                    { value: "oldest", label: "Oldest first" },
+                    { value: "az", label: "A to Z" },
+                  ],
+                }]}
+              />
             </div>
             {/* Both sections always render, even when empty — the "New …"
                 button is the point of the empty one, and a section that
