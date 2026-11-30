@@ -24,7 +24,11 @@ import {
   setPaprikaLibrary,
 } from "@/lib/paprikaLibrary";
 import type { QueueItem } from "@/types/recipe";
-import { RecipeSourceList, type LibraryCommitRef } from "@/components/import/RecipeSourceList";
+import {
+  RecipeSourceList,
+  type LibraryCommitRef,
+  type LibraryCommitResult,
+} from "@/components/import/RecipeSourceList";
 import { BookIcon, CheckIcon, ChevronDownIcon, ICON_SIZE, PaprikaLogoIcon, UploadIcon } from "@/components/icons";
 
 /**
@@ -221,13 +225,13 @@ export function PaprikaImportSource({
    * not stays ticked, which makes "try again" the same button with a smaller
    * count on it. See `partialAddMessage`.
    */
-  async function handleCommit(): Promise<boolean> {
+  async function handleCommit(): Promise<LibraryCommitResult> {
     if (committing) return false;
-    if (selectedIds.size === 0) return true;
+    if (selectedIds.size === 0) return "nothing";
     const targets = Array.from(selectedIds)
       .map((queueId) => byQueueId.get(queueId))
       .filter((entry): entry is PaprikaEntry => Boolean(entry));
-    if (targets.length === 0) return true;
+    if (targets.length === 0) return "nothing";
     setError(null);
     setCommitting(true);
     try {

@@ -404,6 +404,7 @@ export function ImportPanel({
 
     const trimmed = text.trim();
     if (!trimmed && onStartEmpty) return startEmpty(onStartEmpty);
+    if (!trimmed) return fail("Paste a recipe first.");
     if (trimmed.length < 20) return fail("Paste a bit more recipe text first.");
     onAddText(trimmed);
     setText("");
@@ -461,42 +462,28 @@ export function ImportPanel({
   }
 
   /**
-   * Whether there is something typed, pasted or chosen that has not been added.
+   * Lets a parent's own button (the add dialog's Add) commit the form through
+   * the same code path the panel's submit uses, validation and all.
    *
-   * The recipe-app sources are excluded on purpose: their selection lives in
-   * the open library, which commits through `appsCommitRef` instead.
-   */
-  function hasUncommittedInput(): boolean {
-    if (mode === "url") return url.trim().length > 0;
-    if (mode === "text") return text.trim().length > 0;
-    if (mode === "image") return imageFiles.length > 0;
-    return false;
-  }
-
-  /**
-   * Lets a parent commit whatever is in the form without pressing Add.
-   *
-   * The add dialog's "Done" closes it, and someone who has pasted a link and
-   * gone straight for Done has plainly asked for that link — they just used
-   * the button that finishes the job rather than the one that starts it. This
-   * hands Done the same code path Add uses, validation and all, instead of a
-   * second implementation that would drift from it.
-   *
-   * Returns whether the parent may now close: an empty form is a plain close
-   * and does not raise "Paste a recipe link first" at someone who is leaving,
-   * and a committed entry is finished. Only a refusal answers `false`, because
-   * the reason is on screen and closing would take it away with it.
+   * Returns whether the parent may now close. An empty form is refused like any
+   * other entry, with the reason on screen, on every source: an empty link box,
+   * paste box or recipe-app pick used to close the dialog as though something
+   * had gone in (2026-11-29). The dialog's X is the way to leave with nothing.
    */
   const appsCommitRef: LibraryCommitRef = useRef(null);
   useEffect(() => {
     if (!commitRef) return;
-    // The Image tab's "Read my photo" with nothing chosen says so rather than
-    // closing the dialog as if a photo had gone in.
     commitRef.current = () => {
-      // Recipe apps: Done adds whatever is ticked in the open library. Nothing
-      // open, or nothing ticked, is a plain close.
-      if (mode === "apps") return appsCommitRef.current ? appsCommitRef.current() : true;
-      return hasUncommittedInput() || mode === "image" ? handleSubmit() : true;
+      // Recipe apps: Add adds whatever is ticked in the open library.
+      if (mode === "apps") {
+        const commitLibrary = appsCommitRef.current;
+        if (!commitLibrary) return fail("Choose a recipe app first.");
+        setError(null);
+        return commitLibrary().then((result) =>
+          result === "nothing" ? fail("Tick the recipes you want to add.") : result,
+        );
+      }
+      return handleSubmit();
     };
     return () => {
       commitRef.current = null;
@@ -604,6 +591,7 @@ export function ImportPanel({
             commitRef={hideSubmit && commitRef ? appsCommitRef : undefined}
             onLockedTap={onLibraryLockedTap}
           />
+          {error && <p className="field-error mt-cp-3" role="alert">{error}</p>}
         </div>
       ) : (
       <form

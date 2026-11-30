@@ -42,11 +42,13 @@ import {
  * that adds what is ticked and an Add beside it that does the same thing is
  * one step dressed as two.
  *
- * Resolves `true` when the dialog may close: nothing was ticked, or every
- * ticked recipe came over. `false` when some did not, because the message
- * saying so is in the list and closing would take it away.
+ * Resolves `true` when every ticked recipe came over, so the dialog may close.
+ * `false` when some did not, because the message saying so is in the list and
+ * closing would take it away. `"nothing"` when nothing was ticked: the surface
+ * says so rather than closing as if something had been added (2026-11-29).
  */
-export type LibraryCommitRef = MutableRefObject<(() => Promise<boolean>) | null>;
+export type LibraryCommitRef = MutableRefObject<(() => Promise<LibraryCommitResult>) | null>;
+export type LibraryCommitResult = boolean | "nothing";
 
 function RecipeRow({
   summary,
