@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { User } from "firebase/auth";
 import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { CheckIcon, ClockIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
+import { Badge } from "@/components/Controls";
 import { ProBadge } from "@/components/ProBadge";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
@@ -11,6 +12,7 @@ import { FreePlanCards } from "@/components/FreePlanCards";
 import { track } from "@/lib/analytics";
 import {
   authenticatedProManagementUrl,
+  hasProEntitlement,
   loadRecipePrinterCustomerInfo,
   proManagementUrl,
   proPaidPrice,
@@ -22,6 +24,7 @@ import { resolveEffectiveCustomerInfo, type CustomerInfoLoadStatus } from "@/lib
 import { loadRecipePrinterUserProfile, type RecipePrinterMirroredEntitlement } from "@/lib/recipePrinterUserProfile";
 import { PRO_PRICE_FALLBACKS } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
+import { clearImportsUnlimited, markImportsUnlimited } from "@/lib/importMeter";
 
 
 function formatDate(ms: number | null): string | null {
@@ -111,6 +114,16 @@ export function AccountProStatus({ user }: { user: User }) {
     [proCustomerInfo, proInfoStatus, proInfoLastVerifiedAtMs, proMirroredEntitlements, proMirrorSyncedAtMs],
   );
   const proDetails = proSubscriptionDetails(effectiveProInfo.customerInfo);
+  // The free-import count follows the plan this page knows, by the rule
+  // /print has: Pro switches it off, and a live answer of "not Pro" (an ended
+  // subscription) switches it back on. Without it a Pro member on a phone
+  // that hadn't opened /print was shown "10 free recipe imports" in the
+  // account menu. A failed read changes nothing.
+  const hasPro = hasProEntitlement(effectiveProInfo.customerInfo);
+  useEffect(() => {
+    if (hasPro) markImportsUnlimited();
+    else if (proInfoStatus === "ok") clearImportsUnlimited();
+  }, [hasPro, proInfoStatus]);
   // Pro granted for good (or for years, like an early buyer's lifetime grant)
   // has nothing to say about ending and nothing to resubscribe to. It shows as
   // plain Pro: no end date, no Resubscribe. Within a year, a non-renewing Pro
@@ -184,7 +197,7 @@ export function AccountProStatus({ user }: { user: User }) {
             the first divided row with nothing marking where the heading
             stopped. Desktop keeps the cards, which already separate
             themselves from the heading with their own borders. */}
-        <div className="flex items-center justify-between gap-cp-2 border-b border-line pb-cp-3 sm:border-b-0 sm:pb-0">
+        <div className="flex items-center justify-between gap-cp-2 border-b border-line pb-cp-2 sm:border-b-0 sm:pb-0">
           <h2 className="text-cp-h2 font-extrabold text-ink">Plan</h2>
           {proDetails.active && <ProBadge variant="inline" />}
         </div>
@@ -228,33 +241,39 @@ export function AccountProStatus({ user }: { user: User }) {
                 to click, since there's no action to start from that side
                 while you're on Pro. */}
             <div className="grid gap-0 sm:grid-cols-2 sm:gap-cp-3">
-              <div className="flex h-full flex-col border-line py-cp-3 sm:rounded-lg sm:border sm:p-cp-3">
+              {/* On a phone the cards stack, and the Free one, read first, looked
+                  like the plan you're on ("10 free recipe imports"). There it's
+                  left out: a Pro member's plan is the one card. Side by side
+                  from 640px up, where the comparison reads as one. */}
+              <div className="hidden h-full flex-col border-line py-cp-3 sm:flex sm:rounded-lg sm:border sm:p-cp-3">
                 <h3 className="text-cp-body font-extrabold text-ink">Free</h3>
                 <p className="mt-1 text-cp-body font-bold text-ink-soft">$0</p>
-                <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">
+                <ul className="mt-cp-2 flex flex-1 flex-col gap-0.5 sm:gap-cp-1">
                   {BASIC_BENEFITS.map((benefit) => (
-                    <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">
+                    <li key={benefit} className="flex items-start gap-cp-2 text-cp-small leading-snug text-ink-soft sm:leading-normal">
                       <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
                       {benefit}
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="flex h-full flex-col border-t border-line py-cp-3 sm:rounded-lg sm:border sm:bg-[color-mix(in_srgb,var(--cp-premium-soft)_30%,transparent)] sm:p-cp-3">
+              <div className="flex h-full flex-col border-line pt-cp-3 sm:rounded-lg sm:border sm:bg-[color-mix(in_srgb,var(--cp-premium-soft)_30%,transparent)] sm:p-cp-3">
                 <div className="flex items-center gap-2">
                   <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
                   <h3 className="text-cp-body font-extrabold text-ink">Pro</h3>
+                  <Badge tone="success">Your plan</Badge>
                 </div>
-                <p className="mt-1 text-cp-body font-bold text-ink-soft">
-                  {/* What they pay, not today's price list. When RevenueCat
-                      does not say, the dollar price is only a safe guess for
-                      someone still quoted in dollars. */}
-                  {paidPrice && proDetails.cycle
-                    ? `${formatPaid(paidPrice.amount, paidPrice.currency)}${proDetails.cycle === "annual" ? "/yr" : "/mo"}`
-                    : proDetails.cycle && currency === "USD"
-                      ? price(PRO_PRICE_FALLBACKS[proDetails.cycle])
-                      : "Your plan"}
-                </p>
+                {/* What they pay, not today's price list. When RevenueCat
+                    does not say, the dollar price is only a safe guess for
+                    someone still quoted in dollars; with neither, no line
+                    (the badge above already says it's theirs). */}
+                {(paidPrice && proDetails.cycle) || (proDetails.cycle && currency === "USD") ? (
+                  <p className="mt-1 text-cp-body font-bold text-ink-soft">
+                    {paidPrice && proDetails.cycle
+                      ? `${formatPaid(paidPrice.amount, paidPrice.currency)}${proDetails.cycle === "annual" ? "/yr" : "/mo"}`
+                      : price(PRO_PRICE_FALLBACKS[proDetails.cycle!])}
+                  </p>
+                ) : null}
                 {proEndsFarOff ? null : proDetails.willRenew ? (
                   <p className="mt-1 text-cp-small font-bold text-ink">
                     Renews {formatDate(proDetails.expiresAtMs) ?? "soon"}
@@ -274,13 +293,13 @@ export function AccountProStatus({ user }: { user: User }) {
                     </div>
                   </div>
                 )}
-                <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">
-                  <li className="flex items-start gap-cp-2 text-cp-small font-semibold text-ink">
+                <ul className="mt-cp-2 flex flex-1 flex-col gap-0.5 sm:gap-cp-1">
+                  <li className="flex items-start gap-cp-2 text-cp-small font-semibold leading-snug text-ink sm:leading-normal">
                     <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
                     Everything in Free
                   </li>
                   {PRO_BENEFITS.map((benefit) => (
-                    <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">
+                    <li key={benefit} className="flex items-start gap-cp-2 text-cp-small leading-snug text-ink-soft sm:leading-normal">
                       <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
                       <div className="min-w-0 flex-1">{benefit}</div>
                     </li>
