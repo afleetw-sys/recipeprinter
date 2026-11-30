@@ -370,8 +370,9 @@ const COVER_LOOKS: LookOption[] = [
   { id: "photo", label: "Text on a photo", preview: "text-on-photo" },
   { id: "own-image", label: "Your own image", preview: "own-image" },
 ];
-/** Where a front cover's photo goes (CoverConfig.photoPlacement): behind the
-    title, in the page under it, or no photo at all. None stands in for the
+/** Where a cover-like page's photo goes (CoverConfig.photoPlacement): behind
+    the words, in the page under them, or no photo at all. The front cover,
+    back cover and dedication all offer it (`coverSidePlacement`). None stands in for the
     picker's None tile. Not "Full page": in a book that means a photo on a page
     of its own, and a cover's background photo is the title's backdrop. */
 const COVER_PHOTO_PLACEMENTS = [
@@ -388,6 +389,17 @@ const RECIPE_LOOKS: LookOption[] = [
   { id: "card", label: "In page", preview: "recipe-in-page" },
   { id: "full", label: "Full page", preview: "recipe-full-page" },
 ];
+
+/** Where this cover-like page's photo sits. The front cover follows the
+    book's default (lib/bookTheme); the back cover and dedication always drew
+    theirs behind the words, so one made before keeps that. */
+function coverSidePlacement(
+  side: "front" | "back" | "dedication",
+  cover: CoverConfig,
+  quietTheme: boolean,
+): "card" | "background" {
+  return side === "front" ? coverPhotoPlacement(cover, quietTheme) : (cover.photoPlacement ?? "background");
+}
 
 /** A cover-like page's name, as the rail shows it. */
 function coverName(side: "front" | "back" | "dedication"): string {
@@ -2207,6 +2219,7 @@ export default function PrintPage() {
           imageUrl: frontMatter.imageUrl,
           gridImages: frontMatter.gridImages,
           layout: frontMatter.layout,
+          photoPlacement: frontMatter.photoPlacement,
           pageType: frontMatter.pageType,
           pageImageUrl: frontMatter.pageImageUrl,
           template,
@@ -2234,6 +2247,7 @@ export default function PrintPage() {
               imageUrl: cover.imageUrl,
               gridImages: cover.gridImages,
               layout: cover.layout,
+              photoPlacement: cover.photoPlacement,
               pageType: cover.pageType,
               pageImageUrl: cover.pageImageUrl,
             }
@@ -6796,7 +6810,7 @@ export default function PrintPage() {
             value: look,
             // A front cover whose photo sits under the title isn't text on a photo.
             options:
-              side === "front" && coverPhotoPlacement(cover, Boolean(projectMeta.meta.quietTheme)) === "card"
+              coverSidePlacement(side, cover, Boolean(projectMeta.meta.quietTheme)) === "card"
                 ? COVER_LOOKS.map((option) =>
                     option.id === "photo" ? { ...option, label: "With a photo", preview: "text-with-photo" } : option,
                   )
@@ -7277,29 +7291,25 @@ export default function PrintPage() {
             layout: urls.length ? "collage" : "typographic",
           })
         }
-        // The front cover's layout: behind the title, in the page under it
+        // The page's layout: behind the words, in the page under them
         // (lib/bookTheme.tsx), or None, which clears the photos, so the photos
-        // below are only ever which one. With no photo it reads None, unless
+        // below are only ever which one. The same on every cover-like page. With no photo it reads None, unless
         // the cook has just picked a placement and is choosing the photo.
-        layoutChoice={
-          side === "front"
-            ? {
-                label: "Photo layout",
-                value:
-                  cover.imageUrl || gridImages.length
-                    ? coverPhotoPlacement(cover, Boolean(projectMeta.meta.quietTheme))
-                    : (cover.photoPlacement ?? "none"),
-                options: COVER_PHOTO_PLACEMENTS,
-                onChange: (id) =>
-                  setCoverForSide(
-                    side,
-                    id === "none"
-                      ? { ...cover, imageUrl: undefined, gridImages: undefined, layout: "typographic", photoPlacement: undefined }
-                      : { ...cover, photoPlacement: id as "card" | "background" },
-                  ),
-              }
-            : undefined
-        }
+        layoutChoice={{
+          label: "Photo layout",
+          value:
+            cover.imageUrl || gridImages.length
+              ? coverSidePlacement(side, cover, Boolean(projectMeta.meta.quietTheme))
+              : (cover.photoPlacement ?? "none"),
+          options: COVER_PHOTO_PLACEMENTS,
+          onChange: (id) =>
+            setCoverForSide(
+              side,
+              id === "none"
+                ? { ...cover, imageUrl: undefined, gridImages: undefined, layout: "typographic", photoPlacement: undefined }
+                : { ...cover, photoPlacement: id as "card" | "background" },
+            ),
+        }}
         openSignal={photoDialogSignal(`cover:${side}`)}
         onOpenSignalConsumed={() => clearPhotoDialogSignal(`cover:${side}`)}
         label={cover.imageUrl || gridImages.length ? "Photo" : "Add photo"}
