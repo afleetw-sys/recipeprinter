@@ -308,12 +308,13 @@
   grid-column: 1 / -1;
 }
 .project-cover--empty {
+  /* One column, or the glyph centres in the left half of the photo grid. */
+  grid-template-columns: 1fr;
   gap: 0;
   place-items: center;
-  /* Warm: this is cover art for a project with no pages yet, not a status.
-     The glyph on it is --cp-ink, because clay is a tint here, not a text. */
-  background: var(--cp-accent-warm-soft);
-  color: var(--cp-ink);
+  /* Neutral: a project with no pages yet has no art, so it gets no colour. */
+  background: var(--cp-surface-muted);
+  color: var(--cp-ink-soft);
 }
 
 /* ── Cookbook premium workspace ───────────────────────────────────────── */
