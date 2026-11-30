@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BookIcon, CheckIcon, ICON_SIZE, MoreHorizontalIcon, PagePlusIcon, PlusIcon, TrashIcon, XIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, ChevronLeftIcon, ICON_SIZE, MoreHorizontalIcon, PagePlusIcon, PlusIcon, TrashIcon, XIcon } from "@/components/icons";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import { MobileOrganizer } from "@/components/print/MobileOrganizer";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
@@ -194,6 +194,12 @@ export function MobilePagesPanel({
   const [moveAt, setMoveAt] = useState<{ x: number; y: number } | null>(null);
   const [drop, setDrop] = useState<{ recipeId?: string; after?: boolean; sectionId?: string } | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
+  // A chapter opened from its board card (Amelia, 2026-11-30): its pages
+  // alone, to look through and arrange. null = the whole book.
+  const [openChapter, setOpenChapter] = useState<string | null>(null);
+  // Holding a page drags it in Organize and inside an opened chapter.
+  const arranging = organizing || openChapter !== null;
+  const [innerW, setInnerW] = useState(0);
 
   // Starts at the top of the top bar, whose own buttons step aside while it's
   // open, so the sheet's first row is the bar's row: "Pages" left of the page
@@ -278,6 +284,7 @@ export function MobilePagesPanel({
     if (!open || !scroller) return;
     const measure = () => {
       const width = scroller.clientWidth - 32;
+      setInnerW(width);
       const next = Math.max(3, Math.floor((width + GAP) / (MIN_TILE + 44 + GAP)));
       setCols(next);
       setTileW(Math.floor((width - GAP * (next - 1)) / next));
@@ -308,12 +315,15 @@ export function MobilePagesPanel({
     if (!open) {
       setSelected([]);
       setOrganizeOn(false);
+      setOpenChapter(null);
     }
   }, [open]);
   useEffect(() => {
     if (!organizing) {
       setSelected([]);
       setMoveAt(null);
+    } else {
+      setOpenChapter(null);
     }
   }, [organizing]);
 
@@ -354,7 +364,7 @@ export function MobilePagesPanel({
   const reorderRef = useRef({ onReorderRecipe, itemIdsForSection, sectionOfNav, navItems });
   reorderRef.current = { onReorderRecipe, itemIdsForSection, sectionOfNav, navItems };
   useEffect(() => {
-    if (!open || !organizing || !scroller) return;
+    if (!open || !arranging || !scroller) return;
     const targetAt = (x: number, y: number) => {
       const hit = document.elementFromPoint(x, y);
       const tile = hit?.closest<HTMLElement>("[data-drop-recipe]");
@@ -462,7 +472,7 @@ export function MobilePagesPanel({
       scroller.removeEventListener("touchcancel", onCancel);
       finish(false);
     };
-  }, [open, organizing, scroller]);
+  }, [open, arranging, scroller]);
 
   if (!shown) return null;
 
@@ -533,69 +543,106 @@ export function MobilePagesPanel({
       })
     : [];
 
-  return (
-    <>
-    {/* Everything outside the sheet dims and closes it when tapped, so the
-        sheet is plainly what to look at. */}
-    <button
-      ref={scrimRef}
-      type="button"
-      className={`recipe-pages-view__scrim no-print ${open ? "" : "is-closing"}`}
-      aria-label="Close pages"
-      onClick={requestClose}
+  // Board view (Amelia, 2026-11-30): once a book has chapters, the page list
+  // shows each chapter as a card, the way a Pinterest board shows its
+  // sections: a mosaic of its first pages, its name and how many recipes.
+  // Covers, contents and recipes in no chapter stay pages. A card opens the
+  // chapter's own grid, where its recipes are seen and arranged.
+  const boards = !organizing && cookbookMode && named.length > 0;
+  const isChapter = (group: Group) => Boolean(group.sectionId && group.key === group.sectionId && group.heading);
+  const openGroup = openChapter ? groups.find((group) => group.key === openChapter && isChapter(group)) : undefined;
+  type Block = { kind: "group"; group: Group } | { kind: "chapters"; groups: Group[] };
+  const blocks: Block[] = [];
+  groups.forEach((group) => {
+    if (boards && isChapter(group)) {
+      const last = blocks[blocks.length - 1];
+      if (last?.kind === "chapters") last.groups.push(group);
+      else blocks.push({ kind: "chapters", groups: [group] });
+    } else {
+      blocks.push({ kind: "group", group });
+    }
+  });
+  const recipeIdsOf = (group: Group) =>
+    Array.from(
+      new Set(
+        group.tiles.flatMap((tile) => ("nav" in tile && tile.nav.kind === "recipe" ? [tile.nav.recipeId] : [])),
+      ),
+    );
+  const recipeCountLabel = (group: Group) => {
+    const count = recipeIdsOf(group).length;
+    return count === 1 ? "1 recipe" : `${count} recipes`;
+  };
+  // Two cards to a row; each mosaic is a 2×2 of page thumbnails.
+  const boardW = Math.max(0, Math.floor((innerW - GAP) / 2));
+  const cellW = Math.max(0, Math.floor((boardW - 2) / 2));
+  const cellH = Math.round(cellW * (PAGE_DIMS[cardSize].h / PAGE_DIMS[cardSize].w));
+  const cellScale = cellW / PAGE_DIMS[cardSize].w;
+  const thumbFor = (nav: NavItem, pageScale: number) => (
+    <ScaledPage
+      sheet={sheets[nav.sheetIndex]}
+      isLastSheet={nav.sheetIndex === sheets.length - 1}
+      activeSlotIndex={nav.slotIndex}
+      activeSide="front"
+      scale={pageScale}
+      size={previewCardSize}
+      template={template}
+      fontScale={fontScale}
+      doubleSided={doubleSided}
+      showDescription={showDescription}
+      showCutLines={false}
+      showDecoration={false}
+      cookbookMode={cookbookMode}
     />
-    <section
-      ref={viewRef}
-      className={`recipe-pages-view no-print ${open ? "" : "is-closing"}`}
-      style={
-        {
-          top,
-          "--rp-tab-scale": tab.scale,
-          "--rp-tab-shift": `${tab.shift}px`,
-        } as CSSProperties
-      }
-      aria-label="Pages"
-    >
-      <div className="recipe-pages-view__head" style={{ minHeight: barHeight || undefined }}>
-        <h2 className="recipe-pages-view__title">Pages</h2>
-        {cookbookMode && (
-          <button
-            type="button"
-            className={`btn btn-compact ${organizing ? "btn-primary" : "btn-secondary"}`}
-            aria-pressed={organizing}
-            onClick={() => setOrganizeOn((on) => !on)}
-          >
-            {organizing ? "Done" : "Organize"}
-          </button>
-        )}
-        <button type="button" className="icon-close-btn" aria-label="Close pages" onClick={requestClose}>
-          <XIcon size={ICON_SIZE.md} />
-        </button>
+  );
+  const renderChapterCards = (chapterGroups: Group[]) => (
+    <div key={`chapters-${chapterGroups[0]!.key}`} className="recipe-pages-view__group">
+      <div className="recipe-pages-view__heading">
+        <h3>Chapters</h3>
       </div>
-      {organizing && (
-        <p className="recipe-pages-view__hint">
-          Tick recipes to move them, or hold one to drag it.
-        </p>
-      )}
-      <div ref={setScroller} className="recipe-pages-view__scroll">
-        {organizing ? (
-          <MobileOrganizer
-            sections={sections}
-            navItems={navItems}
-            placements={placements}
-            ownPhotosOnly={ownPhotosOnly}
-            websitePhotos={websitePhotos}
-            selected={selected}
-            onToggle={toggle}
-            drop={drop}
-            dragging={dragging}
-            onRenameChapter={onRenameChapter}
-            onChapterMenu={onChapterMenu}
-            onAddToChapter={onAddToChapter}
-            sortMode={sortMode}
-            onSort={onSort}
-          />
-        ) : groups.map((group) => (
+      <ol className="recipe-pages-view__boards">
+        {chapterGroups.map((group) => {
+          // The first page of each of its first four recipes; a chapter with
+          // none yet shows its opener.
+          const seen = new Set<string>();
+          const firsts: NavItem[] = [];
+          group.tiles.forEach((tile) => {
+            if (!("nav" in tile) || tile.nav.kind !== "recipe" || seen.has(tile.nav.recipeId)) return;
+            seen.add(tile.nav.recipeId);
+            firsts.push(tile.nav);
+          });
+          const opener = group.tiles.find((tile) => "nav" in tile && tile.nav.kind !== "recipe");
+          const shown = firsts.length > 0 ? firsts.slice(0, 4) : opener && "nav" in opener ? [opener.nav] : [];
+          return (
+            <li key={group.key}>
+              <button
+                type="button"
+                className="recipe-pages-view__board"
+                onClick={() => {
+                  setOpenChapter(group.key);
+                  if (scroller) scroller.scrollTop = 0;
+                }}
+              >
+                <span className="recipe-pages-view__mosaic" style={{ height: cellH * 2 + 2 }}>
+                  {[0, 1, 2, 3].map((slot) => (
+                    <span key={slot} className="recipe-pages-view__mosaic-cell">
+                      {shown[slot] && (
+                        <LazyThumb root={scroller} ready={settled}>
+                          {thumbFor(shown[slot]!, cellScale)}
+                        </LazyThumb>
+                      )}
+                    </span>
+                  ))}
+                </span>
+                <span className="recipe-pages-view__board-name">{group.heading}</span>
+                <span className="recipe-pages-view__board-count">{recipeCountLabel(group)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+  const renderGroup = (group: Group) => (
           <div key={group.key} className="recipe-pages-view__group">
             {group.heading && (
               <div
@@ -672,7 +719,7 @@ export function MobilePagesPanel({
                         type="button"
                         className={`recipe-pages-view__page rp-long-press ${picked ? "is-selected" : ""}`}
                         aria-current={index === currentNavIndex ? "page" : undefined}
-                        data-drop-recipe={organizing && isRecipe ? nav.recipeId : undefined}
+                        data-drop-recipe={arranging && isRecipe ? nav.recipeId : undefined}
                         onClick={() => {
                           // Once something's ticked, taps tick more (a page
                           // that can't be ticked stays put), as on Pinterest.
@@ -722,13 +769,111 @@ export function MobilePagesPanel({
               </ol>
             )}
           </div>
+  );
+  const renderBlock = (block: Block) =>
+    block.kind === "chapters" ? renderChapterCards(block.groups) : renderGroup(block.group);
+
+  return (
+    <>
+    {/* Everything outside the sheet dims and closes it when tapped, so the
+        sheet is plainly what to look at. */}
+    <button
+      ref={scrimRef}
+      type="button"
+      className={`recipe-pages-view__scrim no-print ${open ? "" : "is-closing"}`}
+      aria-label="Close pages"
+      onClick={requestClose}
+    />
+    <section
+      ref={viewRef}
+      className={`recipe-pages-view no-print ${open ? "" : "is-closing"}`}
+      style={
+        {
+          top,
+          "--rp-tab-scale": tab.scale,
+          "--rp-tab-shift": `${tab.shift}px`,
+        } as CSSProperties
+      }
+      aria-label="Pages"
+    >
+      <div className="recipe-pages-view__head" style={{ minHeight: barHeight || undefined }}>
+        <h2 className="recipe-pages-view__title">Pages</h2>
+        {cookbookMode && (
+          <button
+            type="button"
+            className={`btn btn-compact ${organizing ? "btn-primary" : "btn-secondary"}`}
+            aria-pressed={organizing}
+            onClick={() => setOrganizeOn((on) => !on)}
+          >
+            {organizing ? "Done" : "Organize"}
+          </button>
+        )}
+        <button type="button" className="icon-close-btn" aria-label="Close pages" onClick={requestClose}>
+          <XIcon size={ICON_SIZE.md} />
+        </button>
+      </div>
+      {organizing && (
+        <p className="recipe-pages-view__hint">
+          Tick recipes to move them, or hold one to drag it.
+        </p>
+      )}
+      <div ref={setScroller} className="recipe-pages-view__scroll">
+        {organizing ? (
+          <MobileOrganizer
+            sections={sections}
+            navItems={navItems}
+            placements={placements}
+            ownPhotosOnly={ownPhotosOnly}
+            websitePhotos={websitePhotos}
+            selected={selected}
+            onToggle={toggle}
+            drop={drop}
+            dragging={dragging}
+            onRenameChapter={onRenameChapter}
+            onChapterMenu={onChapterMenu}
+            onAddToChapter={onAddToChapter}
+            sortMode={sortMode}
+            onSort={onSort}
+          />
+        ) : openGroup ? (
+          <div className="recipe-pages-view__chapter-view">
+            <div className="recipe-pages-view__chapter-bar">
+              <button
+                type="button"
+                className="icon-button icon-button--bare"
+                aria-label="Back to all pages"
+                onClick={() => {
+                  setOpenChapter(null);
+                  if (scroller) scroller.scrollTop = 0;
+                }}
+              >
+                <ChevronLeftIcon size={ICON_SIZE.md} />
+              </button>
+              <h3>{openGroup.heading}</h3>
+              <span className="recipe-pages-view__board-count">{recipeCountLabel(openGroup)}</span>
+            </div>
+            <p className="recipe-pages-view__chapter-hint">Hold a recipe to drag it.</p>
+            {renderGroup({ ...openGroup, heading: null })}
+          </div>
+        ) : blocks.map((block) => (
+          renderBlock(block)
         ))}
       </div>
       {/* A book's own pages are added here, not from the toolbar's Add, which
           adds a recipe (Amelia, 2026-11-29). In the list as well as Organize. */}
       {cookbookMode && (
         <div className="recipe-pages-view__bar">
-          {organizing && selected.length > 0 ? (
+          {openGroup && !organizing ? (
+            // Inside a chapter: add a recipe to this chapter.
+            <button
+              type="button"
+              className="btn btn-secondary btn-compact"
+              onClick={() => onAddToChapter(openGroup.sectionId!, "new")}
+            >
+              <PlusIcon size={ICON_SIZE.sm} />
+              Add recipe
+            </button>
+          ) : organizing && selected.length > 0 ? (
             <>
               <span className="recipe-pages-view__count">
                 {selected.length} selected

@@ -14469,3 +14469,86 @@ textarea.recipe-card__toc-title {
 .mobile-organizer__rows > li.is-drop-after::after {
   bottom: -2px;
 }
+
+/* Chapters as board cards in the phone's page list (MobilePagesPanel), the
+   way a Pinterest board shows its sections: a 2×2 mosaic of the chapter's
+   first pages, its name and its recipe count. A card opens the chapter. */
+.recipe-pages-view__boards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recipe-pages-view__board {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cp-ink);
+  text-align: left;
+}
+.recipe-pages-view__mosaic {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 2px;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border: 1px solid var(--cp-line);
+  border-radius: 14px;
+  background: var(--cp-line);
+}
+.recipe-pages-view__mosaic-cell {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--cp-surface-muted);
+}
+.recipe-pages-view__board-name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recipe-pages-view__board-count {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+}
+.recipe-pages-view__board:focus-visible {
+  outline: none;
+}
+.recipe-pages-view__board:focus-visible .recipe-pages-view__mosaic {
+  box-shadow: var(--cp-focus-ring);
+}
+
+/* An opened chapter: a way back, its name and count, then its pages. */
+.recipe-pages-view__chapter-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 2px -8px;
+}
+.recipe-pages-view__chapter-bar h3 {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-dialog-title);
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recipe-pages-view__chapter-hint {
+  margin: 0 0 12px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+}
