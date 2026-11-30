@@ -79,7 +79,9 @@ export function AccountPersonalDetails({ user }: { user: User }) {
   const initials = accountInitials(user);
 
   return (
-    <section className="mb-cp-4 rounded-xl border border-line bg-card p-cp-4 sm:mb-cp-7 sm:p-cp-5">
+    <section className="mb-cp-6 sm:mb-cp-7">
+      <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Account</h2>
+      <div className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
       <div className="flex flex-wrap items-center justify-between gap-cp-3">
         <div className="flex min-w-0 items-center gap-cp-3">
           <span
@@ -122,7 +124,8 @@ export function AccountPersonalDetails({ user }: { user: User }) {
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-cp-2">
+        {/* On a phone, its own full-width row under the details. */}
+        <div className="flex w-full shrink-0 items-center gap-cp-2 sm:w-auto">
           {editingName ? (
             <>
               <button
@@ -146,7 +149,7 @@ export function AccountPersonalDetails({ user }: { user: User }) {
           ) : (
             <button
               type="button"
-              className="btn btn-secondary btn-compact"
+              className="btn btn-secondary btn-compact w-full sm:w-auto"
               onClick={() => {
                 // Home first, then out. Signed out, this page is nothing but a
                 // "Sign in to see your account" gate, so signing out in place
@@ -163,6 +166,7 @@ export function AccountPersonalDetails({ user }: { user: User }) {
 
       {nameError && <p className="field-error mt-cp-2" role="alert">{nameError}</p>}
       {nameSaved && !editingName && <p className="mt-cp-2 text-cp-small text-ink-soft">Saved.</p>}
+      </div>
     </section>
   );
 }

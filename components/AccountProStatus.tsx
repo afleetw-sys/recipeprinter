@@ -5,7 +5,6 @@ import type { User } from "firebase/auth";
 import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { CheckIcon, ClockIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
 import { Badge } from "@/components/Controls";
-import { ProBadge } from "@/components/ProBadge";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { FreePlanCards } from "@/components/FreePlanCards";
@@ -189,26 +188,19 @@ export function AccountProStatus({ user }: { user: User }) {
   });
 
   return (
-    <section id="plan" className="mb-cp-4 scroll-mt-24 rounded-xl border border-line bg-card p-cp-4 sm:mb-cp-7 sm:p-cp-5">
+    <section id="plan" className="mb-cp-6 scroll-mt-24 sm:mb-cp-7">
       <div>
-        {/* The Free/Pro comparison drops its card borders on mobile in favor
-            of a plain divided list (see the grid below), so the heading needs
-            its own line under it there — otherwise "Plan" ran straight into
-            the first divided row with nothing marking where the heading
-            stopped. Desktop keeps the cards, which already separate
-            themselves from the heading with their own borders. */}
-        <div className="flex items-center justify-between gap-cp-2 border-b border-line pb-cp-2 sm:border-b-0 sm:pb-0">
-          <h2 className="text-cp-h2 font-extrabold text-ink">Plan</h2>
-          {proDetails.active && <ProBadge variant="inline" />}
-        </div>
+        {/* On the page, not in a card: each plan is its own card below it,
+            rather than cards inside a card. */}
+        <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plan</h2>
         {proInfoLoading ? (
-          <p className="mt-1 text-cp-small text-ink-soft">Loading…</p>
+          <p className="rounded-xl border border-line bg-card p-cp-4 text-cp-small text-ink-soft sm:p-cp-5">Loading…</p>
         ) : effectiveProInfo.source === "none" && effectiveProInfo.stale ? (
           // A real RevenueCat/network failure with nothing to fall back on —
           // distinct from "Free plan" on purpose, so a temporary outage never
           // reads as having lost a subscription.
-          <>
-            <p className="mt-1 text-cp-small text-ink-soft">Couldn&rsquo;t load your subscription status.</p>
+          <div className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
+            <p className="text-cp-small text-ink-soft">Couldn&rsquo;t load your subscription status.</p>
             <button
               type="button"
               className="btn btn-secondary btn-compact mt-cp-2 w-full sm:w-auto"
@@ -216,9 +208,9 @@ export function AccountProStatus({ user }: { user: User }) {
             >
               Retry
             </button>
-          </>
+          </div>
         ) : proDetails.active ? (
-          <div className="mt-cp-3">
+          <div>
 
             {/* Same two cards a not-yet-subscriber sees, kept on purpose —
                 the benefit lists are still the reminder of what this plan is
@@ -231,12 +223,12 @@ export function AccountProStatus({ user }: { user: User }) {
                 Free goes back to being a plain comparison card with nothing
                 to click, since there's no action to start from that side
                 while you're on Pro. */}
-            <div className="grid gap-0 sm:grid-cols-2 sm:gap-cp-3">
+            <div className="grid gap-cp-3 sm:grid-cols-2">
               {/* On a phone the cards stack, and the Free one, read first, looked
                   like the plan you're on ("10 free recipe imports"). There it's
                   left out: a Pro member's plan is the one card. Side by side
                   from 640px up, where the comparison reads as one. */}
-              <div className="hidden h-full flex-col border-line py-cp-3 sm:flex sm:rounded-lg sm:border sm:p-cp-3">
+              <div className="hidden h-full flex-col rounded-xl border border-line bg-card p-cp-5 sm:flex">
                 <h3 className="text-cp-body font-extrabold text-ink">Free</h3>
                 <p className="mt-1 text-cp-body font-bold text-ink-soft">$0</p>
                 <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">
@@ -248,7 +240,7 @@ export function AccountProStatus({ user }: { user: User }) {
                   ))}
                 </ul>
               </div>
-              <div className="flex h-full flex-col border-line pt-cp-3 sm:rounded-lg sm:border sm:bg-[color-mix(in_srgb,var(--cp-premium-soft)_30%,transparent)] sm:p-cp-3">
+              <div className="flex h-full flex-col rounded-xl border border-line bg-[color-mix(in_srgb,var(--cp-premium-soft)_30%,var(--cp-card))] p-cp-4 sm:p-cp-5">
                 <div className="flex items-center gap-2">
                   <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
                   <h3 className="text-cp-body font-extrabold text-ink">Pro</h3>

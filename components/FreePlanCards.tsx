@@ -32,14 +32,16 @@ export function FreePlanCards({
   const { label: price, annualSavingsPercent, annualPerMonth, annualTotal } = useVisitorPrices();
 
   return (
-    <div className="mt-cp-3">
-      <div className="grid gap-0 sm:grid-cols-2 sm:gap-cp-3">
+    <div>
+      {/* Each plan its own card, side by side from 640px up, stacked on a
+          phone with room between them. */}
+      <div className="grid gap-cp-3 sm:grid-cols-2">
         {/* `h-full flex-col` on the card plus `flex-1` on the benefit
             list is what keeps both buttons on one baseline regardless
             of which list is longer — the grid already stretches both
             cards to the tallest one, this just decides where the slack
             inside each card goes. */}
-        <div className="flex h-full flex-col border-line py-cp-3 sm:rounded-lg sm:border sm:p-cp-3">
+        <div className="flex h-full flex-col rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
           <h3 className="text-cp-body font-extrabold text-ink">Free</h3>
           <p className="mt-1 text-cp-body font-bold text-ink-soft">$0</p>
           <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">
@@ -60,7 +62,7 @@ export function FreePlanCards({
             Your current plan
           </button>
         </div>
-        <div className="flex h-full flex-col border-t border-line py-cp-3 sm:rounded-lg sm:border sm:p-cp-3">
+        <div className="flex h-full flex-col rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
           <div className="flex flex-wrap items-center justify-between gap-cp-2">
             <div className="flex items-center gap-2">
               <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />

@@ -77,7 +77,7 @@ export default function AccountPage() {
              sign in, where the personal details would be. The account menu's
              Settings row lands here signed out too (see AccountAvatarButton). */
           <>
-          <div className="mb-cp-4 flex flex-col items-center rounded-xl border border-line bg-card px-cp-4 py-cp-4 text-center sm:mb-cp-7 sm:px-cp-6 sm:py-cp-7">
+          <div className="mb-cp-6 flex flex-col items-center rounded-xl border border-line bg-card px-cp-4 py-cp-5 text-center sm:mb-cp-7 sm:px-cp-6 sm:py-cp-7">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--cp-accent-warm)] sm:h-16 sm:w-16">
               <AccountIcon size={24} className="text-[var(--cp-on-accent-warm)]" />
             </div>
@@ -92,8 +92,8 @@ export default function AccountPage() {
           {/* The plans are no secret, so they show signed out too. Upgrade
               asks for sign-in and stops there: the account that signs in may
               already have Pro, and its own Plan section says which. */}
-          <section id="plan" className="mb-cp-4 scroll-mt-24 rounded-xl border border-line bg-card p-cp-4 sm:mb-cp-7 sm:p-cp-5">
-            <h2 className="border-b border-line pb-cp-3 text-cp-h2 font-extrabold text-ink sm:border-b-0 sm:pb-0">Plan</h2>
+          <section id="plan" className="mb-cp-6 scroll-mt-24 sm:mb-cp-7">
+            <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plan</h2>
             <FreePlanCards onUpgrade={() => setLogin("upgrade")} />
           </section>
           </>
