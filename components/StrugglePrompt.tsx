@@ -16,15 +16,11 @@ const COPY: Record<StruggleKind, { title: string; placeholder: string }> = {
     title: "Was there a problem with your print?",
     placeholder: "Tell us what went wrong and we'll look into it.",
   },
-  import: {
-    title: "Was there a problem importing this recipe?",
-    placeholder: "Tell us what came in wrong or didn't come in at all.",
-  },
 };
 
 /**
  * The corner card that asks what went wrong when a cook keeps printing the
- * same recipes or importing the same one (lib/strugglePrompt). Not a dialog:
+ * same recipes (lib/strugglePrompt). Not a dialog:
  * nothing behind it is blocked, and the X puts it away.
  */
 export function StrugglePrompt() {
@@ -78,7 +74,7 @@ export function StrugglePrompt() {
     try {
       await submitPrinterFeedback({
         type: kind === "print" ? "print_issue" : "import_issue",
-        source: kind === "print" ? "repeat-print-prompt" : "repeat-import-prompt",
+        source: "repeat-print-prompt",
         message: trimmed,
         ...pageContext(),
       });

@@ -7,7 +7,7 @@ export type FeedbackType = "idea" | "bug" | "print_issue" | "import_issue" | "ot
 
 /** Where the note was written: the footer's dialog, or the corner card that
     asks after repeated prints or imports (components/StrugglePrompt). */
-export type FeedbackSource = "recipeprinter-footer" | "repeat-print-prompt" | "repeat-import-prompt";
+export type FeedbackSource = "recipeprinter-footer" | "repeat-print-prompt";
 
 export interface FeedbackInput {
   type: FeedbackType;
