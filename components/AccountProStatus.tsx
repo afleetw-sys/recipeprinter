@@ -219,15 +219,6 @@ export function AccountProStatus({ user }: { user: User }) {
           </>
         ) : proDetails.active ? (
           <div className="mt-cp-3">
-            {effectiveProInfo.source === "mirror-fallback" && (
-              <p className="mb-cp-2 text-cp-small text-ink-soft">
-                Showing your last verified plan
-                {effectiveProInfo.lastVerifiedAtMs
-                  ? ` (as of ${formatDate(effectiveProInfo.lastVerifiedAtMs) ?? "recently"})`
-                  : ""}
-                .
-              </p>
-            )}
 
             {/* Same two cards a not-yet-subscriber sees, kept on purpose —
                 the benefit lists are still the reminder of what this plan is
