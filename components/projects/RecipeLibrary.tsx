@@ -1,21 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { IconButton } from "@/components/Controls";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { EmptyState } from "@/components/EmptyState";
 import { SearchField } from "@/components/SearchField";
 import { MenuChoiceButton } from "@/components/MenuChoiceButton";
+import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import {
   BookIcon,
-  CheckIcon,
   FilterIcon,
   ICON_SIZE,
+  MoreHorizontalIcon,
   PrintIcon,
   SortIcon,
   SpinnerIcon,
   TrashIcon,
-  XIcon,
 } from "@/components/icons";
 import {
   visibleLibraryRows,
@@ -39,15 +40,80 @@ const SORT_OPTIONS: Array<{ value: LibrarySort; label: string }> = [
   { value: "az", label: "A to Z" },
 ];
 
-function usedIn(row: LibraryRow): string | null {
-  if (row.projects.length === 0) return null;
-  const [first, ...rest] = row.projects;
-  return rest.length === 0 ? `In ${first.title}` : `In ${first.title} and ${rest.length} more`;
+/** The page the recipe came from, when it is one a browser can open. */
+function sourceLink(row: LibraryRow): string | null {
+  const url = row.recipe.sourceUrl || row.item.originalUrl;
+  return url && /^https?:\/\//i.test(url) ? url : null;
 }
 
+const COLUMNS: Array<DataTableColumn<LibraryRow>> = [
+  {
+    id: "name",
+    header: "Name",
+    cell: (row) => {
+      const link = sourceLink(row);
+      return (
+        <div className="flex min-w-0 items-center gap-cp-3">
+          {row.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={row.image}
+              alt=""
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              className="h-10 w-10 flex-shrink-0 rounded-lg object-cover"
+            />
+          ) : (
+            <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-lg bg-page text-ink-soft" aria-hidden>
+              <BookIcon size={ICON_SIZE.md} />
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="truncate text-cp-body font-bold leading-snug text-ink">{row.title}</p>
+            {link && (
+              <a
+                href={link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block truncate text-cp-caption text-ink-soft underline-offset-2 hover:text-ink hover:underline"
+              >
+                {row.sourceHost ?? link}
+              </a>
+            )}
+          </div>
+        </div>
+      );
+    },
+  },
+  {
+    id: "project",
+    header: "Project",
+    hideOnPhone: true,
+    width: "220px",
+    cell: (row) => {
+      if (row.projects.length === 0) return <span className="text-ink-soft">Not in a project</span>;
+      const [first, ...rest] = row.projects;
+      return (
+        <span className="block truncate" title={row.projects.map((ref) => ref.title).join(", ")}>
+          {first.title}
+          {rest.length > 0 && <span className="text-ink-soft"> and {rest.length} more</span>}
+        </span>
+      );
+    },
+  },
+  {
+    id: "added",
+    header: "Date added",
+    hideOnPhone: true,
+    width: "140px",
+    className: "whitespace-nowrap text-ink-soft",
+    cell: (row) => shortDate(row.addedAt),
+  },
+];
+
 /**
- * Your recipes, as a list: one line per recipe, which stays readable at
- * hundreds. Search, Sort and Filter above it; tick recipes to start a
+ * Your recipes, as a table (components/DataTable): one row per recipe, which
+ * stays readable at hundreds. Search, Sort and Filter above it; tick recipes to start a
  * cookbook or recipe cards from them (separate copies, see lib/recipeLibrary),
  * or delete them from the selection bar. One that is also in a project stays
  * in the project (`removeLibraryRows`).
@@ -91,7 +157,6 @@ export function RecipeLibrary({
 
   const visible = useMemo(() => visibleLibraryRows(rows, { query, filter, sort }), [rows, query, filter, sort]);
   const chosen = useMemo(() => rows.filter((row) => selected.has(row.key)), [rows, selected]);
-  const allVisibleChosen = visible.length > 0 && visible.every((row) => selected.has(row.key));
 
   function toggle(key: string) {
     setSelected((current) => {
@@ -102,13 +167,9 @@ export function RecipeLibrary({
     });
   }
 
+  /** The header checkbox: clears a selection, or selects every match. */
   function toggleAllVisible() {
-    setSelected((current) => {
-      const next = new Set(current);
-      if (allVisibleChosen) visible.forEach((row) => next.delete(row.key));
-      else visible.forEach((row) => next.add(row.key));
-      return next;
-    });
+    setSelected((current) => (current.size > 0 ? new Set() : new Set(visible.map((row) => row.key))));
   }
 
   async function confirmDelete() {
@@ -192,80 +253,35 @@ export function RecipeLibrary({
 
       {error && <p className="field-error" role="alert">{error}</p>}
 
-      <div className="flex items-center justify-between gap-cp-3">
-        <h2 className="field-label mb-0">
-          {visible.length} recipe{visible.length === 1 ? "" : "s"}
-        </h2>
-        <div className="flex flex-shrink-0 items-center gap-cp-2">
-          {chosen.length > 0 && (
-            <span className="text-cp-caption font-bold text-ink" role="status">{chosen.length} selected</span>
-          )}
-          {visible.length > 0 && (
-            <button type="button" className="btn-ghost btn-compact" onClick={toggleAllVisible}>
-              {allVisibleChosen ? "Clear selection" : "Select all"}
-            </button>
-          )}
-        </div>
-      </div>
-
       {visible.length === 0 ? (
         <EmptyState title="No matches" description="Try a different name, ingredient or site." />
       ) : (
-        <ul className="divide-y divide-[var(--cp-line)] overflow-hidden rounded-xl border border-line bg-card">
-          {visible.slice(0, shown).map((row) => {
-            const isChosen = selected.has(row.key);
-            const meta = [row.sourceHost, usedIn(row), shortDate(row.addedAt) && `Added ${shortDate(row.addedAt)}`]
-              .filter(Boolean)
-              .join(" · ");
-            return (
-              <li
-                key={row.key}
-                className={`flex items-center pr-cp-3 transition-colors ${
-                  isChosen ? "bg-[var(--cp-selected-fill)]" : "hover:bg-page"
-                }`}
-              >
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={isChosen}
-                  aria-label={`Select ${row.title}`}
-                  className="flex min-w-0 flex-1 items-center gap-cp-3 py-cp-2 pl-cp-3 text-left"
-                  onClick={() => toggle(row.key)}
-                >
-                  {/* The recipe pickers' tickbox (RecipeRow). */}
-                  <span
-                    aria-hidden
-                    className={`grid h-6 w-6 flex-shrink-0 place-items-center rounded-md border transition-colors ${
-                      isChosen
-                        ? "border-[var(--cp-selected-border)] bg-[var(--cp-selected-border)] text-card"
-                        : "border-line-strong bg-card"
-                    }`}
-                  >
-                    {isChosen && <CheckIcon size={ICON_SIZE.sm} />}
-                  </span>
-                  {row.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={row.image}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      className="h-11 w-11 flex-shrink-0 rounded-lg object-cover"
-                    />
-                  ) : (
-                    <span className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-lg bg-page text-ink-soft" aria-hidden>
-                      <BookIcon size={ICON_SIZE.md} />
-                    </span>
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-cp-body font-bold leading-snug text-ink">{row.title}</span>
-                    {meta && <span className="block truncate text-cp-caption text-ink-soft">{meta}</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <DataTable
+          label={`Your recipes, ${visible.length}`}
+          rows={visible.slice(0, shown)}
+          rowKey={(row) => row.key}
+          columns={COLUMNS}
+          selection={{
+            selected,
+            onToggle: toggle,
+            onToggleAll: toggleAllVisible,
+            rowLabel: (row) => `Select ${row.title}`,
+          }}
+          stickyHeader
+          selectionActions={
+            <>
+              <button type="button" className="btn btn-primary btn-compact" onClick={() => onStart(chosen, true)}>
+                <BookIcon size={ICON_SIZE.md} />
+                Make a cookbook
+              </button>
+              <button type="button" className="btn btn-secondary btn-compact" onClick={() => onStart(chosen, false)}>
+                <PrintIcon size={ICON_SIZE.md} />
+                Print as recipe cards
+              </button>
+              <SelectionOverflow onDelete={() => setPendingDelete(chosen)} />
+            </>
+          }
+        />
       )}
 
       {visible.length > shown && (
@@ -273,31 +289,6 @@ export function RecipeLibrary({
           <button type="button" className="btn btn-secondary btn-compact" onClick={() => setShown((count) => count + PAGE_SIZE)}>
             Show more
           </button>
-        </div>
-      )}
-
-      {chosen.length > 0 && (
-        <div className="sticky bottom-cp-4 z-30 flex flex-wrap items-center justify-between gap-cp-3 rounded-xl border border-line bg-card p-cp-3 shadow-cp-lg">
-          <div className="flex items-center gap-cp-2 text-cp-small font-bold">
-            <IconButton aria-label="Clear selection" onClick={() => setSelected(new Set())}>
-              <XIcon size={ICON_SIZE.md} />
-            </IconButton>
-            {chosen.length} selected
-          </div>
-          <div className="flex flex-wrap gap-cp-2">
-            <button type="button" className="btn-ghost btn-ghost--danger btn-compact" onClick={() => setPendingDelete(chosen)}>
-              <TrashIcon size={ICON_SIZE.md} />
-              Delete
-            </button>
-            <button type="button" className="btn btn-secondary btn-compact" onClick={() => onStart(chosen, false)}>
-              <PrintIcon size={ICON_SIZE.md} />
-              Print as recipe cards
-            </button>
-            <button type="button" className="btn btn-primary btn-compact" onClick={() => onStart(chosen, true)}>
-              <BookIcon size={ICON_SIZE.md} />
-              Make a cookbook
-            </button>
-          </div>
         </div>
       )}
 
@@ -322,5 +313,42 @@ export function RecipeLibrary({
         onConfirm={() => void confirmDelete()}
       />
     </div>
+  );
+}
+
+/** The selection's less common actions, behind a "⋯": Delete. */
+function SelectionOverflow({ onDelete }: { onDelete: () => void }) {
+  const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLButtonElement | null>(null);
+  return (
+    <>
+      <IconButton
+        ref={anchorRef}
+        aria-label="More actions"
+        title="More actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        selected={open}
+        onClick={() => setOpen((isOpen) => !isOpen)}
+      >
+        <MoreHorizontalIcon size={ICON_SIZE.md} />
+      </IconButton>
+      {open && (
+        <AnchoredMenu anchorRef={anchorRef} onClose={() => setOpen(false)} label="More actions">
+          <button
+            type="button"
+            role="menuitem"
+            className="cp-menu__item cp-menu__item--danger"
+            onClick={() => {
+              setOpen(false);
+              onDelete();
+            }}
+          >
+            <TrashIcon size={ICON_SIZE.md} />
+            Delete
+          </button>
+        </AnchoredMenu>
+      )}
+    </>
   );
 }

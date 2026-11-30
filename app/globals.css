@@ -2689,6 +2689,171 @@
     border-radius: 7px;
   }
 
+  /* The app's table (components/DataTable): hairline rules, a quiet header
+     in the label style, rows that tint when chosen. */
+  /* Clip, not scroll: a scroll box here would stop the sticky header row
+     sticking to the page. Columns fit by truncating (table-layout: fixed). */
+  .data-table-wrap {
+    overflow: clip;
+    border: 1px solid var(--cp-line);
+    border-radius: var(--cp-radius-xl);
+    background: var(--cp-card);
+  }
+  .data-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: var(--cp-fs-small);
+    color: var(--cp-ink);
+  }
+  .data-table th {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--cp-line);
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-label);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--cp-line);
+    vertical-align: middle;
+  }
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .data-table tbody tr {
+    cursor: default;
+    transition: background-color 150ms ease;
+  }
+  .data-table tbody tr:hover {
+    background: var(--cp-overlay-hover);
+  }
+  .data-table tbody tr.is-selected {
+    background: var(--cp-selected-fill);
+  }
+  .data-table col {
+    width: var(--data-table-col-width, auto);
+  }
+  .data-table col.data-table__check-col {
+    width: 44px;
+  }
+  .data-table__check-cell {
+    padding-right: 0;
+  }
+  /* Kept in view under the site header (55px, 59px on a phone). */
+  .data-table--sticky th {
+    position: sticky;
+    top: 59px;
+    z-index: 2;
+    /* Its rule drawn in the background: with collapsed borders, a sticky
+       cell's own border scrolls away from it. */
+    background:
+      linear-gradient(var(--cp-line), var(--cp-line)) bottom / 100% 1px no-repeat,
+      var(--cp-card);
+  }
+  @media (min-width: 640px) {
+    .data-table--sticky th {
+      top: 55px;
+    }
+  }
+  /* The header row while rows are ticked: the count and what to do with them,
+     in ordinary type rather than the column labels' caps. */
+  .data-table th.data-table__bulk {
+    padding-top: 4px;
+    padding-bottom: 4px;
+    color: var(--cp-ink);
+    font-size: var(--cp-fs-small);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .data-table__bulk-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    min-height: 32px;
+  }
+  .data-table__bulk-count {
+    font-weight: 700;
+  }
+  .data-table__bulk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  /* Smaller than .btn-compact: they sit inside a table's header row. */
+  .data-table__bulk-actions .btn {
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: 7px;
+  }
+  .data-table__bulk-actions .icon-button {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+  }
+  .data-table th.data-table__check-cell,
+  .data-table td.data-table__check-cell {
+    padding-right: 2px;
+  }
+  @media (max-width: 639px) {
+    .data-table th.data-table__col--hide-phone,
+    .data-table td.data-table__col--hide-phone {
+      display: none;
+    }
+    .data-table col.data-table__col--hide-phone {
+      width: 0;
+    }
+  }
+
+  /* A quiet checkbox for tables (DataTable's TableCheckbox): a hairline
+     square until it's ticked, then the selected colour. */
+  .table-check {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 4px;
+    background: var(--cp-card);
+    cursor: pointer;
+    vertical-align: middle;
+  }
+  .table-check:hover {
+    border-color: var(--cp-ink-soft);
+  }
+  .table-check:checked,
+  .table-check:indeterminate {
+    border-color: var(--cp-selected-border);
+    background: var(--cp-selected-border);
+  }
+  .table-check:checked::after {
+    content: "";
+    width: 4px;
+    height: 8px;
+    border: solid var(--cp-card);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+  .table-check:indeterminate::after {
+    content: "";
+    width: 8px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--cp-card);
+  }
+  .table-check:focus-visible {
+    outline: var(--cp-focus-ring);
+    outline-offset: var(--cp-focus-ring-offset);
+  }
+
   /* An icon button that opens a pick-one menu (components/MenuChoiceButton):
      Sort, Filter. */
   .menu-choice {
