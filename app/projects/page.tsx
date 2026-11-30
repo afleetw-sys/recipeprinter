@@ -445,13 +445,15 @@ export default function ProjectsPage() {
             took over, and the page title rendered at the same plain body size as
             the card titles below it. */}
         <header className="mb-cp-6 flex flex-col items-start gap-cp-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-baseline gap-cp-3">
+          <div className="flex items-center gap-cp-3">
             <h1 className="text-cp-hero-sm font-extrabold tracking-[-0.04em] leading-[1.08]">
               {showingRecipes ? "Your recipes" : "Projects"}
             </h1>
             {/* How many there are, beside the title, once they've loaded. */}
             {showingRecipes && library && libraryRows.length > 0 && (
-              <span className="text-cp-h2 font-bold text-ink-soft tabular-nums">{libraryRows.length}</span>
+              <Badge>
+                <span className="tabular-nums">{libraryRows.length}</span>
+              </Badge>
             )}
           </div>
           {/* Recipes is the account's own list, so it's there once signed in. */}
