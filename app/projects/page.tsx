@@ -18,6 +18,7 @@ import {
   type LibraryRow,
 } from "@/lib/recipeLibrary";
 import { stashPendingImport } from "@/lib/pendingImport";
+import { PROJECTS_TITLE_SIZE } from "@/components/projects/projectsTitle";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { useProjectMeta } from "@/lib/project";
 import { useQueue } from "@/lib/queue";
@@ -444,9 +445,9 @@ export default function ProjectsPage() {
             scale — so Tailwind emitted nothing, preflight's `font-size: inherit`
             took over, and the page title rendered at the same plain body size as
             the card titles below it. */}
-        <header className="mb-cp-6 flex flex-col items-start gap-cp-4 sm:flex-row sm:items-center sm:justify-between">
+        <header className="mb-cp-5 flex flex-wrap items-center justify-between gap-cp-3 sm:mb-cp-6 sm:gap-cp-4">
           <div className="flex items-center gap-cp-3">
-            <h1 className="text-cp-hero-sm font-extrabold tracking-[-0.04em] leading-[1.08]">
+            <h1 className={`${PROJECTS_TITLE_SIZE} font-extrabold tracking-[-0.04em] leading-[1.08]`}>
               {showingRecipes ? "Your recipes" : "Projects"}
             </h1>
             {/* How many there are, beside the title, once they've loaded. */}
