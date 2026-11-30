@@ -38,7 +38,9 @@ const recipe = (id: string, title: string) => ({
 });
 
 /** Every face that misses its bleed: a point just inside its edge in colour
-    with the point as far outside it left as paper. */
+    with nothing but paper across the strip as far outside it. Not one point
+    out against one point in: a mirrored edge can land a pixel apart, and on
+    white paper a checker square at the cut (Counter) sat exactly on it. */
 async function facesMissingBleed(page: Page): Promise<string[]> {
   const misses: string[] = [];
   const pages = page.locator(".rp-twoup__page");
@@ -70,24 +72,26 @@ async function facesMissingBleed(page: Page): Promise<string[]> {
         const paper = (c: number[]) => Math.min(...c) > 250;
         // A sliver you would see: colour inside, paper outside, and far enough
         // apart to tell (Heirloom's top is 250 against paper's 255).
-        const sliver = (inside: number[], outside: number[]) =>
-          paper(outside) && !paper(inside) && Math.max(...inside.map((v, i) => Math.abs(v - outside[i]))) > 12;
+        const sliver = (inside: number[], outside: number[][]) =>
+          outside.every(paper) &&
+          !paper(inside) &&
+          Math.max(...inside.map((v, i) => Math.abs(v - outside[0][i]))) > 12;
         const out: string[] = [];
         const IN = 7; // px inside the cut, the same distance as outside
         const OUT = 7; // px outside it, past the cut line (a printer off by up to ~2mm)
         cards.forEach((card, cardIndex) => {
-          const sides: [string, (t: number) => [number, number], (t: number) => [number, number]][] = [
-            ["left", (t) => [card.left + IN, t], (t) => [card.left - OUT, t]],
-            ["right", (t) => [card.right - IN, t], (t) => [card.right + OUT, t]],
-            ["top", (t) => [t, card.top + IN], (t) => [t, card.top - OUT]],
-            ["bottom", (t) => [t, card.bottom - IN], (t) => [t, card.bottom + OUT]],
+          const sides: [string, (t: number) => [number, number], (t: number, d: number) => [number, number]][] = [
+            ["left", (t) => [card.left + IN, t], (t, d) => [card.left - d, t]],
+            ["right", (t) => [card.right - IN, t], (t, d) => [card.right + d, t]],
+            ["top", (t) => [t, card.top + IN], (t, d) => [t, card.top - d]],
+            ["bottom", (t) => [t, card.bottom - IN], (t, d) => [t, card.bottom + d]],
           ];
           for (const [side, inside, outside] of sides) {
             const vertical = side === "left" || side === "right";
             const [from, to] = vertical ? [card.top, card.bottom] : [card.left, card.right];
             for (let i = 1; i < 10; i++) {
               const t = from + ((to - from) * i) / 10;
-              if (sliver(at(...inside(t)), at(...outside(t)))) {
+              if (sliver(at(...inside(t)), [OUT, 2, 4, 6].map((d) => at(...outside(t, d))))) {
                 out.push(`sheet ${sheetIndex + 1} card ${cardIndex + 1} ${side}`);
                 break;
               }
