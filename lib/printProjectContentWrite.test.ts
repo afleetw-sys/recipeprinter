@@ -13,6 +13,10 @@ import type { PrintProject, QueueItem, Section } from "@/types/recipe";
    whose recipes were never stored. */
 
 const store = vi.hoisted(() => new Map<string, Record<string, unknown>>());
+/** A phone on a slow line: every read beyond the project itself, and every
+    Storage call, waits for good. */
+const slow = vi.hoisted(() => ({ on: false }));
+const never = () => new Promise<never>(() => {});
 const writes = vi.hoisted(() => [] as string[]);
 
 vi.mock("firebase/firestore", () => ({
@@ -37,14 +41,19 @@ vi.mock("firebase/firestore", () => ({
   deleteDoc: async (ref: string) => {
     store.delete(ref);
   },
+  getDoc: async (ref: string) => ({ id: ref.split("/").pop(), exists: () => store.has(ref), data: () => store.get(ref) }),
+  collection: (_db: unknown, ...segments: string[]) => segments.join("/"),
+  query: (ref: string) => ref,
+  orderBy: () => null,
+  getDocsFromServer: () => (slow.on ? never() : Promise.resolve({ docs: [] })),
 }));
 
-vi.mock("@/lib/firebase/db", () => ({ getDb: () => ({}) }));
+vi.mock("@/lib/firebase/db", () => ({ getDb: () => ({}), restartFirestoreNetwork: () => undefined }));
 
 vi.mock("firebase/storage", () => ({
   ref: (_storage: unknown, path: string) => path,
-  listAll: async () => ({ items: [], prefixes: [] }),
-  deleteObject: async () => undefined,
+  listAll: () => (slow.on ? never() : Promise.resolve({ items: [], prefixes: [] })),
+  deleteObject: () => (slow.on ? never() : Promise.resolve()),
 }));
 
 vi.mock("@/lib/firebase/storage", () => ({ getFirebaseStorage: () => ({}) }));
@@ -165,5 +174,36 @@ describe("savePrintProject content writes", () => {
     // Only the first save stored recipes; the other two had nothing new to say.
     expect(second.touched).toEqual([PARENT]);
     expect(third.touched).toEqual([PARENT]);
+  });
+});
+
+describe("deletePrintProject", () => {
+  beforeEach(() => {
+    store.clear();
+    writes.length = 0;
+    slow.on = false;
+  });
+
+  // Deleting a project on a phone sat on its spinner for minutes, or for good
+  // (2026-11-29): before removing anything it downloaded every other project
+  // in the account, whole, to see whether they shared a photo, and listed the
+  // project's Storage folder. None of that decides whether the project is
+  // deleted, so the delete must not wait on it.
+  it("is done once the project's documents are gone, whatever the photo tidy-up is waiting on", async () => {
+    const photo = `https://firebasestorage.googleapis.com/v0/b/x/o/${encodeURIComponent(
+      "recipeprinter/photos/users/user-1/a.jpg",
+    )}`;
+    const withPhoto = item("r1", "Mix it.");
+    (withPhoto.recipe as { image?: string }).image = photo;
+    await savePrintProject(book({ sections: [{ id: "s1", title: "Mains", items: [withPhoto] }] }));
+    slow.on = true;
+
+    const done = await Promise.race([
+      deletePrintProject("user-1", "book-1").then(() => "deleted"),
+      new Promise((resolve) => setTimeout(() => resolve("still waiting"), 1_000)),
+    ]);
+    expect(done).toBe("deleted");
+    expect(store.has(PARENT)).toBe(false);
+    expect(store.has(CONTENT)).toBe(false);
   });
 });
