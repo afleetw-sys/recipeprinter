@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { capturePageleave, capturePageview, initAnalytics, track } from "@/lib/analytics";
 import { reportMetaPageView } from "@/lib/adTags";
 import { screenshotShortcutFrom } from "@/lib/screenshotShortcut";
+import { rememberDiscountCodeFromUrl } from "@/lib/discountCode";
 
 // useSearchParams opts the subtree into client-side rendering, so it has to
 // sit behind its own Suspense boundary or every route using this layout is
@@ -26,6 +27,13 @@ function PageviewTracker() {
     window.addEventListener("keydown", handleScreenshotShortcut, true);
     return () => window.removeEventListener("keydown", handleScreenshotShortcut, true);
   }, []);
+
+  // A `?code=` link (an email's FROMPAPRIKA), kept for the cookbook checkout,
+  // which may be pages and a sign-in later. Here because this is the one piece
+  // of client code on every route; it runs whether or not analytics loads.
+  useEffect(() => {
+    rememberDiscountCodeFromUrl(window.location.search);
+  }, [searchParams]);
 
   useEffect(() => {
     if (!pathname) return;

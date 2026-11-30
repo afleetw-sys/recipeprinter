@@ -40,6 +40,7 @@ import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 import { revenueCatIdentityTransition } from "@/lib/purchaseAccess";
 import { localCurrenciesLive, type PricedProduct, type PriceSheet } from "@/lib/priceCurrency";
 import { setLivePriceSheet, visitorCurrency } from "@/lib/visitorCurrency";
+import { prefillsDiscountCode } from "@/lib/discountCode";
 
 type PurchasesModule = typeof import("@revenuecat/purchases-js");
 
@@ -807,27 +808,30 @@ function releaseCheckoutMount() {
 
 /** A purchase that went through: what was charged before tax, and the
     store's id for it (the same one the RevenueCat webhook records). The amount
-    is null when it can't be known in the browser (see
-    CHECKOUT_TAKES_DISCOUNT_CODES), so no ad platform is sent a guess. */
+    is null when a discount code was applied: RevenueCat doesn't hand the
+    browser the charged amount, so the package price would be a guess, and no
+    ad platform is sent a guess. */
 export interface PaidPurchase {
   transactionId: string | null;
   amountMicros: number | null;
   currency: string | null;
 }
 
-/**
- * Whether checkout offers a discount-code field. While it doesn't, the price
- * of the package bought is exactly what was charged before tax, and that is
- * what the ad platforms are told a sale was worth (lib/adTags.ts). RevenueCat
- * doesn't hand the browser the charged amount, so turning a code field on
- * would make that price a guess: the amount is then left out instead.
- */
-const CHECKOUT_TAKES_DISCOUNT_CODES = false;
-
 interface CheckoutResult {
   customerInfo: CustomerInfo;
   cancelled: boolean;
   paid?: PaidPurchase;
+  /** The discount code applied when the purchase went through, if any. */
+  discountCode?: string | null;
+}
+
+/**
+ * Checkout's discount-code field, for the purchases that take codes (only the
+ * cookbook). `initial` opens checkout with that code already applied, for a
+ * code that came in a link (lib/discountCode). Without this, there's no field.
+ */
+interface DiscountCodeOptions {
+  initial: string | null;
 }
 
 /**
@@ -850,23 +854,36 @@ async function checkout(
   rcPackage: Package,
   email: string | null | undefined,
   metadata: Record<string, string>,
+  discountCodes?: DiscountCodeOptions,
 ): Promise<CheckoutResult> {
+  // The SDK applies `initial` without calling `onDiscountCodeChanged`, so it
+  // starts as the applied code and the callback tracks the cook's edits.
+  let appliedCode = discountCodes?.initial ?? null;
   try {
     const result = await purchases.purchase({
       rcPackage,
       customerEmail: email ?? undefined,
       metadata,
       skipSuccessPage: true,
-      showDiscountCodeField: CHECKOUT_TAKES_DISCOUNT_CODES,
+      showDiscountCodeField: Boolean(discountCodes),
+      ...(discountCodes?.initial ? { discountCode: discountCodes.initial } : {}),
+      ...(discountCodes
+        ? {
+            onDiscountCodeChanged: (code: string | null) => {
+              appliedCode = code;
+            },
+          }
+        : {}),
     });
     return {
       customerInfo: result.customerInfo,
       cancelled: false,
       paid: {
         transactionId: result.storeTransaction?.storeTransactionId ?? null,
-        amountMicros: CHECKOUT_TAKES_DISCOUNT_CODES ? null : rcPackage.webBillingProduct.price.amountMicros,
-        currency: CHECKOUT_TAKES_DISCOUNT_CODES ? null : rcPackage.webBillingProduct.price.currency,
+        amountMicros: appliedCode ? null : rcPackage.webBillingProduct.price.amountMicros,
+        currency: appliedCode ? null : rcPackage.webBillingProduct.price.currency,
       },
+      discountCode: appliedCode,
     };
   } catch (error) {
     const { ErrorCode } = await loadPurchasesModule();
@@ -902,11 +919,16 @@ export async function purchaseRecipePrinterCookbook({
   email,
   projectId,
   offer,
+  discountCode,
 }: {
   userId: string;
   email?: string | null;
   projectId: string;
   offer: Pick<CookbookOffer, "packageId" | "productId" | "discount">;
+  /** A code from a link, to open checkout with it applied. Only on the
+      products the code covers (lib/discountCode `prefillsDiscountCode`); the
+      code field is shown on every cookbook checkout either way. */
+  discountCode?: string | null;
 }): Promise<CheckoutResult> {
   loadStripeEarly();
   const purchases = await getPurchases(userId);
@@ -933,6 +955,8 @@ export async function purchaseRecipePrinterCookbook({
     offer: "cookbook",
     cookbook_project_id: projectId,
     ...(offer.discount ? { discount: offer.discount } : {}),
+  }, {
+    initial: discountCode && prefillsDiscountCode(offer.productId) ? discountCode : null,
   });
 }
 
