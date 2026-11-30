@@ -228,8 +228,7 @@ test("a cookbook page's bar stays on a phone's screen, whichever side of the spr
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
   // Every new book opens with its welcome, the Cookbook tab's included, and
-  // its Start adding recipes is the way into Add at every width (a phone's
-  // cookbook Add asks recipe or chapter first).
+  // its Start adding recipes is the way into Add at every width.
   await startAddingRecipes(page);
   const field = page.getByPlaceholder("Paste a recipe link").filter({ visible: true }).first();
   await field.fill(LINK);

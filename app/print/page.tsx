@@ -202,7 +202,6 @@ import {
   TrashIcon,
   PagesIcon,
   SettingsIcon,
-  PagePlusIcon,
   CrownIcon,
   ICON_SIZE,
   ImageIcon,
@@ -7364,10 +7363,9 @@ export default function PrintPage() {
   // The bottom bar's Pages and Every recipe tiles: book-wide settings, one
   // sheet each, kept apart from the structure list above.
   const [bookSheet, setBookSheet] = useState<MobileBookSheet>(null);
-  // The phone's page overview, from the page count in the top bar, and a
-  // cookbook's Add, which asks recipe or chapter before doing either.
+  // The phone's page overview, from the page count in the top bar. Adding a
+  // chapter or a blank page lives there; the toolbar's Add adds a recipe.
   const [pagesPanelOpen, setPagesPanelOpen] = useState(false);
-  const [addSheetOpen, setAddSheetOpen] = useState(false);
   // A chapter's menu from a phone's long press (lib/useLongPress), the menu
   // right-click opens in the desktop rail. Recipes are moved in the Pages
   // view's Organize: tick them, then Move to chapter.
@@ -8399,6 +8397,10 @@ export default function PrintPage() {
               cookbookMode={cookbookMode}
               missingBookPages={missingBookPages}
               onAddBookPage={addBookPage}
+              onAddBlankPage={() => {
+                closePagesPanel();
+                addBlankPage();
+              }}
               onChapterMenu={cookbookMode ? openChapterPhoneMenu : undefined}
               sections={sections}
               sectionOfNav={(nav) =>
@@ -8550,18 +8552,10 @@ export default function PrintPage() {
           <div className="recipe-mobile-toolbar">
             <button
               type="button"
-              className={`recipe-mobile-toolbar__btn ${addSheetOpen ? "is-active" : ""}`}
-              aria-haspopup={cookbookMode ? "dialog" : undefined}
-              onClick={() => {
-                // A cookbook adds a recipe OR a chapter, so it asks which.
-                if (cookbookMode) {
-                  setSizeMenuOpen(false);
-                  setBookSheet(null);
-                  setAddSheetOpen(true);
-                  return;
-                }
-                openAddRecipeBelow();
-              }}
+              className="recipe-mobile-toolbar__btn"
+              // Straight to adding a recipe, in a cookbook too (Amelia,
+              // 2026-11-29). A chapter or a blank page is added from Pages.
+              onClick={() => openAddRecipeBelow()}
             >
               {/* The crown REPLACES the plus rather than sitting in a corner
                   over it — a corner badge needs room to hang off, which
@@ -8579,7 +8573,7 @@ export default function PrintPage() {
               {/* "Add recipe" for a blank project, "Add more" once there is
                   one — the desktop rail's same rule, read off the same count
                   (an import still parsing counts), so the two never disagree. */}
-              {cookbookMode ? "Add" : recipeCount > 0 ? "Add more" : "Add recipe"}
+              {cookbookMode ? "Add recipe" : recipeCount > 0 ? "Add more" : "Add recipe"}
             </button>
             {/* Pages: the same overview the page count's caret opens, a strip of
                 every page under the top bar (MobilePagesPanel), with Organize
@@ -8719,46 +8713,6 @@ export default function PrintPage() {
           )}
           </div>
         </div>
-
-        {cookbookMode && (
-          <MobileSheet open={addSheetOpen} onClose={() => setAddSheetOpen(false)} title="Add">
-            <div className="recipe-add-sheet">
-              <button
-                type="button"
-                className="recipe-add-sheet__option"
-                onClick={() => {
-                  setAddSheetOpen(false);
-                  openAddRecipeBelow();
-                }}
-              >
-                <PlusIcon size={ICON_SIZE.lg} />
-                Recipe
-              </button>
-              <button
-                type="button"
-                className="recipe-add-sheet__option"
-                onClick={() => {
-                  setAddSheetOpen(false);
-                  addSectionDivider();
-                }}
-              >
-                <BookIcon size={ICON_SIZE.lg} />
-                Chapter
-              </button>
-              <button
-                type="button"
-                className="recipe-add-sheet__option"
-                onClick={() => {
-                  setAddSheetOpen(false);
-                  addBlankPage();
-                }}
-              >
-                <PagePlusIcon size={ICON_SIZE.lg} />
-                Blank page
-              </button>
-            </div>
-          </MobileSheet>
-        )}
 
         <MobileStructureSheet
           projectMeta={projectMeta}
