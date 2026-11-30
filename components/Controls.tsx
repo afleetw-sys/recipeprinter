@@ -115,12 +115,16 @@ export function SegmentedControl<T extends string>({
   onChange,
   label,
   className,
+  animate = true,
 }: {
   value: T;
   options: Array<SegmentedOption<T>>;
   onChange: (value: T) => void;
   label: string;
   className?: string;
+  /** Whether the highlight slides to the new choice. Off where a choice
+      replaces the whole page, so the move would only be a lag. */
+  animate?: boolean;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [thumb, setThumb] = useState<{ left: number; width: number } | null>(null);
@@ -142,7 +146,12 @@ export function SegmentedControl<T extends string>({
   }, [value]);
 
   return (
-    <div ref={rootRef} className={classes("segmented-control", className)} role="group" aria-label={label}>
+    <div
+      ref={rootRef}
+      className={classes("segmented-control", !animate && "segmented-control--static", className)}
+      role="group"
+      aria-label={label}
+    >
       {thumb && (
         <span
           className="segmented-control__thumb"

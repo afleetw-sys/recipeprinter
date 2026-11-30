@@ -307,6 +307,16 @@
 .project-cover__img--wide {
   grid-column: 1 / -1;
 }
+/* On a phone a saved project is a row, not a tall card: a small cover on
+   the left, its name and details beside it. */
+@media (max-width: 639px) {
+  .project-card .project-cover {
+    flex: 0 0 96px;
+    width: 96px;
+    aspect-ratio: auto;
+    min-height: 96px;
+  }
+}
 .project-cover--empty {
   /* One column, or the glyph centres in the left half of the photo grid. */
   grid-template-columns: 1fr;
@@ -2045,6 +2055,9 @@
     gap: 2px;
     background: transparent;
   }
+  .segmented-control--static .segmented-control__thumb {
+    transition: none;
+  }
   .segmented-control__thumb {
     position: absolute;
     z-index: 0;
@@ -2749,7 +2762,7 @@
       left: 0;
     }
     .data-table .data-table__pinned {
-      left: 44px;
+      left: 36px;
     }
     .data-table .data-table__pinned::after {
       content: "";
@@ -2772,14 +2785,14 @@
     }
     /* The count and actions stay in view while the table scrolls sideways,
        side by side from the left edge. */
-    /* Just right of the frozen checkbox column (44px) and the cell's own
-       14px padding, where it starts, so scrolling never slides it under. */
+    /* Just right of the frozen checkbox column (36px) and the cell's own
+       10px padding, where it starts, so scrolling never slides it under. */
     .data-table .data-table__bulk-row {
       position: sticky;
-      left: 58px;
+      left: 46px;
       justify-content: flex-start;
       width: max-content;
-      max-width: calc(100vw - 70px);
+      max-width: calc(100vw - 58px);
       gap: 6px 10px;
     }
     /* The buttons wrap beside the count rather than dropping below it as a
@@ -2900,6 +2913,18 @@
     }
     .data-table col.data-table__col--hide-phone {
       width: 0;
+    }
+    /* Tighter on a phone: a narrower checkbox column, less padding, and the
+       columns' own phone widths. */
+    .data-table col {
+      width: var(--data-table-col-width-phone, var(--data-table-col-width, auto));
+    }
+    .data-table col.data-table__check-col {
+      width: 36px;
+    }
+    .data-table th,
+    .data-table td {
+      padding: 8px 10px;
     }
   }
 

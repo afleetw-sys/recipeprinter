@@ -462,6 +462,8 @@ export default function ProjectsPage() {
             <SegmentedControl<LibraryView>
               // Above the title on a phone: it decides what the title says.
               className="order-first sm:order-none"
+              // Switching swaps the whole page, so the highlight just moves.
+              animate={false}
               label="Show"
               value={view}
               onChange={chooseView}
@@ -587,16 +589,16 @@ export default function ProjectsPage() {
                         : "No recipe cards yet."}
                   </p>
                 ) : (
-                <ul className="grid gap-cp-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="grid gap-cp-3 sm:grid-cols-2 sm:gap-cp-4 lg:grid-cols-3">
               {groupedProjects.map((project) => (
-                <li key={project.id} className="group relative flex min-h-44 flex-col overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-line-strong">
+                <li key={project.id} className="project-card group relative flex overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-line-strong sm:min-h-44 sm:flex-col">
                   <Link
                     href={`/print?project=${encodeURIComponent(project.id)}`}
                     className="absolute inset-0 z-10 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-accent)]"
                     aria-label={`Open ${projectListTitle(project)}`}
                   />
                   <ProjectCover project={project} />
-                  <div className="flex flex-1 flex-col p-cp-4">
+                  <div className="flex min-w-0 flex-1 flex-col p-cp-3 sm:p-cp-4">
                     <div className="flex items-start justify-between gap-cp-3">
                       <div className="min-w-0">
                         <span className="text-cp-label font-bold uppercase tracking-wide text-ink-soft">
@@ -613,7 +615,7 @@ export default function ProjectsPage() {
                         <TrashIcon size={ICON_SIZE.md} />
                       </IconButton>
                     </div>
-                    <div className="mt-cp-3 flex flex-wrap items-center gap-cp-2 text-cp-caption text-ink-soft">
+                    <div className="mt-cp-2 flex flex-wrap items-center gap-cp-2 text-cp-caption text-ink-soft sm:mt-cp-3">
                       <span>{project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"}</span>
                       <span aria-hidden>·</span>
                       <span>Updated {projectDate(project)}</span>
@@ -623,7 +625,7 @@ export default function ProjectsPage() {
                         on them answered a question nobody had asked, and raised
                         the idea that they might cost something. */}
                     {project.kind !== "printProject" && (
-                      <div className="mt-cp-3 flex flex-wrap items-center gap-cp-2">
+                      <div className="mt-cp-2 flex flex-wrap items-center gap-cp-2 sm:mt-cp-3">
                         {/* A book on this device's shelf has no account
                             document behind it, so `purchasedIds` (built from
                             the account's unlock collections) can't speak for

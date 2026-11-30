@@ -54,7 +54,7 @@ const COLUMNS: Array<DataTableColumn<LibraryRow>> = [
     cell: (row) => {
       const link = sourceLink(row);
       return (
-        <div className="flex min-w-0 items-center gap-cp-3">
+        <div className="flex min-w-0 items-center gap-cp-2 sm:gap-cp-3">
           {row.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -62,15 +62,15 @@ const COLUMNS: Array<DataTableColumn<LibraryRow>> = [
               alt=""
               referrerPolicy="no-referrer"
               loading="lazy"
-              className="h-10 w-10 flex-shrink-0 rounded-lg object-cover"
+              className="h-8 w-8 flex-shrink-0 rounded-lg object-cover sm:h-10 sm:w-10"
             />
           ) : (
-            <span className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-lg bg-page text-ink-soft" aria-hidden>
+            <span className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg bg-page text-ink-soft sm:h-10 sm:w-10" aria-hidden>
               <BookIcon size={ICON_SIZE.md} />
             </span>
           )}
           <div className="min-w-0">
-            <p className="truncate text-cp-body font-bold leading-snug text-ink">{row.title}</p>
+            <p className="truncate text-cp-small font-bold leading-snug text-ink sm:text-cp-body">{row.title}</p>
             {link && (
               <a
                 href={link}
@@ -90,6 +90,7 @@ const COLUMNS: Array<DataTableColumn<LibraryRow>> = [
     id: "project",
     header: "Project",
     width: "220px",
+    phoneWidth: "150px",
     cell: (row) => {
       if (row.projects.length === 0) return <span className="text-ink-soft">Not in a project</span>;
       const [first, ...rest] = row.projects;
@@ -105,6 +106,7 @@ const COLUMNS: Array<DataTableColumn<LibraryRow>> = [
     id: "added",
     header: "Date added",
     width: "140px",
+    phoneWidth: "112px",
     className: "whitespace-nowrap text-ink-soft",
     cell: (row) => shortDate(row.addedAt),
   },
@@ -267,7 +269,7 @@ export function RecipeLibrary({
             rowLabel: (row) => `Select ${row.title}`,
           }}
           stickyHeader
-          minWidth="600px"
+          minWidth="480px"
           bleedOnPhone
           selectionActions={
             <>

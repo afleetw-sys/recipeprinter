@@ -10,6 +10,8 @@ export interface DataTableColumn<T> {
   className?: string;
   /** A fixed width ("140px"); a column without one takes the room left. */
   width?: string;
+  /** Its width on a phone, when that should be narrower than `width`. */
+  phoneWidth?: string;
   /** Left out on a phone, where the first columns need the room. */
   hideOnPhone?: boolean;
   /** Stays put, beside the checkboxes, while a phone scrolls the table
@@ -101,7 +103,14 @@ export function DataTable<T>({
             <col
               key={column.id}
               className={column.hideOnPhone ? "data-table__col--hide-phone" : undefined}
-              style={column.width ? ({ "--data-table-col-width": column.width } as CSSProperties) : undefined}
+              style={
+                column.width || column.phoneWidth
+                  ? ({
+                      ...(column.width ? { "--data-table-col-width": column.width } : {}),
+                      ...(column.phoneWidth ? { "--data-table-col-width-phone": column.phoneWidth } : {}),
+                    } as CSSProperties)
+                  : undefined
+              }
             />
           ))}
         </colgroup>
