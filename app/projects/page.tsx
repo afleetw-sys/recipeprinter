@@ -5,13 +5,26 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { Badge, IconButton } from "@/components/Controls";
+import { Badge, IconButton, SegmentedControl } from "@/components/Controls";
+import { SearchField } from "@/components/SearchField";
+import { MenuChoiceButton } from "@/components/MenuChoiceButton";
+import { RecipeLibrary } from "@/components/projects/RecipeLibrary";
+import {
+  buildLibraryRows,
+  copiesOfLibraryRows,
+  removeLibraryRows,
+  loadLibrary,
+  type LibraryRecipeDoc,
+  type LibraryRow,
+} from "@/lib/recipeLibrary";
+import { stashPendingImport } from "@/lib/pendingImport";
+import { PROJECTS_TITLE_SIZE } from "@/components/projects/projectsTitle";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { useProjectMeta } from "@/lib/project";
 import { useQueue } from "@/lib/queue";
 import { releaseWorkingProject } from "@/lib/releaseWorkingProject";
 import { useRouter } from "next/navigation";
-import { BookIcon, CheckIcon, ICON_SIZE, PlusIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, ICON_SIZE, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import { deletePrintProject, loadPrintProjectSummaries, summarizePrintProject } from "@/lib/printProjects";
 import { forgetProjectId } from "@/lib/projectIdentity";
 import {
@@ -29,7 +42,19 @@ import {
 import { libraryProjects, projectListTitle } from "@/lib/projectLibrary";
 import { storeProjectCount } from "@/lib/projectCount";
 import { photoGridLayout } from "@/lib/photoGrid";
-import type { PrintProjectSummary } from "@/types/recipe";
+import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
+
+type LibraryView = "recipes" | "projects";
+type ProjectSort = "updated" | "oldest" | "az";
+const VIEW_KEY = "recipeprinter:library-view:v1";
+
+function storedView(): LibraryView {
+  try {
+    return window.localStorage.getItem(VIEW_KEY) === "recipes" ? "recipes" : "projects";
+  } catch {
+    return "projects";
+  }
+}
 
 function projectDate(project: PrintProjectSummary): string {
   const timestamp = Number(project.updatedAt || project.createdAt);
@@ -164,6 +189,31 @@ export default function ProjectsPage() {
   const [deleting, setDeleting] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
   const [purchasedIds, setPurchasedIds] = useState<Set<string>>(() => new Set());
+  const [view, setView] = useState<LibraryView>("projects");
+  const [projectQuery, setProjectQuery] = useState("");
+  const [projectSort, setProjectSort] = useState<ProjectSort>("updated");
+  /** Your recipes: the kept imports and every saved project in full. Read only
+      once Recipes is open or a project search needs recipe names, so the plain
+      Projects grid still costs one light read per project. */
+  const [library, setLibrary] = useState<{
+    docs: Array<LibraryRecipeDoc & { id: string }>;
+    projects: PrintProject[];
+  } | null>(null);
+  const [libraryLoading, setLibraryLoading] = useState(false);
+  const [libraryError, setLibraryError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setView(storedView());
+  }, []);
+
+  function chooseView(next: LibraryView) {
+    setView(next);
+    try {
+      window.localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // Remembering the choice is a nicety.
+    }
+  }
 
   useEffect(() => {
     setLocalProjects(loadLocalProjects().map(summarizePrintProject));
@@ -200,6 +250,7 @@ export default function ProjectsPage() {
 
   const cookbooks = projects.filter((project) => project.kind !== "printProject");
   const recipeCardProjects = projects.filter((project) => project.kind === "printProject");
+  const showingRecipes = Boolean(user) && view === "recipes";
 
   const refresh = useCallback(async () => {
     if (!user) return;
@@ -268,6 +319,86 @@ export default function ProjectsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, user?.uid, refresh]);
 
+  const wantsLibrary = Boolean(user) && !loading && (view === "recipes" || projectQuery.trim().length > 0);
+  const accountProjectIds = accountProjects.map((project) => project.id).join(",");
+  const loadYourRecipes = useCallback(async () => {
+    if (!user) return;
+    setLibraryLoading(true);
+    setLibraryError(null);
+    try {
+      setLibrary(await loadLibrary(user.uid, accountProjectIds ? accountProjectIds.split(",") : []));
+    } catch {
+      setLibraryError("We couldn’t load your recipes. Try again.");
+    } finally {
+      setLibraryLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid, accountProjectIds]);
+
+  useEffect(() => {
+    if (wantsLibrary && !library && !libraryLoading && !libraryError) void loadYourRecipes();
+  }, [wantsLibrary, library, libraryLoading, libraryError, loadYourRecipes]);
+
+  // Only projects still listed: one deleted here leaves the library's copy.
+  const libraryRows = useMemo<LibraryRow[]>(() => {
+    if (!library) return [];
+    const listed = new Set(accountProjectIds.split(","));
+    return buildLibraryRows(library.docs, library.projects.filter((project) => listed.has(project.id)));
+  }, [library, accountProjectIds]);
+
+  /** Project ids whose recipes match the search, once the library is read. */
+  const projectsMatchingRecipes = useMemo(() => {
+    const terms = projectQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const ids = new Set<string>();
+    if (terms.length === 0 || !library) return ids;
+    for (const row of libraryRows) {
+      if (terms.every((term) => row.searchText.includes(term))) row.projects.forEach((ref) => ids.add(ref.id));
+    }
+    return ids;
+  }, [projectQuery, library, libraryRows]);
+
+  function arrangeProjects(list: PrintProjectSummary[]): PrintProjectSummary[] {
+    const terms = projectQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const matching = terms.length === 0
+      ? list
+      : list.filter((project) => {
+          const title = projectListTitle(project).toLowerCase();
+          return terms.every((term) => title.includes(term)) || projectsMatchingRecipes.has(project.id);
+        });
+    const time = (project: PrintProjectSummary) => Number(project.updatedAt || project.createdAt) || 0;
+    return [...matching].sort((a, b) => {
+      if (projectSort === "az") {
+        return projectListTitle(a).localeCompare(projectListTitle(b), undefined, { sensitivity: "base", numeric: true });
+      }
+      return projectSort === "oldest" ? time(a) - time(b) : time(b) - time(a);
+    });
+  }
+
+  /** Opens a new cookbook or set of cards holding copies of the chosen recipes. */
+  async function startFromRecipes(chosen: LibraryRow[], cookbook: boolean) {
+    if (!queueHydrated || !metaHydrated || chosen.length === 0) return;
+    if (!releaseWorkingProject(items, meta, clearQueue)) return;
+    startNewProject({ cookbook });
+    if (!(await stashPendingImport({ kind: "ready", recipes: copiesOfLibraryRows(chosen) }))) {
+      setLibraryError("We couldn’t open those recipes. Try again.");
+      return;
+    }
+    router.push("/print");
+  }
+
+  async function deleteFromLibrary(rows: LibraryRow[]) {
+    if (!user) return;
+    try {
+      const { deletedIds, hidden } = await removeLibraryRows(user.uid, rows);
+      const gone = new Set(deletedIds);
+      setLibrary((current) =>
+        current ? { ...current, docs: [...current.docs.filter((entry) => !gone.has(entry.id)), ...hidden] } : current,
+      );
+    } catch {
+      setLibraryError("Those recipes couldn’t be deleted. Try again.");
+    }
+  }
+
   async function confirmDelete() {
     if (!pendingDelete) return;
     // Forget that these recipes ever became this project. Without it, printing
@@ -314,13 +445,49 @@ export default function ProjectsPage() {
             scale — so Tailwind emitted nothing, preflight's `font-size: inherit`
             took over, and the page title rendered at the same plain body size as
             the card titles below it. */}
-        <header className="mb-cp-7 flex flex-wrap items-start justify-between gap-cp-4">
-          <div>
-            <h1 className="text-cp-hero-sm font-extrabold tracking-[-0.04em] leading-[1.08]">Projects</h1>
+        <header className="mb-cp-5 flex flex-col items-start gap-cp-3 sm:mb-cp-6 sm:flex-row sm:items-center sm:justify-between sm:gap-cp-4">
+          <div className="flex items-center gap-cp-3">
+            <h1 className={`${PROJECTS_TITLE_SIZE} font-extrabold tracking-[-0.04em] leading-[1.08]`}>
+              {showingRecipes ? "Your recipes" : "Projects"}
+            </h1>
+            {/* How many there are, beside the title, once they've loaded. */}
+            {showingRecipes && library && libraryRows.length > 0 && (
+              <Badge>
+                <span className="tabular-nums">{libraryRows.length}</span>
+              </Badge>
+            )}
           </div>
+          {/* Recipes is the account's own list, so it's there once signed in. */}
+          {user && (
+            <SegmentedControl<LibraryView>
+              // Above the title on a phone: it decides what the title says.
+              className="order-first self-center sm:order-none sm:self-auto"
+              // Switching swaps the whole page, so the highlight just moves.
+              animate={false}
+              label="Show"
+              value={view}
+              onChange={chooseView}
+              options={[
+                { id: "recipes", label: "Recipes" },
+                { id: "projects", label: "Projects" },
+              ]}
+            />
+          )}
         </header>
 
-        {loading ? (
+        {showingRecipes ? (
+          <RecipeLibrary
+            rows={libraryRows}
+            loading={loading || libraryLoading || (!library && !libraryError)}
+            error={libraryError}
+            onRetry={() => {
+              setLibraryError(null);
+              void loadYourRecipes();
+            }}
+            onStart={(chosen, cookbook) => void startFromRecipes(chosen, cookbook)}
+            onDelete={deleteFromLibrary}
+          />
+        ) : loading ? (
           <div className="recipe-loading-state min-h-48"><SpinnerIcon size={ICON_SIZE.lg} /><span>Loading projects…</span></div>
         ) : error && projects.length === 0 ? (
           <div className="rounded-xl border border-line bg-card p-cp-4 text-center sm:p-cp-6">
@@ -367,13 +534,35 @@ export default function ProjectsPage() {
         ) : (
           <>
             {error && <p className="mb-cp-4 rounded-lg border border-[var(--cp-error-border)] bg-[var(--cp-error-soft)] p-cp-3 text-cp-small text-error">{error}</p>}
+            <div className="mb-cp-6 flex items-center gap-cp-2">
+              <SearchField
+                className="flex-1"
+                placeholder="Search projects or the recipes in them"
+                label="Search projects"
+                value={projectQuery}
+                onChange={setProjectQuery}
+              />
+              <MenuChoiceButton
+                label="Sort projects"
+                icon={<SortIcon size={ICON_SIZE.md} />}
+                sections={[{
+                  value: projectSort,
+                  onChange: setProjectSort,
+                  options: [
+                    { value: "updated", label: "Recently updated" },
+                    { value: "oldest", label: "Oldest first" },
+                    { value: "az", label: "A to Z" },
+                  ],
+                }]}
+              />
+            </div>
             {/* Both sections always render, even when empty — the "New …"
                 button is the point of the empty one, and a section that
                 disappears when you have none of that kind hides the only way to
                 start one. */}
             {([
-              ["Cookbooks", cookbooks, true],
-              ["Recipe cards", recipeCardProjects, false],
+              ["Cookbooks", arrangeProjects(cookbooks), true],
+              ["Recipe cards", arrangeProjects(recipeCardProjects), false],
             ] as const).map(([heading, groupedProjects, isCookbook]) => (
               <section key={heading} className="mb-cp-7">
                 <div className="mb-cp-4 flex flex-wrap items-center justify-between gap-cp-3">
@@ -393,21 +582,23 @@ export default function ProjectsPage() {
                 </div>
                 {groupedProjects.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-line-strong px-cp-5 py-cp-5 text-cp-small text-ink-soft">
-                    {isCookbook
-                      ? "No cookbooks yet. Any set of recipes can be made into a cookbook."
-                      : "No recipe cards yet."}
+                    {projectQuery.trim()
+                      ? `No ${isCookbook ? "cookbooks" : "recipe cards"} match.`
+                      : isCookbook
+                        ? "No cookbooks yet. Any set of recipes can be made into a cookbook."
+                        : "No recipe cards yet."}
                   </p>
                 ) : (
-                <ul className="grid gap-cp-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ul className="grid gap-cp-3 sm:grid-cols-2 sm:gap-cp-4 lg:grid-cols-3">
               {groupedProjects.map((project) => (
-                <li key={project.id} className="group relative flex min-h-44 flex-col overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-line-strong">
+                <li key={project.id} className="project-card group relative flex overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-line-strong sm:min-h-44 sm:flex-col">
                   <Link
                     href={`/print?project=${encodeURIComponent(project.id)}`}
                     className="absolute inset-0 z-10 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-accent)]"
                     aria-label={`Open ${projectListTitle(project)}`}
                   />
                   <ProjectCover project={project} />
-                  <div className="flex flex-1 flex-col p-cp-4">
+                  <div className="flex min-w-0 flex-1 flex-col p-cp-3 sm:p-cp-4">
                     <div className="flex items-start justify-between gap-cp-3">
                       <div className="min-w-0">
                         <span className="text-cp-label font-bold uppercase tracking-wide text-ink-soft">
@@ -424,7 +615,7 @@ export default function ProjectsPage() {
                         <TrashIcon size={ICON_SIZE.md} />
                       </IconButton>
                     </div>
-                    <div className="mt-cp-3 flex flex-wrap items-center gap-cp-2 text-cp-caption text-ink-soft">
+                    <div className="mt-cp-2 flex flex-wrap items-center gap-cp-2 text-cp-caption text-ink-soft sm:mt-cp-3">
                       <span>{project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"}</span>
                       <span aria-hidden>·</span>
                       <span>Updated {projectDate(project)}</span>
@@ -434,7 +625,7 @@ export default function ProjectsPage() {
                         on them answered a question nobody had asked, and raised
                         the idea that they might cost something. */}
                     {project.kind !== "printProject" && (
-                      <div className="mt-cp-3 flex flex-wrap items-center gap-cp-2">
+                      <div className="mt-cp-2 flex flex-wrap items-center gap-cp-2 sm:mt-cp-3">
                         {/* A book on this device's shelf has no account
                             document behind it, so `purchasedIds` (built from
                             the account's unlock collections) can't speak for

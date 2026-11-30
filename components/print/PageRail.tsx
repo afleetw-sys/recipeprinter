@@ -29,9 +29,7 @@ import {
   ICON_SIZE,
   PagePlusIcon,
   PlusIcon,
-  SearchIcon,
   TrashIcon,
-  XIcon,
 } from "@/components/icons";
 import { IconButton } from "@/components/Controls";
 import { ProBadge } from "@/components/ProBadge";
@@ -49,6 +47,7 @@ import type { useRailDrag } from "@/lib/useRailDrag";
 import type { useRailSelection } from "@/lib/useRailSelection";
 import type { QueueItem, Section, RailSortMode } from "@/types/recipe";
 import { ChapterAddSplit, type ChapterAddFrom } from "@/components/print/ChapterAddSplit";
+import { SearchField } from "@/components/SearchField";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import {
@@ -873,33 +872,14 @@ export function PageRail(props: PageRailProps) {
               {/* Second row, the one toolbar: search across, then the filter
                   icon, the overflow menu and Add chapter. */}
               <div className="recipe-organize-bar__find">
-                <div className="recipe-organize-bar__search">
-                  <SearchIcon size={ICON_SIZE.sm} />
-                  <input
-                    type="search"
-                    className="recipe-organize-bar__search-input"
-                    placeholder="Search recipes"
-                    aria-label="Search recipes"
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape" && searchQuery) {
-                        event.preventDefault();
-                        setSearchQuery("");
-                      }
-                    }}
-                  />
-                  {searchQuery && (
-                    <IconButton
-                      className="icon-button--bare"
-                      aria-label="Clear search"
-                      title="Clear search"
-                      onClick={() => setSearchQuery("")}
-                    >
-                      <XIcon size={ICON_SIZE.sm} />
-                    </IconButton>
-                  )}
-                </div>
+                <SearchField
+                  size="compact"
+                  className="recipe-organize-bar__search"
+                  placeholder="Search recipes"
+                  label="Search recipes"
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                />
                 {/* Sort and filter share one button and one menu: both are about
                     how the list is shown, and the toolbar had run out of room
                     for a button each. The badge counts filters only; an A-Z

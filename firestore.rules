@@ -271,6 +271,23 @@ service cloud.firestore {
           && request.resource.data.members is map;
       }
 
+      // Your recipes (lib/recipeLibrary): every recipe a signed-in cook has
+      // imported, kept when the import succeeds, and markers for recipes
+      // removed from the list that stay in a project. The owner's own recipe text,
+      // which they may read, rewrite and delete as they may their projects.
+      match /recipes/{recipeId} {
+        allow read, delete: if owns(uid);
+        allow create, update: if owns(uid)
+          && request.resource.data.keys().hasOnly([
+            "recipe", "title", "method", "source", "sourceUrl", "importedAt",
+            "hidden", "rowKey"
+          ])
+          && request.resource.data.recipe is map
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 1000
+          && request.resource.data.importedAt is int;
+      }
+
       // A cookbook unlock is the $19.99 purchase record, so it is written by the
       // server or not at all: the RevenueCat webhook grants it with the admin
       // SDK (which bypasses rules) on the purchase event, and revokes it on

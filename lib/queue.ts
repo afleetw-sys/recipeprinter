@@ -38,6 +38,7 @@ import {
   type Reservation,
 } from "@/lib/importMeter";
 import { nextImportIndex, openImportTiming, takeImportTiming, type ImportTiming } from "@/lib/importTiming";
+import { keepImportedRecipes } from "@/lib/recipeLibrary";
 
 // The print queue is session-based for the MVP, no accounts, no saved library.
 // It survives navigation to /print (same tab) via sessionStorage.
@@ -1044,11 +1045,12 @@ export function useQueue() {
         if (!singleRecipeOnlyRef.current && kept.length < recipes.length) {
           onBookCapReachedRef.current?.({ found: recipes.length, kept: kept.length });
         }
+        let extras: QueueItem[] = [];
         if (rest.length > 0) {
           // A roundup URL: keep the first recipe on this item and add the rest as
           // their own ready items.
           const base = itemsRef.current.find((it) => it.id === id);
-          const extras = extraItemsFor(base, origin.hostname ?? "", rest);
+          extras = extraItemsFor(base, origin.hostname ?? "", rest);
           commit([...itemsRef.current, ...extras]);
           if (kept.length === recipes.length) onBatchAddedRef.current?.(kept.length);
         }
@@ -1079,6 +1081,9 @@ export function useQueue() {
             ...languageOf(recipe),
           }),
         );
+        // Kept in Your recipes for a signed-in cook (lib/recipeLibrary).
+        const landed = itemsRef.current.find((it) => it.id === id);
+        if (landed) void keepImportedRecipes([{ ...landed, status: "ready", recipe: first }, ...extras]);
       } catch (err) {
         // Unless the parse succeeded and something after it threw.
         if (parseTiming.parseMs === undefined) endParseTiming();
@@ -1433,6 +1438,7 @@ export function useQueue() {
       const [first, ...rest] = landing;
       track("recipe_imported", { ...fields, ...languageOf(first) });
       rest.forEach((recipe) => track("recipe_imported", { ...fields, extra: true, ...languageOf(recipe) }));
+      void keepImportedRecipes(chosenItems);
       return landing.length;
     },
     [commit],

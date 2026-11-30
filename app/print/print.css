@@ -333,12 +333,6 @@
   gap: 8px;
   margin-top: 10px;
 }
-/* The close button sits inside the search field's own height. */
-.recipe-print-shell--organizing .recipe-organize-bar__search .icon-button {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-}
 
 /* Sort: an icon button at the head of the organizer's actions that opens its
    own menu, so the toolbar stays a row of glyphs rather than a form field. */
@@ -362,41 +356,11 @@
   flex-wrap: wrap;
   row-gap: 6px;
 }
+/* The search field itself is the shared .search-field (components/SearchField). */
 .recipe-organize-bar__search {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   /* Takes most of the toolbar row; the filter icon and Add chapter sit at
      its end. */
   flex: 1 1 auto;
-  min-width: 0;
-  height: 32px;
-  padding: 0 2px 0 12px;
-  border: 1px solid var(--cp-line-strong);
-  border-radius: 9px;
-  background: var(--cp-card);
-  color: var(--cp-ink-soft);
-}
-.recipe-organize-bar__search:focus-within {
-  outline: var(--cp-focus-ring);
-  outline-offset: var(--cp-focus-ring-offset);
-}
-.recipe-organize-bar__search-input {
-  flex: 1;
-  min-width: 0;
-  height: 30px;
-  border: 0;
-  background: transparent;
-  color: var(--cp-ink);
-  font: inherit;
-  font-size: var(--cp-fs-small);
-}
-.recipe-organize-bar__search-input:focus {
-  outline: none;
-}
-/* The field shows its own close button; the browser's clear cross is a second. */
-.recipe-organize-bar__search-input::-webkit-search-cancel-button {
-  display: none;
 }
 /* How many filters are on, on the button itself, so a narrowed organizer
    never passes for the whole book. */
