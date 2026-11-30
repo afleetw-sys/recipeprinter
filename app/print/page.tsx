@@ -8496,6 +8496,7 @@ export default function PrintPage() {
           stacked={stacked}
           setStacked={setStacked}
           background={background}
+          themeBackgroundShown={(id) => showsBackground(lookFor(themeLooks, id), id, cookbookMode)}
           setBackground={setBackground}
           themeCustomized={
             isCustomized(themeLook) || Boolean(projectMeta.meta.pageLooks?.[RECIPES_ADDRESS])

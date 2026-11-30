@@ -10,6 +10,9 @@ describe("theme background scope", () => {
     expect(rule).toContain(".recipe-background-off .recipe-page-deck .recipe-card");
     expect(rule).toContain(".recipe-background-off .rp-twoup .recipe-card");
     expect(rule).not.toContain("recipe-template-option");
-    expect(printCss).not.toContain(".recipe-background-off .recipe-card {");
+    // A thumbnail follows its own theme's setting, never the page's class.
+    expect(printCss.replace(".recipe-template-option.recipe-background-off .recipe-card {", "")).not.toContain(
+      ".recipe-background-off .recipe-card {",
+    );
   });
 });
