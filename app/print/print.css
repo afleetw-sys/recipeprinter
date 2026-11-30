@@ -14290,7 +14290,7 @@ textarea.recipe-card__toc-title {
   padding: 0 4px;
   border-radius: 999px;
   background: var(--cp-accent);
-  color: #fff;
+  color: var(--cp-on-accent);
   font-size: 10px;
   font-weight: 800;
   pointer-events: none;
@@ -14423,7 +14423,7 @@ textarea.recipe-card__toc-title {
   height: 22px;
   border: 1.5px solid var(--cp-line-strong);
   border-radius: 999px;
-  color: #fff;
+  color: var(--cp-on-accent);
 }
 .mobile-organizer__tick.is-checked {
   border-color: var(--cp-accent);
