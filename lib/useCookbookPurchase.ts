@@ -7,6 +7,11 @@ import { friendlyPurchaseSetupError } from "@/lib/friendlyErrors";
 import { track, truncateReason } from "@/lib/analytics";
 import { reportCookbookCheckoutStarted, reportCookbookPurchase } from "@/lib/adTags";
 import {
+  forgetDiscountCode,
+  prefillsDiscountCode,
+  rememberedDiscountCode,
+} from "@/lib/discountCode";
+import {
   loadStripeEarly,
   purchaseRecipePrinterCookbook,
 } from "@/lib/recipePrinterPurchases";
@@ -187,6 +192,8 @@ export function useCookbookPurchase({
     // to the catch block below too.
     const usingOffer = offer;
     const discountProps = usingOffer.discount ? { discount: usingOffer.discount } : {};
+    // A code from a link (`?code=`), on the products it covers.
+    const linkCode = prefillsDiscountCode(usingOffer.productId) ? rememberedDiscountCode() : null;
     try {
       if (isCookbookProjectUnlocked(projectId)) {
         setProjectUnlocked(true);
@@ -202,6 +209,7 @@ export function useCookbookPurchase({
         product: "cookbook",
         customerId,
         ...discountProps,
+        ...(linkCode ? { discount_code: linkCode } : {}),
       });
       reportCookbookCheckoutStarted();
       const result = await purchaseRecipePrinterCookbook({
@@ -209,6 +217,7 @@ export function useCookbookPurchase({
         email: cookPilotUser.email,
         projectId,
         offer: usingOffer,
+        discountCode: linkCode,
       });
 
       if (result.cancelled) {
@@ -224,7 +233,10 @@ export function useCookbookPurchase({
         product: "cookbook",
         customerId,
         ...discountProps,
+        ...(result.discountCode ? { discount_code: result.discountCode } : {}),
       });
+      // Used, so the next cookbook doesn't open with it applied again.
+      if (result.discountCode) forgetDiscountCode();
       if (result.paid) reportCookbookPurchase(result.paid);
 
       markCookbookUnlockPending(projectId);

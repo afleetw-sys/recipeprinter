@@ -578,6 +578,10 @@ type EventProps = {
      *  discounted product — lets the funnel measure how often the 20%-off
      *  first-cookbook perk is actually used, not just offered. */
     discount?: "pro_first" | "black_friday" | "black_friday_pro";
+    /** Cookbook only: the code checkout opened with, from a `?code=` link
+     *  (lib/discountCode). A code typed into checkout shows up only on
+     *  `purchase_completed`, since it is typed after this fires. */
+    discount_code?: string;
     customerId?: string;
   };
   purchase_completed: {
@@ -585,6 +589,9 @@ type EventProps = {
     template?: RecipePrintTemplate;
     cycle?: "monthly" | "annual";
     discount?: "pro_first" | "black_friday" | "black_friday_pro";
+    /** Cookbook only: the discount code applied when the purchase went
+     *  through, whether it came from a link or was typed into checkout. */
+    discount_code?: string;
     customerId?: string;
   };
   purchase_cancelled: {
