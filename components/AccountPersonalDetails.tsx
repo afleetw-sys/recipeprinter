@@ -79,12 +79,12 @@ export function AccountPersonalDetails({ user }: { user: User }) {
   const initials = accountInitials(user);
 
   return (
-    <section className="mb-cp-7 rounded-xl border border-line bg-card p-cp-5">
+    <section className="mb-cp-4 rounded-xl border border-line bg-card p-cp-4 sm:mb-cp-7 sm:p-cp-5">
       <div className="flex flex-wrap items-center justify-between gap-cp-3">
         <div className="flex min-w-0 items-center gap-cp-3">
           <span
             aria-hidden
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--cp-radius-control)] bg-[var(--cp-accent)] text-cp-h2 font-bold text-[var(--cp-on-accent)]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--cp-radius-control)] bg-[var(--cp-accent)] text-cp-body font-bold text-[var(--cp-on-accent)] sm:h-12 sm:w-12 sm:text-cp-h2"
           >
             {initials || <AccountIcon size={ICON_SIZE.md} />}
           </span>

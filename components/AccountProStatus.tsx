@@ -176,7 +176,7 @@ export function AccountProStatus({ user }: { user: User }) {
   });
 
   return (
-    <section id="plan" className="mb-cp-7 scroll-mt-24 rounded-xl border border-line bg-card p-cp-5">
+    <section id="plan" className="mb-cp-4 scroll-mt-24 rounded-xl border border-line bg-card p-cp-4 sm:mb-cp-7 sm:p-cp-5">
       <div>
         {/* The Free/Pro comparison drops its card borders on mobile in favor
             of a plain divided list (see the grid below), so the heading needs
