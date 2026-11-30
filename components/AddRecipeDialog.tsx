@@ -158,7 +158,27 @@ export function AddRecipeDialog({
       }`}
     >
       <div className="recipe-add-dialog__header">
-        <h2 id="recipe-add-dialog-title">{title ?? (fromBook ? "Add existing recipes" : "Add recipes")}</h2>
+        {/* With a chapter to aim at, the title says where: "Add recipes to
+            [Desserts ▾]", the chapter picked right in it rather than on a
+            line of its own under the header. */}
+        <div className="recipe-add-dialog__title">
+          <h2 id="recipe-add-dialog-title">
+            {title ?? (fromBook ? "Add existing recipes" : "Add recipes")}
+            {chapterTarget ? " to" : ""}
+          </h2>
+          {chapterTarget && (
+            <MenuSelect
+              label="Adding to"
+              labelHidden
+              placeholder="Choose a chapter"
+              value={chapterTarget.value}
+              options={chapterTarget.options.map((option) => ({ value: option.id, label: option.label }))}
+              onChange={(value) => {
+                if (value !== null) chapterTarget.onChange(value);
+              }}
+            />
+          )}
+        </div>
         <button
           type="button"
           className="recipe-add-dialog__close icon-close-btn"
@@ -169,19 +189,6 @@ export function AddRecipeDialog({
         </button>
       </div>
       <div className="recipe-add-dialog__body">
-        {chapterTarget && (
-          <div className="recipe-add-dialog__target">
-            <MenuSelect
-              label="Adding to"
-              placeholder="Choose a chapter"
-              value={chapterTarget.value}
-              options={chapterTarget.options.map((option) => ({ value: option.id, label: option.label }))}
-              onChange={(value) => {
-                if (value !== null) chapterTarget.onChange(value);
-              }}
-            />
-          </div>
-        )}
         {fromBook ? (
           <>
             <BookRecipePicker
