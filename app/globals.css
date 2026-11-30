@@ -2635,6 +2635,9 @@
   /* The app's search box (components/SearchField). The default is 40px, the
      height of an icon button, so the two sit level in a page's toolbar;
      `--compact` is the organizer's 32px toolbar on /print. */
+  /* At rest and focused it looks like every other text field (.field): the
+     same hairline, the same fill, focus shown by its own border turning the
+     accent rather than a ring outside it. */
   .search-field {
     display: flex;
     align-items: center;
@@ -2642,18 +2645,28 @@
     min-width: 0;
     height: 40px;
     padding: 0 4px 0 14px;
-    border: 1px solid var(--cp-line-strong);
+    border: 1px solid var(--cp-line);
     border-radius: var(--cp-radius-control);
-    background: var(--cp-card);
+    background: color-mix(in srgb, var(--cp-card) 78%, var(--cp-page));
     color: var(--cp-ink-soft);
+    transition: border-color 150ms ease, background-color 150ms ease;
   }
+  .search-field:focus-within {
+    border-color: var(--cp-accent);
+    background: var(--cp-card);
+  }
+  /* The organizer's toolbar on /print keeps its own look: the line-strong box
+     of the 32px buttons beside it, and the shared focus ring. */
   .search-field--compact {
     gap: 6px;
     height: 32px;
     padding: 0 2px 0 12px;
+    border-color: var(--cp-line-strong);
     border-radius: 9px;
+    background: var(--cp-card);
   }
-  .search-field:focus-within {
+  .search-field--compact:focus-within {
+    border-color: var(--cp-line-strong);
     outline: var(--cp-focus-ring);
     outline-offset: var(--cp-focus-ring-offset);
   }
@@ -2673,6 +2686,15 @@
   .search-field__input:focus {
     outline: none;
   }
+  /* A long placeholder ends in "…" on a narrow screen instead of running
+     under the edge. */
+  .search-field__input::placeholder {
+    color: var(--cp-ink-soft);
+    text-overflow: ellipsis;
+  }
+  .search-field__input {
+    text-overflow: ellipsis;
+  }
   /* The field shows its own clear button; the browser's cross is a second. */
   .search-field__input::-webkit-search-cancel-button {
     display: none;
@@ -2691,13 +2713,80 @@
 
   /* The app's table (components/DataTable): hairline rules, a quiet header
      in the label style, rows that tint when chosen. */
-  /* Clip, not scroll: a scroll box here would stop the sticky header row
-     sticking to the page. Columns fit by truncating (table-layout: fixed). */
+  /* Clip, not scroll, from 640px up: a scroll box would stop the sticky
+     header row sticking to the page. Columns fit by truncating
+     (table-layout: fixed). On a phone it scrolls sideways instead, so a table
+     with a `minWidth` keeps every column readable. */
   .data-table-wrap {
     overflow: clip;
     border: 1px solid var(--cp-line);
     border-radius: var(--cp-radius-xl);
     background: var(--cp-card);
+  }
+  @media (max-width: 639px) {
+    .data-table-wrap {
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+    }
+    /* Edge to edge: out past the page's 16px side padding (px-cp-4). */
+    .data-table-wrap--bleed {
+      margin-right: -16px;
+      margin-left: -16px;
+      border-right: 0;
+      border-left: 0;
+      border-radius: 0;
+    }
+    /* Frozen while the rest scrolls sideways (DataTableColumn `pinned`): the
+       checkboxes at the edge, the pinned column beside them, opaque so the
+       scrolled cells pass under them, with a hairline at their edge. */
+    .data-table .data-table__check-cell,
+    .data-table .data-table__pinned {
+      position: sticky;
+      z-index: 1;
+      background: var(--cp-card);
+    }
+    .data-table .data-table__check-cell {
+      left: 0;
+    }
+    .data-table .data-table__pinned {
+      left: 44px;
+    }
+    .data-table .data-table__pinned::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--cp-line);
+    }
+    .data-table tbody tr:hover .data-table__check-cell,
+    .data-table tbody tr:hover .data-table__pinned {
+      background:
+        linear-gradient(var(--cp-overlay-hover), var(--cp-overlay-hover)),
+        var(--cp-card);
+    }
+    .data-table tbody tr.is-selected .data-table__check-cell,
+    .data-table tbody tr.is-selected .data-table__pinned {
+      background: var(--cp-selected-fill);
+    }
+    /* The count and actions stay in view while the table scrolls sideways,
+       side by side from the left edge. */
+    /* Just right of the frozen checkbox column (44px) and the cell's own
+       14px padding, where it starts, so scrolling never slides it under. */
+    .data-table .data-table__bulk-row {
+      position: sticky;
+      left: 58px;
+      justify-content: flex-start;
+      width: max-content;
+      max-width: calc(100vw - 70px);
+      gap: 6px 10px;
+    }
+    /* The buttons wrap beside the count rather than dropping below it as a
+       block: two lines, not three. */
+    .data-table .data-table__bulk-actions {
+      display: contents;
+    }
   }
   .data-table {
     width: 100%;
@@ -2744,22 +2833,21 @@
   .data-table__check-cell {
     padding-right: 0;
   }
-  /* Kept in view under the site header (55px, 59px on a phone). */
-  .data-table--sticky th {
-    position: sticky;
-    top: 59px;
-    z-index: 2;
-    /* Its rule drawn in the background, in place of the border (one hairline,
-       not two): with collapsed borders, a sticky cell's own border scrolls
-       away from it. */
-    border-bottom: 0;
-    background:
-      linear-gradient(var(--cp-line), var(--cp-line)) bottom / 100% 1px no-repeat,
-      var(--cp-card);
-  }
+  /* Kept in view under the site header, from 640px up. On a phone the table
+     is its own sideways scroll box, and a header stuck to that box's top
+     would slide down over the rows. */
   @media (min-width: 640px) {
     .data-table--sticky th {
+      position: sticky;
       top: 55px;
+      z-index: 2;
+      /* Its rule drawn in the background, in place of the border (one
+         hairline, not two): with collapsed borders, a sticky cell's own
+         border scrolls away from it. */
+      border-bottom: 0;
+      background:
+        linear-gradient(var(--cp-line), var(--cp-line)) bottom / 100% 1px no-repeat,
+        var(--cp-card);
     }
   }
   /* The header row while rows are ticked: the count and what to do with them,

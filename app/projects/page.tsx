@@ -445,7 +445,7 @@ export default function ProjectsPage() {
             scale — so Tailwind emitted nothing, preflight's `font-size: inherit`
             took over, and the page title rendered at the same plain body size as
             the card titles below it. */}
-        <header className="mb-cp-5 flex flex-wrap items-center justify-between gap-cp-3 sm:mb-cp-6 sm:gap-cp-4">
+        <header className="mb-cp-5 flex flex-col items-start gap-cp-3 sm:mb-cp-6 sm:flex-row sm:items-center sm:justify-between sm:gap-cp-4">
           <div className="flex items-center gap-cp-3">
             <h1 className={`${PROJECTS_TITLE_SIZE} font-extrabold tracking-[-0.04em] leading-[1.08]`}>
               {showingRecipes ? "Your recipes" : "Projects"}
@@ -460,6 +460,8 @@ export default function ProjectsPage() {
           {/* Recipes is the account's own list, so it's there once signed in. */}
           {user && (
             <SegmentedControl<LibraryView>
+              // Above the title on a phone: it decides what the title says.
+              className="order-first sm:order-none"
               label="Show"
               value={view}
               onChange={chooseView}

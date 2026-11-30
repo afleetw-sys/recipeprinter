@@ -50,6 +50,7 @@ const COLUMNS: Array<DataTableColumn<LibraryRow>> = [
   {
     id: "name",
     header: "Name",
+    pinned: true,
     cell: (row) => {
       const link = sourceLink(row);
       return (
@@ -88,7 +89,6 @@ const COLUMNS: Array<DataTableColumn<LibraryRow>> = [
   {
     id: "project",
     header: "Project",
-    hideOnPhone: true,
     width: "220px",
     cell: (row) => {
       if (row.projects.length === 0) return <span className="text-ink-soft">Not in a project</span>;
@@ -104,7 +104,6 @@ const COLUMNS: Array<DataTableColumn<LibraryRow>> = [
   {
     id: "added",
     header: "Date added",
-    hideOnPhone: true,
     width: "140px",
     className: "whitespace-nowrap text-ink-soft",
     cell: (row) => shortDate(row.addedAt),
@@ -268,6 +267,8 @@ export function RecipeLibrary({
             rowLabel: (row) => `Select ${row.title}`,
           }}
           stickyHeader
+          minWidth="600px"
+          bleedOnPhone
           selectionActions={
             <>
               <button type="button" className="btn btn-primary btn-compact" onClick={() => onStart(chosen, true)}>

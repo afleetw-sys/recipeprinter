@@ -12,6 +12,9 @@ export interface DataTableColumn<T> {
   width?: string;
   /** Left out on a phone, where the first columns need the room. */
   hideOnPhone?: boolean;
+  /** Stays put, beside the checkboxes, while a phone scrolls the table
+      sideways. For the first column only. */
+  pinned?: boolean;
 }
 
 export interface DataTableSelection<T> {
@@ -41,6 +44,8 @@ export function DataTable<T>({
   selection,
   selectionActions,
   stickyHeader = false,
+  minWidth,
+  bleedOnPhone = false,
 }: {
   /** Names the table for screen readers. */
   label: string;
@@ -53,6 +58,12 @@ export function DataTable<T>({
   /** The header row stays in view while the page scrolls (under the site
       header, see `.data-table--sticky`). */
   stickyHeader?: boolean;
+  /** The narrowest the table gets ("600px"); a phone scrolls it sideways
+      rather than squeezing every column. */
+  minWidth?: string;
+  /** On a phone the table runs to the screen's edges, past the page's 16px
+      side padding, with no side borders or corners. */
+  bleedOnPhone?: boolean;
 }) {
   const selectedCount = selection?.selected.size ?? 0;
   const bulk = selectedCount > 0;
@@ -67,11 +78,21 @@ export function DataTable<T>({
   }
 
   const columnClass = (column: DataTableColumn<T>) =>
-    [column.className, column.hideOnPhone ? "data-table__col--hide-phone" : ""].filter(Boolean).join(" ") || undefined;
+    [
+      column.className,
+      column.hideOnPhone ? "data-table__col--hide-phone" : "",
+      column.pinned ? "data-table__pinned" : "",
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   return (
-    <div className="data-table-wrap">
-      <table className={`data-table${stickyHeader ? " data-table--sticky" : ""}`} aria-label={label}>
+    <div className={`data-table-wrap${bleedOnPhone ? " data-table-wrap--bleed" : ""}`}>
+      <table
+        className={`data-table${stickyHeader ? " data-table--sticky" : ""}`}
+        aria-label={label}
+        style={minWidth ? { minWidth } : undefined}
+      >
         {/* Widths live on the columns, not the cells: the header row turns into
             one wide cell while rows are ticked, and a phone drops columns. */}
         <colgroup>
