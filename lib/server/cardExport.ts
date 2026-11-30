@@ -9,7 +9,7 @@ import { RECIPEPRINTER_PRO_ENTITLEMENT_ID } from "@/lib/proProduct";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import { DEFAULT_FONT_SCALE, normalizeFontScale } from "@/lib/fontScale";
 import { DEFAULT_PHOTO_SCALE, normalizePhotoScale } from "@/lib/photoScale";
-import { isCustomized, lookFor, normalizeThemeLooks } from "@/lib/themeLooks";
+import { isProCustomized, lookFor, normalizeThemeLooks } from "@/lib/themeLooks";
 import type { ExportOutput, ExportPayload } from "@/types/export";
 import type { PrintCardSize, QueueItem, RecipePrintTemplate, Section } from "@/types/recipe";
 
@@ -97,7 +97,7 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
   if (isProOnlyCardSize(cardSize) && !pro) reasons.push("card_size");
   // Everything in Customize theme is Pro on a card.
   const customized =
-    fontScale !== DEFAULT_FONT_SCALE || photoScale !== DEFAULT_PHOTO_SCALE || isCustomized(lookFor(themeLooks, template));
+    fontScale !== DEFAULT_FONT_SCALE || photoScale !== DEFAULT_PHOTO_SCALE || isProCustomized(lookFor(themeLooks, template));
   if (customized && !pro) reasons.push("font_size");
   if (recipeCount > 1 && !pro) reasons.push("multi_recipe");
   if (reasons.length > 0) return { ok: false, kind: "locked", reasons };

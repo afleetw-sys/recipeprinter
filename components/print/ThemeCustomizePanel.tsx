@@ -162,15 +162,7 @@ export function ThemeCustomizePanel({
 
       {hasThemeBackgroundColor(template) && <div className="recipe-config-section">
         <Checkbox
-          label={
-            <>
-              Background color
-              {proMarked && !background && (
-                <ProBadge variant="inline" label={false} tooltip="A white background is Pro" />
-              )}
-            </>
-          }
-          hint="Turn off for a white background."
+          label="Background color"
           checked={background}
           onChange={(event) => setBackground(event.target.checked)}
         />
