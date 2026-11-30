@@ -555,10 +555,37 @@
     padding: 12px;
   }
   .cookbook-tour__copy {
-    padding: 14px 20px max(20px, env(safe-area-inset-bottom));
+    padding: 16px 24px max(24px, env(safe-area-inset-bottom));
   }
   .cookbook-tour__words {
-    padding: 14px 0 20px;
+    padding: 18px 0 28px;
+  }
+  /* Calmer on a phone (Amelia, 2026-11-30: "each step feels kinda
+     overwhelming"): a quiet step label, a smaller title with room under it,
+     and body text a size up with more line height, so each step reads as one
+     idea rather than a block. */
+  .cookbook-tour__count {
+    margin-bottom: 10px;
+    font-size: var(--cp-fs-label);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .cookbook-tour__words h2 {
+    font-size: var(--cp-fs-h2-lg);
+    line-height: 1.3;
+  }
+  .cookbook-tour__body {
+    margin-top: 10px;
+    font-size: var(--cp-fs-body-lg);
+    line-height: 1.6;
+  }
+  .cookbook-tour__price {
+    margin-top: 20px;
+    padding: 12px 14px;
+  }
+  .cookbook-tour__price .cookbook-tour__amount {
+    font-size: var(--cp-fs-h2-lg);
   }
   .cookbook-tour__close--top {
     display: none;

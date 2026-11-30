@@ -8411,11 +8411,21 @@ export default function PrintPage() {
                 setPendingAddAfterRecipeId(ids.at(-1) ?? sectionId);
                 setShowAddRecipeDialog(true);
               }}
-              placements={projectMeta.meta.itemPlacements}
-              ownPhotosOnly={projectMeta.meta.ownPhotosOnly}
-              websitePhotos={projectMeta.meta.websitePhotos}
-              sortMode={railSortMode}
-              onSort={applyRailSort}
+              onAddRecipe={() => {
+                closePagesPanel();
+                openAddRecipeBelow();
+              }}
+              // Same rule as the desktop rail's chapter drag: placed before
+              // the chapter it lands in front of, or last.
+              onReorderChapter={(sectionId, beforeId) => {
+                const metaIds = projectMeta.meta.sections.map((section) => section.id);
+                const from = metaIds.indexOf(sectionId);
+                if (from === -1) return;
+                const without = metaIds.filter((id) => id !== sectionId);
+                const at = beforeId && without.includes(beforeId) ? without.indexOf(beforeId) : without.length;
+                projectMeta.reorderSections(from, at);
+              }}
+              onDeleteChapter={requestDeleteSection}
               onChapterMenu={cookbookMode ? openChapterPhoneMenu : undefined}
               sections={sections}
               sectionOfNav={(nav) =>

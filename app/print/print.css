@@ -14224,252 +14224,6 @@ textarea.recipe-card__toc-title {
   padding-bottom: 0;
 }
 
-/* The phone's Organize (MobileOrganizer): the desktop organizer for a thumb. */
-.mobile-organizer {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding-bottom: 16px;
-}
-.mobile-organizer__toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 -16px;
-  padding: 4px 16px 10px;
-  background: var(--cp-page);
-}
-.mobile-organizer__search {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  height: 40px;
-  padding: 0 4px 0 12px;
-  border: 1px solid var(--cp-line);
-  border-radius: 999px;
-  background: var(--cp-card);
-  color: var(--cp-ink-soft);
-}
-.mobile-organizer__search input {
-  flex: 1 1 auto;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--cp-ink);
-  /* 16px: anything smaller and iOS zooms the page on focus. */
-  font-size: 16px;
-}
-.mobile-organizer__search input::-webkit-search-cancel-button {
-  display: none;
-}
-.mobile-organizer__search:focus-within {
-  border-color: var(--cp-selected-border);
-}
-.mobile-organizer__menu-anchor {
-  position: relative;
-  flex: none;
-}
-.mobile-organizer__toolbar .icon-button {
-  width: 40px;
-  height: 40px;
-}
-.mobile-organizer__badge {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  display: grid;
-  place-items: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--cp-accent);
-  color: var(--cp-on-accent);
-  font-size: 10px;
-  font-weight: 800;
-  pointer-events: none;
-}
-.mobile-organizer__check {
-  display: inline-grid;
-  place-items: center;
-  width: 16px;
-  margin-right: 8px;
-}
-.mobile-organizer__filter-label {
-  flex: 1 1 auto;
-}
-.mobile-organizer__filter-count {
-  margin-left: 12px;
-  color: var(--cp-ink-soft);
-  font-variant-numeric: tabular-nums;
-}
-.mobile-organizer__none {
-  margin: 8px 0;
-  color: var(--cp-ink-soft);
-  text-align: center;
-}
-.mobile-organizer__chapter {
-  border: 1px solid var(--cp-line);
-  border-radius: 14px;
-  background: var(--cp-card);
-  overflow: hidden;
-}
-.mobile-organizer__chapter-head {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 52px;
-  padding: 6px 4px 6px 6px;
-}
-.mobile-organizer__chapter-head.is-drop-target {
-  background: var(--cp-selected-fill);
-}
-.mobile-organizer__fold {
-  flex: none;
-}
-.mobile-organizer__fold[aria-expanded="false"] svg {
-  transform: rotate(-90deg);
-}
-.mobile-organizer__chapter-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 36px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--cp-ink);
-  font-size: 16px;
-  font-weight: 800;
-}
-.mobile-organizer__chapter-name:focus {
-  border-color: var(--cp-line);
-  outline: none;
-  background: var(--cp-page);
-}
-.mobile-organizer__count {
-  flex: none;
-  min-width: 22px;
-  margin-right: 2px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-  font-weight: 700;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.mobile-organizer__loose {
-  flex: 1 1 auto;
-  margin: 0;
-  padding: 0 10px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.mobile-organizer__empty {
-  margin: 0;
-  padding: 4px 16px 16px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-}
-.mobile-organizer__rows {
-  margin: 0;
-  padding: 0 8px 8px;
-  list-style: none;
-}
-.mobile-organizer__rows > li {
-  position: relative;
-}
-.mobile-organizer__row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 52px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--cp-ink);
-  text-align: left;
-  -webkit-touch-callout: none;
-  user-select: none;
-}
-.mobile-organizer__row.is-selected {
-  background: var(--cp-selected-fill);
-}
-.mobile-organizer__row.is-dragging {
-  position: relative;
-  z-index: 4;
-  background: var(--cp-card);
-  box-shadow: var(--cp-shadow-md);
-  pointer-events: none;
-}
-.mobile-organizer__rows > li.is-dragging-source > .mobile-organizer__row:not(.is-dragging) {
-  opacity: 0.4;
-}
-.mobile-organizer__tick {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--cp-line-strong);
-  border-radius: 999px;
-  color: var(--cp-on-accent);
-}
-.mobile-organizer__tick.is-checked {
-  border-color: var(--cp-accent);
-  background: var(--cp-accent);
-}
-.mobile-organizer__photo {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--cp-surface-muted);
-}
-.mobile-organizer__photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.mobile-organizer__title {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 15px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* Where a dragged recipe will land: a line above or below its row. */
-.mobile-organizer__rows > li.is-drop-before::before,
-.mobile-organizer__rows > li.is-drop-after::after {
-  position: absolute;
-  right: 8px;
-  left: 8px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--cp-accent);
-  content: "";
-}
-.mobile-organizer__rows > li.is-drop-before::before {
-  top: -2px;
-}
-.mobile-organizer__rows > li.is-drop-after::after {
-  bottom: -2px;
-}
-
 /* Chapters as board cards in the phone's page list (MobilePagesPanel), the
    way a Pinterest board shows its sections: a 2×2 mosaic of the chapter's
    first pages, its name and its recipe count. A card opens the chapter. */
@@ -14536,19 +14290,135 @@ textarea.recipe-card__toc-title {
   gap: 4px;
   margin: 0 0 2px -8px;
 }
-.recipe-pages-view__chapter-bar h3 {
+
+/* The Pages sheet's floating action bar (MobilePagesPanel): Add and Organize
+   in one pill over the pages, at the thumb, and Done while organizing. It
+   floats, so it takes a shadow; the pages scroll clear of it. */
+.recipe-pages-view__fab {
+  position: absolute;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--cp-line);
+  border-radius: 999px;
+  background: var(--cp-card);
+  box-shadow: var(--cp-shadow-lg);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.recipe-pages-view__fab-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cp-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.recipe-pages-view__fab-button:active,
+.recipe-pages-view__fab-button[aria-expanded="true"] {
+  background: var(--cp-surface-strong);
+}
+.recipe-pages-view__fab-rule {
+  width: 1px;
+  height: 24px;
+  background: var(--cp-line);
+}
+.recipe-pages-view__fab-done {
+  min-height: 44px;
+  padding: 0 28px;
+  border-radius: 999px;
+}
+.recipe-pages-view:has(.recipe-pages-view__fab) .recipe-pages-view__scroll {
+  padding-bottom: 96px;
+}
+
+/* A chapter card in Organize: a tick in its corner, lifted while dragged, and
+   a bar on the side it will land. */
+.recipe-pages-view__boards > li {
+  position: relative;
+}
+.recipe-pages-view__board {
+  position: relative;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.recipe-pages-view__board-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--cp-line-strong);
+  border-radius: 999px;
+  background: var(--cp-card);
+  color: var(--cp-on-accent);
+}
+.recipe-pages-view__board-check.is-checked {
+  border-color: var(--cp-accent);
+  background: var(--cp-accent);
+}
+.recipe-pages-view__board.is-selected .recipe-pages-view__mosaic {
+  border-color: var(--cp-selected-border);
+  box-shadow: var(--cp-selected-ring);
+}
+.recipe-pages-view__board.is-dragging {
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.92;
+}
+.recipe-pages-view__board.is-dragging .recipe-pages-view__mosaic {
+  box-shadow: var(--cp-shadow-md);
+}
+.recipe-pages-view__boards > li.is-dragging-source > .recipe-pages-view__board:not(.is-dragging) {
+  opacity: 0.4;
+}
+.recipe-pages-view__boards > li.is-drop-before::before,
+.recipe-pages-view__boards > li.is-drop-after::after {
+  position: absolute;
+  top: 0;
+  bottom: 48px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--cp-accent);
+  content: "";
+}
+.recipe-pages-view__boards > li.is-drop-before::before {
+  left: -8px;
+}
+.recipe-pages-view__boards > li.is-drop-after::after {
+  right: -8px;
+}
+
+/* An opened chapter's name, typed over in place. */
+.recipe-pages-view__chapter-title {
   flex: 1 1 auto;
   min-width: 0;
-  margin: 0;
-  overflow: hidden;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
   color: var(--cp-ink);
   font-size: var(--cp-fs-dialog-title);
   font-weight: 800;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.recipe-pages-view__chapter-hint {
-  margin: 0 0 12px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-caption);
+.recipe-pages-view__chapter-title:focus {
+  border-color: var(--cp-line);
+  outline: none;
+  background: var(--cp-card);
+}
+.recipe-pages-view__chapter-bar .recipe-pages-view__board-count {
+  flex: none;
+  white-space: nowrap;
 }
