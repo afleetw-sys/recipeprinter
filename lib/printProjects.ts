@@ -768,41 +768,23 @@ export async function deletePrintProject(
   // browser's open working copy or a book on its shelf. Never deleted.
   options: { keepAssets?: boolean; keepUrls?: Iterable<string> } = {},
 ): Promise<void> {
-  // Worked out BEFORE the documents go, because the project's content is what
-  // names its photos. Deleted AFTER, so an interrupted delete leaves a book with
-  // its pictures rather than a book with holes in it.
-  const ownPhotos = options.keepAssets
+  // Which account photos it uses, read BEFORE the documents go, because the
+  // project's content is what names them. One project, not the account.
+  const ownUrls = options.keepAssets
     ? []
-    : await photosOnlyThisProjectUses(ownerUid, projectId, options.keepUrls).catch((error) => {
+    : await accountPhotosOf(ownerUid, projectId).catch((error) => {
         console.warn("RecipePrinter: could not work out a deleted project's photos", error);
         return [] as string[];
       });
-  const [{ doc, deleteDoc }, { getDb }, { deleteObject, listAll, ref }, { getFirebaseStorage }] = await Promise.all([
+  const [{ doc, deleteDoc }, { getDb }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
-    import("firebase/storage"),
-    import("@/lib/firebase/storage"),
   ]);
   const db = getDb();
   // Before anything is removed. What this tab believed about the stored content
   // stops being true the moment the documents go, and a save that raced the
   // delete must write in full rather than trust it.
   forgetContentWrite(ownerUid, projectId);
-  const adoptedRoot = ref(
-    getFirebaseStorage(),
-    `${recipePrinterUserPhotoRoot(ownerUid)}/adopted/${projectId}`,
-  );
-  // Adopted anonymous images are copied under a project-owned prefix, so this
-  // folder is safe to remove. User-wide uploads are intentionally retained:
-  // another project or the recipe queue may still reference them.
-  const removeFolder = async (folder: ReturnType<typeof ref>): Promise<void> => {
-    const listed = await listAll(folder);
-    await Promise.all([
-      ...listed.items.map((item) => deleteObject(item)),
-      ...listed.prefixes.map((prefix) => removeFolder(prefix)),
-    ]);
-  };
-  if (!options.keepAssets) await removeFolder(adoptedRoot);
   // The recipes go first. Deleting a document in Firestore does NOT delete its
   // subcollections, so a parent removed while `content/main` survived would
   // leave an orphan nothing can ever reach: the project no longer lists, and
@@ -820,17 +802,56 @@ export async function deletePrintProject(
   await deleteDoc(doc(db, ...recipePrinterProjectPath(ownerUid, projectId)));
   // Gone from the account: the menu's count re-reads (see savePrintProject).
   projectLibraryChanged(ownerUid);
+  // The tidy-up runs on its own, not awaited (2026-11-29). It reads every
+  // other project in the account, whole, to see which photos are still shared,
+  // and walks Storage: on a phone that held the delete dialog for minutes, or
+  // for good, though none of it decides whether the project is deleted. It
+  // runs after the documents are gone, so an interrupted one leaves a few
+  // stray photos, never a book with holes in it.
+  void tidyAfterDelete(ownerUid, projectId, ownUrls, options).catch((error) =>
+    console.warn("RecipePrinter: could not tidy up after a deleted project", error),
+  );
+}
+
+/** Everything a deleted project leaves behind that is only its own: its
+    adopted-photo folder, its place in shared recipes, and the account photos
+    nothing else uses. Best-effort, every part. */
+async function tidyAfterDelete(
+  ownerUid: string,
+  projectId: string,
+  ownUrls: readonly string[],
+  options: { keepAssets?: boolean; keepUrls?: Iterable<string> },
+): Promise<void> {
   // It stops sharing its recipes. Every other project keeps its copy, still
   // linked to the rest; a record this was the last member of goes.
-  // Best-effort: a failure leaves a membership the next reconcile tidies.
+  // A failure leaves a membership the next reconcile tidies.
   await import("@/lib/linkedRecipeStore")
     .then(({ leaveLinkedRecipes }) => leaveLinkedRecipes(ownerUid, projectId))
     .catch((error) => console.warn("RecipePrinter: could not unlink a deleted project's recipes", error));
-  // Best-effort: the project is gone either way, and a photo that fails to
-  // delete costs a little storage, not a broken book.
+  if (options.keepAssets) return;
+  const [{ deleteObject, listAll, ref }, { getFirebaseStorage }] = await Promise.all([
+    import("firebase/storage"),
+    import("@/lib/firebase/storage"),
+  ]);
   const storage = getFirebaseStorage();
+  // Adopted anonymous images are copied under a project-owned prefix, so this
+  // folder is safe to remove. User-wide uploads are intentionally retained
+  // unless nothing else uses them (below).
+  const removeFolder = async (folder: ReturnType<typeof ref>): Promise<void> => {
+    const listed = await listAll(folder);
+    await Promise.all([
+      ...listed.items.map((item) => deleteObject(item)),
+      ...listed.prefixes.map((prefix) => removeFolder(prefix)),
+    ]);
+  };
+  await removeFolder(ref(storage, `${recipePrinterUserPhotoRoot(ownerUid)}/adopted/${projectId}`)).catch((error) =>
+    console.warn("RecipePrinter: could not remove a deleted project's adopted photos", error),
+  );
+  if (ownUrls.length === 0) return;
+  const unused = await photosNothingElseUses(ownerUid, projectId, ownUrls, options.keepUrls);
+  // A photo that fails to delete costs a little storage, not a broken book.
   await Promise.all(
-    ownPhotos.map((url) =>
+    unused.map((url) =>
       deleteObject(ref(storage, url)).catch((error) => {
         console.warn("RecipePrinter: could not delete a project photo", error);
       }),
@@ -852,6 +873,14 @@ function isAccountUpload(url: string, ownerUid: string): boolean {
   return decoded.includes(root) && !decoded.includes(`${root}adopted/`);
 }
 
+/** The account's own uploads a saved project uses. */
+async function accountPhotosOf(ownerUid: string, projectId: string): Promise<string[]> {
+  const { collectProjectPhotoUrls } = await import("@/lib/photoStorage");
+  const project = await loadPrintProject(ownerUid, projectId);
+  if (!project) return [];
+  return (await collectProjectPhotoUrls(project)).filter((url) => isAccountUpload(url, ownerUid));
+}
+
 /**
  * The account photos a project uses that nothing else does.
  *
@@ -860,17 +889,13 @@ function isAccountUpload(url: string, ownerUid: string): boolean {
  * if no other saved project in the account uses it, and nothing outside the
  * account (`keepUrls`) does either.
  */
-async function photosOnlyThisProjectUses(
+async function photosNothingElseUses(
   ownerUid: string,
   projectId: string,
+  projectUrls: readonly string[],
   keepUrls: Iterable<string> = [],
 ): Promise<string[]> {
   const { collectProjectPhotoUrls } = await import("@/lib/photoStorage");
-  const project = await loadPrintProject(ownerUid, projectId);
-  if (!project) return [];
-  const projectUrls = await collectProjectPhotoUrls(project);
-  if (!projectUrls.some((url) => isAccountUpload(url, ownerUid))) return [];
-
   const others = (await loadPrintProjectSummaries(ownerUid)).filter((summary) => summary.id !== projectId);
   const otherProjects = await Promise.all(others.map((summary) => loadPrintProject(ownerUid, summary.id)));
   const inUse: string[] = Array.from(keepUrls);
