@@ -189,8 +189,8 @@ export function usePremiumTemplatePurchase({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revenueCatUserId]);
 
-  // Pro granted or extended from outside this page's own purchase (a referral
-  // reward on sign-in): read it again now rather than at the next reload.
+  // Pro granted or extended from outside this page's own purchase (bought in
+  // another dialog): read it again now rather than at the next reload.
   useEffect(() => {
     if (!revenueCatUserId) return;
     const onProChanged = () => {

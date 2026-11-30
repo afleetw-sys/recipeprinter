@@ -92,7 +92,7 @@ export function AccountProStatus({ user }: { user: User }) {
       void refreshProCustomerInfo();
     }
     window.addEventListener("focus", onFocus);
-    // And when a referral reward lands while this page is open.
+    // And when Pro changes while this page is open.
     window.addEventListener(PRO_CHANGED_EVENT, onFocus);
     return () => {
       window.removeEventListener("focus", onFocus);

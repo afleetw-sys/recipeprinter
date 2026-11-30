@@ -35,8 +35,7 @@ export default function AccountPage() {
   useEffect(() => {
     if (ready) setLoading(false);
   }, [ready]);
-  // A link to a section (the menu's usage count and the referral invite's
-  // "Pro" both go to #plan) arrives before the section exists, while this page
+  // A link to a section (the menu's usage count goes to #plan) arrives before the section exists, while this page
   // is still loading, so the browser's own jump finds nothing. Settings shows
   // from the top first, then scrolls down to the section, so it's clear where
   // you've landed (Amelia, 2026-10-16). Reduced motion jumps instead.

@@ -7,7 +7,7 @@ import { NoFocusZoom } from "@/components/NoFocusZoom";
 import { TranslatedPageGuard } from "@/components/TranslatedPageGuard";
 import { KeyboardInsetWatcher } from "@/components/KeyboardInsetWatcher";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
-import { ReferralHostLoader } from "@/components/ReferralHostLoader";
+import { ProWelcomeHost } from "@/components/ProWelcomeHost";
 import { adTagsInlineScript } from "@/lib/adTags";
 import { ActionTitles } from "@/components/ActionTitles";
 import {
@@ -352,7 +352,7 @@ export default function RootLayout({
         <KeyboardInsetWatcher />
         <NoFocusZoom />
         <AnalyticsProvider />
-        <ReferralHostLoader />
+        <ProWelcomeHost />
         <ActionTitles />
         {children}
       </body>

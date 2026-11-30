@@ -44,12 +44,10 @@ const TEMPLATE_THUMB_SIZE: PrintCardSize = "card-6x4";
 
 export function TemplateThumbnail({
   template,
-  recipe = THUMB_RECIPE,
 }: {
   template: RecipePrintTemplate;
-  /** Another short sample, where several previews sit together (the referral invite). */
-  recipe?: Recipe;
 }) {
+  const recipe = THUMB_RECIPE;
   const dims = PAGE_DIMS[TEMPLATE_THUMB_SIZE];
   const ref = useRef<HTMLDivElement | null>(null);
   // Fit the fixed-size real card to whatever width the picker cell happens to

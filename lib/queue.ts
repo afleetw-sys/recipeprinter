@@ -22,7 +22,6 @@ import { fitBookRoom } from "@/lib/cookbookFreeSize";
 import { choiceLimit, needsChoice, readRecipeChoice, type RecipeChoice } from "@/lib/recipeChoice";
 import { historyIsRecording, noteHistoryCommit, resetHistory, withoutHistory } from "@/lib/editHistory";
 import { storeImportedPhoto, withImportedPhoto } from "@/lib/importedPhoto";
-import { noteCardImport } from "@/lib/referral";
 import { noteImportStarted } from "@/lib/strugglePrompt";
 import {
   SKIPPED,
@@ -1070,7 +1069,6 @@ export function useQueue() {
           ...parseTiming,
           ...languageOf(first),
         });
-        if (!cookbookModeRef.current) noteCardImport();
         rest.forEach((recipe) =>
           track("recipe_imported", {
             ...outcome,
@@ -1422,7 +1420,6 @@ export function useQueue() {
       const chosenItems = extraItemsFor(base, base.source, landing);
       commit(itemsRef.current.flatMap((it) => (it.id === choice.itemId ? chosenItems : [it])));
       if (choice.metered) settleImport(choice.itemId, "success");
-      if (!cookbookModeRef.current) noteCardImport();
       // After the recipes are in, so a cookbook's `bookRecipes` counts them.
       const fields = {
         source: base.method,
