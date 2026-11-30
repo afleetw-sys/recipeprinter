@@ -248,3 +248,38 @@ export async function loadCookbookProjectUnlockIds(ownerUid: string): Promise<Se
   return ids;
 }
 
+
+export interface CookbookPurchase {
+  projectId: string;
+  /** When it was bought, when the record says (the webhook's server time). */
+  boughtAtMs: number | null;
+}
+
+/**
+ * The cookbooks this account has bought, newest first, for Settings'
+ * Purchases. The same one-collection read as `loadCookbookProjectUnlockIds`,
+ * keeping each purchase's date. Rejects when the server can't be reached, so
+ * the page can say it couldn't load rather than "none bought".
+ */
+export async function loadCookbookPurchases(ownerUid: string): Promise<CookbookPurchase[]> {
+  const [{ collection, getDocsFromServer }, { getDb, restartFirestoreNetwork }] = await Promise.all([
+    import("firebase/firestore"),
+    import("@/lib/firebase/db"),
+  ]);
+  const snapshot = await withServerReadDeadline(
+    getDocsFromServer(collection(getDb(), ...recipePrinterUnlocksPath(ownerUid))),
+    restartFirestoreNetwork,
+  );
+  const purchases: CookbookPurchase[] = [];
+  snapshot.forEach((entry) => {
+    const at = (entry.data() as { unlockedAt?: unknown }).unlockedAt;
+    const boughtAtMs =
+      typeof at === "number"
+        ? at
+        : at && typeof (at as { toMillis?: unknown }).toMillis === "function"
+          ? (at as { toMillis: () => number }).toMillis()
+          : null;
+    purchases.push({ projectId: entry.id, boughtAtMs });
+  });
+  return purchases.sort((a, b) => (b.boughtAtMs ?? 0) - (a.boughtAtMs ?? 0));
+}
