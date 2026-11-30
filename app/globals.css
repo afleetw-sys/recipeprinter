@@ -2749,8 +2749,10 @@
     position: sticky;
     top: 59px;
     z-index: 2;
-    /* Its rule drawn in the background: with collapsed borders, a sticky
-       cell's own border scrolls away from it. */
+    /* Its rule drawn in the background, in place of the border (one hairline,
+       not two): with collapsed borders, a sticky cell's own border scrolls
+       away from it. */
+    border-bottom: 0;
     background:
       linear-gradient(var(--cp-line), var(--cp-line)) bottom / 100% 1px no-repeat,
       var(--cp-card);
@@ -2770,10 +2772,12 @@
     letter-spacing: normal;
     text-transform: none;
   }
+  /* The count on the left, the actions on the right. */
   .data-table__bulk-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
     gap: 4px 12px;
     min-height: 32px;
   }
