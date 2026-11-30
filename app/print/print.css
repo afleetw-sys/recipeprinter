@@ -4676,6 +4676,21 @@ textarea.recipe-page-fields__input {
       gap: 7px;
     }
   }
+  /* Narrower than an iPhone mini (a 360px Android, a 320px iPhone SE): the
+     page count stays centred on the screen (useHistoryFold never moves it),
+     so the right-hand buttons pack closer rather than run under it. */
+  @media (max-width: 374.98px) {
+    .recipe-mobile-topbar {
+      padding-inline: 8px;
+    }
+    .recipe-mobile-topbar__actions {
+      gap: 2px;
+    }
+    .recipe-mobile-topbar .icon-button {
+      width: 36px;
+      height: 36px;
+    }
+  }
 
 
 
@@ -5785,7 +5800,9 @@ html[data-pages-view] .recipe-mobile-topbar {
 }
 html[data-pages-view] .recipe-mobile-topbar__start,
 html[data-pages-view] .recipe-mobile-topbar__actions {
-  opacity: 0.3;
+  /* Gone, not dimmed: the sheet's own row (Pages, Organize, X) sits under
+     them now, in the bar's row (Amelia, 2026-11-30). */
+  opacity: 0;
   pointer-events: none;
 }
 /* The tab: the count runs down to the bar's bottom edge, where the sheet
@@ -6142,491 +6159,6 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   color: var(--cp-ink);
   font-size: var(--cp-fs-small);
   font-weight: 600;
-}
-
-.recipe-spread__page.is-focused .photo-placeholder:hover .photo-placeholder__button {
-  background: var(--cp-overlay-hover);
-}
-
-.recipe-spread__page.is-focused .photo-placeholder {
-  cursor: pointer;
-}
-
-/* An empty cookbook's "Add your first recipe" page (PrintDeck): the image
-   page's placeholder, asking for a recipe instead. It sits outside any scaled
-   page, so it is at the workspace's own sizes already. */
-.recipe-first-recipe {
-  padding: 16px;
-  cursor: pointer;
-}
-
-.recipe-first-recipe__action {
-  margin-top: 8px;
-}
-
-.recipe-first-recipe:hover {
-  border-color: color-mix(in srgb, var(--cp-accent) 45%, var(--cp-line-strong));
-  background: var(--cp-surface-muted);
-}
-
-.recipe-first-recipe:focus-visible {
-  outline: none;
-  box-shadow: var(--cp-focus-ring);
-}
-
-/* The phone's Pages view (MobilePagesPanel): it takes over the space between
-   the top bar and the bottom tools, covering the preview, and lays the book
-   out three pages to a row under chapter headings. Organize happens in it. */
-.recipe-pages-view {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  /* Over the page and the scrim, under the top bar (whose page count is
-     the sheet's tab), menus and dialogs. */
-  z-index: 70;
-  padding-bottom: env(safe-area-inset-bottom);
-  display: flex;
-  flex-direction: column;
-  background: var(--cp-page);
-}
-.recipe-pages-view__head {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 8px 6px 16px;
-}
-/* While the Pages view is open the bottom tools and Buy & Print step aside:
-   under the scrim, so they dim with the page and the sheet grows down over
-   them, rather than vanishing on the first frame and popping back after the
-   sheet has closed. */
-html[data-pages-view] .recipe-mobile-actions {
-  z-index: 68;
-  pointer-events: none;
-}
-
-/* Pages grows out of the page count ("1 / 12 ⌃") as a sheet, and everything
-   else dims (Amelia, 2026-11-10): a scrim over the page behind, and the top
-   bar lifted above it with all but the count faded and out of reach. The
-   count turns into the sheet's tab, the same colour and joined to it with no
-   gap, so it reads as what opened the sheet and what closes it. */
-.recipe-pages-view__scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 69;
-  border: 0;
-  background: var(--cp-scrim);
-  animation: rp-pages-fade-in 240ms ease-out both;
-}
-/* The bar, its buttons and the count ease into and out of their sheet look
-   in step with the scrim, rather than switching on the first frame (the bar
-   went see-through before the scrim behind it had darkened). */
-.recipe-mobile-topbar {
-  transition:
-    background-color 240ms ease-out,
-    border-color 240ms ease-out;
-}
-.recipe-mobile-topbar__start,
-.recipe-mobile-topbar__actions {
-  transition: opacity 240ms ease-out;
-}
-.recipe-deck-page-count__button {
-  transition:
-    background-color 160ms ease-out,
-    color 160ms ease-out;
-}
-html[data-pages-view] .recipe-mobile-topbar {
-  z-index: 71;
-  background: transparent;
-  border-bottom-color: transparent;
-  /* A tap on the dimmed bar falls through to the scrim and closes the sheet;
-     only the count (pointer-events: auto on it) still answers. */
-  pointer-events: none;
-}
-html[data-pages-view] .recipe-mobile-topbar__start,
-html[data-pages-view] .recipe-mobile-topbar__actions {
-  opacity: 0.3;
-  pointer-events: none;
-}
-/* The tab: the count runs down to the bar's bottom edge, where the sheet
-   starts, in the sheet's colour, with the inside corners curving out into the
-   sheet. The bottom padding matches the bar's, so the numbers don't move. */
-/* -2px: over the bar's own 1px border and the sheet's top edge, so no line
-   shows where the tab meets the sheet. */
-html[data-pages-view] .recipe-mobile-topbar__count {
-  bottom: -2px;
-  align-items: stretch;
-}
-html[data-pages-view] .recipe-deck-page-count__button {
-  position: relative;
-  padding: 0 14px 12px;
-  border-radius: 14px 14px 0 0;
-  background: var(--cp-page);
-  color: var(--cp-ink);
-}
-html[data-pages-view] .recipe-deck-page-count__button::before,
-html[data-pages-view] .recipe-deck-page-count__button::after {
-  animation: rp-pages-fade-in 160ms ease-out both;
-  position: absolute;
-  bottom: 0;
-  /* 1px wider, tucked under the tab, so no subpixel seam shows between. */
-  width: 15px;
-  height: 14px;
-  content: "";
-  pointer-events: none;
-}
-html[data-pages-view] .recipe-deck-page-count__button::before {
-  right: calc(100% - 1px);
-  background: radial-gradient(circle at 0 0, transparent 14px, var(--cp-page) 14.5px);
-}
-html[data-pages-view] .recipe-deck-page-count__button::after {
-  left: calc(100% - 1px);
-  background: radial-gradient(circle at 100% 0, transparent 14px, var(--cp-page) 14.5px);
-}
-.recipe-pages-view {
-  border-radius: 20px 20px 0 0;
-  box-shadow: var(--cp-shadow-sheet);
-  /* Unfolds down and out from under the tab: it starts the count's width
-     (--rp-tab-scale and --rp-tab-shift, measured by MobilePagesPanel) and
-     almost no height, and opens to the whole sheet on an iOS-sheet curve.
-     Transform, not clip-path: WebKit runs a clip-path animation on the main
-     thread, where opening the sheet's contents stalled it and it jumped; a
-     transform runs on the compositor and keeps moving. The contents fade in
-     only once it's mostly open, so their stretch never shows. */
-  transform-origin: 50% 0;
-  animation: rp-pages-grow 320ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
-}
-.recipe-pages-view > * {
-  animation: rp-pages-content-in 200ms ease-out 110ms backwards;
-}
-@keyframes rp-pages-grow {
-  from {
-    transform: translateX(var(--rp-tab-shift, 0)) scale(var(--rp-tab-scale, 0.3), 0.02);
-  }
-  to {
-    transform: none;
-  }
-}
-/* Pages draw once the sheet has opened (LazyThumb waits for it), so they
-   come in softly rather than popping. */
-.recipe-pages-view__thumb > * {
-  animation: rp-pages-fade-in 180ms ease-out both;
-}
-@keyframes rp-pages-content-in {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-}
-@keyframes rp-pages-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-/* Closing: the same way back, quicker, into the tab, and the scrim lifts.
-   MobilePagesPanel keeps it mounted until this ends (CLOSE_MS). */
-.recipe-pages-view.is-closing,
-.recipe-pages-view__scrim.is-closing {
-  pointer-events: none;
-}
-.recipe-pages-view.is-closing {
-  animation: rp-pages-shrink 200ms cubic-bezier(0.4, 0, 1, 1) both;
-}
-.recipe-pages-view.is-closing > * {
-  animation: rp-pages-fade-out 90ms ease-in both;
-}
-.recipe-pages-view__scrim.is-closing {
-  animation: rp-pages-fade-out 200ms ease-in both;
-}
-@keyframes rp-pages-shrink {
-  from {
-    transform: none;
-  }
-  to {
-    transform: translateX(var(--rp-tab-shift, 0)) scale(var(--rp-tab-scale, 0.3), 0.02);
-  }
-}
-@keyframes rp-pages-fade-out {
-  to {
-    opacity: 0;
-  }
-}
-/* While it shrinks the bar comes back to full strength; the count stays the
-   sheet's tab until the sheet has gone into it. */
-html[data-pages-view="closing"] .recipe-mobile-topbar {
-  background: var(--cp-card);
-  border-bottom-color: var(--cp-line);
-}
-html[data-pages-view="closing"] .recipe-mobile-topbar__start,
-html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
-  opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .recipe-pages-view,
-  .recipe-pages-view > *,
-  .recipe-pages-view__thumb > *,
-  .recipe-pages-view__scrim,
-  .recipe-mobile-topbar,
-  .recipe-mobile-topbar__start,
-  .recipe-mobile-topbar__actions,
-  .recipe-deck-page-count__button,
-  .recipe-deck-page-count__button::before,
-  .recipe-deck-page-count__button::after {
-    animation: none;
-    transition: none;
-  }
-}
-.recipe-pages-view__title {
-  flex: 1 1 auto;
-  margin: 0;
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-dialog-title);
-  font-weight: 800;
-}
-.recipe-pages-view__hint {
-  flex: none;
-  margin: 0;
-  padding: 0 16px 6px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-caption);
-}
-.recipe-pages-view__scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 4px 16px 24px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.recipe-pages-view__group + .recipe-pages-view__group {
-  margin-top: 20px;
-}
-.recipe-pages-view__heading {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  margin-bottom: 8px;
-  border-radius: 10px;
-}
-.recipe-pages-view__heading h3 {
-  flex: 1 1 auto;
-  margin: 0;
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-body);
-  font-weight: 700;
-}
-.recipe-pages-view__heading.is-drop-target {
-  box-shadow: var(--cp-selected-ring);
-}
-.recipe-pages-view__chapter-name {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--cp-line);
-  border-radius: var(--cp-radius-control);
-  background: var(--cp-card);
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-body);
-  font-weight: 700;
-}
-.recipe-pages-view__chapter-name:focus {
-  outline: none;
-  border-color: var(--cp-selected-border);
-  box-shadow: var(--cp-focus-ring);
-}
-.recipe-pages-view__empty {
-  margin: 0;
-  padding: 18px 12px;
-  border: 1px dashed var(--cp-line-strong);
-  border-radius: 10px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-caption);
-  text-align: center;
-}
-.recipe-pages-view__grid {
-  display: grid;
-  gap: 16px 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.recipe-pages-view__grid > li {
-  position: relative;
-  min-width: 0;
-}
-.recipe-pages-view__page {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--cp-ink-soft);
-  text-align: left;
-}
-.recipe-pages-view__frame {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  width: 100%;
-  border: 1px solid var(--cp-line);
-  border-radius: 6px;
-  background: var(--cp-card);
-}
-.recipe-pages-view__thumb {
-  display: block;
-  pointer-events: none;
-}
-.recipe-pages-view__page[aria-current="page"] .recipe-pages-view__frame,
-.recipe-pages-view__page.is-selected .recipe-pages-view__frame {
-  border-color: var(--cp-selected-border);
-  box-shadow: var(--cp-selected-ring);
-}
-.recipe-pages-view__page[aria-current="page"] {
-  color: var(--cp-selected-text);
-}
-.recipe-pages-view__page:focus-visible {
-  outline: none;
-}
-.recipe-pages-view__page:focus-visible .recipe-pages-view__frame {
-  box-shadow: var(--cp-focus-ring);
-}
-/* min-width 0: a flex item is otherwise at least as wide as its unbroken
-   text, so a long name ("Our Favorite Recipes") ran into the next column in
-   Safari instead of ending in "…". */
-.recipe-pages-view__label {
-  display: block;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  font-size: var(--cp-fs-caption);
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* Its own button over the page's top corner: the page goes to itself, the
-   tick selects. A 36px target around a 22px circle. */
-.recipe-pages-view__check {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--cp-on-accent);
-}
-.recipe-pages-view__check::before {
-  position: absolute;
-  inset: 7px;
-  border: 1.5px solid var(--cp-line-strong);
-  border-radius: 999px;
-  background: var(--cp-card);
-  content: "";
-}
-.recipe-pages-view__check > svg {
-  position: relative;
-}
-.recipe-pages-view__check:focus-visible {
-  outline: none;
-}
-.recipe-pages-view__check:focus-visible::before {
-  box-shadow: var(--cp-focus-ring);
-}
-.recipe-pages-view__check.is-checked::before {
-  border-color: var(--cp-accent);
-  background: var(--cp-accent);
-}
-/* The page under a finger that's dragging it: lifted, and out of the way of
-   what it's dropped onto. */
-.recipe-pages-view__page.is-dragging {
-  position: relative;
-  z-index: 2;
-  pointer-events: none;
-  box-shadow: var(--cp-shadow-md);
-  opacity: 0.9;
-}
-/* Where a dragged recipe will land: a bar on that side of the page. */
-.recipe-pages-view__grid > li.is-drop-before::before,
-.recipe-pages-view__grid > li.is-drop-after::after {
-  position: absolute;
-  top: 0;
-  bottom: 22px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--cp-accent);
-  content: "";
-}
-.recipe-pages-view__grid > li.is-drop-before::before {
-  left: -8px;
-}
-.recipe-pages-view__grid > li.is-drop-after::after {
-  right: -8px;
-}
-.recipe-pages-view__add {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  width: 100%;
-  padding: 6px;
-  border: 1px dashed var(--cp-line-strong);
-  border-radius: 6px;
-  background: var(--cp-surface-soft);
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-caption);
-  font-weight: 600;
-  line-height: 1.25;
-  text-align: center;
-}
-.recipe-pages-view__bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 10px 16px;
-  border-top: 1px solid var(--cp-line);
-  background: var(--cp-card);
-}
-.recipe-pages-view__count {
-  flex: 1 1 auto;
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-small);
-  font-weight: 600;
-}
-
-/* A phone cookbook's Add sheet: recipe, chapter or blank page. */
-.recipe-add-sheet {
-  display: flex;
-  flex-direction: column;
-  padding: 0 8px 16px;
-}
-.recipe-add-sheet__option {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--cp-radius-control);
-  background: transparent;
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-body);
-  font-weight: 600;
-  text-align: left;
-}
-.recipe-add-sheet__option:hover {
-  background: var(--cp-surface-strong);
 }
 
 .recipe-spread__page.is-focused .photo-placeholder:hover {
@@ -14524,13 +14056,6 @@ textarea.recipe-card__toc-title {
 .recipe-mobile-topbar[data-history-folded] .rp-history-controls {
   display: none;
 }
-/* A count that would run into either side when centred sits in the row
-   instead, between the two groups (useHistoryFold). Higher specificity than
-   the phone block's absolute centring, so it wins wherever that applies. */
-.recipe-mobile-topbar[data-count-in-flow] .recipe-mobile-topbar__count {
-  position: static;
-  transform: none;
-}
 
 /* ── The desktop layout on a touch screen (an iPad) ──────────────────────────
    The 13-inch iPads get the desktop layout (DECK_MOBILE_QUERY, Amelia,
@@ -14689,4 +14214,258 @@ textarea.recipe-card__toc-title {
 .recipe-template-option.recipe-background-off .recipe-card {
   --recipe-bg: #fff !important;
   background: #fff !important;
+}
+
+/* The Pages sheet's first row is the top bar's row (MobilePagesPanel sets its
+   height to the bar's): "Pages" on the left of the page count, which stays
+   centred in the bar above, and Organize and the X on the right. */
+.recipe-pages-view__head {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* The phone's Organize (MobileOrganizer): the desktop organizer for a thumb. */
+.mobile-organizer {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 16px;
+}
+.mobile-organizer__toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 -16px;
+  padding: 4px 16px 10px;
+  background: var(--cp-page);
+}
+.mobile-organizer__search {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--cp-line);
+  border-radius: 999px;
+  background: var(--cp-card);
+  color: var(--cp-ink-soft);
+}
+.mobile-organizer__search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--cp-ink);
+  /* 16px: anything smaller and iOS zooms the page on focus. */
+  font-size: 16px;
+}
+.mobile-organizer__search input::-webkit-search-cancel-button {
+  display: none;
+}
+.mobile-organizer__search:focus-within {
+  border-color: var(--cp-selected-border);
+}
+.mobile-organizer__menu-anchor {
+  position: relative;
+  flex: none;
+}
+.mobile-organizer__toolbar .icon-button {
+  width: 40px;
+  height: 40px;
+}
+.mobile-organizer__badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--cp-accent);
+  color: var(--cp-on-accent);
+  font-size: 10px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.mobile-organizer__check {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  margin-right: 8px;
+}
+.mobile-organizer__filter-label {
+  flex: 1 1 auto;
+}
+.mobile-organizer__filter-count {
+  margin-left: 12px;
+  color: var(--cp-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.mobile-organizer__none {
+  margin: 8px 0;
+  color: var(--cp-ink-soft);
+  text-align: center;
+}
+.mobile-organizer__chapter {
+  border: 1px solid var(--cp-line);
+  border-radius: 14px;
+  background: var(--cp-card);
+  overflow: hidden;
+}
+.mobile-organizer__chapter-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 6px 4px 6px 6px;
+}
+.mobile-organizer__chapter-head.is-drop-target {
+  background: var(--cp-selected-fill);
+}
+.mobile-organizer__fold {
+  flex: none;
+}
+.mobile-organizer__fold[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.mobile-organizer__chapter-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cp-ink);
+  font-size: 16px;
+  font-weight: 800;
+}
+.mobile-organizer__chapter-name:focus {
+  border-color: var(--cp-line);
+  outline: none;
+  background: var(--cp-page);
+}
+.mobile-organizer__count {
+  flex: none;
+  min-width: 22px;
+  margin-right: 2px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.mobile-organizer__loose {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0 10px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mobile-organizer__empty {
+  margin: 0;
+  padding: 4px 16px 16px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.mobile-organizer__rows {
+  margin: 0;
+  padding: 0 8px 8px;
+  list-style: none;
+}
+.mobile-organizer__rows > li {
+  position: relative;
+}
+.mobile-organizer__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--cp-ink);
+  text-align: left;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.mobile-organizer__row.is-selected {
+  background: var(--cp-selected-fill);
+}
+.mobile-organizer__row.is-dragging {
+  position: relative;
+  z-index: 4;
+  background: var(--cp-card);
+  box-shadow: var(--cp-shadow-md);
+  pointer-events: none;
+}
+.mobile-organizer__rows > li.is-dragging-source > .mobile-organizer__row:not(.is-dragging) {
+  opacity: 0.4;
+}
+.mobile-organizer__tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--cp-line-strong);
+  border-radius: 999px;
+  color: var(--cp-on-accent);
+}
+.mobile-organizer__tick.is-checked {
+  border-color: var(--cp-accent);
+  background: var(--cp-accent);
+}
+.mobile-organizer__photo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--cp-surface-muted);
+}
+.mobile-organizer__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mobile-organizer__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Where a dragged recipe will land: a line above or below its row. */
+.mobile-organizer__rows > li.is-drop-before::before,
+.mobile-organizer__rows > li.is-drop-after::after {
+  position: absolute;
+  right: 8px;
+  left: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--cp-accent);
+  content: "";
+}
+.mobile-organizer__rows > li.is-drop-before::before {
+  top: -2px;
+}
+.mobile-organizer__rows > li.is-drop-after::after {
+  bottom: -2px;
 }

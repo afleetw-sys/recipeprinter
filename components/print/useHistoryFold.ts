@@ -14,9 +14,11 @@ const BREATHING_ROOM = 8;
  * the middle ("1 page", "12 pages"), the upgrade crown only before Pro, a
  * failed save's Retry, and a browser zoom that shrinks the width in CSS
  * pixels. So no breakpoint can say when it's full. This watches the bar and
- * steps down only as far as it has to: the centred page count first moves off
- * centre into the row (so it never runs into the "⋯"), and undo and redo fold
- * only when even that row is too wide.
+ * folds undo and redo whenever the page count, centred on the screen, would
+ * run into either side. The count never leaves the centre (Amelia,
+ * 2026-11-30: it "stays centered on the page and doesn't move at all"): it
+ * used to step off centre into the row first, which put it to one side, and
+ * opening Pages, which turns it into the sheet's tab, then shifted it.
  *
  * Undo and redo are hidden by CSS while folded (`data-history-folded` on the
  * bar), not unmounted, and their width is remembered from when they were last
@@ -27,23 +29,19 @@ const BREATHING_ROOM = 8;
  * arrived.
  */
 export interface TopbarFit {
-  /** The page count leaves the centre and sits in the row (`data-count-in-flow`). */
-  countInFlow: boolean;
   /** Undo and redo are in the "⋯" menu (`data-history-folded`). */
   folded: boolean;
 }
 
 export function useHistoryFold(): [TopbarFit, (bar: HTMLElement | null) => void] {
-  const [layout, setLayoutState] = useState<TopbarFit>({ countInFlow: false, folded: false });
+  const [layout, setLayoutState] = useState<TopbarFit>({ folded: false });
   const [bar, setBar] = useState<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
     if (!bar || typeof ResizeObserver === "undefined") return;
     let historyWidth = 0;
     const setLayout = (next: TopbarFit) =>
-      setLayoutState((prev) =>
-        prev.countInFlow === next.countInFlow && prev.folded === next.folded ? prev : next,
-      );
+      setLayoutState((prev) => (prev.folded === next.folded ? prev : next));
 
     const measure = () => {
       const start = bar.querySelector<HTMLElement>(".recipe-mobile-topbar__start");
@@ -65,16 +63,13 @@ export function useHistoryFold(): [TopbarFit, (bar: HTMLElement | null) => void]
       const actionsWidth = actions.scrollWidth;
       const countWidth = count?.scrollWidth ?? 0;
 
-      // First choice: the count centred, with room on both sides of it.
+      // The count stays centred, with room on both sides of it, or undo and
+      // redo fold to make that room. `startWidth` counts them even while
+      // folded, so they come back as soon as they fit again.
       const half = (inner - countWidth) / 2;
       const centredFits =
         countWidth === 0 || (half >= startWidth + BREATHING_ROOM && half >= actionsWidth + BREATHING_ROOM);
-      // Second: the count off centre, in the row between the two groups.
-      // Moving it costs nothing; hiding undo and redo costs a tap, so they
-      // fold only when even that row doesn't fit.
-      const rowFits =
-        startWidth + countWidth + actionsWidth + BREATHING_ROOM * (countWidth > 0 ? 2 : 1) <= inner;
-      setLayout({ countInFlow: !centredFits, folded: !centredFits && !rowFits });
+      setLayout({ folded: !centredFits });
     };
 
     measure();

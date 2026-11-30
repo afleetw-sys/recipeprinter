@@ -583,7 +583,7 @@
   .cookbook-tour__actions:has(.cookbook-tour__start) {
     flex-direction: column;
     align-items: stretch;
-    gap: 4px;
+    gap: 12px;
   }
   .cookbook-tour__actions:has(.cookbook-tour__start) .cookbook-tour__start {
     order: 0;
