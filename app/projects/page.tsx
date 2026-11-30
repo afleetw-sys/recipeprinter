@@ -461,7 +461,7 @@ export default function ProjectsPage() {
           {user && (
             <SegmentedControl<LibraryView>
               // Above the title on a phone: it decides what the title says.
-              className="order-first sm:order-none"
+              className="order-first self-center sm:order-none sm:self-auto"
               // Switching swaps the whole page, so the highlight just moves.
               animate={false}
               label="Show"
