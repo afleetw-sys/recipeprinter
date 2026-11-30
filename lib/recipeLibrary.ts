@@ -158,30 +158,34 @@ export async function keepImportedRecipes(items: QueueItem[]): Promise<void> {
     if (ready.length === 0) return;
     const uid = await signedInUid();
     if (!uid) return;
-    const [{ doc, writeBatch }, { getDb }, { stripUndefined }] = await Promise.all([
+    const [{ doc, runTransaction }, { getDb }, { stripUndefined }] = await Promise.all([
       import("firebase/firestore"),
       import("@/lib/firebase/db"),
       import("@/lib/firebase/stripUndefined"),
     ]);
     const db = getDb();
-    const batch = writeBatch(db);
     const now = Date.now();
-    for (const item of ready) {
-      const recipe = item.recipe!;
-      const entry: LibraryRecipeDoc = {
-        recipe: { ...recipe, image: lastingImage(recipe.image) },
-        title: recipe.title || item.title || "Untitled recipe",
-        method: item.method,
-        source: item.source ?? "",
-        sourceUrl: sourceUrlOf(item, recipe),
-        importedAt: now,
-      };
-      batch.set(doc(db, ...libraryPath(uid), libraryDocIdFor(item, recipe)), stripUndefined(entry));
-      // Importing a page again brings back a row that was removed from the list.
-      const page = sameRecipeKey(entry.sourceUrl, recipe.title);
-      if (page) batch.delete(doc(db, ...libraryPath(uid), hiddenDocIdFor(page)));
-    }
-    await batch.commit();
+    // A transaction, like every other save here (lib/printProjects): it
+    // commits in one request, where a batch opens Firestore's streaming write
+    // channel and leaves it open, which WebKit reports as an error when the
+    // page moves on (and would hold Safari's print() while it lasts).
+    await runTransaction(db, async (transaction) => {
+      for (const item of ready) {
+        const recipe = item.recipe!;
+        const entry: LibraryRecipeDoc = {
+          recipe: { ...recipe, image: lastingImage(recipe.image) },
+          title: recipe.title || item.title || "Untitled recipe",
+          method: item.method,
+          source: item.source ?? "",
+          sourceUrl: sourceUrlOf(item, recipe),
+          importedAt: now,
+        };
+        transaction.set(doc(db, ...libraryPath(uid), libraryDocIdFor(item, recipe)), stripUndefined(entry));
+        // Importing a page again brings back a row that was removed from the list.
+        const page = sameRecipeKey(entry.sourceUrl, recipe.title);
+        if (page) transaction.delete(doc(db, ...libraryPath(uid), hiddenDocIdFor(page)));
+      }
+    });
   } catch (error) {
     console.warn("RecipePrinter: could not keep an import in Your recipes", error);
   }
@@ -208,37 +212,40 @@ export async function removeLibraryRows(
   uid: string,
   rows: LibraryRow[],
 ): Promise<{ deletedIds: string[]; hidden: Array<LibraryRecipeDoc & { id: string }> }> {
-  const [{ doc, writeBatch }, { getDb }] = await Promise.all([
+  const [{ doc, runTransaction }, { getDb }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
   ]);
   const db = getDb();
-  const batch = writeBatch(db);
   const deletedIds: string[] = [];
   const hidden: Array<LibraryRecipeDoc & { id: string }> = [];
   const now = Date.now();
-  for (const row of rows) {
-    if (row.libraryDocId) {
-      batch.delete(doc(db, ...libraryPath(uid), row.libraryDocId));
-      deletedIds.push(row.libraryDocId);
+  // A transaction, not a batch: see `keepImportedRecipes`.
+  await runTransaction(db, async (transaction) => {
+    deletedIds.length = 0;
+    hidden.length = 0;
+    for (const row of rows) {
+      if (row.libraryDocId) {
+        transaction.delete(doc(db, ...libraryPath(uid), row.libraryDocId));
+        deletedIds.push(row.libraryDocId);
+      }
+      if (row.projects.length > 0) {
+        const marker = {
+          id: hiddenDocIdFor(row.key),
+          hidden: true,
+          rowKey: row.key,
+          title: row.title,
+          recipe: {} as Recipe,
+          method: "hidden",
+          source: "",
+          importedAt: now,
+        };
+        const { id, ...data } = marker;
+        transaction.set(doc(db, ...libraryPath(uid), id), data);
+        hidden.push(marker);
+      }
     }
-    if (row.projects.length > 0) {
-      const marker = {
-        id: hiddenDocIdFor(row.key),
-        hidden: true,
-        rowKey: row.key,
-        title: row.title,
-        recipe: {} as Recipe,
-        method: "hidden",
-        source: "",
-        importedAt: now,
-      };
-      const { id, ...data } = marker;
-      batch.set(doc(db, ...libraryPath(uid), id), data);
-      hidden.push(marker);
-    }
-  }
-  await batch.commit();
+  });
   return { deletedIds, hidden };
 }
 
