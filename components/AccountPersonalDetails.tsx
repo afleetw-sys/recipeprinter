@@ -82,8 +82,10 @@ export function AccountPersonalDetails({ user }: { user: User }) {
     <section className="mb-cp-6 sm:mb-cp-7">
       <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Account</h2>
       <div className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
-      <div className="flex flex-wrap items-center justify-between gap-cp-3">
-        <div className="flex min-w-0 items-center gap-cp-3">
+      {/* One line, Sign out at its end; it wraps only while the name is being
+          edited, when the field and Save/Cancel need the room. */}
+      <div className={`flex items-center justify-between gap-cp-3 ${editingName ? "flex-wrap" : ""}`}>
+        <div className="flex min-w-0 flex-1 items-center gap-cp-3">
           <span
             aria-hidden
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--cp-radius-control)] bg-[var(--cp-accent)] text-cp-body font-bold text-[var(--cp-on-accent)] sm:h-12 sm:w-12 sm:text-cp-h2"
@@ -124,8 +126,7 @@ export function AccountPersonalDetails({ user }: { user: User }) {
           </div>
         </div>
 
-        {/* On a phone, its own full-width row under the details. */}
-        <div className="flex w-full shrink-0 items-center gap-cp-2 sm:w-auto">
+        <div className="flex shrink-0 items-center gap-cp-2">
           {editingName ? (
             <>
               <button
@@ -149,7 +150,7 @@ export function AccountPersonalDetails({ user }: { user: User }) {
           ) : (
             <button
               type="button"
-              className="btn btn-secondary btn-compact w-full sm:w-auto"
+              className="btn btn-secondary btn-compact"
               onClick={() => {
                 // Home first, then out. Signed out, this page is nothing but a
                 // "Sign in to see your account" gate, so signing out in place

@@ -314,10 +314,10 @@
    one tall photo from taking more than its share. */
 @media (max-width: 639px) {
   .project-card .project-cover {
-    flex: 0 0 96px;
-    width: 96px;
+    flex: 0 0 72px;
+    width: 72px;
     aspect-ratio: auto;
-    min-height: 96px;
+    min-height: 72px;
     align-self: stretch;
     grid-auto-rows: minmax(0, 1fr);
     contain: size;

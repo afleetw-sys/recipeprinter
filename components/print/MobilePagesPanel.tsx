@@ -208,7 +208,6 @@ export function MobilePagesPanel({
   const fabRef = useRef<HTMLDivElement | null>(null);
   // Add's "Chapter": the ids before it, so the one it makes can be opened.
   const awaitingNewChapter = useRef<Set<string> | null>(null);
-  const [innerW, setInnerW] = useState(0);
 
   // Starts at the top of the top bar, whose own buttons step aside while it's
   // open, so the sheet's first row is the bar's row: "Pages" left of the page
@@ -293,7 +292,6 @@ export function MobilePagesPanel({
     if (!open || !scroller) return;
     const measure = () => {
       const width = scroller.clientWidth - 32;
-      setInnerW(width);
       const next = Math.max(3, Math.floor((width + GAP) / (MIN_TILE + 44 + GAP)));
       setCols(next);
       setTileW(Math.floor((width - GAP * (next - 1)) / next));
@@ -621,9 +619,10 @@ export function MobilePagesPanel({
     const count = recipeIdsOf(group).length;
     return count === 1 ? "1 recipe" : `${count} recipes`;
   };
-  // Two cards to a row; each mosaic is a 2×2 of page thumbnails.
-  const boardW = Math.max(0, Math.floor((innerW - GAP) / 2));
-  const cellW = Math.max(0, Math.floor((boardW - 2) / 2));
+  // A chapter card is the size of a page tile, in the same columns as the
+  // pages (Amelia, 2026-11-30: "basically the size of the pages"); its mosaic
+  // is a 2×2 of page thumbnails inside that.
+  const cellW = Math.max(0, Math.floor((tileW - 2) / 2));
   const cellH = Math.round(cellW * (PAGE_DIMS[cardSize].h / PAGE_DIMS[cardSize].w));
   const cellScale = cellW / PAGE_DIMS[cardSize].w;
   const thumbFor = (nav: NavItem, pageScale: number) => (
@@ -648,7 +647,7 @@ export function MobilePagesPanel({
       <div className="recipe-pages-view__heading">
         <h3>Chapters</h3>
       </div>
-      <ol className="recipe-pages-view__boards">
+      <ol className="recipe-pages-view__boards" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {chapterGroups.map((group) => {
           // The first page of each of its first four recipes; a chapter with
           // none yet shows its opener.
@@ -980,7 +979,6 @@ export function MobilePagesPanel({
                 <PlusIcon size={ICON_SIZE.md} />
                 Add
               </button>
-              <span className="recipe-pages-view__fab-rule" aria-hidden />
               <button type="button" className="recipe-pages-view__fab-button" onClick={() => setOrganizeOn(true)}>
                 <GripIcon size={ICON_SIZE.md} />
                 Organize
@@ -988,7 +986,12 @@ export function MobilePagesPanel({
             </>
           )}
           {addMenuOpen && (
-            <AnchoredMenu anchorRef={fabRef} onClose={() => setAddMenuOpen(false)} label="Add">
+            <AnchoredMenu
+              anchorRef={fabRef}
+              onClose={() => setAddMenuOpen(false)}
+              label="Add"
+              className="recipe-pages-view__add-menu"
+            >
               <button
                 type="button"
                 role="menuitem"

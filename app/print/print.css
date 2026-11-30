@@ -11255,11 +11255,14 @@ textarea.recipe-card__toc-title {
    the button click, and the deck that would otherwise show it is behind the
    backdrop. Flat, per the app's shadow policy — a hairline rule separates it
    from the form rather than a raised card. */
-.recipe-add-dialog__target {
+/* "Add recipes to [chapter ▾]": the title and the chapter picker on one
+   line, the picker dropping under the words when a phone runs out of room. */
+.recipe-add-dialog__title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 6px 8px;
+  min-width: 0;
 }
 
 
@@ -14177,9 +14180,9 @@ textarea.recipe-card__toc-title {
 /* Chapters as board cards in the phone's page list (MobilePagesPanel), the
    way a Pinterest board shows its sections: a 2×2 mosaic of the chapter's
    first pages, its name and its recipe count. A card opens the chapter. */
+/* Laid out like the pages grid: same columns (set inline), same gaps. */
 .recipe-pages-view__boards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px 12px;
   margin: 0;
   padding: 0;
@@ -14205,7 +14208,8 @@ textarea.recipe-card__toc-title {
   margin-bottom: 6px;
   overflow: hidden;
   border: 1px solid var(--cp-line);
-  border-radius: 14px;
+  /* A page tile's corner, not a card's. */
+  border-radius: 6px;
   background: var(--cp-line);
 }
 .recipe-pages-view__mosaic-cell {
@@ -14214,16 +14218,17 @@ textarea.recipe-card__toc-title {
   overflow: hidden;
   background: var(--cp-surface-muted);
 }
+/* Named the way a page tile is labelled, a touch bolder for a chapter. */
 .recipe-pages-view__board-name {
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--cp-fs-caption);
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .recipe-pages-view__board-count {
   color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
+  font-size: var(--cp-fs-caption);
   font-weight: 600;
 }
 .recipe-pages-view__board:focus-visible {
@@ -14276,10 +14281,15 @@ textarea.recipe-card__toc-title {
 .recipe-pages-view__fab-button[aria-expanded="true"] {
   background: var(--cp-surface-strong);
 }
-.recipe-pages-view__fab-rule {
-  width: 1px;
-  height: 24px;
-  background: var(--cp-line);
+/* The Add menu over the pill: phone-sized rows, read at a glance. */
+.recipe-pages-view__add-menu {
+  min-width: 200px;
+}
+.recipe-pages-view__add-menu .cp-menu__item {
+  min-height: 48px;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: var(--cp-fs-body);
 }
 .recipe-pages-view__fab-done {
   min-height: 44px;
@@ -14302,8 +14312,8 @@ textarea.recipe-card__toc-title {
 }
 .recipe-pages-view__board-check {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 4px;
+  right: 4px;
   z-index: 1;
   display: grid;
   place-items: center;
