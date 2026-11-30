@@ -34,9 +34,10 @@ export interface ThemeLook {
   /** Ingredients above the steps on every recipe. Absent: side by side
       whenever the whole recipe fits on the front, stacked otherwise. */
   stacked?: true;
-  /** False: use white instead of the theme's full-page background color.
-      Absent keeps the theme's background. */
-  background?: false;
+  /** The theme's full-page background color, on or off, once the cook has
+      picked. Absent: the format's default, off on recipe cards and on in a
+      cookbook (Amelia, 2026-11-29). See `showsBackground`. */
+  background?: boolean;
 }
 
 export type ThemeLooks = Partial<Record<RecipePrintTemplate, ThemeLook>>;
@@ -50,7 +51,8 @@ export interface ResolvedThemeLook {
   posterColor: number | null;
   utensil: SupperUtensil | null;
   stacked: boolean;
-  background: boolean;
+  /** null: the format's default (`showsBackground`). */
+  background: boolean | null;
 }
 
 export const DEFAULT_THEME_LOOK: ResolvedThemeLook = {
@@ -60,7 +62,7 @@ export const DEFAULT_THEME_LOOK: ResolvedThemeLook = {
   posterColor: null,
   utensil: null,
   stacked: false,
-  background: true,
+  background: null,
 };
 
 export function lookFor(looks: ThemeLooks, template: RecipePrintTemplate): ResolvedThemeLook {
@@ -72,21 +74,35 @@ export function lookFor(looks: ThemeLooks, template: RecipePrintTemplate): Resol
     posterColor: look?.posterColor ?? null,
     utensil: look?.utensil ?? null,
     stacked: look?.stacked === true,
-    background: look?.background !== false,
+    background: hasThemeBackgroundColor(template) && typeof look?.background === "boolean" ? look.background : null,
   };
 }
 
-/** Whether this theme differs from how it ships. Customizing a recipe card is
-    Pro; this is what the lock reads. */
+/** Whether the page shows the theme's background color: the cook's choice,
+    or by default only in a cookbook. Recipe cards print on white unless asked
+    (Amelia, 2026-11-29). Always true for a theme that's white anyway. */
+export function showsBackground(look: ResolvedThemeLook, template: RecipePrintTemplate, cookbook: boolean): boolean {
+  if (!hasThemeBackgroundColor(template)) return true;
+  return look.background ?? cookbook;
+}
+
+/** Whether this theme differs from how it ships, so Reset has something to
+    undo. The background counts here but not for Pro (`isProCustomized`). */
 export function isCustomized(look: ResolvedThemeLook): boolean {
+  return isProCustomized(look) || look.background !== null;
+}
+
+/** The changes that are Pro on a recipe card; this is what the lock reads.
+    The background is free either way: white is a card's default, and the
+    theme's own color is how the theme was drawn. */
+export function isProCustomized(look: ResolvedThemeLook): boolean {
   return (
     look.fontScale !== DEFAULT_FONT_SCALE ||
     look.photoScale !== DEFAULT_PHOTO_SCALE ||
     look.accent !== null ||
     look.posterColor !== null ||
     look.utensil !== null ||
-    look.stacked ||
-    !look.background
+    look.stacked
   );
 }
 
@@ -98,7 +114,7 @@ export function withLook(
   change: Partial<ResolvedThemeLook>,
 ): ThemeLooks {
   const next = { ...lookFor(looks, template), ...change };
-  if (!hasThemeBackgroundColor(template)) next.background = true;
+  if (!hasThemeBackgroundColor(template)) next.background = null;
   const rest = { ...looks };
   delete rest[template];
   if (!isCustomized(next)) return rest;
@@ -109,7 +125,7 @@ export function withLook(
   if (next.posterColor !== null) look.posterColor = next.posterColor;
   if (next.utensil !== null) look.utensil = next.utensil;
   if (next.stacked) look.stacked = true;
-  if (!next.background) look.background = false;
+  if (next.background !== null) look.background = next.background;
   return { ...rest, [template]: look };
 }
 
@@ -133,7 +149,7 @@ export function normalizeThemeLooks(stored: unknown, legacy: { fontScale?: unkno
         posterColor: option.id === "poster" ? normalizePosterColor(posterColor) : null,
         utensil: option.id === "supper" ? normalizeUtensil(utensil) : null,
         stacked: stacked === true,
-        background: hasThemeBackgroundColor(option.id) ? background !== false : true,
+        background: typeof background === "boolean" ? background : null,
       });
     }
     return looks;

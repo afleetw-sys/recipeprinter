@@ -16,7 +16,7 @@ import { fontScaleVars, normalizeFontScale } from "@/lib/fontScale";
 import { normalizePageLooks } from "@/lib/pageLooks";
 import { normalizePhotoScale } from "@/lib/photoScale";
 import { accentRootProps } from "@/lib/themeAccent";
-import { lookFor, normalizeThemeLooks } from "@/lib/themeLooks";
+import { lookFor, showsBackground, normalizeThemeLooks } from "@/lib/themeLooks";
 import { ThemeArtProvider } from "@/lib/themeArt";
 import { QuietThemeProvider } from "@/lib/bookTheme";
 import { RecipeFieldsProvider } from "@/lib/recipeFieldsContext";
@@ -397,7 +397,7 @@ function CoverWrapDocument({ payload }: { payload: ExportPayload }) {
     <QuietThemeProvider quiet={Boolean(project.settings.quietTheme)}>
     <div
       className={`recipe-page-deck rp-exporting rp-page-cover-wrap recipe-print-preview recipe-print-preview--letter recipe-print-preview--book-preset recipe-print-preview--book-art ${accentRoot.className}${
-        look.background ? "" : " recipe-background-off"
+        showsBackground(look, template, true) ? "" : " recipe-background-off"
       }`}
       style={{ ...bookPageVars, ...wrapStyle, ...accentRoot.style }}
       data-export-root="true"
@@ -588,7 +588,7 @@ function InteriorDocument({ payload }: { payload: ExportPayload }) {
       className={`recipe-page-deck rp-exporting ${preset.pageClass}${preset.coilBound ? " rp-coil" : ""} ${
         cookbookMode ? "recipe-page-deck--book" : ""
       }${payload.brandHidden ? " recipe-print-page--pro" : ""} ${accentRoot.className}${
-        look.background ? "" : " recipe-background-off"
+        showsBackground(look, template, cookbookMode) ? "" : " recipe-background-off"
       }`}
       style={{ ...exportStyle, ...accentRoot.style }}
       data-export-root="true"

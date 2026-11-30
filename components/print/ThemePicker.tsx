@@ -22,6 +22,9 @@ interface ThemePickerProps {
   setToastMessage: Dispatch<SetStateAction<string | null>>;
   setMobileDrawer: Dispatch<SetStateAction<"template" | null>>;
   onCustomize: () => void;
+  /** Whether a theme's thumbnail shows its paper color: as each theme would
+      print in this project (lib/themeLooks `showsBackground`). */
+  backgroundShown: (template: RecipePrintTemplate) => boolean;
 }
 
 /**
@@ -50,6 +53,7 @@ export function ThemePicker({
   setToastMessage,
   setMobileDrawer,
   onCustomize,
+  backgroundShown,
 }: ThemePickerProps) {
   const today = new Date();
   const { main, seasonal } = arrangeThemes(
@@ -111,7 +115,7 @@ export function ThemePicker({
         tabIndex={0}
         className={`recipe-template-option recipe-template-option--${option.id} ${
           template === option.id ? "is-active" : ""
-        }`}
+        }${backgroundShown(option.id) ? "" : " recipe-background-off"}`}
         aria-pressed={template === option.id}
         aria-label={`${option.label}${locked ? " Pro" : ""}`}
         onClick={selectTemplate}
