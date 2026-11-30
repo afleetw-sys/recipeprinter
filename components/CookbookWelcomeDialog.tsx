@@ -1,6 +1,6 @@
 "use client";
 
-import { cookbookDiscountNote, cookbookPriceLabel, type CookbookDiscount } from "@/lib/cookbookProduct";
+import { cookbookDiscountNote, cookbookPriceLabel, isSaleDiscount, type CookbookDiscount } from "@/lib/cookbookProduct";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Image from "next/image";
 import { Dialog } from "@/components/Dialog";
@@ -87,7 +87,7 @@ const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     title: "That's all it takes. Ready to make yours?",
-    body: "Download a print-ready PDF and print it at home, at a copy shop, or as a hardcover.",
+    body: "Download a print-ready PDF to print at home or at a copy shop, or send it to Lulu or Blurb for a hardcover.",
     image: {
       src: "/images/binder/spiral-and-binder.jpg",
       alt: "Two printed family cookbooks, one spiral-bound and one in a binder",
@@ -125,9 +125,9 @@ export function CookbookWelcomeDialog({
   open: boolean;
   cover: CoverConfig;
   price: string;
-  /** The regular price, when `price` is the Pro first-cookbook discount. Shown
-      struck through first so $15.99 reads as a perk on this book, not as what
-      a cookbook costs. */
+  /** The regular price, when `price` is discounted. A sale shows it struck
+      through; the Pro first-cookbook price doesn't, since its label says why
+      it's lower. */
   fullPrice?: string;
   /** Why the price is lower (lib/cookbookProduct.ts `cookbookOfferFor`). */
   discount?: CookbookDiscount | null;
@@ -186,6 +186,10 @@ export function CookbookWelcomeDialog({
 
   const current = TOUR_STEPS[step];
   const discounted = Boolean(fullPrice && fullPrice !== price);
+  // A sale shows its regular price struck through and says why. The Pro
+  // first-book price is one line, "$15.99 for your first cookbook with Pro":
+  // its label already says why it's lower (Amelia, 2026-11-30).
+  const sale = discounted && isSaleDiscount(discount ?? null);
 
   return (
     <Dialog
@@ -263,7 +267,7 @@ export function CookbookWelcomeDialog({
             {atEnd && (
               <div className="cookbook-tour__price">
                 <p className="cookbook-tour__amount">
-                  {discounted && (
+                  {sale && (
                     <>
                       <s className="cookbook-tour__was">
                         <span className="sr-only">Was </span>
@@ -272,9 +276,9 @@ export function CookbookWelcomeDialog({
                       <span className="sr-only">now </span>
                     </>
                   )}
-                  {local(price)} <span className="cookbook-tour__per">{cookbookPriceLabel(discounted ? discount : null)}</span>
+                  {local(price)} <span className="cookbook-tour__per">{cookbookPriceLabel(discounted ? discount : null, { withPro: true })}</span>
                 </p>
-                <p>{[discounted && discount ? cookbookDiscountNote(discount) : "", PREVIEW_RULE].filter(Boolean).join(" ")}</p>
+                <p>{[sale && discount ? cookbookDiscountNote(discount) : "", PREVIEW_RULE].filter(Boolean).join(" ")}</p>
               </div>
             )}
           </div>
@@ -303,7 +307,7 @@ export function CookbookWelcomeDialog({
                 {step > 0 && (
                   <button
                     type="button"
-                    className="btn btn-ghost cookbook-tour__back"
+                    className="btn btn-secondary cookbook-tour__back"
                     onClick={() => go(step - 1, "back")}
                   >
                     <ChevronLeftIcon size={ICON_SIZE.md} />
