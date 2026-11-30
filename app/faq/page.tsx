@@ -9,6 +9,7 @@ import { LandingClose } from "@/components/seo/LandingClose";
 import { Breadcrumb } from "@/components/seo/Breadcrumb";
 import { GuidePicker } from "@/components/seo/GuidePicker";
 import { FaqCards } from "@/components/seo/FaqCards";
+import { FaqAskBar } from "@/components/seo/FaqAskBar";
 import { BookIcon, CheckIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
 import { PriceText } from "@/components/PriceText";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
@@ -240,6 +241,7 @@ export default function FaqPage() {
       </div>
 
       <LandingClose />
+      <FaqAskBar />
     </LandingFrame>
   );
 }

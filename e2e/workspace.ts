@@ -60,7 +60,7 @@ export async function startCookbook(
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
   // A first book's walkthrough ends on Start adding recipes, the way into Add
-  // at every width (a phone's cookbook Add asks recipe or chapter first); a
+  // at every width; a
   // later book opens Add itself.
   await startAddingRecipes(page);
   const field = page.getByPlaceholder("Paste a recipe link").filter({ visible: true }).first();

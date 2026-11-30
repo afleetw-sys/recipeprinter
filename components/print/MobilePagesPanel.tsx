@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { CheckIcon, ICON_SIZE, MoreHorizontalIcon, PlusIcon, TrashIcon, XIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, ICON_SIZE, MoreHorizontalIcon, PagePlusIcon, PlusIcon, TrashIcon, XIcon } from "@/components/icons";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
 import { ScaledPage } from "@/components/print/ScaledPage";
@@ -117,6 +117,7 @@ export function MobilePagesPanel({
   onDeleteRecipes,
   onReorderRecipe,
   onAddChapter,
+  onAddBlankPage,
 }: {
   open: boolean;
   onClose: () => void;
@@ -146,6 +147,9 @@ export function MobilePagesPanel({
   onDeleteRecipes: (ids: string[]) => void;
   onReorderRecipe: (id: string, sectionId: string, index: number) => void;
   onAddChapter: () => void;
+  /** A blank page after the page in view. The view closes, so the cook sees
+      where it went. */
+  onAddBlankPage: () => void;
 }) {
   // Organize is a mode, off each time the view opens (Amelia, 2026-11-29).
   // Recipe cards have no chapters to organize, so theirs is only the list.
@@ -673,9 +677,11 @@ export function MobilePagesPanel({
           </div>
         ))}
       </div>
-      {organizing && (
+      {/* A book's own pages are added here, not from the toolbar's Add, which
+          adds a recipe (Amelia, 2026-11-29). In the list as well as Organize. */}
+      {cookbookMode && (
         <div className="recipe-pages-view__bar">
-          {selected.length > 0 ? (
+          {organizing && selected.length > 0 ? (
             <>
               <span className="recipe-pages-view__count">
                 {selected.length} selected
@@ -702,10 +708,24 @@ export function MobilePagesPanel({
               </button>
             </>
           ) : (
-            <button type="button" className="btn btn-secondary btn-compact" onClick={onAddChapter}>
-              <PlusIcon size={ICON_SIZE.sm} />
-              Add chapter
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact"
+                onClick={() => {
+                  // Into Organize, where the new chapter's name can be typed.
+                  setOrganizeOn(true);
+                  onAddChapter();
+                }}
+              >
+                <BookIcon size={ICON_SIZE.sm} />
+                Add chapter
+              </button>
+              <button type="button" className="btn btn-secondary btn-compact" onClick={onAddBlankPage}>
+                <PagePlusIcon size={ICON_SIZE.sm} />
+                Add blank page
+              </button>
+            </>
           )}
         </div>
       )}
