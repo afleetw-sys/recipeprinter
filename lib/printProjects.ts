@@ -769,13 +769,19 @@ export async function deletePrintProject(
   options: { keepAssets?: boolean; keepUrls?: Iterable<string> } = {},
 ): Promise<void> {
   // Which account photos it uses, read BEFORE the documents go, because the
-  // project's content is what names them. One project, not the account.
+  // project's content is what names them. That read is the whole cookbook,
+  // and on a phone signal it held the delete for up to the 15 seconds a read
+  // gets (2026-11-29). So it gets a moment, not the delete's patience: if the
+  // recipes haven't arrived by then, the project is deleted anyway and its
+  // photos stay in storage, which costs a little space and breaks nothing.
   const ownUrls = options.keepAssets
     ? []
-    : await accountPhotosOf(ownerUid, projectId).catch((error) => {
-        console.warn("RecipePrinter: could not work out a deleted project's photos", error);
-        return [] as string[];
-      });
+    : await withServerReadDeadline(accountPhotosOf(ownerUid, projectId), () => undefined, PHOTO_LIST_BUDGET_MS).catch(
+        (error) => {
+          console.warn("RecipePrinter: could not work out a deleted project's photos", error);
+          return [] as string[];
+        },
+      );
   const [{ doc, deleteDoc }, { getDb }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
@@ -812,6 +818,9 @@ export async function deletePrintProject(
     console.warn("RecipePrinter: could not tidy up after a deleted project", error),
   );
 }
+
+/** How long a delete waits to learn which photos are its project's. */
+const PHOTO_LIST_BUDGET_MS = 2_000;
 
 /** Everything a deleted project leaves behind that is only its own: its
     adopted-photo folder, its place in shared recipes, and the account photos
