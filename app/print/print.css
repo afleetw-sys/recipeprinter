@@ -5277,6 +5277,28 @@ textarea.recipe-page-fields__input {
     font-size: var(--cp-fs-dialog-title);
   }
 
+  /* A sub-view's back arrow leads the header, its name beside it, the close
+     button still at the far end. */
+  .recipe-config-panel__back {
+    flex: none;
+    margin-left: -8px;
+  }
+  .recipe-config-panel__sheet-title {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* The sheet's header names Customize and holds its way back. */
+  .recipe-config-panel[data-mobile-drawer] .recipe-customize__header {
+    display: none;
+  }
+  /* Room between settings, so each reads as its own on a phone. */
+  .recipe-config-panel[data-mobile-drawer] .recipe-config-section--customize {
+    gap: 24px;
+  }
+
   .recipe-config-panel__close {
     /* Visual style lives on the shared .icon-close-btn class; this override
        only needs to undo the default-hidden display: none on mobile. */
@@ -5298,7 +5320,6 @@ textarea.recipe-page-fields__input {
   .recipe-config-panel__scroll .recipe-customize__foot {
     bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
     padding-bottom: calc(10px + max(18px, env(safe-area-inset-bottom)));
-    background: var(--cp-card);
   }
 
   /* The fixed Print bar at the bottom of the screen is always reachable, so
@@ -14191,10 +14212,20 @@ textarea.recipe-card__toc-title {
    illustrations and accent fills; only the card's paper changes. Setting the
    variable on the card also covers SVG-backed faces whose background rect
    reads `--recipe-bg`. Export roots are themselves `.recipe-page-deck`; the
-   editor's deck is a descendant of the workspace root. */
+   editor's deck is a descendant of the workspace root. The page rail and the
+   phone's Pages view show the same pages, so they follow it. */
 .recipe-background-off.recipe-page-deck .recipe-card,
 .recipe-background-off .recipe-page-deck .recipe-card,
-.recipe-background-off .rp-twoup .recipe-card {
+.recipe-background-off .rp-twoup .recipe-card,
+.recipe-background-off .recipe-page-rail .recipe-card,
+.recipe-background-off .recipe-pages-view .recipe-card {
+  --recipe-bg: #fff !important;
+  background: #fff !important;
+}
+/* A theme thumbnail shows that theme as it would print here: white on recipe
+   cards unless its color was turned on, colored in a cookbook. Its own class,
+   on the tile, since the page's class above means only the current theme. */
+.recipe-template-option.recipe-background-off .recipe-card {
   --recipe-bg: #fff !important;
   background: #fff !important;
 }

@@ -1,7 +1,7 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { expect } from "./guarded";
 import reply from "./fixtures/cookpilot-reply.json";
-import { returningUser, savedProjectIds, signIn } from "./account";
+import { returningUser, savedProjectIds, savedProjectText, signIn } from "./account";
 
 /**
  * Driving the print workspace: starting a book, reaching a page, and waiting
@@ -38,7 +38,7 @@ export async function startAddingRecipes(page: Page): Promise<void> {
   await expect(tour).toHaveCount(0);
 }
 
-/** Signs in, starts a cookbook from one link, and returns the project's id once it is on the account. */
+/** Signs in, starts a cookbook from one link, and returns the project's id once it is on the account with that recipe. */
 export async function startCookbook(
   page: Page,
   request: APIRequestContext,
@@ -74,6 +74,9 @@ export async function startCookbook(
   await expect(async () => {
     projectId = (await savedProjectIds(request, uid)).find((id) => !before.includes(id)) ?? "";
     expect(projectId).toBeTruthy();
+    // With its recipe: a cookbook is saved the moment it exists, still empty,
+    // and the recipe lands in a later save.
+    expect(await savedProjectText(request, uid, projectId)).toContain(RECIPE_TITLE);
   }).toPass();
   return { uid, email, projectId };
 }

@@ -257,7 +257,15 @@ import {
 } from "@/lib/recipeFields";
 import { sessionStore } from "@/lib/storage";
 import { RecipeFieldsProvider } from "@/lib/recipeFieldsContext";
-import { DEFAULT_THEME_LOOK, isCustomized, lookFor, normalizeThemeLooks, withLook, type ThemeLooks } from "@/lib/themeLooks";
+import {
+  DEFAULT_THEME_LOOK,
+  isCustomized,
+  lookFor,
+  normalizeThemeLooks,
+  showsBackground,
+  withLook,
+  type ThemeLooks,
+} from "@/lib/themeLooks";
 import { asDerived, latestHistoryStep, undoEdit, useEditHistory } from "@/lib/editHistory";
 import { HistoryControls } from "@/components/print/HistoryControls";
 import { PrintMoreMenu } from "@/components/print/PrintMoreMenu";
@@ -473,7 +481,7 @@ export default function PrintPage() {
       the current theme's. Pro on recipe cards; included in a cookbook. */
   const [themeLooks, setThemeLooks] = useState<ThemeLooks>({});
   const themeLook = lookFor(themeLooks, template);
-  const { fontScale, photoScale, accent, posterColor, utensil, stacked, background } = themeLook;
+  const { fontScale, photoScale, accent, posterColor, utensil, stacked } = themeLook;
   const accentRoot = accentRootProps(accent, template);
   const themeArt = useMemo(() => ({ posterColor, utensil }), [posterColor, utensil]);
   const setFontScale = useCallback(
@@ -1017,6 +1025,8 @@ export default function PrintPage() {
   const anyRecipeHasSourceUrl =
     items?.some((item) => Boolean(item.recipe?.sourceUrl)) ?? false;
   const cookbookMode = Boolean(projectMeta.meta.cookbookMode);
+  // The theme's paper color: on in a cookbook, off on cards, unless picked.
+  const background = showsBackground(themeLook, template, cookbookMode);
   // Referral prompts are delayed so the newly imported card can settle. A
   // homepage cookbook begins life as cards while its project metadata is
   // being built, so the render that schedules the prompt can still read
@@ -3093,11 +3103,8 @@ export default function PrintPage() {
   function currentProject(idOverride?: string): PrintProject | null {
     if (!cookPilotUser || !items) return null;
     const projectId = idOverride ?? savedProjectIdRef.current ?? cookbookProjectId ?? accountProjectId;
-    // A paid book is kept even before its first recipe (lib/printAutosave).
-    // The local marker, set the moment checkout completes and whenever the
-    // account's unlock is read, so the save right after a purchase counts it.
-    const paidCookbook = cookbookMode && !!projectId && isCookbookProjectUnlocked(projectId);
-    if (!hasSomethingToSave({ itemCount: items.length, paidCookbook })) return null;
+    // A cookbook is kept even before its first recipe (lib/printAutosave).
+    if (!hasSomethingToSave({ itemCount: items.length, cookbook: cookbookMode })) return null;
     // Cover, front matter, kind and the book's own settings all come from the
     // working copy's metadata, and a book set aside still counts as a book on
     // the way through — see `projectContentFromMeta`, which the device shelf
@@ -3348,6 +3355,7 @@ export default function PrintPage() {
           autosaveEnabledForCurrentMode,
           projectAttachChecked,
           itemCount: items?.length ?? 0,
+          cookbook: cookbookMode,
           saveInFlight: saveInFlightRef.current,
           saveQueued: queuedSaveRef.current !== null,
           lastSavedFingerprint: lastSavedFingerprintRef.current,
@@ -3478,7 +3486,7 @@ export default function PrintPage() {
      * mechanism exists was the one where it reliably did nothing. So wait for
      * the book, the same way the autosave loop does.
      */
-    if (projectLoading || !items?.length) return;
+    if (projectLoading || !items || !hasSomethingToSave({ itemCount: items.length, cookbook: cookbookMode })) return;
     // And the working copy must know which project it IS. `cookbookProjectId`
     // falls back to a freshly minted id until the metadata has hydrated, and
     // the check below clears an intent recorded against a different project —
@@ -3872,7 +3880,6 @@ export default function PrintPage() {
       accent,
       artChanged: posterColor !== null || utensil !== null,
       layoutChanged: stacked,
-      backgroundChanged: !background,
       elementTextSized,
     });
   // A free, non-cookbook account can never hold more than one recipe — see
@@ -4068,7 +4075,6 @@ export default function PrintPage() {
         accent !== null && "accent color",
         posterColor !== null && "band color",
         utensil !== null && "utensil",
-        !background && "background color",
         stacked && "layout",
         (fontScale !== DEFAULT_FONT_SCALE || elementTextSized) && "text size",
         photoScale !== DEFAULT_PHOTO_SCALE && "photo size",
@@ -5108,7 +5114,8 @@ export default function PrintPage() {
   });
   useEffect(() => {
     if (!cookPilotUser || !keptAutomatically || savedToProfile) return;
-    if (projectLoading || !projectAttachChecked || cookbookBuilding || !items?.length) return;
+    if (projectLoading || !projectAttachChecked || cookbookBuilding || !items) return;
+    if (!hasSomethingToSave({ itemCount: items.length, cookbook: cookbookMode })) return;
     if (keptOnItsOwnRef.current === cookbookProjectId) return;
     keptOnItsOwnRef.current = cookbookProjectId;
     // A save is already carrying this job (a sign-in intent replayed just
@@ -5487,7 +5494,8 @@ export default function PrintPage() {
   }, [items, projectMeta.meta, cardSize, template, doubleSided, showPhoto, showSourceUrl, showCutLines, showDescription]);
 
   useEffect(() => {
-    if (projectLoading || !projectAttachChecked || !items?.length) return;
+    if (projectLoading || !projectAttachChecked || !items) return;
+    if (!hasSomethingToSave({ itemCount: items.length, cookbook: cookbookMode })) return;
     // A draft nobody asked to keep, or a mode nobody has saved yet. The
     // status this project does show is the draft effect's business, below.
     if (!autosaveEnabledForCurrentMode) return;
@@ -5542,9 +5550,10 @@ export default function PrintPage() {
   ]);
 
   /**
-   * A kept book that has had every recipe removed leaves the account.
+   * A kept card job that has had every recipe removed leaves the account.
+   * (A cookbook doesn't: it is saved empty, see `hasSomethingToSave`.)
    *
-   * Nothing writes an empty book (`currentProject` answers null for one, so
+   * Nothing writes an empty card job (`currentProject` answers null for one, so
    * neither autosave nor Save can), which left the account holding the LAST
    * non-empty copy: delete the final recipe, reopen the book, and the recipe
    * was back. So instead of the empty version being saved, the saved version
@@ -5556,8 +5565,8 @@ export default function PrintPage() {
    *    removed, while `items` also drops a recipe that is re-importing.
    *  - A real baseline: a book that OPENED empty never set one past
    *    `LOADED_BASELINE`, so a bad load can never be taken as a deletion.
-   *  - Never a cookbook that is paid for, or not yet known not to be: the
-   *    purchase is tied to that project.
+   *  - Never a cookbook, and never a project that is paid for: the purchase
+   *    is tied to that project.
    *  - Never over a save in flight or waiting, which would write it back.
    * Photos are kept (`keepAssets`): the cover may still use them when the book
    * is kept again.
@@ -5571,7 +5580,8 @@ export default function PrintPage() {
     if (saveStatus === "conflict" || saveStatus === "saving") return;
     const projectId = savedProjectIdRef.current;
     if (!projectId) return;
-    if (cookbookMode && cookbookAccessStatus !== "locked") return;
+    // A cookbook is saved empty, so emptying one never takes it away.
+    if (cookbookMode) return;
     if (isCookbookProjectUnlocked(projectId)) return;
     const uid = cookPilotUser.uid;
     const timer = window.setTimeout(() => {
@@ -5600,7 +5610,6 @@ export default function PrintPage() {
     jobIds,
     saveStatus,
     cookbookMode,
-    cookbookAccessStatus,
   ]);
 
   // The effect that used to sit here cleared the save status whenever this
@@ -5929,9 +5938,9 @@ export default function PrintPage() {
         state={state}
         savedAt={lastSavedAt}
         signedIn={Boolean(cookPilotUser)}
-        // Signed out, an empty book still gets its door to sign-in; signed in,
-        // there is nothing to write yet.
-        disabled={Boolean(cookPilotUser) && !items?.length}
+        // Signed out, an empty job still gets its door to sign-in; signed in,
+        // an empty card job has nothing to write. A cookbook always does.
+        disabled={Boolean(cookPilotUser) && !cookbookMode && !items?.length}
         onSave={() => void handleSaveProject()}
         size={size}
       />
@@ -8497,6 +8506,7 @@ export default function PrintPage() {
           stacked={stacked}
           setStacked={setStacked}
           background={background}
+          themeBackgroundShown={(id) => showsBackground(lookFor(themeLooks, id), id, cookbookMode)}
           setBackground={setBackground}
           themeCustomized={
             isCustomized(themeLook) || Boolean(projectMeta.meta.pageLooks?.[RECIPES_ADDRESS])

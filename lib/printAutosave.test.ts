@@ -113,10 +113,23 @@ describe("hasSomethingToSave", () => {
   // account (2026-11-28, a Black Friday customer): "no recipes" meant "nothing
   // to save", so the save the purchase asks for wrote nothing and the paid book
   // lived only in one browser.
-  it("saves a paid cookbook with or without recipes, and anything else only once it has one", () => {
+  // And an unpaid one: a cookbook with only a cover and a dedication so far
+  // couldn't be saved at all, so that work stayed in one browser (2026-11-29).
+  it("saves any cookbook with or without recipes, and a card job only once it has one", () => {
     for (const itemCount of [0, 1, 3]) {
-      expect(hasSomethingToSave({ itemCount, paidCookbook: true })).toBe(true);
-      expect(hasSomethingToSave({ itemCount, paidCookbook: false })).toBe(itemCount > 0);
+      expect(hasSomethingToSave({ itemCount, cookbook: true })).toBe(true);
+      expect(hasSomethingToSave({ itemCount, cookbook: false })).toBe(itemCount > 0);
     }
+    // And kept like any other once saved: an edit is still written on the way out.
+    const leaving = {
+      autosaveEnabledForCurrentMode: true,
+      projectAttachChecked: true,
+      itemCount: 0,
+      saveInFlight: false,
+      saveQueued: false,
+      lastSavedFingerprint: "saved",
+    };
+    expect(shouldFlushOnHide({ ...leaving, cookbook: true }, () => "edited")).toBe(true);
+    expect(shouldFlushOnHide({ ...leaving, cookbook: false }, () => "edited")).toBe(false);
   });
 });
