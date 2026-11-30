@@ -239,9 +239,9 @@ export function AccountProStatus({ user }: { user: User }) {
               <div className="hidden h-full flex-col border-line py-cp-3 sm:flex sm:rounded-lg sm:border sm:p-cp-3">
                 <h3 className="text-cp-body font-extrabold text-ink">Free</h3>
                 <p className="mt-1 text-cp-body font-bold text-ink-soft">$0</p>
-                <ul className="mt-cp-2 flex flex-1 flex-col gap-0.5 sm:gap-cp-1">
+                <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">
                   {BASIC_BENEFITS.map((benefit) => (
-                    <li key={benefit} className="flex items-start gap-cp-2 text-cp-small leading-snug text-ink-soft sm:leading-normal">
+                    <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">
                       <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
                       {benefit}
                     </li>
@@ -284,13 +284,13 @@ export function AccountProStatus({ user }: { user: User }) {
                     </div>
                   </div>
                 )}
-                <ul className="mt-cp-2 flex flex-1 flex-col gap-0.5 sm:gap-cp-1">
-                  <li className="flex items-start gap-cp-2 text-cp-small font-semibold leading-snug text-ink sm:leading-normal">
+                <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">
+                  <li className="flex items-start gap-cp-2 text-cp-small font-semibold text-ink">
                     <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
                     Everything in Free
                   </li>
                   {PRO_BENEFITS.map((benefit) => (
-                    <li key={benefit} className="flex items-start gap-cp-2 text-cp-small leading-snug text-ink-soft sm:leading-normal">
+                    <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">
                       <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
                       <div className="min-w-0 flex-1">{benefit}</div>
                     </li>
