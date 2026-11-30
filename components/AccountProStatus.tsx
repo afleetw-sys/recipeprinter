@@ -8,6 +8,7 @@ import { Badge } from "@/components/Controls";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { FreePlanCards } from "@/components/FreePlanCards";
+import { AccountCookbookPurchases } from "@/components/AccountCookbookPurchases";
 import { track } from "@/lib/analytics";
 import {
   authenticatedProManagementUrl,
@@ -192,7 +193,10 @@ export function AccountProStatus({ user }: { user: User }) {
       <div>
         {/* On the page, not in a card: each plan is its own card below it,
             rather than cards inside a card. */}
-        <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plan</h2>
+        {/* Purchases: the plan, then the cookbooks bought. People came here
+            looking for their cookbooks (Amelia, 2026-11-30). */}
+        <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Purchases</h2>
+        <h3 className="mb-cp-2 text-cp-body font-extrabold text-ink">Plan</h3>
         {proInfoLoading ? (
           <p className="rounded-xl border border-line bg-card p-cp-4 text-cp-small text-ink-soft sm:p-cp-5">Loading…</p>
         ) : effectiveProInfo.source === "none" && effectiveProInfo.stale ? (
@@ -349,6 +353,7 @@ export function AccountProStatus({ user }: { user: User }) {
           />
         )}
         {proMessage && <p className="mt-1 text-cp-small text-ink-soft">{proMessage}</p>}
+        <AccountCookbookPurchases uid={uid} />
       </div>
 
       {showProUpgradeDialog && (
