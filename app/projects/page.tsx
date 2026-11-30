@@ -58,6 +58,10 @@ const VIEW_KEY = "recipeprinter:library-view:v1";
 
 function storedView(): LibraryView {
   try {
+    // A link can ask for a view (Settings' "See your cookbooks in Projects"
+    // sends ?view=projects); otherwise the last one chosen on this device.
+    const asked = new URLSearchParams(window.location.search).get("view");
+    if (asked === "projects" || asked === "recipes") return asked;
     return window.localStorage.getItem(VIEW_KEY) === "recipes" ? "recipes" : "projects";
   } catch {
     return "projects";
