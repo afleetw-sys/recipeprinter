@@ -22,14 +22,18 @@ export function CookbookStartButton({
   label = "Start a cookbook",
   compact = false,
   variant = "button",
+  query = "",
 }: {
   label?: string;
   /** The site header's control size (`.btn-header`), for the header slot. */
   compact?: boolean;
   /** `link`: words inside a sentence (a page's subtitle), not a button. */
   variant?: "button" | "link";
+  /** Added to /print, e.g. `?code=FROMPAPRIKA` from a promo banner, for
+      checkout to apply once it reads a link's `?code=`. */
+  query?: string;
 }) {
-  const { opening, start } = useStartCookbook();
+  const { opening, start } = useStartCookbook(query);
 
   if (variant === "link") {
     return (
@@ -72,7 +76,7 @@ export function CookbookStartButton({
  * Opens a new, empty cookbook on /print, the way the homepage's Cookbook tab
  * does with nothing added. Shared by this button and the sale banner.
  */
-export function useStartCookbook() {
+export function useStartCookbook(query = "") {
   const router = useRouter();
   const { startNewProject } = useProjectMeta();
   const [opening, setOpening] = useState(false);
@@ -87,7 +91,7 @@ export function useStartCookbook() {
     await stashPendingImport({ kind: "empty" });
     // One frame so the spinner shows before the navigation takes the thread.
     await nextPaint();
-    router.push("/print");
+    router.push(`/print${query}`);
   }
 
   return { opening, start: () => void start() };

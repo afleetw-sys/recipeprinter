@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useCallback,
   useEffect,
   useRef,
@@ -11,6 +12,7 @@ import {
   type MutableRefObject,
 } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import type { ImportTab } from "@/types/recipe";
 import type { QueueItem } from "@/types/recipe";
 import { track, type ImportFailureCode } from "@/lib/analytics";
@@ -41,6 +43,16 @@ import { FrontDoorUpgradeHost } from "@/components/FrontDoorUpgrade";
 import { ButtonToggle } from "@/components/ButtonToggle";
 import type { LibraryCommitRef } from "@/components/import/RecipeSourceList";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
+
+/** The apps the "Works with…" line names, each linked to its guide on the
+    homepage. Every one has its own page in lib/seoLandingPages. */
+const SOURCE_GUIDES = [
+  { name: "Instagram", href: "/print-instagram-recipes" },
+  { name: "TikTok", href: "/print-tiktok-recipes" },
+  { name: "Pinterest", href: "/print-pinterest-recipes" },
+  { name: "Facebook", href: "/print-facebook-recipes" },
+  { name: "YouTube", href: "/print-youtube-recipes" },
+] as const;
 
 // Compact import switch: a link and the recipe apps are first-class;
 // lower-frequency sources live behind an overflow menu so the workspace rail
@@ -660,7 +672,26 @@ export function ImportPanel({
                  rather than a brand, so a closed list never becomes the answer
                  to "is mine supported?". */
                 <p className="text-cp-caption text-ink-soft lg:order-last lg:w-full">
-                  Works with Instagram, TikTok, Pinterest, Facebook, YouTube, and any recipe site.
+                  {/* Linked on the homepage only (`workspace`), where they
+                      point Google and a curious visitor at each app's guide.
+                      On those guides the same line would link a page to
+                      itself and its siblings, inside the box people paste into. */}
+                  {workspace ? (
+                    <>
+                      Works with{" "}
+                      {SOURCE_GUIDES.map(({ name, href }) => (
+                        <Fragment key={href}>
+                          <Link href={href} className="underline underline-offset-2 hover:text-ink">
+                            {name}
+                          </Link>
+                          {", "}
+                        </Fragment>
+                      ))}
+                      and any recipe site.
+                    </>
+                  ) : (
+                    "Works with Instagram, TikTok, Pinterest, Facebook, YouTube, and any recipe site."
+                  )}
                 </p>
               )}
               {!hideSubmit && (

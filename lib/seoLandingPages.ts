@@ -4,6 +4,7 @@ import type { ImportTab } from "@/types/recipe";
 import { PRINTERS } from "@/lib/cookbookPresets";
 import { PRO_ANNUAL_PRICE_FALLBACK, PRO_MONTHLY_PRICE_FALLBACK } from "@/lib/proProduct";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
+import { PAPRIKA_EXPORT_SENTENCE, PAPRIKA_EXPORT_STEPS } from "@/lib/paprikaExportSteps";
 import { FREE_COOKBOOK_RECIPES, FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 
 /** Icon slugs a value-prop chip can use, resolved to real icons in the template. */
@@ -189,6 +190,10 @@ export type SeoLandingPage = {
       when clicked (CookbookStartButton as a link): for a page whose recipes
       could all go in one book. */
   ledeCookbookLink?: string;
+  /** Phrases in `lede`, exactly as written there, that link to other pages:
+      for the one sentence near the top that points a visitor who wanted the
+      sibling page (single recipes vs a whole cookbook) to it. */
+  ledeLinks?: { phrase: string; href: string }[];
   /** One-sentence subtitle under the how-to section's heading. Renders only
       alongside `howTo` — nothing on its own if that's unset. */
   intro?: string;
@@ -220,6 +225,37 @@ export type SeoLandingPage = {
   howTo?: { name: string; text: string }[];
   /** Heading over the how-to section. Defaults to "How it works". */
   howToHeading?: string;
+  /**
+   * `hero` prints the how-to as a short numbered list straight under the h1
+   * and lede, each step's `text` and nothing else, and drops the how-to
+   * section further down so the steps are not said twice. For a page whose
+   * search is itself a "how to" question: the answer is the first thing on
+   * the page, as a plain server-rendered <ol> Google can lift as a featured
+   * snippet. Write each `text` as one short line when using this. The HowTo
+   * JSON-LD is unchanged either way.
+   */
+  howToPlacement?: "section" | "hero";
+  /**
+   * "Other ways to …" section: the ways to get the same result without
+   * RecipePrinter. Sits after the feature rows and before the FAQ. Neutral
+   * and accurate, never a dig at the other route: a visitor who searched the
+   * how-to question deserves the whole answer.
+   */
+  otherWays?: { heading: string; intro: string; items: string[] };
+  /**
+   * Numbered steps split by device or version, as cards straight after the
+   * hero: "How to export your recipes from Paprika" on iPhone, Mac and so on.
+   * For when getting the input is its own job, before the how-to can start.
+   */
+  guideSteps?: {
+    heading: string;
+    intro?: string;
+    groups: { title: string; steps: string[] }[];
+  };
+  /** Short text-only sections with no image, after the feature rows and
+      before "Other ways" and the FAQ: context that is not a feature claim,
+      such as what changed in another app. */
+  plainSections?: { heading: string; paragraphs: string[]; links?: { phrase: string; href: string }[] }[];
   /** 2–3 deep-dive sections, each targeting a secondary keyword, with a proof
       visual. `caption` labels that row's visual; omit it when the image already
       labels itself, rather than captioning it with something generic. */
@@ -1218,7 +1254,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importPlaceholder: "Paste Facebook link",
     heroImage: "buffalo-chicken",
     heroAnnotation: "Printed from Facebook link",
-    contentUpdated: "2026-10-05",
+    contentUpdated: "2026-11-30",
     copyReviewed: "2026-09-16",
     primaryKeyword: "print recipe from Facebook",
     secondaryKeywords: [
@@ -1231,29 +1267,36 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "source",
     intent: "Utility SEO",
     initialImportMode: "url",
-    title: "Print Recipes from Facebook | RecipePrinter",
+    title: "How to Print a Recipe from Facebook | RecipePrinter",
     description:
-      "Paste a Facebook post or Reel link and turn the recipe into a clean printable page, or a 4×6 recipe card with Pro, even when the recipe is in the post image.",
-    h1: "Print recipes from Facebook",
+      "Facebook has no print button for posts. Here's how to print just the recipe from a post or Reel, without the comments or the rest of your feed.",
+    h1: "How to print a recipe from Facebook",
+    // Other pages link here as "Print Facebook recipes" (their own `links`),
+    // so the long h1 does not become anchor text by default.
+    anchor: "Print recipes from Facebook",
     lede:
       "Paste a Facebook post or Reel link and RecipePrinter turns the recipe into a clean page, or a 4×6 card with Pro. It can read from the post, a linked recipe, or the image itself.",
     howToHeading: "How to print a recipe from Facebook",
+    // The answer to the search is the page's first content: these four lines
+    // render as the <ol> under the h1, and the how-to section below is
+    // dropped rather than repeating them.
+    howToPlacement: "hero",
     howTo: [
       {
-        name: "Copy the Facebook post or Reel link",
-        text: "Open the post, tap Share or the three dots, and copy the link. That’s all you need to get started.",
+        name: "Copy the post or Reel link",
+        text: "Open the post or Reel, tap Share, then Copy link.",
       },
       {
         name: "Paste it into RecipePrinter",
-        text: "Paste the Facebook link into RecipePrinter. It looks for the recipe in the post or any recipe link attached to it.",
+        text: "Paste the link into RecipePrinter.",
       },
       {
         name: "RecipePrinter finds the recipe",
-        text: "It pulls out the ingredients and steps. If the recipe is only shown in an image, RecipePrinter can read that too.",
+        text: "It finds the recipe in the caption, the linked recipe page, or the image in the post.",
       },
       {
-        name: "Print it your way",
-        text: "Print a full page for free or save it as a PDF. Pro adds 4×6 recipe cards and a way to print several recipes at once.",
+        name: "Print it",
+        text: "Print it as a full page or save it as a PDF.",
       },
     ],
     featureSections: [
@@ -1282,6 +1325,15 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Facebook groups are full of recipes you might only see once. Printing the good ones gives them somewhere more permanent to live, whether that is a recipe box, a binder, or eventually a family cookbook.",
       },
     ],
+    otherWays: {
+      heading: "Other ways to print a Facebook recipe",
+      intro: "Depending on where the recipe is in the post, one of these may work for you too.",
+      items: [
+        "If the post links to a recipe site, open it and use that site’s print button.",
+        "If the recipe is in the caption, open the post on its own page (click the timestamp) and print that.",
+        "If it’s in a photo, save the image and print it.",
+      ],
+    },
     faqHeading: "Facebook recipe printing questions",
     faqs: [
       {
@@ -1450,7 +1502,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-paprika-recipes",
-    contentUpdated: "2026-11-12",
+    contentUpdated: "2026-11-30",
     copyReviewed: "2026-10-02",
 
     primaryKeyword: "print Paprika recipes",
@@ -1477,25 +1529,20 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     h1: "Print recipes from Paprika",
     anchor: "Print Paprika recipes",
     lede:
-      "Open your Paprika export and print any recipe free as a clean, ready-to-cook page. Printing several at once is part of Pro, or you can make a cookbook from all of them.",
-    ledeCookbookLink: "make a cookbook from all of them",
+      "Open your Paprika export and print any recipe free as a clean, ready-to-cook page. 4×6 recipe cards and printing several recipes at once are part of Pro. Want your whole library in one book? Make a cookbook from your Paprika recipes.",
+    ledeLinks: [{ phrase: "Make a cookbook from your Paprika recipes", href: "/paprika-to-cookbook" }],
     howToHeading: "How to print recipes from Paprika",
+    howToPlacement: "hero",
     howTo: [
       {
         name: "Export from Paprika",
-        text: "In Paprika, open Settings → Export Recipes and export the recipes you want to print. You can export your full library or a smaller set.",
+        text: PAPRIKA_EXPORT_SENTENCE,
       },
+      { name: "Open the export in RecipePrinter", text: "Open the .paprikarecipes file in RecipePrinter." },
+      { name: "Choose recipes", text: "Pick the recipes you want to print." },
       {
-        name: "Open the export in RecipePrinter",
-        text: "Drop the Paprika export into RecipePrinter. The file is read in your browser so you can browse the recipes it contains.",
-      },
-      {
-        name: "Choose the recipes you want",
-        text: "Browse the imported recipes and select the ones you want to print. You do not have to print the entire library.",
-      },
-      {
-        name: "Print recipes as pages or cards",
-        text: "Print recipes as full pages, save them as PDFs, or use RecipePrinter Pro to make 4×6 recipe cards and print several recipes at once.",
+        name: "Print pages or cards",
+        text: "Print each one free as a full page or save it as a PDF, or print 4×6 recipe cards with RecipePrinter Pro.",
       },
     ],
     featureSections: [
@@ -1685,7 +1732,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-social-media-recipes",
-    contentUpdated: "2026-10-06",
+    contentUpdated: "2026-11-30",
     primaryKeyword: "print recipes from social media",
     // Not the per-app phrases ("print TikTok recipes" and so on): each is
     // another page's primary, and this page links to all five instead.
@@ -1746,8 +1793,17 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "tiktok-import",
         body:
           "Recipes are posted differently on every app. Instagram may put the recipe in a caption, TikTok might explain it in the video, and Pinterest may link to a blog.",
-        afterBody:
+        afterBody: [
           "You don't need to figure out where the recipe is first. Paste the link and RecipePrinter checks the places it could be.",
+          "Each app also has its own guide for what's different about it: how to print a recipe from Instagram posts and Reels, print a TikTok recipe, print a recipe from Pinterest, print a recipe from Facebook, and print a recipe from a YouTube video.",
+        ],
+        links: [
+          { phrase: "print a recipe from Instagram", href: "/print-instagram-recipes" },
+          { phrase: "print a TikTok recipe", href: "/print-tiktok-recipes" },
+          { phrase: "print a recipe from Pinterest", href: "/print-pinterest-recipes" },
+          { phrase: "print a recipe from Facebook", href: "/print-facebook-recipes" },
+          { phrase: "print a recipe from a YouTube video", href: "/print-youtube-recipes" },
+        ],
       },
       {
         heading: "Saved isn't the same as kept",
@@ -2979,7 +3035,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "how-to-print-a-cookbook",
-    contentUpdated: "2026-10-10",
+    contentUpdated: "2026-11-30",
     primaryKeyword: "how to print a cookbook",
     // Facts about each destination come from lib/printDestinations.ts and
     // lib/cookbookPresets.ts (what the export dialog builds) and are phrased
@@ -3005,7 +3061,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     h1: "How to print a cookbook",
     anchor: "How to print a cookbook",
     lede:
-      "Once your cookbook is finished, you can print it at home, take the PDF to a copy shop, or upload it to an online book printer like Lulu or Blurb. RecipePrinter gives you the files for each option; it doesn't print or ship books itself.",
+      "Once your cookbook is finished, you can print it at home, take the PDF to a copy shop, or upload it to an online book printer like Lulu or Blurb. RecipePrinter gives you the files for each option; it doesn't print or ship books itself. Your printable cookbook PDF is yours to keep, so you can print it any of these ways, as often as you like.",
+    ledeLinks: [{ phrase: "printable cookbook PDF", href: "/printable-cookbook-pdf" }],
     howToHeading: "From finished cookbook to printed book",
     howTo: [
       {
@@ -3101,6 +3158,119 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       { href: "/homemade-cookbook-gift", label: "Make a homemade cookbook gift" },
       { href: "/christmas-recipe-book", label: "Make a family recipe book for Christmas" },
       { href: "/createmycookbook-alternative", label: "CreateMyCookbook alternative" },
+      { href: "/printable-cookbook-pdf", label: "Make a printable cookbook PDF" },
+    ],
+  },
+  {
+    slug: "printable-cookbook-pdf",
+    contentUpdated: "2026-11-30",
+    // Export facts come from lib/cookbookPresets.ts (what the download dialog
+    // builds), the same source /how-to-print-a-cookbook is written from. No
+    // print-shop prices: those are the shops' to set.
+    primaryKeyword: "printable cookbook PDF",
+    secondaryKeywords: [
+      "cookbook PDF",
+      "print a cookbook anywhere",
+      "print a cookbook at a copy shop",
+      "print a cookbook at home",
+      "cookbook PDF to print",
+    ],
+    shortLabel: "A cookbook PDF",
+    intent: "Organization SEO",
+    startsCookbook: true,
+    layout: "capture-first",
+    heroImage: "spiral-and-binder",
+    importSubmitLabel: "Make your cookbook",
+    title: "Printable Cookbook PDF: Make It Once, Print It Anywhere | RecipePrinter",
+    description:
+      "Turn your recipes into a cookbook PDF you own. Print it at home, at an office store or a local print shop, as many copies as you want.",
+    h1: "A cookbook PDF you can print anywhere",
+    anchor: "Make a printable cookbook PDF",
+    lede:
+      "Build a cookbook from your recipes in RecipePrinter and download it as a PDF. The file is yours to keep, so you can print it wherever you like, as often as you like.",
+    howToHeading: "How to make a printable cookbook PDF",
+    howToPlacement: "hero",
+    howTo: [
+      { name: "Add your recipes", text: "Add your recipes from links, photos, text or apps like Paprika." },
+      { name: "Arrange the cookbook", text: "Arrange them into a cookbook." },
+      { name: "Download the PDF", text: "Download the finished PDF." },
+      { name: "Print it", text: "Print it at home or take the file to any print shop." },
+    ],
+    featureSections: [
+      {
+        heading: "What you get",
+        image: "print-cookbook",
+        body:
+          "A finished cookbook downloads as a PDF with a cover, a dedication if you add one, a table of contents, chapter openers, and a page for every recipe, with page numbers throughout. Your theme carries through every page.",
+        afterBody: [
+          "For printing at home or at a copy shop, it's one US Letter (8.5 × 11 in) PDF with the cover as its first page. For a print service like Lulu or Blurb, RecipePrinter sizes the pages for the book you pick and makes a separate cover file to fit its spine.",
+          "Change something later and download it again. Updated copies of a cookbook you've bought cost nothing extra.",
+        ],
+      },
+      {
+        heading: "Where to print it",
+        image: "binder-cover",
+        body:
+          "Print it on your own printer, or take the PDF to an office or print store, a local print shop, or an online print service. Most shops let you upload the file on their website or bring it in.",
+        afterBody:
+          "Each shop sets its own paper, binding options and prices, so ask yours what they offer. There's more on each option in how to print a cookbook.",
+        links: [{ phrase: "how to print a cookbook", href: "/how-to-print-a-cookbook" }],
+      },
+      {
+        heading: "Binding options",
+        image: "bound-cookbook",
+        body:
+          "A spiral or comb binding lets the book lie flat on the counter while you cook. A three-ring binder lets you add pages as the collection grows. A short book can simply be stapled.",
+        afterBody:
+          "When you download, choose Spiral, comb or 3-ring for a home or copy-shop print. Online print services can also bind a hardcover.",
+      },
+      {
+        heading: "Print as many copies as you want",
+        image: "cookbook-cover-wide",
+        body:
+          "The PDF doesn't run out. Print one for every family member, keep one in the kitchen, and give one away. Extra copies cost only the printing.",
+        afterBody: "When you add recipes, download the updated PDF and print a fresh copy.",
+      },
+      {
+        heading: "No shipping wait",
+        image: "dedication-page",
+        body:
+          "Print it at home and you can have the book the same day. A local print shop may be just as quick, so ask when you drop off the file. That makes it a good fit for a last-minute gift.",
+        links: [{ phrase: "last-minute gift", href: "/homemade-cookbook-gift" }],
+      },
+    ],
+    faqHeading: "Questions about printable cookbook PDFs",
+    faqs: [
+      {
+        question: "Can I print it at a copy shop?",
+        answer:
+          "Yes. Choose Spiral, comb or 3-ring when you download and you get one US Letter PDF with the cover as its first page, ready for a copy shop to print and bind. Ask the shop which bindings it offers.",
+      },
+      {
+        question: "What size is it?",
+        answer:
+          "It depends on how you'll print it. Home, copy-shop and Lulu books are US Letter (8.5 × 11 inches). The Blurb hardcover is 8 × 10 inches.",
+      },
+      {
+        question: "Can I print more copies later?",
+        answer:
+          "Yes. Keep the PDF and print it whenever you like, or download it again from your cookbook. Extra copies cost only the printing.",
+      },
+      {
+        question: "Can I add recipes after I buy?",
+        answer: `Yes. Once you've bought a cookbook you can add more than the ${FREE_COOKBOOK_RECIPES} recipes in the free preview, make changes, and download the updated PDF at no extra cost.`,
+      },
+      {
+        question: "How much does it cost?",
+        answer: `Building and previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} once per cookbook to download the PDF. Printing is separate and set by whoever prints it.`,
+      },
+    ],
+    links: [
+      { href: "/how-to-print-a-cookbook", label: "How to print a cookbook" },
+      { href: "/paprika-to-cookbook", label: "Make a cookbook from Paprika recipes" },
+      { href: "/cookbook-maker", label: "Online cookbook maker" },
+      { href: "/family-recipe-book", label: "Create a family recipe book" },
+      { href: "/homemade-cookbook-gift", label: "Make a cookbook gift" },
     ],
   },
   {
@@ -3260,7 +3430,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // Photos: a Paprika photo is the cook's own, so a book shows it without
     // `websitePhotos` (lib/bookPhotos.ts).
     slug: "paprika-to-cookbook",
-    contentUpdated: "2026-11-12",
+    contentUpdated: "2026-11-30",
     primaryKeyword: "make a cookbook from Paprika recipes",
     secondaryKeywords: [
       "Paprika cookbook",
@@ -3286,26 +3456,31 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     h1: "Make a cookbook from your Paprika recipes",
     anchor: "Make a cookbook from Paprika recipes",
     lede:
-      "Your Paprika library already holds the recipes you cook. Open its export in RecipePrinter, sort the recipes into chapters, add a cover, and download a print-ready cookbook for your kitchen, your family, or a gift.",
+      "Your Paprika library already holds the recipes you cook. Open its export in RecipePrinter, sort the recipes into chapters, add a cover, and download a print-ready cookbook for your kitchen, your family, or a gift. Just want single recipes or 4×6 cards? Print Paprika recipes one at a time instead.",
+    ledeLinks: [{ phrase: "Print Paprika recipes one at a time", href: "/print-paprika-recipes" }],
     howToHeading: "How to turn Paprika recipes into a cookbook",
+    // The four lines are the answer block under the h1 (see `howToPlacement`).
+    // The export detail is in `guideSteps` straight after it, and the in-app
+    // path (Add recipes → Recipe apps → Paprika) in the first FAQ.
+    howToPlacement: "hero",
     howTo: [
-      {
-        name: "Export from Paprika",
-        text: "In Paprika, open Settings → Export Recipes, choose the Paprika Recipe Format, and export your whole library or just the recipes you want in the book.",
-      },
-      {
-        name: "Open the export in your cookbook",
-        text: "Start a cookbook, choose Add recipes, then Recipe apps and Paprika, and pick the .paprikarecipes file. It's read in your browser.",
-      },
-      {
-        name: "Choose recipes and build chapters",
-        text: "Tick the recipes you want, then name your chapters, put them in order, and move recipes between them until the book follows the way you cook.",
-      },
-      {
-        name: "Add a cover and download the PDF",
-        text: "Pick a theme, set the cover title and photo, look over every page, then download the cookbook to print at home or send to a print shop.",
-      },
+      { name: "Export from Paprika", text: PAPRIKA_EXPORT_SENTENCE },
+      // Not "upload": the file is read in the browser and never sent to a
+      // server (see lib/paprikaImport.ts and /print-paprika-recipes' FAQ).
+      { name: "Open the file in RecipePrinter", text: "Open the file in RecipePrinter." },
+      { name: "Arrange the cookbook", text: "Arrange the recipes into chapters and add a cover." },
+      { name: "Download the PDF", text: "Download the cookbook PDF." },
     ],
+    // The steps are shared with the app's own "How to export" help and the
+    // /print-paprika-recipes answer block (lib/paprikaExportSteps.ts).
+    // TODO(paprika-export): one card for every device until Amelia confirms
+    // the menu names on iPhone and Mac; split by device then if they differ.
+    guideSteps: {
+      heading: "How to export your recipes from Paprika",
+      intro:
+        "RecipePrinter opens your Paprika export, the .paprikarecipes file Paprika saves. A single exported recipe (.paprikarecipe) or a zipped export works too.",
+      groups: [{ title: "In the Paprika app", steps: [...PAPRIKA_EXPORT_STEPS] }],
+    },
     featureSections: [
       {
         heading: "Your Paprika recipes come in ready to edit",
@@ -3353,6 +3528,16 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "RecipePrinter Pro isn't required.",
         ],
         links: [{ phrase: "print service", href: "/how-to-print-a-cookbook" }],
+      },
+    ],
+    plainSections: [
+      {
+        heading: "Phones change, print doesn't",
+        paragraphs: [
+          "Paprika is a great place to collect recipes and cook from them. A printed cookbook is the copy you keep on the shelf, hand to family, or pass down.",
+          "RecipePrinter turns your Paprika export into a printable cookbook PDF, so the recipes you've gathered there have a home on paper too.",
+        ],
+        links: [{ phrase: "printable cookbook PDF", href: "/printable-cookbook-pdf" }],
       },
     ],
     faqHeading: "Questions about making a cookbook from Paprika",
@@ -3412,6 +3597,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       { href: "/family-recipe-book", label: "Create a family recipe book" },
       { href: "/homemade-cookbook-gift", label: "Make a cookbook gift" },
       { href: "/how-to-print-a-cookbook", label: "How to print a cookbook" },
+      { href: "/printable-cookbook-pdf", label: "Make a printable cookbook PDF" },
     ],
   },
   {
