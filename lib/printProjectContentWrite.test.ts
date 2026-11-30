@@ -41,7 +41,10 @@ vi.mock("firebase/firestore", () => ({
   deleteDoc: async (ref: string) => {
     store.delete(ref);
   },
-  getDoc: async (ref: string) => ({ id: ref.split("/").pop(), exists: () => store.has(ref), data: () => store.get(ref) }),
+  getDoc: (ref: string) =>
+    slow.on
+      ? never()
+      : Promise.resolve({ id: ref.split("/").pop(), exists: () => store.has(ref), data: () => store.get(ref) }),
   collection: (_db: unknown, ...segments: string[]) => segments.join("/"),
   query: (ref: string) => ref,
   orderBy: () => null,
@@ -187,8 +190,10 @@ describe("deletePrintProject", () => {
   // Deleting a project on a phone sat on its spinner for minutes, or for good
   // (2026-11-29): before removing anything it downloaded every other project
   // in the account, whole, to see whether they shared a photo, and listed the
-  // project's Storage folder. None of that decides whether the project is
-  // deleted, so the delete must not wait on it.
+  // project's Storage folder. Once that went, it still downloaded the project
+  // itself, the whole cookbook, with 15 seconds before it gave up. None of it
+  // decides whether the project is deleted, so the delete waits on none of it
+  // for longer than a moment.
   it("is done once the project's documents are gone, whatever the photo tidy-up is waiting on", async () => {
     const photo = `https://firebasestorage.googleapis.com/v0/b/x/o/${encodeURIComponent(
       "recipeprinter/photos/users/user-1/a.jpg",
@@ -200,7 +205,7 @@ describe("deletePrintProject", () => {
 
     const done = await Promise.race([
       deletePrintProject("user-1", "book-1").then(() => "deleted"),
-      new Promise((resolve) => setTimeout(() => resolve("still waiting"), 1_000)),
+      new Promise((resolve) => setTimeout(() => resolve("still waiting"), 3_000)),
     ]);
     expect(done).toBe("deleted");
     expect(store.has(PARENT)).toBe(false);
