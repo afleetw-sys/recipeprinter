@@ -84,11 +84,12 @@ function LazyThumb({ root, ready, children }: { root: HTMLElement | null; ready:
  * three to a row, a chapter's under its own heading the way a Pinterest
  * board's sections sit. Tap a page to go to it.
  *
- * Organize happens here, not in a sheet of its own, the way Pinterest
- * organizes a board: tap Organize, tick recipes, and move them to a chapter
- * or delete them from the bar at the bottom; or press and hold a recipe and
- * drag it to a new spot. Chapter names can be typed over, and each chapter's
- * "⋯" holds its own moves and Delete.
+ * It opens as a plain list of the book's pages (Amelia, 2026-11-29). A
+ * cookbook's Organize button turns on the rest, the way Pinterest organizes
+ * a board: tick recipes and move them to a chapter or delete them from the
+ * bar at the bottom, or press and hold a recipe and drag it to a new spot.
+ * Chapter names can be typed over, and each chapter's "⋯" holds its own
+ * moves and Delete. Done, or closing the view, goes back to the list.
  */
 export function MobilePagesPanel({
   open,
@@ -146,10 +147,10 @@ export function MobilePagesPanel({
   onReorderRecipe: (id: string, sectionId: string, index: number) => void;
   onAddChapter: () => void;
 }) {
-  // A cookbook's Pages is always Organize (Amelia, 2026-11-10): a tap on a
-  // page goes to it, a tick selects a recipe, and holding one drags it.
-  // Recipe cards have no chapters to organize, so theirs is just the grid.
-  const organizing = cookbookMode;
+  // Organize is a mode, off each time the view opens (Amelia, 2026-11-29).
+  // Recipe cards have no chapters to organize, so theirs is only the list.
+  const [organizeOn, setOrganizeOn] = useState(false);
+  const organizing = cookbookMode && organizeOn;
   const viewRef = useRef<HTMLElement | null>(null);
   const scrimRef = useRef<HTMLButtonElement | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
@@ -274,8 +275,17 @@ export function MobilePagesPanel({
   }, [open, scroller, measured]);
 
   useEffect(() => {
-    if (!open) setSelected([]);
+    if (!open) {
+      setSelected([]);
+      setOrganizeOn(false);
+    }
   }, [open]);
+  useEffect(() => {
+    if (!organizing) {
+      setSelected([]);
+      setMoveAt(null);
+    }
+  }, [organizing]);
 
   // A recipe that's been deleted leaves the selection with it.
   useEffect(() => {
@@ -427,7 +437,8 @@ export function MobilePagesPanel({
   // chapter) under its heading, then the back cover.
   const named = sections.filter((section) => section.title?.trim());
   const groups: Group[] = [];
-  const missing = cookbookMode ? [...missingBookPages] : [];
+  // Adding a missing cover or contents page is organizing too.
+  const missing = organizing ? [...missingBookPages] : [];
   const groupFor = (nav: NavItem): { key: string; sectionId: string | null; heading: string | null } => {
     if (!cookbookMode) return { key: "all", sectionId: null, heading: null };
     if (nav.kind === "toc" || (nav.kind === "cover" && coverSideOf(nav) !== "back")) {
@@ -513,13 +524,23 @@ export function MobilePagesPanel({
     >
       <div className="recipe-pages-view__head">
         <h2 className="recipe-pages-view__title">Pages</h2>
+        {cookbookMode && (
+          <button
+            type="button"
+            className={`btn btn-compact ${organizing ? "btn-primary" : "btn-secondary"}`}
+            aria-pressed={organizing}
+            onClick={() => setOrganizeOn((on) => !on)}
+          >
+            {organizing ? "Done" : "Organize"}
+          </button>
+        )}
         <button type="button" className="icon-close-btn" aria-label="Close pages" onClick={requestClose}>
           <XIcon size={ICON_SIZE.md} />
         </button>
       </div>
       {organizing && (
         <p className="recipe-pages-view__hint">
-          Tap a page to go to it. Tick recipes to move them, or press and hold one to drag it.
+          Tick recipes to move them, or hold one to drag it.
         </p>
       )}
       <div ref={setScroller} className="recipe-pages-view__scroll">
@@ -531,7 +552,9 @@ export function MobilePagesPanel({
                   drop?.sectionId && drop.sectionId === group.sectionId ? "is-drop-target" : ""
                 }`}
                 data-drop-section={group.sectionId ?? undefined}
-                {...(group.sectionId && group.key !== "loose" && onChapterMenu ? pressChapter(group.sectionId) : {})}
+                {...(organizing && group.sectionId && group.key !== "loose" && onChapterMenu
+                  ? pressChapter(group.sectionId)
+                  : {})}
               >
                 {organizing && group.sectionId && group.key !== "loose" ? (
                   <ChapterNameInput
@@ -545,7 +568,7 @@ export function MobilePagesPanel({
                 ) : (
                   <h3>{group.heading}</h3>
                 )}
-                {group.sectionId && group.key !== "loose" && onChapterMenu && (
+                {organizing && group.sectionId && group.key !== "loose" && onChapterMenu && (
                   <button
                     type="button"
                     className="icon-button icon-button--bare recipe-pages-view__chapter-more"
