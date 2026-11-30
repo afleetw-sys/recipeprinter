@@ -4676,6 +4676,21 @@ textarea.recipe-page-fields__input {
       gap: 7px;
     }
   }
+  /* Narrower than an iPhone mini (a 360px Android, a 320px iPhone SE): the
+     page count stays centred on the screen (useHistoryFold never moves it),
+     so the right-hand buttons pack closer rather than run under it. */
+  @media (max-width: 374.98px) {
+    .recipe-mobile-topbar {
+      padding-inline: 8px;
+    }
+    .recipe-mobile-topbar__actions {
+      gap: 2px;
+    }
+    .recipe-mobile-topbar .icon-button {
+      width: 36px;
+      height: 36px;
+    }
+  }
 
 
 
@@ -14040,13 +14055,6 @@ textarea.recipe-card__toc-title {
    (useHistoryFold measures; the menu then carries them). */
 .recipe-mobile-topbar[data-history-folded] .rp-history-controls {
   display: none;
-}
-/* A count that would run into either side when centred sits in the row
-   instead, between the two groups (useHistoryFold). Higher specificity than
-   the phone block's absolute centring, so it wins wherever that applies. */
-.recipe-mobile-topbar[data-count-in-flow] .recipe-mobile-topbar__count {
-  position: static;
-  transform: none;
 }
 
 /* ── The desktop layout on a touch screen (an iPad) ──────────────────────────

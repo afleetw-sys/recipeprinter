@@ -478,7 +478,7 @@ export function PrintDeck(props: PrintDeckProps) {
   const deckMobile = useDeckMobile();
   const addMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   // Undo and redo fold into the phone bar's "⋯" when the bar has no room.
-  const [{ folded: historyFolded, countInFlow }, topbarRef] = useHistoryFold();
+  const [{ folded: historyFolded }, topbarRef] = useHistoryFold();
   const {
     saveControl,
     historyControls,
@@ -1768,7 +1768,6 @@ export function PrintDeck(props: PrintDeckProps) {
             ref={topbarRef}
             className="recipe-mobile-topbar no-print"
             data-history-folded={historyFolded ? "" : undefined}
-            data-count-in-flow={countInFlow ? "" : undefined}
           >
             {/* Mark only, matching the desktop header's own `wordmark={false}`
                 (SiteHeader, called from app/print/page.tsx) — the name next
