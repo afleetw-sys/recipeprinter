@@ -8401,6 +8401,21 @@ export default function PrintPage() {
                 closePagesPanel();
                 addBlankPage();
               }}
+              // Desktop organizer's "Add new / Add existing" (PageRail's
+              // openAddToSection): the add dialog aimed at the chapter's end.
+              onAddToChapter={(sectionId, from) => {
+                const ids = itemIdsForSection(sectionId);
+                setAddDialogFrom(from);
+                setPendingAddSectionId(sectionId);
+                setPendingAddIndex(ids.length);
+                setPendingAddAfterRecipeId(ids.at(-1) ?? sectionId);
+                setShowAddRecipeDialog(true);
+              }}
+              placements={projectMeta.meta.itemPlacements}
+              ownPhotosOnly={projectMeta.meta.ownPhotosOnly}
+              websitePhotos={projectMeta.meta.websitePhotos}
+              sortMode={railSortMode}
+              onSort={applyRailSort}
               onChapterMenu={cookbookMode ? openChapterPhoneMenu : undefined}
               sections={sections}
               sectionOfNav={(nav) =>

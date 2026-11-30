@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BookIcon, CheckIcon, ICON_SIZE, MoreHorizontalIcon, PagePlusIcon, PlusIcon, TrashIcon, XIcon } from "@/components/icons";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
+import { MobileOrganizer } from "@/components/print/MobileOrganizer";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
 import { ScaledPage } from "@/components/print/ScaledPage";
 import { BOOK_PAGE_ADD_LABEL, type BookPageSlot } from "@/components/print/PageRail";
@@ -13,7 +14,7 @@ import type { FontScale } from "@/lib/fontScale";
 import { NOT_IN_A_CHAPTER, NOT_IN_A_CHAPTER_LABEL, recipeMoveDestinations } from "@/lib/recipeMoveDestinations";
 import { useLongPress } from "@/lib/useLongPress";
 import type { NavItem, PageSheet } from "@/lib/usePrintSheets";
-import type { Section } from "@/types/recipe";
+import type { RailSortMode, RecipePagePlacement, Section } from "@/types/recipe";
 
 /** The smallest a thumbnail gets before a row loses a column. Three to a row
     on a phone (Amelia, 2026-11-10); more on a tablet's wider screen. */
@@ -118,6 +119,12 @@ export function MobilePagesPanel({
   onReorderRecipe,
   onAddChapter,
   onAddBlankPage,
+  onAddToChapter,
+  placements,
+  ownPhotosOnly,
+  websitePhotos,
+  sortMode,
+  onSort,
 }: {
   open: boolean;
   onClose: () => void;
@@ -150,6 +157,16 @@ export function MobilePagesPanel({
   /** A blank page after the page in view. The view closes, so the cook sees
       where it went. */
   onAddBlankPage: () => void;
+  /** A chapter's "+": the add dialog aimed at the end of that chapter, for a
+      new recipe or one already in the book. */
+  onAddToChapter: (sectionId: string, from: "new" | "book") => void;
+  /** What Organize's search and filters read (lib/organizeFilter). */
+  placements?: Record<string, RecipePagePlacement>;
+  ownPhotosOnly?: boolean;
+  websitePhotos?: boolean;
+  /** The book's recipe order within chapters, and how to change it. */
+  sortMode: RailSortMode;
+  onSort: (mode: RailSortMode) => void;
 }) {
   // Organize is a mode, off each time the view opens (Amelia, 2026-11-29).
   // Recipe cards have no chapters to organize, so theirs is only the list.
@@ -159,6 +176,9 @@ export function MobilePagesPanel({
   const scrimRef = useRef<HTMLButtonElement | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [top, setTop] = useState(0);
+  // The top bar's height: the sheet's first row is that row, so "Pages" sits
+  // left of the page count and the X right of it (Amelia, 2026-11-30).
+  const [barHeight, setBarHeight] = useState(0);
   // Where the page count sits, so the sheet grows out of exactly its width.
   const [tab, setTab] = useState({ scale: 0.3, shift: 0 });
   // The opening has finished, so the thumbnails can draw.
@@ -175,16 +195,22 @@ export function MobilePagesPanel({
   const [drop, setDrop] = useState<{ recipeId?: string; after?: boolean; sectionId?: string } | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
 
-  // Hangs straight off the bottom of the top bar, where the page count
-  // becomes its tab (print.css, `html[data-pages-view]`), and runs to the
-  // bottom of the screen; the bottom tools step aside while it's open.
+  // Starts at the top of the top bar, whose own buttons step aside while it's
+  // open, so the sheet's first row is the bar's row: "Pages" left of the page
+  // count, which stays where it is, and the X on the right. It still grows out
+  // of the count (print.css, `html[data-pages-view]`) and runs to the bottom
+  // of the screen; the bottom tools step aside too.
   useLayoutEffect(() => {
     if (!open) return;
     // The count is measured in its tab shape (wider than the closed pill),
     // so the sheet starts exactly the tab's width.
     document.documentElement.setAttribute("data-pages-view", "");
     const bar = document.querySelector<HTMLElement>(".recipe-mobile-topbar");
-    if (bar) setTop(bar.getBoundingClientRect().bottom);
+    if (bar) {
+      const box = bar.getBoundingClientRect();
+      setTop(box.top);
+      setBarHeight(box.height);
+    }
     const count = bar?.querySelector<HTMLElement>(".recipe-deck-page-count__button");
     if (count) {
       const box = count.getBoundingClientRect();
@@ -334,7 +360,10 @@ export function MobilePagesPanel({
       const tile = hit?.closest<HTMLElement>("[data-drop-recipe]");
       if (tile) {
         const box = tile.getBoundingClientRect();
-        return { recipeId: tile.dataset.dropRecipe!, after: x > box.left + box.width / 2 };
+        // Organize's rows stack, so above or below; the grid's tiles sit side by side.
+        const after =
+          tile.dataset.dropAxis === "y" ? y > box.top + box.height / 2 : x > box.left + box.width / 2;
+        return { recipeId: tile.dataset.dropRecipe!, after };
       }
       const head = hit?.closest<HTMLElement>("[data-drop-section]");
       if (head) return { sectionId: head.dataset.dropSection! };
@@ -441,8 +470,9 @@ export function MobilePagesPanel({
   // chapter) under its heading, then the back cover.
   const named = sections.filter((section) => section.title?.trim());
   const groups: Group[] = [];
-  // Adding a missing cover or contents page is organizing too.
-  const missing = organizing ? [...missingBookPages] : [];
+  // A missing cover, dedication or contents page is put back from the list:
+  // it's a page, not something to organize.
+  const missing = cookbookMode ? [...missingBookPages] : [];
   const groupFor = (nav: NavItem): { key: string; sectionId: string | null; heading: string | null } => {
     if (!cookbookMode) return { key: "all", sectionId: null, heading: null };
     if (nav.kind === "toc" || (nav.kind === "cover" && coverSideOf(nav) !== "back")) {
@@ -526,7 +556,7 @@ export function MobilePagesPanel({
       }
       aria-label="Pages"
     >
-      <div className="recipe-pages-view__head">
+      <div className="recipe-pages-view__head" style={{ minHeight: barHeight || undefined }}>
         <h2 className="recipe-pages-view__title">Pages</h2>
         {cookbookMode && (
           <button
@@ -548,7 +578,24 @@ export function MobilePagesPanel({
         </p>
       )}
       <div ref={setScroller} className="recipe-pages-view__scroll">
-        {groups.map((group) => (
+        {organizing ? (
+          <MobileOrganizer
+            sections={sections}
+            navItems={navItems}
+            placements={placements}
+            ownPhotosOnly={ownPhotosOnly}
+            websitePhotos={websitePhotos}
+            selected={selected}
+            onToggle={toggle}
+            drop={drop}
+            dragging={dragging}
+            onRenameChapter={onRenameChapter}
+            onChapterMenu={onChapterMenu}
+            onAddToChapter={onAddToChapter}
+            sortMode={sortMode}
+            onSort={onSort}
+          />
+        ) : groups.map((group) => (
           <div key={group.key} className="recipe-pages-view__group">
             {group.heading && (
               <div
@@ -721,10 +768,13 @@ export function MobilePagesPanel({
                 <BookIcon size={ICON_SIZE.sm} />
                 Add chapter
               </button>
-              <button type="button" className="btn btn-secondary btn-compact" onClick={onAddBlankPage}>
-                <PagePlusIcon size={ICON_SIZE.sm} />
-                Add blank page
-              </button>
+              {/* A blank page is a page, not something to organize. */}
+              {!organizing && (
+                <button type="button" className="btn btn-secondary btn-compact" onClick={onAddBlankPage}>
+                  <PagePlusIcon size={ICON_SIZE.sm} />
+                  Add blank page
+                </button>
+              )}
             </>
           )}
         </div>
