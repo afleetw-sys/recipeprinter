@@ -13,7 +13,11 @@ import {
 import { isBookPage } from "@/lib/bookPages";
 import { copiesOfPickedRecipes } from "@/lib/savedRecipeCopies";
 import { projectListTitle } from "@/lib/projectLibrary";
-import { RecipeSourceList, type LibraryCommitRef } from "@/components/import/RecipeSourceList";
+import {
+  RecipeSourceList,
+  type LibraryCommitRef,
+  type LibraryCommitResult,
+} from "@/components/import/RecipeSourceList";
 import { BookIcon } from "@/components/icons";
 
 /**
@@ -157,10 +161,10 @@ export function SavedRecipesSource({
   const visibleRows = useMemo(() => filterImportSummaries(rows, queryText), [rows, queryText]);
   const allVisibleSelected = allSelectableSelectedIn(visibleRows, addedIds, selectedIds);
 
-  async function handleCommit(): Promise<boolean> {
+  async function handleCommit(): Promise<LibraryCommitResult> {
     if (committing) return false;
     const chosen = rows.filter((row) => selectedIds.has(row.queueId) && !addedIds.has(row.queueId));
-    if (chosen.length === 0) return true;
+    if (chosen.length === 0) return "nothing";
     setCommitting(true);
     setError(null);
     try {

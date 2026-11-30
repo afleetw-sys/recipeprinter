@@ -34,7 +34,11 @@ import {
 } from "@/lib/importSelection";
 import type { QueueItem } from "@/types/recipe";
 import { EmptyState } from "@/components/EmptyState";
-import { RecipeSourceList, type LibraryCommitRef } from "@/components/import/RecipeSourceList";
+import {
+  RecipeSourceList,
+  type LibraryCommitRef,
+  type LibraryCommitResult,
+} from "@/components/import/RecipeSourceList";
 import {
   CookPilotLogoIcon,
   ExternalIcon,
@@ -373,13 +377,13 @@ function SignedInCookPilotImport({
    * and leaves the ones that did not still ticked — so "try again" is the same
    * button, already counting only what is left. See `partialAddMessage`.
    */
-  async function handleCommit(): Promise<boolean> {
+  async function handleCommit(): Promise<LibraryCommitResult> {
     if (committing) return false;
-    if (selectedIds.size === 0) return true;
+    if (selectedIds.size === 0) return "nothing";
     const targets = Array.from(selectedIds)
       .map((queueId) => byQueueId.get(queueId))
       .filter((summary): summary is CookPilotRecipeSummary => Boolean(summary));
-    if (targets.length === 0) return true;
+    if (targets.length === 0) return "nothing";
     setError(null);
     setCommitting(true);
     try {

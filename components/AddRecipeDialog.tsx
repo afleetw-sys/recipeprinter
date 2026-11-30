@@ -95,6 +95,7 @@ export function AddRecipeDialog({
   const fromBook = offersBook && from === "book";
   useEffect(() => {
     if (!open) setBookSelection(new Set());
+    setBookError(null);
   }, [open]);
   /** Filled in by the import panel; lets Add finish the entry in the form. */
   const commitImportRef = useRef<(() => boolean | Promise<boolean>) | null>(null);
@@ -102,19 +103,8 @@ export function AddRecipeDialog({
   const [finishing, setFinishing] = useState(false);
   /** A URL field needs one line; a paste box and a dropzone need a dialog. */
   const [mode, setMode] = useState<ImportTab>(lastSource);
-  /**
-   * The recipe-app sources have no form to submit: Done adds whatever is ticked
-   * in the open library and closes, so there is no Add-then-Done pair there
-   * either. It says Done because nothing ticked is a plain close.
-   *
-   * It used to drop the footer entirely, on the reasoning that an Add which
-   * adds nothing is a lie. True, but the fix was the wrong half: every other
-   * tab ends in a full-width button along the bottom, and taking it away left
-   * that one tab with no way out but the small X in the corner, and no signal
-   * that anything had been finished. The button belongs there; what it says is
-   * what needed to change.
-   */
-  const addsOnPick = mode === "apps";
+  /** "Add existing recipes" pressed with nothing ticked says so. */
+  const [bookError, setBookError] = useState<string | null>(null);
   /**
    * Put the mirror back to what the sheet will next OPEN on.
    *
@@ -193,11 +183,17 @@ export function AddRecipeDialog({
           </div>
         )}
         {fromBook ? (
-          <BookRecipePicker
-            recipes={movableRecipes}
-            selectedIds={bookSelection}
-            onSelectedIdsChange={setBookSelection}
-          />
+          <>
+            <BookRecipePicker
+              recipes={movableRecipes}
+              selectedIds={bookSelection}
+              onSelectedIdsChange={(ids) => {
+                setBookSelection(ids);
+                setBookError(null);
+              }}
+            />
+            {bookError && <p className="field-error mt-cp-3" role="alert">{bookError}</p>}
+          </>
         ) : (
         <ImportPanel
           commitRef={commitImportRef}
@@ -218,7 +214,7 @@ export function AddRecipeDialog({
                 surface: "dialog",
                 source: recipes[0]!.method,
               });
-              // The recipe-app sources add from their own lists, on Done, so
+              // The recipe-app sources add from their own lists, on Add, so
               // this is their equivalent of the three handlers above.
               onSourceUsed("apps");
             }
@@ -236,15 +232,15 @@ export function AddRecipeDialog({
           the difference between: adding IS finishing. Whatever is happening to
           the recipe afterwards shows on the deck this dialog was covering.
 
-          `commitImportRef` no-ops when there is nothing uncommitted. On the
-          recipe-apps tab it adds what is ticked in the open library, and
+          On the recipe-apps tab it adds what is ticked in the open library, and
           answers `false` if some of it did not come over, so the message
           saying so stays on screen.
 
           It answers `false` when the panel refused what was in the form — an
-          unreadable photo, a link that isn't one. Closing over that message was
-          how a photo we would not accept came to look like one we had: the
-          dialog went away, and nothing anywhere said no. */}
+          unreadable photo, a link that isn't one, or nothing at all on any tab.
+          Closing over that message was how a photo we would not accept, or an
+          empty link box, came to look like something added: the dialog went
+          away, and nothing anywhere said no. The X is the way out empty. */}
       <div className="recipe-add-dialog__footer">
         <button
           type="button"
@@ -252,13 +248,15 @@ export function AddRecipeDialog({
           disabled={finishing}
           onClick={async () => {
             if (fromBook) {
-              if (bookSelection.size > 0 && targetSectionId) {
-                // In book order, not the order they were ticked in.
-                const ids = movableRecipes
-                  .map((recipe) => recipe.item.id)
-                  .filter((id) => bookSelection.has(id));
-                bookRecipes?.onMove(ids, targetSectionId);
+              if (bookSelection.size === 0 || !targetSectionId) {
+                setBookError("Tick the recipes you want to add.");
+                return;
               }
+              // In book order, not the order they were ticked in.
+              const ids = movableRecipes
+                .map((recipe) => recipe.item.id)
+                .filter((id) => bookSelection.has(id));
+              bookRecipes?.onMove(ids, targetSectionId);
               onClose();
               return;
             }
@@ -280,11 +278,7 @@ export function AddRecipeDialog({
         >
           {finishing && <SpinnerIcon size={ICON_SIZE.md} />}
           {fromBook
-            ? bookSelection.size > 0
-              ? "Add to chapter"
-              : "Done"
-            : addsOnPick
-            ? "Done"
+            ? "Add to chapter"
             : mode === "image"
               ? IMAGE_SUBMIT_LABEL
               : replacing

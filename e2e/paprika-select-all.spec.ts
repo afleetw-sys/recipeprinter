@@ -33,14 +33,14 @@ function paprikaExport() {
 }
 
 /** Opens Recipe apps, reads the export, ticks Select all and adds them: with
-    the picker's own button on the home page, with Done in /print's dialog. */
+    the picker's own button on the home page, with Add in /print's dialog. */
 async function addEveryPaprikaRecipe(page: Page, finish: "picker" | "done") {
   await page.getByRole("button", { name: "Recipe apps" }).filter({ visible: true }).first().click();
   await page.locator('input[type="file"][accept*="paprika"]').first().setInputFiles(paprikaExport());
   await expect(page.getByText("Kasha").filter({ visible: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Select all" }).filter({ visible: true }).click();
   if (finish === "done") {
-    await page.getByRole("button", { name: "Done", exact: true }).filter({ visible: true }).click();
+    await page.locator(".recipe-add-dialog__footer").getByRole("button", { name: "Add", exact: true }).click();
   } else {
     await page.locator(".import-source-commit .btn-primary").filter({ visible: true }).click();
   }
