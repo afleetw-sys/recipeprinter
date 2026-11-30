@@ -2841,6 +2841,41 @@ export const CoverFace = memo(function CoverFace({
   const prompts = (...lines: (string | undefined)[]) =>
     sampleLines && lines.some((line) => line === undefined);
 
+  // A photo "in the page" (CoverConfig.photoPlacement "card"): under the
+  // words, on the theme's own designed page, rather than behind them. The same
+  // for the front cover, the back cover and the dedication (Amelia,
+  // 2026-11-29), so a choice made on one reads the same on the others.
+  const coverInset = (mode: "grid" | "photo" | "none", images: string[], imageUrl: string | undefined) => {
+    if (mode === "none") return null;
+    const { columns, firstSpans } = photoGridLayout(images.length);
+    return (
+      <div
+        className={`recipe-card__cover-inset ${mode === "grid" ? "recipe-card__cover-photo--grid" : ""}`}
+        style={mode === "grid" ? ({ "--cover-grid-cols": columns } as CSSProperties) : undefined}
+        aria-hidden
+      >
+        {mode === "grid" ? (
+          images.slice(0, 6).map((image, index) => (
+            <span
+              key={`${image}-${index}`}
+              className={`recipe-card__cover-grid-cell ${firstSpans && index === 0 ? "recipe-card__cover-grid-img--wide" : ""}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+              <span className="photo-unavailable-message">Photo unavailable</span>
+            </span>
+          ))
+        ) : (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img referrerPolicy="no-referrer" src={imageUrl} alt="" className="recipe-card__cover-inset-image" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+            <span className="photo-unavailable-message">Photo unavailable</span>
+          </>
+        )}
+      </div>
+    );
+  };
+
   // Dedication: a quiet front-matter page — a short, centered dedication
   // line, on the template's own paper by default or over a chosen photo/
   // collage. The photo sits BEHIND the words, like a front cover's own photo
@@ -2853,12 +2888,16 @@ export const CoverFace = memo(function CoverFace({
     const dedicationLayout =
       draft.layout ??
       (dedicationGridImages.length > 0 ? "collage" : draft.imageUrl ? "photo" : "typographic");
-    const dedicationMode =
+    const dedicationPhotoMode =
       dedicationLayout === "collage" && dedicationGridImages.length > 0
         ? "grid"
         : dedicationLayout === "photo" && draft.imageUrl
           ? "photo"
           : "none";
+    // Behind the words unless the cook put it in the page: a dedication
+    // always drew it behind, so one made before keeps that.
+    const dedicationInCard = dedicationPhotoMode !== "none" && draft.photoPlacement === "card";
+    const dedicationMode = dedicationInCard ? "none" : dedicationPhotoMode;
     const { columns: dedicationGridColumns, firstSpans: dedicationGridFirstSpans } =
       photoGridLayout(dedicationGridImages.length);
     // Same reasoning as the back cover's own `backTextEmpty` (see below): a
@@ -2876,6 +2915,7 @@ export const CoverFace = memo(function CoverFace({
       <article
         className="recipe-card recipe-card--cover recipe-card--cover-back recipe-card--cover-dedication"
         data-cover-mode={dedicationMode}
+        data-cover-photo={dedicationInCard ? "card" : undefined}
         data-quiet-theme={quietTheme ? "true" : undefined}
         data-cover-text={dedicationTextEmpty ? "none" : undefined}
         data-preview-hidden={previewHidden ? "true" : undefined}
@@ -2953,6 +2993,7 @@ export const CoverFace = memo(function CoverFace({
             className: "recipe-card__cover-from recipe-card__cover-dedication-sign",
             onChange: (value) => set({ author: value }),
           })}
+          {dedicationInCard && coverInset(dedicationPhotoMode, dedicationGridImages, draft.imageUrl)}
         </div>
       </article>
     );
@@ -2970,12 +3011,15 @@ export const CoverFace = memo(function CoverFace({
     const backLayout =
       draft.layout ??
       (backGridImages.length > 0 ? "collage" : draft.imageUrl ? "photo" : "typographic");
-    const backCoverMode =
+    const backPhotoMode =
       backLayout === "collage" && backGridImages.length > 0
         ? "grid"
         : backLayout === "photo" && draft.imageUrl
           ? "photo"
           : "none";
+    // As the dedication: behind the words unless put in the page.
+    const backInCard = backPhotoMode !== "none" && draft.photoPlacement === "card";
+    const backCoverMode = backInCard ? "none" : backPhotoMode;
     const { columns: backGridColumns, firstSpans: backGridFirstSpans } =
       photoGridLayout(backGridImages.length);
     const backTextEmpty =
@@ -2988,6 +3032,7 @@ export const CoverFace = memo(function CoverFace({
       <article
         className="recipe-card recipe-card--cover recipe-card--cover-back"
         data-cover-mode={backCoverMode}
+        data-cover-photo={backInCard ? "card" : undefined}
         data-quiet-theme={quietTheme ? "true" : undefined}
         data-cover-text={backTextEmpty ? "none" : undefined}
         data-preview-hidden={previewHidden ? "true" : undefined}
@@ -3057,6 +3102,7 @@ export const CoverFace = memo(function CoverFace({
             className: "recipe-card__cover-from",
             onChange: (value) => set({ author: value }),
           })}
+          {backInCard && coverInset(backPhotoMode, backGridImages, draft.imageUrl)}
         </div>
       </article>
     );
@@ -3088,34 +3134,7 @@ export const CoverFace = memo(function CoverFace({
   // plate that backs it, its rule and its ornament (see `data-cover-text` in
   // print.css). Not while the fields are revealed or one is open, when the empty
   // lines have to be there to be typed into.
-  const insetPhoto = photoInCard ? (
-    <div
-      className={`recipe-card__cover-inset ${photoMode === "grid" ? "recipe-card__cover-photo--grid" : ""}`}
-      style={photoMode === "grid" ? ({ "--cover-grid-cols": gridColumns } as CSSProperties) : undefined}
-      aria-hidden
-    >
-      {photoMode === "grid" ? (
-        gridImages.slice(0, 6).map((image, index) => (
-          <span
-            key={`${image}-${index}`}
-            className={`recipe-card__cover-grid-cell ${
-              gridFirstSpans && index === 0 ? "recipe-card__cover-grid-img--wide" : ""
-            }`}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
-            <span className="photo-unavailable-message">Photo unavailable</span>
-          </span>
-        ))
-      ) : (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-inset-image" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
-          <span className="photo-unavailable-message">Photo unavailable</span>
-        </>
-      )}
-    </div>
-  ) : null;
+  const insetPhoto = photoInCard ? coverInset(photoMode, gridImages, draft.imageUrl) : null;
   const coverTextEmpty =
     ![draft.title, draft.subtitle, draft.author, draft.edition].some((line) => line?.trim()) &&
     !showEmpty &&

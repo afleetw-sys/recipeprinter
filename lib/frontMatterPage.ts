@@ -52,6 +52,11 @@ export function openingPageFor({
       imageUrl: frontMatter.imageUrl,
       gridImages: frontMatter.gridImages,
       layout: frontMatter.layout,
+      photoPlacement: frontMatter.photoPlacement,
+      // "Your own image": dropped here once, so the deck and the PDF drew the
+      // theme's design where the cook had put their own image.
+      pageType: frontMatter.pageType,
+      pageImageUrl: frontMatter.pageImageUrl,
       template,
     };
   }

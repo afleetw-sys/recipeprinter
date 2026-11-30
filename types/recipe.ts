@@ -573,6 +573,9 @@ export interface CookbookFrontMatter {
       `CoverConfig.layout` on purpose — this travels through that shape on its
       way to and from the shared cover editor and `CoverFace`. */
   layout?: "typographic" | "photo" | "collage";
+  /** Where the photo sits, as `CoverConfig.photoPlacement`: behind the words
+      (unset) or in the page under them ("card"). */
+  photoPlacement?: "card" | "background";
   /** What kind of page this is. Unset: the theme's design, its words over an
       optional photo. "image": the cook's own image edge to edge, with no theme
       and no text (a cover they designed themselves, say). "blank": nothing.
