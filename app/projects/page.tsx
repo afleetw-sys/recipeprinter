@@ -47,7 +47,7 @@ import {
   pruneLocalProjects,
   renameLocalProject,
 } from "@/lib/localProjects";
-import { libraryProjects, projectListTitle } from "@/lib/projectLibrary";
+import { libraryProjects, projectDeletable, projectListTitle } from "@/lib/projectLibrary";
 import { storeProjectCount } from "@/lib/projectCount";
 import { photoGridLayout } from "@/lib/photoGrid";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
@@ -414,8 +414,18 @@ export default function ProjectsPage() {
     }
   }
 
+  /** Bought, by the account's unlocks or, for a book only on this device, its local one. */
+  function projectPurchased(project: PrintProjectSummary): boolean {
+    return localOnlyIds.has(project.id) ? isCookbookProjectUnlocked(project.id) : purchasedIds.has(project.id);
+  }
+
   async function confirmDelete() {
     if (!pendingDelete) return;
+    // A paid cookbook is never deleted, however the request got here.
+    if (!projectDeletable(pendingDelete, projectPurchased(pendingDelete))) {
+      setPendingDelete(null);
+      return;
+    }
     // Forget that these recipes ever became this project. Without it, printing
     // them again would file straight back into a document that has just been
     // deleted, and the deletion would look like it had not worked.
@@ -700,9 +710,12 @@ export default function ProjectsPage() {
                         >
                           <PencilIcon size={ICON_SIZE.md} />
                         </IconButton>
-                        <IconButton className="relative z-20 h-8 w-8 sm:h-10 sm:w-10" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
-                          <TrashIcon size={ICON_SIZE.md} />
-                        </IconButton>
+                        {/* No delete on a book someone paid for (projectDeletable). */}
+                        {projectDeletable(project, projectPurchased(project)) && (
+                          <IconButton className="relative z-20 h-8 w-8 sm:h-10 sm:w-10" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
+                            <TrashIcon size={ICON_SIZE.md} />
+                          </IconButton>
+                        )}
                       </div>
                     </div>
                     <div className="mt-cp-1 flex flex-wrap items-center gap-cp-2 text-cp-caption text-ink-soft sm:mt-cp-3">
