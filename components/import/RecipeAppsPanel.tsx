@@ -1,5 +1,6 @@
 "use client";
 
+import { PAPRIKA_EXPORT_STEPS } from "@/lib/paprikaExportSteps";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
 import { LogoMark } from "@/components/Logo";
@@ -537,10 +538,10 @@ export function RecipeAppsPanel({
           onToggleHelp={() => setHelpOpen((value) => !value)}
           help={
             <ol className="paprika-export-steps text-cp-caption text-ink-soft">
-              <li>Open the Paprika app.</li>
-              <li>Click the menu in the top left.</li>
-              <li>Go to Settings.</li>
-              <li>Click Export Recipes, then Export.</li>
+              {/* Shared with the Paprika landing pages. */}
+              {PAPRIKA_EXPORT_STEPS.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
             </ol>
           }
         />

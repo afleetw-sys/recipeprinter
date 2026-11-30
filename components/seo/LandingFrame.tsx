@@ -107,6 +107,8 @@ export function LandingHero({
   h1,
   lede,
   actions,
+  answer,
+  banner,
   note,
   aside,
   above,
@@ -118,6 +120,11 @@ export function LandingHero({
   h1: string;
   lede: ReactNode;
   actions?: ReactNode;
+  /** A short answer between the lede and `actions` (a numbered how-to, say),
+      for a page whose search is a question the hero should answer first. */
+  answer?: ReactNode;
+  /** A small notice under the answer, above `actions` (a promo banner). */
+  banner?: ReactNode;
   note?: string;
   /** The product photo. Optional: an overview page that opens on words alone
       is a legitimate hero, and forcing a picture into it only pushes the page
@@ -200,6 +207,8 @@ export function LandingHero({
       >
         {lede}
       </p>
+      {answer && <div className="mt-cp-4">{answer}</div>}
+      {banner && <div className="mt-cp-4">{banner}</div>}
       {actions && <div className="mt-cp-5">{actions}</div>}
       {note && (
         <p
