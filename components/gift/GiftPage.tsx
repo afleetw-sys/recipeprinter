@@ -259,14 +259,14 @@ export function GiftPage() {
                           </span>
                           <span className="font-bold">{price(option.price)}</span>
                         </span>
-                        <span className="rp-gift-tile__blurb text-cp-small leading-snug">{option.blurb}</span>
+                        <span className="rp-gift-tile__blurb text-cp-caption leading-snug sm:text-cp-small">{option.blurb}</span>
                         {/* Pro's benefits in the shared Pro dialog, as the
                             tile's last line (Amelia, 2026-12-01). Pressing it
                             chooses Pro too. */}
                         {option.kind === "pro_year" && (
                           <button
                             type="button"
-                            className="self-start text-cp-small font-bold text-ink underline underline-offset-2 hover:text-accent-ink"
+                            className="self-start text-cp-caption font-bold text-ink underline underline-offset-2 hover:text-accent-ink sm:text-cp-small"
                             onClick={(event) => {
                               event.preventDefault();
                               setKind("pro_year");
@@ -340,7 +340,7 @@ export function GiftPage() {
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                   {phase.step === "waiting" ? "Getting your card ready…" : `${choice.buy} for ${price(choice.price)}`}
                 </button>
-                {user && <p className="text-center text-cp-small text-ink-soft">One-time payment. Gifts never expire.</p>}
+                {user && <p className="text-center text-cp-caption text-ink-soft sm:text-cp-small">One-time payment. Gifts never expire.</p>}
                 {phase.step === "late" && (
                   <p className="text-cp-small text-ink" role="status">
                     Paid, thank you. Your card is still on its way and will show under Your gifts below in a minute.
@@ -349,7 +349,7 @@ export function GiftPage() {
                 {error && <p className="field-error" role="alert">{error}</p>}
                 {/* For the one who was given a card and landed here instead of
                     /redeem, under the button (Amelia, 2026-12-01). */}
-                <p className="text-center text-cp-small text-ink-soft">
+                <p className="text-center text-cp-caption text-ink-soft sm:text-cp-small">
                   Or{" "}
                   <Link href="/redeem" className="font-bold text-ink underline underline-offset-2 hover:text-accent-ink">
                     redeem your gift card
