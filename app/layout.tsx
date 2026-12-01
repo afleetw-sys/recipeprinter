@@ -131,13 +131,13 @@ const berkshireSwash = localFont({
   adjustFontFallback: "Times New Roman",
 });
 
-// Christmas's title face since 2026-12-01 (Amelia): a brush script. SIL Open
-// Font License (app/fonts/alex-brush/LICENSE.txt): free to embed and print
-// commercially; never sold on its own.
-const alexBrush = localFont({
-  src: "./fonts/alex-brush/alex-brush-regular.ttf",
+// Christmas's title face since 2026-12-01 (Amelia): Grand Hotel, an upright
+// connecting script. SIL Open Font License (app/fonts/grand-hotel/LICENSE.txt):
+// free to embed and print commercially; never sold on its own.
+const grandHotel = localFont({
+  src: "./fonts/grand-hotel/grand-hotel-regular.ttf",
   weight: "400",
-  variable: "--font-alex-brush",
+  variable: "--font-grand-hotel",
   display: "swap",
   preload: false,
   adjustFontFallback: "Times New Roman",
@@ -347,7 +347,7 @@ export default function RootLayout({
       lang="en"
       // The sale script (below) marks <html> before React hydrates it.
       suppressHydrationWarning
-      className={`${manrope.variable} ${playfair.variable} ${birthstone.variable} ${gochiHand.variable} ${courierPrime.variable} ${termes.variable} ${cormorant.variable} ${nunitoSans.variable} ${jost.variable} ${anton.variable} ${berkshireSwash.variable} ${alexBrush.variable} ${caprasimo.variable} ${dmSerifDisplay.variable} ${dmSans.variable} ${fraunces.variable} ${figtree.variable} ${creepster.variable} ${lora.variable} ${shantellSans.variable} ${nunito.variable} ${karla.variable}`}
+      className={`${manrope.variable} ${playfair.variable} ${birthstone.variable} ${gochiHand.variable} ${courierPrime.variable} ${termes.variable} ${cormorant.variable} ${nunitoSans.variable} ${jost.variable} ${anton.variable} ${berkshireSwash.variable} ${grandHotel.variable} ${caprasimo.variable} ${dmSerifDisplay.variable} ${dmSans.variable} ${fraunces.variable} ${figtree.variable} ${creepster.variable} ${lora.variable} ${shantellSans.variable} ${nunito.variable} ${karla.variable}`}
     >
       <head>
         {/* The ad tags (Google Ads, Reddit Ads), in the HTML so the platforms

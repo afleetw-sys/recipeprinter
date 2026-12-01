@@ -12913,8 +12913,13 @@ textarea.recipe-card__toc-title {
   --recipe-step-bg: #f5f4f2;
   --recipe-footer: #6b625d;
   --recipe-radius: 0;
-  /* Alex Brush, a brush script (Amelia, 2026-12-01; was Berkshire Swash). */
-  --recipe-title-font: var(--font-alex-brush), "Brush Script MT", cursive;
+  /* Grand Hotel, an upright connecting script (Amelia, 2026-12-01; was
+     Berkshire Swash). */
+  --recipe-title-font: var(--font-grand-hotel), "Brush Script MT", cursive;
+  /* Grand Hotel's letters are about a quarter shorter than Berkshire Swash's
+     at the same size, and it runs narrow: 1.5 (was 1.16) keeps the title's
+     height and its width on the line. */
+  --christmas-title-scale: 1.5;
   --christmas-u: calc(var(--recipe-card-width) / 1500);
 }
 
@@ -12928,12 +12933,7 @@ textarea.recipe-card__toc-title {
 
 .recipe-template--christmas .recipe-card__title {
   color: #c92e31;
-  /* 1.4, not Berkshire Swash's 1.16: Alex Brush's letters are about a fifth
-     shorter at the same size, so this keeps the title's weight on the card. */
-  font-size: calc(var(--recipe-card-title-size) * 1.4 * var(--recipe-title-fit, 1));
-  /* Alex Brush has one weight; an outline in its own colour thickens the
-     hairlines so the title holds up in print (Amelia, 2026-12-01). */
-  -webkit-text-stroke: 0.025em currentColor;
+  font-size: calc(var(--recipe-card-title-size) * var(--christmas-title-scale) * var(--recipe-title-fit, 1));
   font-weight: 400;
   letter-spacing: 0;
   font-synthesis: none;

@@ -247,18 +247,13 @@
   /* Nunito, the rounded body Winter pairs with its title, so the two
      seasonal cards read as a set (Amelia, 2026-12-01: Manrope looked off). */
   --gift-body-font: var(--font-nunito), system-ui, sans-serif;
-  /* The Christmas theme's own title face, Alex Brush (2026-12-01). */
-  --gift-title-font: var(--font-alex-brush), "Brush Script MT", cursive;
+  /* The Christmas theme's own title face, Grand Hotel (2026-12-01). */
+  --gift-title-font: var(--font-grand-hotel), "Brush Script MT", cursive;
   --gift-title-weight: 400;
-  --gift-title-scale: 1.2;
-  --gift-title-em: 0.5;
+  /* Drawn about a quarter smaller than its size, and narrow (measured 0.37). */
+  --gift-title-scale: 1.3;
+  --gift-title-em: 0.4;
   background-image: url("/images/christmas-linen.webp");
-}
-/* Alex Brush has one weight; an outline in the letter's own colour thickens
-   its hairlines (Amelia, 2026-12-01: "is there a bolder version"). */
-.rp-gift-card--christmas .rp-gift-card__to {
-  /* The name only; "Gift Card" stays at the font's own weight. */
-  -webkit-text-stroke: 0.025em currentColor;
 }
 .rp-gift-card--christmas .rp-gift-card__art {
   display: block;
