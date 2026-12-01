@@ -57,10 +57,13 @@ export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceCon
         </ol>
 
         <span className="rp-gift-card__scan" aria-hidden>
-          Or scan
-          <br />
-          to redeem
+          Scan to redeem
         </span>
+        {/* Hand-drawn, from the note to the code (Amelia's design). */}
+        <svg className="rp-gift-card__arrow" viewBox="0 0 100 100" aria-hidden fill="none">
+          <path d="M14 90 C 12 50, 40 24, 86 20" />
+          <path d="M70 6 L87 20 L71 35" />
+        </svg>
         {face.qr ? (
           /* eslint-disable-next-line @next/next/no-img-element -- a data: URL, printed by the PDF renderer too */
           <img className="rp-gift-card__qr" src={face.qr} alt="QR code to redeem this gift" />
@@ -75,11 +78,11 @@ export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceCon
 
 /**
  * How much the "For" line shrinks so a long name fits on the card rather than
- * ending in "…" (about 30 characters fit at full size). A
+ * ending in "…" (about 25 characters fit at full size). A
  * character count is close enough for one line of script, and it is the same
  * on screen and in the renderer, where nothing can be measured first.
  */
 function toLineScale(to: string | undefined): number {
   const length = `For ${to ?? "you"}`.length;
-  return Math.max(0.55, Math.min(1, 30 / length));
+  return Math.max(0.55, Math.min(1, 25 / length));
 }

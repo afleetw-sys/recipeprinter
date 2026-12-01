@@ -71,17 +71,20 @@
   height: auto;
 }
 .rp-gift-card__wordmark {
-  color: var(--gift-blue);
+  /* The logo's own blue on every design: it is the brand, not the design. */
+  color: #3f74ad;
   font-size: calc(var(--gift-u) * 27);
   font-weight: 800;
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
+/* "Gift card" is a small line over the name, as on a shop's gift card; the
+   name is what the card is about (Amelia, 2026-12-01). */
 .rp-gift-card__title {
-  left: calc(var(--gift-u) * 372);
-  top: calc(var(--gift-u) * 92);
+  left: calc(var(--gift-u) * 376);
+  top: calc(var(--gift-u) * 112);
   font-family: var(--gift-title-font);
-  font-size: calc(var(--gift-u) * 108);
+  font-size: calc(var(--gift-u) * 52);
   font-weight: var(--gift-title-weight);
   font-synthesis: none;
   letter-spacing: -0.02em;
@@ -89,16 +92,16 @@
   white-space: nowrap;
 }
 .rp-gift-card__to {
-  left: calc(var(--gift-u) * 376);
-  top: calc(var(--gift-u) * 224);
-  width: calc(var(--gift-u) * 1030);
+  left: calc(var(--gift-u) * 372);
+  top: calc(var(--gift-u) * 180);
+  width: calc(var(--gift-u) * 1034);
   overflow: hidden;
   color: var(--gift-orange);
   font-family: var(--gift-title-font);
-  font-size: calc(var(--gift-u) * 60 * var(--gift-to-scale, 1));
-  font-weight: min(var(--gift-title-weight), 700);
+  font-size: calc(var(--gift-u) * 84 * var(--gift-to-scale, 1));
+  font-weight: var(--gift-title-weight);
   font-synthesis: none;
-  line-height: calc(var(--gift-u) * 76);
+  line-height: calc(var(--gift-u) * 104);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -175,14 +178,25 @@
   letter-spacing: 0.04em;
 }
 .rp-gift-card__scan {
-  left: calc(var(--gift-u) * 920);
-  top: calc(var(--gift-u) * 678);
-  width: calc(var(--gift-u) * 224);
+  left: calc(var(--gift-u) * 860);
+  top: calc(var(--gift-u) * 748);
+  width: calc(var(--gift-u) * 230);
   color: var(--gift-pencil);
   font-size: calc(var(--gift-u) * 28);
   font-weight: 700;
   line-height: calc(var(--gift-u) * 38);
   text-align: right;
+}
+/* From the end of the note, curving up into the code's left edge. */
+.rp-gift-card__arrow {
+  left: calc(var(--gift-u) * 1052);
+  top: calc(var(--gift-u) * 628);
+  width: calc(var(--gift-u) * 104);
+  height: calc(var(--gift-u) * 104);
+  stroke: var(--gift-pencil);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .rp-gift-card__qr {
   left: calc(var(--gift-u) * 1176);
