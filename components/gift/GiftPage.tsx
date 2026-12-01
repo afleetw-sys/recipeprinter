@@ -172,11 +172,11 @@ export function GiftPage() {
         <aside className="rp-gift-panel">
           <header>
             <h1 className="text-cp-panel-title font-extrabold leading-[1.1] tracking-[-0.035em]">Give a cookbook or a year of Pro</h1>
-            <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
+            <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft">
               {"You'll get a card to print or send, with a code they redeem on their own account."}
             </p>
             {/* For the one who was given a card and landed here instead of /redeem. */}
-            <p className="mt-cp-2 text-cp-small text-ink-soft">
+            <p className="mt-cp-3 text-cp-small text-ink-soft">
               Or{" "}
               <Link href="/redeem" className="font-bold text-ink underline underline-offset-2 hover:text-accent-ink">
                 redeem your gift card
@@ -186,7 +186,7 @@ export function GiftPage() {
           </header>
 
           {phase.step === "ready" ? (
-            <section className="flex flex-col items-start gap-cp-3 border-t border-line pt-cp-5" aria-labelledby="gift-ready-heading">
+            <section className="flex flex-col items-start gap-cp-4 border-t border-line pt-cp-7" aria-labelledby="gift-ready-heading">
               <h2 id="gift-ready-heading" className="text-cp-h3 font-extrabold">Your gift is ready</h2>
               <p className="text-cp-body leading-relaxed text-ink-soft">
                 Print the card or send the picture or link yourself. It stays under Your gifts, so you can download it again any time.
@@ -197,15 +197,15 @@ export function GiftPage() {
             </section>
           ) : (
             <form
-              className="flex flex-col gap-cp-5 border-t border-line pt-cp-5"
+              className="flex flex-col gap-cp-7 border-t border-line pt-cp-7"
               onSubmit={(event) => {
                 event.preventDefault();
                 void buy();
               }}
             >
               <fieldset className="flex flex-col gap-cp-3">
-                <legend className="field-label">What would you like to give?</legend>
-                <div className="grid gap-cp-2 sm:grid-cols-2">
+                <legend className="field-label mb-cp-3">What would you like to give?</legend>
+                <div className="grid gap-cp-3 sm:grid-cols-2">
                   {CHOICES.map((option) => {
                     const Icon = option.icon;
                     const active = option.kind === kind;
@@ -233,7 +233,7 @@ export function GiftPage() {
                   })}
                 </div>
                 {kind === "pro_year" && (
-                <ul className="flex flex-col gap-cp-1 text-cp-small text-ink-soft">
+                <ul className="mt-cp-2 flex flex-col gap-cp-2 text-cp-small text-ink-soft">
                   {PRO_BENEFITS.map((line) => (
                     <li key={line} className="flex items-start gap-cp-2">
                       <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0 text-ink" />
@@ -253,7 +253,7 @@ export function GiftPage() {
                 disabled={busy}
               />
 
-              <div className="grid grid-cols-2 gap-cp-3">
+              <div className="grid grid-cols-2 gap-cp-4">
                 <div>
                   <label className="field-label" htmlFor="gift-to">{"Who's it for?"}</label>
                   <input
@@ -284,7 +284,7 @@ export function GiftPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-cp-2">
+              <div className="flex flex-col gap-cp-3">
                 <button type="submit" className="btn btn-primary w-full justify-center" disabled={busy} aria-busy={busy || undefined}>
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                   {phase.step === "waiting" ? "Getting your card ready…" : `${choice.buy} for ${price(choice.price)}`}
@@ -465,8 +465,8 @@ function GiftDesignPicker({
   disabled?: boolean;
 }) {
   return (
-    <fieldset className="flex flex-col gap-cp-2">
-      <legend className="field-label">Card design</legend>
+    <fieldset className="flex flex-col">
+      <legend className="field-label mb-cp-3">Card design</legend>
       <div className="rp-gift-designs">
         {GIFT_CARD_DESIGNS.map((option) => {
           const active = option.id === value;

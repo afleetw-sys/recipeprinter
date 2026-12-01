@@ -57,9 +57,11 @@ export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceCon
         </ol>
 
         <span className="rp-gift-card__scan" aria-hidden>
-          Scan to redeem
+          Scan me
+          <br />
+          to redeem!
         </span>
-        {/* Hand-drawn, from the note to the code (Amelia's design). */}
+        {/* Amelia's hand-drawn note and arrow, as in her design. */}
         <svg className="rp-gift-card__arrow" viewBox="0 0 100 100" aria-hidden fill="none">
           <path d="M14 90 C 12 50, 40 24, 86 20" />
           <path d="M70 6 L87 20 L71 35" />

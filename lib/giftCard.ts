@@ -30,7 +30,6 @@ export const GIFT_CARD_DESIGNS: { id: GiftCardDesignId; label: string }[] = [
   { id: "christmas", label: "Christmas" },
   { id: "winter", label: "Winter" },
   { id: "heirloom", label: "Heirloom" },
-  { id: "market", label: "Market" },
 ];
 
 export function normalizeGiftCardDesign(value: unknown): GiftCardDesignId {

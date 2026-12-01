@@ -186,7 +186,7 @@ export interface Recipe {
 }
 
 /** The gift card's look (components/gift/gift-card.css). "classic" is Amelia's own design. */
-export type GiftCardDesignId = "classic" | "christmas" | "winter" | "heirloom" | "market";
+export type GiftCardDesignId = "classic" | "christmas" | "winter" | "heirloom";
 
 export interface GiftCardFaceContent {
   /** Which look. Missing is "classic". */
