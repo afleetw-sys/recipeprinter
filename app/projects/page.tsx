@@ -445,23 +445,12 @@ export default function ProjectsPage() {
             scale — so Tailwind emitted nothing, preflight's `font-size: inherit`
             took over, and the page title rendered at the same plain body size as
             the card titles below it. */}
-        <header className="mb-cp-5 flex flex-col items-start gap-cp-3 sm:mb-cp-6 sm:flex-row sm:items-center sm:justify-between sm:gap-cp-4">
-          <div className="flex items-center gap-cp-3">
-            <h1 className={`${PROJECTS_TITLE_SIZE} font-extrabold tracking-[-0.04em] leading-[1.08]`}>
-              {showingRecipes ? "Your recipes" : "Projects"}
-            </h1>
-            {/* How many there are, beside the title, once they've loaded. */}
-            {showingRecipes && library && libraryRows.length > 0 && (
-              <Badge>
-                <span className="tabular-nums">{libraryRows.length}</span>
-              </Badge>
-            )}
-          </div>
-          {/* Recipes is the account's own list, so it's there once signed in. */}
+        <header className="mb-cp-5 flex flex-col items-start gap-cp-3 sm:mb-cp-6 sm:gap-cp-4">
+          {/* Recipes is the account's own list, so it's there once signed in.
+              Above the title, left-aligned with it: it decides what the title
+              says. */}
           {user && (
             <SegmentedControl<LibraryView>
-              // Above the title on a phone: it decides what the title says.
-              className="order-first self-center sm:order-none sm:self-auto"
               // Switching swaps the whole page, so the highlight just moves.
               animate={false}
               label="Show"
@@ -473,6 +462,17 @@ export default function ProjectsPage() {
               ]}
             />
           )}
+          <div className="flex items-center gap-cp-3">
+            <h1 className={`${PROJECTS_TITLE_SIZE} font-extrabold tracking-[-0.04em] leading-[1.08]`}>
+              {showingRecipes ? "Your recipes" : "Projects"}
+            </h1>
+            {/* How many there are, beside the title, once they've loaded. */}
+            {showingRecipes && library && libraryRows.length > 0 && (
+              <Badge>
+                <span className="tabular-nums">{libraryRows.length}</span>
+              </Badge>
+            )}
+          </div>
         </header>
 
         {showingRecipes ? (
@@ -571,13 +571,17 @@ export default function ProjectsPage() {
                       starts. A single "New cookbook" over both groups was the
                       only way to start anything, and there was no way at all to
                       deliberately start recipe cards. */}
+                  {/* On a phone just "New": the heading beside it already
+                      names the kind, and the full label crowds the row. */}
                   <button
                     type="button"
                     className="btn btn-secondary btn-compact"
+                    aria-label={isCookbook ? "New cookbook" : "New recipe cards"}
                     onClick={() => startNew(isCookbook)}
                   >
                     <PlusIcon size={ICON_SIZE.md} />
-                    {isCookbook ? "New cookbook" : "New recipe cards"}
+                    <span className="sm:hidden">New</span>
+                    <span className="hidden sm:inline">{isCookbook ? "New cookbook" : "New recipe cards"}</span>
                   </button>
                 </div>
                 {groupedProjects.length === 0 ? (
