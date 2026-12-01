@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import {
   LandingCta,
   LandingFrame,
@@ -26,6 +26,7 @@ import { FaqCards } from "@/components/seo/FaqCards";
 import { PickerRow } from "@/components/seo/PickerRow";
 import { PriceText } from "@/components/PriceText";
 import {
+  COOKBOOK_LINK_TEXT,
   SEO_LANDING_PAGE_MAP,
   SEO_LANDING_PAGES,
   layoutForPage,
@@ -146,18 +147,23 @@ type PhraseLink = { phrase: string; href: string };
 /** Every mention of the plan leads to what it costs and includes. */
 const PRO_LINK: PhraseLink = { phrase: "RecipePrinter Pro", href: "/pricing" };
 
-/** `text` with the first occurrence of each phrase linked. */
-function withLinks(text: string, links: PhraseLink[] | undefined): ReactNode {
+/** `text` with the first occurrence of each phrase linked. `wrap` dresses the
+    plain runs between links (PriceText, for copy that names our price). */
+function withLinks(
+  text: string,
+  links: PhraseLink[] | undefined,
+  wrap: (run: string) => ReactNode = (run) => run,
+): ReactNode {
   const hits = (links ?? [])
     .map((link) => ({ ...link, at: text.indexOf(link.phrase) }))
     .filter((link) => link.at >= 0)
     .sort((a, b) => a.at - b.at);
-  if (hits.length === 0) return text;
+  if (hits.length === 0) return wrap(text);
   const parts: ReactNode[] = [];
   let from = 0;
   for (const hit of hits) {
     if (hit.at < from) continue;
-    parts.push(text.slice(from, hit.at));
+    parts.push(<Fragment key={`run-${from}`}>{wrap(text.slice(from, hit.at))}</Fragment>);
     parts.push(
       <Link key={hit.href} href={hit.href} className="font-bold text-ink hover:underline">
         {hit.phrase}
@@ -165,7 +171,7 @@ function withLinks(text: string, links: PhraseLink[] | undefined): ReactNode {
     );
     from = hit.at + hit.phrase.length;
   }
-  parts.push(text.slice(from));
+  parts.push(<Fragment key={`run-${from}`}>{wrap(text.slice(from))}</Fragment>);
   return <>{parts}</>;
 }
 
@@ -237,7 +243,7 @@ export default function SeoLandingPage({ params }: PageProps) {
               className="flex max-w-[40rem] list-decimal flex-col gap-cp-1 pl-[1.25em] text-cp-body leading-relaxed text-ink marker:font-bold marker:text-ink-soft"
             >
               {heroSteps.map((step) => (
-                <li key={step.name}>{step.text}</li>
+                <li key={step.name}>{withLinks(step.text, step.links)}</li>
               ))}
             </ol>
           )
@@ -286,6 +292,27 @@ export default function SeoLandingPage({ params }: PageProps) {
           </div>
         }
       />
+
+      {page.answerList && (
+        <section aria-labelledby="answer-list-heading">
+          <div id="answer-list-heading">
+            <SectionHeading>{page.answerList.heading}</SectionHeading>
+          </div>
+          <p className="mt-cp-2 max-w-[46rem] text-ink-soft text-cp-body leading-relaxed">{page.answerList.intro}</p>
+          <ul className="mt-cp-4 flex max-w-[46rem] list-disc flex-col gap-cp-2 pl-[1.25em] text-cp-body leading-relaxed text-ink-soft marker:text-ink-soft">
+            {page.answerList.items.map((item) => (
+              <li key={item.lead}>
+                <span className="font-bold text-ink">{item.lead}</span> {item.text}
+              </li>
+            ))}
+          </ul>
+          {page.answerList.outro && (
+            <p className="mt-cp-4 max-w-[46rem] text-ink-soft text-cp-body leading-relaxed">
+              {withLinks(page.answerList.outro, page.answerList.links, (run) => <PriceText>{run}</PriceText>)}
+            </p>
+          )}
+        </section>
+      )}
 
       {page.guideSteps && (
         <section aria-labelledby="guide-steps-heading">
@@ -376,7 +403,11 @@ export default function SeoLandingPage({ params }: PageProps) {
             <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">{page.intro}</p>
           )}
           <div className="mt-cp-6">
-            <HowItWorks steps={page.howTo} />
+            <HowItWorks
+              steps={page.howTo.map((step) =>
+                step.links ? { name: step.name, text: withLinks(step.text, step.links) } : step,
+              )}
+            />
           </div>
         </section>
       )}
@@ -464,6 +495,26 @@ export default function SeoLandingPage({ params }: PageProps) {
       )}
 
       {page.hubPlacement === "bottom" && hubRow}
+
+      {page.cookbookGuides && (
+        <section aria-labelledby="cookbook-guides-heading">
+          <div id="cookbook-guides-heading">
+            <SectionHeading>{page.cookbookGuides.heading}</SectionHeading>
+          </div>
+          {/* On a phone the descriptions turned 14 links into 1.6 screens, as
+              tall as the FAQ. The link text names each page well enough there. */}
+          <ul className="mt-cp-4 grid max-w-[60rem] gap-x-cp-6 gap-y-cp-2 text-cp-body leading-relaxed sm:grid-cols-2 sm:gap-y-cp-4">
+            {page.cookbookGuides.items.map((item) => (
+              <li key={item.slug}>
+                <Link href={`/${item.slug}`} className="font-bold text-ink hover:underline">
+                  {COOKBOOK_LINK_TEXT[item.slug]}
+                </Link>
+                <p className="hidden text-ink-soft sm:block">{item.description}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* ── FAQ ───────────────────────────────────────────────────────── */}
       <section aria-labelledby="faq-heading">

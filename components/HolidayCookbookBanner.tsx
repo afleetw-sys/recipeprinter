@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { cookbookOfferFor, cookbookPriceLabel, isSaleDiscount, type CookbookOffer } from "@/lib/cookbookProduct";
 import { SalePrice } from "@/components/SalePrice";
@@ -51,7 +52,11 @@ export function HolidayCookbookBanner({
             Make your cookbook in time for the holidays
           </h2>
           <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
-            Build your cookbook and print it anywhere.{" "}
+            Build your cookbook with our{" "}
+            <Link href="/cookbook-maker" className="font-bold text-ink hover:underline">
+              online cookbook maker
+            </Link>{" "}
+            and print it anywhere.{" "}
             {/* The price they will pay; during the sale, the regular one struck
                 through before it. */}
             <>

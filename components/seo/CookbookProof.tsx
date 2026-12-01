@@ -59,8 +59,12 @@ export function CookbookProof({
       ),
     },
     {
-      title: `${COOKBOOK_PRICE_FALLBACK} per book, not per copy.`,
-      text: <>Print as many as you like, at home or at a print shop. We don&rsquo;t charge for extra copies.</>,
+      title: "Pay once, print anywhere.",
+      text: (
+        <PriceText>
+          {`${COOKBOOK_PRICE_FALLBACK} gets you the cookbook as a PDF you keep. Print it at home or take it to any print shop or book printer, as many times as you want. You just pay them for the printing.`}
+        </PriceText>
+      ),
     },
     {
       // Updates to the SAME book, in so many words: one purchase is one
