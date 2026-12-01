@@ -466,7 +466,7 @@ function GiftDesignPicker({
 }) {
   return (
     <fieldset className="flex flex-col">
-      <legend className="field-label mb-cp-3">Card design</legend>
+      <legend className="field-label mb-cp-3">Which card would you like?</legend>
       <div className="rp-gift-designs">
         {GIFT_CARD_DESIGNS.map((option) => {
           const active = option.id === value;
