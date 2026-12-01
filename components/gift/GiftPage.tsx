@@ -197,14 +197,6 @@ export function GiftPage() {
             <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft">
               {"You'll get a card to print or send, with a code they redeem on their own account."}
             </p>
-            {/* For the one who was given a card and landed here instead of /redeem. */}
-            <p className="mt-cp-3 text-cp-small text-ink-soft">
-              Or{" "}
-              <Link href="/redeem" className="font-bold text-ink underline underline-offset-2 hover:text-accent-ink">
-                redeem your gift card
-              </Link>{" "}
-              here
-            </p>
           </header>
 
           {phase.step === "ready" ? (
@@ -331,6 +323,15 @@ export function GiftPage() {
                   </p>
                 )}
                 {error && <p className="field-error" role="alert">{error}</p>}
+                {/* For the one who was given a card and landed here instead of
+                    /redeem, under the button (Amelia, 2026-12-01). */}
+                <p className="text-center text-cp-small text-ink-soft">
+                  Or{" "}
+                  <Link href="/redeem" className="font-bold text-ink underline underline-offset-2 hover:text-accent-ink">
+                    redeem your gift card
+                  </Link>{" "}
+                  here
+                </p>
               </div>
               {/* Where the buy bar would sit unpinned: out of view means it is pinned. */}
               <span ref={buyBarEndRef} aria-hidden className="-mt-cp-7 block h-px" />
