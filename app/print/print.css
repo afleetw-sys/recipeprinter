@@ -12529,31 +12529,16 @@ textarea.recipe-card__toc-title {
   border-radius: calc(48 * var(--supper-u));
 }
 
-.recipe-card__supper-utensil,
-.recipe-card__supper-utensil-tint {
+/* The utensil (see `SupperFrame`): the art's strip at its 1452 x 110
+   proportions, a patch of the card's paper where the artist's rect opens the
+   line, and the utensil as a mask filled with the accent. Both colours come
+   from the card, so turning the background off whitens the patch with the
+   paper and a picked accent recolours the utensil with the frame. */
+.recipe-card__supper-utensil {
   left: var(--supper-inset);
   width: calc(100% - 2 * var(--supper-inset));
-  height: auto;
   bottom: calc(var(--supper-inset) - 28 * var(--supper-u));
-}
-
-/* The accent version of the utensil (see `SupperFrame`): the strip at the
-   art's 1452 x 110 proportions, its card-colored patch where the artist's
-   rect is, and the utensil as a mask filled with the accent. Shown, in place
-   of the image, only with a picked accent. */
-.recipe-card__supper-utensil-tint {
-  position: absolute;
-  display: none;
   aspect-ratio: 1452 / 110;
-  pointer-events: none;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-.recipe-accent-custom .recipe-template--supper:not(.recipe-template-option__thumb *) .recipe-card__supper-utensil {
-  display: none;
-}
-.recipe-accent-custom .recipe-template--supper:not(.recipe-template-option__thumb *) .recipe-card:not(.recipe-card--cover):not(.recipe-card--chapter-with-photo) .recipe-card__supper-utensil-tint {
-  display: block;
 }
 .recipe-card__supper-utensil-patch,
 .recipe-card__supper-utensil-mark {
@@ -12562,19 +12547,19 @@ textarea.recipe-card__toc-title {
 .recipe-card__supper-utensil-patch {
   background: var(--recipe-bg);
 }
-.recipe-card__supper-utensil-tint[data-utensil="fork"] .recipe-card__supper-utensil-patch {
+.recipe-card__supper-utensil[data-utensil="fork"] .recipe-card__supper-utensil-patch {
   left: 37.38%;
   top: 25.719%;
   width: 25.24%;
   height: 70.645%;
 }
-.recipe-card__supper-utensil-tint[data-utensil="spoon"] .recipe-card__supper-utensil-patch {
+.recipe-card__supper-utensil[data-utensil="spoon"] .recipe-card__supper-utensil-patch {
   left: 37.401%;
   top: 7.878%;
   width: 25.198%;
   height: 88.485%;
 }
-.recipe-card__supper-utensil-tint[data-utensil="knife"] .recipe-card__supper-utensil-patch {
+.recipe-card__supper-utensil[data-utensil="knife"] .recipe-card__supper-utensil-patch {
   left: 37.632%;
   top: 36.625%;
   width: 24.735%;

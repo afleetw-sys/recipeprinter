@@ -469,10 +469,14 @@ function WinterArt() {
 
 // Supper: a deep red rounded frame with a utensil set into its bottom edge.
 // The utensil takes turns down the list (fork, spoon, knife) by the recipe's
-// place in it, so every face of one recipe carries the same one. Each image is
-// the bottom strip of the artist's frame (public/images/utensil-*.svg): the
-// utensil plus a patch of card colour that opens the gap in the line. The frame
-// itself is CSS, drawn at the artwork's proportions so it fits any card shape.
+// place in it, so every face of one recipe carries the same one. Each one is
+// the bottom strip of the artist's frame: a patch of the card's paper that
+// opens the gap in the line, and the utensil as a shape
+// (public/images/utensil-*-mark.svg) filled with the theme's accent. Both
+// colours come from the card in print.css, so a white background whitens the
+// patch and a picked accent (lib/themeAccent.ts) recolours the utensil. The
+// frame itself is CSS, drawn at the artwork's proportions so it fits any card
+// shape.
 function SupperFrame({ index = 0 }: { index?: number }) {
   // Taking turns unless the cook chose one for every recipe (lib/themeArt.tsx).
   const chosen = useThemeArt().utensil;
@@ -480,14 +484,7 @@ function SupperFrame({ index = 0 }: { index?: number }) {
   return (
     <>
       <div className="recipe-card__supper-frame" aria-hidden />
-      {/* eslint-disable-next-line @next/next/no-img-element -- fixed decorative vector art, not a photo to optimize */}
-      <img className="recipe-card__supper-utensil" src={`/images/utensil-${utensil}.svg`} alt="" aria-hidden />
-      {/* The same utensil in the theme's accent, for a cook who picked one
-          (lib/themeAccent.ts): the card-colored patch that opens the line,
-          and the utensil as a shape (utensil-*-mark.svg) filled with the
-          accent. An <img> can't be recolored, so print.css swaps this in for
-          it only then; untouched, the artist's file is what prints. */}
-      <span className="recipe-card__supper-utensil-tint" data-utensil={utensil} aria-hidden>
+      <span className="recipe-card__supper-utensil" data-utensil={utensil} aria-hidden>
         <span className="recipe-card__supper-utensil-patch" />
         <span
           className="recipe-card__supper-utensil-mark"
