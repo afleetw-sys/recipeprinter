@@ -646,34 +646,8 @@ export function RecipeAppsPanel({
       {/* Side by side, and stacked on a phone where two of these would be too
           narrow to read. */}
       <ul className="grid gap-cp-2 sm:grid-cols-2">
-        {/* The cook's own recipes, from their other RecipePrinter projects:
-            one more app to bring recipes from, first because it is this one.
-            Whenever they're signed in, on every page (Amelia, 2026-11-22). */}
-        {ready && user && (
-          <IntegrationCard
-            name="RecipePrinter"
-            description="From your cookbooks and recipe cards."
-            icon={<LogoMark size={26} rounded={7} />}
-            action="Choose recipes"
-            onOpen={() => open("saved")}
-          />
-        )}
-        <IntegrationCard
-          name="CookPilot"
-          description={cookPilotDescription}
-          status={cookPilotStatus}
-          note={cookPilotNote}
-          icon={<CookPilotLogoIcon size={22} />}
-          // Pressing this while signed out lands on a sign-in screen, not a
-          // recipe list (see CookPilotImportSource's `!user` branch) — the
-          // button has to say so rather than promise the wrong next screen.
-          action={!user ? "Sign in" : cookPilotEmpty ? "Get CookPilot" : "Choose recipes"}
-          onOpen={
-            cookPilotEmpty
-              ? () => window.open(COOKPILOT_SITE_URL, "_blank", "noopener,noreferrer")
-              : () => open("cookpilot")
-          }
-        />
+        {/* Paprika leads every list of recipe apps: it is the app most cooks
+            come from (Amelia, 2026-12-01). */}
         <IntegrationCard
           name="Paprika"
           description="Open your Paprika export here, then pick the recipes you want."
@@ -705,6 +679,34 @@ export function RecipeAppsPanel({
                 <li key={step}>{step}</li>
               ))}
             </ol>
+          }
+        />
+        {/* The cook's own recipes, from their other RecipePrinter projects:
+            one more app to bring recipes from. Whenever they're signed in, on
+            every page (Amelia, 2026-11-22). */}
+        {ready && user && (
+          <IntegrationCard
+            name="RecipePrinter"
+            description="From your cookbooks and recipe cards."
+            icon={<LogoMark size={26} rounded={7} />}
+            action="Choose recipes"
+            onOpen={() => open("saved")}
+          />
+        )}
+        <IntegrationCard
+          name="CookPilot"
+          description={cookPilotDescription}
+          status={cookPilotStatus}
+          note={cookPilotNote}
+          icon={<CookPilotLogoIcon size={22} />}
+          // Pressing this while signed out lands on a sign-in screen, not a
+          // recipe list (see CookPilotImportSource's `!user` branch) — the
+          // button has to say so rather than promise the wrong next screen.
+          action={!user ? "Sign in" : cookPilotEmpty ? "Get CookPilot" : "Choose recipes"}
+          onOpen={
+            cookPilotEmpty
+              ? () => window.open(COOKPILOT_SITE_URL, "_blank", "noopener,noreferrer")
+              : () => open("cookpilot")
           }
         />
       </ul>

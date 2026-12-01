@@ -44,7 +44,7 @@ export const IMPORT_CARDS: FeatureCard[] = [
     heading: "Paprika and CookPilot import",
     image: "cookpilot-export",
     body:
-      "Sign in to CookPilot, or open a Paprika export file, and add the recipes you want to print. A Paprika file is read in your browser, so nothing is uploaded.",
+      "Open a Paprika export file, or sign in to CookPilot, and add the recipes you want to print. A Paprika file is read in your browser, so nothing is uploaded.",
   },
 ];
 
