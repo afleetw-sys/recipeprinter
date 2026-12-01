@@ -1,12 +1,15 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { cookbookOfferFor, cookbookPriceLabel, isSaleDiscount, type CookbookOffer } from "@/lib/cookbookProduct";
 import { SalePrice } from "@/components/SalePrice";
 import { isBlackFridayLive } from "@/lib/blackFriday";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
+import { GiftIcon, ICON_SIZE } from "@/components/icons";
+import { track } from "@/lib/analytics";
 
 /**
  * The seasonal nudge under the front door: start the book now so it is done
@@ -20,6 +23,10 @@ import { useVisitorPrices } from "@/lib/visitorCurrency";
  * "start with nothing" path, handed in by PrinterWorkspace, so there is one way
  * a book begins and the welcome dialog on /print pitches the price over the
  * book itself, as it does from the tab.
+ *
+ * Giving one is a line at the foot of the copy, not a second banner (Amelia,
+ * 2026-12-01: two holiday panels stacked competed). A text link, so "Start a
+ * cookbook" stays the panel's one button.
  */
 /** A photograph of a printed, spiral-bound book. */
 const COOKBOOK_PEEK_IMAGE = "/images/cookbook.jpeg";
@@ -71,6 +78,17 @@ export function HolidayCookbookBanner({
         >
           Start a cookbook
         </button>
+        <p className="rp-cookbook-offer__gift text-cp-small leading-relaxed text-ink-soft">
+          Shopping for a cook this Christmas?{" "}
+          <Link
+            href="/gift"
+            className="inline-flex items-center gap-cp-1 font-bold text-ink underline underline-offset-2 hover:text-accent-ink"
+            onClick={() => track("gift_entry_clicked", { from: "home_banner" })}
+          >
+            <GiftIcon size={ICON_SIZE.sm} />
+            Gift a cookbook or a year of Pro
+          </Link>
+        </p>
       </div>
       {/* The book, beside the copy (above it on a phone). */}
       <div aria-hidden className="rp-cookbook-offer__peek pointer-events-none">

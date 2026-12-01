@@ -357,7 +357,7 @@ function GiftReady({ gift, onAnother }: { gift: BoughtGift; onAnother: () => voi
 function YourGifts({ gifts }: { gifts: BoughtGift[] }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <section className="mt-cp-8 border-t border-line pt-cp-6" aria-labelledby="your-gifts-heading">
+    <section id="your-gifts" className="mt-cp-8 scroll-mt-24 border-t border-line pt-cp-6" aria-labelledby="your-gifts-heading">
       <h2 id="your-gifts-heading" className="text-cp-h3 font-extrabold">Your gifts</h2>
       <ul className="mt-cp-4 flex flex-col divide-y divide-line rounded-lg border border-line bg-card">
         {gifts.map((gift) => (

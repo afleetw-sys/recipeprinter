@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImportPanel } from "@/components/ImportPanel";
 import { HolidayCookbookBanner } from "@/components/HolidayCookbookBanner";
-import { GiftBanner } from "@/components/GiftBanner";
 import { CookbookIntro } from "@/components/CookbookIntro";
 import { HomeKindTabs, useHomeKind, type ImportKind } from "@/components/HomeKind";
 import { useQueue } from "@/lib/queue";
@@ -367,7 +366,6 @@ export function PrinterWorkspace({
           void handoff({ kind: "empty" }, "cookbook");
         }}
       />
-      <GiftBanner />
       </>
       )}
     </div>
