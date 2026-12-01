@@ -4058,6 +4058,10 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
   border-top-color: var(--cp-line);
 }
 
+/* A name the buy press found missing (its message sits under it). */
+.rp-gift-panel .field[aria-invalid="true"] {
+  border-color: var(--cp-error);
+}
 /* A note that belongs to the choice above it: a quiet grey (Amelia, 2026-12-01). */
 .rp-gift-callout {
   display: flex;

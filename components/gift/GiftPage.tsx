@@ -67,6 +67,7 @@ export function GiftPage() {
   const [fromName, setFromName] = useState("");
   const [design, setDesign] = useState<GiftCardDesignId>("classic");
   const [showProDialog, setShowProDialog] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ to?: string; from?: string }>({});
   const toInputRef = useRef<HTMLInputElement>(null);
   const fromInputRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>({ step: "idle" });
@@ -132,8 +133,14 @@ export function GiftPage() {
     setError(null);
     // Both names go on the card (Amelia, 2026-12-01): a card "For you" from
     // no one reads like a sample, not a gift.
-    if (!toName.trim() || !fromName.trim()) {
-      setError(!toName.trim() ? "Add who it's for. Their name goes on the card." : "Add who it's from. Your name goes on the card.");
+    // Each under its own field (Amelia, 2026-12-01), and the cursor to the first.
+    const missing = {
+      to: toName.trim() ? undefined : "Add who it's for.",
+      from: fromName.trim() ? undefined : "Add who it's from.",
+    };
+    if (missing.to || missing.from) {
+      setFieldErrors(missing);
+      (missing.to ? toInputRef : fromInputRef).current?.focus();
       return;
     }
     if (!user) {
@@ -295,8 +302,14 @@ export function GiftPage() {
                     autoComplete="off"
                     placeholder="Their name"
                     disabled={busy}
-                    onChange={(event) => setToName(event.target.value)}
+                    aria-invalid={fieldErrors.to ? true : undefined}
+                    aria-describedby={fieldErrors.to ? "gift-to-error" : undefined}
+                    onChange={(event) => {
+                      setToName(event.target.value);
+                      if (fieldErrors.to) setFieldErrors((errors) => ({ ...errors, to: undefined }));
+                    }}
                   />
+                  {fieldErrors.to && <p id="gift-to-error" className="field-error">{fieldErrors.to}</p>}
                 </div>
                 <div>
                   <label className="field-label" htmlFor="gift-from">{"Who's it from?"}</label>
@@ -309,8 +322,14 @@ export function GiftPage() {
                     autoComplete="name"
                     placeholder="Your name"
                     disabled={busy}
-                    onChange={(event) => setFromName(event.target.value)}
+                    aria-invalid={fieldErrors.from ? true : undefined}
+                    aria-describedby={fieldErrors.from ? "gift-from-error" : undefined}
+                    onChange={(event) => {
+                      setFromName(event.target.value);
+                      if (fieldErrors.from) setFieldErrors((errors) => ({ ...errors, from: undefined }));
+                    }}
                   />
+                  {fieldErrors.from && <p id="gift-from-error" className="field-error">{fieldErrors.from}</p>}
                 </div>
               </div>
 

@@ -26,7 +26,8 @@ export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceCon
         </div>
         <p className="rp-gift-card__title">Gift Card</p>
         <p className="rp-gift-card__to" style={{ ["--gift-to-scale" as string]: toLineScale(face.to) }}>
-          {face.to ? `For ${face.to}` : "For you"}
+          {/* Nothing until there's a name (Amelia, 2026-12-01): no stand-in "you". */}
+          {face.to ? `For ${face.to}` : ""}
         </p>
 
         <div className="rp-gift-card__field rp-gift-card__field--amount">
