@@ -52,6 +52,7 @@ export function PromoBanner({ promo }: { promo: Promo }) {
               variant="link"
               label={promo.linkPhrase}
               query={`?code=${encodeURIComponent(promo.code)}`}
+              linkClassName="font-bold text-ink hover:text-accent-ink"
             />
             {promo.text.slice(at + promo.linkPhrase.length)}
           </>

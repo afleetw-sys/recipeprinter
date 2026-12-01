@@ -23,6 +23,7 @@ export function CookbookStartButton({
   compact = false,
   variant = "button",
   query = "",
+  linkClassName,
 }: {
   label?: string;
   /** The site header's control size (`.btn-header`), for the header slot. */
@@ -32,6 +33,9 @@ export function CookbookStartButton({
   /** Added to /print, e.g. `?code=FROMPAPRIKA` from a promo banner, for
       checkout to apply once it reads a link's `?code=`. */
   query?: string;
+  /** Replaces the `link` variant's look, for words styled differently from
+      the usual underlined link (a promo code shown bold). */
+  linkClassName?: string;
 }) {
   const { opening, start } = useStartCookbook(query);
 
@@ -39,7 +43,7 @@ export function CookbookStartButton({
     return (
       <button
         type="button"
-        className="inline cursor-pointer border-0 bg-transparent p-0 font-semibold text-ink underline underline-offset-[0.16em] hover:text-accent-ink"
+        className={`inline cursor-pointer border-0 bg-transparent p-0 ${linkClassName ?? "font-semibold text-ink underline underline-offset-[0.16em] hover:text-accent-ink"}`}
         aria-busy={opening || undefined}
         onClick={start}
       >
