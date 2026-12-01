@@ -19,7 +19,7 @@ export type Promo = {
   slugs: string[];
   /** The whole banner sentence. `linkPhrase` must appear in it exactly. */
   text: string;
-  /** Words in `text` that start a cookbook with `?code=` on the way in. */
+  /** Words in `text` that copy the code when clicked (bold, no underline). */
   linkPhrase: string;
   /** The discount code, added to the link as `?code=` for checkout. */
   code: string;

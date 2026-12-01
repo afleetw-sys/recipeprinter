@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { XIcon, ICON_SIZE } from "@/components/icons";
-import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
+import { rememberDiscountCodeFromUrl } from "@/lib/discountCode";
+import { TOAST_DURATION_MS } from "@/lib/useToast";
 import type { Promo } from "@/lib/promos";
 
 const DISMISS_KEY = "rp.promoDismissed.";
@@ -14,6 +15,13 @@ const DISMISS_KEY = "rp.promoDismissed.";
  */
 export function PromoBanner({ promo }: { promo: Promo }) {
   const [hidden, setHidden] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = window.setTimeout(() => setToast(null), TOAST_DURATION_MS);
+    return () => window.clearTimeout(timeout);
+  }, [toast]);
 
   useEffect(() => {
     let dismissed = false;
@@ -26,6 +34,15 @@ export function PromoBanner({ promo }: { promo: Promo }) {
   }, [promo.id, promo.endsAt]);
 
   if (hidden) return null;
+
+  // Copies the code for the checkout's code field, and remembers it the way a
+  // `?code=` link would, so checkout fills it in on the prices it applies to.
+  // The toast is the only sign the copy happened: the clipboard can't be seen.
+  const copyCode = async () => {
+    rememberDiscountCodeFromUrl(`?code=${encodeURIComponent(promo.code)}`);
+    const copied = await copyText(promo.code);
+    setToast(copied ? `Copied ${promo.code}. Paste it at checkout.` : `Couldn't copy it. The code is ${promo.code}.`);
+  };
 
   const at = promo.text.indexOf(promo.linkPhrase);
   const dismiss = () => {
@@ -48,12 +65,14 @@ export function PromoBanner({ promo }: { promo: Promo }) {
         ) : (
           <>
             {promo.text.slice(0, at)}
-            <CookbookStartButton
-              variant="link"
-              label={promo.linkPhrase}
-              query={`?code=${encodeURIComponent(promo.code)}`}
-              linkClassName="font-bold text-ink hover:text-accent-ink"
-            />
+            <button
+              type="button"
+              className="inline cursor-pointer border-0 bg-transparent p-0 font-bold text-ink hover:text-accent-ink"
+              aria-label={`Copy code ${promo.code}`}
+              onClick={copyCode}
+            >
+              {promo.linkPhrase}
+            </button>
             {promo.text.slice(at + promo.linkPhrase.length)}
           </>
         )}
@@ -61,6 +80,42 @@ export function PromoBanner({ promo }: { promo: Promo }) {
       <button type="button" className="icon-close-btn shrink-0" aria-label="Dismiss" onClick={dismiss}>
         <XIcon size={ICON_SIZE.sm} />
       </button>
+      {/* The print page's toast look (.recipe-toast lives in print.css, which
+          only /print loads), drawn here for the one landing-page toast. */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-[18px] right-[18px] z-[82] max-w-[min(420px,calc(100vw-36px))] rounded-xl border border-line-strong bg-card px-[14px] py-[12px] text-cp-small font-bold leading-snug text-ink shadow-cp-lg"
+        >
+          {toast}
+        </div>
+      )}
     </aside>
   );
+}
+
+/** The Clipboard API, then the older selection copy for browsers or embedded
+    views that block it (some in-app browsers, an iframe without permission). */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Fall through to the selection copy.
+  }
+  try {
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    document.body.appendChild(field);
+    field.select();
+    const ok = document.execCommand("copy");
+    field.remove();
+    return ok;
+  } catch {
+    return false;
+  }
 }
