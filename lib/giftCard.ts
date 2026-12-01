@@ -26,10 +26,11 @@ export interface GiftCardContent {
  * recipe themes' own hand-drawn art in a corner the layout leaves free.
  */
 export const GIFT_CARD_DESIGNS: { id: GiftCardDesignId; label: string }[] = [
-  { id: "classic", label: "Classic" },
-  { id: "christmas", label: "Christmas" },
-  { id: "winter", label: "Winter" },
+  // Amelia's order (2026-12-01).
   { id: "heirloom", label: "Heirloom" },
+  { id: "classic", label: "Classic" },
+  { id: "winter", label: "Winter" },
+  { id: "christmas", label: "Christmas" },
 ];
 
 export function normalizeGiftCardDesign(value: unknown): GiftCardDesignId {

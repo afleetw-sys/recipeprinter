@@ -242,7 +242,7 @@ export function GiftPage() {
             </section>
           ) : (
             <form
-              className="flex flex-col gap-cp-7"
+              className="rp-gift-form flex flex-col"
               // Our own messages, never the browser's (Amelia, 2026-12-01).
               noValidate
               onSubmit={(event) => {
@@ -388,7 +388,7 @@ export function GiftPage() {
                 </p>
               </div>
               {/* Where the buy bar would sit unpinned: out of view means it is pinned. */}
-              <span ref={buyBarEndRef} aria-hidden className="-mt-cp-7 block h-px" />
+              <span ref={buyBarEndRef} aria-hidden className="rp-gift-form__end block h-px" />
             </form>
           )}
         </aside>

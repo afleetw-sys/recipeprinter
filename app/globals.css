@@ -4095,6 +4095,14 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 .rp-gift-panel .field[aria-invalid="true"] {
   border-color: var(--cp-error);
 }
+/* The form's sections (gift, names, card): a little more than cp-7 apart. */
+.rp-gift-form {
+  gap: 2.5rem;
+}
+/* The buy bar's end marker sits flush under it, not a gap below. */
+.rp-gift-form__end {
+  margin-top: -2.5rem;
+}
 /* A note that belongs to the choice above it: a quiet grey (Amelia, 2026-12-01). */
 .rp-gift-callout {
   display: flex;
