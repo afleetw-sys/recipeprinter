@@ -39,8 +39,15 @@ service firebase.storage {
     }
 
     // ── Existing CookPilot storage ─────────────────────────────────────────
+    // CookPilot's recipe photos. Any session may write its own folder,
+    // anonymous ones included (CookPilot signs visitors in anonymously), so it
+    // has to stay a photo folder: with no type or size check it was free
+    // hosting for any file, for anyone who opened the site. CookPilot's iPhone
+    // app uploads `image/jpeg` of about 2 MB; its web app uploads the image it
+    // fetched. Delete is unchanged.
     match /recipe-images/{userId}/{allPaths=**} {
-      allow read, write: if signedIn() && request.auth.uid == userId;
+      allow read, delete: if signedIn() && request.auth.uid == userId;
+      allow create, update: if signedIn() && request.auth.uid == userId && validImage();
     }
 
     // ── Recipe Printer finished exports (cookbook PDFs) ────────────────────
