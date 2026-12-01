@@ -62,7 +62,7 @@ export function CookbookProof({
       title: "Pay once, print anywhere.",
       text: (
         <PriceText>
-          {`${COOKBOOK_PRICE_FALLBACK} gets you the cookbook as a PDF you keep. Print it at home or take it to any print shop or book printer, as many times as you want. You just pay them for the printing.`}
+          {`${COOKBOOK_PRICE_FALLBACK} gets you the cookbook as a PDF you keep. Print it at home or take it to a print shop or an online book printer as many times as you want, and just pay them for the printing.`}
         </PriceText>
       ),
     },

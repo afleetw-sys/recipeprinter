@@ -45,6 +45,9 @@ export type SeoProofKind =
  */
 export type ComparisonValue = boolean | string;
 
+/** The glyphs a cookbook guide card can wear. */
+export type CookbookGuideIcon = "book" | "users" | "pencil" | "apps" | "print";
+
 export type SeoLandingPage = {
   slug: string;
   /**
@@ -337,10 +340,15 @@ export type SeoLandingPage = {
     answerEmphasis?: string;
     links?: { href: string; label: string; note?: string }[];
   }[];
-  /** "Cookbook guides": every other cookbook page, each named with its
+  /** "Cookbook guides": the cookbook pages most worth reading next, each named with its
       `COOKBOOK_LINK_TEXT` and one line on what it covers. Just before the FAQ.
       Only /cookbook-maker, the hub for the cookbook pages, has one. */
-  cookbookGuides?: { heading: string; items: { slug: CookbookSlug; description: string }[] };
+  cookbookGuides?: {
+    heading: string;
+    /** `icon` names the glyph on the guide's card (see GUIDE_ICONS in
+        app/[slug]/page.tsx). */
+    items: { slug: CookbookSlug; description: string; icon?: CookbookGuideIcon }[];
+  };
   links: { href: string; label: string }[];
 };
 
@@ -2653,7 +2661,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "family-recipe-book",
-    contentUpdated: "2026-11-30",
+    contentUpdated: "2026-12-01",
     copyReviewed: "2026-10-07",
     imagesReviewed: "2026-10-07",
     // Guide intent, but the input belongs at the top like everywhere else: a
@@ -2661,7 +2669,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // explanation buried the only thing there is to do.
     startsCookbook: true,
     layout: "capture-first",
-    heroImage: "bound-cookbook",
+    heroImage: "handwritten-to-printed-hero",
     primaryKeyword: "family recipe book",
     secondaryKeywords: [
       "create a family cookbook",
@@ -2673,10 +2681,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     intent: "Preservation and Gift SEO",
     title: "Family Recipe Book: How to Make a Family Cookbook | RecipePrinter",
     description:
-      "Turn handwritten cards, recipes relatives text you, and favorites saved online into a family cookbook with chapters, a cover, and a printable PDF.",
-    h1: "How to make a family cookbook",
+      "Turn handwritten cards, recipes sent by text, and favorites saved online into a family cookbook with chapters, a cover, and a printable PDF.",
+    h1: "How to make a family recipe book",
     lede:
-      "Turn Grandma's handwritten cards, recipes relatives text you, and favorites you've saved online into one family cookbook you can print and give to everyone. RecipePrinter types up each recipe, puts them on matching pages, and builds the table of contents.",
+      "Turn Grandma's handwritten cards, recipes sent by text, and favorites you've saved online into one family cookbook you can print and give to everyone. RecipePrinter puts every recipe on a clean, matching page and builds the table of contents.",
     importSubmitLabel: "Start a cookbook",
     howTo: [
       {
@@ -2704,17 +2712,25 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Family recipes arrive in every format: a stained index card, a screenshot from a group chat, a link a cousin sent, a method that only lives in someone's head. RecipePrinter reads each one and sets it on a clean, consistent page, so a card from 1975 and a text from last week look like they belong in the same book.",
       },
       {
-        heading: "Family recipe book ideas",
-        image: "dedication-page",
+        heading: "Keep the details that make it yours",
+        image: "handwritten-card-on-page",
         body:
           "A good family cookbook is as much about the people as the food. Keep a note about who a recipe came from, the substitution that makes it work, and the holiday it belongs to. Place a photo of the dish, the cook, or the original handwritten card next to the clean typed version, so the story and the exact wording survive alongside the measurements.",
       },
       {
         heading: "Print one at home, or a bound copy for everyone",
         body:
-          "Print copies on your own printer, or send the PDF to a print shop for a bound book for everyone in the family. How to print a cookbook covers printing at home, at a copy shop, and with Lulu or Blurb.",
-        links: [{ phrase: "How to print a cookbook", href: "/how-to-print-a-cookbook" }],
+          "Print copies on your own printer, or send the PDF to a print shop for a bound book for everyone in the family.",
+        links: [{ phrase: "a print shop", href: "/how-to-print-a-cookbook" }],
         image: "spiral-and-binder",
+      },
+    ],
+    plainSections: [
+      {
+        heading: "Start with the recipes you already have",
+        paragraphs: [
+          "You don't need to retype anything to begin. Take a photo of a handwritten card or a scanned page, or paste the text from a Word doc, and each recipe comes out on the same clean page. Once you download the PDF it's yours, so print as many copies as the whole family needs.",
+        ],
       },
     ],
     faqHeading: "Family recipe book questions",
@@ -2722,7 +2738,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How do I get copies for everyone in the family?",
         answer:
-          "Download the PDF once and keep it. Print it at home or take it to a print shop as many times as you need, and you pay them for each printing.",
+          "Download the PDF once and keep it. Print it at home or take it to a print shop as many times as you need.",
       },
       {
         question: "Can other people in the family add theirs?",
@@ -2780,8 +2796,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "A step-by-step guide to making your own cookbook: choosing the recipes, organizing chapters, adding a dedication and family stories, and getting it printed.",
     h1: "How to make your own cookbook",
     lede:
-      "If you're wondering how to make a cookbook, start with a little planning: it makes the book much easier to finish. This guide walks through choosing your recipes, organizing them into chapters, adding the personal touches, and getting the book printed. RecipePrinter takes care of the layout along the way.",
-    howToHeading: "How to make a cookbook in four steps",
+      "A little planning makes a cookbook much easier to finish. This guide walks through choosing your recipes, organizing them into chapters, adding the personal touches, and getting the book printed. RecipePrinter takes care of the layout along the way.",
+    howToHeading: "Make your cookbook in four steps",
     howTo: [
       {
         name: "Choose your recipes",
@@ -2906,25 +2922,16 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "Bring recipes in from websites, screenshots, apps, or handwritten cards without retyping them, organize them into chapters, design the cover, and export a print-ready PDF of your cookbook.",
     // The cookbook hub. /features links here once instead of showing every
     // cookbook page as an equal chip, and "Cookbook guides" hands the visitor
-    // on to the page for the book they're making. It replaced a row of nine
-    // guide chips in the same place, which left six cookbook pages out.
+    // on to the page for the book they're making. Kept to the five guides a
+    // visitor here most likely needs; the rest are a link away from these.
     cookbookGuides: {
       heading: "Cookbook guides",
       items: [
-        { slug: "make-your-own-cookbook", description: "Pick the recipes, plan the chapters and finish the book, step by step." },
-        { slug: "family-recipe-book", description: "Gather recipes from relatives and keep their notes and handwriting with them." },
-        { slug: "handwritten-recipes-to-cookbook", description: "Photograph a stack of handwritten cards and make them into one book." },
-        { slug: "digitize-recipe-cards", description: "Turn a single handwritten card into recipe text you can edit." },
-        { slug: "preserve-family-recipes", description: "Keep the original cards safe and cook from a clean copy." },
-        { slug: "paprika-to-cookbook", description: "Open your Paprika export and sort those recipes into chapters." },
-        { slug: "homemade-cookbook-gift", description: "Make a personalized cookbook for someone, planned around the date." },
-        { slug: "recipe-book-gift", description: "What to put in a recipe book, and who would love one." },
-        { slug: "christmas-recipe-book", description: "Collect family recipes and finish the book before Christmas." },
-        { slug: "bridal-shower-recipe-book", description: "Turn the recipe cards guests bring into a book for the couple." },
-        { slug: "how-to-print-a-cookbook", description: "Print at home, at a copy shop, or with Lulu or Blurb." },
-        { slug: "printable-cookbook-pdf", description: "What's in the PDF you download, and where you can print it." },
-        { slug: "createmycookbook-alternative", description: "What each costs, how recipes get in, and who prints the book." },
-        { slug: "canva-cookbook-alternative", description: "How building a cookbook here compares with laying one out in Canva." },
+        { slug: "make-your-own-cookbook", description: "Pick the recipes, plan the chapters and finish the book, step by step.", icon: "book" },
+        { slug: "family-recipe-book", description: "Gather recipes from relatives and keep their notes and handwriting with them.", icon: "users" },
+        { slug: "handwritten-recipes-to-cookbook", description: "Photograph a stack of handwritten cards and make them into one book.", icon: "pencil" },
+        { slug: "paprika-to-cookbook", description: "Open your Paprika export and sort those recipes into chapters.", icon: "apps" },
+        { slug: "how-to-print-a-cookbook", description: "Print at home, at a copy shop, or with Lulu or Blurb.", icon: "print" },
       ],
     },
     howToHeading: "How the cookbook maker works",
@@ -2964,7 +2971,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Add your own cover photo and title, give each chapter opener its own photo, and switch themes at any point.",
       },
       {
-        heading: "Files for a home printer or a bound book",
+        heading: "Pay for the book once, print as many copies as you want",
         image: "print-cookbook",
         body:
           "You get the finished cookbook files, not one printed copy. Download US Letter for a home printer and a 3-ring binder, or full-bleed files for a coil-bound or hardcover book at US Letter or 8 × 10, with a separate cover file sized to your book's spine, ready for services like Lulu.",
@@ -3048,7 +3055,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "how-to-print-a-cookbook",
-    contentUpdated: "2026-11-30",
+    contentUpdated: "2026-12-01",
     primaryKeyword: "how to print a cookbook",
     // Facts about each destination come from lib/printDestinations.ts and
     // lib/cookbookPresets.ts (what the export dialog builds) and are phrased
@@ -3082,25 +3089,22 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           text: "The cheapest option: just paper and ink. Good for a kitchen copy you'll keep adding to.",
         },
         {
-          lead: "Spiral binding at a copy shop.",
-          text: "Lies flat on the counter while you cook. Many copy shops will print and bind a single copy; call ahead to check.",
+          lead: "Spiral or coil binding at a copy shop.",
+          text: "Lies flat on the counter while you cook, so it stays open to the page you need.",
         },
         {
           lead: "An online book printer like Lulu or Blurb.",
           // Not "hardcover or paperback": the export makes Lulu coil and
           // hardcover files and a Blurb hardcover (lib/printDestinations.ts).
-          text: "A real hardcover or coil-bound book shipped to you. It costs the most per copy and takes the longest to arrive.",
+          text: "A hardcover or coil-bound book, printed and shipped to you.",
         },
       ],
-      outro: `The ${COOKBOOK_PRICE_FALLBACK} buys your printable cookbook PDF, which you keep. Printing and binding are separate and paid to whoever prints it.`,
-      links: [{ phrase: "printable cookbook PDF", href: "/printable-cookbook-pdf" }],
     },
     howToHeading: "From finished cookbook to printed book",
     howTo: [
       {
         name: "Finish the cookbook",
-        text: "Finish the recipes, chapters and cover first. If you're just starting, see how to make your own cookbook.",
-        links: [{ phrase: "how to make your own cookbook", href: "/make-your-own-cookbook" }],
+        text: "Put your recipes in chapters, add a cover, and check every page in the preview before you download. RecipePrinter builds the table of contents for you.",
       },
       {
         name: "Choose where it will be printed",
@@ -3151,11 +3155,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Print at home if you want the simplest way to print a recipe book, or plan to use a binder. Use a copy shop for an easy spiral or coil-bound book. Use an online book printer such as Lulu or Blurb for a hardcover or a professionally made book to give as a gift.",
       },
       {
-        question: "Can I print just one copy?",
-        answer:
-          "Yes. Download your cookbook PDF, then print a single copy at home, have a copy shop print and bind one, or order one from Lulu or Blurb.",
-      },
-      {
         question: "What size will the cookbook be?",
         answer:
           "It depends on the printing option you choose at export. Home, copy-shop, and Lulu books are US Letter (8.5 × 11 inches), in coil or hardcover with Lulu. The Blurb hardcover is 8 × 10 inches.",
@@ -3189,7 +3188,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "printable-cookbook-pdf",
-    contentUpdated: "2026-11-30",
+    contentUpdated: "2026-12-01",
     // Export facts come from lib/cookbookPresets.ts (what the download dialog
     // builds), the same source /how-to-print-a-cookbook is written from. No
     // print-shop prices: those are the shops' to set.
@@ -3205,7 +3204,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     intent: "Organization SEO",
     startsCookbook: true,
     layout: "capture-first",
-    heroImage: "spiral-and-binder",
+    heroImage: "printed-cookbook",
     importSubmitLabel: "Make your cookbook",
     title: "Printable Cookbook PDF: Make It Once, Print It Anywhere | RecipePrinter",
     description:
@@ -3235,7 +3234,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "Where to print it",
-        image: "binder-cover",
+        image: "spiral-and-binder",
         body:
           "Print it on your own printer, or take the PDF to an office or print store, a local print shop, or an online print service. Most shops let you upload the file on their website or bring it in.",
         afterBody:
@@ -3259,7 +3258,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "No shipping wait",
-        image: "dedication-page",
+        image: "binder-dedication",
         body:
           "Print it at home and you can have the book the same day. A local print shop may be just as quick, so ask when you drop off the file. That makes it a good fit for a last-minute gift.",
         links: [{ phrase: "last-minute gift", href: "/homemade-cookbook-gift" }],
@@ -3881,7 +3880,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "christmas-recipe-book",
-    contentUpdated: "2026-11-30",
+    contentUpdated: "2026-12-01",
     copyReviewed: "2026-10-02",
     primaryKeyword: "Christmas recipe book",
     secondaryKeywords: [
@@ -3898,7 +3897,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importSubmitLabel: "Start a cookbook",
     title: "Make a Christmas Recipe Book for Your Family | RecipePrinter",
     description:
-      "Make a Christmas recipe book from family favorites and holiday recipe cards. Build it free, add a cover and chapters, and print it in time for Christmas.",
+      "Make a Christmas recipe book from family favorites and holiday recipe cards. Preview it free, add a cover and chapters, and print it in time for Christmas.",
     h1: "Make a Christmas recipe book",
     lede:
       "Gather family recipes, handwritten cards, and holiday favorites into a personalized Christmas recipe book you can edit, print at home, or send to a professional printer.",
@@ -3930,25 +3929,26 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "Make the Christmas cookbook feel personal",
-        image: "card-in-box",
+        image: "binder-dedication",
         body:
           "Organize the book around your own family instead of using a generic cookbook structure. Group recipes by holiday, family member, meal, tradition, or any categories that make sense for the person receiving the gift.",
-        afterBody:
+        afterBody: [
           "Use a custom cover, dedication, family notes, photos, and recipe names where supported to make the book feel like it belongs to your family.",
+          "A book of Mom's or Grandma's recipes makes a gift for the whole family, with a photo of her handwritten card beside each recipe she wrote out.",
+        ],
       },
       {
         // Not `bound-cookbook`: the hero already shows that photo.
         heading: "When to start so it's ready by Christmas",
-        image: "printed-cookbook",
+        image: "spiral-and-binder",
         body:
           "Gathering recipes from relatives is usually the slowest part, so ask early. Once the book is done, you can print it at home the same day.",
         afterBody:
-          "A book printer needs time to print, bind and ship, and sets its own holiday cutoff, so check your printer's deadline before you start. How to print a cookbook compares the options.",
-        links: [{ phrase: "How to print a cookbook", href: "/how-to-print-a-cookbook" }],
+          "A book printer needs time to print, bind and ship, and sets its own holiday cutoff, so check your printer's deadline before you start.",
       },
       {
         heading: "What to put in a Christmas cookbook",
-        image: "cookbook-cover-wide",
+        image: "binder-section-page",
         body:
           "Include the recipes people expect at Christmas, but don't limit the book to holiday food. Everyday family favorites, handwritten recipes from relatives, birthday dishes, baking recipes, and meals connected to family memories can make the gift more useful all year.",
         afterBody:
@@ -3994,7 +3994,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I make more than one copy as Christmas gifts?",
         answer:
-          "Yes. Once you have the finished cookbook PDF, you can print it as many times as you want, yourself or through a printing service. You pay for the printing of each copy.",
+          "Yes. Once you have the finished cookbook PDF, you can print it as many times as you want, yourself or through a printing service.",
       },
       {
         question: "Can I use my own cover or chapter page designs?",
@@ -4006,7 +4006,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "bridal-shower-recipe-book",
-    contentUpdated: "2026-10-10",
+    contentUpdated: "2026-12-01",
     primaryKeyword: "bridal shower recipe book",
     // Not "turn handwritten recipes into a cookbook": that is
     // /handwritten-recipes-to-cookbook's primary, linked from here instead.
@@ -4087,6 +4087,14 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         ],
       },
     ],
+    plainSections: [
+      {
+        heading: "Already have the recipe cards from a shower or wedding?",
+        paragraphs: [
+          "A box of recipe cards from a shower or wedding can still become a book, months or years later. Take a photo of each card and RecipePrinter turns it into a clean recipe you can check against the card. Sort them into chapters and put the couple's names on the cover, and the cards become a cookbook they can cook from.",
+        ],
+      },
+    ],
     faqHeading: "Bridal shower recipe book questions",
     faqs: [
       {
@@ -4120,7 +4128,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I give everyone at the shower a copy?",
         answer:
-          "Yes. Once you've downloaded the cookbook PDF, you can print it as many times as you like to give to family and friends. You just pay for the printing.",
+          "Yes. Once you've downloaded the cookbook PDF, you can print it as many times as you like to give to family and friends.",
       },
       {
         question: "Can I use my own cover or chapter page designs?",
@@ -4536,7 +4544,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Move a recipe to another chapter or add a new one, and the page numbers and table of contents update on their own. Every page shares one theme, so recipes from a dozen different places still look like one book.",
       },
       {
-        heading: "Priced per printed book in Canva, once per cookbook here",
+        heading: "Pay once for the book, not per copy",
         image: "print-cookbook",
         body: `Canva's printed photo books are priced per copy and hold 20 to 98 inside pages. RecipePrinter is ${COOKBOOK_PRICE_FALLBACK} once per cookbook for the print-ready files, and you can reuse that PDF for as many copies as you like. You pay the printer for each copy.`,
         afterBody:
@@ -4647,7 +4655,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImage: "printed-cookbook",
     importSubmitLabel: "Start a cookbook",
     captureReassurance: `Try it with 10 recipes free. ${COOKBOOK_PRICE_FALLBACK} once to download the finished book.`,
-    title: "CreateMyCookbook Alternative With No Retyping | RecipePrinter",
+    title: "CreateMyCookbook Alternative for Family Cookbooks | RecipePrinter",
     description:
       "Compare RecipePrinter with CreateMyCookbook: what each costs, how recipes get in, and who prints the book. RecipePrinter reads recipes from links and handwritten cards, so nobody retypes them.",
     h1: "A CreateMyCookbook alternative that does the typing for you",

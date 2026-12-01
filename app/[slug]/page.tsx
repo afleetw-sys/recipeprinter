@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppsIcon, ArrowRightIcon, BookIcon, ICON_SIZE, PencilIcon, PrintIcon, UsersIcon } from "@/components/icons";
 import { Fragment, type ReactNode } from "react";
 import {
   LandingCta,
@@ -32,6 +33,7 @@ import {
   layoutForPage,
   seoCaptureProps,
   seoLandingPageMetadata,
+  type CookbookGuideIcon,
   type SeoLandingPage,
 } from "@/lib/seoLandingPages";
 import { absoluteUrl, breadcrumbNode, howToNode } from "@/lib/seo";
@@ -57,6 +59,15 @@ export function generateMetadata({ params }: PageProps): Metadata {
 }
 
 // Home › [Page] — a 2-level trail, like Canva's create pages.
+
+const GUIDE_ICONS: Record<CookbookGuideIcon, typeof BookIcon> = {
+  book: BookIcon,
+  users: UsersIcon,
+  pencil: PencilIcon,
+  apps: AppsIcon,
+  print: PrintIcon,
+};
+
 function breadcrumbTrail(page: SeoLandingPage): Crumb[] {
   return [
     { name: "Home", href: "/" },
@@ -501,17 +512,35 @@ export default function SeoLandingPage({ params }: PageProps) {
           <div id="cookbook-guides-heading">
             <SectionHeading>{page.cookbookGuides.heading}</SectionHeading>
           </div>
-          {/* On a phone the descriptions turned 14 links into 1.6 screens, as
-              tall as the FAQ. The link text names each page well enough there. */}
-          <ul className="mt-cp-4 grid max-w-[60rem] gap-x-cp-6 gap-y-cp-2 text-cp-body leading-relaxed sm:grid-cols-2 sm:gap-y-cp-4">
-            {page.cookbookGuides.items.map((item) => (
-              <li key={item.slug}>
-                <Link href={`/${item.slug}`} className="font-bold text-ink hover:underline">
-                  {COOKBOOK_LINK_TEXT[item.slug]}
-                </Link>
-                <p className="hidden text-ink-soft sm:block">{item.description}</p>
-              </li>
-            ))}
+          {/* On a phone the descriptions made the list as tall as the FAQ.
+              The link text names each page well enough there. */}
+          {/* Each guide is a card with its own icon, so the list reads as pages
+              to open and doesn't blend into the FAQ's text boxes below it. On a
+              phone the description drops out to keep five guides short. */}
+          <ul className="mt-cp-4 grid gap-cp-3 sm:grid-cols-2">
+            {page.cookbookGuides.items.map((item) => {
+              const Icon = item.icon ? GUIDE_ICONS[item.icon] : BookIcon;
+              return (
+                <li key={item.slug} className="flex sm:odd:last:col-span-2">
+                  <Link
+                    href={`/${item.slug}`}
+                    className="group flex w-full items-center gap-cp-4 rounded-xl border border-line bg-card p-cp-3 transition-colors hover:border-line-strong sm:p-cp-4"
+                  >
+                    <span
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--cp-accent-soft)] text-[var(--cp-selected-text)]"
+                      aria-hidden
+                    >
+                      <Icon size={22} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-cp-body font-bold leading-snug text-ink">{COOKBOOK_LINK_TEXT[item.slug]}</span>
+                      <span className="mt-cp-1 hidden text-cp-small leading-relaxed text-ink-soft sm:block">{item.description}</span>
+                    </span>
+                    <ArrowRightIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft transition-colors group-hover:text-ink" aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

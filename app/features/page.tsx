@@ -78,7 +78,7 @@ export default function FeaturesPage() {
         <FeatureCards items={PRINT_CARDS} />
         {/* One link into the cookbook pages, not a chip for each. Eight
             cookbook chips outnumbered the printing guides in the row below;
-            /cookbook-maker lists them all (its `cookbookGuides`). Sits
+            /cookbook-maker lists the main ones (its `cookbookGuides`). Sits
             straight under the Cookbook builder card it follows on from. */}
         <p className="mt-cp-6 text-cp-body-lg text-ink-soft leading-relaxed">
           Making a cookbook? Start with the{" "}
