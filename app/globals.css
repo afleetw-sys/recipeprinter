@@ -3558,19 +3558,20 @@
       min-height: 19rem;
     }
     .rp-cookbook-offer__copy {
-      max-width: 54%;
+      max-width: 62%;
       padding: 2.25rem 2.5rem;
       align-self: center;
     }
     /* Beside the copy: the panel's full height, flush with its right edge,
-       landscape so the book reads wide (the photo's top and bottom crop away).
+       38% of its width (Amelia, 2026-12-01: narrower, still full height), so
+       the photo crops to fit rather than shrinking.
        The panel clips its own corners, so the photo needs none here. */
     .rp-cookbook-offer__peek {
       position: absolute;
       inset: 0 0 0 auto;
-      width: auto;
-      max-width: 46%;
-      aspect-ratio: 4 / 3;
+      width: 38%;
+      max-width: none;
+      aspect-ratio: auto;
       margin: 0;
       border-radius: 0;
     }
