@@ -3997,6 +3997,7 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
   display: grid;
 }
 .rp-gift-canvas {
+  border-top: 1px solid var(--cp-line);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -4007,12 +4008,14 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 }
 .rp-gift-panel {
   --gift-panel-pad-x: 1.25rem;
+  /* First on every screen: on a phone the card preview follows the form
+     (Amelia, 2026-12-01); on desktop it sits to the right. */
+  order: -1;
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
   /* No bottom padding: the buy bar meets the bottom edge. */
   padding: 1.75rem var(--gift-panel-pad-x) 0;
-  border-top: 1px solid var(--cp-line);
   background: var(--cp-chrome-ground);
 }
 @media (min-width: 1024px) {
@@ -4025,6 +4028,7 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
   /* The left panel scrolls with the page; the card stays where it is
      (Amelia, 2026-12-01), held under the top bar. */
   .rp-gift-canvas {
+    border-top: 0;
     position: sticky;
     /* SiteHeader's desktop height (sm:min-h-[55px]). */
     top: 55px;

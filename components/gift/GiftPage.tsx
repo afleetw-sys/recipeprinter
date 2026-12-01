@@ -236,7 +236,7 @@ export function GiftPage() {
               />
 
               <fieldset className="flex flex-col gap-cp-3">
-                <legend className="field-label mb-cp-3">What would you like to give?</legend>
+                <legend className="field-label mb-cp-3">What&rsquo;s the gift?</legend>
                 <div className="grid gap-cp-3 sm:grid-cols-2">
                   {CHOICES.map((option) => {
                     const Icon = option.icon;
@@ -546,7 +546,7 @@ function GiftDesignPicker({
 }) {
   return (
     <fieldset className="flex flex-col">
-      <legend className="field-label mb-cp-3">Which card would you like?</legend>
+      <legend className="field-label mb-cp-3">Which card?</legend>
       <div className="rp-gift-designs">
         {GIFT_CARD_DESIGNS.map((option) => {
           const active = option.id === value;
