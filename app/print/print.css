@@ -14373,217 +14373,23 @@ textarea.recipe-card__toc-title {
 }
 
 /* ---- Gift card (lib/giftCard.ts) ----------------------------------------
-   A gift drawn in a theme: the theme's paper, colours, title type and art, in
-   one of three compositions (GiftCardBody). 1 --gift-u is 1/600 of the card's
-   width, so on a 6in card it's 0.01in, and a Letter card keeps proportions.
-   Corner art (Christmas hats, Garden tomatoes) keeps its bottom-right corner:
-   nothing is placed there that the art could cover. */
-.recipe-card--gift {
-  --gift-u: calc(var(--recipe-card-width) / 600);
-  /* Exactly one card tall, so the compositions can use the whole face (a
-     recipe card grows with its content instead; a gift card never needs to). */
+   The design is its own (components/gift/GiftCardDesign, styles in
+   globals.css): no theme paper, frame or art. Exactly one card tall, with the
+   5:3 design centred on the 6x4 face. */
+.recipe-card.recipe-card--gift {
+  display: flex;
   height: var(--recipe-card-min-height);
-}
-
-.gift-card {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-  color: var(--recipe-ink);
-}
-
-.gift-card__headline {
-  margin: 0;
-  font-family: var(--recipe-title-font, inherit);
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--recipe-accent);
-  text-wrap: balance;
-}
-
-.gift-card__message {
-  margin: 0;
-  line-height: 1.45;
-  white-space: pre-line;
-  text-wrap: pretty;
-}
-
-.gift-card__redeem {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--gift-u) * 12);
-}
-
-.gift-card__qr {
-  flex: none;
-  width: calc(var(--gift-u) * 64);
-  height: calc(var(--gift-u) * 64);
-  /* The QR's own quiet zone is its margin; no frame or shadow around it. */
-  background: #fff;
-}
-
-.gift-card__how {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--gift-u) * 2);
-  margin: 0;
-}
-
-.gift-card__code {
-  font-size: calc(var(--gift-u) * 20);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-
-.gift-card__url {
-  font-size: calc(var(--gift-u) * 11.5);
-  color: var(--recipe-muted);
-}
-
-/* Kitchen: the line every handwritten recipe card starts with. The name sits
-   on a fill-in rule in the title face, the way it would be written in. */
-.gift-card--kitchen {
-  padding-top: calc(var(--gift-u) * 4);
-}
-
-.gift-card__kitchen {
-  display: flex;
-  align-items: baseline;
-  gap: calc(var(--gift-u) * 10);
-  margin: 0 0 calc(var(--gift-u) * 26);
-  max-width: 70%;
-  border-bottom: 1px solid var(--recipe-line);
-  padding-bottom: calc(var(--gift-u) * 3);
-}
-
-.gift-card__kitchen-lead {
-  flex: none;
-  font-size: calc(var(--gift-u) * 12);
-  color: var(--recipe-muted);
-}
-
-.gift-card__kitchen-name {
-  font-family: var(--recipe-title-font, inherit);
-  font-size: calc(var(--gift-u) * 22);
-  font-weight: 600;
-  color: var(--recipe-ink);
-}
-
-.gift-card--kitchen .gift-card__headline {
-  font-size: calc(var(--gift-u) * 34);
-}
-
-.gift-card--kitchen .gift-card__message {
-  margin-top: calc(var(--gift-u) * 10);
-  max-width: 62%;
-  font-size: calc(var(--gift-u) * 15);
-}
-
-.gift-card--kitchen .gift-card__redeem {
-  margin-top: auto;
-}
-
-/* Stub: a ticket. The gift on the left, a tear-off stub on the right with
-   everything needed to open it, behind a perforation. */
-.gift-card--stub {
-  flex-direction: row;
-  gap: 0;
-}
-
-.gift-card__main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  padding-right: calc(var(--gift-u) * 26);
-}
-
-.gift-card--stub .gift-card__for,
-.gift-card--stationery .gift-card__for {
-  margin: 0 0 calc(var(--gift-u) * 10);
-  font-size: calc(var(--gift-u) * 13);
-  color: var(--recipe-muted);
-}
-
-.gift-card--stub .gift-card__headline {
-  font-size: calc(var(--gift-u) * 32);
-}
-
-.gift-card--stub .gift-card__message {
-  margin-top: calc(var(--gift-u) * 12);
-  font-size: calc(var(--gift-u) * 14);
-}
-
-.gift-card__stub {
-  display: flex;
-  flex: none;
-  align-items: center;
-  width: calc(var(--gift-u) * 150);
-  padding-left: calc(var(--gift-u) * 22);
-  border-left: 1.5px dashed var(--recipe-line);
-}
-
-.gift-card__stub .gift-card__redeem {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: calc(var(--gift-u) * 10);
-}
-
-.gift-card__stub .gift-card__qr {
-  width: calc(var(--gift-u) * 86);
-  height: calc(var(--gift-u) * 86);
-}
-
-.gift-card__stub .gift-card__code {
-  font-size: calc(var(--gift-u) * 17);
-}
-
-/* Stationery: a folded note card. Centred, quiet, the headline doing the
-   talking; the code at the foot like a printer's line. */
-.gift-card--stationery {
   align-items: center;
   justify-content: center;
-  text-align: center;
-  padding: 0 calc(var(--gift-u) * 40);
+  padding: 0;
+  border: 0;
+  background: #f4f6f1;
 }
-
-.gift-card--stationery .gift-card__headline {
-  font-size: calc(var(--gift-u) * 36);
+.recipe-card--gift .rp-gift-card {
+  border-radius: 0;
 }
-
-.gift-card--stationery .gift-card__message {
-  margin-top: calc(var(--gift-u) * 12);
-  max-width: 80%;
-  font-size: calc(var(--gift-u) * 15);
-  font-style: italic;
-}
-
-.gift-card--stationery .gift-card__redeem {
-  margin-top: calc(var(--gift-u) * 26);
-  text-align: left;
-}
-
-.gift-card--stationery .gift-card__qr {
-  width: calc(var(--gift-u) * 54);
-  height: calc(var(--gift-u) * 54);
-}
-
-/* Print forces every card to `display: block !important` so long recipes can
-   fragment (see the print `.recipe-card` rule). A gift card is one fixed face
-   that never fragments, and its compositions are flex, so it keeps flex on
-   paper, the same exception the chapter opener makes. */
 @media print {
-  .recipe-card--gift {
+  .recipe-card.recipe-card--gift {
     display: flex !important;
-    flex-direction: column;
   }
-}
-
-/* Heirloom's utensil band runs the full width of the foot: the code sits above it. */
-.recipe-template--heirloom .gift-card {
-  padding-bottom: calc(var(--heirloom-band-bottom) + var(--heirloom-band-height));
 }

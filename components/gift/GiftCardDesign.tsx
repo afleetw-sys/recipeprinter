@@ -1,0 +1,73 @@
+import type { GiftCardFaceContent } from "@/types/recipe";
+
+/**
+ * RecipePrinter's gift card, drawn from Amelia's design (Frame 155, 1500x900).
+ * One component for the /gift preview, the homepage banner, /redeem and the
+ * printed card (`RecipeCardFace` draws it for a `giftCard` recipe).
+ *
+ * Every size is in design pixels times `--gift-u` (1/1500 of the card's
+ * width, from the frame's container width), so it is the same card at any
+ * size: 300px in a banner, 6in on paper. Styles: components/gift/gift-card.css.
+ */
+export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceContent; className?: string }) {
+  return (
+    <div className={`rp-gift-card-frame ${className}`}>
+      <div className="rp-gift-card">
+        <div className="rp-gift-card__brand" aria-hidden>
+          {/* eslint-disable-next-line @next/next/no-img-element -- also printed by the PDF renderer, which has no next/image loader */}
+          <img src="/images/recipeprinter-logo.png" alt="" className="rp-gift-card__mark" />
+          <span className="rp-gift-card__wordmark">RecipePrinter</span>
+        </div>
+        <p className="rp-gift-card__title">Gift Card</p>
+        <p className="rp-gift-card__to">{face.to ? `For ${face.to}` : "For you"}</p>
+
+        <div className="rp-gift-card__field rp-gift-card__field--amount">
+          <span className="rp-gift-card__value">{face.amount}</span>
+          <span className="rp-gift-card__label">{face.amountLabel}</span>
+        </div>
+        <div className="rp-gift-card__field rp-gift-card__field--from">
+          {/* Blank when the buyer left it empty: a line to write on. */}
+          <span className="rp-gift-card__value">{face.from ?? ""}</span>
+          <span className="rp-gift-card__label">From the kitchen of</span>
+        </div>
+
+        <ol className="rp-gift-card__steps">
+          <li>
+            <span className="rp-gift-card__step-number">1</span>
+            <span>go to {face.url}</span>
+          </li>
+          <li>
+            <span className="rp-gift-card__step-number">2</span>
+            <span>create an account or sign in</span>
+          </li>
+          <li>
+            <span className="rp-gift-card__step-number">3</span>
+            <span>
+              enter your gift card code:
+              <span className="rp-gift-card__code">{face.code}</span>
+            </span>
+          </li>
+        </ol>
+
+        <span className="rp-gift-card__or" aria-hidden>
+          or
+        </span>
+        <span className="rp-gift-card__scan" aria-hidden>
+          Scan me
+          <br />
+          to redeem!
+        </span>
+        <svg className="rp-gift-card__arrow" viewBox="0 0 100 100" aria-hidden fill="none">
+          <path d="M14 90 C 12 50, 40 24, 86 20" />
+          <path d="M70 6 L87 20 L71 35" />
+        </svg>
+        {face.qr ? (
+          /* eslint-disable-next-line @next/next/no-img-element -- a data: URL, printed by the PDF renderer too */
+          <img className="rp-gift-card__qr" src={face.qr} alt="QR code to redeem this gift" />
+        ) : (
+          <span className="rp-gift-card__qr rp-gift-card__qr--empty" aria-hidden />
+        )}
+      </div>
+    </div>
+  );
+}

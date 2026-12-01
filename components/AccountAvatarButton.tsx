@@ -9,6 +9,7 @@ import {
   AppleIcon,
   BookIcon,
   GaugeIcon,
+  GiftIcon,
   GoogleIcon,
   ICON_SIZE,
   LogoutIcon,
@@ -35,6 +36,7 @@ import { hasLocalCookbookUnlocks } from "@/lib/cookbookUnlocks";
 import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
 import { libraryProjects } from "@/lib/projectLibrary";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
+import { track } from "@/lib/analytics";
 import type { PrintProjectSummary } from "@/types/recipe";
 import type { AuthProvider, User } from "firebase/auth";
 import type { ReactNode } from "react";
@@ -387,6 +389,18 @@ export default function AccountAvatarButton({
               </span>
             )}
           </ProjectsRow>
+          {/* Straight to /gift, signed in or out: buying asks for sign-in there. */}
+          <Link
+            href="/gift"
+            className={ROW_CLASS}
+            onClick={() => {
+              track("gift_entry_clicked", { from: "profile_menu" });
+              closeMenu();
+            }}
+          >
+            <GiftIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft" />
+            Gift RecipePrinter
+          </Link>
           {user && (
             <div className="mt-cp-1 border-t border-line pt-cp-1">
               <button

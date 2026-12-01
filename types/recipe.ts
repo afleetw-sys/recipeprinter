@@ -175,24 +175,26 @@ export interface Recipe {
   /** The cook's own grouping ("Side Dishes"). Never filled from an imported
       `course`, which would start printing on cards that never showed one. */
   category?: string;
-  /** Not a recipe: a gift card (lib/giftCard.ts), drawn in the theme like a
-      card but laid out like a greeting card. Only `giftCardRecipe` sets it. */
+  /** Not a recipe: a gift card (lib/giftCard.ts), printed through the card
+      renderer in RecipePrinter's own gift card design (components/gift/GiftCardDesign).
+      Only `giftCardRecipe` sets it. */
   giftCard?: GiftCardFaceContent;
 }
 
 export interface GiftCardFaceContent {
-  /** Which composition (lib/giftCard.ts `GIFT_CARD_LAYOUTS`). */
-  layout?: "kitchen" | "stub" | "stationery";
-  /** Who it's from: "Aunt Rosie". Empty when the buyer left it blank. */
+  /** The name on the "For" line: "Matthew Winger". Empty prints "For you". */
+  to?: string;
+  /** "From the kitchen of" line. Empty leaves the line blank to write on. */
   from?: string;
-  /** What it is: "A cookbook of your own". */
-  headline: string;
-  message?: string;
-  /** Formatted, `7KQ3-MHXR`. */
+  /** "One Year" or "One Cookbook". */
+  amount: string;
+  /** The words under the amount: "Subscription amount". */
+  amountLabel: string;
+  /** Formatted, `7KQ3-MHXR`, or `XXXX-XXXX` on a sample. */
   code: string;
-  /** The QR code as a `data:` URL, when the code is real. */
+  /** The QR code as a `data:` URL. */
   qr?: string;
-  /** "recipeprinter.com/gift". */
+  /** "recipeprinter.com/redeem". */
   url: string;
 }
 

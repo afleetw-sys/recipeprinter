@@ -3,6 +3,7 @@ import { SaleBanner } from "@/components/SaleBanner";
 import { saleInlineScript } from "@/lib/blackFriday";
 import localFont from "next/font/local";
 import "./globals.css";
+import "@/components/gift/gift-card.css";
 import { NoFocusZoom } from "@/components/NoFocusZoom";
 import { TranslatedPageGuard } from "@/components/TranslatedPageGuard";
 import { KeyboardInsetWatcher } from "@/components/KeyboardInsetWatcher";

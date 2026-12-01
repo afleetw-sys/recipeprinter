@@ -4041,3 +4041,79 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
   font-size: var(--cp-fs-small);
   font-weight: 700;
 }
+
+/* /gift: which gift. Single-select, so it wears the shared `--cp-selected-*`
+   tokens; a native radio drives it, hidden but focusable. */
+.rp-gift-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--cp-line-strong);
+  border-radius: 0.75rem;
+  background: var(--cp-card);
+  cursor: pointer;
+}
+.rp-gift-choice input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.rp-gift-choice.is-active {
+  border-color: var(--cp-selected-border);
+  background: var(--cp-selected-fill);
+  box-shadow: var(--cp-selected-ring);
+  color: var(--cp-selected-text);
+}
+.rp-gift-choice:has(input:focus-visible) {
+  outline: var(--cp-focus-ring);
+  outline-offset: var(--cp-focus-ring-offset);
+}
+.rp-gift-choice:has(input:disabled) {
+  cursor: default;
+}
+/* The card on /gift and /redeem: a hairline so its pale paper reads against the page. */
+.rp-gift-preview .rp-gift-card {
+  outline: 1px solid var(--cp-line);
+}
+
+/* Homepage gift strip (components/GiftBanner.tsx): compact, plain page,
+   hairline, the card small on the left. Sizes in rem so it grows with zoom. */
+.rp-gift-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--cp-line);
+  border-radius: 0.875rem;
+  background: var(--cp-card);
+}
+.rp-gift-banner__card {
+  flex: none;
+  width: 10.5rem;
+}
+.rp-gift-banner__card .rp-gift-card {
+  outline: 1px solid var(--cp-line);
+}
+.rp-gift-banner__button {
+  flex: none;
+}
+@media (max-width: 639px) {
+  .rp-gift-banner {
+    padding: 0.875rem 1rem;
+  }
+  .rp-gift-banner__card {
+    width: 7.5rem;
+  }
+  /* Card beside the words; the button takes its own row under them. */
+  .rp-gift-banner > div:nth-child(2) {
+    flex-basis: calc(100% - 8.75rem);
+  }
+  .rp-gift-banner__button {
+    width: 100%;
+  }
+}

@@ -1,52 +1,36 @@
-import { formatGiftCode, GIFT_FROM_MAX, GIFT_MESSAGE_MAX, type GiftKind } from "@/lib/giftProduct";
-import type { Recipe, RecipePrintTemplate } from "@/types/recipe";
+import { formatGiftCode, GIFT_FROM_MAX, GIFT_TO_MAX, type GiftKind } from "@/lib/giftProduct";
+import type { GiftCardFaceContent, Recipe } from "@/types/recipe";
 
 /**
- * The gift card is a recipe card.
+ * The gift card: RecipePrinter's own design (components/gift/GiftCardDesign),
+ * not a theme. "Gift Card, For <name>", the amount, "From the kitchen of",
+ * three steps to redeem and a QR code.
  *
- * Not a voucher with a ribbon on it: the gift is written out as a recipe
- * (what's inside, how to open it, a note from the giver) and drawn by the same
- * card renderer and themes as every other card, so what the recipient holds is
- * a sample of the thing they've been given. Pure data, used by the /gift page's
- * preview (`TemplateThumbnail`) and by `/api/gift-card`, which renders the
- * printable PDF and the PNG from this and nothing the browser sends but the
- * fields below.
+ * Pure data, shared by the /gift page's live preview and by `/api/gift-card`,
+ * which prints it through the card renderer as a `Recipe` with a `giftCard`
+ * face, so cut lines and PDF/PNG export work unchanged.
  */
-
-/** Themes a gift card can wear. Christmas only in its season (`giftCardThemes`). */
-export const GIFT_CARD_THEMES = ["christmas", "heirloom", "typewriter", "bistro", "garden"] as const satisfies readonly RecipePrintTemplate[];
-export type GiftCardTheme = (typeof GIFT_CARD_THEMES)[number];
-
-const CHRISTMAS_WINDOW = { from: "11-01", to: "12-31" };
-
-function inChristmasWindow(now: Date): boolean {
-  const md = `${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  return md >= CHRISTMAS_WINDOW.from && md <= CHRISTMAS_WINDOW.to;
-}
-
-/** The themes offered right now, the default first. */
-export function giftCardThemes(now = new Date()): GiftCardTheme[] {
-  return inChristmasWindow(now) ? [...GIFT_CARD_THEMES] : GIFT_CARD_THEMES.filter((theme) => theme !== "christmas");
-}
-
-export function isGiftCardTheme(value: unknown): value is GiftCardTheme {
-  return typeof value === "string" && (GIFT_CARD_THEMES as readonly string[]).includes(value);
-}
 
 export interface GiftCardContent {
   kind: GiftKind;
   /** The 8-character code, unformatted. A sample card (no code yet) passes null. */
   code: string | null;
+  toName?: string | null;
   fromName?: string | null;
-  message?: string | null;
 }
+
+/** The card's amount line and the words under it. */
+export const GIFT_AMOUNT: Record<GiftKind, { amount: string; label: string }> = {
+  pro_year: { amount: "One Year", label: "Subscription amount" },
+  cookbook: { amount: "One Cookbook", label: "Gift amount" },
+};
 
 /* What each gift is, for the /gift page (the card itself stays short). */
 export const WHATS_INSIDE: Record<GiftKind, string[]> = {
   cookbook: [
-    "1 cookbook, as many recipes as you like",
+    "1 cookbook, as many recipes as they like",
     "Recipes from any website, photo or handwritten card",
-    "Your own cover, chapters and table of contents",
+    "Their own cover, chapters and table of contents",
     "Printed at home or at a print shop",
   ],
   pro_year: [
@@ -61,58 +45,49 @@ function clip(text: string | null | undefined, max: number): string {
   return (text ?? "").replace(/\s+/g, " ").trim().slice(0, max).trim();
 }
 
-const HEADLINE: Record<GiftKind, string> = {
-  cookbook: "A cookbook of your own",
-  pro_year: "A year of RecipePrinter Pro",
-};
-
-export const GIFT_CARD_LAYOUTS = ["kitchen", "stub", "stationery"] as const;
-export type GiftCardLayout = (typeof GIFT_CARD_LAYOUTS)[number];
-
-export function isGiftCardLayout(value: unknown): value is GiftCardLayout {
-  return typeof value === "string" && (GIFT_CARD_LAYOUTS as readonly string[]).includes(value);
+function siteLabel(origin: string): string {
+  return origin.replace(/^https?:\/\//, "").replace(/\/$/, "");
 }
 
-/**
- * The card's words: who it's from, what it is, their message, and the code.
- * Carried as a `Recipe` with a `giftCard` face so the card renderer, themes,
- * cut lines and PDF/PNG export all work unchanged; `RecipeCardFace` draws it.
- */
-export function giftCardRecipe(
+export function giftCardFace(
   content: GiftCardContent,
   origin = "https://recipeprinter.com",
   qr?: string,
-  layout: GiftCardLayout = "kitchen",
-): Recipe {
+): GiftCardFaceContent {
+  const to = clip(content.toName, GIFT_TO_MAX);
   const from = clip(content.fromName, GIFT_FROM_MAX);
-  const message = clip(content.message, GIFT_MESSAGE_MAX);
-  const headline = HEADLINE[content.kind];
+  const { amount, label } = GIFT_AMOUNT[content.kind];
   return {
-    title: headline,
+    ...(to ? { to } : {}),
+    ...(from ? { from } : {}),
+    amount,
+    amountLabel: label,
+    code: content.code ? formatGiftCode(content.code) : "XXXX-XXXX",
+    ...(qr ? { qr } : {}),
+    url: `${siteLabel(origin)}/redeem`,
+  };
+}
+
+/** The card as a `Recipe`, for the card renderer (`RecipeCardFace` draws `giftCard`). */
+export function giftCardRecipe(content: GiftCardContent, origin = "https://recipeprinter.com", qr?: string): Recipe {
+  return {
+    title: "Gift Card",
     ingredients: [],
     instructions: [],
-    giftCard: {
-      layout,
-      ...(from ? { from } : {}),
-      headline,
-      ...(message ? { message } : {}),
-      code: content.code ? formatGiftCode(content.code) : "XXXX-XXXX",
-      ...(qr ? { qr } : {}),
-      url: `${origin.replace(/^https?:\/\//, "")}/gift`,
-    },
+    giftCard: giftCardFace(content, origin, qr),
   };
 }
 
 /**
- * The gift's link as a QR code, in the card's photo slot, so it scans off the
- * fridge. Vector (SVG), so it prints crisp at any size; black on white, which
- * every phone camera reads.
+ * The gift's link as a QR code, so it scans off the fridge. Vector (SVG), so
+ * it prints crisp at any size. No quiet-zone margin: the card's own background
+ * is light and leaves room around it.
  */
 export async function giftCardQrDataUrl(url: string): Promise<string> {
   const { default: qrcode } = await import("qrcode-generator");
   const qr = qrcode(0, "M");
   qr.addData(url);
   qr.make();
-  const svg = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+  const svg = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
   return `data:image/svg+xml;base64,${typeof window === "undefined" ? Buffer.from(svg).toString("base64") : btoa(svg)}`;
 }

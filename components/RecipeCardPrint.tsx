@@ -44,10 +44,10 @@ import {
   type RecipeFace,
   type RecipeFaces,
 } from "@/lib/recipeCardLayout";
+import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import type {
   CardSectionLayout,
   CoverConfig,
-  GiftCardFaceContent,
   PrintCardSize,
   Recipe,
   RecipePrintTemplate,
@@ -528,60 +528,6 @@ function SupperFrame({ index = 0 }: { index?: number }) {
  * Recipe cards are not a book: every face of a card keeps everything.
  * lib/bookPageDecoration.test.tsx holds the rule for every theme.
  */
-/**
- * A gift card's words in one of three compositions (see `.gift-card` in
- * print.css): "kitchen" is the recipe-card idiom "From the kitchen of",
- * "stub" a ticket with a tear-off stub holding the code, "stationery" a
- * centred note card. Same words in each; only the arrangement differs.
- */
-function GiftCardBody({ gift }: { gift: GiftCardFaceContent }) {
-  const layout = gift.layout ?? "kitchen";
-  const redeem = (
-    <div className="gift-card__redeem">
-      {gift.qr && <img className="gift-card__qr" src={gift.qr} alt="" />}
-      <p className="gift-card__how">
-        <span className="gift-card__code">{gift.code}</span>
-        <span className="gift-card__url">{gift.url}</span>
-      </p>
-    </div>
-  );
-  if (layout === "kitchen") {
-    return (
-      <div className="gift-card gift-card--kitchen">
-        {gift.from && (
-          <p className="gift-card__kitchen">
-            <span className="gift-card__kitchen-lead">From the kitchen of</span>
-            <span className="gift-card__kitchen-name">{gift.from}</span>
-          </p>
-        )}
-        <h1 className="gift-card__headline">{gift.headline}</h1>
-        {gift.message && <p className="gift-card__message">{gift.message}</p>}
-        {redeem}
-      </div>
-    );
-  }
-  if (layout === "stub") {
-    return (
-      <div className="gift-card gift-card--stub">
-        <div className="gift-card__main">
-          <p className="gift-card__for">{gift.from ? `For you, from ${gift.from}` : "For you"}</p>
-          <h1 className="gift-card__headline">{gift.headline}</h1>
-          {gift.message && <p className="gift-card__message">{gift.message}</p>}
-        </div>
-        <div className="gift-card__stub">{redeem}</div>
-      </div>
-    );
-  }
-  return (
-    <div className="gift-card gift-card--stationery">
-      <p className="gift-card__for">{gift.from ? `With love from ${gift.from}` : "A gift for you"}</p>
-      <h1 className="gift-card__headline">{gift.headline}</h1>
-      {gift.message && <p className="gift-card__message">{gift.message}</p>}
-      {redeem}
-    </div>
-  );
-}
-
 function TemplateDecoration({
   template,
   show = true,
@@ -1641,17 +1587,14 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   }
 
   if (recipe.giftCard) {
-    // A gift card: the theme's paper, colours and art, its own layout.
-    const gift = recipe.giftCard;
+    // A gift card: RecipePrinter's own design, the same on every theme, on
+    // the card's cut lines and size.
     return (
       <article
         className={`recipe-card recipe-card--${side} recipe-card--gift`}
         data-preview-hidden={previewHidden ? "true" : undefined}
-        data-poster-color={template === "poster" ? posterColor(recipeIndex) : undefined}
       >
-        <div className="recipe-card__accent" aria-hidden />
-        <TemplateDecoration template={template} show={showDecoration} recipeIndex={recipeIndex} />
-        <GiftCardBody gift={gift} />
+        <GiftCardDesign face={recipe.giftCard} />
       </article>
     );
   }

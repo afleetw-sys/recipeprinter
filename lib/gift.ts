@@ -21,6 +21,8 @@ export type GiftStatus = "unredeemed" | "redeemed" | "void";
 export interface BoughtGift {
   code: string;
   kind: GiftKind;
+  /** Not stored by CookPilot yet (it reads `gift_to` once it does). */
+  toName?: string | null;
   fromName: string | null;
   message: string | null;
   purchasedAtMs: number;
@@ -83,7 +85,7 @@ export function applyCookbookCredit(
 }
 
 /**
- * A code from /gift/<code>, or a gift chosen on /gift, kept across the phone
+ * A code from /redeem/<code>, or a gift chosen on /gift, kept across the phone
  * sign-in redirect (`signInWithRedirect` reloads the page), the same way
  * `lib/proUpgradeIntent.ts` keeps a chosen plan. 30 minutes, like that one.
  */
@@ -92,7 +94,7 @@ const PENDING_GIFT_TTL_MS = 30 * 60 * 1000;
 
 export type PendingGift =
   | { action: "redeem"; code: string }
-  | { action: "buy"; kind: GiftKind; fromName: string; message: string };
+  | { action: "buy"; kind: GiftKind; toName: string; fromName: string };
 
 export function rememberPendingGift(pending: PendingGift): void {
   sessionStore.setJson(PENDING_GIFT_KEY, { ...pending, at: Date.now() });
@@ -108,16 +110,15 @@ export function takePendingGift(): PendingGift | null {
 }
 
 /**
- * Downloads a gift's card: a PDF to print (two 4x6 cards on a Letter sheet,
- * with cut lines) or a PNG to send. Rendered by `/api/gift-card` from the
- * gift's own fields, so it matches the preview on /gift.
+ * Downloads a gift's card: a PDF to print (4x6 cards on a Letter sheet, with
+ * cut lines) or a PNG to send. Rendered by `/api/gift-card` from the gift's
+ * own fields with the same component as the /gift preview.
  */
 export async function downloadGiftCard(input: {
   kind: GiftKind;
   code: string;
+  toName?: string | null;
   fromName?: string | null;
-  message?: string | null;
-  theme: string;
   output: "pdf" | "png";
 }): Promise<void> {
   const response = await fetch("/api/gift-card", {

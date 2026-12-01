@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { giftCardQrDataUrl, giftCardRecipe, isGiftCardLayout, isGiftCardTheme } from "@/lib/giftCard";
+import { giftCardQrDataUrl, giftCardRecipe } from "@/lib/giftCard";
 import { giftUrl, normalizeGiftCode, type GiftKind } from "@/lib/giftProduct";
 import { callerKey, rateLimit } from "@/lib/server/rateLimit";
 import { jsonError, renderExport, rendererConfig } from "@/lib/server/renderExport";
@@ -13,11 +13,10 @@ export const maxDuration = 120;
  * A gift's card as a file: a PDF to print at home, or a PNG to text.
  *
  * The same renderer as `/api/card-export`, but nothing of the card comes from
- * the browser except the gift's own fields: the words are `giftCardRecipe`'s
- * and the theme is one of `GIFT_CARD_THEMES`. That's why it needs no Pro check
- * although the themes and the 4x6 size are Pro: it can only ever draw a gift
- * card, never someone's recipe. A buyer without Pro gets the same card as one
- * with it.
+ * the browser except the gift's own fields: the design is RecipePrinter's
+ * (components/gift/GiftCardDesign) and the words are `giftCardRecipe`'s.
+ * That's why it needs no Pro check although the 4x6 size is Pro: it can only
+ * ever draw a gift card, never someone's recipe.
  */
 
 const LIMIT = 12;
@@ -47,8 +46,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const output = OUTPUTS.find((candidate) => candidate === body?.output);
   const kind = KINDS.find((candidate) => candidate === body?.kind);
-  const theme = body?.theme;
-  if (!body || !output || !kind || !isGiftCardTheme(theme)) return jsonError("Malformed request.", 400);
+  if (!body || !output || !kind) return jsonError("Malformed request.", 400);
   const code = typeof body.code === "string" ? normalizeGiftCode(body.code) : null;
 
   const site = origin(request);
@@ -57,12 +55,11 @@ export async function POST(request: Request) {
     {
       kind,
       code,
+      toName: typeof body.toName === "string" ? body.toName : null,
       fromName: typeof body.fromName === "string" ? body.fromName : null,
-      message: typeof body.message === "string" ? body.message : null,
     },
     site,
     qr,
-    isGiftCardLayout(body.layout) ? body.layout : "kitchen",
   );
 
   const payload: ExportPayload & { fileName: string } = {
@@ -94,7 +91,8 @@ export async function POST(request: Request) {
       ],
       settings: {
         cardSize: "card-6x4",
-        template: theme,
+        // Any theme: the gift face draws its own design over none of it.
+        template: "classic",
         doubleSided: false,
         showPhoto: false,
         showSourceUrl: false,

@@ -1010,21 +1010,25 @@ export async function purchaseRecipePrinterGift({
   email,
   kind,
   giftId,
+  toName,
   fromName,
-  message,
+  message = "",
 }: {
   userId: string;
   email?: string | null;
   kind: GiftKind;
   giftId: string;
+  /** The card's "For" name. CookPilot keeps it with the gift so a card
+   *  downloaded again later still carries it. */
+  toName: string;
   fromName: string;
-  message: string;
+  message?: string;
 }): Promise<CheckoutResult> {
   const purchases = await getPurchases(userId);
   const productId = GIFT_PRODUCT_IDS[kind];
   const rcPackage = findPackage(await offeringFor(purchases, userId, RECIPEPRINTER_GIFT_OFFERING_ID), productId, productId);
   if (!rcPackage) throw new Error("Gifts aren't ready to buy yet.");
-  const giftFields = { gift_id: giftId, gift_from: fromName, gift_message: message };
+  const giftFields = { gift_id: giftId, gift_to: toName, gift_from: fromName, gift_message: message };
   await purchases
     .setAttributes({ ...giftFields, ...metaCheckoutAttributes() })
     .catch(() => undefined);

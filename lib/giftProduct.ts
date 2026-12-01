@@ -30,6 +30,8 @@ export const GIFT_PRICED_AS: Record<GiftKind, PricedProduct> = {
 };
 
 export const GIFT_FROM_MAX = 60;
+/** The name on the card's "For" line. */
+export const GIFT_TO_MAX = 60;
 export const GIFT_MESSAGE_MAX = 280;
 
 /** Codes are 8 characters from CookPilot's referral alphabet. */
@@ -45,6 +47,7 @@ export function formatGiftCode(code: string): string {
   return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
 }
 
+/** Where a code is redeemed: the card prints "recipeprinter.com/redeem" and its QR opens this. */
 export function giftUrl(code: string, origin = "https://recipeprinter.com"): string {
-  return `${origin}/gift/${code}`;
+  return `${origin}/redeem/${code}`;
 }
