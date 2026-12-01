@@ -4566,7 +4566,9 @@ textarea.recipe-page-fields__input {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+    /* 6px around its 38px buttons (2026-11-30, for small phones): every pixel
+       of chrome here is a pixel of the page it frames. */
+    padding: max(6px, env(safe-area-inset-top)) 16px 6px;
     /* A hairline, not a shadow: pages run edge to edge right under it. */
     border-bottom: 1px solid var(--cp-line);
     background: var(--cp-card);
@@ -4716,7 +4718,10 @@ textarea.recipe-page-fields__input {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    /* 3px between icon and label, 6px above and below: a 42px tile (it was
+       56), still a full thumb's target, so the page gets the height back on a
+       small phone (2026-11-30). */
+    gap: 3px;
     /* 92px, and shrinks before it scrolls. 80 is the floor where the longest
        label ("Every recipe", ~73px, with the row's 6px gap) still sits on one
        line, level with its neighbours'; below that the row scrolls. A
@@ -4730,7 +4735,7 @@ textarea.recipe-page-fields__input {
        "Füge mehr hinzu" in German). The 80px floor lives on the icon box,
        because `min-width` can't say "the larger of 80px and the content". */
     min-width: max-content;
-    padding: 10px 8px;
+    padding: 6px 8px;
     white-space: nowrap;
     border: 0;
     border-radius: 14px;
@@ -5365,7 +5370,7 @@ textarea.recipe-page-fields__input {
     z-index: 75;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     /* One inset for the whole bar: the Print button's padding, the tile row's
        bleed and the scroll padding that keeps the row off it all read from
        here, so they cannot drift apart.
@@ -5375,7 +5380,7 @@ textarea.recipe-page-fields__input {
        number — the tile sat at 0 whatever this said. With the row resting
        where it is laid out, 16 is 16. */
     --rp-mobile-bar-inset: 16px;
-    padding: 10px var(--rp-mobile-bar-inset) max(10px, env(safe-area-inset-bottom));
+    padding: 8px var(--rp-mobile-bar-inset) max(8px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--cp-line);
     background: var(--cp-page);
   }
