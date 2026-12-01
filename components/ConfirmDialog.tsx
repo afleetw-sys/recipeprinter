@@ -30,7 +30,9 @@ export function ConfirmDialog({
   busy = false,
   tone = "danger",
   confirmIcon,
+  cancelLabel = "Cancel",
   onCancel,
+  onClose,
   onConfirm,
 }: {
   open: boolean;
@@ -46,7 +48,13 @@ export function ConfirmDialog({
   busy?: boolean;
   tone?: "danger" | "primary";
   confirmIcon?: ReactNode;
+  /** The left button's words. "Cancel" unless it does something else, such
+      as the gift-credit dialog's "Pay instead". */
+  cancelLabel?: string;
   onCancel: () => void;
+  /** The X and Escape. The same as Cancel unless Cancel is an action of its
+      own; then closing is the way to do nothing. */
+  onClose?: () => void;
   onConfirm: () => void;
 }) {
   const confirmRef = useRef<HTMLButtonElement>(null);
@@ -59,7 +67,7 @@ export function ConfirmDialog({
   return (
     <Dialog
       open={open}
-      onClose={onCancel}
+      onClose={onClose ?? onCancel}
       closeDisabled={busy}
       labelledBy="confirm-dialog-title"
       className="fixed inset-0 z-[var(--z-dialog)] grid place-items-center dialog-scrim p-cp-4"
@@ -70,7 +78,7 @@ export function ConfirmDialog({
         className="absolute right-3 top-3"
         aria-label="Close"
         disabled={busy}
-        onClick={onCancel}
+        onClick={onClose ?? onCancel}
       >
         <XIcon size={ICON_SIZE.md} />
       </IconButton>
@@ -88,7 +96,7 @@ export function ConfirmDialog({
       {children}
       <div className="mt-cp-6 flex flex-wrap justify-end gap-cp-3">
         <button type="button" className="btn btn-ghost" disabled={busy} onClick={onCancel}>
-          Cancel
+          {cancelLabel}
         </button>
         <button
           ref={confirmRef}

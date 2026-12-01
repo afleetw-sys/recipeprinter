@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
 import type { CookbookOffer } from "@/lib/cookbookProduct";
 import { friendlyPurchaseSetupError } from "@/lib/friendlyErrors";
@@ -70,6 +70,8 @@ interface UseCookbookPurchaseOptions {
  * only to pick which of two identically-unlocking RevenueCat products to
  * check out with.
  */
+export type GiftCreditChoice = "use" | "pay" | "cancel";
+
 export function useCookbookPurchase({
   cookPilotUser,
   cookbookMode,
@@ -190,6 +192,25 @@ export function useCookbookPurchase({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cookbookLocked, cookPilotUser?.uid]);
 
+  // Spending a gift credit is asked first, not done on the press (Amelia,
+  // 2026-12-01): the cook may be keeping it for another book. "pay" buys this
+  // one as usual and keeps the credit; "cancel" (the X) does nothing.
+  const [giftCreditPrompt, setGiftCreditPrompt] = useState<{ credits: number } | null>(null);
+  const giftCreditAnswer = useRef<((choice: GiftCreditChoice) => void) | null>(null);
+  function askToUseGiftCredit(): Promise<GiftCreditChoice> {
+    giftCreditAnswer.current?.("cancel");
+    return new Promise((resolve) => {
+      giftCreditAnswer.current = resolve;
+      setGiftCreditPrompt({ credits: giftCredits });
+    });
+  }
+  function answerGiftCreditPrompt(choice: GiftCreditChoice) {
+    const resolve = giftCreditAnswer.current;
+    giftCreditAnswer.current = null;
+    setGiftCreditPrompt(null);
+    resolve?.(choice);
+  }
+
   /** Buys the cookbook entitlement, then hands control back to `onUnlocked`
       (typically re-running the export/print gate) rather than printing
       directly — the caller may still have a locked premium template to
@@ -202,6 +223,12 @@ export function useCookbookPurchase({
     if (!cookPilotUser) {
       onSignInRequired();
       return;
+    }
+    let useGiftCredit = false;
+    if (giftCredits > 0 && !isCookbookProjectUnlocked(projectId)) {
+      const choice = await askToUseGiftCredit();
+      if (choice === "cancel") return;
+      useGiftCredit = choice === "use";
     }
     // Bought as the account's own id, linked first, never whatever the session
     // holds: until sign-in's link lands (or for good if it failed) that is
@@ -224,7 +251,7 @@ export function useCookbookPurchase({
         return;
       }
 
-      if (giftCredits > 0) {
+      if (useGiftCredit) {
         // The gift pays for this book: the same server-written unlock a
         // purchase makes, no checkout. "no_credit" (spent elsewhere since)
         // falls through to buying it.
@@ -325,6 +352,9 @@ export function useCookbookPurchase({
     cookbookPurchaseBusy,
     /** A redeemed gift will pay for this book: the buy button says so. */
     hasGiftCredit: giftCredits > 0,
+    /** Open while asking whether to spend a gift credit on this book. */
+    giftCreditPrompt,
+    answerGiftCreditPrompt,
     purchaseCookbookAndContinue,
   };
 }

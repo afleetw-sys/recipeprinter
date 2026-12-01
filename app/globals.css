@@ -3990,7 +3990,8 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
    tokens; a native radio drives it, hidden but focusable. */
 /* /gift, laid out like /print: the card on the tinted canvas (the deck's
    ground), the choices in a panel on the chrome ground with a hairline, as
-   /print's settings panel. Stacked on a phone, card first. */
+   /print's settings panel. The panel is on the LEFT and wide (Amelia,
+   2026-12-01). Stacked on a phone, card first. */
 .rp-gift-workspace {
   display: grid;
 }
@@ -4013,7 +4014,7 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 }
 @media (min-width: 1024px) {
   .rp-gift-workspace {
-    grid-template-columns: minmax(0, 1fr) 25rem;
+    grid-template-columns: clamp(26rem, 40vw, 38rem) minmax(0, 1fr);
     /* At least the screen under the top bar, so the canvas and panel run to
        the footer like /print's workspace. */
     min-height: calc(100dvh - 4rem);
@@ -4022,9 +4023,10 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
     padding: 3rem 2.5rem;
   }
   .rp-gift-panel {
-    padding: 2rem 1.75rem;
+    order: -1;
+    padding: 2.25rem 2.5rem;
     border-top: 0;
-    border-left: 1px solid var(--cp-line);
+    border-right: 1px solid var(--cp-line);
   }
 }
 /* The gift choices: SelectTile (/print's tile toggle), laid out as a row. */

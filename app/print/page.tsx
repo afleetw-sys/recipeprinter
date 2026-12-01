@@ -160,6 +160,7 @@ import {
 import { bookRoomLeft, waitingRecipesMayArrive } from "@/lib/cookbookFreeSize";
 import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
 import { BookCapDialog } from "@/components/print/BookCapDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
   markPhotoStyleTipSeen,
   photoStyleTipSeen,
@@ -3684,6 +3685,8 @@ export default function PrintPage() {
     cookbookAccessStatus,
     cookbookPurchaseBusy,
     hasGiftCredit,
+    giftCreditPrompt,
+    answerGiftCreditPrompt,
     purchaseCookbookAndContinue,
   } = useCookbookPurchase({
     linkCustomer: linkAccountCustomer,
@@ -8962,6 +8965,24 @@ export default function PrintPage() {
           onChoose={continueProCheckout}
         />
       )}
+      {/* A redeemed gift cookbook is spent only when the cook says so. The
+          left button buys this book as usual and keeps the credit. */}
+      <ConfirmDialog
+        open={giftCreditPrompt !== null}
+        tone="primary"
+        autoFocusConfirm
+        title="Use your gift cookbook?"
+        description={
+          (giftCreditPrompt?.credits ?? 0) > 1
+            ? `You have ${giftCreditPrompt?.credits} gift cookbooks. Use one to unlock this book, with nothing to pay.`
+            : "You have a gift cookbook. Use it to unlock this book, with nothing to pay."
+        }
+        confirmLabel="Use my gift"
+        cancelLabel="Pay instead"
+        onCancel={() => answerGiftCreditPrompt("pay")}
+        onClose={() => answerGiftCreditPrompt("cancel")}
+        onConfirm={() => answerGiftCreditPrompt("use")}
+      />
       <CookbookReadyDialog
         open={showCookbookPrintDialog}
         justPurchased={cookbookJustPurchased}

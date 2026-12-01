@@ -142,7 +142,7 @@ export function GiftPage() {
 
   return (
     <div className="min-h-screen bg-page text-ink">
-      <SiteHeader sticky chrome="page" />
+      <SiteHeader sticky chrome />
       {/* Laid out like /print (Amelia, 2026-12-01): the card is the work, on
           the tinted canvas; the choices sit in a white panel beside it. */}
       <main className="rp-gift-workspace">
@@ -193,7 +193,7 @@ export function GiftPage() {
             >
               <fieldset className="flex flex-col gap-cp-3">
                 <legend className="field-label">What would you like to give?</legend>
-                <div className="flex flex-col gap-cp-2">
+                <div className="grid gap-cp-2 sm:grid-cols-2">
                   {CHOICES.map((option) => {
                     const Icon = option.icon;
                     const active = option.kind === kind;
