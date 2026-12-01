@@ -52,7 +52,7 @@ export function HolidayCookbookBanner({
       <div className="rp-cookbook-offer__copy relative z-10 flex min-w-0 flex-col items-start gap-cp-4">
         <div>
           <h2 id="rp-holiday-cookbook-heading" className="rp-cookbook-offer__title text-ink">
-            Make or give a cookbook this holiday season
+            Make or gift a cookbook this holiday season
           </h2>
           <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
             Give the cook who has everything their own cookbook to fill, with a gift card to tuck under the tree. Or
