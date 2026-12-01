@@ -157,6 +157,10 @@ export interface Recipe {
   /** The "Notes" heading over notes printed at the foot, the same three
       states (lib/recipeHeadings.ts). */
   notesHeading?: string;
+  /** The words before a fact's value ("Serves", "Source"...) for this recipe,
+      the same three states as the headings: absent is the default, `""`
+      removed, anything else the cook's own (lib/recipeHeadings.ts). */
+  labels?: Partial<Record<"time" | "servings" | "contributor" | "category", string>>;
 
   tags?: string[];
   cuisine?: string;

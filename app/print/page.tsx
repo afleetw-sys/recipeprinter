@@ -36,6 +36,7 @@ import { RecipeLoadingState } from "@/components/RecipeLoadingState";
 import { useModalFocus } from "@/lib/useModalFocus";
 import { navigateAfterOverlayHistory, useBackDismiss } from "@/lib/useBackDismiss";
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
+import { bookPhotoChoice } from "@/lib/bookPhotoChoice";
 import { PHOTO_STYLE_OPTIONS } from "@/components/print/photoStyle";
 import { WebsitePhotosOption } from "@/components/print/WebsitePhotosOption";
 import { MobileStructureSheet, PHOTOS_SHEET_NOTE, type MobileBookSheet } from "@/components/print/MobileStructureSheet";
@@ -2055,19 +2056,26 @@ export default function PrintPage() {
   );
 
 
-  // What the book-wide "Photos" control shows as active: if every recipe with a
-  // photo currently resolves to the SAME mode (whether by the book default or
-  // because the cook set them all by hand), reflect that; otherwise fall back to
-  // the stored book default. So setting all recipes to "In page" flips the
-  // book-wide control to "In page" too.
-  // Returns null when recipes use a MIX of photo modes, so the book-wide control
-  // shows nothing selected rather than pretending one option applies to all.
-  const bookPhotoStyle = useMemo<PhotoStyle | null>(() => {
-    const withImage = (items ?? []).filter((item) => bookImageOf(item));
-    if (withImage.length === 0) return photoStyle;
-    const modes = new Set(withImage.map((item) => photoModeFor(item.id)));
-    return modes.size === 1 ? (Array.from(modes)[0] as PhotoStyle) : null;
-  }, [items, photoModeFor, photoStyle, bookImageOf]);
+  // Which tile the book-wide Photos control shows as chosen: the one every
+  // recipe uses, or none when they differ (lib/bookPhotoChoice.ts). A cookbook
+  // counts every recipe; recipe cards count the cards with a photo, each one's
+  // In card / None over the "Include recipe photo" setting.
+  const bookPhotoStyle = useMemo<PhotoStyle | null>(
+    () =>
+      bookPhotoChoice(
+        (items ?? []).map((item) => ({
+          mode: cookbookMode
+            ? photoModeFor(item.id)
+            : (projectMeta.meta.itemPlacements?.[item.id]?.showPhoto ?? showPhoto)
+              ? "card"
+              : "none",
+          hasPhoto: Boolean(bookImageOf(item)),
+        })),
+        cookbookMode ? photoStyle : showPhoto ? "card" : "none",
+        cookbookMode,
+      ),
+    [items, cookbookMode, photoModeFor, projectMeta.meta.itemPlacements, showPhoto, photoStyle, bookImageOf],
+  );
 
   // Someone setting the same photo layout recipe after recipe from each page's
   // toolbar, who may not know the "Every recipe" Photos control exists. See
@@ -8749,7 +8757,11 @@ export default function PrintPage() {
             className="recipe-structure-sheet"
           >
             <div className="recipe-structure-sheet__settings">
-              <CardPhotosTiles showPhoto={showPhoto} setShowPhoto={setAllShowPhoto} idPrefix="sheet-card-photos" />
+              <CardPhotosTiles
+                showPhoto={bookPhotoStyle === null ? null : bookPhotoStyle === "card"}
+                setShowPhoto={setAllShowPhoto}
+                idPrefix="sheet-card-photos"
+              />
             </div>
           </MobileSheet>
         )}
