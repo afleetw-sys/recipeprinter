@@ -19,13 +19,20 @@ import {
 } from "@/lib/recipeLibrary";
 import { stashPendingImport } from "@/lib/pendingImport";
 import { PROJECTS_TITLE_SIZE } from "@/components/projects/projectsTitle";
+import { RenameProjectDialog } from "@/components/RenameProjectDialog";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { useProjectMeta } from "@/lib/project";
 import { useQueue } from "@/lib/queue";
 import { releaseWorkingProject } from "@/lib/releaseWorkingProject";
 import { useRouter } from "next/navigation";
-import { BookIcon, CheckIcon, ChevronRightIcon, ICON_SIZE, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
-import { deletePrintProject, loadPrintProjectSummaries, summarizePrintProject } from "@/lib/printProjects";
+import { BookIcon, CheckIcon, ChevronRightIcon, ICON_SIZE, PencilIcon, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import {
+  deletePrintProject,
+  loadPrintProjectSummaries,
+  renamePrintProject,
+  summarizePrintProject,
+} from "@/lib/printProjects";
+import { followRenamedRevision } from "@/lib/workingBase";
 import { forgetProjectId } from "@/lib/projectIdentity";
 import {
   deleteDuplicateProjects,
@@ -38,6 +45,7 @@ import {
   deleteLocalProject,
   loadLocalProjects,
   pruneLocalProjects,
+  renameLocalProject,
 } from "@/lib/localProjects";
 import { libraryProjects, projectListTitle } from "@/lib/projectLibrary";
 import { storeProjectCount } from "@/lib/projectCount";
@@ -132,7 +140,7 @@ function StartNewProject({
 export default function ProjectsPage() {
   const { user, ready } = useCookPilotAuth();
   const router = useRouter();
-  const { meta, hydrated: metaHydrated, startNewProject } = useProjectMeta();
+  const { meta, hydrated: metaHydrated, startNewProject, setProjectTitle } = useProjectMeta();
   const { items, hydrated: queueHydrated, clear: clearQueue } = useQueue();
 
   /**
@@ -187,6 +195,9 @@ export default function ProjectsPage() {
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PrintProjectSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [pendingRename, setPendingRename] = useState<PrintProjectSummary | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
   const [showLogin, setShowLogin] = useState(false);
   const [purchasedIds, setPurchasedIds] = useState<Set<string>>(() => new Set());
   const [view, setView] = useState<LibraryView>("projects");
@@ -431,6 +442,53 @@ export default function ProjectsPage() {
     }
   }
 
+  /**
+   * Renames a project where it is listed, without opening it.
+   *
+   * Every copy of the book takes the new name together: the account document,
+   * this device's shelf copy, and the working copy when this is the book still
+   * open on this device. Leaving any of them on the old name would have it
+   * come back: a reopen recovers a device copy that differs from the account,
+   * and an open book saves its own name on its next autosave.
+   */
+  async function confirmRename(name: string) {
+    const project = pendingRename;
+    if (!project) return;
+    const isWorkingCopy = meta.projectId === project.id;
+    if (localOnlyIds.has(project.id)) {
+      renameLocalProject(project.id, name);
+      if (isWorkingCopy) setProjectTitle(name);
+      setLocalProjects(loadLocalProjects().map(summarizePrintProject));
+      setPendingRename(null);
+      return;
+    }
+    if (!user) return;
+    setRenaming(true);
+    setRenameError(null);
+    try {
+      const renamed = await renamePrintProject(user.uid, project.id, name);
+      renameLocalProject(project.id, name, renamed);
+      if (isWorkingCopy) {
+        setProjectTitle(name);
+        followRenamedRevision(project.id, renamed.fromRevision, renamed.revision);
+      }
+      setAccountProjects((current) =>
+        current.map((entry) =>
+          entry.id === project.id
+            ? { ...entry, title: name, revision: renamed.revision, updatedAt: renamed.updatedAt }
+            : entry,
+        ),
+      );
+      setLocalProjects(loadLocalProjects().map(summarizePrintProject));
+      track("project_renamed", { from: "projects", kind: project.kind ?? "printProject" });
+      setPendingRename(null);
+    } catch {
+      setRenameError("We couldn’t rename that project. Try again.");
+    } finally {
+      setRenaming(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-page text-ink">
       <SiteHeader sticky chrome="page" />
@@ -624,9 +682,22 @@ export default function ProjectsPage() {
                           {projectListTitle(project)}
                         </h3>
                       </div>
-                      <IconButton className="relative z-20" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
-                        <TrashIcon size={ICON_SIZE.md} />
-                      </IconButton>
+                      <div className="flex shrink-0 items-center gap-cp-1">
+                        <IconButton
+                          className="relative z-20"
+                          aria-label={`Rename ${projectListTitle(project)}`}
+                          title="Rename"
+                          onClick={() => {
+                            setRenameError(null);
+                            setPendingRename(project);
+                          }}
+                        >
+                          <PencilIcon size={ICON_SIZE.md} />
+                        </IconButton>
+                        <IconButton className="relative z-20" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
+                          <TrashIcon size={ICON_SIZE.md} />
+                        </IconButton>
+                      </div>
                     </div>
                     <div className="mt-cp-2 flex flex-wrap items-center gap-cp-2 text-cp-caption text-ink-soft sm:mt-cp-3">
                       <span>{project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"}</span>
@@ -708,6 +779,15 @@ export default function ProjectsPage() {
         busy={deleting}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => void confirmDelete()}
+      />
+
+      <RenameProjectDialog
+        open={pendingRename !== null}
+        name={pendingRename ? projectListTitle(pendingRename) : ""}
+        busy={renaming}
+        error={renameError}
+        onCancel={() => setPendingRename(null)}
+        onSave={(name) => void confirmRename(name)}
       />
 
       {showLogin && !user && <CookPilotLoginDialog onClose={() => setShowLogin(false)} onAuthenticated={() => setShowLogin(false)} />}

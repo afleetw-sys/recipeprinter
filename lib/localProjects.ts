@@ -202,6 +202,28 @@ export function loadLocalProject(projectId: string): PrintProject | null {
   return readAll()[projectId] ?? null;
 }
 
+/**
+ * Renames a book on this device's shelf, the same two fields an account rename
+ * writes (`renamePrintProject`). When the account copy was renamed too, pass
+ * the revision it moved between: a shelf copy holding unsaved edits on top of
+ * the old revision is moved onto the new one, so a reopen still recovers those
+ * edits rather than treating them as a stale branch.
+ */
+export function renameLocalProject(
+  projectId: string,
+  name: string,
+  revisions?: { fromRevision: number; revision: number },
+): void {
+  const map = readAllForEdit();
+  const project = map[projectId];
+  const title = name.trim();
+  if (!project || !title) return;
+  const revision =
+    revisions && Number(project.revision ?? 0) === revisions.fromRevision ? revisions.revision : project.revision;
+  map[projectId] = { ...project, title, projectTitle: title, revision, updatedAt: Date.now() };
+  writeAll(map);
+}
+
 export function deleteLocalProject(projectId: string): void {
   const map = readAllForEdit();
   if (!map[projectId]) return;
