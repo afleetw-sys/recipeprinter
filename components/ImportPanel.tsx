@@ -675,13 +675,15 @@ export function ImportPanel({
                   {/* Linked on the homepage only (`workspace`), where they
                       point Google and a curious visitor at each app's guide.
                       On those guides the same line would link a page to
-                      itself and its siblings, inside the box people paste into. */}
+                      itself and its siblings, inside the box people paste into.
+                      They read as plain text, no underline, so the line stays
+                      a quiet hint; a keyboard focus still underlines one. */}
                   {workspace ? (
                     <>
                       Works with{" "}
                       {SOURCE_GUIDES.map(({ name, href }) => (
                         <Fragment key={href}>
-                          <Link href={href} className="underline underline-offset-2 hover:text-ink">
+                          <Link href={href} className="text-current underline-offset-2 focus-visible:underline">
                             {name}
                           </Link>
                           {", "}

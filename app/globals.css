@@ -308,13 +308,19 @@
   grid-column: 1 / -1;
 }
 /* On a phone a saved project is a row, not a tall card: a small cover on
-   the left, its name and details beside it. */
+   the left, its name and details beside it. The text sets the row's height;
+   the cover fills it and its photos crop to fit. `contain: size` stops the
+   photos' own shapes from stretching the row, and `minmax(0, 1fr)` rows keep
+   one tall photo from taking more than its share. */
 @media (max-width: 639px) {
   .project-card .project-cover {
     flex: 0 0 96px;
     width: 96px;
     aspect-ratio: auto;
     min-height: 96px;
+    align-self: stretch;
+    grid-auto-rows: minmax(0, 1fr);
+    contain: size;
   }
 }
 .project-cover--empty {

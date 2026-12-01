@@ -24,7 +24,7 @@ import { useProjectMeta } from "@/lib/project";
 import { useQueue } from "@/lib/queue";
 import { releaseWorkingProject } from "@/lib/releaseWorkingProject";
 import { useRouter } from "next/navigation";
-import { BookIcon, CheckIcon, ICON_SIZE, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, ChevronRightIcon, ICON_SIZE, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import { deletePrintProject, loadPrintProjectSummaries, summarizePrintProject } from "@/lib/printProjects";
 import { forgetProjectId } from "@/lib/projectIdentity";
 import {
@@ -665,6 +665,11 @@ export default function ProjectsPage() {
                       </p>
                     )}
                   </div>
+                  {/* On a phone the row is a list item, so a chevron at its
+                      far right says it opens. The whole card is the link. */}
+                  <span className="flex flex-shrink-0 items-center pr-cp-3 text-ink-soft sm:hidden" aria-hidden>
+                    <ChevronRightIcon size={ICON_SIZE.md} />
+                  </span>
                 </li>
               ))}
                 </ul>
