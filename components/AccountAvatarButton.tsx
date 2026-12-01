@@ -325,7 +325,7 @@ export default function AccountAvatarButton({
         // .cp-menu in globals.css) is unambiguously above anything a page's
         // own content ever declares.
         <div
-          className={`absolute right-0 top-11 z-[var(--z-menu)] rounded-xl border border-line bg-card p-1.5 shadow-cp-lg ${
+          className={`absolute right-0 top-11 z-[var(--z-menu)] rounded-lg border border-line bg-card p-1.5 shadow-cp-lg ${
             user ? "w-[min(248px,calc(100vw-2rem))]" : "w-[min(264px,calc(100vw-2rem))]"
           }`}
         >
@@ -462,7 +462,7 @@ function MenuIdentity({ user }: { user: User }) {
   const email = user.email?.trim();
   const initials = accountInitials(user);
   return (
-    <div className="mb-cp-1 flex items-center gap-cp-2 border-b border-line px-cp-2 pb-cp-2 pt-cp-1">
+    <div className="mb-cp-1 flex items-center gap-cp-3 border-b border-line px-cp-2 pb-cp-2 pt-cp-1">
       {/* The button's colours, a size smaller (Amelia, 2026-12-01). */}
       <span aria-hidden data-rp-avatar="menu" className={`grid shrink-0 place-items-center ${SIGNED_IN_AVATAR_CLASS}`}>
         {initials}
