@@ -143,10 +143,20 @@ export function GiftPage() {
     <div className="min-h-screen bg-page text-ink">
       <SiteHeader sticky chrome="page" />
       <main className="mx-auto w-full max-w-6xl px-cp-4 py-cp-5 sm:px-cp-6 sm:py-cp-7">
-        <header className="mb-cp-5 max-w-2xl sm:mb-cp-7">
-          <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em] sm:text-cp-hero-sm">Gift RecipePrinter</h1>
-          <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
-            {"Give a cookbook or a year of Pro. You'll get a card to print or send, with a code they redeem on their own account."}
+        <header className="mb-cp-5 flex flex-wrap items-end justify-between gap-x-cp-6 gap-y-cp-3 sm:mb-cp-7">
+          <div className="max-w-2xl">
+            <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em] sm:text-cp-hero-sm">Gift RecipePrinter</h1>
+            <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
+              {"Give a cookbook or a year of Pro. You'll get a card to print or send, with a code they redeem on their own account."}
+            </p>
+          </div>
+          {/* For the one who was given a card and landed here instead of /redeem. */}
+          <p className="text-cp-small text-ink-soft">
+            Or{" "}
+            <Link href="/redeem" className="font-bold text-ink underline underline-offset-2 hover:text-accent-ink">
+              redeem your gift card
+            </Link>{" "}
+            here
           </p>
         </header>
 
@@ -238,9 +248,7 @@ export function GiftPage() {
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                   {phase.step === "waiting" ? "Getting your card ready…" : `${choice.buy} for ${price(choice.price)}`}
                 </button>
-                <p className="text-cp-small text-ink-soft">
-                  {user ? "One-time payment. Gifts never expire." : "You'll sign in first, so your gifts stay on your account."}
-                </p>
+                {user && <p className="text-cp-small text-ink-soft">One-time payment. Gifts never expire.</p>}
                 {phase.step === "late" && (
                   <p className="text-cp-small text-ink" role="status">
                     Paid, thank you. Your card is still on its way and will show under Your gifts below in a minute.
@@ -260,13 +268,6 @@ export function GiftPage() {
         )}
 
         {user && gifts && gifts.length > 0 && <YourGifts gifts={gifts} />}
-        {/* For the one who was given a card and landed here instead of /redeem. */}
-        <p className="mt-cp-8 text-center text-cp-small text-ink-soft">
-          Got a gift card?{" "}
-          <Link href="/redeem" className="font-bold text-ink underline-offset-2 hover:underline">
-            Redeem it
-          </Link>
-        </p>
       </main>
       <SiteFooter />
 
