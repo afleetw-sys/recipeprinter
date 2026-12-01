@@ -200,7 +200,7 @@ export function GiftPage() {
           </header>
 
           {phase.step === "ready" ? (
-            <section className="flex flex-col items-start gap-cp-4 border-t border-line pb-cp-7 pt-cp-7" aria-labelledby="gift-ready-heading">
+            <section className="flex flex-col items-start gap-cp-4 pb-cp-7" aria-labelledby="gift-ready-heading">
               <h2 id="gift-ready-heading" className="text-cp-h3 font-extrabold">Your gift is ready</h2>
               <p className="text-cp-body leading-relaxed text-ink-soft">
                 Print the card or send the picture or link yourself. It stays under Your gifts, so you can download it again any time.
@@ -211,7 +211,9 @@ export function GiftPage() {
             </section>
           ) : (
             <form
-              className="flex flex-col gap-cp-7 border-t border-line pt-cp-7"
+              className="flex flex-col gap-cp-7"
+              // Our own messages, never the browser's (Amelia, 2026-12-01).
+              noValidate
               onSubmit={(event) => {
                 event.preventDefault();
                 void buy();
@@ -292,7 +294,6 @@ export function GiftPage() {
                     maxLength={GIFT_TO_MAX}
                     autoComplete="off"
                     placeholder="Their name"
-                    required
                     disabled={busy}
                     onChange={(event) => setToName(event.target.value)}
                   />
@@ -307,7 +308,6 @@ export function GiftPage() {
                     maxLength={GIFT_FROM_MAX}
                     autoComplete="name"
                     placeholder="Your name"
-                    required
                     disabled={busy}
                     onChange={(event) => setFromName(event.target.value)}
                   />

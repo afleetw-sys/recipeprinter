@@ -129,6 +129,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
             </p>
             <form
               className="mt-cp-5 flex flex-col gap-cp-3"
+              noValidate
               onSubmit={(event) => {
                 event.preventDefault();
                 submit();
