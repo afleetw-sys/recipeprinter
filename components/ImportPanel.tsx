@@ -13,6 +13,7 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import type { ImportTab } from "@/types/recipe";
 import type { QueueItem } from "@/types/recipe";
 import { track, type ImportFailureCode } from "@/lib/analytics";
@@ -75,7 +76,7 @@ const MODES: {
 const PRIMARY_MODES = MODES.filter((mode) => mode.id === "url" || mode.id === "apps");
 const OVERFLOW_MODES = MODES.filter((mode) => mode.id === "image" || mode.id === "text");
 
-const loadRecipeApps = () => import("@/components/import/RecipeAppsPanel");
+const loadRecipeApps = () => retryChunkLoad(() => import("@/components/import/RecipeAppsPanel"));
 
 const RecipeAppsPanel = dynamic(() => loadRecipeApps().then((mod) => mod.RecipeAppsPanel), {
   ssr: false,

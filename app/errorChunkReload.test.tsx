@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ComponentType } from "react";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@/components/SiteHeader", () => ({ SiteHeader: () => null }));
@@ -62,4 +62,35 @@ describe("error pages", () => {
       cleanup();
     }
   });
+
+  test("a second chunk error while the reload is still on its way keeps the loading screen, not the error", async () => {
+    // 2026-11-27: two of the upgrade dialog's chunks failed half a second
+    // apart. The first started the reload; the second, landing before the page
+    // went, swapped "Loading the latest version" for "This page ran into a
+    // problem", which stayed on screen while the reload struggled.
+    for (const [name] of boundaries) {
+      vi.resetModules();
+      sessionStorage.clear();
+      reload.mockClear();
+      const fresh = {
+        "every page": (await import("./error")).default,
+        "the root layout": (await import("./global-error")).default,
+        "/print": (await import("./print/error")).default,
+      }[name] as Boundary;
+
+      render(<Fresh Boundary={fresh} error={chunkError()} />);
+      expect(reload, `${name}: reloads`).toHaveBeenCalledTimes(1);
+      cleanup();
+
+      render(<Fresh Boundary={fresh} error={chunkError()} />);
+      expect(screen.queryByRole("status"), `${name}: still loading`).not.toBeNull();
+      expect(screen.queryByRole("button"), `${name}: no error buttons`).toBeNull();
+      expect(reload, `${name}: no second reload`).toHaveBeenCalledTimes(1);
+      cleanup();
+    }
+  });
 });
+
+function Fresh({ Boundary, error }: { Boundary: Boundary; error: Error }) {
+  return <Boundary error={error} reset={() => {}} />;
+}
