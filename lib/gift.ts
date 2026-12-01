@@ -106,3 +106,34 @@ export function takePendingGift(): PendingGift | null {
   void _at;
   return pending as PendingGift;
 }
+
+/**
+ * Downloads a gift's card: a PDF to print (two 4x6 cards on a Letter sheet,
+ * with cut lines) or a PNG to send. Rendered by `/api/gift-card` from the
+ * gift's own fields, so it matches the preview on /gift.
+ */
+export async function downloadGiftCard(input: {
+  kind: GiftKind;
+  code: string;
+  fromName?: string | null;
+  message?: string | null;
+  theme: string;
+  output: "pdf" | "png";
+}): Promise<void> {
+  const response = await fetch("/api/gift-card", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const body = (await response.json().catch(() => null)) as { downloadUrl?: string; fileName?: string; error?: string } | null;
+  if (!response.ok || !body?.downloadUrl) {
+    throw new Error(body?.error ?? "The card couldn't be made. Try again in a moment.");
+  }
+  const link = document.createElement("a");
+  link.href = body.downloadUrl;
+  link.download = body.fileName ?? "";
+  link.rel = "noopener";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
