@@ -145,8 +145,20 @@ test("a photo added to a recipe is still there after a reload and after leaving"
   const book = await startCookbook(page, request);
   await openRecipePage(page);
 
-  await selectedPage(page).locator("button", { hasText: "Add photo" }).click();
-  await page.getByRole("dialog", { name: "Recipe photo" }).locator('input[type="file"]').setInputFiles({
+  // The page toolbar's photo button, the one way in for a recipe with no photo
+  // yet (a recipe without one lays out without a placeholder). Only the active
+  // page has a toolbar, and the deck can still move its focus while a new book
+  // settles, which lost the press about one run in three: so the recipe page
+  // is chosen again before each try.
+  const photoDialog = page.getByRole("dialog", { name: "Recipe photo" });
+  await expect(async () => {
+    if (!(await photoDialog.isVisible())) {
+      await openRecipePage(page);
+      await page.locator(".recipe-page-toolbar__photo").filter({ visible: true }).first().click();
+    }
+    await expect(photoDialog).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+  await photoDialog.locator('input[type="file"]').setInputFiles({
     name: "chicken.png",
     mimeType: "image/png",
     buffer: Buffer.from(PHOTO_PNG, "base64"),
