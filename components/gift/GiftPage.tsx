@@ -371,7 +371,6 @@ export function GiftPage() {
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                   {phase.step === "waiting" ? "Getting your card ready…" : `${choice.buy} for ${price(choice.price)}`}
                 </button>
-                {user && <p className="text-center text-cp-caption text-ink-soft sm:text-cp-small">One-time payment.</p>}
                 {phase.step === "late" && (
                   <p className="text-cp-small text-ink" role="status">
                     Paid, thank you. Your card is still on its way and will show under Your gifts below in a minute.
