@@ -33,14 +33,14 @@ function paprikaExport() {
 }
 
 /** Opens Recipe apps, reads the export, ticks Select all and adds them: with
-    the picker's own button on the home page, with Done in /print's dialog. */
+    the picker's own button on the home page, with Add in /print's dialog. */
 async function addEveryPaprikaRecipe(page: Page, finish: "picker" | "done") {
   await page.getByRole("button", { name: "Recipe apps" }).filter({ visible: true }).first().click();
   await page.locator('input[type="file"][accept*="paprika"]').first().setInputFiles(paprikaExport());
   await expect(page.getByText("Kasha").filter({ visible: true }).first()).toBeVisible();
   await page.getByRole("button", { name: "Select all" }).filter({ visible: true }).click();
   if (finish === "done") {
-    await page.getByRole("button", { name: "Done", exact: true }).filter({ visible: true }).click();
+    await page.locator(".recipe-add-dialog__footer").getByRole("button", { name: "Add", exact: true }).click();
   } else {
     await page.locator(".import-source-commit .btn-primary").filter({ visible: true }).click();
   }
@@ -62,9 +62,8 @@ test("a Pro member's Select all brings every Paprika recipe, from the home page 
   browserName,
 }) => {
   // The lost recipes were app logic, the same in every browser. In WebKit the
-  // dev server also throws a ChunkLoadError for the (hidden) referral chunk as
-  // the home page hands over to /print, which fails the page-error guard for
-  // a reason that isn't this one.
+  // dev server also threw a ChunkLoadError as the home page handed over to
+  // /print, which failed the page-error guard for a reason that isn't this one.
   test.skip(browserName !== "chromium", "browser-independent logic; WebKit trips an unrelated dev chunk error");
   test.setTimeout(180_000);
   const { email, uid } = await returningUser(request);

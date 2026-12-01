@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   GoogleAuthProvider,
-  browserPopupRedirectResolver,
   type AuthProvider,
   OAuthProvider,
   sendPasswordResetEmail,
@@ -37,6 +36,7 @@ import { purgeAnonymousUser as purgeAnonymousUserFor } from "@/lib/anonymousSess
 import { syncAnalyticsIdentity, track } from "@/lib/analytics";
 import { sessionEndCause } from "@/lib/sessionEnd";
 import { warmEmailCodeCheck, warmEmailCodeSignIn } from "@/lib/wakeFunctions";
+import { signInResolver, warmProviderSignIn } from "@/lib/signInResolver";
 import {
   readCookPilotWasSignedIn,
   rememberCookPilotSignedIn,
@@ -87,14 +87,14 @@ export async function signInWithCookPilotProvider(provider: AuthProvider) {
     // to read. If the redirect cannot even start, nothing is coming back.
     markAuthRedirectPending();
     try {
-      await signInWithRedirect(auth, provider, browserPopupRedirectResolver);
+      await signInWithRedirect(auth, provider, signInResolver);
     } catch (error) {
       clearAuthRedirectPending();
       throw error;
     }
     return;
   }
-  await signInWithPopup(auth, provider, browserPopupRedirectResolver);
+  await signInWithPopup(auth, provider, signInResolver);
 }
 
 /**
@@ -144,6 +144,18 @@ export function purgeAnonymousUser(user: User): Promise<void> {
 }
 
 let authReadyPromise: Promise<void> | null = null;
+
+/**
+ * A Google/Apple choice is on screen: start what pressing it would wait for
+ * (see lib/signInResolver). The press itself stays one step.
+ */
+export function prewarmProviderSignIn(): void {
+  try {
+    warmProviderSignIn(getFirebaseAuth(), shouldUseRedirectSignIn() ? "redirect" : "popup");
+  } catch {
+    // Firebase not configured: the buttons will say so when pressed.
+  }
+}
 
 /** Starts IndexedDB session restoration before a CookPilot surface needs it. */
 export function prewarmCookPilotAuth(): Promise<void> {
@@ -230,7 +242,7 @@ function resolveRedirectOnce(): void {
     if (!current || current.isAnonymous) publishAuthState({ user: null, ready: true });
   };
   const timer = window.setTimeout(settle, REDIRECT_READ_TIMEOUT_MS);
-  redirectPromise = getRedirectResult(getFirebaseAuth(), browserPopupRedirectResolver)
+  redirectPromise = getRedirectResult(getFirebaseAuth(), signInResolver)
     .then((result) => {
       // A redirect left this tab and came back. `no_result` (nobody signed in, no
       // error) is what browsers that block third-party storage do to it, so this
@@ -406,8 +418,7 @@ function useNow(active: boolean): number {
 
 /**
  * The 6-digit code field and what goes with it: checking the code, signing in
- * with the token it earns, and sending a new one. Shared by the sign-in form and
- * the referral's "Your Pro is waiting" step, so the two can't drift apart.
+ * with the token it earns, and sending a new one.
  */
 function EmailCodeEntry({
   email,
@@ -647,6 +658,7 @@ export function CookPilotLoginForm({
     // email instead of starting it after Continue is pressed.
     void import("@/lib/firebase/functions");
     void prewarmCookPilotAuth();
+    prewarmProviderSignIn();
     warmEmailCodeSignIn();
     // Back from Mail (a reload, or a tab the phone dropped) to the code step.
     const pending = readPendingCode();
@@ -1009,15 +1021,12 @@ export function CookPilotLoginDialog({
   footer,
 }: {
   onClose: () => void;
-  /** For `verify_referral`, called once the code has confirmed the address. */
+  /** Called once signed in, instead of `onClose`. */
   onAuthenticated?: () => void;
-  /** `verify_referral`: already signed in (an older password account whose
-      address was never confirmed), with a friend's Pro waiting on it. Shows
-      that one line and a code field, no form. */
-  reason?: "default" | "purchase" | "verify_referral";
+  reason?: "default" | "purchase";
   /**
    * The heading and line above the form, when the surface that opened this
-   * knows why: the account menu's Projects, Invites and Settings rows each say
+   * knows why: the account menu's Projects and Settings rows each say
    * what signing in gets you there. Same reasoning as `footer`.
    */
   intro?: { title: string; body: string };
@@ -1033,7 +1042,6 @@ export function CookPilotLoginDialog({
   footer?: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
-  if (reason === "verify_referral") return <VerifyReferralEmail onClose={onClose} onVerified={onAuthenticated ?? onClose} />;
   const title =
     intro?.title ?? (reason === "purchase" ? "Save your cookbook and purchase" : "Create an account or sign in");
   return (
@@ -1071,70 +1079,6 @@ export function CookPilotLoginDialog({
       <CookPilotLoginForm onAuthenticated={onAuthenticated ?? onClose} onBusyChange={setBusy} />
 
       {footer && <div className="border-t border-line pt-cp-3">{footer}</div>}
-    </Dialog>
-  );
-}
-
-/**
- * A friend's Pro is waiting on an address this account never confirmed: an
- * older password account (code accounts are confirmed from the start). A code
- * confirms it. Links emailed before codes existed still work too, through
- * ReferralHost's focus check.
- */
-function VerifyReferralEmail({ onClose, onVerified }: { onClose: () => void; onVerified: () => void }) {
-  const email = getFirebaseAuth().currentUser?.email ?? "";
-  const [sentAtMs, setSentAtMs] = useState(0);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const sentRef = useRef(false);
-
-  useEffect(() => {
-    if (sentRef.current || !email) return;
-    sentRef.current = true;
-    sendEmailCode(email)
-      .then((result) => {
-        if (result.status === "sent") setSentAtMs(Date.now());
-        // Rate limited: a code went out moments ago, and that one still works.
-        else if (result.status === "rate_limited") setSentAtMs(Date.now());
-      })
-      .catch((err) => setFailed(friendlyAuthError(err, "We couldn't send the code. Please try again.")));
-  }, [email]);
-
-  return (
-    <Dialog
-      onClose={onClose}
-      closeDisabled={busy}
-      label="Your Pro is waiting"
-      portal
-      className="no-print fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
-      panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[420px] rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:pb-cp-5 flex flex-col gap-cp-4 relative"
-    >
-      <button type="button" className="absolute right-3 top-3 icon-close-btn" onClick={onClose} aria-label="Close" disabled={busy}>
-        <XIcon size={ICON_SIZE.md} />
-      </button>
-      <div className="pr-cp-7">
-        <h3 className="font-extrabold tracking-[-0.02em] text-cp-dialog-title">Your Pro is waiting</h3>
-        <p className="text-cp-small text-ink-soft mt-1">
-          Confirm your email and your free days of Pro start right away.
-        </p>
-      </div>
-      {failed ? (
-        <p className="text-cp-small text-ink-soft" role="status">{failed}</p>
-      ) : sentAtMs > 0 ? (
-        <EmailCodeEntry
-          email={email}
-          sentAtMs={sentAtMs}
-          autoFocus
-          busy={busy}
-          setBusy={setBusy}
-          onSent={() => setSentAtMs(Date.now())}
-          onSignedIn={onVerified}
-        />
-      ) : (
-        <div className="flex justify-center py-cp-2" role="status" aria-label="Sending the code">
-          <SpinnerIcon size={ICON_SIZE.md} />
-        </div>
-      )}
     </Dialog>
   );
 }

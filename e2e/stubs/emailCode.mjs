@@ -1,5 +1,5 @@
 // A stand-in for CookPilot's emailed sign-in codes (recipePrinterEmailCodeSend /
-// recipePrinterEmailCodeVerify), for the browser tests and the local referral preview.
+// recipePrinterEmailCodeVerify), for the browser tests.
 // Nothing is emailed: the code is printed, and `GET /last-code?email=` returns it.
 //
 // Accounts are real ones in the Auth emulator, made and read through its admin API
@@ -9,11 +9,7 @@
 //   - an existing account is marked verified;
 //   - `hasPassword` says whether "Use my password instead" applies;
 //   - five wrong tries spend a code, and a code lasts 10 minutes.
-// An email starting "verify" that has no account yet is first made as an UNVERIFIED
-// password account (password VERIFY_PASSWORD), so the referral's "confirm your email"
-// step can be seen: sign in with the password, then confirm by code.
 
-export const VERIFY_PASSWORD = "verify-password";
 const TTL_MS = 10 * 60 * 1000;
 
 export function emailCodeStandIn({ authHost, projectId }) {
@@ -47,11 +43,7 @@ export function emailCodeStandIn({ authHost, projectId }) {
 
   async function sendCode(data) {
     const email = String(data.email ?? "").trim().toLowerCase();
-    let user = await lookup(email);
-    if (!user && email.startsWith("verify")) {
-      await admin("accounts", { email, password: VERIFY_PASSWORD, emailVerified: false });
-      user = await lookup(email);
-    }
+    const user = await lookup(email);
     const providers = (user?.providerUserInfo ?? []).map((p) => p.providerId);
     const hasPassword = providers.includes("password") || Boolean(user?.passwordHash);
     if (!hasPassword && providers.includes("google.com")) return { status: "use_provider", provider: "google" };

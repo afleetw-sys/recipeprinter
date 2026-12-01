@@ -41,6 +41,8 @@ export interface FlushOnHideState {
   autosaveEnabledForCurrentMode: boolean;
   projectAttachChecked: boolean;
   itemCount: number;
+  /** A cookbook is saved with no recipes too (`hasSomethingToSave`). */
+  cookbook?: boolean;
   /** A write is in flight. */
   saveInFlight: boolean;
   /** A write is waiting its turn, holding a snapshot of the book. */
@@ -58,7 +60,7 @@ export interface FlushOnHideState {
  */
 export function shouldFlushOnHide(state: FlushOnHideState, fingerprint: () => string): boolean {
   if (!state.autosaveEnabledForCurrentMode || !state.projectAttachChecked) return false;
-  if (state.itemCount === 0) return false;
+  if (!hasSomethingToSave({ itemCount: state.itemCount, cookbook: Boolean(state.cookbook) })) return false;
   // A save is already carrying this book — either in flight or waiting its
   // turn holding a snapshot of it.
   if (state.saveInFlight || state.saveQueued) return false;
@@ -84,4 +86,51 @@ export function shouldSaveOnLeave(
   if (state.saveInFlight || state.saveQueued) return true;
   if (state.lastSavedFingerprint === LOADED_BASELINE) return false;
   return fingerprint() !== state.lastSavedFingerprint;
+}
+
+/**
+ * Whether a signed-in cook's job saves itself to Projects without being asked:
+ * a cookbook from the moment it exists, a card job once it holds a second
+ * recipe (one card is a quick print), and recipe cards made from a cookbook
+ * ("Print as recipe cards", `ProjectMeta.cardsFromCookbook`) from the start,
+ * since the cook made them on purpose from a book they keep.
+ *
+ * And any job that has been saved before (`askedToKeep`). Removing every
+ * recipe deletes a card job's account copy (nothing writes an empty one), and without
+ * this a single saved card brought back by Undo stayed unsaved: the cloud went
+ * back to "not saved" over a card the cook had already saved, and nothing
+ * wrote it again.
+ */
+export function keepsItself({
+  cookbookMode,
+  recipeCount,
+  cardsFromCookbook,
+  askedToKeep = false,
+}: {
+  cookbookMode: boolean;
+  recipeCount: number;
+  cardsFromCookbook?: boolean;
+  askedToKeep?: boolean;
+}): boolean {
+  return (
+    askedToKeep ||
+    cookbookMode ||
+    recipeCount >= 2 ||
+    Boolean(cardsFromCookbook && recipeCount >= 1)
+  );
+}
+
+/**
+ * Whether the workspace is a document the account can hold at all. Every save
+ * goes through this, the automatic ones and the ones a cook or a purchase asks
+ * for alike.
+ *
+ * A cookbook is one from the moment it exists, recipes or not: its cover,
+ * dedication and chapters are the cook's work too (Amelia, 2026-11-29). "No
+ * recipes, nothing to save" had already lost a book bought before its first
+ * recipe (2026-11-28). An empty card job is still nothing; one emptied after
+ * saving is taken off the account (the emptied-project effect on the page).
+ */
+export function hasSomethingToSave({ itemCount, cookbook }: { itemCount: number; cookbook: boolean }): boolean {
+  return cookbook || itemCount > 0;
 }

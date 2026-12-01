@@ -41,8 +41,9 @@ import {
   presetCardHeightIn,
   presetCardVars,
 } from "@/lib/cookbookPresets";
-import { sectionsWithBookPhotos } from "@/lib/bookPhotos";
+import { heroCrop, sectionsWithBookPhotos } from "@/lib/bookPhotos";
 import { RecipeFaceMeasurer } from "@/components/RecipeFaceMeasurer";
+import { fieldsKey, tailFields, type FieldSwitches } from "@/lib/recipeFields";
 import type {
   CookbookPresetId,
   CoverConfig,
@@ -119,8 +120,11 @@ function faceKey(
   // This recipe's own element styles (lib/pageLooks.tsx): Biggest steps
   // are a taller recipe too.
   stylesKey: string,
+  // The theme's field switches (lib/recipeFields.ts): a description, a
+  // byline or notes at the foot make a different page.
+  fieldsKey: string,
 ): string {
-  return `${id}::${size}::${template}::${hasPhoto ? 1 : 0}::${sourceUrlOn ? 1 : 0}::${cookbookMode ? 1 : 0}::${descriptionOn ? 1 : 0}::${brandHidden ? 1 : 0}::${fontScale}::${photoScale}::${stylesKey}`;
+  return `${id}::${size}::${template}::${hasPhoto ? 1 : 0}::${sourceUrlOn ? 1 : 0}::${cookbookMode ? 1 : 0}::${descriptionOn ? 1 : 0}::${brandHidden ? 1 : 0}::${fontScale}::${photoScale}::${stylesKey}::${fieldsKey}`;
 }
 
 // Ceiling on retained measurements, evicted oldest-first. Entries are cheap —
@@ -493,9 +497,6 @@ interface UsePrintSheetsOptions {
   cardSize: PrintCardSize;
   doubleSided: boolean;
   photosOn: boolean;
-  /** False draws no recipe photo at all, whatever `photosOn` and a recipe's
-      own placement say: photos on recipe cards are Pro. */
-  photosAllowed?: boolean;
   /** The book-wide "Recipe link" default. A cookbook recipe's own placement
       can override it -- see `linkOnFor`. */
   sourceUrlOn: boolean;
@@ -509,6 +510,11 @@ interface UsePrintSheetsOptions {
   pageLooks?: PageLooks;
   /** The cook's photo size (lib/photoScale.ts), on every recipe page's photo. */
   photoScale?: PhotoScale;
+  /** Customize theme's Stacked layout (lib/themeLooks.ts): ingredients above
+      the steps on every recipe, never side by side. */
+  stacked?: boolean;
+  /** The theme's field switches (lib/recipeFields.ts). */
+  fieldSwitches?: FieldSwitches;
   /** The book's print format. In cookbook mode the page — and so the card every
       recipe is measured against — IS this preset's sheet (see `presetCardDims`).
       Absent outside cookbook mode and on books saved before presets existed,
@@ -547,7 +553,6 @@ export function usePrintSheets({
   cardSize,
   doubleSided,
   photosOn,
-  photosAllowed = true,
   sourceUrlOn,
   descriptionOn,
   brandHidden = false,
@@ -555,6 +560,8 @@ export function usePrintSheets({
   fontScale = DEFAULT_FONT_SCALE,
   pageLooks,
   photoScale = DEFAULT_PHOTO_SCALE,
+  stacked = false,
+  fieldSwitches,
   preset,
 }: UsePrintSheetsOptions) {
   // Everything below reads `recipe.image` as "the photo this book shows", so
@@ -598,11 +605,10 @@ export function usePrintSheets({
   // later does not reflow the page.
   const photoOnFor = useCallback(
     (id: string, recipe: Recipe): boolean => {
-      if (!photosAllowed) return false;
       if (!recipe.image && !(ownPhotosOnly && cookbookLayouts)) return false;
       return itemPlacements?.[id]?.showPhoto ?? photosOn;
     },
-    [itemPlacements, photosOn, photosAllowed, ownPhotosOnly, cookbookLayouts],
+    [itemPlacements, photosOn, ownPhotosOnly, cookbookLayouts],
   );
 
   // The same decision for the source link. A link line changes a card's height
@@ -633,27 +639,41 @@ export function usePrintSheets({
 
   // A recipe's own element styles: part of its measurement key, and the size
   // its first page-split guess is made at (see lib/pageLooks.tsx).
+  // The theme's layout rides along: a stacked recipe is a different
+  // arrangement on the same card.
   const stylesKeyFor = useCallback(
-    (id: string) => pageStylesKey(pageElements(pageLooks, recipePageAddress(id))),
-    [pageLooks],
+    (id: string) =>
+      `${pageStylesKey(pageElements(pageLooks, recipePageAddress(id)))}::${stacked ? "s" : "a"}`,
+    [pageLooks, stacked],
   );
   const budgetScaleFor = useCallback(
     (id: string) => recipeBudgetScale(fontScale, recipeTextSizes(pageLooks, id)),
     [fontScale, pageLooks],
   );
 
+  const switchesKey = fieldsKey(fieldSwitches);
+  // By value: the export page reads the switches out of its settings afresh
+  // every render, and a new object each time re-ran every layout below.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const switches = useMemo(() => fieldSwitches, [switchesKey]);
+  /** What prints after this recipe's steps in the current theme. */
+  const tailFor = useCallback(
+    (recipe: Recipe) => tailFields(recipe, switches, cookbookLayouts),
+    [switches, cookbookLayouts],
+  );
+
   const measuredFacesFor = useCallback(
     (id: string, recipe: Recipe, hasPhoto: boolean, size: PrintCardSize): RecipeFace[] | null => {
       const entry =
         measuredFaces[
-          faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id))
+          faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey)
         ];
       // Recipe CONTENT is the one discriminator a string key can't carry: an
       // inline edit keeps the same id, so a measurement of the pre-edit recipe
       // has to be rejected on identity. Everything else is in the key.
       return entry && entry.recipe === recipe ? entry.pages : null;
     },
-    [measuredFaces, linkOnFor, template, cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor],
+    [measuredFaces, linkOnFor, template, cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor, switchesKey],
   );
 
   // Resolves each recipe's per-page layout: an explicit placement, else the
@@ -721,9 +741,10 @@ export function usePrintSheets({
           showSourceUrl: linkOnFor(id),
           template,
           fontScale: budgetScaleFor(id),
+          forceStacked: stacked,
         });
       }),
-    [measuredRecipeItems, measuredFacesFor, linkOnFor, template, budgetScaleFor],
+    [measuredRecipeItems, measuredFacesFor, linkOnFor, template, budgetScaleFor, stacked],
   );
   // A bound cookbook never uses the front/back "flip" model: a recipe's overflow
   // continues on the NEXT page (a new leaf), not the back of the same sheet.
@@ -810,6 +831,8 @@ export function usePrintSheets({
             showSourceUrl: linkOnFor(item.id),
             template,
             fontScale: budgetScaleFor(item.id),
+            forceStacked: stacked,
+            tail: tailFor(recipe),
           }).pages;
         queue.push({
           recipeId: item.id,
@@ -903,6 +926,8 @@ export function usePrintSheets({
           showSourceUrl: linkOnFor(item.id),
           template,
           fontScale: budgetScaleFor(item.id),
+          forceStacked: stacked,
+          tail: tailFor(item.recipe),
         }).pages
       );
     }
@@ -990,9 +1015,7 @@ export function usePrintSheets({
               recipeId: planSlot.itemId,
               label: entry.item.recipe.title || "Recipe",
               imageUrl: planSlot.heroImageUrl,
-              focusX: placement?.heroFocusX,
-              focusY: placement?.heroFocusY,
-              zoom: placement?.heroZoom,
+              ...heroCrop(placement, planSlot.heroImageUrl),
               queueIndex: entry.queueIndex,
             };
           }
@@ -1264,7 +1287,7 @@ export function usePrintSheets({
     if (cookbookLayouts) closeSpreadGaps(out);
 
     return out;
-  }, [layoutSettled, sections, allItems, cover, backCover, dedication, tableOfContents, bookTitle, cardSize, continueOnBack, photoOnFor, linkOnFor, photoStyle, template, measuredFacesFor, cookbookMode, cookbookLayouts, cookbookResolution, itemPlacements, bookPreset, ownPhotosOnly, fontScale, pageLooks, budgetScaleFor]);
+  }, [layoutSettled, sections, allItems, cover, backCover, dedication, tableOfContents, bookTitle, cardSize, continueOnBack, photoOnFor, linkOnFor, photoStyle, template, measuredFacesFor, cookbookMode, cookbookLayouts, cookbookResolution, itemPlacements, bookPreset, ownPhotosOnly, fontScale, pageLooks, budgetScaleFor, stacked, tailFor]);
 
   // What the rail and deck actually browse: one face per item, in physical
   // sheet order, except that a recipe's own faces (front + any continuations)
@@ -1446,7 +1469,7 @@ export function usePrintSheets({
         .slice(0, MEASURE_WINDOW_SIZE)
         .map(({ id, recipe, hasPhoto, size }) => (
           <ElementPageProvider
-            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id))}
+            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey)}
             page={recipePageAddress(id)}
             looks={pageLooks}
           >
@@ -1460,7 +1483,7 @@ export function usePrintSheets({
             // never filled, and a project opened from the account page sat
             // loading until a hard refresh. Using `faceKey` itself means the
             // two can no longer drift.
-            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id))}
+            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey)}
             recipe={recipe}
             size={size}
             template={template}
@@ -1471,13 +1494,15 @@ export function usePrintSheets({
             cardVars={cardVars}
             fontScale={fontScale}
             budgetScale={budgetScaleFor(id)}
+            forceStacked={stacked}
+            tail={tailFor(recipe)}
             floorScale={recipeFloorScale(fontScale, recipeTextSizes(pageLooks, id))}
             photoScale={photoScale}
             onSettled={(pages) =>
               setMeasuredFaces((current) =>
                 withMeasuredFace(
                   current,
-                  faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id)),
+                  faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey),
                   { recipe, pages },
                 ),
               )
@@ -1550,6 +1575,12 @@ export function usePrintSheets({
     spreads: displayedLayout?.spreads ?? [],
     /** The size/template/photo/link the displayed sheets were measured for. */
     previewConfig: displayedLayout,
+    /** Whether the layout on screen is the one for the current settings, not a
+        frame held while the next one measures or swaps in. Anything that turns
+        a recipe into a page index (landing on a recipe that just changed) must
+        wait for this: against the held frame, a page that is about to move
+        names whichever page takes its place. */
+    layoutCurrent: displayedLayout === committedLayout,
     /** True only before the first layout has ever landed — nothing to show yet. */
     awaitingFirstLayout: displayedLayout === null && measuredRecipeItems.length > 0,
     /** The layout each recipe resolves to (full / image-spread). Keyed by item id. */

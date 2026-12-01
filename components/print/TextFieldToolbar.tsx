@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { CheckIcon, ChevronDownIcon, ICON_SIZE } from "@/components/icons";
+import { CheckIcon, ChevronDownIcon, ICON_SIZE, PlusIcon } from "@/components/icons";
 import { TextStyleControl } from "@/components/print/TextStyleControl";
 import { textBarScale } from "@/lib/deckZoom";
 import { readLineSelection } from "@/lib/lineSelection";
@@ -23,6 +23,26 @@ import { MAX_TEXT_SIZE, MIN_TEXT_SIZE, RECIPES_ADDRESS, ownPageElements, type Pa
  * card's when they are inside one — the settings panel and the add-recipe
  * dialog are full of inputs this bar has no business following.
  */
+/** Where a toolbar dropdown opens: under its button (`y`), or over it
+    (`above`, the button's top) when there is no room under it. */
+type MenuAnchor = { x: number; y: number; above?: number };
+
+/**
+ * The dropdown's top, inside what is VISIBLE: on a phone the bar sits just
+ * above the keyboard, so "below the button" is behind the keys, and the
+ * window's own height (which Safari doesn't shrink for the keyboard) can't
+ * say so. Under the button when it fits, else over it.
+ */
+function menuTop(anchor: MenuAnchor, height: number): number {
+  const viewport = window.visualViewport;
+  const top = viewport?.offsetTop ?? 0;
+  const bottom = top + (viewport?.height ?? window.innerHeight);
+  if (anchor.y + height <= bottom - 8 || anchor.above === undefined) {
+    return Math.max(top + 8, Math.min(anchor.y, bottom - height - 8));
+  }
+  return Math.max(top + 8, anchor.above - height);
+}
+
 function inlineFieldFrom(node: EventTarget | null): HTMLElement | null {
   if (!(node instanceof HTMLElement)) return null;
   if (node.isContentEditable) return node;
@@ -175,7 +195,13 @@ export function TextFieldToolbar({
   );
   // Typing wraps the line onto a second row, which moves everything under it,
   // so the field is watched as well as the viewport.
-  useFloatingBarPlacement({ barRef, getAnchorRect, observe: field, active: Boolean(field) });
+  useFloatingBarPlacement({
+    barRef,
+    getAnchorRect,
+    observe: field,
+    active: Boolean(field),
+    dockAboveKeyboard: true,
+  });
 
   if (!field || spansLines) return null;
 
@@ -294,6 +320,34 @@ export function TextFieldToolbar({
    */
   const styleGroup = richText ? <TextStyleControl /> : null;
 
+  // A new row under whatever line is being typed in: an ingredient or step,
+  // a section title (its first row), or the Ingredients / Steps heading (the
+  // list's first row). This is the only Add below for a list that has rows:
+  // the card's own hover "+ Add below" pills are gone (Amelia, 2026-11-13),
+  // and only an EMPTY list keeps its "+ Add ingredient" prompt on the card. On
+  // press, like the card's was: the insert commits the line being typed
+  // itself, a section title's new name included, so it's passed as that row's
+  // section rather than read back from the recipe.
+  const addBelow = (() => {
+    if (!inlineEdit || !target) return null;
+    switch (target.kind) {
+      case "ingredient":
+        return () => inlineEdit.onInsertIngredient(target.index + 1);
+      case "step":
+        return () => inlineEdit.onInsertStep(target.index + 1);
+      case "ingredientSection":
+        return () => inlineEdit.onInsertIngredient(target.index, inlineEdit.value.trim() || undefined);
+      case "instructionSection":
+        return () => inlineEdit.onInsertStep(target.index, inlineEdit.value.trim() || undefined);
+      case "ingredientsHeading":
+        return () => inlineEdit.onInsertIngredient(0);
+      case "stepsHeading":
+        return () => inlineEdit.onInsertStep(0);
+      default:
+        return null;
+    }
+  })();
+
   return createPortal(
     <div
       ref={barRef}
@@ -355,6 +409,21 @@ export function TextFieldToolbar({
         </div>
       )}
       {styleGroup}
+      {addBelow && (
+        <div className="recipe-page-toolbar__group recipe-text-toolbar__add-below">
+          <button
+            type="button"
+            className="recipe-page-toolbar__btn"
+            onMouseDown={(event) => {
+              event.preventDefault();
+              addBelow();
+            }}
+          >
+            <PlusIcon size={ICON_SIZE.sm} />
+            Add below
+          </button>
+        </div>
+      )}
     </div>,
     document.body,
   );
@@ -508,7 +577,7 @@ export function SizeDropdown({
   const maxPoints = roundHalf(normalPoints * MAX_TEXT_SIZE);
 
   const [draft, setDraft] = useState<string | null>(null);
-  const [openAt, setOpenAt] = useState<{ x: number; y: number } | null>(null);
+  const [openAt, setOpenAt] = useState<MenuAnchor | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const setPoints = (points: number) => {
@@ -590,7 +659,7 @@ export function SizeDropdown({
       return;
     }
     const box = event.currentTarget.getBoundingClientRect();
-    setOpenAt({ x: box.left, y: box.bottom + 4 });
+    setOpenAt({ x: box.left, y: box.bottom + 4, above: box.top - 4 });
   };
 
   return (
@@ -616,7 +685,7 @@ export function SizeDropdown({
             if ((event.key === "Enter" || event.key === " ") && !openAt) {
               event.preventDefault();
               const box = event.currentTarget.getBoundingClientRect();
-              setOpenAt({ x: box.left, y: box.bottom + 4 });
+              setOpenAt({ x: box.left, y: box.bottom + 4, above: box.top - 4 });
             }
           }}
         >
@@ -638,6 +707,7 @@ export function SizeDropdown({
           sizes={sizes}
           current={shownPoints}
           defaultPoints={defaultPoints}
+          freePoints={proMarked ? [defaultPoints, roundHalf(normalPoints)] : null}
           onPick={(points) => {
             setOpenAt(null);
             setDraft(null);
@@ -658,16 +728,22 @@ function SizeMenu({
   sizes,
   current,
   defaultPoints,
+  freePoints,
   onPick,
   onClose,
 }: {
-  anchor: { x: number; y: number };
+  anchor: MenuAnchor;
   triggerRef: RefObject<HTMLButtonElement | null>;
   partLabel?: string;
   partHeading: boolean;
   sizes: number[];
   current: number;
   defaultPoints: number;
+  /** On a free recipe card: the sizes that cost nothing (Default, and the
+      theme's Normal). Every other size is crowned, so the list says so
+      before one is picked, not only the closed control after (Amelia,
+      2026-11-19). Null where sizes aren't Pro. */
+  freePoints: number[] | null;
   onPick: (points: number) => void;
   onClose: () => void;
 }) {
@@ -677,7 +753,7 @@ function SizeMenu({
     if (!node) return;
     const rect = node.getBoundingClientRect();
     node.style.left = `${Math.max(8, Math.min(anchor.x, window.innerWidth - rect.width - 8))}px`;
-    node.style.top = `${Math.max(8, Math.min(anchor.y, window.innerHeight - rect.height - 8))}px`;
+    node.style.top = `${menuTop(anchor, rect.height)}px`;
     // Opens on the size in use, not at the top of a long list.
     node.querySelector<HTMLElement>("[aria-checked='true']")?.scrollIntoView({ block: "center" });
   }, [anchor]);
@@ -717,6 +793,9 @@ function SizeMenu({
             </span>
             <span className="text-size-menu__points">{points}</span>
             {points === defaultPoints && <span className="text-size-menu__default">Default</span>}
+            {freePoints && !freePoints.includes(points) && (
+              <ProBadge variant="inline" label={false} tooltip="This text size is Pro" className="text-size-menu__crown" />
+            )}
           </button>
         );
       })}
@@ -740,7 +819,7 @@ function LineKindSelect({
   isHeading: boolean;
   onPick: (kind: "body" | "heading") => void;
 }) {
-  const [openAt, setOpenAt] = useState<{ x: number; y: number } | null>(null);
+  const [openAt, setOpenAt] = useState<MenuAnchor | null>(null);
   // Part of the menu as far as closing goes: a press on it is not "outside",
   // or that press closed the menu and then, as the same press, opened it again.
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -761,7 +840,7 @@ function LineKindSelect({
             return;
           }
           const rect = event.currentTarget.getBoundingClientRect();
-          setOpenAt({ x: rect.left, y: rect.bottom + 4 });
+          setOpenAt({ x: rect.left, y: rect.bottom + 4, above: rect.top - 4 });
         }}
       >
         <span>{label}</span>
@@ -790,7 +869,7 @@ function LineKindMenu({
   onPick,
   onClose,
 }: {
-  anchor: { x: number; y: number };
+  anchor: MenuAnchor;
   triggerRef: RefObject<HTMLButtonElement | null>;
   isHeading: boolean;
   onPick: (kind: "body" | "heading") => void;
@@ -806,7 +885,7 @@ function LineKindMenu({
     if (!node) return;
     const rect = node.getBoundingClientRect();
     node.style.left = `${Math.max(8, Math.min(anchor.x, window.innerWidth - rect.width - 8))}px`;
-    node.style.top = `${Math.max(8, Math.min(anchor.y, window.innerHeight - rect.height - 8))}px`;
+    node.style.top = `${menuTop(anchor, rect.height)}px`;
   }, [anchor]);
   useMenuDismiss([ref, triggerRef], onClose);
   const item = (kind: "body" | "heading", text: string) => {

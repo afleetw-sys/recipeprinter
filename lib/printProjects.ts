@@ -19,12 +19,14 @@ import type { PhotoScale } from "@/lib/photoScale";
 import type { ThemeLooks } from "@/lib/themeLooks";
 import { metaSectionsFromFull, type ProjectMeta } from "@/lib/project";
 import { stripUndefined } from "@/lib/firebase/stripUndefined";
+import { slimRecipe } from "@/lib/slimIngredients";
 import { projectLibraryChanged } from "@/lib/projectCount";
 import {
   recipePrinterProjectPath,
   recipePrinterProjectsPath,
   recipePrinterUserPhotoRoot,
 } from "@/lib/firebase/recipePrinterPaths";
+import { withServerReadDeadline } from "@/lib/serverReadDeadline";
 
 /** The subdocument holding the recipes. One per project; see `PrintProjectContent`. */
 const CONTENT_DOC = ["content", "main"] as const;
@@ -115,23 +117,9 @@ export function slimIngredients(project: PrintProject): PrintProject {
     sections: project.sections.map((section) => ({
       ...section,
       items: section.items.map((item) => {
-        const recipe = item.recipe;
-        if (!recipe?.ingredients?.length) return item;
-        let changed = false;
-        const ingredients = recipe.ingredients.map((ingredient) => {
-          if (!ingredient.raw?.trim()) return ingredient;
-          if (
-            ingredient.amount === undefined &&
-            ingredient.unit === undefined &&
-            ingredient.name === undefined &&
-            ingredient.note === undefined
-          ) {
-            return ingredient;
-          }
-          changed = true;
-          return { raw: ingredient.raw, section: ingredient.section };
-        });
-        return changed ? { ...item, recipe: { ...recipe, ingredients } } : item;
+        if (!item.recipe) return item;
+        const recipe = slimRecipe(item.recipe);
+        return recipe === item.recipe ? item : { ...item, recipe };
       }),
     })),
   };
@@ -216,7 +204,9 @@ export const BOOK_SETTING_KEYS = [
   "ownPhotosOnly",
   "websitePhotos",
   "pageLooks",
+  "fieldSwitches",
   "sampleLines",
+  "quietTheme",
   "optionalLinesExplicit",
   "railSortMode",
   "lastImportSource",
@@ -601,10 +591,11 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
  * whole and are summarized here, so nothing regresses while they migrate.
  */
 export async function loadPrintProjectSummaries(ownerUid: string): Promise<PrintProjectSummary[]> {
-  const [{ collection, getDocsFromServer, orderBy, query }, { getDb }] = await Promise.all([
-    import("firebase/firestore"),
-    import("@/lib/firebase/db"),
-  ]);
+  const [{ collection, getDocsFromServer, orderBy, query }, { getDb, restartFirestoreNetwork }] =
+    await Promise.all([
+      import("firebase/firestore"),
+      import("@/lib/firebase/db"),
+    ]);
   const db = getDb();
   /**
    * A failed read is not an empty library. Resolving `[]` here made the two
@@ -622,9 +613,16 @@ export async function loadPrintProjectSummaries(ownerUid: string): Promise<Print
    * From the server, never the cache. Offline, plain `getDocs` doesn't reject:
    * it answers from the local cache, which in a fresh session is empty, so a
    * dropped connection read as "No saved projects yet" instead of failing.
+   *
+   * And never unanswered: a connection that hangs without dropping left this
+   * read pending forever, and /projects on "Loading projects…" with it. See
+   * lib/serverReadDeadline.
    */
-  const snapshot = await getDocsFromServer(
-    query(collection(db, ...recipePrinterProjectsPath(ownerUid)), orderBy("updatedAt", "desc")),
+  const snapshot = await withServerReadDeadline(
+    getDocsFromServer(
+      query(collection(db, ...recipePrinterProjectsPath(ownerUid)), orderBy("updatedAt", "desc")),
+    ),
+    restartFirestoreNetwork,
   ).catch(() => null);
   if (!snapshot) {
     throw new Error("Couldn't read saved projects.");
@@ -669,21 +667,28 @@ export async function loadPrintProjectSummaries(ownerUid: string): Promise<Print
  * case and is the only way to say "I don't know" out loud.
  */
 export async function loadPrintProject(ownerUid: string, projectId: string): Promise<PrintProject | null> {
-  const [{ doc, getDoc }, { getDb }] = await Promise.all([
+  const [{ doc, getDoc }, { getDb, restartFirestoreNetwork }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
   ]);
   const db = getDb();
   const projectPath = recipePrinterProjectPath(ownerUid, projectId);
-  const [snap, contentSnap] = await Promise.all([
-    getDoc(doc(db, ...projectPath)),
-    // The ONE read still allowed to fail quietly, because `hydrate` decides
-    // what its absence means: an inline document does not need it, and a split
-    // one throws rather than hand back a book with no recipes in it. Either way
-    // the parent has already been read successfully, so "I don't know" is still
-    // said — by the throw, not by a null.
-    getDoc(doc(db, ...projectPath, ...CONTENT_DOC)).catch(() => null),
-  ]);
+  // Never unanswered: /print waits on this behind "Loading your project…", and
+  // a connection that hangs without dropping left it there for good (see
+  // lib/serverReadDeadline). A miss throws, which the page shows as a failed
+  // open, with the connection restarted for the next try.
+  const [snap, contentSnap] = await withServerReadDeadline(
+    Promise.all([
+      getDoc(doc(db, ...projectPath)),
+      // The ONE read still allowed to fail quietly, because `hydrate` decides
+      // what its absence means: an inline document does not need it, and a split
+      // one throws rather than hand back a book with no recipes in it. Either way
+      // the parent has already been read successfully, so "I don't know" is still
+      // said — by the throw, not by a null.
+      getDoc(doc(db, ...projectPath, ...CONTENT_DOC)).catch(() => null),
+    ]),
+    restartFirestoreNetwork,
+  );
   return snap.exists() ? hydrate(snap.data(), contentSnap) : null;
 }
 
@@ -700,7 +705,7 @@ export async function loadPrintProject(ownerUid: string, projectId: string): Pro
 export async function loadPrintProjectHead(
   ownerUid: string,
   projectId: string,
-): Promise<{ id: string; revision: number; createdAt?: number } | null> {
+): Promise<{ id: string; revision: number; createdAt?: number; updatedAt?: number } | null> {
   const [{ doc, getDoc }, { getDb }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
@@ -713,6 +718,7 @@ export async function loadPrintProjectHead(
     id: String(data.id ?? projectId),
     revision: Number(data.revision ?? 0),
     createdAt: data.createdAt,
+    updatedAt: Number(data.updatedAt) || undefined,
   };
 }
 
@@ -762,41 +768,29 @@ export async function deletePrintProject(
   // browser's open working copy or a book on its shelf. Never deleted.
   options: { keepAssets?: boolean; keepUrls?: Iterable<string> } = {},
 ): Promise<void> {
-  // Worked out BEFORE the documents go, because the project's content is what
-  // names its photos. Deleted AFTER, so an interrupted delete leaves a book with
-  // its pictures rather than a book with holes in it.
-  const ownPhotos = options.keepAssets
+  // Which account photos it uses, read BEFORE the documents go, because the
+  // project's content is what names them. That read is the whole cookbook,
+  // and on a phone signal it held the delete for up to the 15 seconds a read
+  // gets (2026-11-29). So it gets a moment, not the delete's patience: if the
+  // recipes haven't arrived by then, the project is deleted anyway and its
+  // photos stay in storage, which costs a little space and breaks nothing.
+  const ownUrls = options.keepAssets
     ? []
-    : await photosOnlyThisProjectUses(ownerUid, projectId, options.keepUrls).catch((error) => {
-        console.warn("RecipePrinter: could not work out a deleted project's photos", error);
-        return [] as string[];
-      });
-  const [{ doc, deleteDoc }, { getDb }, { deleteObject, listAll, ref }, { getFirebaseStorage }] = await Promise.all([
+    : await withServerReadDeadline(accountPhotosOf(ownerUid, projectId), () => undefined, PHOTO_LIST_BUDGET_MS).catch(
+        (error) => {
+          console.warn("RecipePrinter: could not work out a deleted project's photos", error);
+          return [] as string[];
+        },
+      );
+  const [{ doc, deleteDoc }, { getDb }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
-    import("firebase/storage"),
-    import("@/lib/firebase/storage"),
   ]);
   const db = getDb();
   // Before anything is removed. What this tab believed about the stored content
   // stops being true the moment the documents go, and a save that raced the
   // delete must write in full rather than trust it.
   forgetContentWrite(ownerUid, projectId);
-  const adoptedRoot = ref(
-    getFirebaseStorage(),
-    `${recipePrinterUserPhotoRoot(ownerUid)}/adopted/${projectId}`,
-  );
-  // Adopted anonymous images are copied under a project-owned prefix, so this
-  // folder is safe to remove. User-wide uploads are intentionally retained:
-  // another project or the recipe queue may still reference them.
-  const removeFolder = async (folder: ReturnType<typeof ref>): Promise<void> => {
-    const listed = await listAll(folder);
-    await Promise.all([
-      ...listed.items.map((item) => deleteObject(item)),
-      ...listed.prefixes.map((prefix) => removeFolder(prefix)),
-    ]);
-  };
-  if (!options.keepAssets) await removeFolder(adoptedRoot);
   // The recipes go first. Deleting a document in Firestore does NOT delete its
   // subcollections, so a parent removed while `content/main` survived would
   // leave an orphan nothing can ever reach: the project no longer lists, and
@@ -814,11 +808,59 @@ export async function deletePrintProject(
   await deleteDoc(doc(db, ...recipePrinterProjectPath(ownerUid, projectId)));
   // Gone from the account: the menu's count re-reads (see savePrintProject).
   projectLibraryChanged(ownerUid);
-  // Best-effort: the project is gone either way, and a photo that fails to
-  // delete costs a little storage, not a broken book.
+  // The tidy-up runs on its own, not awaited (2026-11-29). It reads every
+  // other project in the account, whole, to see which photos are still shared,
+  // and walks Storage: on a phone that held the delete dialog for minutes, or
+  // for good, though none of it decides whether the project is deleted. It
+  // runs after the documents are gone, so an interrupted one leaves a few
+  // stray photos, never a book with holes in it.
+  void tidyAfterDelete(ownerUid, projectId, ownUrls, options).catch((error) =>
+    console.warn("RecipePrinter: could not tidy up after a deleted project", error),
+  );
+}
+
+/** How long a delete waits to learn which photos are its project's. */
+const PHOTO_LIST_BUDGET_MS = 2_000;
+
+/** Everything a deleted project leaves behind that is only its own: its
+    adopted-photo folder, its place in shared recipes, and the account photos
+    nothing else uses. Best-effort, every part. */
+async function tidyAfterDelete(
+  ownerUid: string,
+  projectId: string,
+  ownUrls: readonly string[],
+  options: { keepAssets?: boolean; keepUrls?: Iterable<string> },
+): Promise<void> {
+  // It stops sharing its recipes. Every other project keeps its copy, still
+  // linked to the rest; a record this was the last member of goes.
+  // A failure leaves a membership the next reconcile tidies.
+  await import("@/lib/linkedRecipeStore")
+    .then(({ leaveLinkedRecipes }) => leaveLinkedRecipes(ownerUid, projectId))
+    .catch((error) => console.warn("RecipePrinter: could not unlink a deleted project's recipes", error));
+  if (options.keepAssets) return;
+  const [{ deleteObject, listAll, ref }, { getFirebaseStorage }] = await Promise.all([
+    import("firebase/storage"),
+    import("@/lib/firebase/storage"),
+  ]);
   const storage = getFirebaseStorage();
+  // Adopted anonymous images are copied under a project-owned prefix, so this
+  // folder is safe to remove. User-wide uploads are intentionally retained
+  // unless nothing else uses them (below).
+  const removeFolder = async (folder: ReturnType<typeof ref>): Promise<void> => {
+    const listed = await listAll(folder);
+    await Promise.all([
+      ...listed.items.map((item) => deleteObject(item)),
+      ...listed.prefixes.map((prefix) => removeFolder(prefix)),
+    ]);
+  };
+  await removeFolder(ref(storage, `${recipePrinterUserPhotoRoot(ownerUid)}/adopted/${projectId}`)).catch((error) =>
+    console.warn("RecipePrinter: could not remove a deleted project's adopted photos", error),
+  );
+  if (ownUrls.length === 0) return;
+  const unused = await photosNothingElseUses(ownerUid, projectId, ownUrls, options.keepUrls);
+  // A photo that fails to delete costs a little storage, not a broken book.
   await Promise.all(
-    ownPhotos.map((url) =>
+    unused.map((url) =>
       deleteObject(ref(storage, url)).catch((error) => {
         console.warn("RecipePrinter: could not delete a project photo", error);
       }),
@@ -840,6 +882,14 @@ function isAccountUpload(url: string, ownerUid: string): boolean {
   return decoded.includes(root) && !decoded.includes(`${root}adopted/`);
 }
 
+/** The account's own uploads a saved project uses. */
+async function accountPhotosOf(ownerUid: string, projectId: string): Promise<string[]> {
+  const { collectProjectPhotoUrls } = await import("@/lib/photoStorage");
+  const project = await loadPrintProject(ownerUid, projectId);
+  if (!project) return [];
+  return (await collectProjectPhotoUrls(project)).filter((url) => isAccountUpload(url, ownerUid));
+}
+
 /**
  * The account photos a project uses that nothing else does.
  *
@@ -848,20 +898,21 @@ function isAccountUpload(url: string, ownerUid: string): boolean {
  * if no other saved project in the account uses it, and nothing outside the
  * account (`keepUrls`) does either.
  */
-async function photosOnlyThisProjectUses(
+async function photosNothingElseUses(
   ownerUid: string,
   projectId: string,
+  projectUrls: readonly string[],
   keepUrls: Iterable<string> = [],
 ): Promise<string[]> {
   const { collectProjectPhotoUrls } = await import("@/lib/photoStorage");
-  const project = await loadPrintProject(ownerUid, projectId);
-  if (!project) return [];
-  const projectUrls = await collectProjectPhotoUrls(project);
-  if (!projectUrls.some((url) => isAccountUpload(url, ownerUid))) return [];
-
   const others = (await loadPrintProjectSummaries(ownerUid)).filter((summary) => summary.id !== projectId);
   const otherProjects = await Promise.all(others.map((summary) => loadPrintProject(ownerUid, summary.id)));
   const inUse: string[] = Array.from(keepUrls);
+  // A linked recipe's photo can sit in its shared record before the other
+  // projects using it have opened and taken it in (lib/linkedRecipeStore), so
+  // those count as in use too.
+  const { linkedRecipePhotoUrls } = await import("@/lib/linkedRecipeStore");
+  inUse.push(...(await linkedRecipePhotoUrls(ownerUid)));
   for (const other of otherProjects) {
     if (other) inUse.push(...(await collectProjectPhotoUrls(other)));
   }

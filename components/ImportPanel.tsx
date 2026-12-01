@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   useCallback,
   useEffect,
   useRef,
@@ -11,6 +12,7 @@ import {
   type MutableRefObject,
 } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import type { ImportTab } from "@/types/recipe";
 import type { QueueItem } from "@/types/recipe";
 import { track, type ImportFailureCode } from "@/lib/analytics";
@@ -41,6 +43,16 @@ import { FrontDoorUpgradeHost } from "@/components/FrontDoorUpgrade";
 import { ButtonToggle } from "@/components/ButtonToggle";
 import type { LibraryCommitRef } from "@/components/import/RecipeSourceList";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
+
+/** The apps the "Works with…" line names, each linked to its guide on the
+    homepage. Every one has its own page in lib/seoLandingPages. */
+const SOURCE_GUIDES = [
+  { name: "Instagram", href: "/print-instagram-recipes" },
+  { name: "TikTok", href: "/print-tiktok-recipes" },
+  { name: "Pinterest", href: "/print-pinterest-recipes" },
+  { name: "Facebook", href: "/print-facebook-recipes" },
+  { name: "YouTube", href: "/print-youtube-recipes" },
+] as const;
 
 // Compact import switch: a link and the recipe apps are first-class;
 // lower-frequency sources live behind an overflow menu so the workspace rail
@@ -362,7 +374,7 @@ export function ImportPanel({
       // squeeze it into one "hostname" and send it to the URL parser; it is
       // text, so it goes where text goes. See `isPastedRecipeText`.
       if (isPastedRecipeText(trimmed)) {
-        if (trimmed.length < 20) return fail("That doesn't look like a valid URL.");
+        if (trimmed.length < 20) return fail("That doesn't look like a link. Copy it again and paste it here.");
         onAddText(trimmed);
         setUrl("");
         return true;
@@ -373,7 +385,7 @@ export function ImportPanel({
         // was stricter here — case-sensitive scheme check, no whitespace strip).
         new URL(normalizeImportURL(trimmed));
       } catch {
-        return fail("That doesn't look like a valid URL.");
+        return fail("That doesn't look like a link. Copy it again and paste it here.");
       }
       onAddUrl(trimmed);
       setUrl("");
@@ -404,6 +416,7 @@ export function ImportPanel({
 
     const trimmed = text.trim();
     if (!trimmed && onStartEmpty) return startEmpty(onStartEmpty);
+    if (!trimmed) return fail("Paste a recipe first.");
     if (trimmed.length < 20) return fail("Paste a bit more recipe text first.");
     onAddText(trimmed);
     setText("");
@@ -461,42 +474,28 @@ export function ImportPanel({
   }
 
   /**
-   * Whether there is something typed, pasted or chosen that has not been added.
+   * Lets a parent's own button (the add dialog's Add) commit the form through
+   * the same code path the panel's submit uses, validation and all.
    *
-   * The recipe-app sources are excluded on purpose: their selection lives in
-   * the open library, which commits through `appsCommitRef` instead.
-   */
-  function hasUncommittedInput(): boolean {
-    if (mode === "url") return url.trim().length > 0;
-    if (mode === "text") return text.trim().length > 0;
-    if (mode === "image") return imageFiles.length > 0;
-    return false;
-  }
-
-  /**
-   * Lets a parent commit whatever is in the form without pressing Add.
-   *
-   * The add dialog's "Done" closes it, and someone who has pasted a link and
-   * gone straight for Done has plainly asked for that link — they just used
-   * the button that finishes the job rather than the one that starts it. This
-   * hands Done the same code path Add uses, validation and all, instead of a
-   * second implementation that would drift from it.
-   *
-   * Returns whether the parent may now close: an empty form is a plain close
-   * and does not raise "Paste a recipe link first" at someone who is leaving,
-   * and a committed entry is finished. Only a refusal answers `false`, because
-   * the reason is on screen and closing would take it away with it.
+   * Returns whether the parent may now close. An empty form is refused like any
+   * other entry, with the reason on screen, on every source: an empty link box,
+   * paste box or recipe-app pick used to close the dialog as though something
+   * had gone in (2026-11-29). The dialog's X is the way to leave with nothing.
    */
   const appsCommitRef: LibraryCommitRef = useRef(null);
   useEffect(() => {
     if (!commitRef) return;
-    // The Image tab's "Read my photo" with nothing chosen says so rather than
-    // closing the dialog as if a photo had gone in.
     commitRef.current = () => {
-      // Recipe apps: Done adds whatever is ticked in the open library. Nothing
-      // open, or nothing ticked, is a plain close.
-      if (mode === "apps") return appsCommitRef.current ? appsCommitRef.current() : true;
-      return hasUncommittedInput() || mode === "image" ? handleSubmit() : true;
+      // Recipe apps: Add adds whatever is ticked in the open library.
+      if (mode === "apps") {
+        const commitLibrary = appsCommitRef.current;
+        if (!commitLibrary) return fail("Choose a recipe app first.");
+        setError(null);
+        return commitLibrary().then((result) =>
+          result === "nothing" ? fail("Tick the recipes you want to add.") : result,
+        );
+      }
+      return handleSubmit();
     };
     return () => {
       commitRef.current = null;
@@ -604,6 +603,7 @@ export function ImportPanel({
             commitRef={hideSubmit && commitRef ? appsCommitRef : undefined}
             onLockedTap={onLibraryLockedTap}
           />
+          {error && <p className="field-error mt-cp-3" role="alert">{error}</p>}
         </div>
       ) : (
       <form
@@ -672,7 +672,28 @@ export function ImportPanel({
                  rather than a brand, so a closed list never becomes the answer
                  to "is mine supported?". */
                 <p className="text-cp-caption text-ink-soft lg:order-last lg:w-full">
-                  Works with Instagram, TikTok, Pinterest, Facebook, YouTube, and any recipe site.
+                  {/* Linked on the homepage only (`workspace`), where they
+                      point Google and a curious visitor at each app's guide.
+                      On those guides the same line would link a page to
+                      itself and its siblings, inside the box people paste into.
+                      They read as plain text, no underline, so the line stays
+                      a quiet hint; a keyboard focus still underlines one. */}
+                  {workspace ? (
+                    <>
+                      Works with{" "}
+                      {SOURCE_GUIDES.map(({ name, href }) => (
+                        <Fragment key={href}>
+                          <Link href={href} className="text-current underline-offset-2 focus-visible:underline">
+                            {name}
+                          </Link>
+                          {", "}
+                        </Fragment>
+                      ))}
+                      and any recipe site.
+                    </>
+                  ) : (
+                    "Works with Instagram, TikTok, Pinterest, Facebook, YouTube, and any recipe site."
+                  )}
                 </p>
               )}
               {!hideSubmit && (

@@ -34,6 +34,7 @@ import {
   getRecipeFaces,
   ingredientText,
   metaBits,
+  MIN_INGREDIENTS_FOR_COLUMNS,
   recipeNeedsBackSide,
   sectionGroups,
   sourceLabel,
@@ -56,6 +57,19 @@ import { markImageAvailable, markImageUnavailable } from "@/lib/imageFailure";
 import { chapterIntroFromRecipes } from "@/lib/chapterIntro";
 import { SUPPER_UTENSILS } from "@/lib/themeAccent";
 import { useThemeArt } from "@/lib/themeArt";
+import { coverPhotoPlacement, useQuietTheme } from "@/lib/bookTheme";
+import {
+  FIRST_NOTE_PIECE,
+  RECIPE_FIELDS,
+  bylineFields,
+  fieldShown,
+  fieldValue,
+  notePieces,
+  headerParts,
+  type HeaderPart,
+  type RecipeFieldId,
+} from "@/lib/recipeFields";
+import { useFieldSwitches } from "@/lib/recipeFieldsContext";
 
 // Layout-budget engine (the character-cost heuristics that decide what fits on
 // a front/back face) lives in lib/recipeCardLayout.ts — this file re-exports
@@ -437,12 +451,33 @@ function HalloweenArt() {
   );
 }
 
+// Winter: a snowflake top-left, a cluster of flakes top-right and a waving
+// snowman bottom-right, each drawn to sit in its corner as she placed it
+// (public/images/winter-*.svg). Plain vector paths in one flat colour, no
+// patterns or embedded rasters, so they print sharp in Chrome and Firefox.
+function WinterArt() {
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- fixed decorative art, not a photo to optimize */}
+      <img className="recipe-card__winter-flakes-left" src="/images/winter-flakes-left.svg" alt="" aria-hidden />
+      {/* eslint-disable-next-line @next/next/no-img-element -- fixed decorative art, not a photo to optimize */}
+      <img className="recipe-card__winter-flakes-right" src="/images/winter-flakes-right.svg" alt="" aria-hidden />
+      {/* eslint-disable-next-line @next/next/no-img-element -- fixed decorative art, not a photo to optimize */}
+      <img className="recipe-card__winter-snowman" src="/images/winter-snowman.svg" alt="" aria-hidden />
+    </>
+  );
+}
+
 // Supper: a deep red rounded frame with a utensil set into its bottom edge.
 // The utensil takes turns down the list (fork, spoon, knife) by the recipe's
-// place in it, so every face of one recipe carries the same one. Each image is
-// the bottom strip of the artist's frame (public/images/utensil-*.svg): the
-// utensil plus a patch of card colour that opens the gap in the line. The frame
-// itself is CSS, drawn at the artwork's proportions so it fits any card shape.
+// place in it, so every face of one recipe carries the same one. Each one is
+// the bottom strip of the artist's frame: a patch of the card's paper that
+// opens the gap in the line, and the utensil as a shape
+// (public/images/utensil-*-mark.svg) filled with the theme's accent. Both
+// colours come from the card in print.css, so a white background whitens the
+// patch and a picked accent (lib/themeAccent.ts) recolours the utensil. The
+// frame itself is CSS, drawn at the artwork's proportions so it fits any card
+// shape.
 function SupperFrame({ index = 0 }: { index?: number }) {
   // Taking turns unless the cook chose one for every recipe (lib/themeArt.tsx).
   const chosen = useThemeArt().utensil;
@@ -450,14 +485,7 @@ function SupperFrame({ index = 0 }: { index?: number }) {
   return (
     <>
       <div className="recipe-card__supper-frame" aria-hidden />
-      {/* eslint-disable-next-line @next/next/no-img-element -- fixed decorative vector art, not a photo to optimize */}
-      <img className="recipe-card__supper-utensil" src={`/images/utensil-${utensil}.svg`} alt="" aria-hidden />
-      {/* The same utensil in the theme's accent, for a cook who picked one
-          (lib/themeAccent.ts): the card-colored patch that opens the line,
-          and the utensil as a shape (utensil-*-mark.svg) filled with the
-          accent. An <img> can't be recolored, so print.css swaps this in for
-          it only then; untouched, the artist's file is what prints. */}
-      <span className="recipe-card__supper-utensil-tint" data-utensil={utensil} aria-hidden>
+      <span className="recipe-card__supper-utensil" data-utensil={utensil} aria-hidden>
         <span className="recipe-card__supper-utensil-patch" />
         <span
           className="recipe-card__supper-utensil-mark"
@@ -579,13 +607,88 @@ function TemplateDecoration({
   if (template === "christmas") return edgeOnly ? null : <ChristmasHats />;
   if (template === "fall") return edgeOnly ? null : <FallArt />;
   if (template === "halloween") return edgeOnly ? null : <HalloweenArt />;
+  if (template === "winter") return edgeOnly ? null : <WinterArt />;
   return null;
+}
+
+/** The plain-text offset of a DOM position inside `root`: what the field,
+    which renders the same marked-up text, counts as the same place. */
+function plainTextOffset(root: Node, node: Node, offset: number): number {
+  const range = document.createRange();
+  range.selectNodeContents(root);
+  range.setEnd(node, offset);
+  return range.toString().length;
+}
+
+/** The element whose text the field will hold: a step's number is a sibling
+    of its text, not part of it. */
+function editTextRoot(event: ReactMouseEvent): HTMLElement {
+  const host = event.currentTarget as HTMLElement;
+  return host.querySelector<HTMLElement>("[data-edit-text]") ?? host;
+}
+
+function caretFromClick(event: ReactMouseEvent): CaretRange | null {
+  const root = editTextRoot(event);
+  // A drag that ended here: keep what it selected, when all of it is text of
+  // this one field. A drag across several lines belongs to the line toolbar
+  // (lib/lineSelection), and its click never lands on a single line anyway.
+  const selection = window.getSelection();
+  if (selection && !selection.isCollapsed && selection.rangeCount > 0) {
+    const range = selection.getRangeAt(0);
+    if (root.contains(range.startContainer) && root.contains(range.endContainer)) {
+      return {
+        start: plainTextOffset(root, range.startContainer, range.startOffset),
+        end: plainTextOffset(root, range.endContainer, range.endOffset),
+      };
+    }
+  }
+  // `caretRangeFromPoint` is the WebKit/Blink spelling; Firefox has
+  // `caretPositionFromPoint`. Neither is required for correctness — without
+  // one the caret goes to the end of the field, which is still a reasonable
+  // place to start typing.
+  const doc = document as Document & {
+    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+    caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+  };
+  let node: Node | null = null;
+  let offset = 0;
+  if (typeof doc.caretRangeFromPoint === "function") {
+    const range = doc.caretRangeFromPoint(event.clientX, event.clientY);
+    if (range) {
+      node = range.startContainer;
+      offset = range.startOffset;
+    }
+  } else {
+    const position = doc.caretPositionFromPoint?.(event.clientX, event.clientY);
+    if (position) {
+      node = position.offsetNode;
+      offset = position.offset;
+    }
+  }
+  if (!node || node.nodeType !== Node.TEXT_NODE || !root.contains(node)) return null;
+  const at = plainTextOffset(root, node, offset);
+  return { start: at, end: at };
+}
+
+/**
+ * Opens a book page's line (a cover's, a chapter opener's) with the caret
+ * where the click that opened it landed (`caretFromClick`), or at its end,
+ * never at its start: words that print are the cook's to add to, not a hint
+ * to type over. The "+" menu's select-all (PrintDeck `openAddedLine`) runs
+ * after this and still wins for a line it just put back.
+ */
+function placeOpenedCaret(field: HTMLTextAreaElement, pending: { current: CaretRange | null }) {
+  const range = pending.current;
+  pending.current = null;
+  const end = field.value.length;
+  field.setSelectionRange(Math.min(range?.start ?? end, end), Math.min(range?.end ?? end, end));
 }
 
 export const RecipeCardFace = memo(function RecipeCardFace({
   recipe,
   ingredients,
   instructions,
+  tail,
   side,
   showHeader,
   layout,
@@ -610,6 +713,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   recipe: Recipe;
   ingredients: Recipe["ingredients"];
   instructions: Recipe["instructions"];
+  /** What prints after the steps on this face (`RecipeFace.tail`): keys of
+      the note's pieces (lib/recipeFields.ts `notePieces`). */
+  tail?: string[];
   side: "front" | "back";
   showHeader: boolean;
   layout: CardSectionLayout;
@@ -655,23 +761,40 @@ export const RecipeCardFace = memo(function RecipeCardFace({
 }) {
   const el = useElements();
   const themeArt = useThemeArt();
+  const fieldSwitches = useFieldSwitches();
+  // A quiet book's recipe pages wear only the theme's edge, softened, on every
+  // page, the way an older book's continued pages already do (lib/bookTheme).
+  const quietTheme = useQuietTheme() && Boolean(cookbookMode);
+  const edgeOnly = Boolean(cookbookMode) && (continued || quietTheme);
   const source = sourceLabel(recipe);
-  const meta = metaBits(recipe);
+  // Cook time and servings the book has switched off (lib/recipeFields.ts)
+  // read as missing everywhere on the card, the cookbook facts included.
+  const timeOn = fieldShown(fieldSwitches, "time", cookbookMode);
+  const servesOn = fieldShown(fieldSwitches, "servings", cookbookMode);
+  const factsRecipe: Recipe =
+    timeOn && servesOn
+      ? recipe
+      : {
+          ...recipe,
+          ...(timeOn ? {} : { totalTime: undefined, cookTime: undefined, prepTime: undefined }),
+          ...(servesOn ? {} : { servings: undefined, yield: undefined }),
+        };
+  const meta = metaBits(factsRecipe);
   // "This text can be clicked and typed into." True for the active card at all
   // times now -- see `activeInlineEdit`.
   const canEdit = Boolean(inlineEdit);
   // "Show me what isn't here yet." Only ever true while the reveal is on.
   const showEmpty = canEdit && showEmptyFields;
-  const metaTime = formatRecipeTime(recipe.totalTime || recipe.cookTime || recipe.prepTime) || "";
-  const metaServes = recipe.servings ?? recipe.yield;
+  const metaTime = formatRecipeTime(factsRecipe.totalTime || factsRecipe.cookTime || factsRecipe.prepTime) || "";
+  const metaServes = factsRecipe.servings ?? factsRecipe.yield;
   // The card's meta line while it is being edited: what is there, and a field
   // while one is open. A line with nothing in it is not drawn at all, not even
   // as a prompt: the card on screen is the card that prints, laid out by the
   // measurer, and a prompt taking room here pushed a full 4x6 card's last
   // lines under its footer. Empty lines are added from the page toolbar's
   // "+" menu instead (`addField`).
-  const metaTimeShown = Boolean(metaTime) || editingNow({ kind: "cookTime" });
-  const metaServesShown = Boolean(metaServes) || editingNow({ kind: "servings" });
+  const metaTimeShown = timeOn && (Boolean(metaTime) || editingNow({ kind: "cookTime" }));
+  const metaServesShown = servesOn && (Boolean(metaServes) || editingNow({ kind: "servings" }));
   // A recipe with no ingredients at all still gets a slot (an "Add ingredient"
   // prompt) so there is somewhere to start — otherwise an empty recipe could
   // never get past its first field.
@@ -698,6 +821,8 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       !(firstStepHere === firstStep || (firstStepHere.step === firstStep.step && firstStepHere.text === firstStep.text)),
   );
   const instructionGroups = sectionGroups(instructions);
+  const lastStep = recipe.instructions?.[recipe.instructions.length - 1];
+  const lastStepHere = Boolean(lastStep && instructions[instructions.length - 1] === lastStep);
   const ingredientsWide = ingredientsOnly || stackedLayout;
   const methodWide = methodOnly || stackedLayout;
   // Chunks are the placeable units for the two-column split below: a group's
@@ -713,7 +838,12 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     () => buildColumnChunks(instructionGroups, (item) => recipe.instructions.indexOf(item)),
     [instructionGroups, recipe.instructions],
   );
-  const ingredientColumns = useWideColumns(ingredientsWide, ingredientChunks.length, ingredients);
+  // A short list stays one column down the left (MIN_INGREDIENTS_FOR_COLUMNS).
+  const ingredientColumns = useWideColumns(
+    ingredientsWide && ingredients.length >= MIN_INGREDIENTS_FOR_COLUMNS,
+    ingredientChunks.length,
+    ingredients,
+  );
   const methodColumns = useWideColumns(methodWide, instructionChunks.length, instructions);
   // The photo only rides along on the front face (where the header lives). If
   // the source image 404s or is hotlink-blocked we drop it rather than print a
@@ -755,6 +885,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     if (a.kind === "step" && b.kind === "step") return a.index === b.index;
     if (a.kind === "ingredientSection" && b.kind === "ingredientSection") return a.index === b.index;
     if (a.kind === "instructionSection" && b.kind === "instructionSection") return a.index === b.index;
+    if (a.kind === "field" && b.kind === "field") return a.field === b.field;
     return true;
   }
 
@@ -773,65 +904,6 @@ export const RecipeCardFace = memo(function RecipeCardFace({
    * you had to select it all over again in the field.
    */
   const pendingCaret = useRef<{ target: RecipeCardEditTarget; range: CaretRange | null } | null>(null);
-
-  /** The plain-text offset of a DOM position inside `root`: what the field,
-      which renders the same marked-up text, counts as the same place. */
-  function plainTextOffset(root: Node, node: Node, offset: number): number {
-    const range = document.createRange();
-    range.selectNodeContents(root);
-    range.setEnd(node, offset);
-    return range.toString().length;
-  }
-
-  /** The element whose text the field will hold: a step's number is a sibling
-      of its text, not part of it. */
-  function editTextRoot(event: ReactMouseEvent): HTMLElement {
-    const host = event.currentTarget as HTMLElement;
-    return host.querySelector<HTMLElement>("[data-edit-text]") ?? host;
-  }
-
-  function caretFromClick(event: ReactMouseEvent): CaretRange | null {
-    const root = editTextRoot(event);
-    // A drag that ended here: keep what it selected, when all of it is text of
-    // this one field. A drag across several lines belongs to the line toolbar
-    // (lib/lineSelection), and its click never lands on a single line anyway.
-    const selection = window.getSelection();
-    if (selection && !selection.isCollapsed && selection.rangeCount > 0) {
-      const range = selection.getRangeAt(0);
-      if (root.contains(range.startContainer) && root.contains(range.endContainer)) {
-        return {
-          start: plainTextOffset(root, range.startContainer, range.startOffset),
-          end: plainTextOffset(root, range.endContainer, range.endOffset),
-        };
-      }
-    }
-    // `caretRangeFromPoint` is the WebKit/Blink spelling; Firefox has
-    // `caretPositionFromPoint`. Neither is required for correctness — without
-    // one the caret goes to the end of the field, which is still a reasonable
-    // place to start typing.
-    const doc = document as Document & {
-      caretRangeFromPoint?: (x: number, y: number) => Range | null;
-      caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
-    };
-    let node: Node | null = null;
-    let offset = 0;
-    if (typeof doc.caretRangeFromPoint === "function") {
-      const range = doc.caretRangeFromPoint(event.clientX, event.clientY);
-      if (range) {
-        node = range.startContainer;
-        offset = range.startOffset;
-      }
-    } else {
-      const position = doc.caretPositionFromPoint?.(event.clientX, event.clientY);
-      if (position) {
-        node = position.offsetNode;
-        offset = position.offset;
-      }
-    }
-    if (!node || node.nodeType !== Node.TEXT_NODE || !root.contains(node)) return null;
-    const at = plainTextOffset(root, node, offset);
-    return { start: at, end: at };
-  }
 
   function startEdit(target: RecipeCardEditTarget, value: string, event?: ReactMouseEvent) {
     pendingCaret.current = { target, range: event ? caretFromClick(event) : null };
@@ -862,6 +934,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
 
   function renderCookbookDescription() {
     if (!cookbookMode || !showHeader) return null;
+    // "+" opening the description on its own while it still prints with the
+    // note: it opens here, where it is, and the note joins it again after.
+    if (editingNow({ kind: "field", field: "description" })) {
+      return renderFieldParagraph("description", "recipe-card__headnote");
+    }
     const target: RecipeCardEditTarget = { kind: "description" };
     // A field only while it is the one being edited. A note runs to several
     // lines more often than anything else on the card, and `rows` counts hard
@@ -905,12 +982,14 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     // A label while the card is being edited, so its label text hands the
     // click to the value field inside it.
     const FactTag = canEdit && inlineEdit ? "label" : "span";
-    const time = formatRecipeTime(recipe.totalTime || recipe.cookTime || recipe.prepTime) || "";
-    const servings = recipe.servings ?? recipe.yield;
+    const time = formatRecipeTime(factsRecipe.totalTime || factsRecipe.cookTime || factsRecipe.prepTime) || "";
+    const servings = factsRecipe.servings ?? factsRecipe.yield;
     // A fact with nothing in it is not drawn (see the meta line), except as
-    // its field while the "+" menu has it open.
-    const timeOpen = editingNow({ kind: "cookTime" });
-    const servingsOpen = editingNow({ kind: "servings" });
+    // its field while the "+" menu has it open: the same field as editing
+    // one that's there, only empty, not the boxed prompt other added lines
+    // open as.
+    const timeOpen = timeOn && editingNow({ kind: "cookTime" });
+    const servingsOpen = servesOn && editingNow({ kind: "servings" });
     if (!time && !timeOpen && !servings && !servingsOpen) return null;
 
     return (
@@ -928,7 +1007,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             {canEdit && inlineEdit ? (
               <input
                 ref={focusIfEditing({ kind: "cookTime" })}
-                className={`recipe-card__inline-input recipe-card__fact-value${time ? "" : " recipe-card__inline-input--new"}`}
+                className="recipe-card__inline-input recipe-card__fact-value"
                 dir="auto"
                 value={
                   sameTarget(inlineEdit.editingTarget, { kind: "cookTime" })
@@ -961,7 +1040,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             {canEdit && inlineEdit ? (
               <input
                 ref={focusIfEditing({ kind: "servings" })}
-                className={`recipe-card__inline-input recipe-card__fact-value${servings ? "" : " recipe-card__inline-input--new"}`}
+                className="recipe-card__inline-input recipe-card__fact-value"
                 dir="auto"
                 value={
                   sameTarget(inlineEdit.editingTarget, { kind: "servings" })
@@ -987,6 +1066,152 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             )}
           </FactTag>
         )}
+      </div>
+    );
+  }
+
+  /**
+   * Description or Notes as a field of its own: the paragraph a cookbook's
+   * headnote is, holding one of its two halves. Clicked into like the
+   * headnote; nothing drawn when empty, unless "+" has it open.
+   */
+  function renderFieldParagraph(field: "description" | "note", className: string) {
+    const target: RecipeCardEditTarget = { kind: "field", field };
+    // The book's "website description" box still leaves the blurb out where
+    // the theme hasn't been told otherwise; a cook who switched Description on
+    // asked for it.
+    const value =
+      field === "description" && !showDescription && fieldSwitches?.description === undefined
+        ? ""
+        : fieldValue(recipe, field);
+    if (canEdit && inlineEdit && sameTarget(inlineEdit.editingTarget, target)) {
+      return (
+        <InlineRichField
+          elementProps={el(field)}
+          className={`recipe-card__inline-textarea ${className} recipe-card__inline-rich${value ? "" : " recipe-card__inline-input--new"}`}
+          ariaLabel={RECIPE_FIELDS[field].name}
+          value={inlineEdit.value}
+          caret={takePendingCaret(target)}
+          onCommit={(next) => inlineEdit.onCommit(next)}
+          onCancel={() => inlineEdit.onCancel()}
+        />
+      );
+    }
+    if (!value) return null;
+    return (
+      <p
+        {...el(field)}
+        className={`${className} ${canEdit ? "recipe-card__headnote--editable" : ""}`}
+        onClick={canEdit ? (event) => startEdit(target, value, event) : undefined}
+      >
+        <RichText text={value} />
+      </p>
+    );
+  }
+
+  /** Contributor and Category, one labelled fact each, the way a cookbook's
+      cook time and servings are. */
+  function renderByline() {
+    const FactTag = canEdit && inlineEdit ? "label" : "span";
+    const facts = bylineFields(fieldSwitches, cookbookMode).filter(
+      (field) => fieldValue(recipe, field) || editingNow({ kind: "field", field }),
+    );
+    if (facts.length === 0) return null;
+    return (
+      <div {...el("byline")} className="recipe-card__facts recipe-card__byline">
+        {facts.map((field) => {
+          const target: RecipeCardEditTarget = { kind: "field", field };
+          const value = fieldValue(recipe, field);
+          return (
+            <FactTag
+              key={field}
+              className={`recipe-card__fact ${canEdit && inlineEdit ? "recipe-card__fact--editable" : ""}`}
+            >
+              <span className="recipe-card__fact-label">{RECIPE_FIELDS[field].label}</span>
+              {canEdit && inlineEdit ? (
+                <input
+                  ref={focusIfEditing(target)}
+                  className="recipe-card__inline-input recipe-card__fact-value"
+                  dir="auto"
+                  value={sameTarget(inlineEdit.editingTarget, target) ? inlineEdit.value : value}
+                  placeholder={`Add ${RECIPE_FIELDS[field].name.toLowerCase()}`}
+                  aria-label={RECIPE_FIELDS[field].name}
+                  onFocus={() => startEdit(target, value)}
+                  onChange={(event) => inlineEdit.onValueChange(event.target.value)}
+                  onBlur={commitEdit}
+                  onKeyDown={handleEditKeyDown}
+                />
+              ) : (
+                <strong className="recipe-card__fact-value">{value}</strong>
+              )}
+            </FactTag>
+          );
+        })}
+      </div>
+    );
+  }
+
+  /**
+   * What prints after the steps on this face: the pieces of the note the page
+   * split put here (`RecipeFace.tail`), read back as its paragraphs, under
+   * "Notes" on the face that has its first piece. Each piece is its own span,
+   * so the measurer can move it on alone and a long note runs over as many
+   * pages as it needs. Clicking any of it opens the whole note where it
+   * starts; while it's open, its pieces on later faces step aside. A note "+"
+   * has just opened, empty, has no place in the split yet, so it opens at the
+   * foot of the recipe's first face.
+   */
+  function renderTail() {
+    const here = new Set(tail ?? []);
+    const note = fieldValue(recipe, "note");
+    const target: RecipeCardEditTarget = { kind: "field", field: "note" };
+    const editing = editingNow(target);
+    const startsHere = here.has(FIRST_NOTE_PIECE) || (editing && showHeader && !note);
+    // "Notes" where they start; "Notes (continued)" on a face they carry on to,
+    // as the steps say where they pick up again.
+    // Renamed or removed on the card like Ingredients and Steps.
+    const label = sectionLabel(
+      "notesHeading",
+      !startsHere ? (
+        <span className="recipe-card__continued-inline" lang={cardWords.lang}>
+          {cardWords.note(cardWords.continued)}
+        </span>
+      ) : null,
+      null,
+    );
+    if (editing) {
+      return startsHere ? (
+        <div className="recipe-card__tail">
+          {label}
+          {renderFieldParagraph("note", "recipe-card__tail-text")}
+        </div>
+      ) : null;
+    }
+    const pieces = notePieces(note).filter((piece) => here.has(piece.key));
+    if (pieces.length === 0) return null;
+    const paragraphs: (typeof pieces)[] = [];
+    for (const piece of pieces) {
+      const last = paragraphs[paragraphs.length - 1];
+      if (last && last[0].paragraph === piece.paragraph) last.push(piece);
+      else paragraphs.push([piece]);
+    }
+    return (
+      <div className="recipe-card__tail">
+        {label}
+        {paragraphs.map((paragraph) => (
+          <p
+            key={paragraph[0].key}
+            {...el("note")}
+            className={`recipe-card__tail-text ${canEdit ? "recipe-card__headnote--editable" : ""}`}
+            onClick={canEdit ? (event) => startEdit(target, note, event) : undefined}
+          >
+            {paragraph.map((piece) => (
+              <span key={piece.key} className="recipe-card__tail-item">
+                <RichText text={piece.text} />
+              </span>
+            ))}
+          </p>
+        ))}
       </div>
     );
   }
@@ -1108,13 +1333,17 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   /** A list's headings, its own "Ingredients" and the section headings in
       it, are an element of their own: sized apart from the lines, following
       them until the cook gives the headings a size (lib/pageLooks.tsx). */
-  function headingsElement(kind: RecipeHeadingKind | "ingredientSection" | "instructionSection") {
+  function headingsElement(kind: Exclude<RecipeHeadingKind, "notesHeading"> | "ingredientSection" | "instructionSection") {
     return kind === "ingredientsHeading" || kind === "ingredientSection" ? "ingredients-headings" : "steps-headings";
   }
 
   function sectionLabel(kind: RecipeHeadingKind, suffix: ReactNode, addButton: ReactNode) {
     const target: RecipeCardEditTarget = { kind };
-    const headings = el(headingsElement(kind));
+    // Notes' heading has no size of its own, and stays the paragraph it has
+    // always been, so the foot prints as before.
+    const notes = kind === "notesHeading";
+    const headings = notes ? {} : el(headingsElement(kind));
+    const H2 = notes ? "p" : "h2";
     const heading = recipeHeading(recipe, kind);
     const defaultHeading = cardWords[kind];
     const defaultLang = cardWords.lang;
@@ -1123,7 +1352,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     const headingLang = recipe[kind] === undefined ? defaultLang : undefined;
     if (canEdit && inlineEdit && sameTarget(inlineEdit.editingTarget, target)) {
       return (
-        <h2 {...headings} className="recipe-card__label">
+        <H2 {...headings} className="recipe-card__label">
           <textarea
             ref={focusIfEditing(target)}
             className="recipe-card__inline-textarea recipe-card__label-input"
@@ -1134,13 +1363,13 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             onBlur={commitEdit}
             onKeyDown={handleEditKeyDown}
           />
-        </h2>
+        </H2>
       );
     }
     if (!heading) {
       if (showEmpty && canEdit) {
         return (
-          <h2
+          <H2
             {...headings}
             className="recipe-card__label recipe-card__label--empty"
             lang={defaultLang}
@@ -1151,20 +1380,20 @@ export const RecipeCardFace = memo(function RecipeCardFace({
               {suffix}
               {addButton}
             </span>
-          </h2>
+          </H2>
         );
       }
       return suffix ? (
-        <h2 {...headings} className="recipe-card__label">
+        <H2 {...headings} className="recipe-card__label">
           <span className="recipe-card__label-inline">
             {suffix}
             {addButton}
           </span>
-        </h2>
+        </H2>
       ) : null;
     }
     return (
-      <h2
+      <H2
         {...headings}
         className={`recipe-card__label ${canEdit ? "recipe-card__label--editable" : ""}`}
         lang={headingLang}
@@ -1175,7 +1404,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           {suffix}
           {addButton}
         </span>
-      </h2>
+      </H2>
     );
   }
 
@@ -1427,42 +1656,14 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     );
   }
 
-  return (
-    <article
-      className={`recipe-card recipe-card--${side} ${
-        continued ? "recipe-card--continued" : ""
-      }`}
-      data-has-back={hasBackFace ? "true" : undefined}
-      data-preview-hidden={previewHidden ? "true" : undefined}
-      data-poster-color={template === "poster" ? (themeArt.posterColor ?? posterColor(recipeIndex)) : undefined}
-      /* A cookbook page carries a page number and chapter name in its foot.
-         Themes with art there hold the recipe higher to make room for them,
-         and the measurer renders with the same flag, so it measures the same
-         page the book prints. */
-      data-in-book={cookbookMode ? "true" : undefined}
-      /* The recipe's own language, when CookPilot was sure of it, so screen
-         readers voice it and the browser picks the right glyphs and
-         hyphenation. The card's own words follow it too: see `cardWords`.
-         A right-to-left recipe mirrors the card's text and columns; theme art
-         stays put (see "Right-to-left recipes" in app/print/print.css). */
-      lang={recipe.language}
-      dir={recipeTextDirection(recipe.language)}
-      style={Object.keys(cardStyle).length > 0 ? cardStyle : undefined}
-    >
-      <div className="recipe-card__accent" aria-hidden />
-      <TemplateDecoration
-        template={template}
-        show={showDecoration}
-        edgeOnly={cookbookMode && continued}
-        recipeIndex={recipeIndex}
-      />
-      {showHeader ? (
-        <header
-          className={`recipe-card__header ${
-            showPhoto ? "recipe-card__header--with-photo" : ""
-          }`}
-        >
-          <div className="recipe-card__headline">
+  const tailBlock = renderTail();
+
+  /** One part of the header, as the theme places it (lib/recipeFields.ts). */
+  function renderHeaderPart(part: HeaderPart) {
+    switch (part) {
+      case "title":
+        return (
+          <>
             {/* A real field only while it IS the field being edited — the same
                 on-demand swap `sectionTitle` makes, and for the same two
                 reasons. A permanently-mounted textarea is structural churn
@@ -1491,10 +1692,24 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 {recipe.title}
               </h1>
             )}
+          </>
+        );
+      case "headnote":
+        return (
+          <>
             {/* Cookbook pages use an editorial header hierarchy: title,
                 description, then cook time and servings. Plain recipe cards
                 remain title → meta with no description added. */}
             {renderCookbookDescription()}
+          </>
+        );
+      case "description":
+        return renderFieldParagraph("description", "recipe-card__headnote recipe-card__description");
+      case "byline":
+        return renderByline();
+      case "details":
+        return (
+          <>
             {/* The one field group that stays behind the reveal. Read mode
                 joins cook time and servings into a single "20 min · 4" string
                 while the editor splits them into two inputs, so there is no
@@ -1516,7 +1731,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 {metaTimeShown && (
                   <input
                     ref={focusIfEditing({ kind: "cookTime" })}
-                    className={`recipe-card__inline-input recipe-card__inline-input--meta${metaTime ? "" : " recipe-card__inline-input--new"}`}
+                    className="recipe-card__inline-input recipe-card__inline-input--meta"
                     dir="auto"
                     value={
                       sameTarget(inlineEdit.editingTarget, { kind: "cookTime" })
@@ -1550,7 +1765,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                     Serves{" "}
                     <input
                       ref={focusIfEditing({ kind: "servings" })}
-                      className={`recipe-card__inline-input recipe-card__inline-input--meta${metaServes ? "" : " recipe-card__inline-input--new"}`}
+                      className="recipe-card__inline-input recipe-card__inline-input--meta"
                       dir="auto"
                       value={
                         sameTarget(inlineEdit.editingTarget, { kind: "servings" })
@@ -1588,6 +1803,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 </p>
               )
             )}
+          </>
+        );
+      case "source":
+        return (
+          <>
             {/* Cookbook mode: the source link lives here, right under the meta
                 line, instead of in the footer where it competes with the page
                 folio. Same content/edit target as the footer version below. */}
@@ -1619,6 +1839,52 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 source && <p {...el("details")} className="recipe-card__source-line">{source}</p>
               )
             )}
+          </>
+        );
+    }
+  }
+
+  return (
+    <article
+      className={`recipe-card recipe-card--${side} ${
+        continued ? "recipe-card--continued" : ""
+      } ${edgeOnly ? "recipe-card--edge-only" : ""} ${showPhoto ? "recipe-card--with-photo" : ""}`}
+      data-quiet-theme={quietTheme ? "true" : undefined}
+      data-has-back={hasBackFace ? "true" : undefined}
+      data-preview-hidden={previewHidden ? "true" : undefined}
+      data-poster-color={template === "poster" ? (themeArt.posterColor ?? posterColor(recipeIndex)) : undefined}
+      /* A cookbook page carries a page number and chapter name in its foot.
+         Themes with art there hold the recipe higher to make room for them,
+         and the measurer renders with the same flag, so it measures the same
+         page the book prints. */
+      data-in-book={cookbookMode ? "true" : undefined}
+      /* The recipe's own language, when CookPilot was sure of it, so screen
+         readers voice it and the browser picks the right glyphs and
+         hyphenation. The card's own words follow it too: see `cardWords`.
+         A right-to-left recipe mirrors the card's text and columns; theme art
+         stays put (see "Right-to-left recipes" in app/print/print.css). */
+      lang={recipe.language}
+      dir={recipeTextDirection(recipe.language)}
+      style={Object.keys(cardStyle).length > 0 ? cardStyle : undefined}
+    >
+      <div className="recipe-card__accent" aria-hidden />
+      <TemplateDecoration
+        template={template}
+        // A quiet book's recipe pages carry no art; its chapter openers do.
+        show={showDecoration && !quietTheme}
+        edgeOnly={edgeOnly}
+        recipeIndex={recipeIndex}
+      />
+      {showHeader ? (
+        <header
+          className={`recipe-card__header ${
+            showPhoto ? "recipe-card__header--with-photo" : ""
+          }`}
+        >
+          <div className="recipe-card__headline">
+            {headerParts(fieldSwitches, cookbookMode).map((part) => (
+              <Fragment key={part}>{renderHeaderPart(part)}</Fragment>
+            ))}
           </div>
           {showPhoto && !hasImage && (
             <span className="recipe-card__photo recipe-card__photo--placeholder">
@@ -1659,7 +1925,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           !hasIngredientsSection ? "recipe-card__cols--single" : ""
         } ${ingredientsOnly ? "recipe-card__cols--ingredients-only" : ""} ${
           methodOnly ? "recipe-card__cols--method-only" : ""
-        } ${stackedLayout ? "recipe-card__cols--stacked" : ""}`}
+        } ${stackedLayout ? "recipe-card__cols--stacked" : ""}${tailBlock ? " recipe-card__cols--with-tail" : ""}`}
         style={shrinkStyle}
       >
         {hasIngredientsSection && (
@@ -1747,7 +2013,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           >
             {sectionLabel(
               "stepsHeading",
-              side === "front" && hasBackFace && !continued ? (
+              // Only while the steps really do carry on: a face can have a back
+              // that holds nothing but the end of the notes.
+              side === "front" && hasBackFace && !continued && !lastStepHere ? (
                 // A cookbook continues on the NEXT LEAF, never on the back of
                 // this one (see `continueOnBack` in lib/usePrintSheets.tsx —
                 // duplex is the recipe-card path only), so "on back" sent the
@@ -1832,6 +2100,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             )}
           </section>
         )}
+        {tailBlock}
       </div>
 
       {/* No footer in cookbook mode: the "Printed with RecipePrinter" brand is
@@ -1994,7 +2263,10 @@ export const DividerFace = memo(function DividerFace({
   inlineEdit,
   showEmptyFields = false,
   sampleLines = false,
+  template,
 }: {
+  /** The book's theme, for the art a quiet book shows here (lib/bookTheme). */
+  template?: RecipePrintTemplate;
   title: string;
   chapterNumber?: number;
   showChapterNumber?: boolean;
@@ -2016,6 +2288,13 @@ export const DividerFace = memo(function DividerFace({
   sampleLines?: boolean;
 }) {
   const el = useElements();
+  const themeArt = useThemeArt();
+  // A quiet book shows its theme's full art here, where a chapter starts, in
+  // place of on every recipe page (lib/bookTheme). An older book's openers
+  // never carried it, and still don't.
+  const quietTheme = useQuietTheme();
+  // Where the click that opens a line landed in it (`placeOpenedCaret`).
+  const openerCaret = useRef<CaretRange | null>(null);
   // A chapter just made opens its title with "New chapter" selected, so the
   // first key replaces it. Once, when the field opens: the page clears
   // `titleSelected` on the first edit, so a redraw while typing doesn't take
@@ -2074,6 +2353,8 @@ export const DividerFace = memo(function DividerFace({
 
   function fieldOpener(open: () => void) {
     return (event: ReactMouseEvent) => {
+      // Where the press landed in the words, read while they are still words.
+      openerCaret.current = caretFromClick(event);
       // Also stops the text-selection drag a mousedown on a paragraph starts,
       // which would otherwise leave the words highlighted behind the field.
       event.preventDefault();
@@ -2128,6 +2409,7 @@ export const DividerFace = memo(function DividerFace({
           placeholder={placeholder}
           aria-label={ariaLabel}
           onChange={(event) => onChange(event.target.value)}
+          onFocus={(event) => placeOpenedCaret(event.currentTarget, openerCaret)}
           onBlur={() => close()}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
@@ -2226,6 +2508,13 @@ export const DividerFace = memo(function DividerFace({
       className={`recipe-card recipe-card--divider recipe-card--chapter${hasCardPhoto ? " recipe-card--chapter-with-photo" : ""}${cardPhotoFull ? " recipe-card--chapter-photo-full" : ""}`}
       data-chapter-text={cardPhotoFull && !cardBodyHasText ? "none" : undefined}
       data-preview-hidden={previewHidden ? "true" : undefined}
+      data-quiet-theme={quietTheme ? "true" : undefined}
+      // Poster's band takes the chapter's turn, as its recipes' do.
+      data-poster-color={
+        quietTheme && template === "poster"
+          ? (themeArt.posterColor ?? posterColor(chapterNumber - 1))
+          : undefined
+      }
     >
       <div className="recipe-card__chapter-photo" aria-hidden>
         {cardPhotoMode === "photo" && cardPhotoUrl ? (
@@ -2255,7 +2544,11 @@ export const DividerFace = memo(function DividerFace({
       {/* The chapter opener's photo is changed from the page toolbar, like
           every other page's. */}
       <div className="recipe-card__chapter-frame" aria-hidden />
-      {/* No `TemplateDecoration`: a chapter opener's photo is its decoration. */}
+      {/* An older book's opener has no `TemplateDecoration`: its photo is its
+          decoration. A quiet book's carries the theme's full art; a photo
+          still replaces it (print.css, "A photo replaces the theme's
+          decoration"). */}
+      <TemplateDecoration template={template} show={quietTheme} recipeIndex={chapterNumber - 1} />
       <div className="recipe-card__chapter-body">
         <span className="recipe-card__chapter-ornament" aria-hidden />
         {showChapterNumber && (
@@ -2446,6 +2739,9 @@ export const CoverFace = memo(function CoverFace({
   inlineEdit?: CoverCardInlineEdit;
 }) {
   const el = useElements();
+  const quietTheme = useQuietTheme();
+  // Where the click that opens a line landed in it (`placeOpenedCaret`).
+  const coverCaret = useRef<CaretRange | null>(null);
   const canEdit = Boolean(inlineEdit);
   const showEmpty = canEdit && showEmptyFields;
   const draft = inlineEdit?.cover ?? cover;
@@ -2544,6 +2840,7 @@ export const CoverFace = memo(function CoverFace({
           placeholder={placeholder}
           aria-label={ariaLabel}
           onChange={(event) => onChange(event.target.value)}
+          onFocus={(event) => placeOpenedCaret(event.currentTarget, coverCaret)}
           onBlur={() => close()}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
@@ -2572,7 +2869,8 @@ export const CoverFace = memo(function CoverFace({
           data-field-line={name}
           onClick={
             canEdit
-              ? () => {
+              ? (event) => {
+                  coverCaret.current = caretFromClick(event);
                   // Editing sample words starts from them, as the cook's own:
                   // deleting them all is what takes the line off.
                   if (sample) onChange(sample);
@@ -2611,6 +2909,41 @@ export const CoverFace = memo(function CoverFace({
   const prompts = (...lines: (string | undefined)[]) =>
     sampleLines && lines.some((line) => line === undefined);
 
+  // A photo "in the page" (CoverConfig.photoPlacement "card"): under the
+  // words, on the theme's own designed page, rather than behind them. The same
+  // for the front cover, the back cover and the dedication (Amelia,
+  // 2026-11-29), so a choice made on one reads the same on the others.
+  const coverInset = (mode: "grid" | "photo" | "none", images: string[], imageUrl: string | undefined) => {
+    if (mode === "none") return null;
+    const { columns, firstSpans } = photoGridLayout(images.length);
+    return (
+      <div
+        className={`recipe-card__cover-inset ${mode === "grid" ? "recipe-card__cover-photo--grid" : ""}`}
+        style={mode === "grid" ? ({ "--cover-grid-cols": columns } as CSSProperties) : undefined}
+        aria-hidden
+      >
+        {mode === "grid" ? (
+          images.slice(0, 6).map((image, index) => (
+            <span
+              key={`${image}-${index}`}
+              className={`recipe-card__cover-grid-cell ${firstSpans && index === 0 ? "recipe-card__cover-grid-img--wide" : ""}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+              <span className="photo-unavailable-message">Photo unavailable</span>
+            </span>
+          ))
+        ) : (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img referrerPolicy="no-referrer" src={imageUrl} alt="" className="recipe-card__cover-inset-image" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+            <span className="photo-unavailable-message">Photo unavailable</span>
+          </>
+        )}
+      </div>
+    );
+  };
+
   // Dedication: a quiet front-matter page — a short, centered dedication
   // line, on the template's own paper by default or over a chosen photo/
   // collage. The photo sits BEHIND the words, like a front cover's own photo
@@ -2623,12 +2956,16 @@ export const CoverFace = memo(function CoverFace({
     const dedicationLayout =
       draft.layout ??
       (dedicationGridImages.length > 0 ? "collage" : draft.imageUrl ? "photo" : "typographic");
-    const dedicationMode =
+    const dedicationPhotoMode =
       dedicationLayout === "collage" && dedicationGridImages.length > 0
         ? "grid"
         : dedicationLayout === "photo" && draft.imageUrl
           ? "photo"
           : "none";
+    // Behind the words unless the cook put it in the page: a dedication
+    // always drew it behind, so one made before keeps that.
+    const dedicationInCard = dedicationPhotoMode !== "none" && draft.photoPlacement === "card";
+    const dedicationMode = dedicationInCard ? "none" : dedicationPhotoMode;
     const { columns: dedicationGridColumns, firstSpans: dedicationGridFirstSpans } =
       photoGridLayout(dedicationGridImages.length);
     // Same reasoning as the back cover's own `backTextEmpty` (see below): a
@@ -2646,6 +2983,8 @@ export const CoverFace = memo(function CoverFace({
       <article
         className="recipe-card recipe-card--cover recipe-card--cover-back recipe-card--cover-dedication"
         data-cover-mode={dedicationMode}
+        data-cover-photo={dedicationInCard ? "card" : undefined}
+        data-quiet-theme={quietTheme ? "true" : undefined}
         data-cover-text={dedicationTextEmpty ? "none" : undefined}
         data-preview-hidden={previewHidden ? "true" : undefined}
       >
@@ -2682,7 +3021,10 @@ export const CoverFace = memo(function CoverFace({
           </div>
         )}
         {/* No `TemplateDecoration`: the opening page keeps only the cover
-            band, the quiet accent at its top, like the front of any book. */}
+            band, the quiet accent at its top, like the front of any book,
+            and the front cover's frame on the themes that have one
+            (Heirloom, Keepsake). */}
+        <div className="recipe-card__cover-frame" aria-hidden />
         <div className="recipe-card__cover-band" aria-hidden>
           {(template ?? draft.template) === "bistro" && <BistroCoverBandArt />}
         </div>
@@ -2719,6 +3061,7 @@ export const CoverFace = memo(function CoverFace({
             className: "recipe-card__cover-from recipe-card__cover-dedication-sign",
             onChange: (value) => set({ author: value }),
           })}
+          {dedicationInCard && coverInset(dedicationPhotoMode, dedicationGridImages, draft.imageUrl)}
         </div>
       </article>
     );
@@ -2736,12 +3079,15 @@ export const CoverFace = memo(function CoverFace({
     const backLayout =
       draft.layout ??
       (backGridImages.length > 0 ? "collage" : draft.imageUrl ? "photo" : "typographic");
-    const backCoverMode =
+    const backPhotoMode =
       backLayout === "collage" && backGridImages.length > 0
         ? "grid"
         : backLayout === "photo" && draft.imageUrl
           ? "photo"
           : "none";
+    // As the dedication: behind the words unless put in the page.
+    const backInCard = backPhotoMode !== "none" && draft.photoPlacement === "card";
+    const backCoverMode = backInCard ? "none" : backPhotoMode;
     const { columns: backGridColumns, firstSpans: backGridFirstSpans } =
       photoGridLayout(backGridImages.length);
     const backTextEmpty =
@@ -2754,6 +3100,8 @@ export const CoverFace = memo(function CoverFace({
       <article
         className="recipe-card recipe-card--cover recipe-card--cover-back"
         data-cover-mode={backCoverMode}
+        data-cover-photo={backInCard ? "card" : undefined}
+        data-quiet-theme={quietTheme ? "true" : undefined}
         data-cover-text={backTextEmpty ? "none" : undefined}
         data-preview-hidden={previewHidden ? "true" : undefined}
       >
@@ -2795,6 +3143,10 @@ export const CoverFace = memo(function CoverFace({
           template={template ?? draft.template}
           show={showDecoration && (template ?? draft.template) !== "bistro"}
         />
+        {/* The front cover's frame (Heirloom's and Keepsake's), so the back
+            cover and dedication are dressed like the cover they belong to
+            rather than plain paper. Hidden on every other theme. */}
+        <div className="recipe-card__cover-frame" aria-hidden />
         <div className="recipe-card__cover-band" aria-hidden>
           {(template ?? draft.template) === "bistro" && <BistroCoverBandArt />}
         </div>
@@ -2818,6 +3170,7 @@ export const CoverFace = memo(function CoverFace({
             className: "recipe-card__cover-from",
             onChange: (value) => set({ author: value }),
           })}
+          {backInCard && coverInset(backPhotoMode, backGridImages, draft.imageUrl)}
         </div>
       </article>
     );
@@ -2830,12 +3183,17 @@ export const CoverFace = memo(function CoverFace({
   const gridImages = (draft.gridImages ?? []).filter(Boolean);
   const requestedLayout = draft.layout ??
     (gridImages.length > 0 ? "collage" : draft.imageUrl ? "photo" : "typographic");
-  const coverMode =
+  const photoMode =
     requestedLayout === "collage" && gridImages.length > 0
       ? "grid"
       : requestedLayout === "photo" && draft.imageUrl
         ? "photo"
         : "none";
+  // A photo "in the card" sits under the words on the theme's own designed
+  // page, so the page is styled as a cover with no photo behind it (paper,
+  // frame, the theme's art) and the picture is drawn in the lockup instead.
+  const photoInCard = photoMode !== "none" && coverPhotoPlacement(draft, quietTheme) === "card";
+  const coverMode = photoInCard ? "none" : photoMode;
   // Responsive collage: columns + banner adapt to the photo count so any number
   // (2, 3, 5, …) fills the frame with no empty cells. Shared with section grids.
   const { columns: gridColumns, firstSpans: gridFirstSpans } = photoGridLayout(gridImages.length);
@@ -2844,6 +3202,7 @@ export const CoverFace = memo(function CoverFace({
   // plate that backs it, its rule and its ornament (see `data-cover-text` in
   // print.css). Not while the fields are revealed or one is open, when the empty
   // lines have to be there to be typed into.
+  const insetPhoto = photoInCard ? coverInset(photoMode, gridImages, draft.imageUrl) : null;
   const coverTextEmpty =
     ![draft.title, draft.subtitle, draft.author, draft.edition].some((line) => line?.trim()) &&
     !showEmpty &&
@@ -2854,6 +3213,8 @@ export const CoverFace = memo(function CoverFace({
     <article
       className="recipe-card recipe-card--cover recipe-card--cover-front"
       data-cover-mode={coverMode}
+      data-cover-photo={photoInCard ? "card" : undefined}
+      data-quiet-theme={quietTheme ? "true" : undefined}
       data-cover-text={coverTextEmpty ? "none" : undefined}
       data-preview-hidden={previewHidden ? "true" : undefined}
     >
@@ -2935,6 +3296,7 @@ export const CoverFace = memo(function CoverFace({
           className: "recipe-card__cover-edition",
           onChange: (value) => set({ edition: value }),
         })}
+        {insetPhoto}
       </div>
     </article>
   );

@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import { SaleBanner } from "@/components/SaleBanner";
+import { saleInlineScript } from "@/lib/blackFriday";
 import localFont from "next/font/local";
 import "./globals.css";
 import { NoFocusZoom } from "@/components/NoFocusZoom";
 import { TranslatedPageGuard } from "@/components/TranslatedPageGuard";
 import { KeyboardInsetWatcher } from "@/components/KeyboardInsetWatcher";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
-import { ReferralHostLoader } from "@/components/ReferralHostLoader";
+import { ProWelcomeHost } from "@/components/ProWelcomeHost";
 import { adTagsInlineScript } from "@/lib/adTags";
 import { ActionTitles } from "@/components/ActionTitles";
 import {
@@ -85,15 +87,17 @@ const courierPrime = localFont({
   preload: false,
 });
 
-// The Document theme's fallback: Times New Roman itself is Microsoft's and can't
-// be bundled, so a device without it (Android, the PDF renderer) gets this
-// metric clone, which breaks every line in the same place.
-const tinos = localFont({
+// The Document theme's face. Times New Roman itself is Microsoft's and can't be
+// bundled, and the PDF renderer has none, so every device uses TeX Gyre Termes:
+// a free Times, with the same letters and the same widths, so the preview, Print
+// and the download match and look like Times. (Tinos, before 2026-11-12, only
+// had the widths.)
+const termes = localFont({
   src: [
-    { path: "./fonts/tinos/tinos-latin-400-normal.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/tinos/tinos-latin-700-normal.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/tex-gyre-termes/tex-gyre-termes-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/tex-gyre-termes/tex-gyre-termes-latin-700-normal.woff2", weight: "700", style: "normal" },
   ],
-  variable: "--font-tinos",
+  variable: "--font-termes",
   display: "swap",
   preload: false,
 });
@@ -200,6 +204,25 @@ const lora = localFont({
   display: "swap",
   preload: false,
   adjustFontFallback: "Times New Roman",
+});
+
+// Winter's faces: Shantell Sans, a hand-drawn marker face, for titles (it
+// matches the artist's sketched snowman), and Nunito's rounded sans for the
+// body. Card-only, so preload: false.
+const shantellSans = localFont({
+  src: "./fonts/shantell-sans/shantell-sans-latin-wght-normal.woff2",
+  weight: "300 800",
+  variable: "--font-shantell-sans",
+  display: "swap",
+  preload: false,
+});
+
+const nunito = localFont({
+  src: "./fonts/nunito/nunito-latin-wght-normal.woff2",
+  weight: "200 900",
+  variable: "--font-nunito",
+  display: "swap",
+  preload: false,
 });
 
 // Quilt's face, title and body: Jost, a Futura-style geometric sans, for the
@@ -309,20 +332,27 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${manrope.variable} ${playfair.variable} ${birthstone.variable} ${gochiHand.variable} ${courierPrime.variable} ${tinos.variable} ${cormorant.variable} ${nunitoSans.variable} ${jost.variable} ${anton.variable} ${berkshireSwash.variable} ${caprasimo.variable} ${dmSerifDisplay.variable} ${dmSans.variable} ${fraunces.variable} ${figtree.variable} ${creepster.variable} ${lora.variable} ${karla.variable}`}
+      // The sale script (below) marks <html> before React hydrates it.
+      suppressHydrationWarning
+      className={`${manrope.variable} ${playfair.variable} ${birthstone.variable} ${gochiHand.variable} ${courierPrime.variable} ${termes.variable} ${cormorant.variable} ${nunitoSans.variable} ${jost.variable} ${anton.variable} ${berkshireSwash.variable} ${caprasimo.variable} ${dmSerifDisplay.variable} ${dmSans.variable} ${fraunces.variable} ${figtree.variable} ${creepster.variable} ${lora.variable} ${shantellSans.variable} ${nunito.variable} ${karla.variable}`}
     >
       <head>
         {/* The ad tags (Google Ads, Reddit Ads), in the HTML so the platforms
             can find them; their privacy checks run inside before they load
             anything (lib/adTags.ts). */}
         <script id="google-tag" dangerouslySetInnerHTML={{ __html: adTagsInlineScript() }} />
+        {/* The sale (lib/blackFriday.ts): marks <html> before paint, so the
+            banner and "Claim offer" never flash in or out. */}
+        <script id="rp-sale" dangerouslySetInnerHTML={{ __html: saleInlineScript() }} />
       </head>
       <body>
+        {/* The sale bar (lib/blackFriday.ts), on every page until dismissed. */}
+        <SaleBanner />
         <TranslatedPageGuard />
         <KeyboardInsetWatcher />
         <NoFocusZoom />
         <AnalyticsProvider />
-        <ReferralHostLoader />
+        <ProWelcomeHost />
         <ActionTitles />
         {children}
       </body>

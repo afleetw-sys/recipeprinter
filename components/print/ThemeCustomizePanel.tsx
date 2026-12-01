@@ -22,7 +22,9 @@ import {
   type SupperUtensil,
 } from "@/lib/themeAccent";
 import { MenuSelect } from "@/components/MenuSelect";
+import { Checkbox, SelectTile } from "@/components/Controls";
 import type { RecipePrintTemplate } from "@/types/recipe";
+import { hasThemeBackgroundColor } from "@/lib/printTemplates";
 
 /**
  * The settings panel's Customize view: everything about how the current theme
@@ -48,6 +50,10 @@ export function ThemeCustomizePanel({
   setPosterColor,
   utensil,
   setUtensil,
+  stacked,
+  setStacked,
+  background,
+  setBackground,
   template,
   customized,
   onReset,
@@ -73,6 +79,13 @@ export function ThemeCustomizePanel({
   /** Supper's utensil for every recipe, null while they take turns. */
   utensil: SupperUtensil | null;
   setUtensil: (value: SupperUtensil | null) => void;
+  /** Ingredients above the steps on every recipe, rather than side by side
+      whenever a recipe fits on one page (lib/themeLooks.ts). */
+  stacked: boolean;
+  setStacked: (value: boolean) => void;
+  /** Whether the theme's full-page background color is shown. */
+  background: boolean;
+  setBackground: (value: boolean) => void;
   /** Which theme, for its own colors and art choices. */
   template: RecipePrintTemplate;
   /** Whether this theme differs from how it ships. */
@@ -147,6 +160,16 @@ export function ThemeCustomizePanel({
         </div>
       )}
 
+      {hasThemeBackgroundColor(template) && <div className="recipe-config-section">
+        <Checkbox
+          label="Background color"
+          checked={background}
+          onChange={(event) => setBackground(event.target.checked)}
+        />
+      </div>}
+
+      <LayoutControl stacked={stacked} setStacked={setStacked} proMarked={proMarked && stacked} />
+
       <TextSizeControl fontScale={fontScale} setFontScale={setFontScale} proMarked={proMarked} />
 
       {setRecipePartSize && (
@@ -187,6 +210,89 @@ export function ThemeCustomizePanel({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Layout, as two picture tiles like Photos (Amelia, 2026-11-21), so the
+ * choice shows rather than names what it does. Automatic puts ingredients
+ * beside the steps when the whole recipe fits on its page and above them when
+ * it doesn't, drawn as its usual side-by-side page; Stacked always puts them
+ * above.
+ */
+function LayoutControl({
+  stacked,
+  setStacked,
+  proMarked,
+}: {
+  stacked: boolean;
+  setStacked: (value: boolean) => void;
+  /** Crown the choice made: true only off the theme's own. */
+  proMarked: boolean;
+}) {
+  const name = useId();
+  const options = [
+    { id: "auto", label: "Automatic", on: !stacked },
+    { id: "stacked", label: "Stacked", on: stacked },
+  ] as const;
+  return (
+    <div className="recipe-config-section">
+      <div className="recipe-text-size__head">
+        <span className="recipe-config-label" id={`${name}-label`}>
+          Layout
+        </span>
+        {proMarked && (
+          <span className="recipe-text-size__name">
+            <ProBadge variant="inline" label={false} tooltip="The stacked layout is Pro" />
+          </span>
+        )}
+      </div>
+      <div className="recipe-photo-style recipe-layout-style" role="radiogroup" aria-labelledby={`${name}-label`}>
+        {options.map((option) => (
+          <SelectTile key={option.id} selected={option.on} className="recipe-photo-style__tile">
+            <input
+              type="radio"
+              name={name}
+              className="sr-only"
+              checked={option.on}
+              onChange={() => setStacked(option.id === "stacked")}
+            />
+            <LayoutPreview stacked={option.id === "stacked"} />
+            <span className="recipe-photo-style__tile-label">{option.label}</span>
+          </SelectTile>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A tiny page: a title, then ingredients (tinted) beside or above the steps. */
+function LayoutPreview({ stacked }: { stacked: boolean }) {
+  const ingredients = (
+    <span className="recipe-layout-preview__col">
+      <span className="recipe-photo-preview__line recipe-layout-preview__ingredient" />
+      <span className="recipe-photo-preview__line recipe-layout-preview__ingredient" />
+      <span className="recipe-photo-preview__line recipe-layout-preview__ingredient recipe-photo-preview__line--short" />
+    </span>
+  );
+  const steps = (
+    <span className="recipe-layout-preview__col">
+      <span className="recipe-photo-preview__line" />
+      <span className="recipe-photo-preview__line" />
+      <span className="recipe-photo-preview__line" />
+      <span className="recipe-photo-preview__line recipe-photo-preview__line--short" />
+    </span>
+  );
+  return (
+    <span className="recipe-photo-preview" aria-hidden>
+      <span className="recipe-photo-preview__page recipe-layout-preview__page">
+        <span className="recipe-layout-preview__title" />
+        <span className={`recipe-layout-preview__body${stacked ? " recipe-layout-preview__body--stacked" : ""}`}>
+          {ingredients}
+          {steps}
+        </span>
+      </span>
+    </span>
   );
 }
 

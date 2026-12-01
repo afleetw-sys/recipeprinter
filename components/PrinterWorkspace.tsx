@@ -9,6 +9,7 @@ import { HomeKindTabs, useHomeKind, type ImportKind } from "@/components/HomeKin
 import { useQueue } from "@/lib/queue";
 import { useProjectMeta } from "@/lib/project";
 import { fileProjectLocally } from "@/lib/localProjects";
+import { purchaseReturnPath } from "@/lib/purchaseAfterSignIn";
 import { stashPendingImport, type PendingImport } from "@/lib/pendingImport";
 import { imageLabel, validateImageFiles } from "@/lib/imageImport";
 import { track } from "@/lib/analytics";
@@ -81,6 +82,8 @@ export function PrinterWorkspace({
   // Shared with the page around it, which changes with the tab too.
   const { kind: importKind } = useHomeKind();
   const leftCookbookRef = useRef(false);
+  /** This load is the end of a purchase's sign-in, already sent back to it. */
+  const sentBackRef = useRef(false);
   const warmedRef = useRef(false);
 
   /**
@@ -134,7 +137,17 @@ export function PrinterWorkspace({
    * a queue that is only momentarily empty.
    */
   useEffect(() => {
-    if (!hydrated || !metaHydrated || leftCookbookRef.current) return;
+    if (leftCookbookRef.current || sentBackRef.current) return;
+    // Not a visit home: a sign-in redirect, made in the middle of a purchase
+    // somewhere else, came back here. Send them back to finish it, and leave
+    // the book alone, because it is what they are paying for.
+    const purchasePage = purchaseReturnPath();
+    if (purchasePage) {
+      sentBackRef.current = true;
+      router.replace(purchasePage);
+      return;
+    }
+    if (!hydrated || !metaHydrated) return;
     const hasPrintable = items.some((item) => item.status === "ready" && item.recipe);
     // A project with recipes is filed before it is released, and a shelf that
     // can't be written to (private mode, quota) means we keep the working copy
@@ -149,7 +162,7 @@ export function PrinterWorkspace({
     leftCookbookRef.current = true;
     clear();
     startNewProject();
-  }, [hydrated, metaHydrated, meta, items, clear, startNewProject]);
+  }, [hydrated, metaHydrated, meta, items, clear, startNewProject, router]);
 
   /**
    * Start fetching the print page the moment someone touches the importer.
@@ -180,7 +193,6 @@ export function PrinterWorkspace({
   async function handoff(
     payload: PendingImport,
     kind: ImportKind = importKind,
-    { introduced = false }: { introduced?: boolean } = {},
   ) {
     // Out of free imports: the upgrade dialog opens here, and nothing is
     // stashed or navigated to. Card imports that go to a parser only; a
@@ -201,7 +213,7 @@ export function PrinterWorkspace({
     // nothing has been added to it yet, so replacing its id costs nothing.
     // Left alone for the Recipe cards tab — the id this page already minted
     // on mount is exactly what a recipe-cards import should land in.
-    if (kind === "cookbook") startNewProject({ cookbook: true, introduced });
+    if (kind === "cookbook") startNewProject({ cookbook: true });
     // Counted here rather than where the parse starts: by then every import in
     // the product looks like it happened on /print. See `recipe_import_submitted`.
     track("recipe_import_submitted", { surface: "home", source: sourceOf(payload) });
@@ -305,7 +317,7 @@ export function PrinterWorkspace({
             busy={opening}
             onStart={() => {
               if (opening) return;
-              void handoff({ kind: "empty" }, "cookbook", { introduced: true });
+              void handoff({ kind: "empty" }, "cookbook");
             }}
           />
           {handoffError && (

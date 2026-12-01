@@ -66,7 +66,7 @@ describe("hasTemplateEntitlement / hasProEntitlement", () => {
 
   test("Pro fetched while active stops counting once it expires, in a tab left open", () => {
     // customerInfo is read once per identity, and `entitlements.active` was decided when it was
-    // fetched. A tab left open past the end of Pro (a canceled month, or referral days) must lock
+    // fetched. A tab left open past the end of Pro (a canceled month, or promotional days) must lock
     // Pro features and meter imports again without a reload.
     const expired = new Date(Date.now() - 60_000);
     for (const productIdentifier of ["pro_monthly", "pro_annual", "rc_promo_pro_custom"]) {

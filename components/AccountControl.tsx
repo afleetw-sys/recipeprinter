@@ -3,10 +3,12 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { IconButton } from "@/components/Controls";
-import { AccountIcon, CheckIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
-import { ImportUsageBadge } from "@/components/ImportUsageBadge";
+import { CheckIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
+import { ImportUsageBadge, SignedOutAccountGlyph } from "@/components/ImportUsageBadge";
 import { onCookPilotSignedInChange, readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { readPendingCode } from "@/lib/emailCodePending";
+import { accountMenuLoadAtMount } from "@/lib/accountMenuLoad";
+import { hasAuthRedirectPending } from "@/lib/authRedirect";
 
 /**
  * The header's right-hand side: save state, and the way in to your account.
@@ -139,6 +141,7 @@ export function AccountControl({
   saveStatus,
   onRetry,
   onSave,
+  hideUsageBadge = false,
 }: {
   /** Sizes every control in here to the bar it is in. `true` is the
       workspace's own 30px chrome (the print deck's mobile bar); `"header"` is
@@ -152,6 +155,10 @@ export function AccountControl({
       where the "Saved" word already appears rather than as a full-width button
       in a settings panel two columns away. */
   onSave?: () => void;
+  /** Leaves the free-import ring off the avatar. Inside a cookbook the ring
+      is noise beside the book (Amelia, 2026-11-24); the count is still in the
+      menu, one press away. */
+  hideUsageBadge?: boolean;
 }) {
   const [showMenu, setShowMenu] = useState(false);
   /** A click that landed before the menu chunk did, replayed once it mounts. */
@@ -171,16 +178,22 @@ export function AccountControl({
   const handleMenuMounted = useCallback(() => setMenuMounted(true), []);
   useEffect(() => {
     if (showMenu) return;
-    // An emailed code waiting to be typed (the page was reloaded, or the phone
-    // dropped the tab while they were in Mail): load the menu now, and it brings
-    // the sign-in dialog back on the code step.
-    if (readPendingCode()) {
+    const load = accountMenuLoadAtMount({
+      // An emailed code waiting to be typed (the page was reloaded, or the phone
+      // dropped the tab while they were in Mail): the menu brings the sign-in
+      // dialog back on the code step.
+      pendingEmailCode: Boolean(readPendingCode()),
+      // Back from Google or Apple on a phone: the menu is what reads the result.
+      redirectPending: hasAuthRedirectPending(),
+      wasSignedIn: readCookPilotWasSignedIn(),
+    });
+    if (load === "now") {
       setShowMenu(true);
       return;
     }
-    // Only for a browser that has an account behind it. Everyone else waits
-    // for a real click, which is what keeps auth off the content pages.
-    if (!readCookPilotWasSignedIn()) return;
+    // Everyone else waits for a real click, which is what keeps auth off the
+    // content pages.
+    if (load === "on-click") return;
     if (typeof window === "undefined") return;
     // Safari has no requestIdleCallback; a short timer is close enough for
     // something whose only job is "not during first paint".
@@ -237,7 +250,7 @@ export function AccountControl({
 
       {/* One box for whichever avatar is on screen, so the usage badge sits on
           its corner through the handover and is only ever mounted once. */}
-      <div className="relative flex items-center">
+      <div className="rp-account-box relative flex items-center">
       {showMenu && (
         <AccountAvatarButton
           compact={compact}
@@ -270,10 +283,10 @@ export function AccountControl({
             setShowMenu(true);
           }}
         >
-          <AccountIcon size={ICON_SIZE.md} />
+          <SignedOutAccountGlyph />
         </IconButton>
       )}
-      <ImportUsageBadge />
+      {!hideUsageBadge && <ImportUsageBadge />}
       </div>
     </div>
   );

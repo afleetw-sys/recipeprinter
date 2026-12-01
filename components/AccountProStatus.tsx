@@ -4,13 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { User } from "firebase/auth";
 import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { CheckIcon, ClockIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
-import { ProBadge } from "@/components/ProBadge";
+import { Badge } from "@/components/Controls";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { FreePlanCards } from "@/components/FreePlanCards";
 import { track } from "@/lib/analytics";
 import {
   authenticatedProManagementUrl,
+  hasProEntitlement,
   loadRecipePrinterCustomerInfo,
   proManagementUrl,
   proPaidPrice,
@@ -22,6 +23,7 @@ import { resolveEffectiveCustomerInfo, type CustomerInfoLoadStatus } from "@/lib
 import { loadRecipePrinterUserProfile, type RecipePrinterMirroredEntitlement } from "@/lib/recipePrinterUserProfile";
 import { PRO_PRICE_FALLBACKS } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
+import { clearImportsUnlimited, markImportsUnlimited } from "@/lib/importMeter";
 
 
 function formatDate(ms: number | null): string | null {
@@ -90,7 +92,7 @@ export function AccountProStatus({ user }: { user: User }) {
       void refreshProCustomerInfo();
     }
     window.addEventListener("focus", onFocus);
-    // And when a referral reward lands while this page is open.
+    // And when Pro changes while this page is open.
     window.addEventListener(PRO_CHANGED_EVENT, onFocus);
     return () => {
       window.removeEventListener("focus", onFocus);
@@ -111,6 +113,16 @@ export function AccountProStatus({ user }: { user: User }) {
     [proCustomerInfo, proInfoStatus, proInfoLastVerifiedAtMs, proMirroredEntitlements, proMirrorSyncedAtMs],
   );
   const proDetails = proSubscriptionDetails(effectiveProInfo.customerInfo);
+  // The free-import count follows the plan this page knows, by the rule
+  // /print has: Pro switches it off, and a live answer of "not Pro" (an ended
+  // subscription) switches it back on. Without it a Pro member on a phone
+  // that hadn't opened /print was shown "10 free recipe imports" in the
+  // account menu. A failed read changes nothing.
+  const hasPro = hasProEntitlement(effectiveProInfo.customerInfo);
+  useEffect(() => {
+    if (hasPro) markImportsUnlimited();
+    else if (proInfoStatus === "ok") clearImportsUnlimited();
+  }, [hasPro, proInfoStatus]);
   // Pro granted for good (or for years, like an early buyer's lifetime grant)
   // has nothing to say about ending and nothing to resubscribe to. It shows as
   // plain Pro: no end date, no Resubscribe. Within a year, a non-renewing Pro
@@ -176,26 +188,19 @@ export function AccountProStatus({ user }: { user: User }) {
   });
 
   return (
-    <section id="plan" className="mb-cp-7 scroll-mt-24 rounded-xl border border-line bg-card p-cp-5">
+    <section id="plan" className="mb-cp-6 scroll-mt-24 sm:mb-cp-7">
       <div>
-        {/* The Basic/Pro comparison drops its card borders on mobile in favor
-            of a plain divided list (see the grid below), so the heading needs
-            its own line under it there — otherwise "Plan" ran straight into
-            the first divided row with nothing marking where the heading
-            stopped. Desktop keeps the cards, which already separate
-            themselves from the heading with their own borders. */}
-        <div className="flex items-center justify-between gap-cp-2 border-b border-line pb-cp-3 sm:border-b-0 sm:pb-0">
-          <h2 className="text-cp-h2 font-extrabold text-ink">Plan</h2>
-          {proDetails.active && <ProBadge variant="inline" />}
-        </div>
+        {/* On the page, not in a card: each plan is its own card below it,
+            rather than cards inside a card. */}
+        <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plan</h2>
         {proInfoLoading ? (
-          <p className="mt-1 text-cp-small text-ink-soft">Loading…</p>
+          <p className="rounded-xl border border-line bg-card p-cp-4 text-cp-small text-ink-soft sm:p-cp-5">Loading…</p>
         ) : effectiveProInfo.source === "none" && effectiveProInfo.stale ? (
           // A real RevenueCat/network failure with nothing to fall back on —
           // distinct from "Free plan" on purpose, so a temporary outage never
           // reads as having lost a subscription.
-          <>
-            <p className="mt-1 text-cp-small text-ink-soft">Couldn&rsquo;t load your subscription status.</p>
+          <div className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
+            <p className="text-cp-small text-ink-soft">Couldn&rsquo;t load your subscription status.</p>
             <button
               type="button"
               className="btn btn-secondary btn-compact mt-cp-2 w-full sm:w-auto"
@@ -203,18 +208,9 @@ export function AccountProStatus({ user }: { user: User }) {
             >
               Retry
             </button>
-          </>
+          </div>
         ) : proDetails.active ? (
-          <div className="mt-cp-3">
-            {effectiveProInfo.source === "mirror-fallback" && (
-              <p className="mb-cp-2 text-cp-small text-ink-soft">
-                Showing your last verified plan
-                {effectiveProInfo.lastVerifiedAtMs
-                  ? ` (as of ${formatDate(effectiveProInfo.lastVerifiedAtMs) ?? "recently"})`
-                  : ""}
-                .
-              </p>
-            )}
+          <div>
 
             {/* Same two cards a not-yet-subscriber sees, kept on purpose —
                 the benefit lists are still the reminder of what this plan is
@@ -224,13 +220,17 @@ export function AccountProStatus({ user }: { user: User }) {
                 and price sit right there, and the one button links straight
                 out to actually manage or cancel it — no "Downgrade" button of
                 ours that just opens a page where you press cancel again.
-                Basic goes back to being a plain comparison card with nothing
+                Free goes back to being a plain comparison card with nothing
                 to click, since there's no action to start from that side
                 while you're on Pro. */}
-            <div className="grid gap-0 sm:grid-cols-2 sm:gap-cp-3">
-              <div className="flex h-full flex-col border-line py-cp-3 sm:rounded-lg sm:border sm:p-cp-3">
-                <h3 className="text-cp-body font-extrabold text-ink">Basic</h3>
-                <p className="mt-1 text-cp-body font-bold text-ink-soft">Free</p>
+            <div className="grid gap-cp-3 sm:grid-cols-2">
+              {/* On a phone the cards stack, and the Free one, read first, looked
+                  like the plan you're on ("10 free recipe imports"). There it's
+                  left out: a Pro member's plan is the one card. Side by side
+                  from 640px up, where the comparison reads as one. */}
+              <div className="hidden h-full flex-col rounded-xl border border-line bg-card p-cp-5 sm:flex">
+                <h3 className="text-cp-body font-extrabold text-ink">Free</h3>
+                <p className="mt-1 text-cp-body font-bold text-ink-soft">$0</p>
                 <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">
                   {BASIC_BENEFITS.map((benefit) => (
                     <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">
@@ -240,21 +240,23 @@ export function AccountProStatus({ user }: { user: User }) {
                   ))}
                 </ul>
               </div>
-              <div className="flex h-full flex-col border-t border-line py-cp-3 sm:rounded-lg sm:border sm:bg-[color-mix(in_srgb,var(--cp-premium-soft)_30%,transparent)] sm:p-cp-3">
+              <div className="flex h-full flex-col rounded-xl border border-line bg-[color-mix(in_srgb,var(--cp-premium-soft)_30%,var(--cp-card))] p-cp-4 sm:p-cp-5">
                 <div className="flex items-center gap-2">
                   <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
                   <h3 className="text-cp-body font-extrabold text-ink">Pro</h3>
+                  <Badge tone="success">Your plan</Badge>
                 </div>
-                <p className="mt-1 text-cp-body font-bold text-ink-soft">
-                  {/* What they pay, not today's price list. When RevenueCat
-                      does not say, the dollar price is only a safe guess for
-                      someone still quoted in dollars. */}
-                  {paidPrice && proDetails.cycle
-                    ? `${formatPaid(paidPrice.amount, paidPrice.currency)}${proDetails.cycle === "annual" ? "/yr" : "/mo"}`
-                    : proDetails.cycle && currency === "USD"
-                      ? price(PRO_PRICE_FALLBACKS[proDetails.cycle])
-                      : "Your plan"}
-                </p>
+                {/* What they pay, not today's price list. When RevenueCat
+                    does not say, the dollar price is only a safe guess for
+                    someone still quoted in dollars; with neither, no line
+                    (the badge above already says it's theirs). */}
+                {(paidPrice && proDetails.cycle) || (proDetails.cycle && currency === "USD") ? (
+                  <p className="mt-1 text-cp-body font-bold text-ink-soft">
+                    {paidPrice && proDetails.cycle
+                      ? `${formatPaid(paidPrice.amount, paidPrice.currency)}${proDetails.cycle === "annual" ? "/yr" : "/mo"}`
+                      : price(PRO_PRICE_FALLBACKS[proDetails.cycle!])}
+                  </p>
+                ) : null}
                 {proEndsFarOff ? null : proDetails.willRenew ? (
                   <p className="mt-1 text-cp-small font-bold text-ink">
                     Renews {formatDate(proDetails.expiresAtMs) ?? "soon"}
@@ -277,7 +279,7 @@ export function AccountProStatus({ user }: { user: User }) {
                 <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">
                   <li className="flex items-start gap-cp-2 text-cp-small font-semibold text-ink">
                     <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
-                    Everything in Basic
+                    Everything in Free
                   </li>
                   {PRO_BENEFITS.map((benefit) => (
                     <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">
@@ -333,7 +335,7 @@ export function AccountProStatus({ user }: { user: User }) {
           // app that should make the case for Pro to someone who hasn't
           // bought it yet was the quietest screen about it. Side by side so
           // the difference is what's on the Pro card, not a claim to take on
-          // faith; the Pro list opens with "Everything in Basic" rather than
+          // faith; the Pro list opens with "Everything in Free" rather than
           // repeating the same three lines, and then the real benefit list
           // `ProUpgradeDialog` itself leads with, so this and the dialog it
           // opens never disagree about what Pro includes.

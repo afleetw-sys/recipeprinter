@@ -4,7 +4,6 @@ import { planCardExport } from "@/lib/server/cardExport";
 import { bearerToken, checkIdToken } from "@/lib/server/cookbookAccess";
 import { activeEntitlements, anonymousEntitlements, isAnonymousCustomerId } from "@/lib/server/printPass";
 import { callerKey, rateLimit } from "@/lib/server/rateLimit";
-import { jsonError, renderExport, rendererConfig } from "@/lib/server/renderExport";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -29,6 +28,13 @@ const LIMIT = 12;
 const WINDOW_MS = 10 * 60 * 1000;
 /** Cards are text and photo URLs. Past this it is not a deck of cards. */
 const MAX_BODY_BYTES = 4_000_000;
+const RENDERER_TIMEOUT_MS = 100_000;
+const MAX_SKIPPED_PHOTO_TITLES = 60;
+const MAX_TITLE_LENGTH = 120;
+
+function jsonError(error: string, status: number, extra?: Record<string, unknown>) {
+  return NextResponse.json({ error, ...extra }, { status });
+}
 
 /**
  * What the caller owns. `null` when it could not be read, which is not the
@@ -51,6 +57,16 @@ async function callerEntitlements(request: Request, customerId: unknown): Promis
   }
 }
 
+/** The renderer's list of recipes printed without their photo, as names
+    short enough to show. Anything else it sends is dropped. */
+function skippedPhotoTitles(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((title): title is string => typeof title === "string" && title.trim().length > 0)
+    .slice(0, MAX_SKIPPED_PHOTO_TITLES)
+    .map((title) => title.trim().slice(0, MAX_TITLE_LENGTH));
+}
+
 export async function POST(request: Request) {
   const requestId = randomUUID();
   const limit = rateLimit(`card-export:${callerKey(request)}`, LIMIT, WINDOW_MS);
@@ -61,8 +77,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const config = rendererConfig();
-  if (!config) return jsonError("Downloads aren't configured on this deployment.", 503);
+  const endpoint = process.env.RECIPEPRINTER_PDF_URL?.trim();
+  const secret = process.env.RECIPEPRINTER_PDF_AUTH?.trim();
+  if (!endpoint || !secret) return jsonError("Downloads aren't configured on this deployment.", 503);
 
   let body: unknown;
   try {
@@ -86,5 +103,68 @@ export async function POST(request: Request) {
     return jsonError("This download needs RecipePrinter Pro.", 403, { needsPro: true, reasons: plan.reasons });
   }
 
-  return renderExport({ payload: plan.payload, requestId, logPrefix: "card-export", config });
+  const startedAt = Date.now();
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: secret,
+        "x-recipeprinter-request-id": requestId,
+      },
+      body: JSON.stringify(plan.payload),
+      signal: AbortSignal.timeout(RENDERER_TIMEOUT_MS),
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      console.warn(`card-export: renderer timed out requestId=${requestId} ms=${Date.now() - startedAt}`);
+      return jsonError("That took too long to make. Try again in a moment.", 504);
+    }
+    console.warn(`card-export: renderer unreachable requestId=${requestId}`, error);
+    const devDetail =
+      process.env.NODE_ENV === "development"
+        ? ` (dev: nothing answered at ${endpoint}. Run \`npm run pdf:dev\` in a second terminal.)`
+        : "";
+    return jsonError(`The download couldn't be made.${devDetail}`, 502);
+  }
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    console.warn(
+      `card-export: renderer failed requestId=${requestId} status=${response.status} body=${detail.slice(0, 2000)}`,
+    );
+    if (response.status === 422) {
+      return jsonError("A photo couldn't be loaded, so we stopped. Check your connection and try again.", 502);
+    }
+    const devDetail = process.env.NODE_ENV === "development" && detail ? ` (dev: ${detail})` : "";
+    return jsonError(`The download couldn't be made.${devDetail}`, 502);
+  }
+
+  const rendered = (await response.json().catch(() => null)) as
+    | { downloadUrl?: unknown; fileName?: unknown; skippedPhotos?: unknown }
+    | null;
+  if (typeof rendered?.downloadUrl !== "string" || !rendered.downloadUrl) {
+    console.warn(`card-export: renderer returned an invalid success requestId=${requestId}`);
+    return jsonError("The download couldn't be made. Try again in a moment.", 502);
+  }
+  // A renderer from before pictures existed ignores `output` and answers with
+  // a PDF, and names no file. Refuse it rather than hand over a PDF called .png.
+  if (plan.payload.output !== "pdf" && typeof rendered.fileName !== "string") {
+    console.warn(`card-export: renderer does not make pictures yet requestId=${requestId}`);
+    return jsonError("Picture downloads aren't available yet. Try PDF for now.", 503);
+  }
+  console.log(
+    `card-export: rendered requestId=${requestId} output=${plan.payload.output} ms=${Date.now() - startedAt} skippedPhotos=${Array.isArray(rendered.skippedPhotos) ? rendered.skippedPhotos.length : 0}`,
+  );
+  return NextResponse.json(
+    {
+      downloadUrl: rendered.downloadUrl,
+      // Several pictures come back as one zip, which the renderer names.
+      fileName: typeof rendered.fileName === "string" ? rendered.fileName : plan.payload.fileName,
+      // Recipes whose photo the renderer could not load and left off.
+      skippedPhotos: skippedPhotoTitles(rendered.skippedPhotos),
+    },
+    { status: 200, headers: { "cache-control": "no-store" } },
+  );
 }

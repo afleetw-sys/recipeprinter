@@ -53,17 +53,6 @@ export const GaugeIcon = (p: IconProps) => (
   </Base>
 );
 
-// A wrapped present: a referral reward, given or received.
-export const GiftIcon = (p: IconProps) => (
-  <Base {...p}>
-    <rect x="3.5" y="8.5" width="17" height="4" rx="1" />
-    <path d="M5 12.5V19a1.5 1.5 0 001.5 1.5h11A1.5 1.5 0 0019 19v-6.5" />
-    <path d="M12 8.5v12" />
-    <path d="M12 8.5c-1.5-3.5-5.5-4-5.5-1.5 0 1.5 2.5 1.5 5.5 1.5z" />
-    <path d="M12 8.5c1.5-3.5 5.5-4 5.5-1.5 0 1.5-2.5 1.5-5.5 1.5z" />
-  </Base>
-);
-
 // An open eye: "show what's typed" on a password field.
 export const EyeIcon = (p: IconProps) => (
   <Base {...p}>
@@ -301,10 +290,31 @@ export const CheckIcon = (p: IconProps) => (
   </Base>
 );
 
+// A tick in a circle: done, and ready for the next one.
+export const CheckCircleIcon = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M8.5 12.2l2.4 2.4 4.6-4.8" />
+  </Base>
+);
+
+// The save cloud's two states (SaveCloudButton). The cloud is open at the
+// bottom and the arrow or check drops through the gap at full size: drawn
+// inside a closed cloud, both were too small to read at header size
+// (Amelia, 2026-11-22). Same construction as Lucide's cloud icons (ISC).
 export const CloudCheckIcon = (p: IconProps) => (
   <Base {...p}>
-    <path d="M17.5 19H8a6 6 0 1 1 5.7-7.9h1.8a4 4 0 1 1 2 7.9Z" />
-    <path d="M9 14.5l2 2 3.5-3.5" />
+    <path d="M5 17.74A7 7 0 1 1 15.71 10h1.79a4.5 4.5 0 0 1 1.5 8.74" />
+    <path d="M9 18l2.5 2.5L17 15" />
+  </Base>
+);
+
+// Not saved yet: the same open cloud with an arrow coming down through it.
+export const CloudDownloadIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4.39 15.27A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.44 8.28" />
+    <path d="M12 13v8" />
+    <path d="M8 17l4 4 4-4" />
   </Base>
 );
 
@@ -371,6 +381,17 @@ export const PagesIcon = (p: IconProps) => (
     <rect x="13.5" y="4.5" width="7.5" height="6" rx="1.2" />
     <rect x="3" y="13.5" width="7.5" height="6" rx="1.2" />
     <rect x="13.5" y="13.5" width="7.5" height="6" rx="1.2" />
+  </Base>
+);
+
+/** Two arrows passing each other: one thing swapped for another. Print a
+    different recipe in place of the one on the page. */
+export const SwapIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4 8h14" />
+    <path d="M15 5l3 3-3 3" />
+    <path d="M20 16H6" />
+    <path d="M9 13l-3 3 3 3" />
   </Base>
 );
 

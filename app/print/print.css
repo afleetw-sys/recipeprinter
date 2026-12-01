@@ -107,7 +107,7 @@
    here would be overridden by their un-media-gated base rules later in the
    file regardless of this media query matching, since plain cascade order
    (not media-query nesting) decides ties of equal specificity. */
-@media screen and (min-width: 821px) {
+@media screen and (min-width: 821px) and (pointer: fine), screen and (min-width: 821px) and (pointer: none), screen and (pointer: coarse) and (min-width: 820px) and (min-device-width: 1000px) and (min-device-height: 1000px) {
   .recipe-print-page {
     height: 100dvh;
     overflow: hidden;
@@ -127,11 +127,17 @@
     --rail-w: clamp(
       180px,
       var(--rail-user-w, 220px),
-      calc(100% - var(--panel-w) - 320px)
+      calc(100% - var(--panel-w) - 380px)
     );
     /* Its own clamp may not mention `--rail-w`: the rail's clamp already reads
-       this one, and two variables reading each other are both thrown away. */
-    --panel-w: clamp(260px, var(--panel-user-w, 330px), 40%);
+       this one, and two variables reading each other are both thrown away.
+       So it counts the rail at its narrowest (180px) instead.
+
+       The preview keeps at least 380px whenever the window allows it, the
+       room the page's toolbar needs with Change recipe always in it
+       (Amelia, 2026-11-17). On a small computer the side columns give it up,
+       the setup panel first (down to 260px), then the rail (down to 180px). */
+    --panel-w: clamp(260px, var(--panel-user-w, 330px), min(40%, calc(100% - 560px)));
     grid-template-columns:
       var(--rail-w)
       calc(100% - var(--rail-w) - var(--panel-w))
@@ -327,12 +333,6 @@
   gap: 8px;
   margin-top: 10px;
 }
-/* The close button sits inside the search field's own height. */
-.recipe-print-shell--organizing .recipe-organize-bar__search .icon-button {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-}
 
 /* Sort: an icon button at the head of the organizer's actions that opens its
    own menu, so the toolbar stays a row of glyphs rather than a form field. */
@@ -356,41 +356,11 @@
   flex-wrap: wrap;
   row-gap: 6px;
 }
+/* The search field itself is the shared .search-field (components/SearchField). */
 .recipe-organize-bar__search {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   /* Takes most of the toolbar row; the filter icon and Add chapter sit at
      its end. */
   flex: 1 1 auto;
-  min-width: 0;
-  height: 32px;
-  padding: 0 2px 0 12px;
-  border: 1px solid var(--cp-line-strong);
-  border-radius: 9px;
-  background: var(--cp-card);
-  color: var(--cp-ink-soft);
-}
-.recipe-organize-bar__search:focus-within {
-  outline: var(--cp-focus-ring);
-  outline-offset: var(--cp-focus-ring-offset);
-}
-.recipe-organize-bar__search-input {
-  flex: 1;
-  min-width: 0;
-  height: 30px;
-  border: 0;
-  background: transparent;
-  color: var(--cp-ink);
-  font: inherit;
-  font-size: var(--cp-fs-small);
-}
-.recipe-organize-bar__search-input:focus {
-  outline: none;
-}
-/* The field shows its own close button; the browser's clear cross is a second. */
-.recipe-organize-bar__search-input::-webkit-search-cancel-button {
-  display: none;
 }
 /* How many filters are on, on the button itself, so a narrowed organizer
    never passes for the whole book. */
@@ -512,11 +482,126 @@
   overflow-y: auto;
 }
 
-/* The page toolbar's "+" menu (AddLineMenu): a few one-word rows, so it is
-   as narrow and tight as they allow rather than a chapter list's width. */
+/* The page toolbar's "+" (AddLineMenu): one row per line or field, down a
+   single column (Amelia, 2026-11-21), as narrow as the names and their hints
+   allow rather than a chapter list's width. */
+/* The panel itself doesn't scroll (the rail menu's own cap is lifted) and has
+   no bottom padding: its rows scroll below a heading that stays put, and the
+   scrolling list carries the bottom padding (Amelia, 2026-11-21). */
 .add-line-menu.add-line-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 188px;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  padding: 4px 4px 0;
+}
+/* Its height is what the screen has below the heading (AddLineMenu sets it
+   on open); 60vh until then. */
+.add-line-menu__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px;
+  max-height: 60vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 4px;
+}
+.add-line-menu__name {
+  flex: 1;
   min-width: 0;
+}
+/* Show on recipes' header and its back button. Stays put while the rows
+   scroll. */
+.add-line-menu__head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-bottom: 2px;
+}
+.add-line-menu__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--cp-ink-soft);
+  cursor: pointer;
+}
+/* "‹ Back", with the scope line under it. */
+.add-line-menu__back {
+  padding: 4px 6px 4px 2px;
+  font-size: var(--cp-fs-caption);
+  font-weight: 700;
+}
+.add-line-menu__back:hover {
+  background: var(--cp-surface-strong);
+  color: var(--cp-ink);
+}
+/* What the switches apply to: every recipe in this book. */
+.add-line-menu__scope {
+  margin: 0;
+  padding: 2px 8px 4px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-micro);
+}
+.add-line-menu__switch-row {
+  cursor: pointer;
+}
+/* Title, ingredients and steps: on, and staying on. */
+.add-line-menu__switch-row--locked {
+  cursor: default;
+}
+.add-line-menu__switch-row--locked .add-line-menu__switch {
+  opacity: 0.45;
+  cursor: default;
+}
+/* "Show on recipes", pinned under a recipe's list, ruled off from it edge to
+   edge, and never scrolled away. */
+.add-line-menu__foot {
+  margin: 0 -4px;
   padding: 4px;
+  border-top: 1px solid var(--cp-line);
+}
+.add-line-menu__foot .cp-menu__item {
+  width: 100%;
+  color: var(--cp-ink-soft);
+}
+/* A plain switch: a pill track and a knob, accent while on. */
+.add-line-menu__switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--cp-line-strong);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.add-line-menu__switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--cp-card);
+  transition: transform 120ms ease;
+}
+.add-line-menu__switch:checked {
+  background: var(--cp-accent);
+}
+.add-line-menu__switch:checked::after {
+  transform: translateX(12px);
+}
+.add-line-menu__switch:focus-visible {
+  outline: 2px solid var(--cp-focus-ring, var(--cp-accent));
+  outline-offset: 2px;
 }
 .add-line-menu .cp-menu__heading {
   padding: 3px 8px 2px;
@@ -525,6 +610,26 @@
   min-height: 0;
   padding: 4px 8px;
   border-radius: 6px;
+}
+/* Rules the photo page off from the lines, edge to edge across the menu
+   with the same breathing room above and below. */
+/* "+ Add" beside a line the recipe has nothing in yet: plain grey text,
+   smaller than the names, no chip (Amelia, 2026-11-21). */
+.add-line-menu .cp-menu__item {
+  gap: 10px;
+}
+.add-line-menu__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-micro);
+  font-weight: 700;
+}
+.add-line-menu__rule {
+  height: 1px;
+  margin: 4px -4px;
+  background: var(--cp-line);
 }
 
 .recipe-page-rail__section-title-input {
@@ -550,7 +655,7 @@
   outline-offset: var(--cp-focus-ring-offset);
 }
 
-@media screen and (min-width: 821px) {
+@media screen and (min-width: 821px) and (pointer: fine), screen and (min-width: 821px) and (pointer: none), screen and (pointer: coarse) and (min-width: 820px) and (min-device-width: 1000px) and (min-device-height: 1000px) {
   .recipe-print-page .recipe-print-shell {
     width: 100%;
   }
@@ -822,6 +927,46 @@
     margin-left: 6px;
     white-space: nowrap;
   }
+  /* The count follows the chapter's name, at the left; Add sits alone at the
+     right. The name field is as wide as the name (see ChapterNameInput's
+     `autosize`), and while it's being typed in the count steps aside so the
+     field can grow. */
+  .recipe-print-shell--organizing .recipe-page-rail__section-header {
+    justify-content: flex-start;
+  }
+  .recipe-print-shell--organizing .recipe-page-rail__section-header .recipe-page-rail__section-add {
+    margin-left: auto;
+  }
+  .recipe-print-shell--organizing .recipe-page-rail__section-name {
+    flex: 0 1 auto;
+  }
+  .chapter-name-autosize {
+    display: inline-grid;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .chapter-name-autosize > input,
+  .chapter-name-autosize::after {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  .chapter-name-autosize > input {
+    width: 100%;
+  }
+  /* The hidden copy that sizes the box: the field's own text, padding and
+     border, so the two measure the same. */
+  .chapter-name-autosize::after {
+    content: attr(data-value) " ";
+    visibility: hidden;
+    overflow: hidden;
+    padding: 4px 6px;
+    border: 1px solid transparent;
+    font-weight: 800;
+    white-space: pre;
+  }
+  .chapter-name-autosize:focus-within ~ .recipe-page-rail__section-count {
+    display: none;
+  }
   /* The recipes in no chapter: a heading like a chapter's, minus the frame,
      the fold and the grip. Its name takes the room the chapter's name field
      does, so the count and Add recipe sit at the right as they do there. */
@@ -895,14 +1040,7 @@
   }
 }
 
-/* The editing tip is a phone-layout thing (see the block in the phone media
-   query below). It renders inside the deck at every size, so it is off until
-   that block turns it on. */
-.recipe-edit-tips {
-  display: none;
-}
-
-@media screen and (max-width: 820px) {
+@media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
   /* The side-panels button is a DESKTOP control: everything that makes it
      one lives in the min-width:821px block, and there are no side panels here
      to hide. Without this it would render unstyled, in normal flow at the very
@@ -929,7 +1067,10 @@
 
 .recipe-page-rail__item {
   display: grid;
-  grid-template-columns: 1fr;
+  /* minmax(0, …), not 1fr: a 1fr track never goes narrower than its content,
+     so on a small desktop the fixed-size thumbnail pushed the card wider than
+     the rail and was cut off at the rail's edge instead of fading out. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   row-gap: 6px;
   padding: 8px;
@@ -993,7 +1134,7 @@
 
 .recipe-page-rail__item-main {
   display: grid;
-  grid-template-columns: 16px 1fr;
+  grid-template-columns: 16px minmax(0, 1fr);
   align-items: center;
   column-gap: 8px;
   row-gap: 8px;
@@ -1092,6 +1233,19 @@
   font-size: var(--cp-fs-label);
   font-weight: 600;
   line-height: 1.18;
+}
+
+/* Where else a linked recipe is ("Also in Family Cookbook"): so it is never a
+   surprise that an edit here changes it there. Quiet, one line. */
+.recipe-page-rail__linked {
+  display: block;
+  overflow: hidden;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-label);
+  font-weight: 500;
+  line-height: 1.18;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* PowerPoint-style "new slide" tile: the last child of the already-scrolling
@@ -1378,12 +1532,42 @@
 
 .recipe-page-rail__book-meta {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 8px;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 4px 6px;
   margin: 0;
   padding: 0 2px;
   font-size: var(--cp-fs-caption);
+  color: var(--cp-ink-soft);
+}
+
+/* Buy now, right after "3 of 10 free": a text button, no underline, set apart
+   from the grey status by the accent and a heavier weight, so the line reads
+   as one status with an action in it. Colour-only hover. */
+.recipe-page-rail__book-buy {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--cp-accent);
+  cursor: pointer;
+}
+
+.recipe-page-rail__book-buy:hover {
+  color: var(--cp-ink);
+}
+
+.recipe-page-rail__book-buy:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.recipe-page-rail__book-buy:disabled {
+  cursor: default;
   color: var(--cp-ink-soft);
 }
 
@@ -1391,6 +1575,19 @@
   position: relative;
   display: flex;
   gap: 0;
+  /* Sized by the rail, so "Add more recipes" can tell when it no longer
+     fits (Amelia, 2026-11-17): on a small desktop the rail is about 160px
+     inside and the full label is 182px. Its menus are portalled, so this
+     containment holds nothing that has to escape it. */
+  container-type: inline-size;
+}
+
+/* Too narrow for "Add more recipes": it says "Add recipes" instead of
+   running past the rail's edge. */
+@container (max-width: 184px) {
+  .recipe-page-rail__add-more {
+    display: none;
+  }
 }
 
 /* The organizer's own toolbar — Sort, Add chapter, the collapse
@@ -1558,7 +1755,7 @@
    Desktop-scoped on purpose: the mobile deck keeps its own `54px 40px 18px`
    (control clearance + side peek); an unscoped override here outranks that rule
    and would collapse the mobile padding too, hiding the controls there as well. */
-@media screen and (min-width: 821px) {
+@media screen and (min-width: 821px) and (pointer: fine), screen and (min-width: 821px) and (pointer: none), screen and (pointer: coarse) and (min-width: 820px) and (min-device-width: 1000px) and (min-device-height: 1000px) {
   .recipe-page-canvas[data-single-recipe="true"] .recipe-page-deck {
     padding: 72px 0 24px;
   }
@@ -1588,6 +1785,17 @@
        constant to maintain. */
     height: 100%;
   }
+  /* The page toolbar lives in that top inset: where a page fills the deck's
+     height it is pinned there, inside the strip `scroll-padding-top` keeps
+     clear. A browser focusing one of its buttons (every click does) then
+     "scrolled it into view" out of that strip, ran the deck to the first
+     page, and the toolbar was rebuilt for that page, closing the dialog the
+     press had just opened. Pulling the toolbar's scroll box down by the same
+     inset tells the browser it is already in view. */
+  .recipe-page-canvas__controls,
+  .recipe-page-canvas__controls * {
+    scroll-margin-top: -72px;
+  }
 }
 
 .recipe-page-deck::-webkit-scrollbar {
@@ -1609,7 +1817,7 @@
   scroll-snap-align: start;
 }
 
-@media screen and (min-width: 821px) {
+@media screen and (min-width: 821px) and (pointer: fine), screen and (min-width: 821px) and (pointer: none), screen and (pointer: coarse) and (min-width: 820px) and (min-device-width: 1000px) and (min-device-height: 1000px) {
   .recipe-page-canvas:not([data-single-recipe="true"]) .recipe-page-deck > .recipe-page-slide > .recipe-page-scaler {
     scroll-snap-align: center;
   }
@@ -1662,12 +1870,14 @@
 }
 
 .recipe-page-slide.is-settling,
+.recipe-spread__page.is-settling,
 .recipe-page-rail__item.is-settling {
   animation: rp-settle-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .recipe-page-slide.is-settling,
+  .recipe-spread__page.is-settling,
   .recipe-page-rail__item.is-settling {
     animation: none;
   }
@@ -1682,7 +1892,9 @@
    you can't act on — backwards for the one card in the deck that most needs
    a click. */
 .recipe-page-slide.recipe-page-failed:not(.is-active),
-.recipe-page-slide.recipe-page-failed:not(.is-active):hover {
+.recipe-page-slide.recipe-page-failed:not(.is-active):hover,
+.recipe-page-slide.recipe-page-first-recipe,
+.recipe-page-slide.recipe-page-first-recipe:hover {
   opacity: 1;
 }
 
@@ -1748,7 +1960,7 @@
 
 /* Snap the whole spread to center (the base rule snaps a lone `.recipe-page-
    scaler`, which a spread slide doesn't have as a direct child). */
-@media screen and (min-width: 821px) {
+@media screen and (min-width: 821px) and (pointer: fine), screen and (min-width: 821px) and (pointer: none), screen and (pointer: coarse) and (min-width: 820px) and (min-device-width: 1000px) and (min-device-height: 1000px) {
   .recipe-page-canvas:not([data-single-recipe="true"]) .recipe-page-deck--book > .recipe-page-slide--spread {
     scroll-snap-align: center;
   }
@@ -1760,7 +1972,7 @@
 .recipe-deck-page-count {
   display: none;
 }
-@media screen and (max-width: 820px) {
+@media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
   .recipe-deck-page-count {
     position: relative;
     z-index: 4;
@@ -1789,6 +2001,29 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
+  /* The count opens the page overview: a quiet button, the caret saying so. */
+  .recipe-deck-page-count__button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 38px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    pointer-events: auto;
+  }
+  .recipe-deck-page-count__button:hover,
+  .recipe-deck-page-count__button[aria-expanded="true"] {
+    background: var(--cp-surface-strong);
+    color: var(--cp-ink);
+  }
+  .recipe-deck-page-count__button svg {
+    transition: transform 150ms ease;
+  }
+  .recipe-deck-page-count__button[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
 }
 
 /* "Swipe up for the next page" (DeckPageCount), once, over the bottom of
@@ -1796,7 +2031,7 @@
 .recipe-deck-swipe-hint {
   display: none;
 }
-@media screen and (max-width: 820px) {
+@media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
   .recipe-deck-swipe-hint {
     position: absolute;
     top: calc(var(--deck-h, 70vh) - 72px);
@@ -1847,7 +2082,7 @@
    screen each was mostly empty, so the next card shows below it.
    The page counter says which page is selected, so there is no ring and no
    dimming to say it. */
-@media screen and (max-width: 820px) {
+@media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
   .recipe-page-deck > .recipe-page-slide:not(.recipe-page-slide--spread),
   .recipe-spread__cell {
     display: grid;
@@ -2049,10 +2284,11 @@
    drawn at print scale and chrome mounted inside it would be scaled down with
    the artwork. The page toolbar is parked above the card and holds still.
 
-   Size: a notch smaller than the page's, on the same reasoning as
-   `.cp-zoom--compact` — this one sits ON the text it acts on, at the size of a
-   printed line, where the page bar's 36px slab reads as a lid over the card.
-   The proportions are that control's: 22px buttons in 3px of padding.
+   Size: only just smaller than the page's: 26px buttons in 4px of padding,
+   34 tall to its 36. It was 22px in 3px (28 tall), on the reasoning that it
+   sits on the text it acts on, but next to the page bar that read as a toy
+   version of it (Amelia, 2026-11-13). Two bars over one card should look like
+   two of the same thing.
 
    Hidden until placed: it renders at the document origin and is moved in a
    layout effect, so this is what stops a bar appearing in the top-left corner
@@ -2078,8 +2314,8 @@
      TextFieldToolbar. */
   z-index: 7;
   visibility: hidden;
-  padding: 3px;
-  border-radius: 11px;
+  padding: 4px;
+  border-radius: 13px;
   /* It follows a caret, so it must never be the thing that scrolls, and never
      wraps the way a bar sized to a page does. */
   max-width: calc(100vw - 16px);
@@ -2087,17 +2323,55 @@
 }
 
 .recipe-text-toolbar .recipe-page-toolbar__group {
-  gap: 1px;
-  padding: 0 3px;
+  gap: 2px;
+  padding: 0 4px;
+}
+
+/* Docked just above a phone's keyboard (useFloatingBarPlacement's
+   `dockAboveKeyboard`), where it is pressed with a thumb, not a pointer: no
+   zoom scaling, as it isn't over the page any more, and buttons a finger can
+   hit. Scrolls sideways rather than running off a narrow screen. */
+.recipe-text-toolbar[data-docked] {
+  transform: none;
+  max-width: calc(100vw - 16px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px;
+  border-radius: 14px;
+}
+.recipe-text-toolbar[data-docked]::-webkit-scrollbar {
+  display: none;
+}
+.recipe-text-toolbar[data-docked] .recipe-page-toolbar__group {
+  flex: none;
+  gap: 2px;
+  padding: 0 4px;
+}
+.recipe-text-toolbar[data-docked] .recipe-page-toolbar__btn {
+  min-height: 40px;
+  border-radius: 10px;
+}
+.recipe-text-toolbar[data-docked] .recipe-page-toolbar__btn--icon {
+  width: 40px;
+}
+/* "Add below" lives in this bar everywhere, desktop included: the card's own
+   hover "+ Add below" pills are gone (see `.recipe-card__add-line`). */
+.recipe-text-toolbar__add-below {
+  display: inline-flex;
+}
+.recipe-text-toolbar__add-below .recipe-page-toolbar__btn {
+  gap: 4px;
+  padding: 0 10px;
+  white-space: nowrap;
 }
 
 .recipe-text-toolbar .recipe-page-toolbar__btn {
-  min-height: 22px;
-  border-radius: 6px;
+  min-height: 26px;
+  border-radius: 7px;
 }
 
 .recipe-text-toolbar .recipe-page-toolbar__btn--icon {
-  width: 22px;
+  width: 26px;
 }
 
 /* The line-type dropdown (LineKindSelect): what the line is now and a
@@ -2120,7 +2394,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  height: 22px;
+  height: 26px;
   padding: 0 4px 0 7px;
   border: 0;
   border-radius: 6px;
@@ -2223,6 +2497,10 @@
    the element has with no size of its own. Scrolls, opened on the current
    size. */
 .text-size-menu.text-size-menu {
+  /* It borrows the "+" panel's look, not its column layout: that one pins a
+     footer under a list that scrolls by itself, and here the whole menu
+     scrolls, so a column squeezed every size row shorter than its text. */
+  display: block;
   min-width: 8.5em;
   /* The list's top padding is its heading's instead (below): a sticky
      heading sticks under the padding, and the sizes scrolled up through
@@ -2258,6 +2536,7 @@
   grid-template-columns: 1.25em auto 1fr;
   align-items: center;
   gap: 6px;
+  padding: 7px 10px;
   font-variant-numeric: tabular-nums;
 }
 .text-size-menu__check {
@@ -2267,6 +2546,11 @@
   justify-self: end;
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
+}
+/* On a free recipe card: a crown on each size that's Pro, where Default sits
+   on its own row (the two never share one). */
+.text-size-menu__crown {
+  justify-self: end;
 }
 
 /* Each row previews itself: Heading in a heading's weight. */
@@ -2281,11 +2565,11 @@
 }
 
 /* A worded button in this bar ("Delete 3 lines"): the page toolbar's 10px
-   sides and caption type made it twice the size of the 22px glyphs it sits
-   with, so it takes the bar's own tighter padding and the label size. */
+   sides made it twice the width of the glyphs it sits with, so it takes a
+   slightly tighter padding and the label size. */
 .recipe-text-toolbar .recipe-page-toolbar__btn:not(.recipe-page-toolbar__btn--icon) {
-  gap: 4px;
-  padding: 0 6px;
+  gap: 5px;
+  padding: 0 8px;
   font-size: var(--cp-fs-label);
 }
 
@@ -2364,6 +2648,23 @@
 
 .recipe-page-toolbar__group:first-child { padding-left: 0; }
 .recipe-page-toolbar__group:last-child { padding-right: 0; }
+
+/* The page's kind ("Cover", "Contents"), first in a phone's cookbook bar: a
+   label, not a control. It is set as a small-caps eyebrow, with no fill (a
+   tinted chip read as a pressed button), and the usual rule after it keeps
+   it apart from the buttons (Amelia, 2026-11-11). After the `:first-child`
+   reset above on purpose: at the same specificity before it, that reset
+   zeroed this padding and put the word hard against the bar's rounded edge
+   (e2e/page-toolbar.spec.ts). */
+.recipe-page-toolbar__group.recipe-page-toolbar__page-name {
+  padding: 0 12px 0 14px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
 
 /* The divider between groups. A line rather than a gap: at this size a gap
    alone reads as sloppy spacing, and the reference toolbars this follows all
@@ -2510,7 +2811,7 @@
 /* On a phone the page toolbar rarely fits one row, so Front/Back is just its
    two arrows: the one you can't press says which side you are on. The word
    stays for screen readers. */
-@media screen and (max-width: 820px) {
+@media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
   .recipe-page-toolbar__group--view .recipe-page-toolbar__label {
     position: absolute;
     width: 1px;
@@ -2713,7 +3014,10 @@
    far wider than the visible rail, so `100%` blew the thumb up and the panel
    clipped it to a sliver. The extra card runs off to the right under the fade. */
 .recipe-page-rail__thumb:not(.recipe-page-rail__thumb--spread) .recipe-page-scaler {
-  width: 141px;
+  /* Never wider than its own cell, now that the cell is bounded by the card:
+     on a narrow rail the crop box narrows and the card still runs off under
+     the fade rather than past the card's edge. */
+  width: min(141px, 100%);
 }
 
 /* A pending recipe is status, not a fake page preview. Keep the shared loading
@@ -2878,7 +3182,7 @@
    `.recipe-config-panel`) so cascade order lets this win, rather than being
    silently shadowed by them the way an earlier attempt near the top of the
    file (before those base rules) was. */
-@media screen and (min-width: 821px) {
+@media screen and (min-width: 821px) and (pointer: fine), screen and (min-width: 821px) and (pointer: none), screen and (pointer: coarse) and (min-width: 820px) and (min-device-width: 1000px) and (min-device-height: 1000px) {
   .recipe-page-rail,
   .recipe-page-canvas,
   .recipe-config-panel {
@@ -3039,7 +3343,7 @@
    shows only at the very top and the very bottom. The footer is empty here
    (see PrintConfigPanel), so its own spacing goes too. After the base rules
    above so it wins the cascade; the phone sheet keeps its own padding. */
-@media screen and (min-width: 821px) {
+@media screen and (min-width: 821px) and (pointer: fine), screen and (min-width: 821px) and (pointer: none), screen and (pointer: coarse) and (min-width: 820px) and (min-device-width: 1000px) and (min-device-height: 1000px) {
   .recipe-config-panel {
     padding-block: 0;
   }
@@ -3589,6 +3893,43 @@ textarea.recipe-page-fields__input {
 
 .recipe-photo-preview__line--short {
   width: 65%;
+}
+
+/* Customize's Layout tiles (ThemeCustomizePanel `LayoutPreview`): the Photos
+   tiles, two across, each a page with a title bar and the ingredients
+   (tinted) beside or above the steps. */
+.recipe-layout-style {
+  grid-template-columns: repeat(2, 1fr);
+}
+.recipe-layout-preview__page {
+  width: 40px;
+  gap: 2px;
+}
+.recipe-layout-preview__title {
+  flex: none;
+  width: 70%;
+  height: 3px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--cp-ink-soft) 75%, transparent);
+}
+.recipe-layout-preview__body {
+  display: flex;
+  gap: 2px 3px;
+}
+.recipe-layout-preview__body--stacked {
+  flex-direction: column;
+}
+.recipe-layout-preview__col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.recipe-layout-preview__body:not(.recipe-layout-preview__body--stacked) .recipe-layout-preview__col:first-child {
+  flex: 0 0 40%;
+}
+.recipe-layout-preview__ingredient {
+  background: color-mix(in srgb, var(--cp-accent) 55%, var(--cp-card));
 }
 
 /* Full Page / Recipe Card — same tile pattern as .recipe-photo-style above
@@ -4153,7 +4494,7 @@ textarea.recipe-page-fields__input {
   display: none;
 }
 
-@media screen and (max-width: 820px) {
+@media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
   /* Clear of the action bar rather than behind it. 132px is the same reserve
      the deck already keeps for that bar (see `.recipe-print-shell`'s padding),
      so the two cannot disagree about how tall it is.
@@ -4185,6 +4526,8 @@ textarea.recipe-page-fields__input {
   .recipe-print-page {
     position: fixed;
     inset: 0;
+    /* Below the sale banner while it shows (components/SaleBanner.tsx). */
+    top: var(--rp-sale-banner-h, 0px);
     /* Its own `h-dvh` would otherwise win over `bottom: 0`. */
     height: auto;
     overflow: hidden;
@@ -4195,7 +4538,7 @@ textarea.recipe-page-fields__input {
   }
 
   /* The desktop header (wrapped in .recipe-print-topbar)
-     is replaced by the mobile top bar below 821px. */
+     is replaced by the mobile top bar in the phone layout (DECK_MOBILE_QUERY). */
   .recipe-print-page > .recipe-print-topbar {
     display: none;
   }
@@ -4263,6 +4606,30 @@ textarea.recipe-page-fields__input {
     gap: 10px;
   }
 
+  /* The bar's icon buttons (undo, redo, the "⋯", the upgrade crown, the
+     signed-out account glyph) drop their box on a phone and take the room it
+     used for a bigger target and glyph. The crown keeps its gold glyph; the
+     signed-in avatar keeps its accent fill, which IS its shape. */
+  .recipe-mobile-topbar .icon-button {
+    width: 38px;
+    height: 38px;
+    border-color: transparent;
+    border-radius: 10px;
+  }
+  .recipe-mobile-topbar .rp-history-button {
+    background: transparent;
+  }
+  .recipe-mobile-topbar .icon-button:hover:not(:disabled) {
+    border-color: transparent;
+  }
+  .recipe-mobile-topbar .rp-history-button:hover:not(:disabled) {
+    background: var(--cp-surface-strong);
+  }
+  .recipe-mobile-topbar .icon-button svg {
+    width: 20px;
+    height: 20px;
+  }
+
   @media (max-width: 440px) {
     .recipe-mobile-topbar {
       gap: 8px;
@@ -4271,6 +4638,21 @@ textarea.recipe-page-fields__input {
     .recipe-mobile-topbar__actions {
       min-width: 0;
       gap: 7px;
+    }
+  }
+  /* Narrower than an iPhone mini (a 360px Android, a 320px iPhone SE): the
+     page count stays centred on the screen (useHistoryFold never moves it),
+     so the right-hand buttons pack closer rather than run under it. */
+  @media (max-width: 374.98px) {
+    .recipe-mobile-topbar {
+      padding-inline: 8px;
+    }
+    .recipe-mobile-topbar__actions {
+      gap: 2px;
+    }
+    .recipe-mobile-topbar .icon-button {
+      width: 36px;
+      height: 36px;
     }
   }
 
@@ -4476,6 +4858,14 @@ textarea.recipe-page-fields__input {
 
   .recipe-mobile-sheet.is-open {
     transform: translateY(0);
+  }
+
+  /* A closed sheet waits just under the screen, and its upward shadow still
+     reached up into it: every closed sheet together laid a dark band across
+     the bottom of the screen, over the bottom bar and over any sheet that was
+     open. The shadow belongs to an open sheet only. */
+  .recipe-mobile-sheet:not(.is-open) {
+    box-shadow: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -4828,7 +5218,9 @@ textarea.recipe-page-fields__input {
     max-height: min(70vh, 560px);
     height: auto;
     margin: 0;
-    padding: 16px 16px max(18px, env(safe-area-inset-bottom));
+    /* No bottom padding on the sheet itself: the list scrolls right to the
+       sheet's edge, and the room at the end lives in the scroll (below). */
+    padding: 16px 16px 0;
     border: 0;
     border-radius: 20px 20px 0 0;
     box-shadow: var(--cp-shadow-sheet);
@@ -4864,6 +5256,28 @@ textarea.recipe-page-fields__input {
     font-size: var(--cp-fs-dialog-title);
   }
 
+  /* A sub-view's back arrow leads the header, its name beside it, the close
+     button still at the far end. */
+  .recipe-config-panel__back {
+    flex: none;
+    margin-left: -8px;
+  }
+  .recipe-config-panel__sheet-title {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* The sheet's header names Customize and holds its way back. */
+  .recipe-config-panel[data-mobile-drawer] .recipe-customize__header {
+    display: none;
+  }
+  /* Room between settings, so each reads as its own on a phone. */
+  .recipe-config-panel[data-mobile-drawer] .recipe-config-section--customize {
+    gap: 24px;
+  }
+
   .recipe-config-panel__close {
     /* Visual style lives on the shared .icon-close-btn class; this override
        only needs to undo the default-hidden display: none on mobile. */
@@ -4872,8 +5286,19 @@ textarea.recipe-page-fields__input {
 
   .recipe-config-panel__scroll {
     max-height: none;
-    padding-bottom: 72px;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
     overflow-y: auto;
+  }
+
+  /* Customize's Reset bar runs to the bottom of the screen on white, rather
+     than stopping above the scroll's end room with the settings showing
+     under it. The end room moves inside the bar. */
+  .recipe-config-panel__scroll .recipe-config-section--customize {
+    margin-bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
+  }
+  .recipe-config-panel__scroll .recipe-customize__foot {
+    bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
+    padding-bottom: calc(10px + max(18px, env(safe-area-inset-bottom)));
   }
 
   /* The fixed Print bar at the bottom of the screen is always reachable, so
@@ -4922,10 +5347,20 @@ textarea.recipe-page-fields__input {
     background: rgba(15, 23, 42, 0.28);
   }
 
+  /* While the keyboard is up the bottom bar stays down, behind it, and the
+     text bar docks above the keys instead (data-keyboard-open, set by
+     KeyboardInsetWatcher). Hidden rather than only left behind the keyboard:
+     Chrome on Android shrinks the page for the keyboard
+     (interactive-widget=resizes-content), which would lift a bar pinned to
+     the bottom straight back up on top of it. */
+  html[data-keyboard-open] .recipe-mobile-actions {
+    visibility: hidden;
+  }
+
   .recipe-mobile-actions {
     position: fixed;
     right: 0;
-    bottom: var(--rp-keyboard-inset, 0px);
+    bottom: 0;
     left: 0;
     z-index: 75;
     display: flex;
@@ -4945,43 +5380,6 @@ textarea.recipe-page-fields__input {
     background: var(--cp-page);
   }
 
-  /* One line of how-to, the first thing in the action bar, just above its
-     tools. It used to hang under the active page, which meant a tip under
-     every page you scrolled to and room kept between pages for it. Centred,
-     quiet, and it ignores pointers, so it can never eat a tap. The bar's gap
-     (10px) sits under it; the negative margin trims that to 6 so the line
-     reads as a caption to the tools rather than a row of its own. */
-  .recipe-edit-tips {
-    display: block;
-    margin-bottom: -4px;
-    pointer-events: none;
-    color: var(--cp-ink-soft);
-    font-size: 12.5px;
-    font-style: italic;
-    line-height: 1.3;
-    text-align: center;
-  }
-
-  .recipe-edit-tips__text {
-    animation: recipe-edit-tip-in 260ms ease-out;
-  }
-
-  @keyframes recipe-edit-tip-in {
-    from {
-      opacity: 0;
-      transform: translateY(3px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .recipe-edit-tips__text {
-      animation: none;
-    }
-  }
 }
 
 /* Same 0.125in-per-side safety shrink as the base `.recipe-print-preview`
@@ -5211,6 +5609,18 @@ textarea.recipe-page-fields__input {
   background: var(--cp-surface-soft);
 }
 
+/* On paper the in-page box is nothing. It is the photo's own frame, so every
+   theme dresses it like a photo (Classic's mat, Bistro's tilted frame, Diner's
+   sky-blue mat, Pantry's tape), and with the icon gone that printed an empty
+   frame where the photo goes. Hidden, not removed: it keeps the space the page
+   was measured with, so the paper lays out like the preview, just blank there.
+   e2e/empty-photo-never-prints.spec.ts. */
+@media print {
+  .recipe-card__photo--placeholder {
+    visibility: hidden !important;
+  }
+}
+
 .photo-placeholder__icon {
   display: grid;
   place-items: center;
@@ -5258,6 +5668,461 @@ textarea.recipe-page-fields__input {
 
 .recipe-spread__page.is-focused .photo-placeholder {
   cursor: pointer;
+}
+
+/* An empty cookbook's "Add your first recipe" page (PrintDeck): the image
+   page's placeholder, asking for a recipe instead. It sits outside any scaled
+   page, so it is at the workspace's own sizes already. */
+.recipe-first-recipe {
+  padding: 16px;
+  cursor: pointer;
+}
+
+.recipe-first-recipe__action {
+  margin-top: 8px;
+}
+
+.recipe-first-recipe:hover {
+  border-color: color-mix(in srgb, var(--cp-accent) 45%, var(--cp-line-strong));
+  background: var(--cp-surface-muted);
+}
+
+.recipe-first-recipe:focus-visible {
+  outline: none;
+  box-shadow: var(--cp-focus-ring);
+}
+
+/* The phone's Pages view (MobilePagesPanel): it takes over the space between
+   the top bar and the bottom tools, covering the preview, and lays the book
+   out three pages to a row under chapter headings. Organize happens in it. */
+.recipe-pages-view {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  /* Over the page and the scrim, under the top bar (whose page count is
+     the sheet's tab), menus and dialogs. */
+  z-index: 70;
+  padding-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  flex-direction: column;
+  background: var(--cp-page);
+}
+.recipe-pages-view__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 6px 16px;
+}
+/* While the Pages view is open the bottom tools and Buy & Print step aside:
+   under the scrim, so they dim with the page and the sheet grows down over
+   them, rather than vanishing on the first frame and popping back after the
+   sheet has closed. */
+html[data-pages-view] .recipe-mobile-actions {
+  z-index: 68;
+  pointer-events: none;
+}
+
+/* Pages grows out of the page count ("1 / 12 ⌃") as a sheet, and everything
+   else dims (Amelia, 2026-11-10): a scrim over the page behind, and the top
+   bar lifted above it with all but the count faded and out of reach. The
+   count turns into the sheet's tab, the same colour and joined to it with no
+   gap, so it reads as what opened the sheet and what closes it. */
+.recipe-pages-view__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 69;
+  border: 0;
+  background: var(--cp-scrim);
+  animation: rp-pages-fade-in 240ms ease-out both;
+}
+/* The bar, its buttons and the count ease into and out of their sheet look
+   in step with the scrim, rather than switching on the first frame (the bar
+   went see-through before the scrim behind it had darkened). */
+.recipe-mobile-topbar {
+  transition:
+    background-color 240ms ease-out,
+    border-color 240ms ease-out;
+}
+.recipe-mobile-topbar__start,
+.recipe-mobile-topbar__actions {
+  transition: opacity 240ms ease-out;
+}
+.recipe-deck-page-count__button {
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out;
+}
+html[data-pages-view] .recipe-mobile-topbar {
+  z-index: 71;
+  background: transparent;
+  border-bottom-color: transparent;
+  /* A tap on the dimmed bar falls through to the scrim and closes the sheet;
+     only the count (pointer-events: auto on it) still answers. */
+  pointer-events: none;
+}
+html[data-pages-view] .recipe-mobile-topbar__start,
+html[data-pages-view] .recipe-mobile-topbar__actions {
+  /* Gone, not dimmed: the sheet's own row (Pages, Organize, X) sits under
+     them now, in the bar's row (Amelia, 2026-11-30). */
+  opacity: 0;
+  pointer-events: none;
+}
+/* The tab: the count runs down to the bar's bottom edge, where the sheet
+   starts, in the sheet's colour, with the inside corners curving out into the
+   sheet. The bottom padding matches the bar's, so the numbers don't move. */
+/* -2px: over the bar's own 1px border and the sheet's top edge, so no line
+   shows where the tab meets the sheet. */
+html[data-pages-view] .recipe-mobile-topbar__count {
+  bottom: -2px;
+  align-items: stretch;
+}
+html[data-pages-view] .recipe-deck-page-count__button {
+  position: relative;
+  padding: 0 14px 12px;
+  border-radius: 14px 14px 0 0;
+  background: var(--cp-page);
+  color: var(--cp-ink);
+}
+html[data-pages-view] .recipe-deck-page-count__button::before,
+html[data-pages-view] .recipe-deck-page-count__button::after {
+  animation: rp-pages-fade-in 160ms ease-out both;
+  position: absolute;
+  bottom: 0;
+  /* 1px wider, tucked under the tab, so no subpixel seam shows between. */
+  width: 15px;
+  height: 14px;
+  content: "";
+  pointer-events: none;
+}
+html[data-pages-view] .recipe-deck-page-count__button::before {
+  right: calc(100% - 1px);
+  background: radial-gradient(circle at 0 0, transparent 14px, var(--cp-page) 14.5px);
+}
+html[data-pages-view] .recipe-deck-page-count__button::after {
+  left: calc(100% - 1px);
+  background: radial-gradient(circle at 100% 0, transparent 14px, var(--cp-page) 14.5px);
+}
+.recipe-pages-view {
+  border-radius: 20px 20px 0 0;
+  box-shadow: var(--cp-shadow-sheet);
+  /* Unfolds down and out from under the tab: it starts the count's width
+     (--rp-tab-scale and --rp-tab-shift, measured by MobilePagesPanel) and
+     almost no height, and opens to the whole sheet on an iOS-sheet curve.
+     Transform, not clip-path: WebKit runs a clip-path animation on the main
+     thread, where opening the sheet's contents stalled it and it jumped; a
+     transform runs on the compositor and keeps moving. The contents fade in
+     only once it's mostly open, so their stretch never shows. */
+  transform-origin: 50% 0;
+  animation: rp-pages-grow 320ms cubic-bezier(0.32, 0.72, 0, 1) backwards;
+}
+.recipe-pages-view > * {
+  animation: rp-pages-content-in 200ms ease-out 110ms backwards;
+}
+@keyframes rp-pages-grow {
+  from {
+    transform: translateX(var(--rp-tab-shift, 0)) scale(var(--rp-tab-scale, 0.3), 0.02);
+  }
+  to {
+    transform: none;
+  }
+}
+/* Pages draw once the sheet has opened (LazyThumb waits for it), so they
+   come in softly rather than popping. */
+.recipe-pages-view__thumb > * {
+  animation: rp-pages-fade-in 180ms ease-out both;
+}
+@keyframes rp-pages-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes rp-pages-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Closing: the same way back, quicker, into the tab, and the scrim lifts.
+   MobilePagesPanel keeps it mounted until this ends (CLOSE_MS). */
+.recipe-pages-view.is-closing,
+.recipe-pages-view__scrim.is-closing {
+  pointer-events: none;
+}
+.recipe-pages-view.is-closing {
+  animation: rp-pages-shrink 200ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+.recipe-pages-view.is-closing > * {
+  animation: rp-pages-fade-out 90ms ease-in both;
+}
+.recipe-pages-view__scrim.is-closing {
+  animation: rp-pages-fade-out 200ms ease-in both;
+}
+@keyframes rp-pages-shrink {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateX(var(--rp-tab-shift, 0)) scale(var(--rp-tab-scale, 0.3), 0.02);
+  }
+}
+@keyframes rp-pages-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+/* While it shrinks the bar comes back to full strength; the count stays the
+   sheet's tab until the sheet has gone into it. */
+html[data-pages-view="closing"] .recipe-mobile-topbar {
+  background: var(--cp-card);
+  border-bottom-color: var(--cp-line);
+}
+html[data-pages-view="closing"] .recipe-mobile-topbar__start,
+html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .recipe-pages-view,
+  .recipe-pages-view > *,
+  .recipe-pages-view__thumb > *,
+  .recipe-pages-view__scrim,
+  .recipe-mobile-topbar,
+  .recipe-mobile-topbar__start,
+  .recipe-mobile-topbar__actions,
+  .recipe-deck-page-count__button,
+  .recipe-deck-page-count__button::before,
+  .recipe-deck-page-count__button::after {
+    animation: none;
+    transition: none;
+  }
+}
+.recipe-pages-view__title {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-dialog-title);
+  font-weight: 800;
+}
+.recipe-pages-view__hint {
+  flex: none;
+  margin: 0;
+  padding: 0 16px 6px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+}
+.recipe-pages-view__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px 16px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.recipe-pages-view__group + .recipe-pages-view__group {
+  margin-top: 20px;
+}
+.recipe-pages-view__heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+}
+.recipe-pages-view__heading h3 {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 700;
+}
+.recipe-pages-view__heading.is-drop-target {
+  box-shadow: var(--cp-selected-ring);
+}
+.recipe-pages-view__chapter-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--cp-line);
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-card);
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 700;
+}
+.recipe-pages-view__chapter-name:focus {
+  outline: none;
+  border-color: var(--cp-selected-border);
+  box-shadow: var(--cp-focus-ring);
+}
+.recipe-pages-view__empty {
+  margin: 0;
+  padding: 18px 12px;
+  border: 1px dashed var(--cp-line-strong);
+  border-radius: 10px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+  text-align: center;
+}
+.recipe-pages-view__grid {
+  display: grid;
+  gap: 16px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recipe-pages-view__grid > li {
+  position: relative;
+  min-width: 0;
+}
+.recipe-pages-view__page {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cp-ink-soft);
+  text-align: left;
+}
+.recipe-pages-view__frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  border: 1px solid var(--cp-line);
+  border-radius: 6px;
+  background: var(--cp-card);
+}
+.recipe-pages-view__thumb {
+  display: block;
+  pointer-events: none;
+}
+.recipe-pages-view__page[aria-current="page"] .recipe-pages-view__frame,
+.recipe-pages-view__page.is-selected .recipe-pages-view__frame {
+  border-color: var(--cp-selected-border);
+  box-shadow: var(--cp-selected-ring);
+}
+.recipe-pages-view__page[aria-current="page"] {
+  color: var(--cp-selected-text);
+}
+.recipe-pages-view__page:focus-visible {
+  outline: none;
+}
+.recipe-pages-view__page:focus-visible .recipe-pages-view__frame {
+  box-shadow: var(--cp-focus-ring);
+}
+/* min-width 0: a flex item is otherwise at least as wide as its unbroken
+   text, so a long name ("Our Favorite Recipes") ran into the next column in
+   Safari instead of ending in "…". */
+.recipe-pages-view__label {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--cp-fs-caption);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Its own button over the page's top corner: the page goes to itself, the
+   tick selects. A 36px target around a 22px circle. */
+.recipe-pages-view__check {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cp-on-accent);
+}
+.recipe-pages-view__check::before {
+  position: absolute;
+  inset: 7px;
+  border: 1.5px solid var(--cp-line-strong);
+  border-radius: 999px;
+  background: var(--cp-card);
+  content: "";
+}
+.recipe-pages-view__check > svg {
+  position: relative;
+}
+.recipe-pages-view__check:focus-visible {
+  outline: none;
+}
+.recipe-pages-view__check:focus-visible::before {
+  box-shadow: var(--cp-focus-ring);
+}
+.recipe-pages-view__check.is-checked::before {
+  border-color: var(--cp-accent);
+  background: var(--cp-accent);
+}
+/* The page under a finger that's dragging it: lifted, and out of the way of
+   what it's dropped onto. */
+.recipe-pages-view__page.is-dragging {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow: var(--cp-shadow-md);
+  opacity: 0.9;
+}
+/* Where a dragged recipe will land: a bar on that side of the page. */
+.recipe-pages-view__grid > li.is-drop-before::before,
+.recipe-pages-view__grid > li.is-drop-after::after {
+  position: absolute;
+  top: 0;
+  bottom: 22px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--cp-accent);
+  content: "";
+}
+.recipe-pages-view__grid > li.is-drop-before::before {
+  left: -8px;
+}
+.recipe-pages-view__grid > li.is-drop-after::after {
+  right: -8px;
+}
+.recipe-pages-view__add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  padding: 6px;
+  border: 1px dashed var(--cp-line-strong);
+  border-radius: 6px;
+  background: var(--cp-surface-soft);
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-caption);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+.recipe-pages-view__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--cp-line);
+  background: var(--cp-card);
+}
+.recipe-pages-view__count {
+  flex: 1 1 auto;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
 }
 
 .recipe-spread__page.is-focused .photo-placeholder:hover {
@@ -5337,7 +6202,7 @@ textarea.recipe-page-fields__input {
    judge a crop, and the control sat over the picture it was meant to show.
    A zoom already set elsewhere still renders and prints; only the control
    goes. Same breakpoint as the phone deck (DECK_MOBILE_QUERY). */
-@media screen and (max-width: 820px) {
+@media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
   .recipe-image-spread__zoom {
     display: none;
   }
@@ -6117,6 +6982,19 @@ textarea.recipe-page-fields__input {
   field-sizing: content;
 }
 
+/* The edition line reads like the author line above it. It had no colour of
+   its own, so it kept this white on every theme's paper and couldn't be read.
+   Each rule that colours `.recipe-card__cover-author` has an edition twin with
+   the same selector right after it (e2e/cover-edition.spec.ts). This one is
+   scoped to the cover only because globals.css owns the bare class (its size).
+   Its weight is the author line's too: set in regular weight, a real line
+   that prints read as faint placeholder text. */
+.recipe-card--cover .recipe-card__cover-edition {
+  color: #fff;
+  opacity: 0.86;
+  font-weight: 700;
+}
+
 /* Back cover: centered closing content on the template's own paper. */
 .recipe-card__cover-back-content {
   position: absolute;
@@ -6224,6 +7102,12 @@ textarea.recipe-page-fields__input {
   text-shadow: none;
   opacity: 1;
 }
+.recipe-template--heirloom .recipe-card__cover-edition,
+.recipe-template--keepsake .recipe-card__cover-edition {
+  color: var(--recipe-accent);
+  text-shadow: none;
+  opacity: 1;
+}
 .recipe-template--heirloom .recipe-card__cover-subtitle,
 .recipe-template--keepsake .recipe-card__cover-subtitle {
   margin-bottom: 0.28in;
@@ -6232,6 +7116,10 @@ textarea.recipe-page-fields__input {
 .recipe-template--keepsake .recipe-card__cover-author {
   color: var(--recipe-muted);
   margin-top: 0.3in;
+}
+.recipe-template--heirloom .recipe-card__cover-edition,
+.recipe-template--keepsake .recipe-card__cover-edition {
+  color: var(--recipe-muted);
 }
 .recipe-template--heirloom .recipe-card__cover-rule,
 .recipe-template--keepsake .recipe-card__cover-rule {
@@ -6316,6 +7204,10 @@ textarea.recipe-page-fields__input {
   text-shadow: none;
   opacity: 1;
 }
+.recipe-template--bistro .recipe-card__cover-edition {
+  text-shadow: none;
+  opacity: 1;
+}
 .recipe-template--bistro .recipe-card__cover-title {
   color: var(--recipe-accent-2);
 }
@@ -6323,6 +7215,9 @@ textarea.recipe-page-fields__input {
   color: var(--recipe-accent);
 }
 .recipe-template--bistro .recipe-card__cover-author {
+  color: var(--recipe-ink);
+}
+.recipe-template--bistro .recipe-card__cover-edition {
   color: var(--recipe-ink);
 }
 .recipe-template--bistro .recipe-card__cover-rule {
@@ -6372,6 +7267,11 @@ textarea.recipe-page-fields__input {
   opacity: 1;
   text-transform: uppercase;
 }
+.recipe-template--counter .recipe-card__cover-edition {
+  color: var(--recipe-ink);
+  text-shadow: none;
+  opacity: 1;
+}
 .recipe-template--counter .recipe-card__cover-subtitle {
   color: var(--recipe-accent-2);
   opacity: 1;
@@ -6405,6 +7305,15 @@ textarea.recipe-page-fields__input {
   text-align: center;
   margin-left: auto;
   margin-right: auto;
+}
+/* A text-only framed opener centres its words on the page. The opener is a
+   plain block here and its body only as tall as its words, so the body's
+   own centring had no height to work in and the words printed at the top.
+   Filling the page gives it the room. */
+.recipe-template--heirloom .recipe-card--chapter:not(.recipe-card--chapter-with-photo) > .recipe-card__chapter-body,
+.recipe-template--keepsake .recipe-card--chapter:not(.recipe-card--chapter-with-photo) > .recipe-card__chapter-body {
+  box-sizing: border-box;
+  min-height: 100%;
 }
 /* Keepsake's chapter draws no inset frame of its own: the card's double
    border is its frame. One was declared here, but the theme's
@@ -6768,6 +7677,20 @@ textarea.recipe-page-fields__input {
   bottom: calc(282 * var(--halloween-u) + 0.08in);
 }
 
+/* Winter: the page number rises above the snowman, as Fall's does above the
+   pumpkins. */
+.recipe-template--winter .recipe-book-folio {
+  bottom: calc(283 * var(--winter-u) + 0.08in);
+}
+
+.recipe-print-preview--card-6x4 .recipe-card-set.recipe-template--winter .recipe-card[data-in-book] {
+  --recipe-card-keepout-h: 1.26in;
+}
+
+.recipe-print-preview--letter .recipe-card-set.recipe-template--winter .recipe-card[data-in-book] {
+  --recipe-card-keepout-h: 1.62in;
+}
+
 .recipe-print-preview--card-6x4 .recipe-card-set.recipe-template--halloween .recipe-card[data-in-book] {
   --recipe-card-keepout-h: 1.22in;
 }
@@ -6790,35 +7713,40 @@ textarea.recipe-page-fields__input {
 .recipe-template--garden .recipe-card-page[data-edge-only] .recipe-book-runhead,
 .recipe-template--garden .recipe-card-page[data-edge-only] .recipe-book-folio,
 .recipe-template--fall .recipe-card-page[data-edge-only] .recipe-book-folio,
+.recipe-template--winter .recipe-card-page[data-edge-only] .recipe-book-folio,
 .recipe-template--halloween .recipe-card-page[data-edge-only] .recipe-book-runhead {
   bottom: 0.24in;
 }
 
-.recipe-print-preview .recipe-card-set.recipe-template--christmas .recipe-card.recipe-card--continued[data-in-book],
-.recipe-print-preview .recipe-card-set.recipe-template--market .recipe-card.recipe-card--continued[data-in-book],
-.recipe-print-preview .recipe-card-set.recipe-template--garden .recipe-card.recipe-card--continued[data-in-book],
-.recipe-print-preview .recipe-card-set.recipe-template--fall .recipe-card.recipe-card--continued[data-in-book],
-.recipe-print-preview .recipe-card-set.recipe-template--halloween .recipe-card.recipe-card--continued[data-in-book] {
+.recipe-print-preview .recipe-card-set.recipe-template--christmas .recipe-card.recipe-card--edge-only,
+.recipe-print-preview .recipe-card-set.recipe-template--market .recipe-card.recipe-card--edge-only,
+.recipe-print-preview .recipe-card-set.recipe-template--garden .recipe-card.recipe-card--edge-only,
+.recipe-print-preview .recipe-card-set.recipe-template--fall .recipe-card.recipe-card--edge-only,
+.recipe-print-preview .recipe-card-set.recipe-template--halloween .recipe-card.recipe-card--edge-only,
+.recipe-print-preview .recipe-card-set.recipe-template--winter .recipe-card.recipe-card--edge-only {
   --recipe-card-padding-bottom: 0.42in;
   --recipe-card-keepout-w: 0in;
   --recipe-card-keepout-h: 0in;
 }
 
-.recipe-print-preview--letter .recipe-card-set.recipe-template--christmas .recipe-card.recipe-card--continued[data-in-book],
-.recipe-print-preview--letter .recipe-card-set.recipe-template--market .recipe-card.recipe-card--continued[data-in-book],
-.recipe-print-preview--letter .recipe-card-set.recipe-template--garden .recipe-card.recipe-card--continued[data-in-book],
-.recipe-print-preview--letter .recipe-card-set.recipe-template--fall .recipe-card.recipe-card--continued[data-in-book],
-.recipe-print-preview--letter .recipe-card-set.recipe-template--halloween .recipe-card.recipe-card--continued[data-in-book] {
+.recipe-print-preview--letter .recipe-card-set.recipe-template--christmas .recipe-card.recipe-card--edge-only,
+.recipe-print-preview--letter .recipe-card-set.recipe-template--market .recipe-card.recipe-card--edge-only,
+.recipe-print-preview--letter .recipe-card-set.recipe-template--garden .recipe-card.recipe-card--edge-only,
+.recipe-print-preview--letter .recipe-card-set.recipe-template--fall .recipe-card.recipe-card--edge-only,
+.recipe-print-preview--letter .recipe-card-set.recipe-template--halloween .recipe-card.recipe-card--edge-only,
+.recipe-print-preview--letter .recipe-card-set.recipe-template--winter .recipe-card.recipe-card--edge-only {
   --recipe-card-padding-bottom: 0.5in;
 }
 
 /* Fall's continued book pages have no leaves to clear, and Halloween's no
-   hand to wrap around. */
-.recipe-print-preview .recipe-card-set.recipe-template--fall .recipe-card.recipe-card--continued[data-in-book] {
+   hand to wrap around. Continued pages only: a quiet book's first page of a
+   recipe has no leaves either, but keeps the room above its title. */
+.recipe-print-preview .recipe-card-set.recipe-template--fall .recipe-card.recipe-card--edge-only.recipe-card--continued,
+.recipe-print-preview .recipe-card-set.recipe-template--winter .recipe-card.recipe-card--edge-only.recipe-card--continued {
   --recipe-card-padding-top: 0.16in;
 }
 
-.recipe-print-preview .recipe-card-set.recipe-template--halloween .recipe-card.recipe-card--continued[data-in-book] .recipe-card__method::before {
+.recipe-print-preview .recipe-card-set.recipe-template--halloween .recipe-card.recipe-card--edge-only .recipe-card__method::before {
   display: none;
 }
 
@@ -7323,11 +8251,44 @@ textarea.recipe-page-fields__input {
   text-align: center;
   opacity: 1;
 }
+.recipe-card--cover-front[data-cover-mode="none"] .recipe-card__cover-edition {
+  color: var(--recipe-muted);
+  opacity: 1;
+}
 .recipe-card--cover-front[data-cover-mode="none"] .recipe-card__cover-rule {
   background: var(--recipe-accent);
   margin-left: auto;
   margin-right: auto;
   opacity: 1;
+}
+
+/* A photo "in the card" (`data-cover-photo="card"`, CoverConfig.photoPlacement):
+   the theme's designed cover above, the picture under the words, inside the
+   same centered lockup so the two move as one. Sized by the page, not the
+   photo, so every book's cover holds the same shape whatever is chosen.
+   The gap above it is at least the one between a theme's rule and its author
+   line (Heirloom's is 0.58in): any less and the byline and edition drift
+   down onto the photo instead of reading with the title. */
+.recipe-card__cover-inset {
+  position: relative;
+  flex: none;
+  width: 82%;
+  height: calc(var(--recipe-card-min-height, 11in) * 0.3);
+  margin-top: 0.56in;
+  overflow: hidden;
+  border-radius: 0.06in;
+  background: color-mix(in srgb, var(--recipe-bg) 88%, var(--recipe-muted));
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.recipe-card__cover-inset-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 /* ── Photo covers on the paper themes: readable title plate ────────────────
@@ -7381,6 +8342,12 @@ textarea.recipe-page-fields__input {
   color: var(--recipe-muted);
   text-shadow: none;
   text-align: center;
+  opacity: 1;
+}
+.recipe-card-set:not(.recipe-template--classic):not(.recipe-template--pantry) .recipe-card--cover-front[data-cover-mode="grid"] .recipe-card__cover-edition,
+.recipe-card-set:not(.recipe-template--classic):not(.recipe-template--pantry) .recipe-card--cover-front[data-cover-mode="photo"] .recipe-card__cover-edition {
+  color: var(--recipe-muted);
+  text-shadow: none;
   opacity: 1;
 }
 .recipe-card-set:not(.recipe-template--classic):not(.recipe-template--pantry) .recipe-card--cover-front[data-cover-mode="grid"] .recipe-card__cover-rule,
@@ -7978,13 +8945,16 @@ textarea.recipe-card__toc-title {
    grid-photo cover then sizes to its (square) images and shoves the title lockup
    off the bottom of the page (fixed only by an edit-triggered reflow). Covers
    manage their own stacking, so re-assert their pieces as absolute. Placed after
-   all four theme rules so it wins on source order at equal specificity. */
+   all four theme rules so it wins on source order at equal specificity. The
+   back cover and dedication's words were missed, so on Heirloom and Keepsake
+   they sat at the top of the page instead of its middle. */
 .recipe-card--cover > .recipe-card__cover-photo,
 .recipe-card--cover > .recipe-card__cover-image,
 .recipe-card--cover > .recipe-card__cover-scrim,
 .recipe-card--cover > .recipe-card__cover-band,
 .recipe-card--cover > .recipe-card__cover-frame,
-.recipe-card--cover > .recipe-card__cover-content {
+.recipe-card--cover > .recipe-card__cover-content,
+.recipe-card--cover > .recipe-card__cover-back-content {
   position: absolute;
 }
 
@@ -8587,6 +9557,49 @@ textarea.recipe-card__toc-title {
   white-space: nowrap;
 }
 
+/* A header taller than its page (a long description and a byline beside a
+   photo on a 6x4 at a big text size) has nothing left to move, so its new
+   fields shrink with the title as the last resort (`RecipeFace.titleFit`,
+   `--recipe-title-fit`). Set only on a face whose header overflowed; the
+   cookbook's own headnote and facts are left as they always were. */
+.recipe-card__header .recipe-card__description {
+  font-size: calc(10pt * var(--recipe-font-scale, 1) * var(--recipe-title-fit, 1));
+}
+
+.recipe-card__header .recipe-card__byline .recipe-card__fact-label {
+  font-size: calc(7.5pt * var(--recipe-font-scale, 1) * var(--recipe-title-fit, 1));
+}
+
+.recipe-card__header .recipe-card__byline .recipe-card__fact-value {
+  font-size: calc(10.5pt * var(--recipe-font-scale, 1) * var(--recipe-title-fit, 1));
+}
+
+/* On recipe cards the new fields take the card's own role sizes, so they
+   grow and shrink with 6x4, 4x6 and full page like the steps beside them.
+   The fixed sizes above are a cookbook page's, where they always were. */
+.recipe-card:not([data-in-book]) .recipe-card__header .recipe-card__description {
+  font-size: calc(var(--recipe-card-body-size) * var(--recipe-title-fit, 1));
+}
+
+.recipe-card:not([data-in-book]) .recipe-card__header .recipe-card__byline .recipe-card__fact-label {
+  font-size: calc(var(--recipe-card-label-size) * var(--recipe-title-fit, 1));
+}
+
+.recipe-card:not([data-in-book]) .recipe-card__header .recipe-card__byline .recipe-card__fact-value {
+  font-size: calc(var(--recipe-card-body-size) * var(--recipe-title-fit, 1));
+}
+
+/* Contributor and Category (lib/recipeFields.ts): the cookbook's facts on
+   any page, under the time and servings. They may wrap: a name runs longer
+   than a cook time. */
+.recipe-card__byline .recipe-card__fact {
+  white-space: normal;
+}
+
+.recipe-card__byline .recipe-card__fact-value {
+  max-width: none;
+}
+
 .recipe-card__fact-label {
   font-size: calc(7.5pt * var(--recipe-font-scale, 1));
   font-weight: 800;
@@ -8664,6 +9677,38 @@ textarea.recipe-card__toc-title {
   margin-top: 21px;
 }
 
+/* What prints after the steps (`RecipeFace.tail`, lib/recipeFields.ts): the
+   cook's own notes, across the whole width under both columns, headed the way
+   the theme heads Ingredients and Steps. Rows sit at the top: a grid card's
+   rows otherwise stretch to the card's height and float the notes down to its
+   foot, away from the steps they follow. */
+.recipe-card__cols--with-tail {
+  align-content: start;
+}
+
+.recipe-card__tail {
+  grid-column: 1 / -1;
+  margin-top: 14px;
+}
+
+.recipe-print-preview--letter .recipe-card__tail {
+  margin-top: 21px;
+}
+
+/* Each paragraph of the note is a run of sentence-sized pieces
+   (`.recipe-card__tail-item` spans) the measurer can move one at a time. */
+.recipe-card__tail-text + .recipe-card__tail-text {
+  margin-top: 0.45em;
+}
+
+.recipe-card__tail-text {
+  margin: 0;
+  font-size: var(--recipe-card-body-size);
+  line-height: 1.4;
+  color: var(--recipe-ink);
+  white-space: pre-wrap;
+}
+
 .recipe-card__label {
   font-size: var(--recipe-card-label-size);
   font-weight: 800;
@@ -8685,15 +9730,6 @@ textarea.recipe-card__toc-title {
   display: inline-block;
 }
 
-/* Same hover-reveal as a row's own "+ Add below" (see `.recipe-card__editable-
-   line:hover` above) — this one lets a section title go in first, before any
-   existing ingredient/step, instead of only ever landing after one. */
-@media (hover: hover) {
-  .recipe-card__label-inline:hover > .recipe-card__add-line {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
 
 /* "Ingredients" / "Steps" can be renamed or removed per recipe (see
    lib/recipeHeadings.ts): the same hairline-on-hover as a section title, and
@@ -9344,28 +10380,23 @@ textarea.recipe-card__toc-title {
   cursor: pointer;
 }
 
-/* Hover, or the button's own keyboard focus — deliberately NOT
+/* The button's own keyboard focus, deliberately NOT
    `:focus-within`. In edit mode every line is a real field, so focus-within
    meant "someone is typing in this row", and Add below appeared under the
    caret in the one moment it is certainly not what they are reaching for.
 
-   The hover half is fenced to devices that can actually hover, and that is
-   load-bearing rather than tidy. iOS Safari answers a first tap on anything
-   whose :hover reveals content by treating the tap AS the hover and holding
-   back the click — so every line took two taps to open, the first one only
-   surfacing this pill. On a touch screen Enter in the field is how a line gets
-   added. */
+   Never reveal it on :hover again without fencing it to (hover: hover): iOS
+   Safari treats a first tap on anything whose :hover reveals content AS the
+   hover and holds back the click, so every line took two taps to open. */
 .recipe-card__add-line:focus-visible {
   opacity: 1;
   pointer-events: auto;
 }
-@media (hover: hover) {
-  .recipe-card__editable-line:hover > .recipe-card__add-line,
-  .recipe-card__section-title--editable:hover > .recipe-card__add-line {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
+/* No hover reveal any more, on any device (Amelia, 2026-11-13): the text
+   toolbar's "Add below" does this job for the line being typed in, so a pill
+   under every row the pointer crossed was a second copy of it. Still reachable
+   by keyboard (focus-visible above); an empty list keeps its permanent
+   `--empty` prompt below. */
 
 /* ── Body / heading glyphs ───────────────────────────────────────────────────
    The switch itself now lives in the page toolbar; only the letters are still
@@ -9401,18 +10432,17 @@ textarea.recipe-card__toc-title {
   font-size: 13px;
 }
 
-/* The letterforms ARE the icons, so in the text toolbar they come down with
-   its 22px buttons — left at 11/13 they filled that box edge to edge. Here
-   rather than with the rest of that bar so both sizes of a glyph are read
-   together. */
+/* The letterforms ARE the icons. With 26px buttons they take the page
+   bar's own 11/13. Here rather than with the rest of that bar so both sizes
+   of a glyph are read together. */
 .recipe-text-toolbar .recipe-card__line-kind-glyph {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .recipe-text-toolbar .recipe-card__line-kind-glyph--heading,
 .recipe-text-toolbar .recipe-card__line-kind-glyph--bold,
 .recipe-text-toolbar .recipe-card__line-kind-glyph--italic {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .recipe-card__section-title-edit {
@@ -9577,7 +10607,8 @@ textarea.recipe-card__toc-title {
   .recipe-template--poster,
   .recipe-template--christmas,
   .recipe-template--fall,
-  .recipe-template--halloween
+  .recipe-template--halloween,
+  .recipe-template--winter
 ) .recipe-card__footer {
   display: none;
 }
@@ -9597,7 +10628,8 @@ textarea.recipe-card__toc-title {
   .recipe-template--poster,
   .recipe-template--christmas,
   .recipe-template--fall,
-  .recipe-template--halloween
+  .recipe-template--halloween,
+  .recipe-template--winter
 ) .recipe-card__footer:has(.recipe-card__footer-source) {
   display: flex;
 }
@@ -9617,7 +10649,8 @@ textarea.recipe-card__toc-title {
   .recipe-template--poster,
   .recipe-template--christmas,
   .recipe-template--fall,
-  .recipe-template--halloween
+  .recipe-template--halloween,
+  .recipe-template--winter
 ) .recipe-card__footer-brand {
   display: none;
 }
@@ -9883,6 +10916,52 @@ textarea.recipe-card__toc-title {
   max-width: 100%;
 }
 
+/* Rows a long press opens a menu on (lib/useLongPress): iOS would otherwise
+   put its own copy/select callout over that menu, and start a text
+   selection under the finger. */
+.rp-long-press {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* "Ready for another recipe?" (PrintDialogs): the tick sits on the title's
+   line, the main action spans the panel, and the two quiet ways out stack
+   under it, centred. */
+.another-recipe__heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Clear of the close button, as the title alone was. */
+  padding-right: 28px;
+}
+.another-recipe__heading h2 {
+  padding: 0;
+}
+.another-recipe__check {
+  flex: none;
+  color: var(--cp-accent);
+}
+.another-recipe__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 20px;
+}
+.another-recipe__feedback {
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.another-recipe__feedback:hover {
+  color: var(--cp-ink);
+}
+
 @keyframes print-success-fade {
   from {
     opacity: 0;
@@ -10098,9 +11177,11 @@ textarea.recipe-card__toc-title {
   bottom: 16px;
 }
 
-@media (max-width: 900px) {
+@media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
   /* The phone layout has its own toolbars over the deck; a floating cluster
-     there would land on top of them. */
+     there would land on top of them. Same query as the phone layout itself:
+     this used to stop at 900px, so 821-900px had the desktop layout with no
+     zoom. */
   .recipe-deck-zoom {
     display: none;
   }
@@ -10947,12 +12028,12 @@ textarea.recipe-card__toc-title {
 /* A smaller photo than the default on the newer themes, whose art already
    gives the card its picture: 0.72in on a 6x4 (Keepsake's size) and 1.3in on
    Full Page, against the default 0.92in / 1.7in. */
-.recipe-print-preview--card-6x4 :is(.recipe-template--typewriter, .recipe-template--garden, .recipe-template--quilt, .recipe-template--market, .recipe-template--supper, .recipe-template--diner, .recipe-template--poster, .recipe-template--christmas, .recipe-template--fall, .recipe-template--halloween) .recipe-card__header--with-photo .recipe-card__photo {
+.recipe-print-preview--card-6x4 :is(.recipe-template--typewriter, .recipe-template--garden, .recipe-template--quilt, .recipe-template--market, .recipe-template--supper, .recipe-template--diner, .recipe-template--poster, .recipe-template--christmas, .recipe-template--fall, .recipe-template--halloween, .recipe-template--winter) .recipe-card__header--with-photo .recipe-card__photo {
   width: calc((0.72in - var(--recipe-photo-mat, 0px)) * var(--recipe-photo-scale, 1) + var(--recipe-photo-mat, 0px));
   height: calc((0.72in - var(--recipe-photo-mat, 0px)) * var(--recipe-photo-scale, 1) + var(--recipe-photo-mat, 0px));
 }
 
-.recipe-print-preview--letter :is(.recipe-template--typewriter, .recipe-template--garden, .recipe-template--quilt, .recipe-template--market, .recipe-template--supper, .recipe-template--diner, .recipe-template--poster, .recipe-template--christmas, .recipe-template--fall, .recipe-template--halloween) .recipe-card__header--with-photo .recipe-card__photo {
+.recipe-print-preview--letter :is(.recipe-template--typewriter, .recipe-template--garden, .recipe-template--quilt, .recipe-template--market, .recipe-template--supper, .recipe-template--diner, .recipe-template--poster, .recipe-template--christmas, .recipe-template--fall, .recipe-template--halloween, .recipe-template--winter) .recipe-card__header--with-photo .recipe-card__photo {
   width: calc((1.3in - var(--recipe-photo-mat, 0px)) * var(--recipe-photo-scale, 1) + var(--recipe-photo-mat, 0px));
   height: calc((1.3in - var(--recipe-photo-mat, 0px)) * var(--recipe-photo-scale, 1) + var(--recipe-photo-mat, 0px));
 }
@@ -10976,8 +12057,7 @@ textarea.recipe-card__toc-title {
 
 /* ── Document ──────────────────────────────────────────────────────────────
    The free theme: a recipe typed into a word processor. Black type on white,
-   Times New Roman (Tinos, its metric clone, where a device has no Times),
-   bold sentence-case headings, ordinary bullets and
+   set in a Times, bold sentence-case headings, ordinary bullets and
    "1." step numbers. No colour, no frame, no art: the designed looks are
    Pro (Classic moved there on 2026-10-29). */
 .recipe-template--document {
@@ -10991,8 +12071,13 @@ textarea.recipe-card__toc-title {
   --recipe-footer: #6b6b6b;
   --recipe-bullet: var(--recipe-ink);
   --recipe-radius: 0;
-  --recipe-title-font: "Times New Roman", Times, var(--font-tinos), serif;
-  font-family: "Times New Roman", Times, var(--font-tinos), serif;
+  /* TeX Gyre Termes first, not Times New Roman: the download is drawn on
+     Linux, which has no Times New Roman and silently swaps in Liberation
+     Serif, so a Mac previewed one face and downloaded another. Termes is a
+     bundled Times with Times New Roman's widths, so the preview, Print and
+     the download all draw the same Times letters and break lines alike. */
+  --recipe-title-font: var(--font-termes), "Times New Roman", Times, serif;
+  font-family: var(--font-termes), "Times New Roman", Times, serif;
 }
 
 .recipe-template--document .recipe-card__header {
@@ -11089,6 +12174,19 @@ textarea.recipe-card__toc-title {
   right: calc(var(--recipe-card-padding-x) + var(--recipe-card-keepout-w, 0in));
 }
 
+/* Outside a cookbook the link sits lower than the padding line, just above
+   the hills, so it reads as the card's foot rather than a line under the
+   recipe (Amelia, 2026-11-17). Only the link moves: the recipe keeps the
+   room it had. A cookbook page keeps it on the padding line, clear of the
+   chapter name that sits above the hills there. */
+.recipe-print-preview--card-6x4 .recipe-template--garden .recipe-card:not([data-in-book]) .recipe-card__footer {
+  bottom: 0.5in;
+}
+
+.recipe-print-preview--letter .recipe-template--garden .recipe-card:not([data-in-book]) .recipe-card__footer {
+  bottom: 0.9in;
+}
+
 /* Hidden unless the card is Garden, like every template decoration (see
    `.recipe-card__counter-band`). */
 .recipe-card__garden-band,
@@ -11114,7 +12212,8 @@ textarea.recipe-card__toc-title {
 .recipe-template--poster .recipe-card__header,
 .recipe-template--christmas .recipe-card__header,
 .recipe-template--fall .recipe-card__header,
-.recipe-template--halloween .recipe-card__header {
+.recipe-template--halloween .recipe-card__header,
+.recipe-template--winter .recipe-card__header {
   border-bottom: 0;
 }
 
@@ -11430,31 +12529,16 @@ textarea.recipe-card__toc-title {
   border-radius: calc(48 * var(--supper-u));
 }
 
-.recipe-card__supper-utensil,
-.recipe-card__supper-utensil-tint {
+/* The utensil (see `SupperFrame`): the art's strip at its 1452 x 110
+   proportions, a patch of the card's paper where the artist's rect opens the
+   line, and the utensil as a mask filled with the accent. Both colours come
+   from the card, so turning the background off whitens the patch with the
+   paper and a picked accent recolours the utensil with the frame. */
+.recipe-card__supper-utensil {
   left: var(--supper-inset);
   width: calc(100% - 2 * var(--supper-inset));
-  height: auto;
   bottom: calc(var(--supper-inset) - 28 * var(--supper-u));
-}
-
-/* The accent version of the utensil (see `SupperFrame`): the strip at the
-   art's 1452 x 110 proportions, its card-colored patch where the artist's
-   rect is, and the utensil as a mask filled with the accent. Shown, in place
-   of the image, only with a picked accent. */
-.recipe-card__supper-utensil-tint {
-  position: absolute;
-  display: none;
   aspect-ratio: 1452 / 110;
-  pointer-events: none;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-.recipe-accent-custom .recipe-template--supper:not(.recipe-template-option__thumb *) .recipe-card__supper-utensil {
-  display: none;
-}
-.recipe-accent-custom .recipe-template--supper:not(.recipe-template-option__thumb *) .recipe-card:not(.recipe-card--cover):not(.recipe-card--chapter-with-photo) .recipe-card__supper-utensil-tint {
-  display: block;
 }
 .recipe-card__supper-utensil-patch,
 .recipe-card__supper-utensil-mark {
@@ -11463,19 +12547,19 @@ textarea.recipe-card__toc-title {
 .recipe-card__supper-utensil-patch {
   background: var(--recipe-bg);
 }
-.recipe-card__supper-utensil-tint[data-utensil="fork"] .recipe-card__supper-utensil-patch {
+.recipe-card__supper-utensil[data-utensil="fork"] .recipe-card__supper-utensil-patch {
   left: 37.38%;
   top: 25.719%;
   width: 25.24%;
   height: 70.645%;
 }
-.recipe-card__supper-utensil-tint[data-utensil="spoon"] .recipe-card__supper-utensil-patch {
+.recipe-card__supper-utensil[data-utensil="spoon"] .recipe-card__supper-utensil-patch {
   left: 37.401%;
   top: 7.878%;
   width: 25.198%;
   height: 88.485%;
 }
-.recipe-card__supper-utensil-tint[data-utensil="knife"] .recipe-card__supper-utensil-patch {
+.recipe-card__supper-utensil[data-utensil="knife"] .recipe-card__supper-utensil-patch {
   left: 37.632%;
   top: 36.625%;
   width: 24.735%;
@@ -11913,9 +12997,18 @@ textarea.recipe-card__toc-title {
   font-family: var(--font-figtree), system-ui, sans-serif;
 }
 
+/* Only the leaves' top 77 units reach past the side padding; below that they
+   stay inside it, so the text starts under that line rather than under the
+   whole image. Letter's wider padding leaves more room beside them. */
 .recipe-template--fall .recipe-card {
   background-color: #f4edd8;
-  --recipe-card-padding-top: calc(132 * var(--fall-u) + 0.08in);
+  --recipe-card-padding-top: calc(80 * var(--fall-u) + 0.06in);
+  --recipe-card-padding-x: 0.42in;
+}
+
+.recipe-print-preview--letter .recipe-template--fall .recipe-card {
+  --recipe-card-padding-top: 0.5in;
+  --recipe-card-padding-x: 0.7in;
 }
 
 .recipe-print-preview--card-6x4 .recipe-template--fall .recipe-card {
@@ -11980,9 +13073,249 @@ textarea.recipe-card__toc-title {
   width: calc(334 * var(--fall-u));
 }
 
+/* (Winter's snowman uses these rules too.) The steps wrap around the pumpkins instead of a step moving on to the next
+   face. The steps' last column (or their single column) is stretched down to
+   the foot of the card, and two floats at its start put a pumpkin-sized box
+   in its bottom corner: a zero-width one as tall as the column less the box,
+   then the box, cleared under it. A step beside the box narrows (each step is
+   its own flex box, so it narrows whole) and the rest keep the full width.
+
+   The box is the keep-out corner less the card's padding, so a narrowed step
+   ends exactly at the corner's edge and lib/faceMeasure no longer reads it as
+   overrun; anything that does reach in (ingredients, which do not wrap) is
+   still pushed on, as before. Floats need plain blocks, so the stretched
+   column and its lists take margins for the gaps they had (as Halloween's
+   hand does). Set on the card, where the keep-out is, so a cookbook's taller
+   corner and a continued page's none carry through. */
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card {
+  --corner-wrap-w: calc(var(--recipe-card-keepout-w, 0in) - var(--recipe-card-padding-x));
+  --corner-wrap-h: calc(var(--recipe-card-keepout-h, 0in) - var(--recipe-card-padding-bottom));
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__cols:is(.recipe-card__cols--stacked, .recipe-card__cols--single, .recipe-card__cols--method-only) {
+  display: flex;
+  flex-direction: column;
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__cols:is(.recipe-card__cols--stacked, .recipe-card__cols--method-only) {
+  gap: 0;
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__cols > * {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__cols > .recipe-card__method:last-child {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* In a block the label's top margin folded into the section's; in a flex
+   column it would add to it. */
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__cols--stacked .recipe-card__method > .recipe-card__label:first-child {
+  margin-top: 0;
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__method > .recipe-card__section-groups:not(.recipe-card__section-groups--probe) {
+  flex: 1 0 auto;
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__method .recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe),
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__method .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child {
+  display: block;
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__method :is(.recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe), .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child) > * + * {
+  margin-top: calc(var(--recipe-card-step-gap) * 0.3);
+}
+
+.recipe-print-preview--letter :is(.recipe-template--fall, .recipe-template--winter) .recipe-card__method :is(.recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe), .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child) > * + * {
+  margin-top: calc(var(--recipe-card-step-gap) * 1.5);
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__method :is(.recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe), .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child) ol {
+  display: block;
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__method :is(.recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe), .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child) li + li {
+  margin-top: var(--recipe-card-step-gap);
+}
+
+/* A step there is a plain block, its number in the left gutter where the
+   flex row put it, so only the lines level with the pumpkins wrap short. */
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__method :is(.recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe), .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child) li {
+  display: block;
+  padding-left: calc(11pt + 5pt);
+}
+
+/* The step being edited wraps the same way. Its field clips its overflow,
+   which makes it a box of its own, and a box that cannot fit beside the
+   pumpkins drops below them, off the card. A div needs no clipping. */
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__method :is(.recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe), .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child) li > .recipe-card__inline-rich {
+  overflow: visible;
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__method :is(.recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe), .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child) li > .recipe-card__step-number {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__method :is(.recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe), .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child)::before {
+  content: "";
+  float: right;
+  width: 0;
+  height: max(0px, calc(100% - var(--corner-wrap-h)));
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card__method :is(.recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe), .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child) > :first-child::before {
+  content: "";
+  float: right;
+  clear: right;
+  width: max(0px, var(--corner-wrap-w));
+  height: max(0px, var(--corner-wrap-h));
+}
+
+/* A two-sided back with ingredients beside the steps swaps the columns, so
+   the steps are on the left, away from the pumpkins. */
+.recipe-print-preview[data-double-sided="true"] :is(.recipe-template--fall, .recipe-template--winter) .recipe-card--back:has(.recipe-card__cols:not(.recipe-card__cols--single):not(.recipe-card__cols--stacked):not(.recipe-card__cols--ingredients-only):not(.recipe-card__cols--method-only)) {
+  --corner-wrap-w: 0in;
+}
+
 /* The leaves are the cover's top edge; the shared accent band would lie over
    them. */
 .recipe-template--fall .recipe-card__cover-band {
+  display: none;
+}
+
+/* ── Winter (seasonal) ─────────────────────────────────────────────────────
+   White stock with the artist's snowflakes in both top
+   corners and a snowman in the bottom-right. Measured off her mockup, 1988
+   units across: `--winter-u` is one of those units at this card's width. All
+   three pieces are drawn at the same scale (1.33 mockup units to an SVG
+   unit) and sit where she put them: one snowflake at the left, 20 in and 18
+   down, 100 wide (101 tall), inside the side padding so the text starts
+   where it does on any card; right flakes 18 in and 7 down, 158 wide (183
+   tall); snowman 38 in and 18 up, 207 wide (265 tall).
+
+   The art never moves. Only the right cluster's top reaches past the side
+   padding (180 units in, down to 92), so a face with a header starts high
+   with the header stopping short of it, and a face without one (a back, a
+   continued face) starts below it. The snowman
+   is a keep-out corner the steps wrap around, as Fall's pumpkins are. */
+.recipe-template--winter {
+  --recipe-bg: #fff;
+  --recipe-ink: #33364a;
+  --recipe-muted: #676b85;
+  --recipe-accent: #5d6283;
+  --recipe-accent-2: #5d6283;
+  --recipe-bullet: #8d92b0;
+  --recipe-line: rgba(93, 98, 131, 0.24);
+  --recipe-step-bg: #e3e4ea;
+  --recipe-footer: #676b85;
+  --recipe-radius: 0;
+  --recipe-title-font: var(--font-shantell-sans), "Comic Sans MS", system-ui, sans-serif;
+  --winter-u: calc(var(--recipe-card-width) / 1988);
+  font-family: var(--font-nunito), system-ui, sans-serif;
+}
+
+.recipe-template--winter .recipe-card {
+  background-color: #fff;
+  --recipe-card-padding-x: 0.48in;
+  --recipe-card-padding-top: calc(95 * var(--winter-u) + 0.03in);
+}
+
+.recipe-template--winter .recipe-card:has(.recipe-card__header) {
+  --recipe-card-padding-top: 0.24in;
+}
+
+.recipe-print-preview--letter .recipe-template--winter .recipe-card {
+  --recipe-card-padding-x: 0.7in;
+}
+
+.recipe-print-preview--letter .recipe-template--winter .recipe-card:has(.recipe-card__header) {
+  --recipe-card-padding-top: 0.42in;
+}
+
+.recipe-template--winter .recipe-card__header {
+  padding-right: max(0px, calc(180 * var(--winter-u) - var(--recipe-card-padding-x)));
+}
+
+.recipe-template--winter .recipe-card[dir="rtl"] .recipe-card__header {
+  padding-left: max(0px, calc(180 * var(--winter-u) - var(--recipe-card-padding-x)));
+  padding-right: 0;
+}
+
+.recipe-print-preview--card-6x4 .recipe-template--winter .recipe-card {
+  --recipe-card-keepout-w: 0.8in;
+  --recipe-card-keepout-h: 0.9in;
+}
+
+.recipe-print-preview--letter .recipe-template--winter .recipe-card {
+  --recipe-card-keepout-w: 1.12in;
+  --recipe-card-keepout-h: 1.26in;
+}
+
+.recipe-template--winter .recipe-card__title {
+  color: #5d6283;
+  font-size: calc(var(--recipe-card-title-size) * 1.04 * var(--recipe-title-fit, 1));
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.recipe-template--winter .recipe-card__step-number {
+  color: #5d6283;
+}
+
+.recipe-template--winter .recipe-card__photo-img {
+  border-radius: 4px;
+}
+
+.recipe-template--winter .recipe-card__footer {
+  right: calc(var(--recipe-card-padding-x) + var(--recipe-card-keepout-w, 0in));
+}
+
+.recipe-card__winter-flakes-left,
+.recipe-card__winter-flakes-right,
+.recipe-card__winter-snowman {
+  position: absolute;
+  display: none;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.recipe-template--winter .recipe-card__winter-flakes-left,
+.recipe-template--winter .recipe-card__winter-flakes-right,
+.recipe-template--winter .recipe-card__winter-snowman {
+  display: block;
+}
+
+.recipe-card__winter-flakes-left {
+  top: calc(18 * var(--winter-u));
+  left: calc(20 * var(--winter-u));
+  width: calc(100 * var(--winter-u));
+}
+
+.recipe-card__winter-flakes-right {
+  top: calc(7 * var(--winter-u));
+  right: calc(18 * var(--winter-u));
+  width: calc(158 * var(--winter-u));
+}
+
+.recipe-card__winter-snowman {
+  right: calc(38 * var(--winter-u));
+  bottom: calc(18 * var(--winter-u));
+  width: calc(207 * var(--winter-u));
+}
+
+/* The flakes are the cover's top edge; the shared accent band would lie over
+   them. */
+.recipe-template--winter .recipe-card__cover-band {
   display: none;
 }
 
@@ -12007,9 +13340,11 @@ textarea.recipe-card__toc-title {
    they take margins for the gap they had. Its own right margin reaches past
    the card's padding to the card's edge, where the artist drew it.
 
-   It holds up the photo, so it belongs to whichever section starts under it:
-   the steps when they are the right-hand column, the ingredients when they
-   run full width above the steps (stacked) or have the face to themselves. */
+   It holds up the photo, so it shows only when the photo is on
+   (`.recipe-card--with-photo`), and only on the front: the back of a card is
+   plain paper. It belongs to whichever section starts under it: the steps
+   when they are the right-hand column, the ingredients when they run full
+   width above the steps (stacked) or have the face to themselves. */
 .recipe-template--halloween {
   --recipe-bg: #e4dac5;
   --recipe-ink: #1f1b16;
@@ -12103,8 +13438,8 @@ textarea.recipe-card__toc-title {
   display: block;
 }
 
-.recipe-template--halloween .recipe-card__cols:not(.recipe-card__cols--stacked):not(.recipe-card__cols--ingredients-only) .recipe-card__method::before,
-.recipe-template--halloween :is(.recipe-card__cols--stacked, .recipe-card__cols--ingredients-only) .recipe-card__ingredients::before {
+.recipe-template--halloween .recipe-card--with-photo:not(.recipe-card--back) .recipe-card__cols:not(.recipe-card__cols--stacked):not(.recipe-card__cols--ingredients-only) .recipe-card__method::before,
+.recipe-template--halloween .recipe-card--with-photo:not(.recipe-card--back) :is(.recipe-card__cols--stacked, .recipe-card__cols--ingredients-only) .recipe-card__ingredients::before {
   content: "";
   float: right;
   width: calc(376 * var(--halloween-u));
@@ -12115,25 +13450,11 @@ textarea.recipe-card__toc-title {
   print-color-adjust: exact;
 }
 
-/* On the back of a two-sided card the columns swap sides, so the steps may be
-   the LEFT column; the hand then stays inside them instead of reaching over
-   the ingredients. */
-.recipe-print-preview[data-double-sided="true"] .recipe-template--halloween .recipe-card--back .recipe-card__cols:not(.recipe-card__cols--single):not(.recipe-card__cols--stacked):not(.recipe-card__cols--ingredients-only):not(.recipe-card__cols--method-only) .recipe-card__method::before {
-  margin-right: 0;
-}
-
 /* A right-to-left card mirrors that: the steps are its LEFT column, so the
-   hand moves to the card's left edge (as drawn, never flipped). A two-sided
-   back swaps the columns again, steps on the right, and the hand is the
-   left-to-right front's. */
+   hand moves to the card's left edge (as drawn, never flipped). */
 .recipe-template--halloween .recipe-card[dir="rtl"] .recipe-card__cols:not(.recipe-card__cols--single):not(.recipe-card__cols--stacked):not(.recipe-card__cols--ingredients-only):not(.recipe-card__cols--method-only) .recipe-card__method::before {
   float: left;
   margin: 0 0.08in 0.06in calc(-1 * var(--recipe-card-padding-x));
-}
-
-.recipe-print-preview[data-double-sided="true"] .recipe-template--halloween .recipe-card--back[dir="rtl"] .recipe-card__cols:not(.recipe-card__cols--single):not(.recipe-card__cols--stacked):not(.recipe-card__cols--ingredients-only):not(.recipe-card__cols--method-only) .recipe-card__method::before {
-  float: right;
-  margin: 0 calc(-1 * var(--recipe-card-padding-x)) 0.06in 0.08in;
 }
 
 .recipe-template--halloween .recipe-card__method .recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe),
@@ -12194,13 +13515,45 @@ textarea.recipe-card__toc-title {
 }
 
 .recipe-template--fall .recipe-card[dir="rtl"],
+.recipe-template--winter .recipe-card[dir="rtl"],
 .recipe-template--garden .recipe-card[dir="rtl"] {
   --recipe-card-keepout-side: left;
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card[dir="rtl"] .recipe-card__method :is(.recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe), .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child)::before {
+  float: left;
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card[dir="rtl"] .recipe-card__method :is(.recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe), .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child) > :first-child::before {
+  float: left;
+  clear: left;
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card[dir="rtl"] .recipe-card__method :is(.recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe), .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child) li {
+  padding-left: 0;
+  padding-right: calc(11pt + 5pt);
+}
+
+:is(.recipe-template--fall, .recipe-template--winter) .recipe-card[dir="rtl"] .recipe-card__method :is(.recipe-card__section-groups:not(.recipe-card__section-groups--columns):not(.recipe-card__section-groups--probe), .recipe-card__section-groups--columns > .recipe-card__section-groups-column:last-child) li > .recipe-card__step-number {
+  left: auto;
+  right: 0;
 }
 
 .recipe-template--fall .recipe-card[dir="rtl"] .recipe-card__fall-leaves {
   left: auto;
   right: 0;
+}
+
+/* Winter's left snowflake and right cluster swap corners whole, each at its
+   own inset. */
+.recipe-template--winter .recipe-card[dir="rtl"] .recipe-card__winter-flakes-left {
+  left: auto;
+  right: calc(20 * var(--winter-u));
+}
+
+.recipe-template--winter .recipe-card[dir="rtl"] .recipe-card__winter-flakes-right {
+  right: auto;
+  left: calc(18 * var(--winter-u));
 }
 
 .recipe-template--fall .recipe-card[dir="rtl"] .recipe-card__fall-pumpkins,
@@ -12209,7 +13562,13 @@ textarea.recipe-card__toc-title {
   left: 0;
 }
 
+.recipe-template--winter .recipe-card[dir="rtl"] .recipe-card__winter-snowman {
+  right: auto;
+  left: calc(38 * var(--winter-u));
+}
+
 .recipe-template--fall .recipe-card[dir="rtl"] .recipe-card__footer,
+.recipe-template--winter .recipe-card[dir="rtl"] .recipe-card__footer,
 .recipe-template--garden .recipe-card[dir="rtl"] .recipe-card__footer {
   right: var(--recipe-card-padding-x);
   left: calc(var(--recipe-card-padding-x) + var(--recipe-card-keepout-w, 0in));
@@ -12231,15 +13590,21 @@ textarea.recipe-card__toc-title {
   bottom: calc(230 * var(--fall-u) + 0.08in);
 }
 
+.recipe-template--winter .recipe-card-page[data-dir="rtl"] .recipe-book-runhead {
+  bottom: calc(283 * var(--winter-u) + 0.08in);
+}
+
 .recipe-template--halloween .recipe-card-page[data-dir="rtl"] .recipe-book-folio {
   bottom: calc(282 * var(--halloween-u) + 0.08in);
 }
 
 .recipe-template--fall .recipe-card-page[data-dir="rtl"] .recipe-book-folio,
+.recipe-template--winter .recipe-card-page[data-dir="rtl"] .recipe-book-folio,
 .recipe-template--halloween .recipe-card-page[data-dir="rtl"] .recipe-book-runhead,
 .recipe-template--garden .recipe-card-page[data-dir="rtl"][data-edge-only] .recipe-book-runhead,
 .recipe-template--garden .recipe-card-page[data-dir="rtl"][data-edge-only] .recipe-book-folio,
 .recipe-template--fall .recipe-card-page[data-dir="rtl"][data-edge-only] .recipe-book-runhead,
+.recipe-template--winter .recipe-card-page[data-dir="rtl"][data-edge-only] .recipe-book-runhead,
 .recipe-template--halloween .recipe-card-page[data-dir="rtl"][data-edge-only] .recipe-book-folio {
   bottom: 0.24in;
 }
@@ -12269,7 +13634,10 @@ textarea.recipe-card__toc-title {
     .recipe-card__christmas-hats,
     .recipe-card__fall-leaves,
     .recipe-card__fall-pumpkins,
-    .recipe-card__halloween-grave
+    .recipe-card__halloween-grave,
+    .recipe-card__winter-flakes-left,
+    .recipe-card__winter-flakes-right,
+    .recipe-card__winter-snowman
   ),
 .recipe-card.recipe-card--chapter-with-photo
   :is(
@@ -12287,10 +13655,85 @@ textarea.recipe-card__toc-title {
     .recipe-card__christmas-hats,
     .recipe-card__fall-leaves,
     .recipe-card__fall-pumpkins,
-    .recipe-card__halloween-grave
+    .recipe-card__halloween-grave,
+    .recipe-card__winter-flakes-left,
+    .recipe-card__winter-flakes-right,
+    .recipe-card__winter-snowman
   ) {
   display: none;
 }
+
+/* ── A quiet book's recipe pages ──────────────────────────────────────────
+   A book with `quietTheme` (lib/bookTheme.tsx) shows its theme's art on
+   chapter openers and none on recipe pages: no spine, band, strip, ruled
+   lines or frame there (RecipeCardFace skips its `TemplateDecoration`), only
+   the theme's paper, type and colours. Art is shown or not, never faded.
+   Books made before never get `data-quiet-theme` and print as they did. */
+.recipe-card-page:has(.recipe-card[data-quiet-theme]) .recipe-card-page__spine {
+  display: none;
+}
+
+/* Heirloom's utensil row is drawn by the card itself, not the art layer, so
+   it goes here: chapter openers keep it. */
+.recipe-template--heirloom .recipe-card[data-quiet-theme]:not(.recipe-card--divider)::before {
+  display: none;
+}
+
+/* Quilt's recipe pages left an inch down the left edge for its strip. With no
+   strip there, the recipe, its footer and the page foot take the usual margin.
+   Named with the card set to outrank the theme's own padding. */
+.recipe-card-set.recipe-template--quilt .recipe-card[data-quiet-theme]:not(.recipe-card--divider) {
+  padding-left: var(--recipe-card-padding-x);
+}
+
+.recipe-card-set.recipe-template--quilt .recipe-card[data-quiet-theme]:not(.recipe-card--divider) .recipe-card__footer {
+  left: var(--recipe-card-padding-x);
+}
+
+.recipe-card-set.recipe-template--quilt .recipe-card-page:has(.recipe-card[data-quiet-theme]:not(.recipe-card--divider)) {
+  --rp-foot-inset-l: var(--recipe-card-padding-x);
+}
+
+/* Keepsake's inset frame is drawn by the card itself, so it goes here too:
+   covers, the dedication and chapter openers keep it. */
+.recipe-template--keepsake .recipe-card[data-quiet-theme]:not(.recipe-card--divider):not(.recipe-card--cover) {
+  box-shadow: none;
+}
+
+.recipe-template--keepsake .recipe-card[data-quiet-theme]:not(.recipe-card--divider):not(.recipe-card--cover)::before {
+  display: none;
+}
+
+/* Counter's big accent disc on its paper covers and opening page. */
+.recipe-template--counter .recipe-card--cover[data-quiet-theme][data-cover-mode="none"] .recipe-card__cover-photo::after {
+  display: none;
+}
+
+/* A quiet book's chapter openers carry the full art. Quilt's strip runs down
+   the opener's left edge, where its words start, so they start past it. */
+.recipe-template--quilt .recipe-card--divider[data-quiet-theme] .recipe-card__chapter-body {
+  padding-left: calc(var(--quilt-strip) + var(--quilt-gutter) + 0.2in);
+}
+
+/* Art along the foot (Halloween's headstone under the words, Garden's hills,
+   Market's groceries, Christmas's hats) stays put; the opener's words sit
+   above it, as a recipe page's do. */
+.recipe-template--halloween .recipe-card--divider[data-quiet-theme] .recipe-card__chapter-body {
+  padding-bottom: calc(282 * var(--halloween-u) + 0.2in);
+}
+
+.recipe-template--garden .recipe-card--divider[data-quiet-theme] .recipe-card__chapter-body {
+  padding-bottom: calc(var(--garden-foot) + 0.2in);
+}
+
+.recipe-template--market .recipe-card--divider[data-quiet-theme] .recipe-card__chapter-body {
+  padding-bottom: calc(var(--market-band-top) + 0.2in);
+}
+
+.recipe-template--christmas .recipe-card--divider[data-quiet-theme] .recipe-card__chapter-body {
+  padding-bottom: calc(176 * var(--christmas-u) + 0.2in);
+}
+
 
 /* Print and its download arrow as one control: a hairline of the header
    between two halves that share their outer corners. Alone (a cookbook has no
@@ -12311,6 +13754,15 @@ textarea.recipe-card__toc-title {
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
   padding-inline: 7px;
+}
+/* Outlined halves (a chapter's Add new) already draw their own border, so the
+   header hairline above would show as a gap between two borders. They share
+   one border instead. */
+.recipe-print-split > .btn-secondary + .btn-secondary {
+  margin-left: -1px;
+}
+.recipe-print-split:has(> .btn-secondary + .btn-secondary) {
+  gap: 0;
 }
 
 /* ── Two 4x6 cards on a Letter sheet ───────────────────────────────────────
@@ -12385,6 +13837,90 @@ textarea.recipe-card__toc-title {
     flex: none;
     width: 5.75in;
     height: 3.75in;
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* Bleed, 1/8in past every edge of a filled half: see `Slot` in
+     components/print/TwoUpPrintPages.tsx. Each side is the face mirrored
+     about that edge and clipped to the strip; the corners take a copy scaled
+     up to 6x4 behind everything. A white mat the card's own size keeps every
+     copy out from under the card, whatever its theme leaves transparent. */
+  .rp-twoup {
+    --rp-bleed: 0.125in;
+  }
+  .rp-twoup__bleed {
+    position: absolute;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .rp-twoup__bleed .recipe-card {
+    outline: none !important;
+  }
+  .rp-twoup__bleed--corners {
+    inset: 0;
+    overflow: visible;
+    transform: scale(calc(6 / 5.75), calc(4 / 3.75));
+    transform-origin: center;
+  }
+  .rp-twoup__bleed--top,
+  .rp-twoup__bleed--bottom {
+    left: 0;
+    right: 0;
+    height: var(--rp-bleed);
+  }
+  .rp-twoup__bleed--left,
+  .rp-twoup__bleed--right {
+    top: 0;
+    bottom: 0;
+    width: var(--rp-bleed);
+  }
+  .rp-twoup__bleed--top { top: calc(-1 * var(--rp-bleed)); }
+  .rp-twoup__bleed--bottom { top: 100%; }
+  .rp-twoup__bleed--left { left: calc(-1 * var(--rp-bleed)); }
+  .rp-twoup__bleed--right { left: 100%; }
+  /* The copy sits where the card does and flips about the shared edge. */
+  .rp-twoup__mirror {
+    position: absolute;
+    width: 5.75in;
+    height: 3.75in;
+  }
+  .rp-twoup__bleed--top .rp-twoup__mirror {
+    left: 0;
+    top: var(--rp-bleed);
+    transform-origin: 50% 0;
+    transform: scaleY(-1);
+  }
+  .rp-twoup__bleed--bottom .rp-twoup__mirror {
+    left: 0;
+    top: -3.75in;
+    transform-origin: 50% 100%;
+    transform: scaleY(-1);
+  }
+  .rp-twoup__bleed--left .rp-twoup__mirror {
+    top: 0;
+    left: var(--rp-bleed);
+    transform-origin: 0 50%;
+    transform: scaleX(-1);
+  }
+  .rp-twoup__bleed--right .rp-twoup__mirror {
+    top: 0;
+    left: -5.75in;
+    transform-origin: 100% 50%;
+    transform: scaleX(-1);
+  }
+  .rp-twoup__mat {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .rp-twoup__slot > .recipe-card {
+    position: relative;
+    z-index: 2;
   }
 
   /* Cut lines on the front only. A back is cut along its front's line, and a
@@ -12432,26 +13968,407 @@ textarea.recipe-card__toc-title {
   border-radius: 8px;
 }
 
-/* The phone's upgrade, a crown alone (`renderProUpgradeButton`): the premium
-   gold so it still reads as the offer, at the size of the buttons beside it. */
-.rp-upgrade-icon {
-  border-color: var(--cp-premium);
-  color: var(--cp-premium-bright);
-}
-.rp-upgrade-icon:hover:not(:disabled) {
-  background: var(--cp-premium-soft);
+/* The save cloud (SaveCloudButton), desktop header and phone bar alike. Its
+   saving state is a span, not a button, so it centres its spinner itself. */
+.rp-save-cloud {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
 }
 
-/* The phone top bar's "⋯" menu (PhoneMoreMenu): a row's state reads at its
-   far end, quieter than the action it belongs to. */
-.rp-phone-more-menu {
-  min-width: 240px;
+/* The saved cloud's popover, and the header's "⋯" (PrintMoreMenu). */
+.rp-save-menu {
+  /* As wide as its longest line, so "Changes will save automatically." sits
+     on one line instead of breaking after "save" (Amelia, 2026-11-13). Only a
+     screen too narrow for it wraps it: .anchored-menu caps the width. */
+  width: max-content;
+  min-width: min(240px, calc(100vw - 30px));
 }
-.rp-phone-more-menu__state {
-  margin-left: auto;
-  padding-left: 16px;
+.rp-save-menu__label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.rp-save-menu__row {
+  cursor: default;
+}
+/* Between the folded undo/redo and the save row: the add-line menu's hairline. */
+.rp-save-menu__rule {
+  height: 1px;
+  margin: 4px -4px;
+  background: var(--cp-line);
+}
+
+/* Undo and redo, folded into the "⋯" when the phone bar has no room for them
+   (useHistoryFold measures; the menu then carries them). */
+.recipe-mobile-topbar[data-history-folded] .rp-history-controls {
+  display: none;
+}
+
+/* ── The desktop layout on a touch screen (an iPad) ──────────────────────────
+   The 13-inch iPads get the desktop layout (DECK_MOBILE_QUERY, Amelia,
+   2026-11-13). That layout's controls are sized for a pointer, so on
+   a touch screen they grow to sizes a finger can hit, without changing what
+   or where they are. The same query as the desktop blocks' touch half: a
+   mouse or trackpad desktop never matches, and nor does the phone layout.
+
+   The text toolbar docks above an on-screen keyboard here as it does on a
+   phone (useFloatingBarPlacement), where it already has 40px buttons; these
+   are for when it floats (a hardware keyboard). */
+@media screen and (pointer: coarse) and (min-width: 820px) and (min-device-width: 1000px) and (min-device-height: 1000px) {
+  /* The header's icon buttons (undo, redo, the "⋯"). */
+  .rp-history-button--header {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  /* The page toolbar over the card: 36px buttons, 44 tall with its padding. */
+  .recipe-page-toolbar__btn {
+    min-height: 36px;
+  }
+  .recipe-page-toolbar__btn--icon {
+    width: 36px;
+  }
+
+  /* The floating text toolbar: a touch above the page toolbar's 26. */
+  .recipe-text-toolbar:not([data-docked]) .recipe-page-toolbar__btn {
+    min-height: 34px;
+  }
+  .recipe-text-toolbar:not([data-docked]) .recipe-page-toolbar__btn--icon {
+    width: 34px;
+  }
+  .recipe-text-toolbar:not([data-docked]) .recipe-text-toolbar__size {
+    height: 34px;
+  }
+
+  /* The zoom control under the deck. */
+  .cp-zoom__btn,
+  .cp-zoom__value {
+    min-height: 36px;
+  }
+  .cp-zoom__btn {
+    min-width: 36px;
+  }
+
+  /* A recipe row is picked up by pressing and holding it (useRailDrag), so
+     iOS mustn't open its own copy/look-up callout over that hold. */
+  .recipe-page-rail__item--draggable {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* The section grip is a 16px glyph; give the finger a 36px target round it
+     without moving the glyph. */
+  .recipe-page-rail__grip {
+    padding: 10px;
+    margin: -8px -8px -8px -10px;
+  }
+}
+
+/* The pointer at the avatar for a signed-out cook with a growing cookbook
+   (components/print/SignInToSaveHint.tsx). A floating element, so it takes the
+   menu's shadow; sized in rem so it grows with zoom. */
+.rp-signin-hint {
+  position: fixed;
+  z-index: var(--z-menu);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: max-content;
+  max-width: min(17rem, calc(100vw - 24px));
+  padding: 10px 6px 10px 12px;
+  border: 1px solid var(--cp-line);
+  border-radius: 10px;
+  background: var(--cp-card);
+  box-shadow: var(--cp-shadow-md);
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  line-height: 1.4;
+  animation: rp-signin-hint-in 180ms ease-out;
+}
+.rp-signin-hint__arrow {
+  position: absolute;
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  border-top: 1px solid var(--cp-line);
+  border-left: 1px solid var(--cp-line);
+  background: var(--cp-card);
+  transform: rotate(45deg);
+}
+.rp-signin-hint__text {
+  margin: 0;
+}
+.rp-signin-hint__text strong {
+  font-weight: 700;
+}
+.rp-signin-hint__close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px 0;
+  border-radius: 6px;
   color: var(--cp-ink-soft);
+}
+.rp-signin-hint__close:hover {
+  background: var(--cp-overlay-hover);
+  color: var(--cp-ink);
+}
+.rp-signin-hint__close:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: var(--cp-focus-ring-offset);
+}
+@keyframes rp-signin-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-signin-hint {
+    animation: none;
+  }
+}
+@media print {
+  .rp-signin-hint {
+    display: none;
+  }
+}
+
+/* Customize theme: use white instead of the theme's full-page color, in the
+   live preview and every output. Scope this to the page deck: the settings
+   panel sits under the same workspace root, and its theme thumbnails must
+   always show each theme's own default background. Keep borders,
+   illustrations and accent fills; only the card's paper changes. Setting the
+   variable on the card also covers SVG-backed faces whose background rect
+   reads `--recipe-bg`. Export roots are themselves `.recipe-page-deck`; the
+   editor's deck is a descendant of the workspace root. The page rail and the
+   phone's Pages view show the same pages, so they follow it. */
+.recipe-background-off.recipe-page-deck .recipe-card,
+.recipe-background-off .recipe-page-deck .recipe-card,
+.recipe-background-off .rp-twoup .recipe-card,
+.recipe-background-off .recipe-page-rail .recipe-card,
+.recipe-background-off .recipe-pages-view .recipe-card {
+  --recipe-bg: #fff !important;
+  background: #fff !important;
+}
+/* A theme thumbnail shows that theme as it would print here: white on recipe
+   cards unless its color was turned on, colored in a cookbook. Its own class,
+   on the tile, since the page's class above means only the current theme. */
+.recipe-template-option.recipe-background-off .recipe-card {
+  --recipe-bg: #fff !important;
+  background: #fff !important;
+}
+
+/* The Pages sheet's first row is the top bar's row (MobilePagesPanel sets its
+   height to the bar's): "Pages" on the left of the page count, which stays
+   centred in the bar above, and Organize and the X on the right. */
+.recipe-pages-view__head {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Chapters as board cards in the phone's page list (MobilePagesPanel), the
+   way a Pinterest board shows its sections: a 2×2 mosaic of the chapter's
+   first pages, its name and its recipe count. A card opens the chapter. */
+.recipe-pages-view__boards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recipe-pages-view__board {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cp-ink);
+  text-align: left;
+}
+.recipe-pages-view__mosaic {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 2px;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border: 1px solid var(--cp-line);
+  border-radius: 14px;
+  background: var(--cp-line);
+}
+.recipe-pages-view__mosaic-cell {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--cp-surface-muted);
+}
+.recipe-pages-view__board-name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recipe-pages-view__board-count {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
   font-weight: 600;
+}
+.recipe-pages-view__board:focus-visible {
+  outline: none;
+}
+.recipe-pages-view__board:focus-visible .recipe-pages-view__mosaic {
+  box-shadow: var(--cp-focus-ring);
+}
+
+/* An opened chapter: a way back, its name and count, then its pages. */
+.recipe-pages-view__chapter-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 2px -8px;
+}
+
+/* The Pages sheet's floating action bar (MobilePagesPanel): Add and Organize
+   in one pill over the pages, at the thumb, and Done while organizing. It
+   floats, so it takes a shadow; the pages scroll clear of it. */
+.recipe-pages-view__fab {
+  position: absolute;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--cp-line);
+  border-radius: 999px;
+  background: var(--cp-card);
+  box-shadow: var(--cp-shadow-lg);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.recipe-pages-view__fab-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cp-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.recipe-pages-view__fab-button:active,
+.recipe-pages-view__fab-button[aria-expanded="true"] {
+  background: var(--cp-surface-strong);
+}
+.recipe-pages-view__fab-rule {
+  width: 1px;
+  height: 24px;
+  background: var(--cp-line);
+}
+.recipe-pages-view__fab-done {
+  min-height: 44px;
+  padding: 0 28px;
+  border-radius: 999px;
+}
+.recipe-pages-view:has(.recipe-pages-view__fab) .recipe-pages-view__scroll {
+  padding-bottom: 96px;
+}
+
+/* A chapter card in Organize: a tick in its corner, lifted while dragged, and
+   a bar on the side it will land. */
+.recipe-pages-view__boards > li {
+  position: relative;
+}
+.recipe-pages-view__board {
+  position: relative;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.recipe-pages-view__board-check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--cp-line-strong);
+  border-radius: 999px;
+  background: var(--cp-card);
+  color: var(--cp-on-accent);
+}
+.recipe-pages-view__board-check.is-checked {
+  border-color: var(--cp-accent);
+  background: var(--cp-accent);
+}
+.recipe-pages-view__board.is-selected .recipe-pages-view__mosaic {
+  border-color: var(--cp-selected-border);
+  box-shadow: var(--cp-selected-ring);
+}
+.recipe-pages-view__board.is-dragging {
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.92;
+}
+.recipe-pages-view__board.is-dragging .recipe-pages-view__mosaic {
+  box-shadow: var(--cp-shadow-md);
+}
+.recipe-pages-view__boards > li.is-dragging-source > .recipe-pages-view__board:not(.is-dragging) {
+  opacity: 0.4;
+}
+.recipe-pages-view__boards > li.is-drop-before::before,
+.recipe-pages-view__boards > li.is-drop-after::after {
+  position: absolute;
+  top: 0;
+  bottom: 48px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--cp-accent);
+  content: "";
+}
+.recipe-pages-view__boards > li.is-drop-before::before {
+  left: -8px;
+}
+.recipe-pages-view__boards > li.is-drop-after::after {
+  right: -8px;
+}
+
+/* An opened chapter's name, typed over in place. */
+.recipe-pages-view__chapter-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-dialog-title);
+  font-weight: 800;
+}
+.recipe-pages-view__chapter-title:focus {
+  border-color: var(--cp-line);
+  outline: none;
+  background: var(--cp-card);
+}
+.recipe-pages-view__chapter-bar .recipe-pages-view__board-count {
+  flex: none;
   white-space: nowrap;
 }
 

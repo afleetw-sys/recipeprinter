@@ -22,29 +22,18 @@ export function CookbookStartButton({
   label = "Start a cookbook",
   compact = false,
   variant = "button",
+  query = "",
 }: {
   label?: string;
   /** The site header's control size (`.btn-header`), for the header slot. */
   compact?: boolean;
   /** `link`: words inside a sentence (a page's subtitle), not a button. */
   variant?: "button" | "link";
+  /** Added to /print, e.g. `?code=FROMPAPRIKA` from a promo banner, for
+      checkout to apply once it reads a link's `?code=`. */
+  query?: string;
 }) {
-  const router = useRouter();
-  const { startNewProject } = useProjectMeta();
-  const [opening, setOpening] = useState(false);
-
-  async function start() {
-    if (opening) return;
-    setOpening(true);
-    // The `cookbookIntent` carrier /print scaffolds the book from (see
-    // PrinterWorkspace's `handoff`).
-    startNewProject({ cookbook: true });
-    track("recipe_import_submitted", { surface: "capture", source: "manual" });
-    await stashPendingImport({ kind: "empty" });
-    // One frame so the spinner shows before the navigation takes the thread.
-    await nextPaint();
-    router.push("/print");
-  }
+  const { opening, start } = useStartCookbook(query);
 
   if (variant === "link") {
     return (
@@ -52,7 +41,7 @@ export function CookbookStartButton({
         type="button"
         className="inline cursor-pointer border-0 bg-transparent p-0 font-semibold text-ink underline underline-offset-[0.16em] hover:text-accent-ink"
         aria-busy={opening || undefined}
-        onClick={() => void start()}
+        onClick={start}
       >
         {label}
       </button>
@@ -65,7 +54,7 @@ export function CookbookStartButton({
       className={`btn btn-primary${compact ? " btn-header" : ""}`}
       aria-label={compact ? label : undefined}
       aria-busy={opening || undefined}
-      onClick={() => void start()}
+      onClick={start}
     >
       {/* In the header on the narrowest phones (under 360px), just "Start":
           the bar also holds the logo, Upgrade and the account. */}
@@ -81,4 +70,29 @@ export function CookbookStartButton({
       {opening ? <SpinnerIcon size={ICON_SIZE.md} /> : !compact && <ArrowRightIcon size={ICON_SIZE.md} />}
     </button>
   );
+}
+
+/**
+ * Opens a new, empty cookbook on /print, the way the homepage's Cookbook tab
+ * does with nothing added. Shared by this button and the sale banner.
+ */
+export function useStartCookbook(query = "") {
+  const router = useRouter();
+  const { startNewProject } = useProjectMeta();
+  const [opening, setOpening] = useState(false);
+
+  async function start() {
+    if (opening) return;
+    setOpening(true);
+    // The `cookbookIntent` carrier /print scaffolds the book from (see
+    // PrinterWorkspace's `handoff`).
+    startNewProject({ cookbook: true });
+    track("recipe_import_submitted", { surface: "capture", source: "manual" });
+    await stashPendingImport({ kind: "empty" });
+    // One frame so the spinner shows before the navigation takes the thread.
+    await nextPaint();
+    router.push(`/print${query}`);
+  }
+
+  return { opening, start: () => void start() };
 }

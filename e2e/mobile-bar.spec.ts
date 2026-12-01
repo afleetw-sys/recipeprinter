@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
+import { closeCookbookWalkthrough } from "./workspace";
 
 /**
  * On a phone the deck runs right down to the bottom bar. The room kept for the
@@ -41,9 +42,8 @@ test("the deck reaches the phone's bottom bar, with no band between them", async
     await page.setViewportSize({ width, height: 800 });
     await expect.poll(() => gapAboveBar(page), { message: `${width}px, idle` }).toBeCloseTo(0, 0);
 
-    // Open a line: the tip above the tools switches to the editing one.
+    // Open a line: the bar holds its height while editing too.
     await page.locator(".recipe-card__inline-rich, .recipe-card__inline-input").filter({ visible: true }).first().click();
-    await expect(page.locator(".recipe-edit-tips")).toBeVisible();
     await expect.poll(() => gapAboveBar(page), { message: `${width}px, editing` }).toBeCloseTo(0, 0);
     await page.keyboard.press("Escape");
   }
@@ -95,7 +95,10 @@ test("every phone tool's label fits inside its tile, whatever its length", async
  *
  * A book opened from session storage: no import, nothing billed.
  */
-test("a phone offers a page's own settings only when the desktop panel does", async ({ page }) => {
+test("a phone offers a page's own settings only when the desktop panel does", async ({ page, hasTouch }) => {
+  // A touch screen gets the phone layout at any tablet width, so there is no
+  // desktop panel to compare with; the desktop projects make this check.
+  test.skip(Boolean(hasTouch), "a touch screen never shows the desktop panel");
   await page.addInitScript(() => {
     if (sessionStorage.getItem("recipeprinter:queue:v1")) return;
     const item = {
@@ -117,8 +120,7 @@ test("a phone offers a page's own settings only when the desktop panel does", as
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/print");
-  await expect(page.locator(".cookbook-welcome")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await closeCookbookWalkthrough(page);
   await expect(page.locator(".recipe-config-panel").filter({ visible: true })).toBeVisible();
   const desktopHasPageTab = (await page.locator(".recipe-config-panel__tabs").filter({ visible: true }).count()) > 0;
 
@@ -174,9 +176,9 @@ test("a phone shows text size only under Customize theme, for cards and cookbook
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto("/print");
     if (cookbook) {
-      await expect(page.locator(".cookbook-welcome")).toBeVisible();
-      await page.keyboard.press("Escape");
+      await closeCookbookWalkthrough(page);
     }
+    // Every tile that opens something on this page.
     const tiles = page.locator(".recipe-mobile-toolbar__btn").filter({ visible: true });
     await expect(tiles.first()).toBeVisible();
 

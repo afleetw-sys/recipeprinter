@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
+import { deckSettled, startAddingRecipes } from "./workspace";
 
 /**
  * The bar over a deck page is one row at every width. Where its controls do
@@ -226,7 +227,9 @@ test("a cookbook page's bar stays on a phone's screen, whichever side of the spr
   }).toPass();
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
-  await page.getByRole("button", { name: /^Add recipes?$/ }).filter({ visible: true }).first().click();
+  // Every new book opens with its welcome, the Cookbook tab's included, and
+  // its Start adding recipes is the way into Add at every width.
+  await startAddingRecipes(page);
   const field = page.getByPlaceholder("Paste a recipe link").filter({ visible: true }).first();
   await field.fill(LINK);
   await field.press("Enter");
@@ -246,5 +249,116 @@ test("a cookbook page's bar stays on a phone's screen, whichever side of the spr
       expect(rect.left, `page ${i + 1}`).toBeGreaterThanOrEqual(-0.5);
       expect(rect.right, `page ${i + 1}`).toBeLessThanOrEqual(390.5);
     }).toPass({ timeout: 5_000 });
+  }
+});
+
+/**
+ * A phone's cookbook bar opens with the page's name ("Cover", "Contents").
+ * The bar's `__group:first-child { padding-left: 0 }` matched it at the same
+ * specificity and came later, so the name sat hard against the bar's rounded
+ * edge, twice now. Every kind of page keeps its name clear of that edge.
+ */
+test("a phone's page name stands clear of the bar's edge, on every kind of page", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const tab = page.getByRole("tab", { name: /Cookbook/ });
+  await expect(async () => {
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 1_000 });
+  }).toPass();
+  await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
+  await expect(page).toHaveURL(/\/print$/);
+  await startAddingRecipes(page);
+  const field = page.getByPlaceholder("Paste a recipe link").filter({ visible: true }).first();
+  await field.fill(LINK);
+  await field.press("Enter");
+  await expect(page.locator("#recipe-add-dialog-title")).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Contents entries" })).toHaveCount(1);
+
+  const halves = page.locator(".recipe-spread__page");
+  const count = await halves.count();
+  const seen = new Set<string>();
+  for (let i = 0; i < count; i += 1) {
+    const half = halves.nth(i);
+    await half.click();
+    await half.click();
+    const name = bar(page).locator(".recipe-page-toolbar__page-name");
+    if ((await name.count()) === 0) continue;
+    const inset = await name.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const toolbar = el.closest(".recipe-page-toolbar")!;
+      return {
+        label: el.textContent ?? "",
+        gap: range.getBoundingClientRect().left - toolbar.getBoundingClientRect().left,
+      };
+    });
+    seen.add(inset.label);
+    expect(inset.gap, inset.label).toBeGreaterThanOrEqual(14);
+  }
+  expect(seen.size).toBeGreaterThan(1);
+});
+
+/**
+ * Pressing a button on the bar leaves the deck on the page it belongs to.
+ *
+ * Where the page fills the deck's height, the bar is pinned in the strip the
+ * deck keeps clear above the page, and the browser took focusing one of its
+ * buttons as a reason to scroll it into view: the deck ran back to the first
+ * page, the bar was rebuilt for that page, and the Photo dialog the press had
+ * opened closed with it (seen when the Black Friday banner took 52px off the
+ * window, 2026-11-24). Checked at window sizes on both sides of that line.
+ * Safari doesn't focus a button it clicks, so there the button is focused
+ * the way Tab does it; and Playwright's own scroll before a WebKit click
+ * moves the deck by itself, which no cook's click does.
+ * The book is opened from session storage, so nothing is imported.
+ */
+test("pressing a page's toolbar keeps the deck on that page, at any window height", async ({ page, isMobile, browserName }) => {
+  test.skip(isMobile, "the desktop deck's pinned toolbar");
+  const recipe = (id: string, title: string) => ({
+    id,
+    method: "manual",
+    source: "test",
+    status: "ready",
+    title,
+    addedAt: 0,
+    recipe: { title, ingredients: [{ raw: "1 cup flour" }], instructions: [{ step: 1, text: "Mix and bake." }] },
+  });
+  const items = [recipe("r1", "Pancakes"), recipe("r2", "Waffles"), recipe("r3", "Toast")];
+  for (const size of [
+    { width: 1600, height: 900 },
+    { width: 1600, height: 800 },
+    { width: 1280, height: 720 },
+  ]) {
+    const at = `${size.width}x${size.height}`;
+    await page.setViewportSize(size);
+    await page.goto("/robots.txt");
+    await page.evaluate((seed) => {
+      sessionStorage.clear();
+      sessionStorage.setItem("recipeprinter:queue:v1", JSON.stringify(seed));
+      sessionStorage.setItem(
+        "recipeprinter:print-job:current:v1",
+        JSON.stringify({ ids: seed.map((item: { id: string }) => item.id) }),
+      );
+      sessionStorage.setItem(
+        "recipeprinter:project-meta:v1",
+        JSON.stringify({ cookbookMode: true, ownPhotosOnly: true, photoStyle: "none", sections: [] }),
+      );
+    }, items);
+    await page.goto("/print");
+    await page.getByRole("navigation", { name: "Pages" }).getByRole("button", { name: /^\d+ Waffles$/ }).click();
+    await deckSettled(page);
+    const deck = page.locator("#recipe-page-deck");
+    const before = await deck.evaluate((el) => el.scrollTop);
+    const photo = page.locator(".recipe-page-toolbar__photo").filter({ visible: true });
+    if (browserName === "webkit") {
+      await photo.focus();
+      await page.waitForTimeout(500);
+    } else {
+      await photo.click();
+      await page.waitForTimeout(500);
+      await expect(page.getByRole("dialog", { name: "Recipe photo" }), at).toBeVisible();
+    }
+    expect(await deck.evaluate((el) => el.scrollTop), at).toBe(before);
   }
 });

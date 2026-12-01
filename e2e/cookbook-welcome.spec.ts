@@ -1,20 +1,19 @@
 import { expect, test } from "./guarded";
+import { closeCookbookWalkthrough, startAddingRecipes } from "./workspace";
 
 /**
  * The welcome a new cookbook opens with ends on "Start adding recipes". It used
  * to just close itself, leaving a cook with an empty book and no idea where
  * adding happens. Pressing it has to put them in the Add recipes dialog.
  *
- * Started empty from a cookbook landing page, so nothing is imported. Not from
- * the homepage's Cookbook tab: that tab is the welcome, and opens the book
- * without this one.
+ * Started empty from a cookbook landing page, so nothing is imported.
  */
 test("the new-cookbook welcome's Start adding recipes opens Add recipes", async ({ page }) => {
   await page.goto("/cookbook-maker");
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
 
-  await page.getByRole("button", { name: "Start adding recipes" }).click();
+  await startAddingRecipes(page);
 
   // The Add dialog by its heading, not its words: from here it's titled for
   // the first recipe.
@@ -25,8 +24,8 @@ test("the new-cookbook welcome's Start adding recipes opens Add recipes", async 
  * A signed-out cook's way to keep a book is Save, which signs them in. The
  * phone's top bar offered it from the start, but the desktop header held it
  * back until the first recipe, so an empty book on a computer had no Save at
- * all. Every width offers it on a book that hasn't had a recipe yet: the
- * desktop header as a button, a phone as the Save row of its top bar's "⋯".
+ * all. Every width offers it on a book that hasn't had a recipe yet, as the
+ * same save cloud in the header and the phone's top bar.
  */
 test("a new signed-out cookbook offers Save at every width", async ({ page }) => {
   const missing: string[] = [];
@@ -43,21 +42,11 @@ test("a new signed-out cookbook offers Save at every width", async ({ page }) =>
     }).toPass();
     await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
     await expect(page).toHaveURL(/\/print$/);
+    // Every new book opens with its welcome, the Cookbook tab's included.
+    await closeCookbookWalkthrough(page);
 
-    const save =
-      name === "phone"
-        ? await page
-            .getByRole("button", { name: "More" })
-            .filter({ visible: true })
-            .first()
-            .click({ timeout: 5_000 })
-            .then(() => page.getByRole("menuitem", { name: /^Save/ }))
-            .catch(() => null)
-        : page.getByRole("button", { name: "Sign in to save cookbook" });
-    if (!save) {
-      missing.push(name);
-      continue;
-    }
+    // The same save cloud on every layout (Amelia, 2026-11-22).
+    const save = page.getByRole("button", { name: "Sign in to save to Projects" });
     await save
       .filter({ visible: true })
       .first()

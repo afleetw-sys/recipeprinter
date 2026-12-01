@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import type { CustomerInfo } from "@revenuecat/purchases-js";
-import { ICON_SIZE, XIcon } from "@/components/icons";
+import { ChevronLeftIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { ProBadge } from "@/components/ProBadge";
 import { SegmentedControl } from "@/components/Controls";
 import { PrintSetupControls } from "@/components/print/PrintSetupControls";
 import type { PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
@@ -40,6 +41,10 @@ interface PrintConfigPanelProps {
   setPosterColor: (value: number | null) => void;
   utensil: SupperUtensil | null;
   setUtensil: (value: SupperUtensil | null) => void;
+  stacked: boolean;
+  setStacked: (value: boolean) => void;
+  background: boolean;
+  setBackground: (value: boolean) => void;
   themeCustomized: boolean;
   resetThemeLook: () => void;
   /** Customize theme's Each part: the size every recipe's part has, and its
@@ -48,6 +53,8 @@ interface PrintConfigPanelProps {
   setRecipePartSize?: (part: string, size: number | undefined) => void;
   /** A free account on recipe cards, where customizing is Pro. */
   customizeProMarked: boolean;
+  /** Whether a theme shows its paper color in this project, for the grid. */
+  themeBackgroundShown: (template: RecipePrintTemplate) => boolean;
   /** Whether any recipe page draws a photo for a photo size to change. */
   photosShown: boolean;
   anyRecipeHasImage: boolean;
@@ -87,7 +94,7 @@ type PanelTab = "book" | "page";
 /**
  * The right-hand Print-setup / Book-settings panel (a mobile drawer under
  * `is-mobile-open`). Header + the setup controls + the theme grid + the footer
- * actions (Print / Buy & Print / Unlock & Print, Save project, Print
+ * actions (Print / Buy & download / Unlock & Print, Save project, Print
  * settings). Purely presentational — every value and callback is owned by the
  * print page.
  */
@@ -108,11 +115,16 @@ export function PrintConfigPanel({
   setPosterColor,
   utensil,
   setUtensil,
+  stacked,
+  setStacked,
+  background,
+  setBackground,
   themeCustomized,
   resetThemeLook,
   recipePartSizes,
   setRecipePartSize,
   customizeProMarked,
+  themeBackgroundShown,
   photosShown,
   anyRecipeHasImage,
   anyRecipeHasSourceUrl,
@@ -183,9 +195,25 @@ export function PrintConfigPanel({
         {cookbookMode && !mobileDrawer && (
           <h2 className="recipe-config-panel__title">{tabbed ? "Settings" : "Cookbook settings"}</h2>
         )}
+        {/* A sheet's sub-view puts its way back in the header, beside its
+            own name, rather than under a header still naming the list
+            (Amelia, 2026-11-29). */}
+        {mobileDrawer === "template" && customizing && (
+          <button
+            type="button"
+            className="icon-button icon-button--bare recipe-config-panel__back"
+            aria-label="Back to themes"
+            onClick={() => setCustomizing(false)}
+          >
+            <ChevronLeftIcon size={ICON_SIZE.md} />
+          </button>
+        )}
         {mobileDrawer === "template" && (
-          <h2 className="text-cp-dialog-title font-extrabold tracking-[-0.02em] min-w-0 truncate">
-            Themes
+          <h2 className="recipe-config-panel__sheet-title text-cp-dialog-title font-extrabold tracking-[-0.02em] min-w-0 truncate">
+            {customizing ? "Customize theme" : "Themes"}
+            {customizing && customizeProMarked && (
+              <ProBadge variant="inline" label={false} tooltip="Customizing a theme is Pro" />
+            )}
           </h2>
         )}
         <button
@@ -235,6 +263,10 @@ export function PrintConfigPanel({
             setPosterColor={setPosterColor}
             utensil={utensil}
             setUtensil={setUtensil}
+            stacked={stacked}
+            setStacked={setStacked}
+            background={background}
+            setBackground={setBackground}
             template={template}
             customized={themeCustomized}
             onReset={resetThemeLook}
@@ -273,6 +305,7 @@ export function PrintConfigPanel({
           setToastMessage={setToastMessage}
           setMobileDrawer={setMobileDrawer}
           onCustomize={() => setCustomizing(true)}
+          backgroundShown={themeBackgroundShown}
         />
         </>
         )}

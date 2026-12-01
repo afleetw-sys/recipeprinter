@@ -10,13 +10,15 @@ export const OVERFLOW_TOLERANCE_PX = 1;
 
 export const INGREDIENT_ITEM_SELECTOR = ".recipe-card__ingredients li";
 export const INSTRUCTION_ITEM_SELECTOR = ".recipe-card__method li";
+/** A block after the steps (`RecipeFace.tail`), moved whole like a step. */
+export const TAIL_ITEM_SELECTOR = ".recipe-card__tail-item";
 
 export function blankStackedFace(): RecipeFace {
   return { ingredients: [], instructions: [], layout: "stacked" };
 }
 
 export function isEmptyFace(face: RecipeFace): boolean {
-  return face.ingredients.length === 0 && face.instructions.length === 0;
+  return face.ingredients.length === 0 && face.instructions.length === 0 && !face.tail?.length;
 }
 
 // Positive = overflowing by this many px, negative = this much real slack.
@@ -54,7 +56,7 @@ export function isEmptyFace(face: RecipeFace): boolean {
 // Measuring the leaves reads the true content bottom regardless of how the
 // flex boxes around them are sized.
 const CONTENT_LEAF_SELECTOR =
-  ".recipe-card__ingredients li, .recipe-card__method li, .recipe-card__label, .recipe-card__section-title";
+  ".recipe-card__ingredients li, .recipe-card__method li, .recipe-card__label, .recipe-card__section-title, .recipe-card__tail-item";
 
 // `useWideColumns` measures its chunks by rendering a hidden copy of every
 // item into `.recipe-card__section-groups--probe` (absolutely positioned at
@@ -107,6 +109,15 @@ function keepOutCorner(cardEl: HTMLElement): { left: number; right: number; top:
     : { left: rect.right - w * scale, right: rect.right, top };
 }
 
+/** The boxes of a leaf's rendered lines (and inline pieces), in screen px.
+    Falls back to the leaf's own box where ranges give nothing (jsdom). */
+function lineRects(leaf: HTMLElement): DOMRect[] {
+  const range = leaf.ownerDocument.createRange();
+  range.selectNodeContents(leaf);
+  const rects = typeof range.getClientRects === "function" ? Array.from(range.getClientRects()) : [];
+  return rects.length > 0 ? rects.filter((r) => r.width > 0 && r.height > 0) : [leaf.getBoundingClientRect()];
+}
+
 /**
  * Screen px per CSS px for this card. Every rect here is in screen px, which a
  * transformed ancestor (the preview's `.recipe-page-scaler`) scales, while
@@ -131,7 +142,14 @@ export function colsOverflowPx(cardEl: HTMLElement): number {
   for (const leaf of realContentElements(cols, CONTENT_LEAF_SELECTOR)) {
     const rect = leaf.getBoundingClientRect();
     contentBottom = Math.max(contentBottom, rect.bottom);
-    if (corner && rect.right > corner.left && rect.left < corner.right) cornerOverrun = Math.max(cornerOverrun, rect.bottom - corner.top);
+    if (corner && rect.right > corner.left && rect.left < corner.right && rect.bottom > corner.top) {
+      // Read the lines, not the box: a step that wraps around the art (Fall's
+      // pumpkins) keeps its full-width box while its lines beside the art
+      // stop short of it.
+      for (const line of lineRects(leaf)) {
+        if (line.right > corner.left && line.left < corner.right) cornerOverrun = Math.max(cornerOverrun, line.bottom - corner.top);
+      }
+    }
   }
   // Several templates (and every 6x4 card, regardless of template) hide the
   // footer entirely via `display: none` when it has no source link to show
@@ -230,7 +248,7 @@ export function faceMeasureDetail(cardEl: HTMLElement): FaceMeasureDetail {
   }
   const ingredientHeights = realItemHeights(cardEl, INGREDIENT_ITEM_SELECTOR);
   const instructionHeights = realItemHeights(cardEl, INSTRUCTION_ITEM_SELECTOR);
-  const itemHeights = [...ingredientHeights, ...instructionHeights];
+  const itemHeights = [...ingredientHeights, ...instructionHeights, ...realItemHeights(cardEl, TAIL_ITEM_SELECTOR)];
   const tallestItemPx = itemHeights.reduce((max, h) => Math.max(max, h), 0);
   // Ingredients always precede instructions in the flow, so the face's first
   // line is its first ingredient when it has any, else its first step.
@@ -274,6 +292,9 @@ export function checkPageInvariants(
   instructionCount: number,
   ingredientIndexOf: (item: RecipeFace["ingredients"][number]) => number,
   instructionIndexOf: (item: RecipeFace["instructions"][number]) => number,
+  /** What should print after the steps, in order (`RecipeFace.tail`). Every
+      piece must appear exactly once, in order, across the faces. */
+  tail: readonly string[] = [],
 ): FaceInvariantResult {
   const ingredientIndices: number[] = [];
   const instructionIndices: number[] = [];
@@ -285,9 +306,12 @@ export function checkPageInvariants(
   const isIdentitySequence = (indices: number[], count: number) =>
     indices.length === count && indices.every((value, i) => value === i);
 
+  const placedTail = pages.flatMap((page) => page.tail ?? []);
   const complete =
     isIdentitySequence(ingredientIndices, ingredientCount) &&
-    isIdentitySequence(instructionIndices, instructionCount);
+    isIdentitySequence(instructionIndices, instructionCount) &&
+    placedTail.length === tail.length &&
+    placedTail.every((piece, i) => piece === tail[i]);
 
   const noEmptyFace = pages.every((page, i) => i === 0 || !isEmptyFace(page));
 

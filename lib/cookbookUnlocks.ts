@@ -5,6 +5,7 @@ import {
   recipePrinterUnlockPath,
   recipePrinterUnlocksPath,
 } from "@/lib/firebase/recipePrinterPaths";
+import { withServerReadDeadline } from "@/lib/serverReadDeadline";
 
 const UNLOCKS_KEY = "recipeprinter:cookbook-unlocks:v1";
 const PENDING_KEY = "recipeprinter:cookbook-unlock-pending:v1";
@@ -171,7 +172,7 @@ export async function persistCookbookProjectUnlock(ownerUid: string, projectId: 
  * ask, and `isCookbookProjectUnlocked` (the cache) remains the only answer.
  */
 export async function loadCookbookProjectUnlock(ownerUid: string, projectId: string): Promise<boolean> {
-  const [{ doc, getDoc }, { getDb }] = await Promise.all([
+  const [{ doc, getDoc }, { getDb, restartFirestoreNetwork }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
   ]);
@@ -179,10 +180,17 @@ export async function loadCookbookProjectUnlock(ownerUid: string, projectId: str
 
   let unlocked: boolean;
   try {
-    unlocked = (await getDoc(doc(db, ...recipePrinterUnlockPath(ownerUid, projectId)))).exists();
+    // With a deadline: /print holds a cookbook behind its loading screen until
+    // this answers (lib/serverReadDeadline).
+    unlocked = (
+      await withServerReadDeadline(
+        getDoc(doc(db, ...recipePrinterUnlockPath(ownerUid, projectId))),
+        restartFirestoreNetwork,
+      )
+    ).exists();
   } catch {
-    // Offline, rules error, transient failure — an unanswered question, not a
-    // negative answer. Leave the cache exactly as it is.
+    // Offline, rules error, transient failure, no answer in time — an
+    // unanswered question, not a negative answer. Leave the cache exactly as it is.
     return isCookbookProjectUnlocked(projectId);
   }
 
@@ -221,14 +229,19 @@ export async function loadCookbookProjectUnlock(ownerUid: string, projectId: str
  * device short-circuits without touching the network at all.
  */
 export async function loadCookbookProjectUnlockIds(ownerUid: string): Promise<Set<string>> {
-  const [{ collection, getDocsFromServer }, { getDb }] = await Promise.all([
-    import("firebase/firestore"),
-    import("@/lib/firebase/db"),
-  ]);
+  const [{ collection, getDocsFromServer }, { getDb, restartFirestoreNetwork }] =
+    await Promise.all([
+      import("firebase/firestore"),
+      import("@/lib/firebase/db"),
+    ]);
   const db = getDb();
   // From the server, never the cache: offline, plain `getDocs` answers from an
-  // empty cache as if nothing had been bought, instead of failing.
-  const snapshot = await getDocsFromServer(collection(db, ...recipePrinterUnlocksPath(ownerUid))).catch(() => null);
+  // empty cache as if nothing had been bought, instead of failing. With a
+  // deadline, because /projects waits on this too (lib/serverReadDeadline).
+  const snapshot = await withServerReadDeadline(
+    getDocsFromServer(collection(db, ...recipePrinterUnlocksPath(ownerUid))),
+    restartFirestoreNetwork,
+  ).catch(() => null);
   const ids = new Set<string>();
   snapshot?.forEach((entry) => ids.add(entry.id));
   markCookbookProjectsUnlockedLocal(Array.from(ids));

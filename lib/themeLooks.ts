@@ -1,6 +1,6 @@
 import { DEFAULT_FONT_SCALE, normalizeFontScale, type FontScale } from "@/lib/fontScale";
 import { DEFAULT_PHOTO_SCALE, legacyPhotoScale, normalizePhotoScale, type PhotoScale } from "@/lib/photoScale";
-import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
+import { hasThemeBackgroundColor, RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
 import {
   normalizeAccent,
   normalizePosterColor,
@@ -12,8 +12,8 @@ import type { RecipePrintTemplate } from "@/types/recipe";
 
 /**
  * What a cook has customized about one theme: its text size, photo size,
- * accent color, and for a theme whose art takes turns by recipe, one piece for
- * every recipe instead (Poster's band color, Supper's utensil).
+ * accent color, ingredients stacked or not, and for a theme whose art takes
+ * turns by recipe, one piece for every recipe instead (Poster's band color, Supper's utensil).
  * Each theme keeps its own. Changing Bistro's text size leaves Garden's alone,
  * and switching back to Bistro brings Bistro's back, so trying themes never
  * costs a cook what they set up in one.
@@ -31,6 +31,13 @@ export interface ThemeLook {
   posterColor?: number;
   /** Supper: one utensil for every recipe. Absent: they take turns. */
   utensil?: SupperUtensil;
+  /** Ingredients above the steps on every recipe. Absent: side by side
+      whenever the whole recipe fits on the front, stacked otherwise. */
+  stacked?: true;
+  /** The theme's full-page background color, on or off, once the cook has
+      picked. Absent: the format's default, off on recipe cards and on in a
+      cookbook (Amelia, 2026-11-29). See `showsBackground`. */
+  background?: boolean;
 }
 
 export type ThemeLooks = Partial<Record<RecipePrintTemplate, ThemeLook>>;
@@ -43,6 +50,9 @@ export interface ResolvedThemeLook {
   /** null: taking turns. */
   posterColor: number | null;
   utensil: SupperUtensil | null;
+  stacked: boolean;
+  /** null: the format's default (`showsBackground`). */
+  background: boolean | null;
 }
 
 export const DEFAULT_THEME_LOOK: ResolvedThemeLook = {
@@ -51,6 +61,8 @@ export const DEFAULT_THEME_LOOK: ResolvedThemeLook = {
   accent: null,
   posterColor: null,
   utensil: null,
+  stacked: false,
+  background: null,
 };
 
 export function lookFor(looks: ThemeLooks, template: RecipePrintTemplate): ResolvedThemeLook {
@@ -61,18 +73,36 @@ export function lookFor(looks: ThemeLooks, template: RecipePrintTemplate): Resol
     accent: look?.accent ?? null,
     posterColor: look?.posterColor ?? null,
     utensil: look?.utensil ?? null,
+    stacked: look?.stacked === true,
+    background: hasThemeBackgroundColor(template) && typeof look?.background === "boolean" ? look.background : null,
   };
 }
 
-/** Whether this theme differs from how it ships. Customizing a recipe card is
-    Pro; this is what the lock reads. */
+/** Whether the page shows the theme's background color: the cook's choice,
+    or by default only in a cookbook. Recipe cards print on white unless asked
+    (Amelia, 2026-11-29). Always true for a theme that's white anyway. */
+export function showsBackground(look: ResolvedThemeLook, template: RecipePrintTemplate, cookbook: boolean): boolean {
+  if (!hasThemeBackgroundColor(template)) return true;
+  return look.background ?? cookbook;
+}
+
+/** Whether this theme differs from how it ships, so Reset has something to
+    undo. The background counts here but not for Pro (`isProCustomized`). */
 export function isCustomized(look: ResolvedThemeLook): boolean {
+  return isProCustomized(look) || look.background !== null;
+}
+
+/** The changes that are Pro on a recipe card; this is what the lock reads.
+    The background is free either way: white is a card's default, and the
+    theme's own color is how the theme was drawn. */
+export function isProCustomized(look: ResolvedThemeLook): boolean {
   return (
     look.fontScale !== DEFAULT_FONT_SCALE ||
     look.photoScale !== DEFAULT_PHOTO_SCALE ||
     look.accent !== null ||
     look.posterColor !== null ||
-    look.utensil !== null
+    look.utensil !== null ||
+    look.stacked
   );
 }
 
@@ -84,6 +114,7 @@ export function withLook(
   change: Partial<ResolvedThemeLook>,
 ): ThemeLooks {
   const next = { ...lookFor(looks, template), ...change };
+  if (!hasThemeBackgroundColor(template)) next.background = null;
   const rest = { ...looks };
   delete rest[template];
   if (!isCustomized(next)) return rest;
@@ -93,6 +124,8 @@ export function withLook(
   if (next.accent !== null) look.accent = next.accent;
   if (next.posterColor !== null) look.posterColor = next.posterColor;
   if (next.utensil !== null) look.utensil = next.utensil;
+  if (next.stacked) look.stacked = true;
+  if (next.background !== null) look.background = next.background;
   return { ...rest, [template]: look };
 }
 
@@ -108,13 +141,15 @@ export function normalizeThemeLooks(stored: unknown, legacy: { fontScale?: unkno
     for (const option of RECIPE_PRINT_TEMPLATE_OPTIONS) {
       const raw = (stored as Record<string, unknown>)[option.id];
       if (!raw || typeof raw !== "object") continue;
-      const { fontScale, photoScale, accent, posterColor, utensil } = raw as Record<string, unknown>;
+      const { fontScale, photoScale, accent, posterColor, utensil, stacked, background } = raw as Record<string, unknown>;
       looks = withLook(looks, option.id, {
         fontScale: normalizeFontScale(fontScale),
         photoScale: normalizePhotoScale(photoScale),
         accent: normalizeAccent(accent, option.id),
         posterColor: option.id === "poster" ? normalizePosterColor(posterColor) : null,
         utensil: option.id === "supper" ? normalizeUtensil(utensil) : null,
+        stacked: stacked === true,
+        background: typeof background === "boolean" ? background : null,
       });
     }
     return looks;
@@ -123,26 +158,4 @@ export function normalizeThemeLooks(stored: unknown, legacy: { fontScale?: unkno
   if (fontScale === DEFAULT_FONT_SCALE) return {};
   const look = { fontScale, photoScale: legacyPhotoScale(fontScale) };
   return RECIPE_PRINT_TEMPLATE_OPTIONS.reduce<ThemeLooks>((looks, option) => withLook(looks, option.id, look), {});
-}
-
-/**
- * Whether Customize theme offers the photo size. It sizes the photo in a
- * recipe page, so it's offered whenever the book has photos, whatever the
- * book-wide Photos choice is: a book on Full page, or on None with recipes
- * set in page one by one, still has photos to size, and the setting
- * shouldn't hide until the cook finds the one choice that shows it.
- */
-export function photoSizeOffered({
-  cookbookMode,
-  cardPhotosAllowed,
-  hasPhotos,
-}: {
-  cookbookMode: boolean;
-  /** Recipe cards: photos are part of this account's cards at all. */
-  cardPhotosAllowed: boolean;
-  /** Any recipe in the project has a photo (or, in a book of the cook's own
-      photos, a place for one). */
-  hasPhotos: boolean;
-}): boolean {
-  return hasPhotos && (cookbookMode || cardPhotosAllowed);
 }

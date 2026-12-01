@@ -18,12 +18,13 @@ import type {
 import { uid } from "@/lib/ids";
 import { normalizePageLooks, withElementStyle, type ElementStyle, type PageLooks } from "@/lib/pageLooks";
 import {
-  META_RECOVERY_OWNER_KEY,
-  recoveryMirrorsAgree,
-  stampRecoveryOwner,
-} from "@/lib/recoveryMirror";
-import { adoptDurableWorkingBase } from "@/lib/workingBase";
-import { localStore, sessionStore } from "@/lib/storage";
+  normalizeFieldSwitches,
+  withFieldShown,
+  type FieldSwitchId,
+  type FieldSwitches,
+} from "@/lib/recipeFields";
+import { sessionStore } from "@/lib/storage";
+import { META_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
 import { blobUrlsIn, reviveLocalPhotoUrls, withRevivedUrls } from "@/lib/localPhotos";
 
 // The section/cover layer is purely organizational — which section each
@@ -39,11 +40,9 @@ import { blobUrlsIn, reviveLocalPhotoUrls, withRevivedUrls } from "@/lib/localPh
 // default name instead of a field this store would have to own and no one
 // could ever change.
 
-export const PROJECT_META_STORAGE_KEY = "recipeprinter:project-meta:v1";
-// Durable backup of the section/cover metadata, mirroring lib/queue.ts: the
-// session copy is wiped on tab close, so this localStorage copy lets a reopened
-// tab restore the in-progress book structure alongside its recipes.
-const PROJECT_META_RECOVERY_STORAGE_KEY = "recipeprinter:project-meta:recovery:v1";
+export const PROJECT_META_STORAGE_KEY = META_SESSION_KEY;
+// The session copy is wiped on tab close, so every write is also backed up to
+// the device together with the recipes, as one snapshot (lib/workingDraft).
 
 /** Book-wide default treatment for recipe photos (cookbook mode):
     - `none` — no recipe photos anywhere;
@@ -137,6 +136,7 @@ export function recipePagePlacementHasValues(placement: RecipePagePlacement): bo
     placement.heroFocusX !== undefined ||
     placement.heroFocusY !== undefined ||
     placement.heroZoom !== undefined ||
+    placement.heroCropFor !== undefined ||
     placement.showPhoto !== undefined ||
     placement.showSourceUrl !== undefined ||
     placement.photoUrl !== undefined ||
@@ -180,6 +180,8 @@ export interface ProjectMeta {
   websitePhotos?: boolean;
   /** See `PrintProjectSettings.pageLooks` and lib/pageLooks.tsx. */
   pageLooks?: PageLooks;
+  /** See `PrintProjectSettings.fieldSwitches` and lib/recipeFields.ts. */
+  fieldSwitches?: FieldSwitches;
   /** Whether the cookbook renders a table-of-contents page. */
   tableOfContents?: boolean;
   /** Editable TOC heading text (the entries themselves are derived from the
@@ -210,9 +212,24 @@ export interface ProjectMeta {
       book on arrival"; once `scaffoldCookbook` runs, this records that the
       project was born a cookbook, with no prior recipe-cards state. */
   cookbookBornFresh?: boolean;
-  /** Started from the homepage's Cookbook tab, which explains the book and
-      its price itself, so /print opens the new book without the welcome. */
-  cookbookIntroduced?: boolean;
+  /** A card job made by "Print as recipe cards" from a cookbook. It is saved
+      to Projects from the start, even with one recipe (see `keepsItself`):
+      the cook made it on purpose, from a book they keep, so it is kept too. */
+  cardsFromCookbook?: boolean;
+  /** Made from recipe cards ("Make a cookbook"). Its own dialog explained the
+      cookbook before it was made, so the book opens without the welcome. */
+  bookFromCards?: boolean;
+  /** The card project a book made from recipe cards came from, while some of
+      its recipes are still waiting there: a free book holds the first ten,
+      and the rest are added from it once this book is bought. Cleared once
+      they are. */
+  fillFromProjectId?: string;
+  /** Whether those waiting recipes come in kept the same as the cards (the
+      dialog's checkbox), or as separate copies. */
+  fillFromLinked?: boolean;
+  /** Which of that project's items are waiting, so exactly those come in,
+      however the book was made (linked or not) and whatever it holds by then. */
+  fillFromItemIds?: string[];
   /** This book's unwritten optional lines (a cover's author and edition, a
       dedication's message and signature, a back cover's lines, a chapter's
       subtitle) are told apart from removed ones: `undefined` shows its "+"
@@ -225,6 +242,12 @@ export interface ProjectMeta {
       optional line it never wrote shows its sample text. Absent on every book
       made before, where such a line counts as taken off. */
   sampleLines?: boolean;
+  /** This book keeps its theme quiet on recipe pages (only the theme's edge,
+      softened) and shows it in full on chapter openers, and its cover photo
+      defaults to a picture under the title (lib/bookTheme.tsx). Set on books
+      made from 2026-11-23 on; absent on every book made before, which keep
+      the art on every recipe page exactly as they always printed. */
+  quietTheme?: boolean;
   /** The print-format preset this cookbook exports at (trim/bleed/margin/gutter
       — see lib/cookbookPresets.ts). Absent = the default preset. Cookbook-only;
       cleared when the project stops being a cookbook. */
@@ -270,7 +293,7 @@ export function normalizeProjectMeta(value: unknown): ProjectMeta {
   if (!value || typeof value !== "object") {
     // Nothing written yet, so nothing to migrate: whatever is added from here
     // on shows its prompts.
-    return { sections: [], projectId: uid(), optionalLinesExplicit: true, sampleLines: true };
+    return { sections: [], projectId: uid(), optionalLinesExplicit: true, sampleLines: true, quietTheme: true };
   }
   const raw = value as Partial<ProjectMeta>;
   const legacyOpeners = Boolean(raw.sectionDividers);
@@ -407,6 +430,7 @@ export function normalizeProjectMeta(value: unknown): ProjectMeta {
     projectId: cleanText(raw.projectId) ?? uid(),
     projectTitle: cleanText(raw.projectTitle),
     pageLooks: normalizePageLooks(raw.pageLooks),
+    fieldSwitches: normalizeFieldSwitches(raw.fieldSwitches),
     sections: settled
       ? sections
       : sections.map((section) => ({ ...section, subtitle: removed(section.subtitle) })),
@@ -457,37 +481,10 @@ export function readMeta(): ProjectMeta {
       // Fall through to storage.
     }
   }
-  // Per-tab session copy wins; fall back to the durable mirror to restore a
-  // reopened tab, reseeding this tab's session from it (see lib/queue.ts).
-  let parsed = sessionStore.getJson<ProjectMeta>(PROJECT_META_STORAGE_KEY);
-  if (parsed === null) {
-    /**
-     * …but only when it belongs to the recipes being recovered alongside it.
-     *
-     * The recipes are mirrored under their own key on their own throttle, so
-     * with two tabs open the two mirrors are simply the last write to each and
-     * can be from different books. This is the half that has to give way: a
-     * meta carries `projectId`, and recovering one book's identity on top of
-     * another book's recipes points the reattach check — and the autosave
-     * behind it — at a saved document these recipes do not belong to.
-     *
-     * Dropping it costs a cover and some chapter names that describe recipes
-     * this tab does not have anyway, and the tab those came from still holds
-     * them live and files them to the shelf on its way out. What survives is
-     * the recipes, under a fresh identity, which is the outcome where nothing
-     * is overwritten. See lib/recoveryMirror.
-     */
-    const recovered = recoveryMirrorsAgree()
-      ? localStore.getJson<ProjectMeta>(PROJECT_META_RECOVERY_STORAGE_KEY)
-      : null;
-    if (recovered !== null) {
-      parsed = recovered;
-      sessionStore.setJson(PROJECT_META_STORAGE_KEY, recovered);
-      // The saved version this book structure was edited from travels with it
-      // (lib/workingBase), so a reopen can tell unsaved edits from stale ones.
-      adoptDurableWorkingBase(recovered.projectId);
-    }
-  }
+  // Per-tab session copy wins. A fresh tab first fills it, the recipes beside
+  // it and the saved version it was edited from, from the device's one snapshot.
+  recoverWorkingDraft();
+  const parsed = sessionStore.getJson<ProjectMeta>(PROJECT_META_STORAGE_KEY);
   return normalizeProjectMeta(parsed);
 }
 
@@ -503,7 +500,7 @@ export function readMeta(): ProjectMeta {
 // Deliberately a "schedule on first write, land on the timer" throttle rather
 // than a resetting debounce: continuous typing must not be able to starve the
 // write indefinitely, so nothing is ever more than this far from persisted. The
-// window is short on purpose — this mirror is what protects an unsaved book
+// window is short on purpose — the device snapshot is what protects an unsaved book
 // from a tab close, and `flushMetaWrites` covers the orderly teardown paths
 // exactly (see the hook's pagehide/visibilitychange effect).
 const META_PERSIST_DEBOUNCE_MS = 250;
@@ -522,11 +519,7 @@ function flushMetaWrites() {
   if (serialized === null) return;
   // Survivable if either fails: meta stays correct in memory for this page.
   sessionStore.set(PROJECT_META_STORAGE_KEY, serialized);
-  // Mirror to the durable backup so book structure survives a tab close.
-  const mirrored = localStore.set(PROJECT_META_RECOVERY_STORAGE_KEY, serialized);
-  // Stamped with this tab, so a reopened one can tell whether these chapters
-  // describe the recipes it is recovering beside them — see `readMeta`.
-  if (mirrored) stampRecoveryOwner(META_RECOVERY_OWNER_KEY);
+  saveWorkingDraft();
 }
 
 function writeMeta(meta: ProjectMeta) {
@@ -1117,6 +1110,18 @@ export function useProjectMeta() {
     [update],
   );
 
+  /** Shows or hides one field on every recipe in the book (Recipe details'
+      "Show on recipes"). Never touches what a recipe holds. */
+  const setFieldShown = useCallback(
+    (field: FieldSwitchId, shown: boolean, cookbook: boolean) => {
+      update((current) => ({
+        ...current,
+        fieldSwitches: withFieldShown(current.fieldSwitches, field, shown, cookbook),
+      }));
+    },
+    [update],
+  );
+
   /** Takes every style off one page at once (Customize theme's Reset clears
       the sizes set for every recipe's parts this way, as one step). */
   const clearPageLook = useCallback(
@@ -1240,6 +1245,11 @@ export function useProjectMeta() {
     update((current) => (current.ownPhotosOnly ? current : { ...current, ownPhotosOnly: true }));
   }, [update]);
 
+  /** See `ProjectMeta.quietTheme`. Only ever turned on, for a book being made. */
+  const setQuietTheme = useCallback(() => {
+    update((current) => (current.quietTheme ? current : { ...current, quietTheme: true }));
+  }, [update]);
+
   /** See `PrintProjectSettings.websitePhotos`. */
   const setWebsitePhotos = useCallback(
     (value: boolean) => {
@@ -1295,6 +1305,7 @@ export function useProjectMeta() {
         if (placement.heroFocusX !== undefined) kept.heroFocusX = placement.heroFocusX;
         if (placement.heroFocusY !== undefined) kept.heroFocusY = placement.heroFocusY;
         if (placement.heroZoom !== undefined) kept.heroZoom = placement.heroZoom;
+        if (placement.heroCropFor !== undefined) kept.heroCropFor = placement.heroCropFor;
         // The link override is not a photo placement either. Picking a book-wide
         // Photos option must not quietly turn one recipe's link back on or off.
         if (placement.showSourceUrl !== undefined) kept.showSourceUrl = placement.showSourceUrl;
@@ -1353,17 +1364,32 @@ export function useProjectMeta() {
    * (docs/import-meter-plan.md, section 1.3).
    */
   const startNewProject = useCallback(
-    (options: { cookbook?: boolean; introduced?: boolean } = {}) => {
+    (options: {
+      cookbook?: boolean;
+      cardsFromCookbook?: boolean;
+      fieldSwitches?: FieldSwitches;
+      fillFrom?: { projectId: string | null; waitingIds: string[]; linked: boolean };
+    } = {}) => {
       resetHistory();
       commit({
         ...EMPTY_META,
         projectId: uid(),
+        cardsFromCookbook: options.cardsFromCookbook || undefined,
+        fieldSwitches: options.fieldSwitches,
+        bookFromCards: options.fillFrom ? true : undefined,
+        ...(options.fillFrom?.projectId && options.fillFrom.waitingIds.length > 0
+          ? {
+              fillFromProjectId: options.fillFrom.projectId,
+              fillFromLinked: options.fillFrom.linked,
+              fillFromItemIds: options.fillFrom.waitingIds,
+            }
+          : {}),
         cookbookIntent: options.cookbook || undefined,
         cookbookBornFresh: options.cookbook || undefined,
-        cookbookIntroduced: (options.cookbook && options.introduced) || undefined,
         // A new book starts its optional lines with sample text (see the field).
         optionalLinesExplicit: true,
         sampleLines: true,
+        quietTheme: true,
         // Whether the cookbook pitch has been seen is a fact about the PERSON,
         // not the project. Resetting it per project would re-pitch the product
         // to someone already on their second book.
@@ -1371,6 +1397,21 @@ export function useProjectMeta() {
       });
     },
     [commit],
+  );
+
+  /** Clears "the rest of these recipes wait in that card project" once they
+      have been added (see `ProjectMeta.fillFromProjectId`). */
+  const clearFillFrom = useCallback(
+    () => {
+      withoutHistory(() =>
+        update((current) =>
+          current.fillFromProjectId || current.fillFromItemIds
+            ? { ...current, fillFromProjectId: undefined, fillFromLinked: undefined, fillFromItemIds: undefined }
+            : current,
+        ),
+      );
+    },
+    [update],
   );
 
   /** Consumes the "make this a cookbook" choice carried from the library, so it
@@ -1465,6 +1506,7 @@ export function useProjectMeta() {
     setTableOfContents,
     setTocKicker,
     setElementStyle,
+    setFieldShown,
     clearPageLook,
     setRailSortMode,
     setLastImportSource,
@@ -1482,8 +1524,10 @@ export function useProjectMeta() {
     setPhotoStyle,
     setWebsitePhotos,
     setOwnPhotosOnly,
+    setQuietTheme,
     startNewProject,
     clearCookbookIntent,
+    clearFillFrom,
     replaceMeta,
     getMeta,
     restoreMeta: commit,

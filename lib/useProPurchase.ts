@@ -1,12 +1,17 @@
 "use client";
 
+import { isBlackFridayLive } from "@/lib/blackFriday";
 import { useRef, useState } from "react";
 import type { User } from "firebase/auth";
 import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { track, truncateReason } from "@/lib/analytics";
 import { friendlyPurchaseSetupError } from "@/lib/friendlyErrors";
-import { currentAccountUser, hasProEntitlement, purchaseRecipePrinterPro } from "@/lib/recipePrinterPurchases";
-import { cachedReferralSummary, referralPurchaseProps } from "@/lib/referral";
+import {
+  currentAccountUser,
+  hasProEntitlement,
+  loadStripeEarly,
+  purchaseRecipePrinterPro,
+} from "@/lib/recipePrinterPurchases";
 import { announceProWelcome } from "@/lib/proWelcome";
 import type { ProBillingCycle } from "@/lib/proProduct";
 
@@ -99,6 +104,9 @@ export function useProPurchase({
 
     setProBusy(true);
     clearToast();
+    // Monthly during the sale is the intro-priced product (lib/blackFriday.ts).
+    const sale =
+      cycle === "monthly" && isBlackFridayLive() ? { discount: "black_friday" as const } : {};
     // Bought as the account's uid, linked first, never whatever id the page
     // held: nothing while sign-in's link was still out (or for good once it
     // failed), or the guest id when checkout fires straight after signing in
@@ -112,12 +120,15 @@ export function useProPurchase({
         return;
       }
       customerId = account.uid;
+      // Stripe.js downloads while the account is linked, not after: it doesn't
+      // depend on who is buying (lib/checkoutLoad.test.ts).
+      loadStripeEarly();
       const linkedInfo = linkCustomer ? await linkCustomer(customerId) : null;
       if (!allowWhileActive && hasProEntitlement(linkedInfo)) {
         onSettled("already-active");
         return;
       }
-      track("purchase_started", { product: "pro", cycle, customerId });
+      track("purchase_started", { product: "pro", cycle, customerId, ...sale });
       const result = await purchaseRecipePrinterPro({
         userId: customerId,
         email: account.email,
@@ -127,7 +138,7 @@ export function useProPurchase({
       markCustomerInfoVerified();
 
       if (result.cancelled) {
-        track("purchase_cancelled", { product: "pro", cycle, customerId });
+        track("purchase_cancelled", { product: "pro", cycle, customerId, ...sale });
         onSettled("cancelled");
         return;
       }
@@ -136,7 +147,7 @@ export function useProPurchase({
         product: "pro",
         cycle,
         customerId,
-        ...referralPurchaseProps(cachedReferralSummary()),
+        ...sale,
       });
 
       if (!hasProEntitlement(result.customerInfo)) {
@@ -146,7 +157,7 @@ export function useProPurchase({
       }
 
       onFreshPurchase();
-      announceProWelcome({ kind: "purchased" });
+      announceProWelcome();
       onSettled("purchased");
     } catch (error) {
       // See the same catch in usePremiumTemplatePurchase/useCookbookPurchase:
@@ -157,6 +168,7 @@ export function useProPurchase({
         cycle,
         reason: truncateReason(error),
         customerId,
+        ...sale,
       });
       showErrorToast(friendlyPurchaseSetupError(error));
       onSettled("failed");

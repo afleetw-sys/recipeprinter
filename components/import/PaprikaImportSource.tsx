@@ -24,8 +24,12 @@ import {
   setPaprikaLibrary,
 } from "@/lib/paprikaLibrary";
 import type { QueueItem } from "@/types/recipe";
-import { RecipeSourceList, type LibraryCommitRef } from "@/components/import/RecipeSourceList";
-import { BookIcon, ICON_SIZE, PaprikaLogoIcon, UploadIcon } from "@/components/icons";
+import {
+  RecipeSourceList,
+  type LibraryCommitRef,
+  type LibraryCommitResult,
+} from "@/components/import/RecipeSourceList";
+import { BookIcon, CheckIcon, ChevronDownIcon, ICON_SIZE, PaprikaLogoIcon, UploadIcon } from "@/components/icons";
 
 /**
  * Import from a Paprika export.
@@ -163,6 +167,12 @@ export function PaprikaImportSource({
     return new Set([only.queueId]);
   });
   const [committing, setCommitting] = useState(false);
+  // Step one, "Import your file", is folded shut once the file is read.
+  const [fileStepOpen, setFileStepOpen] = useState(false);
+  // A Change that failed says so inside that step, so it opens to show it.
+  useEffect(() => {
+    if (replaceError) setFileStepOpen(true);
+  }, [replaceError]);
   const [error, setError] = useState<string | null>(null);
 
   const addedIds = useMemo(() => new Set(items.map((item) => item.id)), [items]);
@@ -215,13 +225,13 @@ export function PaprikaImportSource({
    * not stays ticked, which makes "try again" the same button with a smaller
    * count on it. See `partialAddMessage`.
    */
-  async function handleCommit(): Promise<boolean> {
+  async function handleCommit(): Promise<LibraryCommitResult> {
     if (committing) return false;
-    if (selectedIds.size === 0) return true;
+    if (selectedIds.size === 0) return "nothing";
     const targets = Array.from(selectedIds)
       .map((queueId) => byQueueId.get(queueId))
       .filter((entry): entry is PaprikaEntry => Boolean(entry));
-    if (targets.length === 0) return true;
+    if (targets.length === 0) return "nothing";
     setError(null);
     setCommitting(true);
     try {
@@ -261,47 +271,77 @@ export function PaprikaImportSource({
 
   return (
     <div className="flex flex-col gap-cp-4">
-      {/* Which file this library came from, ABOVE the list rather than under
-          it. It is a caption on the source, so it reads better next to the
-          heading than as a trailing line — and structurally it has to be here,
-          because the list's Add button pins itself to the bottom of the
-          scroller and anything left below the list would stop it reaching
-          there, leaving it floating over a strip of recipes it could not
-          cover. */}
-      {/* The open file, as a thing rather than a sentence. This was the line
-          "From Export 2026-09-01 11.12.03 All Recipes.paprikarecipes", which is
-          a path read aloud: the extension is machine-facing, the timestamp is
-          the only part that distinguishes one export from another, and none of
-          it looks like the rest of the product. A tinted row with the app's own
-          mark, the name without its extension, and one button to swap it.  */}
-      <div className="flex items-center gap-cp-3 rounded-xl bg-page p-cp-2">
-        <PaprikaLogoIcon size={26} />
-        <span
-          className="min-w-0 flex-1 truncate text-cp-body font-semibold text-ink"
-          // The full name, extension included, for anyone who does want it.
-          title={library.fileName}
-        >
-          {displayFileName(library.fileName)}
-        </span>
-        <button
-          type="button"
-          className="btn btn-secondary btn-compact flex-shrink-0"
-          onClick={onChooseAnotherFile}
-        >
-          <UploadIcon size={ICON_SIZE.sm} />
-          Change
-        </button>
-      </div>
-
-      {/* Directly under the banner, which is where the Change button that
-          caused it lives. The library on screen is still the old one, so the
-          message has to say what did not happen rather than replacing the
-          list with an error. */}
-      {replaceError && (
-        <p className="field-error" role="alert">
-          {replaceError}
-        </p>
-      )}
+      {/* Where the cook is, as two numbered steps. Opening the file used to
+          look like the whole import: a buyer took the list that followed for
+          a dead end and paid for a cookbook to get their recipes in. Step one
+          is ticked off and folded shut, so the list below reads as the step
+          still to do; opening it shows the file it brought in, with Change
+          (Amelia, 2026-11-13). A failed Change opens it, since that's where
+          the error is said. */}
+      <ol className="import-steps" aria-label="Importing from Paprika">
+        <li className="import-steps__step import-steps__step--done">
+          <button
+            type="button"
+            className="import-steps__head import-steps__toggle"
+            aria-expanded={fileStepOpen}
+            aria-controls="paprika-file-step"
+            onClick={() => setFileStepOpen((open) => !open)}
+          >
+            <span className="import-steps__num" aria-hidden>
+              <CheckIcon size={ICON_SIZE.sm} />
+            </span>
+            Import your file
+            <ChevronDownIcon size={ICON_SIZE.sm} className="import-steps__chevron" aria-hidden />
+          </button>
+          {fileStepOpen && (
+            <div id="paprika-file-step" className="import-steps__body flex flex-col gap-cp-2">
+              {/* The open file, as a thing rather than a sentence: the app's
+                  own mark, the name without its extension (Paprika's
+                  timestamp is the part that tells two exports apart), and one
+                  button to swap it. */}
+              <div className="flex items-center gap-cp-3 rounded-xl bg-page p-cp-2">
+                <PaprikaLogoIcon size={26} />
+                <span className="min-w-0 flex-1">
+                  <span
+                    className="block truncate text-cp-body font-semibold text-ink"
+                    // The full name, extension included, for anyone who wants it.
+                    title={library.fileName}
+                  >
+                    {displayFileName(library.fileName)}
+                  </span>
+                  <span className="block text-cp-caption text-ink-soft">
+                    {entries.length} {entries.length === 1 ? "recipe" : "recipes"} found
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact flex-shrink-0"
+                  onClick={onChooseAnotherFile}
+                >
+                  <UploadIcon size={ICON_SIZE.sm} />
+                  Change
+                </button>
+              </div>
+              {/* Under the file whose Change caused it. The library on screen
+                  is still the old one, so this says what did not happen
+                  rather than replacing the list with an error. */}
+              {replaceError && (
+                <p className="field-error" role="alert">
+                  {replaceError}
+                </p>
+              )}
+            </div>
+          )}
+        </li>
+        {/* Last, and the list follows it directly: the list's Add button pins
+            itself to the bottom of the scroller, so nothing can sit under it. */}
+        <li className="import-steps__step" aria-current="step">
+          <div className="import-steps__head">
+            <span className="import-steps__num" aria-hidden>2</span>
+            {singleSelect ? "Choose a recipe to import" : "Choose recipes to import"}
+          </div>
+        </li>
+      </ol>
 
       <RecipeSourceList
         heading="Paprika recipes"
@@ -326,6 +366,9 @@ export function PaprikaImportSource({
         singleSelect={singleSelect}
         queryText={queryText}
         onQueryChange={setQueryText}
+        // A short file is read at a glance; the box only earns its room
+        // from ten recipes up.
+        searchable={entries.length >= 10}
         searchId="paprika-search"
         searchLabel="Search your Paprika recipes"
         error={error}

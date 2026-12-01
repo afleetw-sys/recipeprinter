@@ -176,7 +176,7 @@ describe("what a project takes from its metadata", () => {
    came back missing after a reload). */
 describe("a saved book reopens with every part it was saved with", () => {
   /** Only these are not the book: they steer the first arrival and are spent. */
-  type Transient = "cookbookIntent" | "cookbookBornFresh" | "cookbookIntroduced";
+  type Transient = "cookbookIntent" | "cookbookBornFresh" | "cookbookIntroduced" | "cardsFromCookbook" | "bookFromCards" | "fillFromProjectId" | "fillFromLinked" | "fillFromItemIds";
   const book: Required<Omit<ProjectMeta, Transient>> = {
     projectId: "proj-1",
     sourceProjectId: "older-1",
@@ -190,6 +190,7 @@ describe("a saved book reopens with every part it was saved with", () => {
     ownPhotosOnly: true,
     websitePhotos: true,
     pageLooks: { cover: { elements: { "cover-title": { textSize: 1.2 } } } },
+    fieldSwitches: { contributor: true, time: false },
     tableOfContents: true,
     tocKicker: "In this book",
     tocTitle: "Inside",
@@ -199,6 +200,7 @@ describe("a saved book reopens with every part it was saved with", () => {
     cookbookMode: true,
     optionalLinesExplicit: true,
     sampleLines: true,
+    quietTheme: true,
     cookbookPreset: "hardcover-8x10",
     sections: [
       {

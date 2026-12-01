@@ -89,8 +89,8 @@ vi.mock("@/lib/photoStorage", async (importOriginal) => {
 
 /** Every pause, resume and print(), in the order they happened. */
 const printNet = vi.hoisted(() => ({ calls: [] as string[] }));
-vi.mock("@/lib/firebase/db", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/lib/firebase/db")>();
+vi.mock("@/lib/firebase/printPause", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/firebase/printPause")>();
   return {
     ...original,
     pauseFirestoreForPrint: () => printNet.calls.push("pause"),
@@ -313,9 +313,10 @@ async function editASetting(setting: "setShowSourceUrl" | "setShowPhoto" = "setS
 
 /** What the header's save control says. The toast is a role=status too, so it is excluded. */
 function saveControlText(): string {
-  return Array.from(document.querySelectorAll(".rp-save-status, .rp-save-state, [role='status']"))
+  // The cloud is an icon, so it says where saving stands in its label.
+  return Array.from(document.querySelectorAll(".rp-save-cloud, .rp-save-state, [role='status']"))
     .filter((node) => !node.closest(".recipe-toast"))
-    .map((node) => node.textContent?.trim())
+    .map((node) => (node.getAttribute("aria-label") ?? node.textContent)?.trim())
     .filter(Boolean)
     .join(" | ");
 }
@@ -377,7 +378,7 @@ describe("what gets kept, and when", () => {
     await settle(5000);
     expect(io.adoptAnonymousProject).not.toHaveBeenCalled();
     expect(io.savePrintProject).not.toHaveBeenCalled();
-    expect(document.querySelector("button[aria-label='Sign in to save project']")).not.toBeNull();
+    expect(document.querySelector("button[aria-label='Sign in to save to Projects']")).not.toBeNull();
   });
 
   it("keeps a signed-in two-recipe job on its own, exactly once, and says so", async () => {
@@ -647,7 +648,7 @@ describe("signing in to keep something", () => {
     await renderPrintPage();
     await settle(500);
     await act(async () => {
-      (document.querySelector("button[aria-label='Sign in to save project']") as HTMLButtonElement).click();
+      (document.querySelector("button[aria-label='Sign in to save to Projects']") as HTMLButtonElement).click();
     });
     await settle(50);
     expect(io.adoptAnonymousProject).not.toHaveBeenCalled();
@@ -663,7 +664,7 @@ describe("signing in to keep something", () => {
     const first = await renderPrintPage();
     await settle(500);
     await act(async () => {
-      (document.querySelector("button[aria-label='Sign in to save project']") as HTMLButtonElement).click();
+      (document.querySelector("button[aria-label='Sign in to save to Projects']") as HTMLButtonElement).click();
     });
     first.unmount();
 
@@ -685,7 +686,7 @@ describe("a different account", () => {
     act(() => authStore.set({ user: null }));
     await settle(50);
     await act(async () => {
-      (document.querySelector("button[aria-label='Sign in to save project']") as HTMLButtonElement).click();
+      (document.querySelector("button[aria-label='Sign in to save to Projects']") as HTMLButtonElement).click();
     });
     await settle(50);
     const adoptsBefore = io.adoptAnonymousProject.mock.calls.length;
@@ -889,11 +890,26 @@ describe("adding recipes", () => {
     );
   }
 
-  it("welcomes a cookbook started from the library's New cookbook", async () => {
-    seedMeta({ cookbookIntent: true, cookbookBornFresh: true });
-    await renderPrintPage();
-    await settle(3000);
-    expect(dialogs.welcome.open).toBe(true);
+  it("welcomes every new cookbook, however it was started", async () => {
+    // The homepage's Cookbook tab used to stamp `cookbookIntroduced` and skip
+    // the welcome, so a book begun there opened without it. Every entry point
+    // gets it now; the stamp is still read here because older stored meta can
+    // carry it.
+    const starts: Array<[string, Record<string, unknown>, unknown]> = [
+      ["library's New cookbook", {}, null],
+      ["homepage Cookbook tab", { cookbookIntroduced: true }, { kind: "empty" }],
+      ["a Start a cookbook button elsewhere", {}, { kind: "empty" }],
+    ];
+    for (const [via, extra, pending] of starts) {
+      cleanup();
+      sessionStorage.clear();
+      dialogs.welcome = {};
+      if (pending) sessionStorage.setItem("recipeprinter:pending-import:v1", JSON.stringify(pending));
+      seedMeta({ cookbookIntent: true, cookbookBornFresh: true, ...extra });
+      await renderPrintPage();
+      await settle(3000);
+      expect(dialogs.welcome.open, via).toBe(true);
+    }
   });
 
   it("keeps every recipe picked from an app on the homepage's Cookbook tab", async () => {

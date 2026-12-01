@@ -35,8 +35,7 @@ export default function AccountPage() {
   useEffect(() => {
     if (ready) setLoading(false);
   }, [ready]);
-  // A link to a section (the menu's usage count and the referral invite's
-  // "Pro" both go to #plan) arrives before the section exists, while this page
+  // A link to a section (the menu's usage count goes to #plan) arrives before the section exists, while this page
   // is still loading, so the browser's own jump finds nothing. Settings shows
   // from the top first, then scrolls down to the section, so it's clear where
   // you've landed (Amelia, 2026-10-16). Reduced motion jumps instead.
@@ -57,9 +56,10 @@ export default function AccountPage() {
     <div className="min-h-screen bg-page text-ink">
       <SiteHeader sticky chrome="page" />
       <main className="mx-auto w-full max-w-5xl px-cp-4 py-cp-5 sm:px-cp-6 sm:py-cp-7">
-        <header className="mb-cp-7 flex flex-wrap items-start justify-between gap-cp-4">
+        <header className="mb-cp-4 flex flex-wrap items-start justify-between gap-cp-4 sm:mb-cp-7">
           <div>
-            <h1 className="text-cp-hero-sm font-extrabold tracking-[-0.04em] leading-[1.08]">Settings</h1>
+            {/* An account page, not an article: a smaller title on a phone. */}
+            <h1 className="text-cp-h2-lg font-extrabold tracking-[-0.04em] leading-[1.08] sm:text-cp-hero-sm">Settings</h1>
           </div>
         </header>
 
@@ -76,23 +76,23 @@ export default function AccountPage() {
              sign in, where the personal details would be. The account menu's
              Settings row lands here signed out too (see AccountAvatarButton). */
           <>
-          <div className="mb-cp-7 flex flex-col items-center rounded-xl border border-line bg-card px-cp-4 py-cp-5 text-center sm:px-cp-6 sm:py-cp-7">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--cp-accent-warm)]">
-              <AccountIcon size={28} className="text-[var(--cp-on-accent-warm)]" />
+          <div className="mb-cp-6 flex flex-col items-center rounded-xl border border-line bg-card px-cp-4 py-cp-5 text-center sm:mb-cp-7 sm:px-cp-6 sm:py-cp-7">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--cp-accent-warm)] sm:h-16 sm:w-16">
+              <AccountIcon size={24} className="text-[var(--cp-on-accent-warm)]" />
             </div>
-            <h2 className="mt-cp-4 text-cp-h2 font-extrabold tracking-[-0.02em]">Sign in to see your account</h2>
+            <h2 className="mt-cp-3 text-cp-h2 sm:mt-cp-4 font-extrabold tracking-[-0.02em]">Sign in to see your account</h2>
             <p className="mt-cp-2 max-w-sm text-cp-body text-ink-soft leading-relaxed">
               Your name, plan, and settings are tied to your account. Sign in and they’ll be right here.
             </p>
-            <button type="button" className="btn btn-primary mt-cp-5" onClick={() => setLogin("account")}>
+            <button type="button" className="btn btn-primary mt-cp-4 sm:mt-cp-5" onClick={() => setLogin("account")}>
               Sign in
             </button>
           </div>
           {/* The plans are no secret, so they show signed out too. Upgrade
               asks for sign-in and stops there: the account that signs in may
               already have Pro, and its own Plan section says which. */}
-          <section id="plan" className="mb-cp-7 scroll-mt-24 rounded-xl border border-line bg-card p-cp-5">
-            <h2 className="border-b border-line pb-cp-3 text-cp-h2 font-extrabold text-ink sm:border-b-0 sm:pb-0">Plan</h2>
+          <section id="plan" className="mb-cp-6 scroll-mt-24 sm:mb-cp-7">
+            <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plan</h2>
             <FreePlanCards onUpgrade={() => setLogin("upgrade")} />
           </section>
           </>

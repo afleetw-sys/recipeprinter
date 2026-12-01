@@ -31,12 +31,36 @@ const ZOOM_SETTLE_MS = 140;
 const FREE_SCROLL_EXIT_SLACK = 16;
 
 /**
- * Below this the deck is a horizontal filmstrip with no rail beside it; above
- * it, a vertical stack with the rail. Exported because the print page has to
- * ask the same question, and a second copy of the number is a second thing to
- * remember to change.
+ * Which layout /print uses: the phone one (a page per screen, the top bar and
+ * the bottom bar of tools) or the desktop one (the rail, the deck and the
+ * settings panel). Exported because the print page has to ask the same
+ * question, and a second copy is a second thing to remember to change.
+ *
+ * Mouse and trackpad: a window 820px wide or narrower, as always.
+ *
+ * Touch: chosen by the DEVICE, so it never changes when the tablet is turned
+ * over (Amelia, 2026-11-10: a tablet keeps one layout both ways up). A screen
+ * whose short side is 1000px or more (the 13-inch iPads, 1024 x 1366) gets
+ * the desktop layout, as Safari already treats an iPad as a Mac and most
+ * sites and editors give it theirs (Amelia, 2026-11-13). Every smaller screen
+ * (phones, the iPad mini, the 11-inch iPads) keeps the phone layout: an
+ * 11-inch iPad held upright is 820-834px wide, and there the desktop layout's
+ * rail and settings panel left the card about 270px of a screen the phone
+ * layout gives it all of, measured in the iPad simulator. `device-width` and
+ * `device-height` are the screen's, not the window's, so checking both is the
+ * same either way round. A window under 820px is the phone layout on any
+ * device: an iPad in Split View is a narrow window.
+ *
+ * It was "any touch screen up to 1366px" before, which put the desktop layout
+ * out of reach of every iPad, the 13-inch included.
+ *
+ * print.css and globals.css spell the same query out in their phone blocks;
+ * the desktop blocks are its opposite. Change them together.
  */
-export const DECK_MOBILE_QUERY = "(max-width: 820px)";
+export const DECK_MOBILE_QUERY =
+  "(max-width: 820px) and (pointer: fine), (max-width: 820px) and (pointer: none), " +
+  "(pointer: coarse) and (max-width: 819.98px), " +
+  "(pointer: coarse) and (max-device-width: 999px), (pointer: coarse) and (max-device-height: 999px)";
 
 /** Server-safe: false before hydration, where there is no viewport to measure. */
 export function isDeckMobile(): boolean {
@@ -52,6 +76,12 @@ function deckSideRoom(): number {
 /** On a phone, the room above each page for its floating toolbar and the page
     count (print.css), so neither covers the top of the page, the title. */
 const MOBILE_PAGE_TOP = 56;
+
+/** And the room below a page whose height is what limits it (a tablet, or a
+    short phone): without it the page's foot sat flush on the bottom bar and
+    read as running under it. A phone held upright runs out of width first,
+    so this never touches it. */
+const MOBILE_PAGE_BOTTOM = 16;
 
 /** `isDeckMobile`, kept current as the window crosses the breakpoint. For
     what decides layout in JS rather than a class CSS can switch. */
@@ -507,7 +537,7 @@ export function useDeckScroller({
         // band its toolbar floats in.
         const cardShare = cardSize === "letter" ? 1 : CARD_FIT_SHARE;
         const fit = mobile
-          ? Math.max(0.12, Math.min(1.05, widthScale, (availH - MOBILE_PAGE_TOP) / pageHeight))
+          ? Math.max(0.12, Math.min(1.05, widthScale, (availH - MOBILE_PAGE_TOP - MOBILE_PAGE_BOTTOM) / pageHeight))
           : Math.max(0.12, Math.min(widthScale, snapportScale) * cardShare);
         setFitScale(fit);
         applyDeckGeometry(el, fit * zoom);

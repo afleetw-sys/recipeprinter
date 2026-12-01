@@ -75,10 +75,11 @@ export interface MeterAnswer {
 
 export type Reservation =
   | { status: "skipped" }
-  | { status: "reserved"; meterMs: number; result: MeterAnswer }
+  | { status: "reserved"; meterMs: number; stages?: MeterStageTimes; result: MeterAnswer }
   | {
       status: "unavailable";
       meterMs: number;
+      stages?: MeterStageTimes;
       reason: "timeout" | "error";
       /** This browser counted the same link or text within the 30 days. */
       repeat?: boolean;
@@ -210,6 +211,8 @@ export function resetImportUsageForTest(): void {
   resetWokenFunctionsForTest();
   pendingDedupeKeys.clear();
   listeners.clear();
+  unanswered = null;
+  siteAddress = null;
 }
 
 /**
@@ -302,10 +305,43 @@ function browserTimeZone(): { tz?: string } {
  * - `load`: fetching our own code, the parser and Firebase chunks.
  * - `app_check`: waiting for an App Check token. The SDK puts no time limit
  *   on this; a reCAPTCHA script that never loads waits forever.
- * - `call`: the callable itself, which is the sign-in token, the request, and
- *   the function answering it (a cold start lands here).
+ * - `auth`: waiting for sign-in to finish starting up, on a page that started
+ *   it. The callable waits for that before its request goes out, also with no
+ *   time limit.
+ * - `call`: the request, and the function answering it (a cold start lands
+ *   here).
  */
-export type MeterStage = "load" | "app_check" | "call";
+export type MeterStage = "load" | "app_check" | "auth" | "call";
+
+/**
+ * How long a reservation spent in each stage, for the import events (audit F1).
+ * A stage the call never reached is absent; on a timeout, the stage it was in
+ * runs to the moment it was given up on.
+ */
+export interface MeterStageTimes {
+  meterLoadMs?: number;
+  meterAppCheckMs?: number;
+  meterAuthMs?: number;
+  meterCallMs?: number;
+}
+
+const STAGE_ORDER: Array<[MeterStage, keyof MeterStageTimes]> = [
+  ["load", "meterLoadMs"],
+  ["app_check", "meterAppCheckMs"],
+  ["auth", "meterAuthMs"],
+  ["call", "meterCallMs"],
+];
+
+function stageTimes(marks: Partial<Record<MeterStage, number>>, endMs: number): MeterStageTimes {
+  const out: MeterStageTimes = {};
+  STAGE_ORDER.forEach(([stage, field], index) => {
+    const from = marks[stage];
+    if (from === undefined) return;
+    const next = STAGE_ORDER.slice(index + 1).find(([later]) => marks[later] !== undefined);
+    out[field] = Math.max(0, (next ? marks[next[0]]! : endMs) - from);
+  });
+  return out;
+}
 
 /**
  * The App Check token the callable is about to ask for, asked for first so the
@@ -328,24 +364,103 @@ async function appCheckTokenReady(): Promise<void> {
   }
 }
 
+/**
+ * Sign-in finished starting up, if this page started it, waited for first so
+ * the wait has a name. The callable asks Auth for a token before sending, and
+ * that waits on the same startup. A page that never started sign-in skips it.
+ */
+async function authReady(): Promise<void> {
+  try {
+    const { currentFirebaseAuth } = await import("@/lib/firebase/client");
+    await currentFirebaseAuth()?.authStateReady();
+  } catch {
+    /* The callable leaves the token off and reports what it finds. */
+  }
+}
+
+/**
+ * This browser's address as recipeprinter.com sees it, signed by our server
+ * (app/api/meter-address). A network block is copied from PostHog, which sees
+ * that address, while this browser may reach the meter over IPv6 under another
+ * one; sending it lets the block apply. Fetched when the meter is warmed (the
+ * import panel opening) and kept until a couple of minutes before the
+ * signature runs out. A meter call never waits for it: one that goes out first
+ * is checked by the address the meter sees, as before.
+ */
+type SiteAddress = { ip: string; exp: number; sig: string };
+type SiteAddressEntry = { value?: SiteAddress | null };
+let siteAddress: SiteAddressEntry | null = null;
+const SITE_ADDRESS_REFRESH_MS = 2 * 60 * 1000;
+
+function loadSiteAddress(): SiteAddressEntry {
+  const current = siteAddress;
+  if (current && (current.value === undefined || (current.value && current.value.exp - Date.now() > SITE_ADDRESS_REFRESH_MS))) {
+    return current;
+  }
+  const entry: SiteAddressEntry = {};
+  siteAddress = entry;
+  void Promise.resolve()
+    .then(() => fetch("/api/meter-address", { cache: "no-store" }))
+    .then(async (response) => {
+      if (response.status !== 200) return null;
+      const body = (await response.json()) as Partial<SiteAddress>;
+      return typeof body.ip === "string" && typeof body.exp === "number" && typeof body.sig === "string"
+        ? { ip: body.ip, exp: body.exp, sig: body.sig }
+        : null;
+    })
+    .catch(() => null)
+    .then((value) => {
+      entry.value = value;
+      // Nothing to send (a blip, or nothing signed): ask again next time.
+      if (!value && siteAddress === entry) siteAddress = null;
+    });
+  return entry;
+}
+
 async function callMeter(
   data: Record<string, unknown>,
   onStage: (stage: MeterStage) => void = () => {},
 ): Promise<unknown> {
   // Through `callCookPilotParser`, like `loadImageImportQuota`, so the call
   // carries App Check and `rpAnonId` the same way every parser call does.
+  const address = loadSiteAddress();
   const { callCookPilotParser } = await import("@/lib/parser");
   onStage("app_check");
   await appCheckTokenReady();
+  onStage("auth");
+  await authReady();
   onStage("call");
-  return callCookPilotParser(IMPORT_METER_CALLABLE, { ...data, ...browserTimeZone() });
+  return callCookPilotParser(IMPORT_METER_CALLABLE, {
+    ...data,
+    ...browserTimeZone(),
+    ...(address.value && address.value.exp > Date.now() ? { siteAddress: address.value } : {}),
+  });
+}
+
+/**
+ * A meter call that was given up on and still hasn't answered. Every call
+ * waits on the same App Check and sign-in startup, so while one is stuck there
+ * the next would only queue behind it: on 2026-11-12 one Safari page waited
+ * the full five seconds on every import, and none of its calls ever came back.
+ * Until this one answers, either way, a reservation fails open at once (the
+ * same answer it would get after the wait) and the hang is reported once.
+ */
+let unanswered: Promise<unknown> | null = null;
+
+function noteUnanswered(work: Promise<unknown>): void {
+  unanswered = work;
+  const answered = () => {
+    if (unanswered === work) unanswered = null;
+  };
+  work.then(answered, answered);
 }
 
 /**
  * Reports a meter call that didn't answer, and, when it was a timeout, how the
  * abandoned call ended. The second event is what tells a slow answer from no
  * answer: a cold start comes back a few seconds late and fine, a hang comes
- * back a minute later as an error or never.
+ * back a minute later as an error or never. A timeout behind a call already
+ * reported stuck isn't reported again: it's the same wait.
  */
 function reportUnavailable(
   op: "reserve" | "settle",
@@ -355,6 +470,10 @@ function reportUnavailable(
   startedAt: number,
 ): "timeout" | "error" {
   const reason = err instanceof MeterTimeout ? "timeout" : "error";
+  if (reason === "timeout") {
+    if (unanswered) return reason;
+    noteUnanswered(work);
+  }
   track("import_meter_unavailable", { op, reason, stage });
   if (reason === "timeout") {
     const late = (ok: boolean) =>
@@ -374,6 +493,7 @@ function reportUnavailable(
 export function warmImportMeter(nowMs: number = Date.now()): void {
   if (!meterReachableHere() || useLocalFunctions || importsKnownUnlimited()) return;
   wakeFunction(IMPORT_METER_CALLABLE, nowMs);
+  void loadSiteAddress();
 }
 
 /**
@@ -471,7 +591,13 @@ export async function reserveImport(input: {
 }): Promise<Reservation> {
   const startedAt = Date.now();
   const at: { stage: MeterStage } = { stage: "load" };
+  // When each stage began, for `stages` on the answer. Timing only.
+  const marks: Partial<Record<MeterStage, number>> = { load: startedAt };
   const keyed = input.dedupeInput ? dedupeKeyFor(input.dedupeInput) : Promise.resolve(undefined);
+  if (unanswered) {
+    const repeat = countedBefore(await keyed, Date.now());
+    return { status: "unavailable", meterMs: Date.now() - startedAt, reason: "timeout", ...(repeat ? { repeat } : {}) };
+  }
   const work = (async () => {
     const dedupeKey = await keyed;
     if (dedupeKey) pendingDedupeKeys.set(input.importId, dedupeKey);
@@ -482,7 +608,10 @@ export async function reserveImport(input: {
         method: input.method,
         ...(dedupeKey ? { dedupeKey } : {}),
       },
-      (stage) => (at.stage = stage),
+      (stage) => {
+        at.stage = stage;
+        marks[stage] = Date.now();
+      },
     );
     const parsed = parseAnswer(data);
     if (!parsed) throw new Error("recipePrinterImportMeter returned an unexpected shape");
@@ -493,13 +622,16 @@ export async function reserveImport(input: {
     noteAnswer(result);
     // A refused import never settles.
     if (!result.allowed) pendingDedupeKeys.delete(input.importId);
-    return { status: "reserved", meterMs: Date.now() - startedAt, result };
+    const endMs = Date.now();
+    return { status: "reserved", meterMs: endMs - startedAt, stages: stageTimes(marks, endMs), result };
   } catch (err) {
     const reason = reportUnavailable("reserve", err, at.stage, work, startedAt);
     // Hashing is local and quick, so it has always finished by the time the
     // meter has been given up on.
     const repeat = countedBefore(await keyed, Date.now());
-    return { status: "unavailable", meterMs: Date.now() - startedAt, reason, ...(repeat ? { repeat } : {}) };
+    const endMs = Date.now();
+    const stages = stageTimes(marks, endMs);
+    return { status: "unavailable", meterMs: endMs - startedAt, stages, reason, ...(repeat ? { repeat } : {}) };
   }
 }
 
@@ -617,8 +749,8 @@ export async function refuseImportIfSpent(dedupeInput?: string): Promise<boolean
 }
 
 /** How long the meter held this import up, for the import events. */
-export function meterMsOf(reservation: Reservation): { meterMs?: number } {
-  return reservation.status === "skipped" ? {} : { meterMs: reservation.meterMs };
+export function meterMsOf(reservation: Reservation): { meterMs?: number } & MeterStageTimes {
+  return reservation.status === "skipped" ? {} : { meterMs: reservation.meterMs, ...reservation.stages };
 }
 
 /** How many imports were already used when this one began, for `recipe_imported`. */

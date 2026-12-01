@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { autosaveVerdict, LOADED_BASELINE, shouldFlushOnHide, type FlushOnHideState, shouldSaveOnLeave } from "@/lib/printAutosave";
+import { autosaveVerdict, hasSomethingToSave, keepsItself, LOADED_BASELINE, shouldFlushOnHide, type FlushOnHideState, shouldSaveOnLeave } from "@/lib/printAutosave";
 
 describe("autosaveVerdict", () => {
   it("does nothing when the book matches what was last saved", () => {
@@ -86,5 +86,50 @@ describe("shouldSaveOnLeave", () => {
     const fingerprint = () => "book";
     expect(shouldSaveOnLeave({ saveInFlight: true, saveQueued: false, lastSavedFingerprint: "book" }, fingerprint)).toBe(true);
     expect(shouldSaveOnLeave({ saveInFlight: false, saveQueued: true, lastSavedFingerprint: "book" }, fingerprint)).toBe(true);
+  });
+});
+
+describe("keepsItself", () => {
+  it("keeps a job the cook already asked to keep, whatever it shrinks to and grows back to", () => {
+    // A single card saved from the cloud, emptied (which takes its account copy
+    // away), then given a recipe back by Undo: it was asked for, so it is kept
+    // again, the same as a cookbook or a two-card job would be.
+    for (const cookbookMode of [false, true]) {
+      for (const recipeCount of [1, 2, 5]) {
+        expect(keepsItself({ cookbookMode, recipeCount, askedToKeep: true })).toBe(true);
+      }
+    }
+  });
+
+  it("still leaves a single card nobody asked to keep as a quick print", () => {
+    expect(keepsItself({ cookbookMode: false, recipeCount: 1, askedToKeep: false })).toBe(false);
+    expect(keepsItself({ cookbookMode: false, recipeCount: 2, askedToKeep: false })).toBe(true);
+    expect(keepsItself({ cookbookMode: true, recipeCount: 1, askedToKeep: false })).toBe(true);
+  });
+});
+
+describe("hasSomethingToSave", () => {
+  // A cookbook bought before it had any recipes was never written to the
+  // account (2026-11-28, a Black Friday customer): "no recipes" meant "nothing
+  // to save", so the save the purchase asks for wrote nothing and the paid book
+  // lived only in one browser.
+  // And an unpaid one: a cookbook with only a cover and a dedication so far
+  // couldn't be saved at all, so that work stayed in one browser (2026-11-29).
+  it("saves any cookbook with or without recipes, and a card job only once it has one", () => {
+    for (const itemCount of [0, 1, 3]) {
+      expect(hasSomethingToSave({ itemCount, cookbook: true })).toBe(true);
+      expect(hasSomethingToSave({ itemCount, cookbook: false })).toBe(itemCount > 0);
+    }
+    // And kept like any other once saved: an edit is still written on the way out.
+    const leaving = {
+      autosaveEnabledForCurrentMode: true,
+      projectAttachChecked: true,
+      itemCount: 0,
+      saveInFlight: false,
+      saveQueued: false,
+      lastSavedFingerprint: "saved",
+    };
+    expect(shouldFlushOnHide({ ...leaving, cookbook: true }, () => "edited")).toBe(true);
+    expect(shouldFlushOnHide({ ...leaving, cookbook: false }, () => "edited")).toBe(false);
   });
 });

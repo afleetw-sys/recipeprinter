@@ -48,4 +48,11 @@ describe("planCardExport", () => {
     expect(freePlan.ok && freePlan.payload.brandHidden).toBe(false);
     expect(proPlan.ok && proPlan.payload.brandHidden).toBe(true);
   });
+
+  // A website that blocks the renderer costs a card its photo, not the
+  // download. Only this route asks for that; a cookbook export never does.
+  it("lets a card download leave off photos the renderer cannot load", () => {
+    const plan = planCardExport(request({}), []);
+    expect(plan.ok && plan.payload.skipUnavailablePhotos).toBe(true);
+  });
 });

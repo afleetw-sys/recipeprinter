@@ -1,4 +1,7 @@
+import path from "node:path";
 import { expect, test as base } from "@playwright/test";
+
+const PUBLIC_DIR = path.resolve("public");
 
 /**
  * `test`, with two guarantees checked after every test:
@@ -38,6 +41,23 @@ export const test = base.extend<{ guard: void }>({
           external.add(hostname);
         }
       });
+      // next/image's resized copies, answered with the original file from
+      // public/ instead of `next start`'s optimizer. The page's markup (srcset,
+      // sizes, layout) is still exactly what ships; only the server's resize is
+      // skipped, and production never runs that resize anyway: Vercel's own
+      // image service does. Next merges every request for one size into the
+      // first, so a single resize that never finished on a busy CI runner held
+      // every later page that wanted that size, and page.goto waits for the
+      // page's images. The phone sizes (w=750 at 3x) were wanted by nothing
+      // else, so every iPhone test that opened the homepage at a phone width
+      // timed out in a row until the job was cancelled (2026-11-13, run
+      // 43536928717). Remote images never come through here (next.config.mjs).
+      await page.route(/\/_next\/image\?/, (route) => {
+        const source = new URL(route.request().url()).searchParams.get("url") ?? "";
+        const file = path.resolve(PUBLIC_DIR, `.${source}`);
+        if (!source.startsWith("/") || !file.startsWith(PUBLIC_DIR + path.sep)) return route.continue();
+        return route.fulfill({ path: file });
+      });
       // /api/parse allows 30 imports per caller per 10 minutes, and every
       // test's browser is the same caller. Each test gets its own address, so
       // the suite can grow without its tests using up one shared budget.
@@ -45,6 +65,17 @@ export const test = base.extend<{ guard: void }>({
       await page.route("**/api/parse", (route) =>
         route.continue({ headers: { ...route.request().headers(), "x-forwarded-for": caller } }),
       );
+      // The sale banner (lib/blackFriday.ts) turns itself on by the date, so
+      // it is dismissed for every test: a suite that changes behaviour at 5pm
+      // on a given day with no code change is how CI went red on 2026-11-24.
+      // It takes 52px off the window, which every layout here is measured in.
+      await page.addInitScript(() => {
+        try {
+          localStorage.setItem("rp.blackFriday2026Dismissed", "1");
+        } catch {
+          // A page with no storage (about:blank) has no banner either.
+        }
+      });
       await use();
       expect(pageErrors, "uncaught errors on the page").toEqual([]);
       expect(Array.from(external), "requests that left localhost").toEqual([]);

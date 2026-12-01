@@ -29,7 +29,7 @@ import { absoluteUrl, breadcrumbNode, faqJsonLd, pageMetadata } from "@/lib/seo"
 export const metadata: Metadata = pageMetadata({
   title: "Pricing: Free, Pro, and Cookbooks",
   description:
-    "Print full-page recipes free, with no account. RecipePrinter Pro adds 4×6 recipe cards, premium themes, and printing several recipes at once. Cookbooks are a one-time purchase.",
+    "Print full-page recipes free, with no account. RecipePrinter Pro adds 4×6 recipe cards, premium themes, and printing several recipes at once. Each cookbook is its own purchase.",
   path: "/pricing",
 });
 
@@ -41,7 +41,7 @@ const TRAIL = [
 const COOKBOOK_POINTS = [
   `Preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes before you buy`,
   "Your own cover and chapters, with the table of contents built for you",
-  "Keep editing after you buy, and export again any time",
+  "Keep editing after you buy, and download again any time",
   "Print-ready files for home, a copy shop, Lulu, or Blurb",
 ];
 
@@ -49,16 +49,16 @@ const FAQS = [
   {
     question: "Do I need Pro to print recipes?",
     answer:
-      "No. Printing or saving full-page recipes is free, with no account and 10 free recipe imports every 30 days. Pro adds unlimited imports, 4×6 recipe cards, premium themes, and printing several recipes in one job.",
+      `No. Printing or saving full-page recipes is free, with no account and 10 free recipe imports every 30 days. Pro adds unlimited imports, 4×6 recipe cards, premium themes, Customize theme, and printing several recipes in one job.`,
   },
   {
     question: "What's the difference between Pro and a cookbook?",
-    answer: `Pro is a subscription for everyday printing: cards, themes, and printing in batches. You can preview a cookbook with up to ${FREE_COOKBOOK_RECIPES} recipes free; a one-time ${COOKBOOK_PRICE_FALLBACK} purchase lets you download or print it and add more recipes. You don't need Pro to buy one, and Pro members get 20% off their first cookbook.`,
+    answer: `Pro is a subscription for everyday printing: 4×6 cards, premium themes, and a way to print several recipes at once. You can preview a cookbook with up to ${FREE_COOKBOOK_RECIPES} recipes free; ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download or print it and add more recipes. You don't need Pro to buy one, and Pro members get 20% off their first cookbook.`,
   },
   {
     question: "Do I need an account?",
     answer:
-      "Not to print. Pro needs a free account, so you can manage your subscription from any device.",
+      "Not to print. Signing in keeps your projects and cookbooks so you can come back to them on any device.",
   },
   {
     question: "Can I cancel Pro?",
@@ -115,12 +115,12 @@ export default function PricingPage() {
         <LandingHero
           align="centered"
           h1="Pricing"
-          lede="Printing recipes is free. Pro adds recipe cards, themes, and printing in batches. Cookbooks are a separate, one-time purchase."
+          lede="Printing full-page recipes is free. Pro adds 4×6 cards, premium themes, and a way to print several recipes at once. Each cookbook is a separate purchase."
           above={<Breadcrumb trail={TRAIL} />}
         />
 
         {/* Two plans, side by side. The cookbook is NOT a third column: it is
-            a one-time purchase for one book, not a tier above Pro, and as the
+            a separate purchase for one book, not a tier above Pro, and as the
             right-hand card of three it read as the most expensive plan. */}
         <section aria-label="Plans" className="mx-auto grid w-full max-w-[56rem] gap-cp-5 md:grid-cols-2">
           <div className="flex flex-col rounded-2xl border border-line bg-card p-cp-6">
@@ -141,7 +141,7 @@ export default function PricingPage() {
               {PRO_MONTHLY_PRICE_FALLBACK} or {PRO_ANNUAL_PRICE_FALLBACK}
             </p>
             <p className="text-cp-small text-ink-soft">
-              Annual saves {proAnnualSavingsPercent()}%. Cancel any time.
+              Annual saves {proAnnualSavingsPercent()}%. Cancel any time from Settings.
             </p>
             <PlanList items={PRO_BENEFITS} />
             <div className="mt-cp-6">
@@ -158,7 +158,7 @@ export default function PricingPage() {
           </h2>
           <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">
             Cookbooks are separate from both plans: preview up to {FREE_COOKBOOK_RECIPES} recipes
-            free, then make a one-time purchase to download or add more, on Free or Pro.
+            free, then buy that cookbook to download it or add more, on Free or Pro.
           </p>
           <div className="mt-cp-6 flex flex-col rounded-2xl border border-line bg-card p-cp-6 text-left">
             <p className="text-cp-body font-bold text-ink">

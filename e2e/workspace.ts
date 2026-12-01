@@ -1,7 +1,7 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { expect } from "./guarded";
 import reply from "./fixtures/cookpilot-reply.json";
-import { returningUser, savedProjectIds, signIn } from "./account";
+import { returningUser, savedProjectIds, savedProjectText, signIn } from "./account";
 
 /**
  * Driving the print workspace: starting a book, reaching a page, and waiting
@@ -11,7 +11,34 @@ import { returningUser, savedProjectIds, signIn } from "./account";
 export const LINK = "https://www.wikipedia.org/recipes/lemon-herb-chicken";
 export const RECIPE_TITLE = reply.recipe.title;
 
-/** Signs in, starts a cookbook from one link, and returns the project's id once it is on the account. */
+/**
+ * Every new cookbook opens under its walkthrough; this closes it as a cook
+ * would (Escape, or the X).
+ */
+export async function closeCookbookWalkthrough(page: Page): Promise<void> {
+  const tour = page.locator(".cookbook-tour");
+  await expect(tour).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tour).toHaveCount(0);
+}
+
+/**
+ * Into Add recipes from a new, empty cookbook: every new book opens under the
+ * walkthrough, which ends on Start adding recipes (Next until then; there is
+ * no Skip).
+ */
+export async function startAddingRecipes(page: Page): Promise<void> {
+  const tour = page.locator(".cookbook-tour");
+  await expect(tour).toBeVisible();
+  const start = page.getByRole("button", { name: "Start adding recipes" });
+  for (let i = 0; i < 4 && !(await start.isVisible()); i++) {
+    await page.locator(".cookbook-tour__next").click();
+  }
+  await start.click();
+  await expect(tour).toHaveCount(0);
+}
+
+/** Signs in, starts a cookbook from one link, and returns the project's id once it is on the account with that recipe. */
 export async function startCookbook(
   page: Page,
   request: APIRequestContext,
@@ -28,11 +55,14 @@ export async function startCookbook(
     await tab.click();
     await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 1_000 });
   }).toPass();
-  // The Cookbook tab opens an empty book (no link field, no welcome dialog);
+  // The Cookbook tab opens an empty book (no link field) under its welcome;
   // the recipe goes in from inside it, as a cook's first one does.
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
-  await page.getByRole("button", { name: /^Add recipes?$/ }).filter({ visible: true }).first().click();
+  // A first book's walkthrough ends on Start adding recipes, the way into Add
+  // at every width; a
+  // later book opens Add itself.
+  await startAddingRecipes(page);
   const field = page.getByPlaceholder("Paste a recipe link").filter({ visible: true }).first();
   await field.fill(LINK);
   await field.press("Enter");
@@ -44,6 +74,9 @@ export async function startCookbook(
   await expect(async () => {
     projectId = (await savedProjectIds(request, uid)).find((id) => !before.includes(id)) ?? "";
     expect(projectId).toBeTruthy();
+    // With its recipe: a cookbook is saved the moment it exists, still empty,
+    // and the recipe lands in a later save.
+    expect(await savedProjectText(request, uid, projectId)).toContain(RECIPE_TITLE);
   }).toPass();
   return { uid, email, projectId };
 }
@@ -85,5 +118,5 @@ export async function openRecipePage(page: Page) {
 
 /** The header's save state once everything has been written. */
 export async function saved(page: Page) {
-  await expect(page.getByRole("banner").getByRole("status")).toHaveText("Saved");
+  await expect(page.getByRole("banner").getByRole("button", { name: "Saved to Projects" })).toBeVisible();
 }

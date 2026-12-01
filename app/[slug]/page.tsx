@@ -10,7 +10,7 @@ import {
 } from "@/components/seo/LandingFrame";
 import { SeoCapture } from "@/components/seo/SeoCapture";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
-import { CustomerQuote } from "@/components/seo/CustomerQuote";
+import { CookbookProof } from "@/components/seo/CookbookProof";
 import { Breadcrumb, type Crumb } from "@/components/seo/Breadcrumb";
 import { cookbookPitchFeature } from "@/components/seo/CookbookPitch";
 import { RecipeBinderSections } from "@/components/seo/RecipeBinderSections";
@@ -34,10 +34,16 @@ import {
   type SeoLandingPage,
 } from "@/lib/seoLandingPages";
 import { absoluteUrl, breadcrumbNode, howToNode } from "@/lib/seo";
+import { activePromoFor } from "@/lib/promos";
+import { PromoBanner } from "@/components/seo/PromoBanner";
 
 type PageProps = {
   params: { slug: string };
 };
+
+// Hourly, so a promo (lib/promos.ts) leaves the HTML within an hour of its
+// end date without a deploy.
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return SEO_LANDING_PAGES.map((page) => ({ slug: page.slug }));
@@ -117,15 +123,20 @@ function CaptureBlock({ page }: { page: SeoLandingPage }) {
 }
 
 /** The subtitle with `phrase` (when given and found) as a link that starts a
-    new cookbook: a button, since a book is made on the way to /print. */
-function ledeWithCookbookLink(lede: string, phrase: string | undefined): ReactNode {
+    new cookbook: a button, since a book is made on the way to /print. Any
+    `links` phrases in the rest of it link to their pages. */
+function ledeWithCookbookLink(
+  lede: string,
+  phrase: string | undefined,
+  links?: PhraseLink[],
+): ReactNode {
   const at = phrase ? lede.indexOf(phrase) : -1;
-  if (!phrase || at < 0) return lede;
+  if (!phrase || at < 0) return withLinks(lede, links);
   return (
     <>
-      {lede.slice(0, at)}
+      {withLinks(lede.slice(0, at), links)}
       <CookbookStartButton variant="link" label={phrase} />
-      {lede.slice(at + phrase.length)}
+      {withLinks(lede.slice(at + phrase.length), links)}
     </>
   );
 }
@@ -188,6 +199,19 @@ export default function SeoLandingPage({ params }: PageProps) {
       : []),
   ];
 
+  // Steps that answer the page's question in the hero instead of in their own
+  // section further down (see `howToPlacement`).
+  const heroSteps = page.howToPlacement === "hero" && page.howTo && page.howTo.length > 0 ? page.howTo : null;
+
+  const promo = activePromoFor(page.slug);
+
+  const hubRow = page.hub && (
+    <PickerRow
+      label={page.hub.label}
+      pages={page.hub.slugs.flatMap((slug) => SEO_LANDING_PAGE_MAP.get(slug) ?? [])}
+    />
+  );
+
   return (
     <LandingFrame
       headerActions={
@@ -206,7 +230,19 @@ export default function SeoLandingPage({ params }: PageProps) {
 
       <LandingHero
         h1={page.h1}
-        lede={ledeWithCookbookLink(page.lede, page.ledeCookbookLink)}
+        lede={ledeWithCookbookLink(page.lede, page.ledeCookbookLink, page.ledeLinks)}
+        answer={
+          heroSteps && (
+            <ol
+              className="flex max-w-[40rem] list-decimal flex-col gap-cp-1 pl-[1.25em] text-cp-body leading-relaxed text-ink marker:font-bold marker:text-ink-soft"
+            >
+              {heroSteps.map((step) => (
+                <li key={step.name}>{step.text}</li>
+              ))}
+            </ol>
+          )
+        }
+        banner={promo && <PromoBanner promo={promo} />}
         above={<Breadcrumb trail={breadcrumbTrail(page)} />}
         note={page.statusNote}
         asideAlign="center-once"
@@ -251,12 +287,34 @@ export default function SeoLandingPage({ params }: PageProps) {
         }
       />
 
-      {page.hub && (
-        <PickerRow
-          label={page.hub.label}
-          pages={page.hub.slugs.flatMap((slug) => SEO_LANDING_PAGE_MAP.get(slug) ?? [])}
-        />
+      {page.guideSteps && (
+        <section aria-labelledby="guide-steps-heading">
+          <div id="guide-steps-heading">
+            <SectionHeading>{page.guideSteps.heading}</SectionHeading>
+          </div>
+          {page.guideSteps.intro && (
+            <p className="mt-cp-2 max-w-[46rem] text-ink-soft text-cp-body leading-relaxed">
+              {page.guideSteps.intro}
+            </p>
+          )}
+          <div
+            className={`mt-cp-5 grid gap-cp-4 ${page.guideSteps.groups.length > 1 ? "sm:grid-cols-2" : "max-w-[40rem]"}`}
+          >
+            {page.guideSteps.groups.map((group) => (
+              <div key={group.title} className="rounded-2xl border border-line bg-card p-cp-5">
+                <h3 className="text-cp-body font-extrabold">{group.title}</h3>
+                <ol className="mt-cp-3 flex list-decimal flex-col gap-cp-1 pl-[1.25em] text-cp-body leading-relaxed marker:font-bold marker:text-ink-soft">
+                  {group.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
+
+      {page.hub && page.hubPlacement !== "bottom" && hubRow}
 
       {/* Straight after the hero on a comparison page. Someone who searched
           for a competitor's name came to see the two side by side, so the
@@ -299,7 +357,17 @@ export default function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.howTo && page.howTo.length > 0 && (
+      {/* The sell, before any explaining: finished books, why this and not
+          another cookbook maker, and a customer's words. After the table on
+          a comparison page, which is what that visitor came for. */}
+      {page.startsCookbook && (
+        <CookbookProof
+          slug={page.slug}
+          usedImages={[page.heroImage, ...(page.featureSections ?? []).map((f) => f.image ?? f.proof)]}
+        />
+      )}
+
+      {page.howTo && page.howTo.length > 0 && !heroSteps && (
         <section aria-labelledby="howto-heading">
           <div id="howto-heading">
             <SectionHeading>{page.howToHeading ?? "How it works"}</SectionHeading>
@@ -316,12 +384,6 @@ export default function SeoLandingPage({ params }: PageProps) {
       {features.length > 0 && (
         <section aria-label="Features">
           <FeatureRows features={features} />
-        </section>
-      )}
-
-      {page.startsCookbook && (
-        <section aria-label="What a customer said">
-          <CustomerQuote />
         </section>
       )}
 
@@ -367,12 +429,41 @@ export default function SeoLandingPage({ params }: PageProps) {
                 body:
                   "Start with a single favorite or work through an inherited recipe box a few cards at a time. Once the recipes are digitized, you can give them a consistent format even when the originals use different card sizes, handwriting styles, or layouts.",
                 afterBody:
-                  "You can print individual recipes as you go, or use RecipePrinter Pro when you want to work with and print multiple recipes together.",
+                  "You can print individual recipes as you go, or use RecipePrinter Pro when you want to print several recipes at once.",
               },
             ]}
           />
         </section>
       )}
+
+      {page.plainSections?.map((section, index) => (
+        <section key={section.heading} aria-labelledby={`plain-section-${index}`}>
+          <div id={`plain-section-${index}`}>
+            <SectionHeading>{section.heading}</SectionHeading>
+          </div>
+          <div className="mt-cp-3 flex max-w-[46rem] flex-col gap-cp-3 text-cp-body leading-relaxed text-ink-soft">
+            {section.paragraphs.map((paragraph) => (
+              <p key={paragraph}>{withLinks(paragraph, section.links)}</p>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      {page.otherWays && (
+        <section aria-labelledby="other-ways-heading">
+          <div id="other-ways-heading">
+            <SectionHeading>{page.otherWays.heading}</SectionHeading>
+          </div>
+          <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">{page.otherWays.intro}</p>
+          <ul className="mt-cp-4 flex max-w-[46rem] list-disc flex-col gap-cp-2 pl-[1.25em] text-cp-body leading-relaxed marker:text-ink-soft">
+            {page.otherWays.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {page.hubPlacement === "bottom" && hubRow}
 
       {/* ── FAQ ───────────────────────────────────────────────────────── */}
       <section aria-labelledby="faq-heading">

@@ -19,8 +19,24 @@ import type {
   PrintCardSize,
   RecipePrintTemplate,
 } from "@/types/recipe";
-import type { FeedbackType } from "@/lib/feedback";
-import type { MeterStage } from "@/lib/importMeter";
+import type { FeedbackSource, FeedbackType } from "@/lib/feedback";
+import type { StruggleKind } from "@/lib/strugglePrompt";
+import type { MeterStage, MeterStageTimes } from "@/lib/importMeter";
+import type { ImportTiming } from "@/lib/importTiming";
+
+/**
+ * Where an import's time went (audit F1, 2026-11-12): the meter's stages, the
+ * parse itself (`parseMs`, every source), and for a link the route's breakdown
+ * of it. Durations in whole ms, one warm/cold flag and a count, nothing else.
+ * A field is absent, never 0, when that step didn't run. On the import's own
+ * event only, not on a roundup's `extra` ones.
+ */
+type ImportTimingProps = MeterStageTimes &
+  ImportTiming & {
+    parseMs?: number;
+    /** 1 for the first import this page load began, 2 for the next (lib/importTiming). */
+    importIndex?: number;
+  };
 import type { CookbookExportFailureStage } from "@/lib/cookbookPdfExport";
 
 /** Answers to the upgrade dialog's one-tap "Not upgrading today?" question. */
@@ -260,7 +276,8 @@ type EventProps = {
      * read without the model never report one.
      */
     language?: string;
-  } & Partial<ImportContextProps>;
+  } & Partial<ImportContextProps> &
+    ImportTimingProps;
   /**
    * An import that succeeded but was then substantially rewritten by hand: the
    * parser read it wrong. Counts only, never text; the text goes to
@@ -322,7 +339,7 @@ type EventProps = {
     botVendor?: BotWallVendor;
     /** As on `recipe_imported`. */
     meterMs?: number;
-  };
+  } & ImportTimingProps;
   /**
    * The import meter didn't answer in time or answered with an error, so the
    * import went ahead without it (it always fails open).
@@ -344,6 +361,12 @@ type EventProps = {
    * full, so adding went to the cookbook checkout instead.
    */
   cookbook_preview_full: { recipeCount: number; price?: string };
+  /**
+   * The open cookbook's checkout, from somewhere that buys without
+   * downloading: the rail's Buy now beside "3 of 10 free", or the sale
+   * banner's Claim cookbook while that book is open.
+   */
+  cookbook_buy_here: { source: "rail" | "sale_banner"; recipeCount: number; price?: string };
   /**
    * A free import didn't start because the allowance is used up. It follows a
    * `recipe_import_started` with the same `importId` and has no imported or
@@ -414,6 +437,15 @@ type EventProps = {
    *  (e.g. "theme_picker", "card_size_picker") so the funnel shows which
    *  surface actually drives upgrade interest. */
   pro_feature_encountered: { feature: ProFeature; source: string };
+  /** The rail's "Print a different recipe": set a recipe-cards print aside
+      and start again from one recipe. `recipeCount` is what was set aside. */
+  print_different_recipe_clicked: { recipeCount: number };
+  /** "Print as recipe cards" from a cookbook opened a card job of these
+   *  recipes. `linked` is false signed out, where they are plain copies. */
+  print_as_cards: { recipeCount: number; linked: boolean };
+  /** "Make a cookbook" from recipe cards opened a new book. `waiting` didn't
+   *  fit the free book and come in once it is bought. */
+  make_cookbook_from_cards: { recipeCount: number; waiting: number; linked: boolean };
   /** The Pro upgrade dialog was shown. `trigger` matches
    *  `pro_feature_encountered`'s `source` when it opened one, or names the
    *  entry point otherwise (e.g. "account_menu"). */
@@ -422,7 +454,7 @@ type EventProps = {
     /** Print presses only: the lock that stopped the print (`card_size` is a
      *  4×6 card, `theme` a premium theme, `multi_recipe` more than one
      *  recipe), or `several` when more than one applied at once. */
-    reason?: "theme" | "card_size" | "font_size" | "photo" | "multi_recipe" | "several";
+    reason?: "theme" | "card_size" | "font_size" | "multi_recipe" | "several";
   };
   /** The upgrade dialog was dismissed from its plan step without Continue
    *  ever being pressed, and it asked why instead of closing (once per person
@@ -438,6 +470,8 @@ type EventProps = {
    *  pressed. Separate from `pro_continue_clicked` so the funnel can tell
    *  "compared plans" apart from "committed to one". */
   pro_plan_selected: { cycle: "monthly" | "annual" };
+  /** The sale banner (components/SaleBanner.tsx) was closed, by which version. */
+  sale_banner_dismissed: { standing: "member" | "new" | "none" | "excluded"; via: "close" | "claim_pro" | "claim_cookbook" };
   /** Continue was pressed on the upgrade dialog's plan step, for whichever
    *  cycle was selected at the time — the step right before checkout (signed
    *  in) or the sign-in gate (signed out). */
@@ -543,25 +577,28 @@ type EventProps = {
     /** Set only for a `product: "cookbook"` purchase resolved against the
      *  discounted product — lets the funnel measure how often the 20%-off
      *  first-cookbook perk is actually used, not just offered. */
-    discount?: "pro_first";
+    discount?: "pro_first" | "black_friday" | "black_friday_pro";
+    /** Cookbook only: the code checkout opened with, from a `?code=` link
+     *  (lib/discountCode). A code typed into checkout shows up only on
+     *  `purchase_completed`, since it is typed after this fires. */
+    discount_code?: string;
     customerId?: string;
   };
   purchase_completed: {
     product: PurchasedProduct;
     template?: RecipePrintTemplate;
     cycle?: "monthly" | "annual";
-    discount?: "pro_first";
+    discount?: "pro_first" | "black_friday" | "black_friday_pro";
+    /** Cookbook only: the discount code applied when the purchase went
+     *  through, whether it came from a link or was typed into checkout. */
+    discount_code?: string;
     customerId?: string;
-    /** Referral facts, so paid conversion can be split by them (lib/referral). */
-    acquired_via_referral?: boolean;
-    had_referral_pro?: boolean;
-    referral_pro_active?: boolean;
   };
   purchase_cancelled: {
     product: PurchasedProduct;
     template?: RecipePrintTemplate;
     cycle?: "monthly" | "annual";
-    discount?: "pro_first";
+    discount?: "pro_first" | "black_friday" | "black_friday_pro";
     customerId?: string;
   };
   /**
@@ -577,7 +614,7 @@ type EventProps = {
     product: PurchasedProduct;
     template?: RecipePrintTemplate;
     cycle?: "monthly" | "annual";
-    discount?: "pro_first";
+    discount?: "pro_first" | "black_friday" | "black_friday_pro";
     reason: string;
     customerId?: string;
   };
@@ -608,6 +645,9 @@ type EventProps = {
   cookbook_export_ready: { preset: CookbookPresetId; files: number; recipeCount: number; cookbookId?: string };
   /** Recipe cards were downloaded as a file from the Print button's menu. */
   card_download_started: { output: "pdf" | "png" | "jpg"; recipeCount: number };
+  /** The download finished, but the renderer could not load these photos and
+      left them off their cards (a website refusing our server). */
+  card_download_photos_skipped: { output: "pdf" | "png" | "jpg"; count: number };
   /** A card download the cook asked for did not produce a file. `status` is
       the route's answer, absent when the request never got one. */
   card_download_failed: { output: "pdf" | "png" | "jpg"; status?: number };
@@ -629,7 +669,7 @@ type EventProps = {
   };
   /** An export held back because photo placeholders were still empty
       (books of the cook's own photos). Not a fault: the cook is told which. */
-  cookbook_export_blocked_empty_photos: { preset: CookbookPresetId; count: number };
+  cookbook_export_cleared_empty_photos: { preset: CookbookPresetId; count: number };
   /** A failed cover was prepared without rendering the safe interior again. */
   cookbook_cover_retry_succeeded: { preset: CookbookPresetId };
   /** A signed-out cookbook owner clicked a "back up your purchase with a free
@@ -650,6 +690,12 @@ type EventProps = {
   /** The offer dialog was dismissed without building — the price-reveal back-out
       at the offer stage, before any cookbook is built. */
   cookbook_onboarding_dismissed: { price?: string; via?: "close" | "look_around" };
+  /** The cookbook walkthrough moved to `step` (1-based). `via` says how:
+      the buttons, a swipe, the arrow keys, a progress bar, or Skip (which
+      jumps to the last step, where the price is). */
+  cookbook_tour_step: { step: number; via: "next" | "back" | "skip" | "swipe" | "key" | "dot" };
+  /** "Start adding recipes" (or "Take a look") on the walkthrough's last step. */
+  cookbook_onboarding_started: { price?: string; hasRecipes: boolean };
   /** Switched back from a cookbook to plain recipe cards — how sticky the mode
       is (build one, then bail?). `recipeCount` for consistent segmentation. */
   cookbook_cover_layout_selected: { layout: "photo" | "collage" | "typographic" };
@@ -676,20 +722,11 @@ type EventProps = {
       cook; watched to know how often a close outruns a save. */
   unsaved_edits_recovered: { source: "working_copy" | "shelf" };
 
-  feedback_submitted: { type: FeedbackType };
-
-  /* The referral program (lib/referral.ts). Qualification, rewards and expiry
-     are sent by CookPilot itself (`referral_signup`, `referral_activated`,
-     `referral_reward_granted`, `referral_pro_expired`...), so they count even
-     when nobody has the app open. These are the moments only the page sees. */
-  /** An invite was offered: the account card, after a print, or when referral Pro ran out. */
-  referral_prompt_viewed: { placement: ReferralPlacement; cap_reached: boolean };
-  /** The invite link was copied or handed to the share sheet. */
-  referral_link_shared: { placement: ReferralPlacement; method: "copy" | "native_share" };
-  /** A friend's link was opened here. `first_touch` is false when an earlier link already holds credit. */
-  referral_link_opened: { first_touch: boolean; signed_in: boolean };
-  /** The choice offered when referral Pro ran out. */
-  referral_paywall_choice: { choice: "subscribe" | "invite" | "dismiss" };
+  feedback_submitted: { type: FeedbackType; source: FeedbackSource };
+  /** The corner card asking what went wrong after repeated prints or imports
+      (components/StrugglePrompt). Submitting it is a `feedback_submitted`. */
+  feedback_prompt_shown: { trigger: StruggleKind };
+  feedback_prompt_dismissed: { trigger: StruggleKind };
 
   /** "Add yours" on the homepage's "Fresh off the printer" strip. Fires once
       the photo and doc have actually landed — see lib/gallerySubmissions. */
@@ -697,16 +734,6 @@ type EventProps = {
 };
 
 export type AnalyticsEventName = keyof EventProps;
-
-export type ReferralPlacement = "account" | "post_print" | "expired_paywall";
-
-/** Who this person is to the referral program, on every event and on the person. */
-export function registerMembershipStatus(status: "free" | "referral_pro" | "paid_pro"): void {
-  enqueue((client) => {
-    client.register({ membership_status: status });
-    client.setPersonProperties({ membership_status: status });
-  });
-}
 
 /** Parser messages can be long and are for our eyes; keep them bounded. */
 export function truncateReason(value: unknown): string {
@@ -926,6 +953,10 @@ function bootPostHog(
     session_recording: {
       maskAllInputs: true,
     },
+
+    // A Safari tab opened by the Google app's print hand-off carries on the
+    // cook's own person and session instead of starting a new one per press.
+    bootstrap: carriedAnalyticsBootstrap(),
   });
 
   // The app showing the page, on every event. PostHog's `$browser` calls every
@@ -1150,6 +1181,59 @@ function resetPerson(client: PostHog): void {
     ...(internal ? { internal: true } : {}),
   });
   if (resolvedAttribution) registerFirstTouch(client, resolvedAttribution);
+}
+
+/** Who this visitor is to PostHog, carried to a tab that cannot share storage. */
+export interface CarriedAnalyticsIdentity {
+  distinctId: string;
+  sessionId: string;
+}
+
+/** Where an arriving tab keeps a carried identity until PostHog boots. */
+const CARRIED_IDENTITY_KEY = "recipeprinter:analytics-carried:v1";
+
+/**
+ * The identity to send with a print hand-off to Safari (lib/printHandoff), or
+ * null when there is none to send (not loaded, or opted out).
+ *
+ * Always the anonymous device id, never the signed-in uid: Safari's tab is
+ * signed out, and an identified id arriving signed out is reset at once
+ * (`syncAnalyticsIdentity(null)`). identify() already linked the device id to
+ * the account, so its events still land on the same person.
+ */
+export function analyticsIdentityToCarry(): CarriedAnalyticsIdentity | null {
+  if (!posthog || posthog.has_opted_out_capturing()) return null;
+  const distinctId = posthog.get_property("$device_id") ?? posthog.get_distinct_id();
+  const sessionId = posthog.get_session_id();
+  if (typeof distinctId !== "string" || !distinctId || !sessionId) return null;
+  return { distinctId, sessionId };
+}
+
+/**
+ * Keeps an arriving tab on the sender's person and session. The tab is the
+ * same visit carried on, so it also skips the Landing Page event, which would
+ * otherwise count every Print press as a new direct arrival.
+ */
+export function continueCarriedAnalyticsIdentity(carried: CarriedAnalyticsIdentity): void {
+  sessionStore.set(CARRIED_IDENTITY_KEY, JSON.stringify(carried));
+  sessionStore.set(LANDING_SESSION_FLAG, "1");
+}
+
+/**
+ * PostHog's `bootstrap` for a tab that arrived with a carried identity. Taken
+ * once, so a later reload (signed in by then, perhaps) is not forced back to it.
+ */
+export function carriedAnalyticsBootstrap(): { distinctID: string; sessionID: string } | undefined {
+  const raw = sessionStore.get(CARRIED_IDENTITY_KEY);
+  if (!raw) return undefined;
+  sessionStore.remove(CARRIED_IDENTITY_KEY);
+  try {
+    const carried = JSON.parse(raw) as Partial<CarriedAnalyticsIdentity>;
+    if (typeof carried.distinctId !== "string" || typeof carried.sessionId !== "string") return undefined;
+    return { distinctID: carried.distinctId, sessionID: carried.sessionId };
+  } catch {
+    return undefined;
+  }
 }
 
 /** Test seam: run the queue against a stand-in client. */

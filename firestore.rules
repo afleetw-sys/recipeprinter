@@ -217,6 +217,12 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["feedbackPromptSeenAt"])
         && !("feedbackPromptSeenAt" in resource.data)
         && request.resource.data.feedbackPromptSeenAt == request.time;
+      // Its successor, "Ready for another recipe?", the same way (a new field
+      // because the old one is write-once and everyone sees the new dialog).
+      allow update: if owns(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["anotherRecipePromptSeenAt"])
+        && !("anotherRecipePromptSeenAt" in resource.data)
+        && request.resource.data.anotherRecipePromptSeenAt == request.time;
       allow delete: if false;
 
       match /printProjects/{projectId} {
@@ -246,6 +252,40 @@ service cloud.firestore {
           allow read: if owns(uid);
           allow write: if owns(uid);
         }
+      }
+
+      // Recipes shared between projects (lib/linkedRecipeStore): a cookbook and
+      // the recipe cards printed from it agree through one of these. Recipe
+      // content and bookkeeping only, never anything about a purchase: what a
+      // project may print is decided by the project and the server routes, so
+      // the owner may write this freely, as they may their own projects.
+      match /linkedRecipes/{recipeId} {
+        allow read, delete: if owns(uid);
+        allow create, update: if owns(uid)
+          && request.resource.data.keys().hasOnly([
+            "recipe", "rev", "updatedAt", "projectIds", "members", "origin"
+          ])
+          && request.resource.data.recipe is map
+          && request.resource.data.rev is int
+          && request.resource.data.projectIds is list
+          && request.resource.data.members is map;
+      }
+
+      // Your recipes (lib/recipeLibrary): every recipe a signed-in cook has
+      // imported, kept when the import succeeds, and markers for recipes
+      // removed from the list that stay in a project. The owner's own recipe text,
+      // which they may read, rewrite and delete as they may their projects.
+      match /recipes/{recipeId} {
+        allow read, delete: if owns(uid);
+        allow create, update: if owns(uid)
+          && request.resource.data.keys().hasOnly([
+            "recipe", "title", "method", "source", "sourceUrl", "importedAt",
+            "hidden", "rowKey"
+          ])
+          && request.resource.data.recipe is map
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 1000
+          && request.resource.data.importedAt is int;
       }
 
       // A cookbook unlock is the $19.99 purchase record, so it is written by the
@@ -279,12 +319,14 @@ service cloud.firestore {
           "type", "message", "email", "pageUrl", "pagePath", "userAgent",
           "language", "viewport", "referrer", "status", "source", "createdAt"
         ])
-        && request.resource.data.type in ["idea", "bug", "print_issue", "other"]
+        && request.resource.data.type in ["idea", "bug", "print_issue", "import_issue", "other"]
         && request.resource.data.message is string
         && request.resource.data.message.size() > 0
         && request.resource.data.message.size() <= 5000
         && request.resource.data.status == "new"
-        && request.resource.data.source == "recipeprinter-footer";
+        // The footer's dialog, or the corner card that asks after repeated
+        // prints or imports (components/StrugglePrompt.tsx).
+        && request.resource.data.source in ["recipeprinter-footer", "repeat-print-prompt", "repeat-import-prompt"];
       allow read, update, delete: if false;
     }
 

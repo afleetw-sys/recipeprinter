@@ -1,8 +1,11 @@
 "use client";
 
+import { PAPRIKA_EXPORT_STEPS } from "@/lib/paprikaExportSteps";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
+import { LogoMark } from "@/components/Logo";
 import { CookPilotImportSource, prewarmCookPilotImport } from "@/components/CookPilotRecipePicker";
+import { SavedRecipesSource, useSavedRecipesSource } from "@/components/import/SavedRecipesSource";
 import {
   PAPRIKA_ACCEPT,
   PaprikaImportSource,
@@ -47,7 +50,7 @@ export { prewarmCookPilotImport };
  * produce are namespaced by source so they can never collide.
  */
 
-type SourceId = "cookpilot" | "paprika";
+type SourceId = "cookpilot" | "paprika" | "saved";
 
 // Which source was last open, so returning to this tab picks up where the cook
 // left off instead of making them re-enter it every time. Module-scoped for the
@@ -60,7 +63,6 @@ function IntegrationCard({
   description,
   status,
   note,
-  addedCount,
   icon,
   action,
   onOpen,
@@ -79,7 +81,6 @@ function IntegrationCard({
   status?: string;
   /** A passing state that is not worth a chip, like a check in flight. */
   note?: string;
-  addedCount: number;
   /** The product's own mark, at whatever size suits it. CookPilot's is a
       transparent glyph that wants room around it; Paprika's is a square app
       icon. Passing a node rather than a component is what lets each one arrive
@@ -122,11 +123,6 @@ function IntegrationCard({
           {status && (
             <span className="inline-flex items-center rounded-lg bg-[var(--cp-accent-soft)] px-2 py-0.5 text-cp-caption font-bold text-ink">
               {status}
-            </span>
-          )}
-          {addedCount > 0 && (
-            <span className="inline-flex items-center rounded-lg bg-[var(--cp-accent-soft)] px-2 py-0.5 text-cp-caption font-bold text-ink">
-              {addedCount} added
             </span>
           )}
         </div>
@@ -255,7 +251,10 @@ export function RecipeAppsPanel({
   /** Opens the Pro upgrade dialog — only ever called while `locked`. */
   onLockedTap?: () => void;
 }) {
-  const [source, setSource] = useState<SourceId | null>(lastOpenSource);
+  // /print's extras for the RecipePrinter tile (leave out the open project,
+  // add straight into it). The tile itself needs only an account.
+  const savedRecipes = useSavedRecipesSource();
+  const [source, setSource] = useState<SourceId | null>(() => lastOpenSource);
   // Paprika holds ONE library at a time, so there is nothing to choose between
   // on this screen: the button opens the system file dialog and the next
   // screen is the recipes in the file you picked. It used to take you to a
@@ -295,16 +294,6 @@ export function RecipeAppsPanel({
     lastOpenSource = next;
     setSource(next);
   }
-
-  const addedCounts = useMemo(() => {
-    let cookpilot = 0;
-    let paprika = 0;
-    for (const item of items) {
-      if (item.method === "cookpilot") cookpilot += 1;
-      else if (item.method === "paprika") paprika += 1;
-    }
-    return { cookpilot, paprika };
-  }, [items]);
 
   // ── How many recipes CookPilot holds ──────────────────────────────────
   // The LIBRARY total, from the server-side aggregation, not a tally of what
@@ -346,11 +335,13 @@ export function RecipeAppsPanel({
   // accounts start. The picker would open on an empty list, so the card points
   // at the app instead.
   const cookPilotEmpty = Boolean(ready && user && cookPilotTotal === 0);
+  // One short line (Amelia, 2026-11-22): the card's name and button carry the
+  // rest, and that the account is shared is not news worth a sentence here.
   const cookPilotDescription = !user
-    ? "Sign in and your saved recipes come straight across."
+    ? "Sign in to bring over your saved recipes."
     : cookPilotEmpty
-      ? "Your RecipePrinter account works in CookPilot too. Recipes you save there will show up here."
-      : "Your RecipePrinter account works in CookPilot too, so your saved recipes are ready to bring across.";
+      ? "Recipes you save in CookPilot show up here."
+      : "Bring over your saved CookPilot recipes.";
 
   const paprikaLibrary = useMemo(
     () => cachedPaprikaLibrary(),
@@ -401,6 +392,35 @@ export function RecipeAppsPanel({
           }}
         />
   );
+
+  if (source === "saved" && ready && user) {
+    return (
+      <div className="flex flex-col gap-cp-4">
+        <button
+          type="button"
+          className="btn-ghost btn-compact self-start"
+          onClick={() => open(null)}
+        >
+          <ChevronLeftIcon size={ICON_SIZE.sm} />
+          Recipe apps
+        </button>
+        <SavedRecipesSource
+          uid={user.uid}
+          currentProjectId={savedRecipes?.currentProjectId}
+          onAdd={savedRecipes?.onAdd ?? onAddRecipes}
+          items={items}
+          commitLabel={commitLabel}
+          commitRef={commitRef}
+          // On /print a free account may pick several: they're previewed, and
+          // printing more than one is what asks for Pro. Anywhere else the
+          // picks go the way CookPilot's do, under the same limits.
+          locked={savedRecipes ? false : locked}
+          singleSelect={savedRecipes ? false : effectiveSingleSelect}
+          onLockedTap={onUpgradeTap}
+        />
+      </div>
+    );
+  }
 
   if (source === "cookpilot" || source === "paprika") {
     return (
@@ -464,12 +484,23 @@ export function RecipeAppsPanel({
       {/* Side by side, and stacked on a phone where two of these would be too
           narrow to read. */}
       <ul className="grid gap-cp-2 sm:grid-cols-2">
+        {/* The cook's own recipes, from their other RecipePrinter projects:
+            one more app to bring recipes from, first because it is this one.
+            Whenever they're signed in, on every page (Amelia, 2026-11-22). */}
+        {ready && user && (
+          <IntegrationCard
+            name="RecipePrinter"
+            description="From your cookbooks and recipe cards."
+            icon={<LogoMark size={26} rounded={7} />}
+            action="Choose recipes"
+            onOpen={() => open("saved")}
+          />
+        )}
         <IntegrationCard
           name="CookPilot"
           description={cookPilotDescription}
           status={cookPilotStatus}
           note={cookPilotNote}
-          addedCount={addedCounts.cookpilot}
           icon={<CookPilotLogoIcon size={22} />}
           // Pressing this while signed out lands on a sign-in screen, not a
           // recipe list (see CookPilotImportSource's `!user` branch) — the
@@ -483,9 +514,8 @@ export function RecipeAppsPanel({
         />
         <IntegrationCard
           name="Paprika"
-          description="Export your library from Paprika, then open that file here."
+          description="Open your Paprika export here, then pick the recipes you want."
           status={paprikaStatus}
-          addedCount={addedCounts.paprika}
           // Inset in the 44px tile like CookPilot's, rather than filling it.
           // Smaller than CookPilot's 22 rather than equal to it: that mark is
           // an open glyph on nothing, this is a solid app icon, so matching
@@ -508,10 +538,10 @@ export function RecipeAppsPanel({
           onToggleHelp={() => setHelpOpen((value) => !value)}
           help={
             <ol className="paprika-export-steps text-cp-caption text-ink-soft">
-              <li>Open the Paprika app.</li>
-              <li>Click the menu in the top left.</li>
-              <li>Go to Settings.</li>
-              <li>Click Export Recipes, then Export.</li>
+              {/* Shared with the Paprika landing pages. */}
+              {PAPRIKA_EXPORT_STEPS.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
             </ol>
           }
         />

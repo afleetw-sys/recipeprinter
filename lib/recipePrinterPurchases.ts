@@ -1,6 +1,7 @@
 import type {
   CustomerInfo,
   Offering,
+  Offerings,
   Package,
   Purchases,
   PurchasesError,
@@ -20,6 +21,7 @@ import {
   RECIPEPRINTER_COOKBOOK_OFFERING_ID,
   RECIPEPRINTER_COOKBOOK_PACKAGE_ID,
   RECIPEPRINTER_COOKBOOK_PRODUCT_ID,
+  type CookbookOffer,
 } from "@/lib/cookbookProduct";
 import {
   proPackageId,
@@ -28,12 +30,18 @@ import {
   RECIPEPRINTER_PRO_OFFERING_ID,
   type ProBillingCycle,
 } from "@/lib/proProduct";
+import {
+  BLACK_FRIDAY_PRO_MONTHLY_PACKAGE_ID,
+  BLACK_FRIDAY_PRO_MONTHLY_PRODUCT_ID,
+  isBlackFridayLive,
+} from "@/lib/blackFriday";
 import { isProOnlyCardSize } from "@/lib/printTemplates";
 import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 import { revenueCatIdentityTransition } from "@/lib/purchaseAccess";
 import { localCurrenciesLive, type PricedProduct, type PriceSheet } from "@/lib/priceCurrency";
 import { GIFT_PRODUCT_IDS, RECIPEPRINTER_GIFT_OFFERING_ID, type GiftKind } from "@/lib/giftProduct";
 import { setLivePriceSheet, visitorCurrency } from "@/lib/visitorCurrency";
+import { prefillsDiscountCode } from "@/lib/discountCode";
 
 type PurchasesModule = typeof import("@revenuecat/purchases-js");
 
@@ -322,6 +330,7 @@ export function computeProLocks({
   photoScale = 1,
   accent = null,
   artChanged = false,
+  layoutChanged = false,
   elementTextSized = false,
 }: {
   customerInfo: CustomerInfo | null;
@@ -340,6 +349,9 @@ export function computeProLocks({
   /** One piece of art for every recipe where the theme takes turns (Poster's
       band, Supper's utensil): Pro the same way. */
   artChanged?: boolean;
+  /** Ingredients stacked above the steps, or lines between a recipe's
+      groups (lib/themeLooks.ts): Pro the same way. */
+  layoutChanged?: boolean;
   /** A single element on a recipe card has a text size other than Normal
       (lib/pageLooks.tsx): Pro the same way. */
   elementTextSized?: boolean;
@@ -355,10 +367,15 @@ export function computeProLocks({
   const cardSizeLocked = !cookbookMode && !canUseCardSize(customerInfo, cardSize);
   // A cookbook includes every theme, and how each looks with them: every
   // part of Customize theme the panel crowns on a card (text size, photo
-  // size, accent, a part's own size) is this one lock.
+  // size, accent, layout, dividers, a part's own size) is this one lock.
   const fontScaleLocked =
     !cookbookMode &&
-    (fontScale !== 1 || photoScale !== 1 || accent !== null || artChanged || elementTextSized) &&
+    (fontScale !== 1 ||
+      photoScale !== 1 ||
+      accent !== null ||
+      artChanged ||
+      layoutChanged ||
+      elementTextSized) &&
     !hasProEntitlement(customerInfo);
   // Printing more than one recipe in one job (outside a cookbook, which has
   // its own separate purchase model) is its own Pro-gated capability — see
@@ -378,10 +395,7 @@ export function computeProLocks({
   return { themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, multiRecipeAddLocked, proLocked };
 }
 
-/** A free recipe card's Photo button, which opens the upgrade, not the photo dialog. */
-export const PHOTO_UPGRADE_TRIGGER = "card_photo";
-
-export type ProLockReason = "theme" | "card_size" | "font_size" | "photo" | "multi_recipe";
+export type ProLockReason = "theme" | "card_size" | "font_size" | "multi_recipe";
 
 /**
  * Whether an import arriving from a landing page or the homepage replaces the
@@ -434,9 +448,6 @@ export function activeProLockReasons(
   trigger: string,
 ): ProLockReason[] {
   if (trigger === "add_more_recipes" || trigger === "multi_recipe_found") return ["multi_recipe"];
-  // A free card draws no photo, so nothing is locked at Print; the card's
-  // Photo button is the one way to ask.
-  if (trigger === PHOTO_UPGRADE_TRIGGER) return ["photo"];
   const reasons: ProLockReason[] = [];
   if (locks.themeLocked) reasons.push("theme");
   if (locks.cardSizeLocked) reasons.push("card_size");
@@ -467,8 +478,80 @@ export async function loadRecipePrinterCustomerInfo(
   // Prices ride along with the entitlement read: every surface that learns who
   // this customer is (account page, /print, the homepage banner) then quotes
   // RevenueCat's real prices without each having to remember to ask.
-  void loadRecipePrinterPrices(purchases);
+  void loadRecipePrinterPrices(purchases, userId);
+  prefetchCheckout(purchases, userId);
   return purchases.getCustomerInfo();
+}
+
+/**
+ * Where Stripe.js comes from: the exact URL RevenueCat's bundled Stripe loader
+ * looks for. It reuses a `<script>` already on the page with this src instead
+ * of adding its own, so loading it ourselves first is a head start, not a
+ * second copy. lib/checkoutLoad.test.ts reads the version out of the installed
+ * SDK, so an upgrade that moves to a new Stripe.js fails there, not silently.
+ */
+export const STRIPE_JS_URL = "https://js.stripe.com/dahlia/stripe.js";
+
+/**
+ * Start downloading Stripe.js now, alongside the RevenueCat requests checkout
+ * waits on, rather than after them (it used to be the second-last step of a
+ * strictly serial chain). Only on a click to buy: Stripe.js is a third party
+ * with its own cookies, so it has no business on a page nobody is paying on.
+ *
+ * Exported for the purchase hooks, which call it at the press, before they
+ * wait for the account to be linked to RevenueCat: Stripe.js doesn't depend
+ * on who is buying. Safe to call more than once; the first tag wins.
+ */
+export function loadStripeEarly(): void {
+  if (typeof document === "undefined") return;
+  // No RevenueCat, no checkout to open (`revenueCatApiKey` refuses it), so
+  // nothing to fetch Stripe for. Since this runs before the account link, it
+  // would otherwise reach Stripe on builds that can never take a payment.
+  if (!process.env.NEXT_PUBLIC_REVENUECAT_WEB_API_KEY) return;
+  if (document.querySelector('script[src^="https://js.stripe.com/"]')) return;
+  const script = document.createElement("script");
+  script.src = STRIPE_JS_URL;
+  // RevenueCat's loader waits for a found script's `load`/`error` events, so a
+  // tag that has already failed would hang checkout forever. Take it away and
+  // the loader adds a fresh one of its own.
+  script.addEventListener("error", () => script.remove(), { once: true });
+  (document.head || document.body).appendChild(script);
+}
+
+const OFFERINGS_FRESH_MS = 10 * 60 * 1000;
+const offeringsCache = new Map<string, { at: number; offerings: Promise<Offerings> }>();
+
+/**
+ * Offerings for this customer in the page's currency, fetched once and shared
+ * by the price sheet, the prefetch and checkout itself. Each fetch is two
+ * requests in a row (offerings, then their products), which checkout used to
+ * pay at the click every time. A failure is forgotten so the next ask retries,
+ * and an answer is kept ten minutes, so a tab left open does not sell from a
+ * price list days old.
+ */
+function cachedOfferings(purchases: Purchases, userId: string): Promise<Offerings> {
+  const currency = visitorCurrency();
+  const key = `${userId}|${currency}`;
+  const hit = offeringsCache.get(key);
+  if (hit && Date.now() - hit.at < OFFERINGS_FRESH_MS) return hit.offerings;
+  const offerings = purchases.getOfferings({ currency });
+  const entry = { at: Date.now(), offerings };
+  offeringsCache.set(key, entry);
+  offerings.catch(() => {
+    if (offeringsCache.get(key) === entry) offeringsCache.delete(key);
+  });
+  return offerings;
+}
+
+/**
+ * Everything checkout needs that does not need the click: the offerings and
+ * RevenueCat's branding (`purchase()` awaits `preload()` before it even asks
+ * for a checkout session). Only for a customer whose SDK is already
+ * configured, so it can never be the reason a customer record exists.
+ */
+function prefetchCheckout(purchases: Purchases, userId: string): void {
+  cachedOfferings(purchases, userId).catch(() => undefined);
+  void purchases.preload().catch(() => undefined);
 }
 
 let pricesRequested = false;
@@ -484,11 +567,11 @@ let pricesRequested = false;
  * the dollars the customer will really be charged. Once per visit, and a
  * failure just leaves the built-in table showing.
  */
-async function loadRecipePrinterPrices(purchases: Purchases): Promise<void> {
+async function loadRecipePrinterPrices(purchases: Purchases, userId: string): Promise<void> {
   if (!localCurrenciesLive() || pricesRequested) return;
   pricesRequested = true;
   try {
-    const { all } = await purchases.getOfferings({ currency: visitorCurrency() });
+    const { all } = await cachedOfferings(purchases, userId);
     const price = (offeringId: string, packageId: string, productId: string) =>
       findPackage(all[offeringId] ?? null, packageId, productId)?.webBillingProduct.price;
     const prices: Record<PricedProduct, ReturnType<typeof price>> = {
@@ -620,8 +703,12 @@ export async function syncRecipePrinterCustomerAttributes({
  * can differ from the country cookie the displayed price came from. Naming it
  * is what makes the checkout charge the currency the paywall showed.
  */
-async function offeringFor(purchases: Purchases, offeringId: string): Promise<Offering | null> {
-  const offerings = await purchases.getOfferings({ currency: visitorCurrency() });
+async function offeringFor(
+  purchases: Purchases,
+  userId: string,
+  offeringId: string,
+): Promise<Offering | null> {
+  const offerings = await cachedOfferings(purchases, userId);
   return offerings.all[offeringId] ?? offerings.current ?? null;
 }
 
@@ -722,27 +809,30 @@ function releaseCheckoutMount() {
 
 /** A purchase that went through: what was charged before tax, and the
     store's id for it (the same one the RevenueCat webhook records). The amount
-    is null when it can't be known in the browser (see
-    CHECKOUT_TAKES_DISCOUNT_CODES), so no ad platform is sent a guess. */
+    is null when a discount code was applied: RevenueCat doesn't hand the
+    browser the charged amount, so the package price would be a guess, and no
+    ad platform is sent a guess. */
 export interface PaidPurchase {
   transactionId: string | null;
   amountMicros: number | null;
   currency: string | null;
 }
 
-/**
- * Whether checkout offers a discount-code field. While it doesn't, the price
- * of the package bought is exactly what was charged before tax, and that is
- * what the ad platforms are told a sale was worth (lib/adTags.ts). RevenueCat
- * doesn't hand the browser the charged amount, so turning a code field on
- * would make that price a guess: the amount is then left out instead.
- */
-const CHECKOUT_TAKES_DISCOUNT_CODES = false;
-
 interface CheckoutResult {
   customerInfo: CustomerInfo;
   cancelled: boolean;
   paid?: PaidPurchase;
+  /** The discount code applied when the purchase went through, if any. */
+  discountCode?: string | null;
+}
+
+/**
+ * Checkout's discount-code field, for the purchases that take codes (only the
+ * cookbook). `initial` opens checkout with that code already applied, for a
+ * code that came in a link (lib/discountCode). Without this, there's no field.
+ */
+interface DiscountCodeOptions {
+  initial: string | null;
 }
 
 /**
@@ -765,23 +855,36 @@ async function checkout(
   rcPackage: Package,
   email: string | null | undefined,
   metadata: Record<string, string>,
+  discountCodes?: DiscountCodeOptions,
 ): Promise<CheckoutResult> {
+  // The SDK applies `initial` without calling `onDiscountCodeChanged`, so it
+  // starts as the applied code and the callback tracks the cook's edits.
+  let appliedCode = discountCodes?.initial ?? null;
   try {
     const result = await purchases.purchase({
       rcPackage,
       customerEmail: email ?? undefined,
       metadata,
       skipSuccessPage: true,
-      showDiscountCodeField: CHECKOUT_TAKES_DISCOUNT_CODES,
+      showDiscountCodeField: Boolean(discountCodes),
+      ...(discountCodes?.initial ? { discountCode: discountCodes.initial } : {}),
+      ...(discountCodes
+        ? {
+            onDiscountCodeChanged: (code: string | null) => {
+              appliedCode = code;
+            },
+          }
+        : {}),
     });
     return {
       customerInfo: result.customerInfo,
       cancelled: false,
       paid: {
         transactionId: result.storeTransaction?.storeTransactionId ?? null,
-        amountMicros: CHECKOUT_TAKES_DISCOUNT_CODES ? null : rcPackage.webBillingProduct.price.amountMicros,
-        currency: CHECKOUT_TAKES_DISCOUNT_CODES ? null : rcPackage.webBillingProduct.price.currency,
+        amountMicros: appliedCode ? null : rcPackage.webBillingProduct.price.amountMicros,
+        currency: appliedCode ? null : rcPackage.webBillingProduct.price.currency,
       },
+      discountCode: appliedCode,
     };
   } catch (error) {
     const { ErrorCode } = await loadPurchasesModule();
@@ -795,23 +898,19 @@ async function checkout(
 }
 
 /**
- * Resolves the regular cookbook package, or — when `discountEligible` — the
- * discounted one instead. Same entitlement either way (see
- * lib/cookbookProduct.ts); only the price and product id differ, exactly
- * how `packageForPro` already picks between two priced variants of `pro`.
+ * Resolves the package for the price this cook was offered
+ * (lib/cookbookProduct.ts `cookbookOfferFor`): the regular cookbook, the
+ * 20%-off-first one, or a Black Friday one. All unlock the same way; only the
+ * price and product id differ. A missing package fails the purchase rather
+ * than falling back, so nobody is ever charged a price they weren't shown.
  */
 async function packageForCookbook(
   purchases: Purchases,
-  discountEligible: boolean,
+  userId: string,
+  offer: Pick<CookbookOffer, "packageId" | "productId">,
 ): Promise<Package> {
-  const offering = await offeringFor(purchases, RECIPEPRINTER_COOKBOOK_OFFERING_ID);
-  const rcPackage = discountEligible
-    ? findPackage(
-        offering,
-        RECIPEPRINTER_COOKBOOK_DISCOUNT_PACKAGE_ID,
-        RECIPEPRINTER_COOKBOOK_DISCOUNT_PRODUCT_ID,
-      )
-    : findPackage(offering, RECIPEPRINTER_COOKBOOK_PACKAGE_ID, RECIPEPRINTER_COOKBOOK_PRODUCT_ID);
+  const offering = await offeringFor(purchases, userId, RECIPEPRINTER_COOKBOOK_OFFERING_ID);
+  const rcPackage = findPackage(offering, offer.packageId, offer.productId);
   if (!rcPackage) throw new Error("The cookbook upgrade isn't ready to buy yet.");
   return rcPackage;
 }
@@ -820,38 +919,60 @@ export async function purchaseRecipePrinterCookbook({
   userId,
   email,
   projectId,
-  discountEligible,
+  offer,
+  discountCode,
 }: {
   userId: string;
   email?: string | null;
   projectId: string;
-  discountEligible: boolean;
+  offer: Pick<CookbookOffer, "packageId" | "productId" | "discount">;
+  /** A code from a link, to open checkout with it applied. Only on the
+      products the code covers (lib/discountCode `prefillsDiscountCode`); the
+      code field is shown on every cookbook checkout either way. */
+  discountCode?: string | null;
 }): Promise<CheckoutResult> {
+  loadStripeEarly();
   const purchases = await getPurchases(userId);
-  const rcPackage = await packageForCookbook(purchases, discountEligible);
-  // Give the cookbook-unlock webhook a reliable purchase→project map. Webhook
-  // payloads carry subscriber attributes, but not the purchase-time `metadata`
-  // below — so set both (attribute for the server, metadata kept for parity).
-  // See docs/cookbook-unlock-webhook.md. The Meta keys tell the same webhook
-  // whether this browser may be measured, for the server copy of the Purchase
-  // (lib/adTags.ts `metaCheckoutAttributes`); they are cleared when it may not.
-  await purchases
-    .setAttributes({ cookbook_project_id: projectId, ...metaCheckoutAttributes() })
-    .catch(() => undefined);
+  // All at once: none of these needs another's answer, and run in a row they
+  // were most of the wait for the payment form (see lib/checkoutLoad.test.ts).
+  const [rcPackage] = await Promise.all([
+    packageForCookbook(purchases, userId, offer),
+    purchases.preload(),
+    // Give the cookbook-unlock webhook a reliable purchase→project map. Webhook
+    // payloads carry subscriber attributes, but not the purchase-time `metadata`
+    // below — so set both (attribute for the server, metadata kept for parity).
+    // See docs/cookbook-unlock-webhook.md. The Meta keys tell the same webhook
+    // whether this browser may be measured, for the server copy of the Purchase
+    // (lib/adTags.ts `metaCheckoutAttributes`); they are cleared when it may not.
+    // Still settled before checkout opens, so the attributes are on the
+    // customer before any purchase can be.
+    purchases
+      .setAttributes({ cookbook_project_id: projectId, ...metaCheckoutAttributes() })
+      .catch(() => undefined),
+  ]);
 
   return checkout(purchases, rcPackage, email, {
     product: "recipeprinter",
     offer: "cookbook",
     cookbook_project_id: projectId,
-    ...(discountEligible ? { discount: "pro_first" } : {}),
+    ...(offer.discount ? { discount: offer.discount } : {}),
+  }, {
+    initial: discountCode && prefillsDiscountCode(offer.productId) ? discountCode : null,
   });
 }
 
-async function packageForPro(purchases: Purchases, cycle: ProBillingCycle): Promise<Package> {
+async function packageForPro(
+  purchases: Purchases,
+  userId: string,
+  cycle: ProBillingCycle,
+): Promise<Package> {
+  // During the sale, monthly is the intro-priced product (lib/blackFriday.ts).
+  // Missing, the purchase fails rather than charging $4.99 where $2.49 was shown.
+  const onSale = cycle === "monthly" && isBlackFridayLive();
   const rcPackage = findPackage(
-    await offeringFor(purchases, RECIPEPRINTER_PRO_OFFERING_ID),
-    proPackageId(cycle),
-    proProductId(cycle),
+    await offeringFor(purchases, userId, RECIPEPRINTER_PRO_OFFERING_ID),
+    onSale ? BLACK_FRIDAY_PRO_MONTHLY_PACKAGE_ID : proPackageId(cycle),
+    onSale ? BLACK_FRIDAY_PRO_MONTHLY_PRODUCT_ID : proProductId(cycle),
   );
   if (!rcPackage) throw new Error("RecipePrinter Pro isn't ready to buy yet.");
   return rcPackage;
@@ -866,12 +987,14 @@ export async function purchaseRecipePrinterPro({
   email?: string | null;
   cycle: ProBillingCycle;
 }): Promise<{ customerInfo: CustomerInfo; cancelled: boolean }> {
+  loadStripeEarly();
   const purchases = await getPurchases(userId);
-  const rcPackage = await packageForPro(purchases, cycle);
+  const [rcPackage] = await Promise.all([packageForPro(purchases, userId, cycle), purchases.preload()]);
   return checkout(purchases, rcPackage, email, {
     product: "recipeprinter",
     offer: "pro",
     cycle,
+    ...(cycle === "monthly" && isBlackFridayLive() ? { discount: "black_friday" } : {}),
   });
 }
 
@@ -899,7 +1022,7 @@ export async function purchaseRecipePrinterGift({
 }): Promise<CheckoutResult> {
   const purchases = await getPurchases(userId);
   const productId = GIFT_PRODUCT_IDS[kind];
-  const rcPackage = findPackage(await offeringFor(purchases, RECIPEPRINTER_GIFT_OFFERING_ID), productId, productId);
+  const rcPackage = findPackage(await offeringFor(purchases, userId, RECIPEPRINTER_GIFT_OFFERING_ID), productId, productId);
   if (!rcPackage) throw new Error("Gifts aren't ready to buy yet.");
   const giftFields = { gift_id: giftId, gift_from: fromName, gift_message: message };
   await purchases

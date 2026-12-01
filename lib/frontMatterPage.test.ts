@@ -105,4 +105,34 @@ describe("the book's opening page", () => {
     expect(page?.gridImages).toEqual(["a.jpg", "b.jpg"]);
     expect(page?.layout).toBe("collage");
   });
+
+  // Everything the page editor stores on the opening page reaches the page the
+  // deck and the export draw. "Your own image" (pageType + pageImageUrl) was
+  // dropped here, so a dedication made from the cook's own image printed as
+  // the theme's design instead (2026-11-29).
+  it("carries every field the page editor writes", () => {
+    const frontMatter = {
+      kind: "dedication" as const,
+      heading: "For Grandma",
+      body: "Who taught us all.",
+      signature: "Love, us",
+      imageUrl: "a.jpg",
+      gridImages: ["a.jpg", "b.jpg"],
+      layout: "collage" as const,
+      photoPlacement: "card" as const,
+      pageType: "image" as const,
+      pageImageUrl: "mine.jpg",
+    };
+    expect(openingPageFor({ frontMatter, template })).toMatchObject({
+      title: "For Grandma",
+      blurb: "Who taught us all.",
+      author: "Love, us",
+      imageUrl: "a.jpg",
+      gridImages: ["a.jpg", "b.jpg"],
+      layout: "collage",
+      photoPlacement: "card",
+      pageType: "image",
+      pageImageUrl: "mine.jpg",
+    });
+  });
 });

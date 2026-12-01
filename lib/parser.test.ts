@@ -300,7 +300,7 @@ describe("parseText — CookPilot reads the paste", () => {
       }),
     );
 
-    await expect(parseText(PASTE)).rejects.toThrow(/import limit/i);
+    await expect(parseText(PASTE)).rejects.toMatchObject({ code: "rate_limited" });
   });
 
   it("sends the text with fractions normalized", async () => {
@@ -451,6 +451,39 @@ describe("parseUrlAll — the route's own verdict", () => {
   });
 });
 
+// CookPilot names the cause of every failure it understands in
+// `details.reason` and writes the sentence for the cook in `message`. The code
+// alone used to decide the copy here, so a paywall, a Facebook login, a private
+// pin and a PDF all became "this site blocks anything automated", and "the
+// recipe is in the comments" became generic no-recipe advice.
+describe("parseUrlAll — a callable failure CookPilot explained", () => {
+  it("shows CookPilot's message, whatever the code", async () => {
+    const explained: Array<[code: string, reason: string, message: string, bucket: string]> = [
+      ["failed-precondition", "paywall", "That page is behind a paywall or sign-in.", "blocked"],
+      ["failed-precondition", "pdf-not-supported", "This link opens a PDF, and we can't read PDFs yet.", "blocked"],
+      ["failed-precondition", "pin-unavailable", "Pinterest won't show us this pin.", "blocked"],
+      ["not-found", "recipe-in-comments", "We read this post, but it says the recipe is in the comments.", "no_recipe"],
+      ["not-found", "page-not-found", "We couldn't find that page, the link may be cut off.", "not_found"],
+      ["unavailable", "site-refused", "That website wouldn't let us read this page.", "blocked"],
+      ["deadline-exceeded", "timed-out", "That page took too long to load.", "timeout"],
+    ];
+    for (const [code, reason, message, bucket] of explained) {
+      // The route never answered, so the callable is the one that speaks.
+      vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+      callable.mockReset();
+      callable.mockRejectedValue(
+        Object.assign(new Error(message), { code: `functions/${code}`, details: { reason } }),
+      );
+
+      const err = await parseUrlAll("example-blog.org/stew").catch((e) => e);
+
+      expect(err, reason).toBeInstanceOf(ImportError);
+      expect(err.message, reason).toBe(message);
+      expect(err.code, reason).toBe(bucket);
+    }
+  });
+});
+
 describe("normalizeFractions", () => {
   // The exact paste that lost three of its nine ingredients in production.
   it("rewrites the glyphs that were being discarded", () => {
@@ -571,6 +604,32 @@ describe("parseImages at the hourly photo limit", () => {
     await expect(parseImages(["data:image/jpeg;base64,AAAA"])).rejects.toThrow(
       `You've already done 30 image imports this hour. You can import more images at ${RESET_TIME}.`,
     );
+  });
+
+  // A free cook building a cookbook was sent to buy Pro by this limit, and Pro
+  // doesn't unlock a cookbook (2026-11-24). A book never needs Pro, so inside
+  // one the limit says when photos come back and nothing else, whatever shape
+  // the backend's error takes, and CookPilot is told the photos are for a book.
+  it("never pitches Pro for photos going into a cookbook", async () => {
+    const shapes = [
+      limitError({ reason: "image_hourly_limit", limit: 10, resetsAtMs: RESETS_AT, pro: false }, 10),
+      limitError(undefined, 10),
+    ];
+    for (const shape of shapes) {
+      callable.mockReset();
+      callable.mockRejectedValue(shape);
+      const onCards = (await parseImages(["data:image/jpeg;base64,AAAA"]).catch((err: unknown) => err)) as ImportError;
+      const inBook = (await parseImages(["data:image/jpeg;base64,AAAA"], { forCookbook: true }).catch(
+        (err: unknown) => err,
+      )) as ImportError;
+
+      expect(onCards.offersPro).toBe(true);
+      expect(inBook).toBeInstanceOf(ImportError);
+      expect(inBook.code).toBe("rate_limited");
+      expect(inBook.offersPro).toBe(false);
+      expect(inBook.message).not.toMatch(/\bPro\b/);
+      expect(callable).toHaveBeenLastCalledWith(expect.objectContaining({ forCookbook: true }));
+    }
   });
 
   it("still names the number when the backend sends no details", async () => {

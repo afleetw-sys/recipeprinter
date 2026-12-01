@@ -70,6 +70,10 @@ function knownToRevenueCat() {
 }
 
 beforeEach(() => {
+  // Outside the Black Friday window (lib/blackFriday.ts), whose sale packages
+  // these fake offerings don't carry.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-10T12:00:00Z"));
   vi.resetModules();
   vi.stubEnv("NEXT_PUBLIC_REVENUECAT_WEB_API_KEY", "rcb_sb_test");
   window.localStorage.clear();
@@ -82,12 +86,14 @@ beforeEach(() => {
     getOfferings: sdk.getOfferings,
     purchase: sdk.purchase,
     getCustomerInfo: sdk.getCustomerInfo,
+    preload: vi.fn().mockResolvedValue(undefined),
     setAttributes: vi.fn().mockResolvedValue(undefined),
     changeUser: vi.fn().mockResolvedValue(undefined),
   });
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllEnvs();
 });
 
@@ -97,12 +103,10 @@ describe("checkout", () => {
     const purchases = await import("./recipePrinterPurchases");
 
     await purchases.purchaseRecipePrinterPro({ userId: "uid", cycle: "annual" });
-    await purchases.purchaseRecipePrinterCookbook({ userId: "uid", projectId: "p1", discountEligible: true });
+    await purchases.purchaseRecipePrinterCookbook({ userId: "uid", projectId: "p1", offer: { discount: "pro_first", packageId: "cookbook_pro_first", productId: "cookbook_pro_first" } });
 
-    expect(sdk.getOfferings.mock.calls.map(([params]) => params)).toEqual([
-      { currency: "CAD" },
-      { currency: "CAD" },
-    ]);
+    // One fetch serves both checkouts (lib/checkoutLoad.test.ts), and it names CAD.
+    expect(sdk.getOfferings.mock.calls.map(([params]) => params)).toEqual([{ currency: "CAD" }]);
     const sold = sdk.purchase.mock.calls.map(([params]) => params.rcPackage.webBillingProduct);
     expect(sold.map((product) => [product.identifier, product.price.currency])).toEqual([
       ["pro_annual", "CAD"],

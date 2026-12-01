@@ -15,13 +15,14 @@ import { hostnameOf as rawHostnameOf } from "@/lib/url";
 import { uid } from "@/lib/ids";
 import { deleteLocalPhoto, isBlobUrl, localPhotoUrls, reviveLocalPhotoUrls } from "@/lib/localPhotos";
 import { localProjectPhotoIds } from "@/lib/localProjects";
-import { QUEUE_RECOVERY_OWNER_KEY, stampRecoveryOwner } from "@/lib/recoveryMirror";
-import { localStore, sessionStore } from "@/lib/storage";
+import { sessionStore } from "@/lib/storage";
+import { QUEUE_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
 import { releaseImportPreview, setImportPreview } from "@/lib/importPreviews";
 import { fitBookRoom } from "@/lib/cookbookFreeSize";
+import { choiceLimit, needsChoice, readRecipeChoice, type RecipeChoice } from "@/lib/recipeChoice";
 import { historyIsRecording, noteHistoryCommit, resetHistory, withoutHistory } from "@/lib/editHistory";
 import { storeImportedPhoto, withImportedPhoto } from "@/lib/importedPhoto";
-import { noteCardImport } from "@/lib/referral";
+import { noteImportStarted } from "@/lib/strugglePrompt";
 import {
   SKIPPED,
   importRefused,
@@ -36,17 +37,17 @@ import {
   type MeteredMethod,
   type Reservation,
 } from "@/lib/importMeter";
+import { nextImportIndex, openImportTiming, takeImportTiming, type ImportTiming } from "@/lib/importTiming";
+import { keepImportedRecipes } from "@/lib/recipeLibrary";
 
 // The print queue is session-based for the MVP, no accounts, no saved library.
 // It survives navigation to /print (same tab) via sessionStorage.
-export const QUEUE_STORAGE_KEY = "recipeprinter:queue:v1";
+export const QUEUE_STORAGE_KEY = QUEUE_SESSION_KEY;
 export const CURRENT_PRINT_JOB_STORAGE_KEY = "recipeprinter:print-job:current:v1";
-// Durable backup of the session queue. sessionStorage is wiped when the tab
-// closes; this localStorage mirror lets a reopened tab restore the in-progress
-// working set so a cook never loses an unsaved book/cards by closing the tab.
-// The session copy stays authoritative per-tab (two open tabs keep independent
-// live queues) — this mirror is only read to reseed a fresh tab that has none.
-const QUEUE_RECOVERY_STORAGE_KEY = "recipeprinter:queue:recovery:v1";
+// sessionStorage is wiped when the tab closes, so every write is also backed up
+// to the device, together with the book around these recipes, as one snapshot
+// a fresh tab restores (lib/workingDraft). The session copy stays the truth for
+// its own tab: two open tabs keep independent live queues.
 
 interface PrintJob {
   ids: string[];
@@ -58,6 +59,10 @@ export function printableRecipe(recipe: Recipe): Recipe {
     description: recipe.description,
     note: recipe.note,
     image: recipe.image,
+    // The cook's own photo choice (see `Recipe.imageChosen`): dropping it here
+    // made a photo picked in a book of the cook's own photos read as a
+    // website's, and vanish from the page.
+    imageChosen: recipe.imageChosen,
     sourceUrl: recipe.sourceUrl,
     sourceName: recipe.sourceName,
     language: recipe.language,
@@ -70,6 +75,9 @@ export function printableRecipe(recipe: Recipe): Recipe {
     instructions: recipe.instructions,
     ingredientsHeading: recipe.ingredientsHeading,
     stepsHeading: recipe.stepsHeading,
+    notesHeading: recipe.notesHeading,
+    contributor: recipe.contributor,
+    category: recipe.category,
   };
 }
 
@@ -96,15 +104,10 @@ export function readQueue(): QueueItem[] {
   // Land anything the throttle is still holding, so this reads the queue as it
   // actually is rather than as it was up to a quarter second ago.
   flushQueueWrites();
-  // The per-tab session copy is authoritative. Only when it's absent (a fresh
-  // tab, e.g. reopened after close) do we fall back to the durable localStorage
-  // mirror and reseed this tab's session from it.
-  let raw = sessionStore.get(QUEUE_STORAGE_KEY);
-  let recovered = false;
-  if (raw === null) {
-    raw = localStore.get(QUEUE_RECOVERY_STORAGE_KEY);
-    recovered = raw !== null;
-  }
+  // The per-tab session copy is authoritative. A fresh tab (one the phone
+  // threw away and reopened) first fills it from the device's snapshot.
+  recoverWorkingDraft();
+  const raw = sessionStore.get(QUEUE_STORAGE_KEY);
   if (raw === null) return [];
   let parsed: unknown;
   try {
@@ -113,23 +116,9 @@ export function readQueue(): QueueItem[] {
     return [];
   }
   if (!Array.isArray(parsed)) return [];
-  const sanitized = settleInterruptedParses(printableQueue(parsed as QueueItem[]));
   // A read stays pure: it never rewrites storage, even when sanitizing
-  // normalized a field — the next `commit` persists that. The one exception is
-  // recovery: a fresh tab reseeding from the durable mirror writes the set into
-  // this tab's own session (hydration itself doesn't persist).
-  if (recovered) {
-    const seeded = JSON.stringify(sanitized);
-    lastWrittenQueueJson = seeded;
-    // This tab's own session only. The durable mirror already holds these
-    // recipes, and rewriting it restamped it with THIS tab, so the meta mirror
-    // beside it (still stamped by the tab that wrote both) read as another
-    // tab's, and `readMeta` threw away the book's cover, chapters and identity.
-    // Whether that happened depended on which store hydrated first: /print got
-    // its book back, the home page filed the recipes under a brand-new id. The
-    // mirror is restamped by the first real edit, as before.
-    sessionStore.set(QUEUE_STORAGE_KEY, seeded);
-  }
+  // normalized a field. The next `commit` persists that.
+  const sanitized = settleInterruptedParses(printableQueue(parsed as QueueItem[]));
   return sanitized;
 }
 
@@ -183,34 +172,11 @@ function serializeQueue(items: QueueItem[]): string | null {
   }
 }
 
-let mirrorFailureWarned = false;
-
 function writeSerializedQueue(serialized: string) {
   // A failed write is survivable: the queue stays correct in memory for this
   // page, it just won't survive a navigation.
   sessionStore.set(QUEUE_STORAGE_KEY, serialized);
-  // Mirror to the durable backup so the working set survives a tab close.
-  // Best-effort like the session write — if localStorage is unavailable
-  // (private mode/quota) there's simply no cross-close recovery.
-  const mirrored = localStore.set(QUEUE_RECOVERY_STORAGE_KEY, serialized);
-  // Say which tab this mirror belongs to. Two tabs write this key on unrelated
-  // timers, and the project metadata is mirrored separately — so without the
-  // stamp a reopened tab can pair THESE recipes with ANOTHER book's identity.
-  // See lib/recoveryMirror.
-  if (mirrored) stampRecoveryOwner(QUEUE_RECOVERY_OWNER_KEY);
-  // `localStore.set` returns false rather than throwing, and this discarded it.
-  // The failure that matters is quota: the device shelf holds up to 40 whole
-  // projects in the same origin, so a heavy account can fill it — and from that
-  // moment the durable mirror silently stopped updating, with the working set
-  // lost on the next tab close and nothing anywhere saying so. Once per page,
-  // because a full origin fails on every write and a warning per keystroke is
-  // its own kind of useless.
-  if (!mirrored && !mirrorFailureWarned) {
-    mirrorFailureWarned = true;
-    console.warn(
-      "RecipePrinter: the durable queue mirror could not be written (storage full or unavailable) — work in this tab will not survive closing it",
-    );
-  }
+  saveWorkingDraft();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -378,7 +344,19 @@ function hostnameOf(url: string): string {
  * orphan.
  */
 const liveParseIds = new Set<string>();
-const parseIsLive = (id: string): boolean => liveParseIds.has(id);
+/** Live too: an import whose recipes are waiting for the cook to choose
+    (lib/recipeChoice). That choice outlives a reload (the sign-in redirect on
+    the way to Pro), and its placeholder has to outlive it with it, not turn
+    into an interrupted import. */
+const parseIsLive = (id: string): boolean => liveParseIds.has(id) || readRecipeChoice()?.itemId === id;
+
+/**
+ * The import's own event fields (its parse timing, meter answer and source),
+ * held from the moment it found several recipes until the cook chooses, so
+ * the `recipe_imported` events `addChosenRecipes` sends match an import that
+ * landed by itself. This document only: after a reload they are sent without.
+ */
+const choiceEventFields = new Map<string, Record<string, unknown>>();
 
 /**
  * How long a failed import waits on its `debugInbox` row before reporting the
@@ -487,18 +465,13 @@ export function queueForNewImport(current: QueueItem[], singleRecipeOnly: boolea
 }
 
 /** Where an extra recipe got refused because the account can only ever carry
-    one outside Pro/cookbook mode — see `singleRecipeOnly` below. */
+    one outside Pro/cookbook mode — see `singleRecipeOnly` below. A link,
+    photo or paste that finds several asks instead (lib/recipeChoice), so this
+    is only ever a library commit that arrived oversized. */
 export interface MultiRecipeBlockedInfo {
-  source: "url" | "image" | "library";
-  /** How many recipes the parse/selection actually found — always > 1. */
+  source: "library";
+  /** How many recipes the selection held — always > 1. */
   foundCount: number;
-  /**
-   * For a link or photo: the recipes that were found and not added, and the
-   * item the first one landed on. They are already parsed, so the page can
-   * hand them back to `addWithheldRecipes` once the cook has Pro, with no
-   * second import.
-   */
-  withheld?: { itemId: string; recipes: Recipe[] };
 }
 
 /** The other recipes one import found, as items of their own beside `base`,
@@ -517,7 +490,23 @@ function extraItemsFor(base: QueueItem | undefined, fallbackSource: string, reci
 }
 
 /** Options every parser-backed `add*` takes. */
+/**
+ * Whether photos being read are going into a cookbook: the book is open, the
+ * import box says so, or the import lands in a book that is still being made
+ * (`meterExempt`). Such photos are never a reason to pitch Pro (`parseImages`).
+ */
+function photosForCookbook(
+  cookbookMode: boolean,
+  importContext: ImportContextProps | undefined,
+  opts: AddImportOptions | undefined,
+): boolean {
+  return cookbookMode || importContext?.context === "cookbook" || opts?.meterExempt === true;
+}
+
 export interface AddImportOptions {
+  /** Swap recipe: this recipe is being replaced by the one added, so it
+      doesn't count toward the one-recipe card limit (see `addReadyRecipes`). */
+  replacesId?: string;
   /**
    * This import lands in a cookbook that is being built in the same tick, so
    * `cookbookMode` isn't true yet: never meter it (see `meterGateFor`), and
@@ -541,6 +530,10 @@ export interface BookCapInfo {
   /** How many arrived, and how many of them were kept. */
   found: number;
   kept: number;
+  /** The ready recipes that didn't fit (a library pick), held so buying the
+      book can add them without importing them again. Absent for a parse
+      that found several, which keeps only what fit. */
+  withheld?: QueueItem[];
 }
 
 /** An import that didn't start because the free allowance is used up. */
@@ -578,6 +571,8 @@ export function useQueue() {
   // (see lib/cookbookFreeSize). Counted against the recipes in the queue.
   const bookCapRef = useRef<number | null>(null);
   const onBookCapReachedRef = useRef<((info: BookCapInfo) => void) | undefined>(undefined);
+  const onBatchAddedRef = useRef<((count: number) => void) | undefined>(undefined);
+  const onRecipesFoundRef = useRef<((choice: RecipeChoice) => void) | undefined>(undefined);
   /** How many more recipes the book can take right now; null for no cap. */
   const bookRoom = (): number | null =>
     bookCapRef.current === null
@@ -591,11 +586,10 @@ export function useQueue() {
    * preview here." So this isn't recipe-count-dependent the way
    * `multiRecipeAddLocked` is: a free/non-cookbook account can never end up
    * with more than one recipe, full stop, whether it already has one or is
-   * completely empty. `onMultiRecipeBlocked` fires when that limit actually
-   * costs the cook something — a roundup URL or a multi-recipe photo bloomed
-   * into more than one recipe and the extras were dropped, or (defense in
-   * depth; the pickers shouldn't let this happen) a library commit arrived
-   * with more than the one recipe a locked account can add.
+   * completely empty. An import that finds more recipes than that (or an
+   * unbought cookbook's free size) leaves room for goes to `onRecipesFound`,
+   * and the cook chooses. `onMultiRecipeBlocked` is defense in depth: the
+   * library pickers shouldn't let a locked account commit more than one.
    *
    * `cookbookMode` and `clientPro` are the import meter's exemptions (see
    * `meterGateFor` in lib/importMeter): neither a cookbook import nor one by a
@@ -614,12 +608,19 @@ export function useQueue() {
       bookBought?: boolean;
       clientPro?: boolean;
       onMultiRecipeBlocked?: (info: MultiRecipeBlockedInfo) => void;
+      /** An import found more recipes than can be added: the page asks which
+          (or offers the way to all of them), then calls `addChosenRecipes`. */
+      onRecipesFound?: (choice: RecipeChoice) => void;
       /** A free import was refused because the allowance is used up. */
       onImportLimitReached?: (info: ImportLimitInfo) => void;
       /** An unbought cookbook's free size; null or absent for no cap. */
       bookCap?: number | null;
       /** Recipes arrived that the book's free size had no room for. */
       onBookCapReached?: (info: BookCapInfo) => void;
+      /** One action brought in more than one recipe (a roundup link, a
+          multi-recipe photo, a library pick) and all of them landed. Not
+          called when `onBookCapReached` already said how many were kept. */
+      onBatchAdded?: (count: number) => void;
       importContext?: ImportContextProps;
     }) => {
       singleRecipeOnlyRef.current = config.singleRecipeOnly;
@@ -627,9 +628,11 @@ export function useQueue() {
       bookBoughtRef.current = Boolean(config.bookBought);
       clientProRef.current = Boolean(config.clientPro);
       onMultiRecipeBlockedRef.current = config.onMultiRecipeBlocked;
+      onRecipesFoundRef.current = config.onRecipesFound;
       onImportLimitReachedRef.current = config.onImportLimitReached;
       bookCapRef.current = config.bookCap ?? null;
       onBookCapReachedRef.current = config.onBookCapReached;
+      onBatchAddedRef.current = config.onBatchAdded;
       importContextRef.current = config.importContext;
     },
     [],
@@ -907,7 +910,12 @@ export function useQueue() {
       // The context is read once, at the start: the import belongs to the
       // project it began in.
       const context = importContextRef.current ?? {};
+      // Which import of this page load this is (lib/importTiming), counted at
+      // the start so the meter's share of a first import is a first import's.
+      const importIndex = nextImportIndex();
       track("recipe_import_started", { ...outcome, ...context, importId: id, ...(url ? { url } : {}) });
+      // The same link or paste imported again: ask what went wrong.
+      noteImportStarted(opts?.dedupeInput);
       // The meter reserves BEFORE any parser request starts, and is awaited:
       // a free import is only parsed once the server has it on record. It
       // can't hold the import up for more than 5 seconds, and never stops it
@@ -946,13 +954,29 @@ export function useQueue() {
         return;
       }
       let settled = false;
+      // Handed to the cook to choose from: still this document's import, so
+      // it stays live until `addChosenRecipes` lands it.
+      let awaitingChoice = false;
       const settle = (result: "success" | "failure") => {
         if (!metered || settled) return;
         settled = true;
         settleImport(id, result);
       };
+      // Timing only, for the events below (lib/importTiming, audit F1): how
+      // long the parse took, and the link parser's own breakdown of it.
+      openImportTiming(id);
+      const parseStartedAt = performance.now();
+      let parseTiming: ImportTiming & { parseMs?: number; importIndex: number } = { importIndex };
+      const endParseTiming = () => {
+        parseTiming = {
+          importIndex,
+          parseMs: Math.round(performance.now() - parseStartedAt),
+          ...takeImportTiming(id),
+        };
+      };
       try {
         const result = await work();
+        endParseTiming();
         // A URL import is a website's page, and we keep none of a website's
         // own description (see `withoutWebsiteDescription`). The parser path
         // already drops it; this holds at the point of storage regardless.
@@ -967,7 +991,50 @@ export function useQueue() {
             "no_recipe",
           );
         }
-        const [first, ...allRest] = recipes;
+        if (recipes.length > 1) {
+          track("multi_recipe_found", {
+            source: origin.source,
+            hostname: origin.hostname,
+            count: recipes.length,
+          });
+        }
+        // More recipes than can be added: a free account outside a cookbook
+        // adds one (see `singleRecipeOnly` on this hook's options), and an
+        // unbought cookbook has its free size. The cook chooses which, or takes
+        // the way to all of them, whatever kind of import found them. Until
+        // then the item stays a placeholder and the meter entry stays open, so
+        // closing the picker counts nothing (lib/recipeChoice,
+        // `addChosenRecipes`). Pro, a bought book, or a book with room for them
+        // all take everything, unasked.
+        const limit = choiceLimit({ singleRecipeOnly: singleRecipeOnlyRef.current, bookRoom: bookRoom() });
+        const ask = onRecipesFoundRef.current;
+        if (needsChoice(recipes.length, limit) && ask) {
+          if (singleRecipeOnlyRef.current) {
+            track("pro_feature_encountered", {
+              feature: "batch_print",
+              source: origin.source === "image" ? "photo_multi_recipe" : "url_multi_recipe",
+            });
+          }
+          awaitingChoice = true;
+          choiceEventFields.set(id, {
+            ...outcome,
+            ...context,
+            ...meterMsOf(reservation),
+            ...meterImportedFields(reservation),
+            ...parseTiming,
+          });
+          ask({
+            itemId: id,
+            source: origin.source === "image" || origin.source === "text" ? origin.source : "url",
+            recipes,
+            metered,
+          });
+          return;
+        }
+        // Nobody to ask (a page that never wired the picker): the first ones
+        // that fit, rather than more than the account can hold.
+        const kept = limit === null ? recipes : recipes.slice(0, limit);
+        const [first, ...rest] = kept;
         patch(id, { status: "ready", recipe: first, title: first.title || "Untitled recipe" });
         // Once per import, however many recipes a roundup brings.
         settle("success");
@@ -975,44 +1042,17 @@ export function useQueue() {
         // recipe wrong (lib/importCorrections). Against the printable form,
         // the same one their edits arrive in.
         if (opts?.failedText) noteImported(id, origin.source, opts.failedText, printableRecipe(first));
-        if (allRest.length > 0) {
-          track("multi_recipe_found", {
-            source: origin.source,
-            hostname: origin.hostname,
-            count: recipes.length,
-          });
+        if (!singleRecipeOnlyRef.current && kept.length < recipes.length) {
+          onBookCapReachedRef.current?.({ found: recipes.length, kept: kept.length });
         }
-        // A free, non-cookbook account can never hold more than one recipe
-        // (see `singleRecipeOnly` on this hook's options) — `first` above is
-        // that one recipe, so a roundup page or a multi-recipe photo never
-        // blooms into the rest for it. This is not "add the second one only
-        // if there's room": there is never room, the same way `+ Add recipe`
-        // refuses outright rather than adding and blocking at Print.
-        // An unbought cookbook keeps only what fits its free size. The first
-        // recipe has already landed (an import under way when the book fills
-        // still lands); the extras take whatever room is left, and the page
-        // says how many were kept.
-        const rest = singleRecipeOnlyRef.current ? [] : fitBookRoom(allRest, bookRoom());
-        if (!singleRecipeOnlyRef.current && rest.length < allRest.length) {
-          onBookCapReachedRef.current?.({ found: recipes.length, kept: 1 + rest.length });
-        }
-        if (singleRecipeOnlyRef.current && allRest.length > 0) {
-          onMultiRecipeBlockedRef.current?.({
-            source: origin.source === "image" ? "image" : "url",
-            foundCount: recipes.length,
-            withheld: { itemId: id, recipes: allRest },
-          });
-          track("pro_feature_encountered", {
-            feature: "batch_print",
-            source: origin.source === "image" ? "photo_multi_recipe" : "url_multi_recipe",
-          });
-        }
+        let extras: QueueItem[] = [];
         if (rest.length > 0) {
           // A roundup URL: keep the first recipe on this item and add the rest as
           // their own ready items.
           const base = itemsRef.current.find((it) => it.id === id);
-          const extras = extraItemsFor(base, origin.hostname ?? "", rest);
+          extras = extraItemsFor(base, origin.hostname ?? "", rest);
           commit([...itemsRef.current, ...extras]);
+          if (kept.length === recipes.length) onBatchAddedRef.current?.(kept.length);
         }
         // After the extras are in, so a cookbook's `bookRecipes` counts them.
         // One event per recipe, with the bloomed ones marked `extra`.
@@ -1021,8 +1061,16 @@ export function useQueue() {
           ...meterMsOf(reservation),
           ...meterImportedFields(reservation),
         };
-        track("recipe_imported", { ...outcome, ...context, importId: id, ...landing, ...languageOf(first) });
-        if (!cookbookModeRef.current) noteCardImport();
+        // The import's timing on its own event only: on every roundup extra
+        // too, one slow import would count once per recipe it held.
+        track("recipe_imported", {
+          ...outcome,
+          ...context,
+          importId: id,
+          ...landing,
+          ...parseTiming,
+          ...languageOf(first),
+        });
         rest.forEach((recipe) =>
           track("recipe_imported", {
             ...outcome,
@@ -1033,7 +1081,12 @@ export function useQueue() {
             ...languageOf(recipe),
           }),
         );
+        // Kept in Your recipes for a signed-in cook (lib/recipeLibrary).
+        const landed = itemsRef.current.find((it) => it.id === id);
+        if (landed) void keepImportedRecipes([{ ...landed, status: "ready", recipe: first }, ...extras]);
       } catch (err) {
+        // Unless the parse succeeded and something after it threw.
+        if (parseTiming.parseMs === undefined) endParseTiming();
         settle("failure");
         // A reserved documentation domain gets its own answer. The generic
         // "check the link and try again" treats a deliberate placeholder as a
@@ -1052,6 +1105,7 @@ export function useQueue() {
           // Carried on the item so the toast can be short without inventing a
           // reason: a placeholder host is its own bucket, not a parse failure.
           errorCode: placeholder ? "placeholder" : category,
+          ...(err instanceof ImportError && err.offersPro ? { offersPro: true } : {}),
         });
         // A reserved address is someone trying the box out, not a site that
         // failed to parse, so nothing about it is worth reproducing later. It
@@ -1098,9 +1152,10 @@ export function useQueue() {
           // the response itself.
           ...(err instanceof ImportError && err.meta ? err.meta : {}),
           ...meterMsOf(reservation),
+          ...parseTiming,
         });
       } finally {
-        liveParseIds.delete(id);
+        if (!awaitingChoice) liveParseIds.delete(id);
       }
     },
     [patch, commit],
@@ -1207,7 +1262,8 @@ export function useQueue() {
         async () => {
           const images = await prepareImageDataUrls(files);
           failedImages.splice(0, failedImages.length, ...images);
-          return withImportedPhoto(await parseImages(images), storedPhoto);
+          const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
+          return withImportedPhoto(await parseImages(images, { forCookbook }), storedPhoto);
         },
         { failedImages, meterExempt: opts?.meterExempt },
       ).finally(() => releaseImportPreview(id));
@@ -1227,7 +1283,10 @@ export function useQueue() {
       void runParse(
         id,
         { source: "image" },
-        async () => withImportedPhoto(await parseImages(images), storedPhoto),
+        async () => {
+          const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
+          return withImportedPhoto(await parseImages(images, { forCookbook }), storedPhoto);
+        },
         { failedImages: images, meterExempt: opts?.meterExempt },
       ).finally(() => releaseImportPreview(id));
     },
@@ -1280,7 +1339,9 @@ export function useQueue() {
       // (see `singleSelect`/`locked` on RecipeSourceList), so this only ever
       // bites if a commit somehow arrives oversized anyway. Never drop
       // silently: whatever this trims, `onMultiRecipeBlocked` says so.
-      const kept = withoutFailedIfSingle(itemsRef.current);
+      // A swap's pick takes the place of `replacesId`, which the page removes
+      // once it lands, so that recipe doesn't count against the one allowed.
+      const kept = withoutFailedIfSingle(itemsRef.current).filter((item) => item.id !== opts?.replacesId);
       // A pick handed over from the homepage's Cookbook tab arrives before the
       // book is switched on, so the gate above still reads "cards". It is a
       // book, and a book holds every recipe it was given (see `meterExempt`).
@@ -1294,12 +1355,18 @@ export function useQueue() {
       }
       // An unbought cookbook's free size, for recipes that arrive ready.
       const fitting = fitBookRoom(nextRecipes, bookRoom());
-      if (fitting.length < nextRecipes.length) {
-        onBookCapReachedRef.current?.({ found: nextRecipes.length, kept: fitting.length });
+      const capped = fitting.length < nextRecipes.length;
+      if (capped) {
+        onBookCapReachedRef.current?.({
+          found: nextRecipes.length,
+          kept: fitting.length,
+          withheld: nextRecipes.slice(fitting.length),
+        });
         nextRecipes = fitting;
       }
       if (nextRecipes.length === 0) return 0;
       commit([...kept, ...nextRecipes]);
+      if (!capped && nextRecipes.length > 1) onBatchAddedRef.current?.(nextRecipes.length);
       // These can arrive from ANOTHER document: a Paprika pick made on the home
       // page is handed to /print through lib/pendingImport, and an object URL
       // dies with the document that minted it. A soft navigation keeps the same
@@ -1325,32 +1392,54 @@ export function useQueue() {
   );
 
   /**
-   * Adds the recipes a link or photo import found but couldn't add on the free
-   * plan (`MultiRecipeBlockedInfo.withheld`), now that the cook has Pro. They
-   * were parsed with the first one, so nothing is imported again and the meter
-   * isn't asked: the import that found them was already counted, once.
-   * Answers how many were added: none when the first recipe is gone, or the
-   * account still holds only one.
+   * Lands what the cook chose from an import that found several recipes (see
+   * lib/recipeChoice) where the import's placeholder was, each mirroring its
+   * link so retry and dedupe still key off the same source. They were parsed
+   * with the import, so nothing is parsed again.
+   *
+   * This is where the import settles with the meter, once, however many were
+   * chosen. Choosing none is closing the picker: the placeholder goes and the
+   * import settles as a failure, so it never counts toward the free imports.
+   *
+   * The limits are applied again rather than trusted from the picker, because
+   * the account can change while it is open (Pro bought from it, or the book
+   * bought, takes them all). Answers how many landed.
    */
-  const addWithheldRecipes = useCallback(
-    (itemId: string, recipes: Recipe[]) => {
-      const base = itemsRef.current.find((it) => it.id === itemId);
-      if (!base || singleRecipeOnlyRef.current || recipes.length === 0) return 0;
-      const extras = extraItemsFor(base, base.source, recipes);
-      commit([...itemsRef.current, ...extras]);
-      const landing = landingFields();
-      extras.forEach((extra) =>
-        track("recipe_imported", {
-          ...languageOf(extra.recipe),
-          source: base.method,
-          ...(base.method === "url" && base.source ? { hostname: base.source } : {}),
-          ...importContextRef.current,
-          importId: itemId,
-          extra: true,
-          ...landing,
-        }),
-      );
-      return extras.length;
+  const addChosenRecipes = useCallback(
+    (choice: RecipeChoice, chosen: Recipe[]) => {
+      liveParseIds.delete(choice.itemId);
+      const eventFields = choiceEventFields.get(choice.itemId) ?? {};
+      choiceEventFields.delete(choice.itemId);
+      const base = itemsRef.current.find((it) => it.id === choice.itemId);
+      const limit = choiceLimit({ singleRecipeOnly: singleRecipeOnlyRef.current, bookRoom: bookRoom() });
+      const landing = !base ? [] : limit === null ? chosen : chosen.slice(0, limit);
+      if (!base || landing.length === 0) {
+        if (base) commit(itemsRef.current.filter((it) => it.id !== choice.itemId));
+        if (choice.metered) settleImport(choice.itemId, "failure");
+        return 0;
+      }
+      // Every chosen recipe is a new item, in the placeholder's place. Not the
+      // placeholder itself: after a reload (the sign-in redirect on the way to
+      // Pro) the print page reads it as something queued before it arrived,
+      // and never pulls it into the job.
+      const chosenItems = extraItemsFor(base, base.source, landing);
+      commit(itemsRef.current.flatMap((it) => (it.id === choice.itemId ? chosenItems : [it])));
+      if (choice.metered) settleImport(choice.itemId, "success");
+      // After the recipes are in, so a cookbook's `bookRecipes` counts them.
+      const fields = {
+        source: base.method,
+        ...(base.method === "url" && base.source ? { hostname: base.source } : {}),
+        ...importContextRef.current,
+        ...eventFields,
+        importId: choice.itemId,
+        chosen: true,
+        ...landingFields(),
+      };
+      const [first, ...rest] = landing;
+      track("recipe_imported", { ...fields, ...languageOf(first) });
+      rest.forEach((recipe) => track("recipe_imported", { ...fields, extra: true, ...languageOf(recipe) }));
+      void keepImportedRecipes(chosenItems);
+      return landing.length;
     },
     [commit],
   );
@@ -1422,7 +1511,7 @@ export function useQueue() {
     addReadyRecipes,
     addBlankPage,
     updateBookPage,
-    addWithheldRecipes,
+    addChosenRecipes,
     adoptUploadedPhotos,
     remove,
     clear,

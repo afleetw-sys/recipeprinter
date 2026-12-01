@@ -3,9 +3,11 @@
 import Image from "next/image";
 import { ArrowRightIcon, ICON_SIZE } from "@/components/icons";
 import { PREVIEW_RULE } from "@/components/CookbookWelcomeDialog";
-import { useFirstCookbookDiscount } from "@/components/HolidayCookbookBanner";
-import { COOKBOOK_DISCOUNT_PRICE_FALLBACK, COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
+import { useCookbookOffer } from "@/components/HolidayCookbookBanner";
+import { cookbookPriceLabel, isSaleDiscount } from "@/lib/cookbookProduct";
+import { SalePrice } from "@/components/SalePrice";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
+import { COOKBOOK_HERO as HERO } from "@/lib/cookbookHero";
 
 const STEPS = [
   { title: "Add recipes", body: "Links, photos of handwritten cards, or a recipe app." },
@@ -28,27 +30,16 @@ const STEPS = [
  * drawing of one read as fake, and a ghosted outline said nothing about what
  * you get. The button sits under it, not on it, so the pair never reads as
  * an ad.
- *
- * Because this already says what the book is and what it costs, /print opens
- * straight into the book without its welcome dialog (`introduced`).
  */
 export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () => void }) {
   const { label: local } = useVisitorPrices();
-  const discounted = useFirstCookbookDiscount();
+  const offer = useCookbookOffer();
   return (
     <section aria-label="Start a cookbook" className="rp-cookbook-page animate-fade-up">
       <div className="rp-cookbook-page__go">
         {/* A real printed book, so the button says what it makes. */}
         <div className="rp-cookbook-hero">
-          <Image
-            src="/images/printed-cards/cookbook.jpeg"
-            alt="A printed, spiral-bound cookbook open to a recipe for Greek chicken souvlaki"
-            width={1333}
-            height={2000}
-            sizes="(max-width: 640px) 100vw, 400px"
-            priority
-            className="rp-cookbook-hero__photo"
-          />
+          <Image {...HERO} priority className="rp-cookbook-hero__photo" />
         </div>
         <button
           type="button"
@@ -64,8 +55,9 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
             sentence broke wherever the width happened to put it. */}
         <p className="rp-cookbook-page__price text-cp-small text-ink-soft">
           <b className="font-semibold text-ink">
-            {local(discounted ? COOKBOOK_DISCOUNT_PRICE_FALLBACK : COOKBOOK_PRICE_FALLBACK)} one time
-            {discounted && " with Pro"}.
+            {/* The Pro price is 20% off the FIRST cookbook only, never every one. */}
+            <SalePrice price={local(offer.price)} was={isSaleDiscount(offer.discount) ? local(offer.fullPrice) : null} wasClassName="font-normal text-ink-soft" />{" "}
+            {cookbookPriceLabel(offer.discount, { withPro: true })}.
           </b>{" "}
           <span>{PREVIEW_RULE}</span>
         </p>

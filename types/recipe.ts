@@ -62,7 +62,8 @@ export type RecipePrintTemplate =
   | "poster"
   | "christmas"
   | "fall"
-  | "halloween";
+  | "halloween"
+  | "winter";
 
 export type CardSectionLayout = "standard" | "stacked";
 
@@ -104,7 +105,16 @@ export interface RecipeNutrition {
 }
 
 /** A recipe line the page toolbar's "+" menu adds when it is empty. */
-export type AddableRecipeLine = "link" | "time" | "servings" | "note" | "ingredients" | "steps";
+export type AddableRecipeLine =
+  | "link"
+  | "time"
+  | "servings"
+  | "note"
+  | "description"
+  | "contributor"
+  | "category"
+  | "ingredients"
+  | "steps";
 
 export interface Recipe {
   title: string;
@@ -117,6 +127,12 @@ export interface Recipe {
       other. Shown stacked under it — see lib/recipeNote.ts. */
   note?: string;
   image?: string;
+  /** The cook chose `image` themselves (picked or uploaded it, or removed the
+      photo, as `""`), rather than it arriving with the import. A book of the
+      cook's own photos shows a chosen photo whatever its source, and holds a
+      website's photo back otherwise (lib/bookPhotos.ts). Part of the recipe,
+      not the book, so the choice follows a linked recipe into every format. */
+  imageChosen?: boolean;
   sourceUrl?: string;
   sourceName?: string;
   /** The language the recipe is written in, as a BCP 47 tag ("de", "pt-BR").
@@ -138,15 +154,27 @@ export interface Recipe {
       lib/recipeHeadings.ts. */
   ingredientsHeading?: string;
   stepsHeading?: string;
+  /** The "Notes" heading over notes printed at the foot, the same three
+      states (lib/recipeHeadings.ts). */
+  notesHeading?: string;
 
   tags?: string[];
   cuisine?: string;
   course?: string;
   nutrition?: RecipeNutrition;
 
+  /** The website's byline, as imported. Never printed: it is not the family
+      member a recipe came from, which is `contributor`. */
   author?: string;
   datePublished?: string;
 
+  /** Who in the family this recipe came from ("Aunt Carroll"). The cook's own:
+      an import never fills it. Printed where the theme shows Contributor
+      (lib/recipeFields.ts). */
+  contributor?: string;
+  /** The cook's own grouping ("Side Dishes"). Never filled from an imported
+      `course`, which would start printing on cards that never showed one. */
+  category?: string;
   /** Not a recipe: a gift card (lib/giftCard.ts), drawn in the theme like a
       card but laid out like a greeting card. Only `giftCardRecipe` sets it. */
   giftCard?: GiftCardFaceContent;
@@ -328,6 +356,9 @@ export interface QueueItem {
   /** The failure's bucket, for surfaces too small for `error`'s full sentence
       (the toast). Absent on items that failed before this was recorded. */
   errorCode?: ImportFailureCode;
+  /** Getting Pro would get past this failure, so its card may offer Pro. Only
+      ever the hourly photo limit outside a cookbook (`ImportError.offersPro`). */
+  offersPro?: boolean;
   /**
    * The page that was parsing this went away before the parse finished (a
    * reload, a sign-in redirect, a discarded tab), so there is no answer to wait
@@ -347,7 +378,23 @@ export interface QueueItem {
    * that URL after a reload — and what the save-time sweep uploads from.
    */
   localPhotoId?: string;
+  /** This recipe is shared with other projects and kept in step with them.
+      See lib/linkedRecipes.ts. */
+  link?: RecipeLink;
   addedAt: number;
+}
+
+/**
+ * Which shared recipe record a linked copy belongs to (lib/linkedRecipeStore)
+ * and the version of it this copy last agreed with: the record's revision, and
+ * a fingerprint of each recipe field as it was then. Comparing a copy, that
+ * version and the record field by field is what tells an edit made here from
+ * one made elsewhere (lib/linkedRecipes.ts).
+ */
+export interface RecipeLink {
+  id: string;
+  rev: number;
+  base: Record<string, string>;
 }
 
 /* ── Print project ────────────────────────────────────────────────────────
@@ -445,6 +492,11 @@ export interface RecipePagePlacement {
       about the focal point above. 1 (or absent) = the plain cover crop; the
       page always stays fully covered, so there is nothing below 1. */
   heroZoom?: number;
+  /** The photo the crop above was set on. A linked recipe's photo can change
+      from somewhere else, and a crop made for one photo is wrong for another,
+      so the crop applies only while this is still the photo shown. Absent on
+      crops made before, which keep applying as they always did. */
+  heroCropFor?: string;
   /** Per-page override of the book-wide "Include recipe photo" default
       (cookbook mode). `undefined` = follow the global toggle; `true`/`false` =
       force this recipe's header photo on/off regardless. Ignored for
@@ -457,13 +509,15 @@ export interface RecipePagePlacement {
       the rest of the book. */
   showSourceUrl?: boolean;
   /**
-   * Photos this recipe has worn, oldest first, minus whichever is current.
+   * The photo this recipe was imported with, once the cook has replaced it.
    *
-   * Choosing a custom photo overwrites `recipe.image`, and the picker's list of
-   * candidates for a recipe IS `[recipe.image]` — so the imported photo left
-   * the dialog the moment it was replaced, with no way back to it short of
-   * re-importing the recipe. Kept here rather than on the recipe because it is
-   * a fact about this project's presentation, not about the recipe itself.
+   * Choosing a custom photo overwrites `recipe.image`, so without this the
+   * imported photo left the dialog the moment it was replaced, with no way back
+   * to it short of re-importing the recipe. Photos the cook uploaded and then
+   * replaced are not kept: a new photo changes the recipe's one photo. Books
+   * from before 2026-11-24 kept every replaced photo, newest first; read it
+   * through `photoArrivedWith` (lib/bookPhotos.ts). Kept here rather than on
+   * the recipe because it is a fact about this project's presentation.
    */
   photoHistory?: string[];
   /**
@@ -505,6 +559,12 @@ export interface CoverConfig {
   /** What a `pageType: "image"` page shows. Its own field, apart from the
       design's `imageUrl`, so neither choice overwrites the other. */
   pageImageUrl?: string;
+  /** Front cover only: where its photo or collage goes. "card": a smaller
+      picture under the title, on the theme's own designed page. "background":
+      the picture fills the page with the words over it. Unset follows the
+      book: "card" in a book with `quietTheme`, "background" in every book
+      made before (lib/bookTheme.tsx `coverPhotoPlacement`). */
+  photoPlacement?: "card" | "background";
 }
 
 /** A book page's own words and pictures, in the shape a dedication keeps them,
@@ -532,6 +592,9 @@ export interface CookbookFrontMatter {
       `CoverConfig.layout` on purpose — this travels through that shape on its
       way to and from the shared cover editor and `CoverFace`. */
   layout?: "typographic" | "photo" | "collage";
+  /** Where the photo sits, as `CoverConfig.photoPlacement`: behind the words
+      (unset) or in the page under them ("card"). */
+  photoPlacement?: "card" | "background";
   /** What kind of page this is. Unset: the theme's design, its words over an
       optional photo. "image": the cook's own image edge to edge, with no theme
       and no text (a cover they designed themselves, say). "blank": nothing.
@@ -576,16 +639,28 @@ export interface PrintProjectSettings {
   themeLooks?: Partial<
     Record<
       RecipePrintTemplate,
-      { fontScale?: number; photoScale?: number; accent?: string; posterColor?: number; utensil?: string }
+      {
+        fontScale?: number;
+        photoScale?: number;
+        accent?: string;
+        posterColor?: number;
+        utensil?: string;
+      }
     >
   >;
   /** How the cook has styled single pages and the elements on them, keyed by
       page address. See lib/pageLooks.tsx. Absent = every page follows its
       theme and the book's settings. */
   pageLooks?: PageLooks;
+  /** Which recipe fields the book shows, for every recipe in it whatever its
+      theme (lib/recipeFields.ts, Recipe details' "Show on recipes"). Absent =
+      the book as it always printed. */
+  fieldSwitches?: Partial<Record<string, boolean>>;
   /** See `ProjectMeta.sampleLines`: optional lines never written show sample
       text (lib/bookPageSamples.ts). Absent on books made before. */
   sampleLines?: boolean;
+  /** See `ProjectMeta.quietTheme`. Absent on books made before. */
+  quietTheme?: boolean;
   /** See `ProjectMeta.optionalLinesExplicit`. Saved so a reloaded book isn't
       taken for one from before optional lines and migrated again. */
   optionalLinesExplicit?: boolean;

@@ -1,6 +1,7 @@
 import { formatRecipeTime } from "@/lib/time";
 import { printableSourceUrl } from "@/lib/sourceUrl";
 import { stripRichText } from "@/lib/richText";
+import type { RecipeFieldId } from "@/lib/recipeFields";
 import type {
   CardSectionLayout,
   PrintCardSize,
@@ -137,6 +138,10 @@ interface SplitOptions {
   // at Normal; bigger type fits fewer characters per line AND fewer lines, so
   // a budget shrinks by the square (see `budgetScale`).
   fontScale?: number;
+  // What prints after the steps (lib/recipeFields.ts `tailFields`). The
+  // budget doesn't count it: it starts on the last face and the measurer moves
+  // it on when it doesn't fit, as it does any line the guess got wrong.
+  tail?: string[];
 }
 
 /** What a text-cost budget is worth at this text size: fewer characters per
@@ -375,11 +380,19 @@ function totalTextCost<T>(items: T[], label: (item: T) => string): number {
   return items.reduce((total, item) => total + textCost(label(item)), 0);
 }
 
+/**
+ * A full-width ingredient list splits into two columns only from this many
+ * lines. A handful split in two reads as two scraps with a gap between, so
+ * fewer stay in one column down the left.
+ */
+export const MIN_INGREDIENTS_FOR_COLUMNS = 6;
+
 function ingredientLayoutCost(
   ingredients: Recipe["ingredients"],
   layout: CardSectionLayout,
 ): number {
-  const columnDivisor = layout === "stacked" ? 2 : 1;
+  const columnDivisor =
+    layout === "stacked" && ingredients.length >= MIN_INGREDIENTS_FOR_COLUMNS ? 2 : 1;
   return (
     totalTextCost(ingredients, ingredientText) / columnDivisor +
     sectionGroups(ingredients).length * 36
@@ -716,6 +729,13 @@ export interface RecipeFace {
   instructions: Recipe["instructions"];
   layout: CardSectionLayout;
   /**
+   * What prints after the steps on this face (lib/recipeFields.ts
+   * `tailFields`): whole blocks, never split. Absent or empty on every face
+   * of a recipe whose theme shows nothing there, which is the split exactly
+   * as it was before.
+   */
+  tail?: string[];
+  /**
    * Shrink-to-fit factor for this face's content, 1 = unscaled. Set only by
    * the measurement pass, and only for a face that pagination genuinely
    * cannot rescue: one whose remaining content is a single unbreakable item
@@ -753,7 +773,11 @@ export type RecipeCardLineTarget =
 
 export type RecipeCardEditTarget =
   | { kind: "title" }
+  /** The website's description and the cook's note as one paragraph
+      (a cookbook page's headnote, lib/recipeNote.ts). */
   | { kind: "description" }
+  /** One field on its own (lib/recipeFields.ts). */
+  | { kind: "field"; field: RecipeFieldId }
   | { kind: "cookTime" }
   | { kind: "servings" }
   | { kind: "image" }
@@ -763,7 +787,8 @@ export type RecipeCardEditTarget =
   | { kind: "ingredientSection"; index: number }
   | { kind: "instructionSection"; index: number }
   | { kind: "ingredientsHeading" }
-  | { kind: "stepsHeading" };
+  | { kind: "stepsHeading" }
+  | { kind: "notesHeading" };
 
 export interface RecipeCardInlineEdit {
   /* No photo fields. A recipe's photo is changed from the page toolbar, which
@@ -1135,11 +1160,15 @@ export function getRecipeFaces(
     split.backLayout,
     budgetScale(options?.fontScale),
   );
-  const pages = [front, ...continuations];
+  const pages: RecipeFace[] = [front, ...continuations];
+  if (options?.tail?.length) {
+    const last = pages.length - 1;
+    pages[last] = { ...pages[last], tail: options.tail };
+  }
   const hasBack = continuations.length > 0;
   return {
-    front,
-    back: continuations[0] ?? null,
+    front: pages[0],
+    back: pages[1] ?? null,
     pages,
     hasBack,
   };

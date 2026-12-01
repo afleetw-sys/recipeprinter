@@ -1,5 +1,6 @@
 "use client";
 
+import { NOT_IN_A_CHAPTER, NOT_IN_A_CHAPTER_LABEL, recipeMoveDestinations } from "@/lib/recipeMoveDestinations";
 import {
   Fragment,
   useCallback,
@@ -28,9 +29,7 @@ import {
   ICON_SIZE,
   PagePlusIcon,
   PlusIcon,
-  SearchIcon,
   TrashIcon,
-  XIcon,
 } from "@/components/icons";
 import { IconButton } from "@/components/Controls";
 import { ProBadge } from "@/components/ProBadge";
@@ -47,6 +46,8 @@ import type { useProjectMeta } from "@/lib/project";
 import type { useRailDrag } from "@/lib/useRailDrag";
 import type { useRailSelection } from "@/lib/useRailSelection";
 import type { QueueItem, Section, RailSortMode } from "@/types/recipe";
+import { ChapterAddSplit, type ChapterAddFrom } from "@/components/print/ChapterAddSplit";
+import { SearchField } from "@/components/SearchField";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import {
@@ -76,10 +77,8 @@ const RAIL_SCALE: Record<PrintCardSize, number> = {
 // is ready before it scrolls into view (no visible pop-in).
 const RAIL_THUMB_OVERSCAN = "600px 0px";
 
-/** The move menu's destination for recipes in no chapter (see
-    `tileMenuSections`), and what the organizer calls them. */
-const NOT_IN_A_CHAPTER = "not-in-a-chapter";
-export const NOT_IN_A_CHAPTER_LABEL = "Not in a chapter";
+// Re-exported for the print page, which has always imported it from here.
+export { NOT_IN_A_CHAPTER_LABEL } from "@/lib/recipeMoveDestinations";
 
 /** How the organizer orders the recipes inside each section: the cook's own
     arrangement, or A–Z by recipe title. Section order is never touched. */
@@ -144,7 +143,7 @@ function LazyRailThumb({
     the rail's short "Add …" button standing where it would be. */
 export type BookPageSlot = "cover" | "dedication" | "toc" | "back-cover";
 
-const BOOK_PAGE_ADD_LABEL: Record<BookPageSlot, string> = {
+export const BOOK_PAGE_ADD_LABEL: Record<BookPageSlot, string> = {
   cover: "Add cover",
   dedication: "Add dedication",
   toc: "Add table of contents",
@@ -205,6 +204,9 @@ interface PageRailProps {
   previewDescriptionOn: boolean;
   organizeMode: boolean;
   enterOrganizeMode: () => void;
+  /** Recipe cards only: open the Add dialog to replace the recipe on screen,
+      keeping the deck and its settings. The other half of "Add more recipes",
+      and the free one. */
   exitOrganizeMode: () => void;
   projectMeta: ReturnType<typeof useProjectMeta>;
   cookbookView: boolean;
@@ -240,6 +242,8 @@ interface PageRailProps {
   setPendingAddIndex: Dispatch<SetStateAction<number | null>>;
   setPendingAddAfterRecipeId: Dispatch<SetStateAction<string | null>>;
   setShowAddRecipeDialog: Dispatch<SetStateAction<boolean>>;
+  /** Which way the Add dialog opens: new imports, or this book's recipes. */
+  setAddDialogFrom: (from: ChapterAddFrom) => void;
   openAddRecipeBelow: (navItem?: NavItem | null) => void;
   addSectionDivider: () => void;
   /** Adds a blank page after the page being looked at (cookbook only). */
@@ -261,6 +265,11 @@ interface PageRailProps {
       thumbnail. Cookbook view only. */
   missingBookPages: readonly BookPageSlot[];
   onAddBookPage: (page: BookPageSlot) => void;
+  /** "Also in Family Cookbook" under a recipe linked into other projects, or
+      null. See lib/linkedRecipes. */
+  linkedNote?: (recipeId: string) => string | null;
+  /** A cookbook's "Print as recipe cards", from a tile's right-click menu. */
+  printAsCards?: (recipeIds: string[]) => void;
 }
 
 // The left rail: a scrollable page list (reorder / structure) plus the
@@ -311,6 +320,8 @@ export function PageRail(props: PageRailProps) {
     goToSlide,
     missingBookPages,
     onAddBookPage,
+    linkedNote,
+    printAsCards,
     railShake,
     pendingAddAfterRecipeId,
     pendingAddSectionId,
@@ -319,6 +330,7 @@ export function PageRail(props: PageRailProps) {
     setPendingAddIndex,
     setPendingAddAfterRecipeId,
     setShowAddRecipeDialog,
+    setAddDialogFrom,
     openAddRecipeBelow,
     addSectionDivider,
     addBlankPage,
@@ -513,8 +525,15 @@ export function PageRail(props: PageRailProps) {
       });
     });
   }
+  /** Some finished recipe sits outside this chapter, so it could be brought in. */
+  const canPickFromBook = (sectionId: string) =>
+    sections.some(
+      (section) =>
+        section.id !== sectionId && section.items.some((item) => !item.pageKind && item.status === "ready"),
+    );
   /** Opens the Add recipe dialog aimed at the end of one chapter. */
-  const openAddToSection = (sectionId: string) => {
+  const openAddToSection = (sectionId: string, from: ChapterAddFrom = "new") => {
+    setAddDialogFrom(from);
     setPendingAddSectionId(sectionId);
     setPendingAddIndex(itemIdsForSection(sectionId).length);
     // Anchor to the LAST recipe already in the chapter, same as everywhere else
@@ -606,17 +625,7 @@ export function PageRail(props: PageRailProps) {
   // a chapter called "Untitled". There may be no such group yet (every
   // recipe in a chapter), so it is not a section id but its own value.
   const tileMenuSections = tileMenu
-    ? [
-        ...(tileMenu.ids.some((id) => sectionTitleOfItem(id))
-          ? [{ id: NOT_IN_A_CHAPTER, title: NOT_IN_A_CHAPTER_LABEL }]
-          : []),
-        ...sections.filter((section) => {
-          if (!section.title?.trim()) return false;
-          const ids = itemIdsForSection(section.id);
-          // A section every moved recipe is already in has nowhere to move them.
-          return !tileMenu.ids.every((id) => ids.includes(id));
-        }),
-      ]
+    ? recipeMoveDestinations(tileMenu.ids, sections, itemIdsForSection, sectionTitleOfItem)
     : [];
 
   /**
@@ -735,7 +744,7 @@ export function PageRail(props: PageRailProps) {
                   openAddRecipeBelow();
                 }}
               >
-                {/* `md`, the size Save and Buy & Print use for theirs. The type
+                {/* `md`, the size Save and Buy & download use for theirs. The type
                     already matched them; the icon was a step down, which made the
                     whole button read as smaller than the ones in the header. */}
                 <PlusIcon size={ICON_SIZE.md} />
@@ -744,7 +753,13 @@ export function PageRail(props: PageRailProps) {
                   : projectMeta.meta.cookbookMode
                     ? "Add recipes"
                     : hasRecipes
-                      ? "Add more recipes"
+                      ? (
+                        // One span: the button is a flex row, and loose text
+                        // nodes would each become their own spaced-out item.
+                        <span>
+                          Add<span className="recipe-page-rail__add-more"> more</span> recipes
+                        </span>
+                      )
                       : "Add recipe"}
                 {multiRecipeAddLocked && (
                   <ProBadge variant="inline" label={false} tooltip="Adding more recipes is Pro" />
@@ -860,33 +875,14 @@ export function PageRail(props: PageRailProps) {
               {/* Second row, the one toolbar: search across, then the filter
                   icon, the overflow menu and Add chapter. */}
               <div className="recipe-organize-bar__find">
-                <div className="recipe-organize-bar__search">
-                  <SearchIcon size={ICON_SIZE.sm} />
-                  <input
-                    type="search"
-                    className="recipe-organize-bar__search-input"
-                    placeholder="Search recipes"
-                    aria-label="Search recipes"
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape" && searchQuery) {
-                        event.preventDefault();
-                        setSearchQuery("");
-                      }
-                    }}
-                  />
-                  {searchQuery && (
-                    <IconButton
-                      className="icon-button--bare"
-                      aria-label="Clear search"
-                      title="Clear search"
-                      onClick={() => setSearchQuery("")}
-                    >
-                      <XIcon size={ICON_SIZE.sm} />
-                    </IconButton>
-                  )}
-                </div>
+                <SearchField
+                  size="compact"
+                  className="recipe-organize-bar__search"
+                  placeholder="Search recipes"
+                  label="Search recipes"
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                />
                 {/* Sort and filter share one button and one menu: both are about
                     how the list is shown, and the toolbar had run out of room
                     for a button each. The badge counts filters only; an A-Z
@@ -1332,15 +1328,10 @@ export function PageRail(props: PageRailProps) {
                         })()}
                       </span>
                       {!organizeFiltering && (
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-header recipe-page-rail__section-add"
-                          onClick={() => openAddToSection(group.sectionId!)}
-                          onPointerDown={(event) => event.stopPropagation()}
-                        >
-                          <PlusIcon size={ICON_SIZE.sm} />
-                          Add recipe
-                        </button>
+                        <ChapterAddSplit
+                          canPickFromBook={canPickFromBook(group.sectionId!)}
+                          onAdd={(from) => openAddToSection(group.sectionId!, from)}
+                        />
                       )}
                     </div>
                   )}
@@ -1446,6 +1437,7 @@ export function PageRail(props: PageRailProps) {
                         </button>
                         {organizeMode ? (
                           <ChapterNameInput
+                            autosize
                             className="recipe-page-rail__section-title-input"
                             value={section.title ?? ""}
                             placeholder="Chapter name"
@@ -1465,18 +1457,10 @@ export function PageRail(props: PageRailProps) {
                           })()}
                         </span>
                         {!organizeFiltering && !sectionFolded(section.id) && (
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-header recipe-page-rail__section-add"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              openAddToSection(section.id);
-                            }}
-                            onPointerDown={(event) => event.stopPropagation()}
-                          >
-                            <PlusIcon size={ICON_SIZE.sm} />
-                            Add recipe
-                          </button>
+                          <ChapterAddSplit
+                            canPickFromBook={canPickFromBook(section.id)}
+                            onAdd={(from) => openAddToSection(section.id, from)}
+                          />
                         )}
                         {/* Move, rename and delete wait in a menu so the
                             chapter name stays the main thing. A folded chapter
@@ -1720,15 +1704,15 @@ export function PageRail(props: PageRailProps) {
                       className="recipe-organize-chapter-empty"
                       data-rail-section-add={group.sectionId}
                     >
-                      <span>Drag a recipe here, or add a new one.</span>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-header"
-                        onClick={() => openAddToSection(group.sectionId!)}
-                      >
-                        <PlusIcon size={ICON_SIZE.sm} />
-                        Add recipe
-                      </button>
+                      <span>
+                        {canPickFromBook(group.sectionId!)
+                          ? "Drag a recipe here, or add a new or existing one."
+                          : "Drag a recipe here, or add a new one."}
+                      </span>
+                      <ChapterAddSplit
+                        canPickFromBook={canPickFromBook(group.sectionId!)}
+                        onAdd={(from) => openAddToSection(group.sectionId!, from)}
+                      />
                     </div>
                   )}
                   </div>
@@ -1822,6 +1806,9 @@ export function PageRail(props: PageRailProps) {
                     <span className="recipe-page-rail__label">
                       <span className="recipe-page-rail__title">{navItem.label}</span>
                       <span className="recipe-page-rail__meta">{navItem.pageLabel}</span>
+                      {navItem.kind === "recipe" && linkedNote?.(navItem.recipeId) && (
+                        <span className="recipe-page-rail__linked">{linkedNote(navItem.recipeId)}</span>
+                      )}
                     </span>
                   </button>
                 </div>
@@ -1868,6 +1855,7 @@ export function PageRail(props: PageRailProps) {
                   : moveRecipesToSection(tileMenu.ids, sectionId)
               }
               onNewSection={() => makeSectionFromSelection(new Set(tileMenu.ids))}
+              onPrintAsCards={printAsCards ? () => printAsCards(tileMenu.ids) : undefined}
               onClose={() => setTileMenu(null)}
             />
           )}

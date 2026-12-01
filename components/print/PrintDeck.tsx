@@ -1,5 +1,6 @@
 "use client";
 
+import { heroCrop } from "@/lib/bookPhotos";
 import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { FontScale } from "@/lib/fontScale";
 import type { PhotoScale } from "@/lib/photoScale";
@@ -19,16 +20,18 @@ import {
   ChevronRightIcon,
   ICON_SIZE,
   ImageIcon,
-  InfoIcon,
   AlertIcon,
   MoveToSectionIcon,
   PagePlusIcon,
   PlusIcon,
+  SwapIcon,
   TrashIcon,
 } from "@/components/icons";
 import { RecipeLoadingState } from "@/components/RecipeLoadingState";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
-import { AddLineMenu } from "@/components/print/AddLineMenu";
+import { formatRecipeTime } from "@/lib/time";
+import { AddLineMenu, type FieldVisibilityRow } from "@/components/print/AddLineMenu";
+import { useHistoryFold } from "@/components/print/useHistoryFold";
 import { PhotoHoverHint } from "@/components/print/PhotoHoverHint";
 import { ZoomControl } from "@/components/print/ZoomControl";
 import { DeckPageCount } from "@/components/print/DeckPageCount";
@@ -37,7 +40,17 @@ import { TwoUpPrintPages } from "@/components/print/TwoUpPrintPages";
 import { recipeLinkOn } from "@/lib/recipeLink";
 import { gutterSideForRole } from "@/lib/cookbookPresets";
 import { recipeNamesIntro } from "@/lib/chapterIntro";
-import { emptyRecipeFields } from "@/lib/recipeMissingFields";
+import {
+  RECIPE_FIELDS,
+  addableRecipeLines,
+  fieldTicked,
+  fieldValue,
+  fieldSwitchOffered,
+  type FieldSwitchId,
+  type RecipeLineId,
+  type FieldSwitches,
+  type RecipeFieldId,
+} from "@/lib/recipeFields";
 import { removedHeadingsName } from "@/lib/recipeHeadings";
 import type { AddableRecipeLine } from "@/types/recipe";
 import {
@@ -53,7 +66,7 @@ import {
   type PhotoStyle,
   type useProjectMeta,
 } from "@/lib/project";
-import type { useDeckScroller } from "@/lib/useDeckScroller";
+import { useDeckMobile, type useDeckScroller } from "@/lib/useDeckScroller";
 import { isPhotoOpenClick, photoDialogKey, type PhotoPress } from "@/lib/photoOpenGesture";
 import { LineSelectionToolbar } from "@/components/print/LineSelectionToolbar";
 import { TextFieldToolbar } from "@/components/print/TextFieldToolbar";
@@ -66,7 +79,8 @@ import { FailedImportCard } from "@/components/print/FailedImportCard";
 import { importLoadingLabel } from "@/lib/importProgress";
 import { importPreview } from "@/lib/importPreviews";
 import { BACK_COVER_NAV_ID } from "@/lib/railPending";
-import { hostedPendingPage } from "@/lib/pendingDeckSlot";
+import { coverSideOf } from "@/lib/pageDeletion";
+import { pendingBookPage } from "@/lib/pendingDeckSlot";
 import type { CoverConfig, QueueItem, Section } from "@/types/recipe";
 
 type CoverSide = "front" | "back" | "dedication";
@@ -189,10 +203,11 @@ export function pendingSlotIndexIn(
 }
 
 interface PrintDeckProps {
-  /** The save state for the phone's top bar, pre-rendered by the page
-      (`renderPhoneSaveControl`): the "⋯" menu that holds it, or a failed
-      save's Retry. */
-  saveControl: ReactNode;
+  /** The save state for the phone's top bar, rendered by the page
+      (`renderPhoneSaveControl`): the "⋯" menu that holds it, and a failed
+      save's Retry. Told whether undo and redo have folded into that menu
+      (`useHistoryFold`), so the menu can carry them. */
+  saveControl: (options: { historyFolded: boolean }) => ReactNode;
   /** Undo and redo, pre-rendered by the page (lib/editHistory). Up here
       rather than in the bottom bar, which has no room to spare. */
   historyControls: ReactNode;
@@ -226,6 +241,18 @@ interface PrintDeckProps {
   showSourceUrl: boolean;
   setShowSourceUrl: Dispatch<SetStateAction<boolean>>;
   showDescription: boolean;
+  /** The book's field switches (lib/recipeFields.ts), and the setter "+"
+      uses to show a field it adds. */
+  fieldSwitches: FieldSwitches | undefined;
+  setFieldShown: (field: FieldSwitchId, shown: boolean, cookbook: boolean) => void;
+  /** Recipe cards holding recipes kept in step with a cookbook
+      (`fieldSwitchOffered`). */
+  linesFollowCookbook?: boolean;
+  /** Recipe photos across the book, as "Show on recipes" switches them: the
+      cards' photo setting, or a cookbook's photo style ("none" when off). */
+  recipePhotos: { shown: boolean; set: (shown: boolean) => void };
+  /** Whether a recipe's photo is drawn, so the "+" marks Photo "Add" if not. */
+  recipeHasPhoto: (recipeId: string) => boolean;
   /** No multi-recipe entitlement and not a cookbook — the one recipe a Free
       cook can hold. Only then is the page toolbar's link toggle unambiguous:
       it reads as "this recipe's link" and IS this recipe's link, because
@@ -261,6 +288,13 @@ interface PrintDeckProps {
   /** Puts the dedication back. Set only while the book has none, so a blank
       page 1 (the book opens on a photo spread) can offer it right there. */
   onAddDedication?: () => void;
+  /** Toggles the phone's page overview from the page count in the top bar. */
+  onOpenPages?: () => void;
+  /** Whether that overview is open, for the caret. */
+  pagesOpen?: boolean;
+  /** The overview itself (MobilePagesPanel), drawn under the top bar so it
+      pushes the deck down rather than covering it. */
+  pagesPanel?: ReactNode;
   /** Move one recipe into another chapter. Cookbook only — a deck of loose
       cards has no sections to move between. `undefined` there rather than a
       no-op, so the control is absent rather than present and inert. */
@@ -300,8 +334,6 @@ interface PrintDeckProps {
   coverPhotoCandidates: string[];
   // Photo controls / helpers (defined in the page)
   renderPagePhotoControl: (recipeId: string) => ReactNode;
-  /** Whether a recipe's photo is drawn, so the "+" menu offers one if not. */
-  recipeHasPhoto: (recipeId: string) => boolean;
   /** The opener/title page's OWN photo slot — independent of the facing art
       page's, see `renderArtPhotoControl`. */
   renderCardPhotoControl: (sectionId: string) => ReactNode;
@@ -326,6 +358,12 @@ interface PrintDeckProps {
   /** Imports still parsing, in queue order. Items rather than a count so each
       placeholder page is keyed by the import it stands in for. */
   parsingImports: QueueItem[];
+  /** Change recipe's import while it runs: the recipe it replaces shows the
+      loading state on its own page, rather than a loading card beside it. */
+  replacingRecipe: { recipeId: string; item: QueueItem } | null;
+  /** Change recipe, on a recipe card's toolbar. Undefined in a cookbook,
+      which is built by adding and never swapped wholesale. */
+  onChangeRecipe?: (recipeId: string) => void;
   /** Imports that failed, which hold their slot rather than vanishing into a
       toast. Rendered by the same anchor rule as the parsing ones. */
   failedImports: QueueItem[];
@@ -390,7 +428,10 @@ const RECIPE_LINE_NAMES: Record<AddableRecipeLine, string> = {
   link: "Link",
   time: "Cook time",
   servings: "Servings",
-  note: "Note",
+  description: RECIPE_FIELDS.description.name,
+  contributor: RECIPE_FIELDS.contributor.name,
+  category: RECIPE_FIELDS.category.name,
+  note: RECIPE_FIELDS.note.name,
   ingredients: "Ingredients",
   steps: "Steps",
 };
@@ -433,7 +474,11 @@ export function PrintDeck(props: PrintDeckProps) {
   // menu closes itself on an outside press, Escape, a scroll or a resize.
   const [moveMenuAt, setMoveMenuAt] = useState<{ x: number; y: number } | null>(null);
   const [addMenuAt, setAddMenuAt] = useState<{ x: number; y: number } | null>(null);
+  // The phone layout, where a page's toolbar names the page (see below).
+  const deckMobile = useDeckMobile();
   const addMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  // Undo and redo fold into the phone bar's "⋯" when the bar has no room.
+  const [{ folded: historyFolded }, topbarRef] = useHistoryFold();
   const {
     saveControl,
     historyControls,
@@ -456,6 +501,11 @@ export function PrintDeck(props: PrintDeckProps) {
     showSourceUrl,
     setShowSourceUrl,
     showDescription,
+    fieldSwitches,
+    linesFollowCookbook = false,
+    setFieldShown,
+    recipePhotos,
+    recipeHasPhoto,
     sheets,
     navItems,
     spreads,
@@ -474,6 +524,9 @@ export function PrintDeck(props: PrintDeckProps) {
     deckZoom,
     onRequestDelete,
     onAddDedication,
+    onOpenPages,
+    pagesOpen,
+    pagesPanel,
     onMoveRecipeToSection,
     onMoveRecipeToNewSection,
     openPhotoDialog,
@@ -502,7 +555,6 @@ export function PrintDeck(props: PrintDeckProps) {
     setCoverForSide,
     coverPhotoCandidates,
     renderPagePhotoControl,
-    recipeHasPhoto,
     renderCardPhotoControl,
     renderArtPhotoControl,
     sectionRecipeImages,
@@ -511,6 +563,8 @@ export function PrintDeck(props: PrintDeckProps) {
     renderImagePagePhotoControl,
     openAddRecipeBelow,
     parsingImports,
+    replacingRecipe,
+    onChangeRecipe,
     failedImports,
     activeImportId,
     onSelectImport,
@@ -608,6 +662,34 @@ export function PrintDeck(props: PrintDeckProps) {
    * harmless (the wrapper had no background of its own); now it would be a
    * visible empty box floating over an art page.
    */
+  /** What kind of page this is, named at the start of a cookbook page's
+      toolbar: in a book, Cover and Contents look like any other page until
+      you read them. */
+  const pageKindName = (nav: NavItem): string => {
+    switch (nav.kind) {
+      case "cover": {
+        const side = coverSideOf(nav);
+        if (side === "back") return "Back cover";
+        if (side === "dedication") {
+          return projectMeta.meta.frontMatter?.kind === "introduction" ? "Introduction" : "Dedication";
+        }
+        return "Cover";
+      }
+      case "toc":
+        return "Contents";
+      case "divider":
+        return "Chapter";
+      case "recipe":
+        return "Recipe";
+      case "image":
+        return "Photo page";
+      case "section-photo":
+        return "Chapter photo";
+      case "blank":
+        return "Blank page";
+    }
+  };
+
   const renderActiveControls = (
     navItem: NavItem,
     previewW: number,
@@ -630,49 +712,76 @@ export function PrintDeck(props: PrintDeckProps) {
       if (!showEmptyFields) toggleShowEmptyFields();
       focusFirstMissingField();
     };
-    const addableLines = (): { name: string; restore: () => void }[] => {
+    const addableLines = (): { name: string; blank?: boolean; restore: () => void }[] => {
       if (navItem.kind === "recipe") {
         const recipeId = navItem.recipeId;
         const recipe = items?.find((item) => item.id === recipeId)?.recipe;
         if (!recipe) return [];
         const cookbook = Boolean(projectMeta.meta.cookbookMode);
-        // The link is this menu's too, now the toolbar has no link button
-        // (Amelia, 2026-11-04): a link that isn't wanted is deleted on the
-        // page, and one that is missing is added here. A missing link is
-        // always offered, and adding it on recipe cards turns the cards'
-        // links on, as the button did.
-        const lines = emptyRecipeFields(recipe, {
-          cookbook,
-          showSourceUrl: true,
-          showDescription,
-        }).map((field) => ({
-            name: RECIPE_LINE_NAMES[field],
+        // One fixed list, in the order the card reads, every item always there
+        // and nothing beside it (Amelia, 2026-11-21), except the lines the book
+        // doesn't print: those are switched back on in "Show on recipes"
+        // (`fieldVisibility` below), not here. Picking one adds it or opens it
+        // on the card, ready to type, with what it already holds. On a
+        // cookbook page still printing description and note as one paragraph,
+        // picking Notes puts them at the foot.
+        // A line with nothing in it yet says "+ Add" beside its name.
+        type Line = { name: string; blank?: boolean; restore: () => void };
+        const field = (id: RecipeFieldId): Line => {
+          const shown = fieldTicked(fieldSwitches, id, cookbook);
+          return {
+            name: RECIPE_LINE_NAMES[id],
+            blank: !fieldValue(recipe, id),
             restore: () => {
-              if (field === "link" && !cookbook && !showSourceUrl) setShowSourceUrl(true);
-              addField(recipeId, field);
+              if (!shown) setFieldShown(id, true, cookbook);
+              addField(recipeId, id);
             },
-          }));
-        // A link that is there but hidden (a book saved with the old "Recipe
-        // link" switch off, or a recipe whose link was hidden by the toolbar
-        // button that used to be here) comes back the same way. In a cookbook
-        // only this recipe's: an override when the book's are off.
-        if (
-          recipe.sourceUrl &&
-          !recipeLinkOn(showSourceUrl, cookbook, projectMeta.meta.itemPlacements?.[recipeId])
-        ) {
-          lines.unshift({
-            name: RECIPE_LINE_NAMES.link,
-            restore: () =>
-              cookbook
-                ? projectMeta.setItemPlacement(recipeId, { showSourceUrl: showSourceUrl ? undefined : true })
-                : setShowSourceUrl(true),
-          });
-        }
-        // A recipe drawn without a photo: opens its photo picker, the toolbar
-        // Photo button's own dialog.
-        if (!recipeHasPhoto(recipeId)) {
-          lines.unshift({ name: "Photo", restore: () => openPhotoDialog(recipeId) });
-        }
+          };
+        };
+        const line = (id: "time" | "servings" | "ingredients" | "steps", filled: boolean): Line => ({
+          name: RECIPE_LINE_NAMES[id],
+          blank: !filled,
+          restore: () => addField(recipeId, id),
+        });
+        // The link: a recipe card's links come on with the first one added,
+        // as the toolbar's link button did; in a cookbook a hidden link comes
+        // back as this recipe's own override.
+        const linkOn = recipeLinkOn(showSourceUrl, cookbook, projectMeta.meta.itemPlacements?.[recipeId]);
+        const link: Line = {
+          name: RECIPE_LINE_NAMES.link,
+          blank: !recipe.sourceUrl,
+          restore: () => {
+            if (recipe.sourceUrl && !linkOn) {
+              if (cookbook) projectMeta.setItemPlacement(recipeId, { showSourceUrl: showSourceUrl ? undefined : true });
+              else setShowSourceUrl(true);
+              return;
+            }
+            if (!cookbook && !showSourceUrl) setShowSourceUrl(true);
+            addField(recipeId, "link");
+          },
+        };
+        const rows: Record<RecipeLineId, () => Line> = {
+          photo: () => ({
+            name: "Photo",
+            blank: !recipeHasPhoto(recipeId),
+            restore: () => openPhotoDialog(recipeId),
+          }),
+          description: () => field("description"),
+          contributor: () => field("contributor"),
+          category: () => field("category"),
+          time: () => line("time", Boolean(formatRecipeTime(recipe.totalTime || recipe.cookTime || recipe.prepTime))),
+          servings: () => line("servings", Boolean(recipe.servings ?? recipe.yield)),
+          ingredients: () => line("ingredients", recipe.ingredients.length > 0),
+          steps: () => line("steps", recipe.instructions.length > 0),
+          note: () => field("note"),
+          link: () => link,
+        };
+        // Only what the book prints: a line switched off in "Show on recipes"
+        // isn't offered (lib/recipeFields.ts `addableRecipeLines`).
+        const lines: Line[] = addableRecipeLines(fieldSwitches, cookbook, {
+          photos: recipePhotos.shown,
+          link: showSourceUrl,
+        }).map((id) => rows[id]());
         // A removed "Ingredients" / "Steps" heading comes back as the default.
         const headings = removedHeadingsName(recipe);
         if (headings) {
@@ -767,7 +876,70 @@ export function PrintDeck(props: PrintDeckProps) {
       // entries are generated.
       return [];
     };
+    const dividerSection =
+      navItem.kind === "divider"
+        ? sections.find((candidate) => candidate.id === navItem.recipeId)
+        : undefined;
+    // Mirrors `hasFacing` in lib/usePrintSheets.tsx exactly — this has to
+    // agree with whether a `section-photo` sheet actually exists, or the
+    // button could show while a facing page is ALSO still there. Below
+    // letter size (`!cookbookLayouts`) a facing page can never exist, full
+    // stop — the sheet builder never even asks `artPhotoMode` in that case.
+    const dividerHasFacing = dividerSection && cookbookLayouts
+      ? sectionHasArtPage(dividerSection, sectionRecipeImages(dividerSection), photoStyle)
+      : false;
+    // A chapter's photo page is offered from its "+" menu ("Photo page beside
+    // it"), not as a button of its own on the bar (Amelia, 2026-11-10): beside
+    // the opener's photo button it read as a second way to add the same photo.
+    const addPhotoPage =
+      dividerSection && !dividerHasFacing ? () => addChapterImagePage(dividerSection.id) : null;
     const missingLines = addableLines();
+    // "Show on recipes", behind the recipe list's settings button: a switch
+    // for every line a recipe has, in the list's order, for every recipe in
+    // this book whatever its theme (`ProjectMeta.fieldSwitches`; Amelia,
+    // 2026-11-21). Title, ingredients and steps are what a recipe is, so they
+    // stay on, locked. Photo and link are the book's existing photo and link
+    // settings. Hiding never touches what a recipe holds.
+    const fieldVisibility =
+      navItem.kind === "recipe"
+        ? (() => {
+            const cookbook = Boolean(projectMeta.meta.cookbookMode);
+            const locked = (name: string): FieldVisibilityRow => ({
+              name,
+              checked: true,
+              locked: true,
+              onChange: () => {},
+            });
+            const switched = (id: FieldSwitchId, name: string): FieldVisibilityRow | null =>
+              !fieldSwitchOffered(id, { cookbook, synced: linesFollowCookbook })
+                ? null
+                : {
+                    name,
+                    checked: fieldTicked(fieldSwitches, id, cookbook),
+                    onChange: (shown: boolean) => setFieldShown(id, shown, cookbook),
+                  };
+            return {
+              scope: cookbook ? "For every recipe in this cookbook" : "For every recipe card here",
+              rows: [
+                locked("Title"),
+                { name: "Photo", checked: recipePhotos.shown, onChange: recipePhotos.set },
+                switched("description", RECIPE_LINE_NAMES.description),
+                switched("contributor", RECIPE_LINE_NAMES.contributor),
+                switched("category", RECIPE_LINE_NAMES.category),
+                switched("time", RECIPE_LINE_NAMES.time),
+                switched("servings", RECIPE_LINE_NAMES.servings),
+                locked(RECIPE_LINE_NAMES.ingredients),
+                locked(RECIPE_LINE_NAMES.steps),
+                switched("note", RECIPE_LINE_NAMES.note),
+                {
+                  name: RECIPE_LINE_NAMES.link,
+                  checked: showSourceUrl,
+                  onChange: (shown: boolean) => setShowSourceUrl(shown),
+                },
+              ].filter((row): row is FieldVisibilityRow => row !== null),
+            };
+          })()
+        : null;
 
     // Whether this KIND of page has an edit/reveal button at all.
     // A cover made into the cook's own image or a blank has no words or theme
@@ -783,7 +955,7 @@ export function PrintDeck(props: PrintDeckProps) {
     // Whether to actually offer it. Separate from `editable` on purpose: the
     // first decides whether the page has text to work on, the second whether
     // there is anything taken off to put back.
-    const showFieldsButton = editable && missingLines.length > 0;
+    const showFieldsButton = editable && (missingLines.length > 0 || Boolean(addPhotoPage));
     const editing = isEditingNavItem(navItem);
     // Always present on the pages that have a photo to place, not only while
     // you happen to be editing them. Hiding it behind Edit meant the toolbar
@@ -843,48 +1015,6 @@ export function PrintDeck(props: PrintDeckProps) {
           }
         : null;
 
-    // A chapter opener whose facing page has been removed (or never had one)
-    // gets a plain "Add image page" button, rather than a shared page-count
-    // control floating separately above the pair — that control used to move
-    // between two different toolbar homes depending on whether a facing page
-    // existed, and whichever page's focus it depended on could go stale the
-    // moment the page it was watching disappeared. This button just always
-    // lives here, on the card, and the facing page (once it exists) gets its
-    // own ordinary Delete like every other page — see the Delete group below,
-    // no longer excluded for a divider or its facing page. Deleting it from
-    // there is what brings this button back.
-    const dividerSection =
-      navItem.kind === "divider"
-        ? sections.find((candidate) => candidate.id === navItem.recipeId)
-        : undefined;
-    // Mirrors `hasFacing` in lib/usePrintSheets.tsx exactly — this has to
-    // agree with whether a `section-photo` sheet actually exists, or the
-    // button could show while a facing page is ALSO still there. Below
-    // letter size (`!cookbookLayouts`) a facing page can never exist, full
-    // stop — the sheet builder never even asks `artPhotoMode` in that case.
-    const dividerHasFacing = dividerSection && cookbookLayouts
-      ? sectionHasArtPage(dividerSection, sectionRecipeImages(dividerSection), photoStyle)
-      : false;
-    const addImagePageButton =
-      dividerSection && !dividerHasFacing && !chapterFacesBlank(navItem.sheetIndex) ? (
-        <PageToolbarItem
-          menuLabel="Add image page"
-          menuIcon={<PagePlusIcon size={ICON_SIZE.sm} />}
-          priority={4}
-        >
-          <button
-            type="button"
-            className="recipe-page-toolbar__btn"
-            onClick={(event) => {
-              event.stopPropagation();
-              addChapterImagePage(dividerSection.id);
-            }}
-          >
-            Add image page
-          </button>
-        </PageToolbarItem>
-      ) : null;
-
     // The book's optional pages are removed, not deleted: each comes back
     // from the rail's "Add …" button.
     const removesPage = navItem.kind === "cover" || navItem.kind === "toc";
@@ -899,7 +1029,7 @@ export function PrintDeck(props: PrintDeckProps) {
       !navItem.flip &&
       !editable &&
       !photoControl &&
-      !addImagePageButton
+      !addPhotoPage
     ) {
       return null;
     }
@@ -912,31 +1042,54 @@ export function PrintDeck(props: PrintDeckProps) {
         } as CSSProperties}
       >
         <PageToolbar>
-          {/* The contents page is generated, and anyone looking at it needs
-              telling why the entries will not take a cursor — more so now that
-              the two lines above them will. It used to say so from INSIDE the
-              page, which made a note about the workspace take up space in the
-              artwork — pushing the entries down, and counting toward the layout
-              the pagination measures. It also used to wait for an edit mode
-              that no longer exists, which is why it is simply present on the
-              page it explains.
-              It is a group in the toolbar rather than a banner of its own: the
-              bar is already the floating thing that acts on this page, it
-              already separates its groups with a hairline, and one object
-              reads as chrome where two read as an interruption. */}
+          {/* Change recipe: this card, swapped for a different recipe in the
+              same theme and size. A worded button at the front of the bar,
+              since it acts on the whole recipe and the icons after it act on
+              parts of it. On a computer it is always here, in the same spot
+              (Amelia, 2026-11-17): a plain group, which never folds into More;
+              the columns make room for it (see `.recipe-print-shell` in
+              print.css). On a phone it may fold, last of all. */}
+          {onChangeRecipe && navItem.kind === "recipe" && (() => {
+            const changeRecipe = (
+              <button
+                type="button"
+                className="recipe-page-toolbar__btn"
+                title="Print a different recipe"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onChangeRecipe(navItem.recipeId);
+                }}
+              >
+                Change recipe
+              </button>
+            );
+            return deckMobile ? (
+              <PageToolbarItem
+                menuLabel="Change recipe"
+                menuIcon={<SwapIcon size={ICON_SIZE.sm} />}
+                priority={4}
+              >
+                {changeRecipe}
+              </PageToolbarItem>
+            ) : (
+              <div className="recipe-page-toolbar__group">{changeRecipe}</div>
+            );
+          })()}
+          {/* Which page this is, on a phone (Amelia, 2026-11-10): there the
+              page fills the screen and nothing else names it; on desktop the
+              rail beside the deck does. A plain group, not a
+              PageToolbarItem, so it never folds into More. */}
+          {cookbookView && deckMobile && (
+            <div className="recipe-page-toolbar__group recipe-page-toolbar__page-name">
+              {pageKindName(navItem)}
+            </div>
+          )}
           {/* Words running past their box print cut off, and nothing else
-              would say so. Stays while it's true, like the contents hint,
-              and the words themselves are outlined on the page. */}
+              would say so. Stays while it's true, and the words themselves are outlined on the page. */}
           {overflowing.length > 0 && (
             <div className="recipe-page-toolbar__group recipe-page-toolbar__hint recipe-page-toolbar__hint--warning" role="status">
               <AlertIcon size={ICON_SIZE.sm} aria-hidden />
               <span>Some text doesn&apos;t fit on this page. A smaller text size or fewer words will make it fit.</span>
-            </div>
-          )}
-          {navItem.kind === "toc" && !navItem.continued && (
-            <div className="recipe-page-toolbar__group recipe-page-toolbar__hint">
-              <InfoIcon size={ICON_SIZE.sm} aria-hidden />
-              <span>Updates as you edit chapters and recipes.</span>
             </div>
           )}
           {navItem.flip && (
@@ -1005,8 +1158,10 @@ export function PrintDeck(props: PrintDeckProps) {
                 <AddLineMenu
                   anchor={addMenuAt}
                   triggerRef={addMenuTriggerRef}
-                  heading={navItem.kind === "recipe" ? "Add to this recipe" : "Add to this page"}
+                  heading={navItem.kind === "recipe" ? null : "Add to this page"}
                   lines={missingLines}
+                  page={addPhotoPage ? { name: "Photo page beside it", add: addPhotoPage } : null}
+                  settings={fieldVisibility}
                   onClose={() => setAddMenuAt(null)}
                 />
               )}
@@ -1093,7 +1248,7 @@ export function PrintDeck(props: PrintDeckProps) {
               A divider's Delete removes the whole chapter (routes through
               `requestDeleteNavItem`'s "divider" branch, which confirms first).
               A facing page's Delete just clears that page's art/caption and
-              brings back the card's "Add image page" button — no confirm,
+              brings back the "+" menu's "Photo page beside it" — no confirm,
               same as clearing any other optional photo. */}
           <PageToolbarItem
             menuLabel={removesPage ? "Remove" : "Delete"}
@@ -1114,7 +1269,6 @@ export function PrintDeck(props: PrintDeckProps) {
               <TrashIcon size={ICON_SIZE.md} />
             </button>
           </PageToolbarItem>
-          {addImagePageButton}
         </PageToolbar>
       </div>
     );
@@ -1215,15 +1369,32 @@ export function PrintDeck(props: PrintDeckProps) {
         // image page has no text on it, so there is no click-to-edit for the
         // drag to compete with and no reason to make it wait behind a reveal.
         focused && navItem.kind === "image"
-          ? {
-              focusX: projectMeta.meta.itemPlacements?.[navItem.recipeId]?.heroFocusX ?? 50,
-              focusY: projectMeta.meta.itemPlacements?.[navItem.recipeId]?.heroFocusY ?? 50,
-              onChange: (focusX, focusY) =>
-                projectMeta.setItemPlacement(navItem.recipeId, { heroFocusX: focusX, heroFocusY: focusY }),
-              zoom: projectMeta.meta.itemPlacements?.[navItem.recipeId]?.heroZoom ?? 1,
-              onZoomChange: (zoom) =>
-                projectMeta.setItemPlacement(navItem.recipeId, { heroZoom: zoom > 1 ? zoom : undefined }),
-            }
+          ? (() => {
+              // The crop is kept with the photo it was made on (see `heroCrop`),
+              // so a photo that changes from a linked card starts centred.
+              const slot = sheet.slots[navItem.slotIndex];
+              const shownUrl = slot?.kind === "image" ? slot.imageUrl : undefined;
+              const crop = heroCrop(projectMeta.meta.itemPlacements?.[navItem.recipeId], shownUrl);
+              return {
+                focusX: crop.focusX ?? 50,
+                focusY: crop.focusY ?? 50,
+                onChange: (focusX: number, focusY: number) =>
+                  projectMeta.setItemPlacement(navItem.recipeId, {
+                    heroFocusX: focusX,
+                    heroFocusY: focusY,
+                    heroZoom: crop.zoom,
+                    heroCropFor: shownUrl ?? "",
+                  }),
+                zoom: crop.zoom ?? 1,
+                onZoomChange: (zoom: number) =>
+                  projectMeta.setItemPlacement(navItem.recipeId, {
+                    heroFocusX: crop.focusX,
+                    heroFocusY: crop.focusY,
+                    heroZoom: zoom > 1 ? zoom : undefined,
+                    heroCropFor: shownUrl ?? "",
+                  }),
+              };
+            })()
           : undefined
       }
       tocKicker={projectMeta.meta.tocKicker}
@@ -1272,16 +1443,6 @@ export function PrintDeck(props: PrintDeckProps) {
     const seedPhoto = sectionRecipeImages(section)[0];
     projectMeta.setArtPhoto(sectionId, "photo", { photoUrl: section.artPhotoUrl ?? seedPhoto });
   };
-  /** Whether this chapter opener sits on a left page with nothing facing it,
-      where the empty page itself offers Add image page / Add recipe. */
-  const chapterFacesBlank = (sheetIndex: number) => {
-    if (!cookbookView) return false;
-    const spread = spreads.find((candidate) => candidate.left === sheetIndex && !candidate.single);
-    if (!spread) return false;
-    if (spread.right === null) return spreads[spreads.length - 1] === spread;
-    // A filler blank only: a blank page the cook added is theirs, not room.
-    return Boolean(sheets[spread.right]?.slots.some((slot) => slot?.kind === "blank" && !slot.pageId));
-  };
   const openPhotoOnClick = (navItem: NavItem, active: boolean) => (event: ReactMouseEvent) => {
     const press = photoPointerStart.current;
     // One press opens at most one photo. Left set, a stale press stays a
@@ -1316,6 +1477,28 @@ export function PrintDeck(props: PrintDeckProps) {
   const pendingAnchorIndex = pendingAnchorIndexIn(navItems, pendingAddAfterRecipeId);
   /** In a book the deck is spreads, not pages: the placeholder follows the
       spread holding the page it is anchored to. */
+  /**
+   * A cookbook with nothing in it yet (no recipe, no chapter, nothing on its
+   * way in) gets one page where the recipes will start: after the contents,
+   * before the back cover, shaped like a page and asking for the first recipe.
+   * Screen only, and not a page of the book: it is gone the moment a recipe or
+   * an import arrives, and never prints. A chapter brings its own "Add recipe"
+   * on the page beside it, so a book with one doesn't need this too.
+   */
+  const emptyBookPageAfterSpread = (() => {
+    if (!cookbookView || previewMeasuring) return null;
+    if (parsingImports.length > 0 || failedImports.length > 0) return null;
+    if (navItems.some((nav) => nav.kind === "recipe" || nav.kind === "divider")) return null;
+    const isBackCover = (sheetIndex: number | null) =>
+      sheetIndex !== null &&
+      Boolean(
+        sheets[sheetIndex]?.slots.some((slot) => slot?.kind === "cover" && slot.side === "back"),
+      );
+    for (let index = spreads.length - 1; index >= 0; index -= 1) {
+      if (!isBackCover(spreads[index].left) && !isBackCover(spreads[index].right)) return index;
+    }
+    return null;
+  })();
   const pendingAnchorSpreadIndex = (() => {
     if (!cookbookView || pendingAnchorIndex === null) return null;
     const sheet = navItems[pendingAnchorIndex]?.sheetIndex;
@@ -1331,9 +1514,9 @@ export function PrintDeck(props: PrintDeckProps) {
   // book's last page, which `pendingAnchorIndexIn` leaves as null.
   const hostAnchorIndex =
     pendingAnchorIndex ?? (!pendingAddAfterRecipeId && navItems.length > 0 ? navItems.length - 1 : null);
-  const hostTarget =
+  const bookPage =
     cookbookView && hostAnchorIndex !== null
-      ? hostedPendingPage({
+      ? pendingBookPage({
           spreads,
           sheets,
           anchorSheet: navItems[hostAnchorIndex]?.sheetIndex ?? null,
@@ -1341,7 +1524,15 @@ export function PrintDeck(props: PrintDeckProps) {
           fullPagePhotos: photoStyle === "full",
         })
       : null;
+  const hostTarget = bookPage?.hosted ? bookPage : null;
   const blankHostedImport = hostTarget ? (parsingImports[0] ?? null) : null;
+  /** Loading on a spread of its own, the one the recipe is about to open
+      (`pendingBookPage`), rather than as a lone page below the spread. */
+  const spreadImport = bookPage && !bookPage.hosted ? (parsingImports[0] ?? null) : null;
+  /** The spread the loading pages follow: the one before the spread the
+      recipe opens, when it opens one (a recipe running onto a later spread
+      than its first page's), otherwise the anchor's. */
+  const pendingAfterSpread = spreadImport ? bookPage!.spread - 1 : pendingAnchorSpreadIndex;
   /** The loading page itself: the photo being read, or what is being fetched. */
   const pendingSheet = (pendingItem: QueueItem) => (
     <div
@@ -1379,7 +1570,7 @@ export function PrintDeck(props: PrintDeckProps) {
           <div
             className={`recipe-page-slide recipe-page-pending ${
               activeImportId === pendingItem.id ? "is-active" : ""
-            }`}
+            } ${pendingItem === spreadImport ? "recipe-page-slide--spread no-print" : ""}`}
             // A page slide is a button you click to move to it. These were
             // neither, so a card that is still loading or has failed behaved
             // unlike every other card in the deck. Only while it is NOT the
@@ -1407,7 +1598,32 @@ export function PrintDeck(props: PrintDeckProps) {
             // the sheets pipeline and has no slot in `slideRefs` to hold one.
             data-pending-page={index === 0 && !blankHostedImport ? "" : undefined}
           >
-            {pendingSheet(pendingItem)}
+            {pendingItem === spreadImport ? (
+              // Shaped like the spread the recipe opens, the loading page on
+              // the side it lands, so the page arrives where this one stood.
+              <div className="recipe-spread">
+                {(["left", "right"] as const).map((side) =>
+                  side === bookPage?.side ? (
+                    <div className="recipe-spread__cell" key={side}>
+                      {pendingSheet(pendingItem)}
+                    </div>
+                  ) : stackSpreads ? null : (
+                    <div className="recipe-spread__cell" key={side}>
+                      <div
+                        className="recipe-spread__blank recipe-spread__blank--trailing"
+                        aria-hidden
+                        style={{
+                          width: `${previewDims.w * deckScale}px`,
+                          height: `${previewDims.h * deckScale}px`,
+                        }}
+                      />
+                    </div>
+                  ),
+                )}
+              </div>
+            ) : (
+              pendingSheet(pendingItem)
+            )}
           </div>
         ))}
       </>
@@ -1460,11 +1676,9 @@ export function PrintDeck(props: PrintDeckProps) {
                 item={failedItem}
                 onTryAnotherWay={() => onTryAnotherImportWay(failedItem.id)}
                 onRemove={() => onRemoveImport(failedItem.id)}
-                onUpgrade={
-                  failedItem.method === "image" && failedItem.errorCode === "rate_limited"
-                    ? onUpgradeForImageImports
-                    : undefined
-                }
+                // Only a failure Pro gets past: the hourly photo limit on recipe
+                // cards. Inside a cookbook it never offers Pro (`parseImages`).
+                onUpgrade={failedItem.offersPro ? onUpgradeForImageImports : undefined}
               />
             </div>
           </div>
@@ -1550,7 +1764,11 @@ export function PrintDeck(props: PrintDeckProps) {
             onSet={onZoomSet}
           />
 
-          <div className="recipe-mobile-topbar no-print">
+          <div
+            ref={topbarRef}
+            className="recipe-mobile-topbar no-print"
+            data-history-folded={historyFolded ? "" : undefined}
+          >
             {/* Mark only, matching the desktop header's own `wordmark={false}`
                 (SiteHeader, called from app/print/page.tsx) — the name next
                 to the mark repeats what the mark already is, and this bar is
@@ -1574,7 +1792,7 @@ export function PrintDeck(props: PrintDeckProps) {
                   thumb is and where the tools it finishes already live. */}
               {/* The save state, in its "⋯" menu (`renderPhoneSaveControl`
                   in app/print/page.tsx), beside the account control. */}
-              {saveControl}
+              {saveControl({ historyFolded })}
               {/* Same order as the desktop header: Save, then the Pro
                   upsell, a crown alone here — see `renderProUpgradeButton`
                   in app/print/page.tsx for why this is reachable on its own
@@ -1584,7 +1802,7 @@ export function PrintDeck(props: PrintDeckProps) {
               {/* The same account control the desktop header carries.
                   "Where is my account" should not have a different answer on
                   a phone, and it had none at all here. */}
-              <AccountControl compact />
+              <AccountControl compact hideUsageBadge={Boolean(projectMeta.meta.cookbookMode)} />
             </div>
           </div>
           {/* Drawn with the rest of the deck (`renderAllPages`), so it is
@@ -1603,7 +1821,18 @@ export function PrintDeck(props: PrintDeckProps) {
               photoScale={previewPhotoScale}
             />
           )}
-          <DeckPageCount deck={deckEl} countSlot={pageCountSlot} onSheetInView={setSheetInView} />
+          {pagesPanel}
+          <DeckPageCount
+            deck={deckEl}
+            countSlot={pageCountSlot}
+            onSheetInView={setSheetInView}
+            onOpenPages={onOpenPages}
+            pagesOpen={pagesOpen}
+            hidden={
+              !cookbookView &&
+              new Set(navItems.filter((nav) => nav.kind === "recipe").map((nav) => nav.recipeId)).size < 2
+            }
+          />
           <div
             className={`recipe-page-deck ${cookbookView ? "recipe-page-deck--book" : ""}`}
             id="recipe-page-deck"
@@ -1758,9 +1987,9 @@ export function PrintDeck(props: PrintDeckProps) {
                   const designedBlank = leftSlot?.kind === "toc";
                   // A chapter opener with nothing facing it (an empty page the
                   // book prints, or the open end of the book): that page is
-                  // where the chapter's own image page or its first recipe
-                  // would go, so it offers both. The opener's toolbar drops its
-                  // "Add image page" while this is showing (`chapterFacesBlank`).
+                  // where the chapter's own photo page or its first recipe
+                  // would go, so it offers both. (The opener's "+" menu offers
+                  // the photo page as well, wherever the chapter lands.)
                   const chapterBesideBlank =
                     cookbookView && leftSlot?.kind === "divider" ? leftSlot.id : null;
                   const chapterBlankActions = chapterBesideBlank ? (
@@ -1774,7 +2003,7 @@ export function PrintDeck(props: PrintDeckProps) {
                         }}
                       >
                         <PagePlusIcon size={ICON_SIZE.sm} />
-                        Add image page
+                        Add photo page
                       </button>
                       <button
                         type="button"
@@ -1931,7 +2160,7 @@ export function PrintDeck(props: PrintDeckProps) {
                         false,
                         isBlankLeaf
                           ? besideChapter
-                            ? "Give this chapter an image page, or start it with a recipe."
+                            ? "Give this chapter a photo page, or start it with a recipe."
                             : blankPageReason(sheets, sheetIndex)
                           : undefined,
                         isOpeningPage && onAddDedication ? (
@@ -1963,7 +2192,12 @@ export function PrintDeck(props: PrintDeckProps) {
                         : focusedSheet === sheetIndex);
                     return (
                       <div
-                        className={`recipe-spread__page ${isFocused ? "is-focused" : ""}`}
+                        className={`recipe-spread__page ${isFocused ? "is-focused" : ""} ${
+                          // Settles into the slot its loading page held, as a
+                          // card does (`settlingIds`). The page, not the
+                          // spread: the page facing it was already there.
+                          pageNav?.recipeId && settlingIds?.has(pageNav.recipeId) ? "is-settling" : ""
+                        }`}
                         onMouseDown={notePhotoPointer}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -2050,7 +2284,7 @@ export function PrintDeck(props: PrintDeckProps) {
                                 ? renderBlank(
                                     !designedBlank,
                                     chapterBlankActions
-                                      ? "Give this chapter an image page, or start it with a recipe."
+                                      ? "Give this chapter a photo page, or start it with a recipe."
                                       : undefined,
                                     chapterBlankActions,
                                   )
@@ -2059,11 +2293,47 @@ export function PrintDeck(props: PrintDeckProps) {
                           )}
                       </div>
                     </div>
-                    {index === pendingAnchorSpreadIndex && (
+                    {index === pendingAfterSpread && (
                       <>
                         {failedPages}
                         {pendingPages}
                       </>
+                    )}
+                    {index === emptyBookPageAfterSpread && (
+                      <div className="recipe-page-slide recipe-page-slide--spread recipe-page-slide--single recipe-page-first-recipe no-print">
+                        <div className="recipe-spread recipe-spread--single">
+                          <div className="recipe-spread__cell">
+                            <div
+                              className="recipe-spread__blank recipe-spread__blank--first-recipe"
+                              style={{
+                                width: `${previewDims.w * deckScale}px`,
+                                height: `${previewDims.h * deckScale}px`,
+                              }}
+                            >
+                              <button
+                                type="button"
+                                className="photo-placeholder photo-placeholder--page recipe-first-recipe"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  openAddRecipeBelow(null);
+                                }}
+                              >
+                                <span className="photo-placeholder__icon">
+                                  <PagePlusIcon size={18} />
+                                </span>
+                                <span className="photo-placeholder__title">Add your first recipe</span>
+                                <span className="photo-placeholder__note">
+                                  Your recipes start here, right after the contents.
+                                </span>
+                                <span className="btn btn-primary btn-compact recipe-first-recipe__action">
+                                  <PlusIcon size={ICON_SIZE.md} />
+                                  Add recipe
+                                </span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
                     )}
                     </Fragment>
                   );
@@ -2128,8 +2398,13 @@ export function PrintDeck(props: PrintDeckProps) {
                       exclusion for a section's art page). */}
                   {isActive &&
                     activeNavItem &&
+                    replacingRecipe?.recipeId !== navItem.recipeId &&
                     renderActiveControls(activeNavItem, previewDims.w * deckScale)}
-                  {!(renderAllPages || Math.abs(index - activeNavIndex) <= DECK_WINDOW) ? (
+                  {replacingRecipe && navItem.recipeId === replacingRecipe.recipeId ? (
+                    // Being changed: the recipe's own page loads its
+                    // replacement, which then lands in this same slot.
+                    pendingSheet(replacingRecipe.item)
+                  ) : !(renderAllPages || Math.abs(index - activeNavIndex) <= DECK_WINDOW) ? (
                     <PagePlaceholder
                       // The SAME box the real page occupies. A cookbook page is
                       // the preset's sheet (see `presetCardDims`), not the
@@ -2220,7 +2495,7 @@ export function PrintDeck(props: PrintDeckProps) {
                 </Fragment>
               );
             })}
-          {(cookbookView ? pendingAnchorSpreadIndex === null : pendingAnchorIndex === null) && (
+          {(cookbookView ? pendingAfterSpread === null : pendingAnchorIndex === null) && (
             <>
               {failedPages}
               {pendingPages}
