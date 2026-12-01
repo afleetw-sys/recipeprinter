@@ -98,7 +98,14 @@ export function GiftPage() {
     };
   }, [origin]);
 
-  // A gift chosen before a phone's sign-in redirect comes back filled in.
+  // A gift chosen while signed out, waiting for the account to arrive. Set by
+  // the sign-in popup finishing, or by a phone's sign-in redirect bringing the
+  // page back; checkout starts once the account is here (Amelia, 2026-12-01:
+  // signing in used to leave a filled-in form and nothing else).
+  const [buyAfterSignIn, setBuyAfterSignIn] = useState<GiftKind | null>(null);
+
+  // A gift chosen before a phone's sign-in redirect comes back filled in, and
+  // goes on to checkout.
   useEffect(() => {
     const pending = takePendingGift();
     if (pending?.action !== "buy") return;
@@ -106,6 +113,7 @@ export function GiftPage() {
     setToName(pending.toName);
     setFromName(pending.fromName);
     if (pending.design) setDesign(pending.design);
+    setBuyAfterSignIn(pending.kind);
   }, []);
 
   // Gifts this account already bought. Quiet if the list can't load.
@@ -126,6 +134,15 @@ export function GiftPage() {
     };
   }, [user, phase.step]);
 
+  useEffect(() => {
+    if (!user || !buyAfterSignIn || phase.step !== "idle") return;
+    const giftKind = buyAfterSignIn;
+    setBuyAfterSignIn(null);
+    void buy(giftKind);
+    // `buy` is this render's, with the restored names; it isn't a trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, buyAfterSignIn, phase.step]);
+
   const busy = phase.step === "paying" || phase.step === "waiting";
   const choice = CHOICES.find((option) => option.kind === kind)!;
 
@@ -144,7 +161,11 @@ export function GiftPage() {
       return;
     }
     if (!user) {
+      // Saved for a phone's sign-in redirect (the page reloads), and kept here
+      // for the popup: checkout starts when the account arrives, not when the
+      // dialog says it's done (it unmounts the moment there's an account).
       rememberPendingGift({ action: "buy", kind: giftKind, toName, fromName, design });
+      setBuyAfterSignIn(giftKind);
       setLogin(true);
       return;
     }
@@ -405,9 +426,15 @@ export function GiftPage() {
       {login && !user && (
         <CookPilotLoginDialog
           reason="purchase"
-          onClose={() => setLogin(false)}
+          onClose={() => {
+            setLogin(false);
+            // Not signing in after all: no checkout now, or on a later reload.
+            setBuyAfterSignIn(null);
+            takePendingGift();
+          }}
           onAuthenticated={() => {
             setLogin(false);
+            // The waiting gift is already in `buyAfterSignIn`.
             takePendingGift();
           }}
           intro={{ title: "Sign in to buy a gift", body: "Your gifts stay on your account, so you can download the card again any time." }}
