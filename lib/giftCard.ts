@@ -34,7 +34,8 @@ export const WHATS_INSIDE: Record<GiftKind, string[]> = {
     "Printed at home or at a print shop",
   ],
   pro_year: [
-    "12 months of RecipePrinter Pro",
+    "12 months of RecipePrinter Pro, starting the day they redeem it",
+    "Already have Pro? It adds a year to their plan",
     "Unlimited recipe imports",
     "Every theme, including the seasonal ones",
     "4x6 cards, photos and bigger text",
