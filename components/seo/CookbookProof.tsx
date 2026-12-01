@@ -32,9 +32,13 @@ const linkClass = "font-bold text-ink hover:underline";
 export function CookbookProof({
   usedImages,
   slug,
+  firstReason,
 }: {
   usedImages: (string | undefined)[];
   slug: string;
+  /** Replaces the first reason, for a page whose visitor starts somewhere
+      other than links and photos (Paprika's export, say). */
+  firstReason?: { title: string; text: string };
 }) {
   const available = BOOK_PHOTOS.filter((key) => FEATURE_IMAGES[key]);
   const imageKey = available.find((key) => !usedImages.includes(key)) ?? available[0];
@@ -52,7 +56,7 @@ export function CookbookProof({
     );
 
   const reasons = [
-    {
+    firstReason ?? {
       title: "No typing.",
       text: (
         <>Add links, screenshots, or handwritten cards to the {maker}, and they come in as finished recipes.</>
