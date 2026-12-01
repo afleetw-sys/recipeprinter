@@ -1,7 +1,8 @@
 import type { GiftCardFaceContent } from "@/types/recipe";
 
 /**
- * RecipePrinter's gift card, drawn from Amelia's design (Frame 155, 1500x900).
+ * RecipePrinter's gift card, after Amelia's design (Frame 155, 1500x900), set
+ * in the app's own Karla and re-spaced on 2026-12-01.
  * One component for the /gift preview, the homepage banner, /redeem and the
  * printed card (`RecipeCardFace` draws it for a `giftCard` recipe).
  *
@@ -41,33 +42,25 @@ export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceCon
         <ol className="rp-gift-card__steps">
           <li>
             <span className="rp-gift-card__step-number">1</span>
-            <span>go to {face.url}</span>
+            <span>Go to {face.url}</span>
           </li>
           <li>
             <span className="rp-gift-card__step-number">2</span>
-            <span>create an account or sign in</span>
+            <span>Create an account or sign in</span>
           </li>
           <li>
             <span className="rp-gift-card__step-number">3</span>
             <span>
-              enter your gift card code:
-              <span className="rp-gift-card__code">{face.code}</span>
+              Enter your code <span className="rp-gift-card__code">{face.code}</span>
             </span>
           </li>
         </ol>
 
-        <span className="rp-gift-card__or" aria-hidden>
-          or
-        </span>
         <span className="rp-gift-card__scan" aria-hidden>
-          Scan me
+          Or scan
           <br />
-          to redeem!
+          to redeem
         </span>
-        <svg className="rp-gift-card__arrow" viewBox="0 0 100 100" aria-hidden fill="none">
-          <path d="M14 90 C 12 50, 40 24, 86 20" />
-          <path d="M70 6 L87 20 L71 35" />
-        </svg>
         {face.qr ? (
           /* eslint-disable-next-line @next/next/no-img-element -- a data: URL, printed by the PDF renderer too */
           <img className="rp-gift-card__qr" src={face.qr} alt="QR code to redeem this gift" />
@@ -82,11 +75,11 @@ export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceCon
 
 /**
  * How much the "For" line shrinks so a long name fits on the card rather than
- * ending in "…" (about 19 characters of the script fit at full size). A
+ * ending in "…" (about 30 characters fit at full size). A
  * character count is close enough for one line of script, and it is the same
  * on screen and in the renderer, where nothing can be measured first.
  */
 function toLineScale(to: string | undefined): number {
   const length = `For ${to ?? "you"}`.length;
-  return Math.max(0.5, Math.min(1, 19 / length));
+  return Math.max(0.55, Math.min(1, 30 / length));
 }

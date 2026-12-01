@@ -446,7 +446,8 @@ function YourGifts({ gifts }: { gifts: BoughtGift[] }) {
 
 /**
  * The card designs, each shown as itself: a small live card in a SelectTile
- * (/print's tile toggle), so what's picked is exactly what prints.
+ * (/print's tile toggle), so what's picked is exactly what prints. No names
+ * on screen (Amelia, 2026-12-01); each keeps its name for screen readers.
  */
 function GiftDesignPicker({
   value,
@@ -484,7 +485,6 @@ function GiftDesignPicker({
               <span aria-hidden className="rp-gift-design-tile__card">
                 <GiftCardDesign face={giftCardFace({ kind, code: null, toName, fromName, design: option.id })} />
               </span>
-              <span className="rp-gift-design-tile__label">{option.label}</span>
             </SelectTile>
           );
         })}

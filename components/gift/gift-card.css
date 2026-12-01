@@ -1,5 +1,5 @@
 /* ---- Gift card (components/gift/GiftCardDesign.tsx) -----------------------
-   Amelia's design, Frame 155 (1500x900). Positions and sizes are the design's
+   After Amelia's design, Frame 155 (1500x900), in the app's own Karla. Positions and sizes are the design's
    pixels times --gift-u, 1/1500 of the frame's width, so the card is the same
    at every size: a banner thumbnail, the /gift preview, a 6in printed card.
    The frame is the size container; the card inside keeps the design's 5:3.
@@ -19,13 +19,17 @@
   --gift-ink: #1f3140;
   --gift-blue: #3f74ad;
   --gift-orange: #e0644a;
-  --gift-pencil: #4a4a4a;
+  --gift-pencil: #4a5560;
   /* What each design (below) changes. These defaults are Classic. */
   --gift-paper: #f4f6f1;
   --gift-dot-bg: #c3defa;
   --gift-dot-ink: #2f6fd0;
-  --gift-title-font: var(--font-figtree), system-ui, sans-serif;
-  --gift-hand-font: var(--font-gochi-hand), cursive;
+  /* Classic is in the app's own face (Karla); each other design takes its
+     recipe theme's faces (Amelia, 2026-12-01). Title covers "Gift Card" and
+     the "For" line; body is everything else. */
+  --gift-body-font: var(--font-karla), system-ui, sans-serif;
+  --gift-title-font: var(--font-karla), system-ui, sans-serif;
+  --gift-title-weight: 800;
   position: relative;
   width: 100%;
   aspect-ratio: 5 / 3;
@@ -34,7 +38,7 @@
   background: var(--gift-paper);
   background-size: cover;
   color: var(--gift-ink);
-  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-family: var(--gift-body-font);
   line-height: 1.15;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
@@ -48,167 +52,147 @@
   position: absolute;
   margin: 0;
 }
+
+/* Layout, in design units on a 1500x900 card: a 96-unit left margin that
+   the logo, fields and steps share; the title and "For" line beside the
+   logo; the QR in the bottom-right corner. */
 .rp-gift-card__brand {
-  left: calc(var(--gift-u) * 122);
-  top: calc(var(--gift-u) * 52);
-  width: calc(var(--gift-u) * 262);
-  height: calc(var(--gift-u) * 288);
+  left: calc(var(--gift-u) * 96);
+  top: calc(var(--gift-u) * 84);
+  width: calc(var(--gift-u) * 210);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  box-sizing: border-box;
-  padding: calc(var(--gift-u) * 26) calc(var(--gift-u) * 24) calc(var(--gift-u) * 18);
-  border: calc(var(--gift-u) * 7) solid var(--gift-blue);
-  border-radius: calc(var(--gift-u) * 18);
+  gap: calc(var(--gift-u) * 10);
 }
 .rp-gift-card__mark {
   display: block;
-  width: calc(var(--gift-u) * 206);
+  width: calc(var(--gift-u) * 172);
   height: auto;
 }
 .rp-gift-card__wordmark {
   color: var(--gift-blue);
-  font-size: calc(var(--gift-u) * 29);
+  font-size: calc(var(--gift-u) * 27);
   font-weight: 800;
   letter-spacing: 0.01em;
   white-space: nowrap;
 }
-.rp-gift-card__title,
-.rp-gift-card__to {
-  left: calc(var(--gift-u) * 480);
-  width: calc(var(--gift-u) * 930);
-  text-align: center;
+.rp-gift-card__title {
+  left: calc(var(--gift-u) * 372);
+  top: calc(var(--gift-u) * 92);
+  font-family: var(--gift-title-font);
+  font-size: calc(var(--gift-u) * 108);
+  font-weight: var(--gift-title-weight);
+  font-synthesis: none;
+  letter-spacing: -0.02em;
+  line-height: 1;
   white-space: nowrap;
 }
-.rp-gift-card__title {
-  top: calc(var(--gift-u) * 62);
-  font-family: var(--gift-title-font);
-  font-size: calc(var(--gift-u) * 92);
-  font-weight: 800;
-  letter-spacing: 0.03em;
-  line-height: 1;
-}
 .rp-gift-card__to {
-  top: calc(var(--gift-u) * 178);
+  left: calc(var(--gift-u) * 376);
+  top: calc(var(--gift-u) * 224);
+  width: calc(var(--gift-u) * 1030);
   overflow: hidden;
   color: var(--gift-orange);
-  font-family: var(--font-birthstone), cursive;
-  font-size: calc(var(--gift-u) * 128 * var(--gift-to-scale, 1));
-  line-height: calc(var(--gift-u) * 154);
+  font-family: var(--gift-title-font);
+  font-size: calc(var(--gift-u) * 60 * var(--gift-to-scale, 1));
+  font-weight: min(var(--gift-title-weight), 700);
+  font-synthesis: none;
+  line-height: calc(var(--gift-u) * 76);
   text-overflow: ellipsis;
-  /* Birthstone is a fine pen; the design's script is a brush. */
-  -webkit-text-stroke: calc(var(--gift-u) * 1.6) currentColor;
+  white-space: nowrap;
 }
 .rp-gift-card__field {
-  top: calc(var(--gift-u) * 404);
-  width: calc(var(--gift-u) * 646);
+  top: calc(var(--gift-u) * 420);
+  width: calc(var(--gift-u) * 600);
   display: flex;
   flex-direction: column;
-  align-items: center;
 }
 .rp-gift-card__field--amount {
-  left: calc(var(--gift-u) * 75);
+  left: calc(var(--gift-u) * 96);
 }
 .rp-gift-card__field--from {
-  left: calc(var(--gift-u) * 778);
+  left: calc(var(--gift-u) * 804);
 }
 .rp-gift-card__value {
   box-sizing: border-box;
   width: 100%;
-  min-height: calc(var(--gift-u) * 84);
+  min-height: calc(var(--gift-u) * 70);
   overflow: hidden;
-  padding: 0 calc(var(--gift-u) * 12) calc(var(--gift-u) * 6);
-  border-bottom: calc(var(--gift-u) * 2.5) solid #1d1d1d;
-  color: var(--gift-pencil);
-  font-family: var(--gift-hand-font);
-  font-size: calc(var(--gift-u) * 62);
-  line-height: calc(var(--gift-u) * 78);
-  text-align: center;
+  padding: 0 calc(var(--gift-u) * 4) calc(var(--gift-u) * 8);
+  border-bottom: calc(var(--gift-u) * 2.5) solid var(--gift-ink);
+  font-size: calc(var(--gift-u) * 50);
+  font-weight: 700;
+  line-height: calc(var(--gift-u) * 62);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .rp-gift-card__label {
-  margin-top: calc(var(--gift-u) * 10);
-  color: #1d1d1d;
-  font-size: calc(var(--gift-u) * 34);
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  margin-top: calc(var(--gift-u) * 12);
+  color: var(--gift-pencil);
+  font-size: calc(var(--gift-u) * 24);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .rp-gift-card__steps {
-  left: calc(var(--gift-u) * 60);
-  top: calc(var(--gift-u) * 612);
+  left: calc(var(--gift-u) * 96);
+  top: calc(var(--gift-u) * 622);
   display: flex;
   flex-direction: column;
   gap: calc(var(--gift-u) * 18);
   padding: 0;
   list-style: none;
   color: var(--gift-pencil);
-  font-family: var(--gift-hand-font);
-  font-size: calc(var(--gift-u) * 34);
-  line-height: calc(var(--gift-u) * 46);
+  font-size: calc(var(--gift-u) * 32);
+  font-weight: 500;
+  line-height: calc(var(--gift-u) * 44);
 }
 .rp-gift-card__steps li {
   display: flex;
-  align-items: flex-start;
-  gap: calc(var(--gift-u) * 26);
+  align-items: center;
+  gap: calc(var(--gift-u) * 20);
+  white-space: nowrap;
 }
 .rp-gift-card__step-number {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: calc(var(--gift-u) * 40);
-  height: calc(var(--gift-u) * 40);
-  margin-top: calc(var(--gift-u) * 3);
+  width: calc(var(--gift-u) * 44);
+  height: calc(var(--gift-u) * 44);
   border-radius: 999px;
   background: var(--gift-dot-bg);
   color: var(--gift-dot-ink);
-  font-family: var(--font-figtree), system-ui, sans-serif;
-  font-size: calc(var(--gift-u) * 22);
-  font-weight: 500;
+  font-size: calc(var(--gift-u) * 24);
+  font-weight: 800;
   line-height: 1;
 }
 .rp-gift-card__code {
-  display: block;
+  margin-left: calc(var(--gift-u) * 6);
+  color: var(--gift-ink);
+  font-weight: 800;
   letter-spacing: 0.04em;
 }
-.rp-gift-card__or {
-  left: calc(var(--gift-u) * 732);
-  top: calc(var(--gift-u) * 700);
-  color: var(--gift-pencil);
-  font-family: var(--gift-hand-font);
-  font-size: calc(var(--gift-u) * 34);
-}
 .rp-gift-card__scan {
-  left: calc(var(--gift-u) * 912);
-  top: calc(var(--gift-u) * 722);
+  left: calc(var(--gift-u) * 920);
+  top: calc(var(--gift-u) * 678);
+  width: calc(var(--gift-u) * 224);
   color: var(--gift-pencil);
-  font-family: var(--gift-hand-font);
-  font-size: calc(var(--gift-u) * 31);
-  line-height: 1.15;
-  text-align: center;
-  transform: rotate(-14deg);
-}
-.rp-gift-card__arrow {
-  left: calc(var(--gift-u) * 958);
-  top: calc(var(--gift-u) * 630);
-  width: calc(var(--gift-u) * 96);
-  height: calc(var(--gift-u) * 96);
-  stroke: var(--gift-pencil);
-  stroke-width: 4.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  font-size: calc(var(--gift-u) * 28);
+  font-weight: 700;
+  line-height: calc(var(--gift-u) * 38);
+  text-align: right;
 }
 .rp-gift-card__qr {
-  left: calc(var(--gift-u) * 1123);
-  top: calc(var(--gift-u) * 616);
-  width: calc(var(--gift-u) * 220);
-  height: calc(var(--gift-u) * 220);
+  left: calc(var(--gift-u) * 1176);
+  top: calc(var(--gift-u) * 604);
+  width: calc(var(--gift-u) * 230);
+  height: calc(var(--gift-u) * 230);
   display: block;
 }
 .rp-gift-card__qr--empty {
-  border: calc(var(--gift-u) * 3) dashed #b9c1b5;
+  border: calc(var(--gift-u) * 3) dashed color-mix(in srgb, var(--gift-pencil) 40%, transparent);
   border-radius: calc(var(--gift-u) * 12);
   box-sizing: border-box;
 }
@@ -231,6 +215,9 @@
   --gift-orange: #2f6a3e;
   --gift-dot-bg: #f4d3cf;
   --gift-dot-ink: #b3262d;
+  --gift-body-font: var(--font-manrope), system-ui, sans-serif;
+  --gift-title-font: var(--font-berkshire-swash), Georgia, serif;
+  --gift-title-weight: 400;
   background-image: url("/images/christmas-linen.webp");
 }
 .rp-gift-card--christmas .rp-gift-card__art {
@@ -254,6 +241,9 @@
   --gift-pencil: #3e4c5c;
   --gift-dot-bg: #d6e4f2;
   --gift-dot-ink: #3d6c9e;
+  --gift-body-font: var(--font-nunito), system-ui, sans-serif;
+  --gift-title-font: var(--font-shantell-sans), "Comic Sans MS", system-ui, sans-serif;
+  --gift-title-weight: 700;
 }
 .rp-gift-card--winter .rp-gift-card__art {
   display: block;
@@ -267,8 +257,7 @@
   background-position: right top;
 }
 
-/* Heirloom: cream stock, an old cookbook's serif and typewriter, and the
-   Heirloom theme's whisk and spatula. */
+/* Heirloom: cream stock, deep red, and the Heirloom theme's whisk and spatula. */
 .rp-gift-card--heirloom {
   --gift-paper: #f5ecdc;
   --gift-ink: #3a2a22;
@@ -277,8 +266,8 @@
   --gift-pencil: #4a3a30;
   --gift-dot-bg: #ead3c6;
   --gift-dot-ink: #8b2c26;
-  --gift-title-font: var(--font-fraunces), Georgia, serif;
-  --gift-hand-font: var(--font-courier-prime), "Courier New", monospace;
+  --gift-body-font: var(--font-manrope), system-ui, sans-serif;
+  --gift-title-font: var(--font-manrope), system-ui, sans-serif;
 }
 .rp-gift-card--heirloom .rp-gift-card__art {
   display: block;
@@ -291,13 +280,6 @@
   background-size: auto 100%, auto 88%;
   background-position: left top, right bottom;
 }
-/* The typewriter runs wider than the pen it replaces. */
-.rp-gift-card--heirloom .rp-gift-card__steps {
-  font-size: calc(var(--gift-u) * 29);
-}
-.rp-gift-card--heirloom .rp-gift-card__value {
-  font-size: calc(var(--gift-u) * 52);
-}
 
 /* Market: the Market theme's painted band across the top. */
 .rp-gift-card--market {
@@ -307,6 +289,9 @@
   --gift-orange: #d2553f;
   --gift-dot-bg: #d4ece5;
   --gift-dot-ink: #2f7d6b;
+  --gift-body-font: var(--font-dm-sans), system-ui, sans-serif;
+  --gift-title-font: var(--font-dm-serif-display), Georgia, serif;
+  --gift-title-weight: 400;
 }
 .rp-gift-card--market .rp-gift-card__art {
   display: block;

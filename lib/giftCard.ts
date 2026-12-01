@@ -96,6 +96,11 @@ export async function giftCardQrDataUrl(url: string): Promise<string> {
   const qr = qrcode(0, "M");
   qr.addData(url);
   qr.make();
-  const svg = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  // Without the library's white square behind it, so the card's own paper
+  // shows through (Amelia, 2026-12-01). Every design's paper is light, so the
+  // dark modules still scan.
+  const svg = qr
+    .createSvgTag({ cellSize: 4, margin: 0, scalable: true })
+    .replace(/<rect[^>]*fill="white"[^>]*\/>/, "");
   return `data:image/svg+xml;base64,${typeof window === "undefined" ? Buffer.from(svg).toString("base64") : btoa(svg)}`;
 }

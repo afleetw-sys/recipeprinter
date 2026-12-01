@@ -4015,7 +4015,7 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 }
 @media (min-width: 1024px) {
   .rp-gift-workspace {
-    grid-template-columns: clamp(26rem, 40vw, 38rem) minmax(0, 1fr);
+    grid-template-columns: clamp(30rem, 46vw, 46rem) minmax(0, 1fr);
     /* At least the screen under the top bar, so the canvas and panel run to
        the footer like /print's workspace. */
     min-height: calc(100dvh - 4rem);
@@ -4063,10 +4063,7 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 }
 .rp-gift-design-tile {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.4rem 0.4rem 0.35rem;
+  padding: 0.35rem;
   border: 1px solid var(--cp-line);
   border-radius: 0.6rem;
   background: var(--cp-card);
@@ -4077,19 +4074,12 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 .rp-gift-design-tile__card .rp-gift-card {
   outline: 1px solid var(--cp-line);
 }
-.rp-gift-design-tile__label {
-  font-size: var(--cp-fs-caption);
-  font-weight: 700;
-  color: var(--cp-ink);
-}
-.rp-gift-design-tile.is-active .rp-gift-design-tile__label {
-  color: var(--cp-selected-text);
-}
 /* The card on /gift and /redeem: a hairline so its pale paper reads against
    the page. Capped and centred (Amelia, 2026-12-01: smaller); rem, so it
    still grows with zoom. */
 .rp-gift-preview {
-  max-width: 26rem;
+  /* Alone on the canvas, so it can be big (Amelia, 2026-12-01). */
+  max-width: 40rem;
   margin-inline: auto;
 }
 .rp-gift-preview .rp-gift-card {
