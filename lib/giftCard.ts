@@ -25,16 +25,10 @@ export const GIFT_AMOUNT: Record<GiftKind, { amount: string; label: string }> = 
   cookbook: { amount: "One Cookbook", label: "Gift amount" },
 };
 
-/* What a year of Pro includes, for the /gift page. Only Pro gets a list:
-   the cookbook's one line on its tile says it all (Amelia, 2026-12-01: the
-   tiles and a list under them said the same things twice). */
-export const PRO_YEAR_INCLUDES: string[] = [
-  "12 months of RecipePrinter Pro, starting the day they redeem it",
-  "Already have Pro? It adds a year to their plan",
-  "Unlimited recipe imports",
-  "Every theme, including the seasonal ones",
-  "4x6 cards, photos and bigger text",
-];
+/* When a gifted year starts, for the line under Pro's benefits on /gift.
+   Terms, not benefits, so they sit apart from the list (Amelia, 2026-12-01).
+   The list itself is PRO_BENEFITS, so it never disagrees with the Pro dialog. */
+export const PRO_YEAR_TERMS = "The year starts the day they redeem it. If they already have Pro, it adds a year to their plan.";
 
 function clip(text: string | null | undefined, max: number): string {
   return (text ?? "").replace(/\s+/g, " ").trim().slice(0, max).trim();

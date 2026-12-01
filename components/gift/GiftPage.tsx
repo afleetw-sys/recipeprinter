@@ -7,7 +7,8 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { BookIcon, CheckIcon, CrownIcon, DownloadIcon, ICON_SIZE, LinkIcon, SpinnerIcon } from "@/components/icons";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
-import { giftCardFace, giftCardQrDataUrl, PRO_YEAR_INCLUDES } from "@/lib/giftCard";
+import { giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS } from "@/lib/giftCard";
+import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { GIFT_FROM_MAX, GIFT_TO_MAX, giftUrl, type GiftKind } from "@/lib/giftProduct";
 import {
   downloadGiftCard,
@@ -190,13 +191,16 @@ export function GiftPage() {
                 </div>
                 {kind === "pro_year" && (
                 <ul className="flex flex-col gap-cp-1 text-cp-small text-ink-soft">
-                  {PRO_YEAR_INCLUDES.map((line) => (
+                  {PRO_BENEFITS.map((line) => (
                     <li key={line} className="flex items-start gap-cp-2">
                       <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0 text-ink" />
                       {line}
                     </li>
                   ))}
                 </ul>
+                )}
+                {kind === "pro_year" && (
+                <p className="text-cp-caption leading-snug text-ink-soft">{PRO_YEAR_TERMS}</p>
                 )}
               </fieldset>
 
