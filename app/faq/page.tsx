@@ -132,7 +132,7 @@ function WhichDoINeed() {
   return (
     <section aria-labelledby="faq-compare" className="mx-auto w-full max-w-[56rem]">
       <div id="faq-compare" className={`${ANCHOR_OFFSET} text-center`}>
-        <SectionHeading>{COMPARE.question}</SectionHeading>
+        <SectionHeading compactOnPhone>{COMPARE.question}</SectionHeading>
       </div>
       <p className="mt-cp-2 text-center text-cp-body leading-relaxed text-ink-soft">
         Printing one full-page recipe at a time is free. These are two separate purchases for
@@ -212,6 +212,7 @@ export default function FaqPage() {
 
       <LandingHero
         align="centered"
+        compactOnPhone
         h1="Frequently asked questions"
         lede="Answers about importing recipes, printing cards and PDFs, making cookbooks, and what RecipePrinter Pro adds."
         above={<Breadcrumb trail={TRAIL} />}
@@ -229,7 +230,7 @@ export default function FaqPage() {
             return (
               <section key={id} aria-labelledby={`faq-${id}`}>
                 <div id={`faq-${id}`} className={ANCHOR_OFFSET}>
-                  <SectionHeading>{heading}</SectionHeading>
+                  <SectionHeading compactOnPhone>{heading}</SectionHeading>
                 </div>
                 <div className="mt-cp-6">
                   <Answers items={items} />

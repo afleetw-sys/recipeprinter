@@ -59,7 +59,7 @@ export default function AccountPage() {
         <header className="mb-cp-4 flex flex-wrap items-start justify-between gap-cp-4 sm:mb-cp-7">
           <div>
             {/* An account page, not an article: a smaller title on a phone. */}
-            <h1 className="text-cp-h2-lg font-extrabold tracking-[-0.04em] leading-[1.08] sm:text-cp-hero-sm">Settings</h1>
+            <h1 className="text-cp-section-sm font-extrabold tracking-[-0.04em] leading-[1.08] sm:text-cp-hero-sm">Settings</h1>
           </div>
         </header>
 

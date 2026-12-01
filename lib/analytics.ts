@@ -20,7 +20,6 @@ import type {
   RecipePrintTemplate,
 } from "@/types/recipe";
 import type { FeedbackSource, FeedbackType } from "@/lib/feedback";
-import type { StruggleKind } from "@/lib/strugglePrompt";
 import type { MeterStage, MeterStageTimes } from "@/lib/importMeter";
 import type { ImportTiming } from "@/lib/importTiming";
 
@@ -716,10 +715,6 @@ type EventProps = {
   unsaved_edits_recovered: { source: "working_copy" | "shelf" };
 
   feedback_submitted: { type: FeedbackType; source: FeedbackSource };
-  /** The corner card asking what went wrong after repeated prints or imports
-      (components/StrugglePrompt). Submitting it is a `feedback_submitted`. */
-  feedback_prompt_shown: { trigger: StruggleKind };
-  feedback_prompt_dismissed: { trigger: StruggleKind };
 
   /** "Add yours" on the homepage's "Fresh off the printer" strip. Fires once
       the photo and doc have actually landed — see lib/gallerySubmissions. */

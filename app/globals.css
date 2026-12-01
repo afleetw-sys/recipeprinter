@@ -162,6 +162,11 @@
   --cp-fs-dialog-title: 1.24rem; /* functional modal and drawer titles */
   --cp-fs-price: 1.6rem; /* standalone purchase price */
   --cp-fs-h2-lg: clamp(1.2rem, 1rem + 1vw, 1.4rem); /* step numbers, emphasis headings */
+  /* One step above a card or section title (h2) on a phone: a reference
+     page's section heading (FAQ, Pricing, under a hero-sm title) and an app
+     page's own title (Projects, Settings, over h2 sections), so each ladder
+     keeps a ~1.25 step on a small screen (2026-11-30). */
+  --cp-fs-section-sm: 1.4rem;
   --cp-fs-hero-sm: clamp(1.9rem, 1.5rem + 2vw, 2.5rem); /* article page H1 (features/about/faq/how-it-works) */
   --cp-fs-hero: clamp(2rem, 1.1rem + 4vw, 2.75rem); /* app/home page H1 */
   --cp-fs-hero-lg: clamp(2.15rem, 0.9rem + 6vw, 4rem); /* marketing landing page H1 */
@@ -314,10 +319,10 @@
    one tall photo from taking more than its share. */
 @media (max-width: 639px) {
   .project-card .project-cover {
-    flex: 0 0 96px;
-    width: 96px;
+    flex: 0 0 72px;
+    width: 72px;
     aspect-ratio: auto;
-    min-height: 96px;
+    min-height: 72px;
     align-self: stretch;
     grid-auto-rows: minmax(0, 1fr);
     contain: size;
@@ -3777,73 +3782,6 @@
 
 :has(+ .site-footer) {
   flex-grow: 1;
-}
-
-/* The corner card that asks what went wrong after repeated prints or imports
-   (components/StrugglePrompt.tsx). Floating, so it gets the toast's shadow,
-   and a short rise so it gets noticed without blocking anything. One step above the print page's toast (82), below its dialogs. */
-.struggle-prompt {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 83;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: min(340px, calc(100vw - 36px));
-  padding: 14px 14px 14px 16px;
-  border: 1px solid var(--cp-line-strong);
-  border-radius: 12px;
-  background: var(--cp-card);
-  color: var(--cp-ink);
-  box-shadow: var(--cp-shadow-lg);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .struggle-prompt {
-    animation: struggle-prompt-rise 280ms ease-out;
-  }
-}
-@keyframes struggle-prompt-rise {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: none; }
-}
-.struggle-prompt__close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-}
-.struggle-prompt__title {
-  margin: 0;
-  padding-right: 32px;
-  font-size: var(--cp-fs-body);
-  font-weight: 800;
-  line-height: 1.3;
-}
-.struggle-prompt__form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-/* Three lines, not the 140px every other textarea.field gets. */
-textarea.field.struggle-prompt__field {
-  min-height: 96px;
-}
-.struggle-prompt__send {
-  align-self: flex-end;
-}
-.struggle-prompt__sent {
-  margin: 0;
-  font-size: var(--cp-fs-small);
-  color: var(--cp-ink-soft);
-}
-/* Clear of /print's phone action bar, the same reserve its toast keeps. */
-@media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
-  .struggle-prompt {
-    right: 16px;
-    left: 16px;
-    width: auto;
-    bottom: calc(var(--rp-mobile-bar-reserve, 132px) + env(safe-area-inset-bottom));
-  }
 }
 
 /* The sale (lib/blackFriday.ts). The layout's inline script marks <html> with

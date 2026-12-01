@@ -5,9 +5,8 @@ import { RECIPE_PRINTER_FEEDBACK_PATH } from "@/lib/firebase/recipePrinterPaths"
 
 export type FeedbackType = "idea" | "bug" | "print_issue" | "import_issue" | "other";
 
-/** Where the note was written: the footer's dialog, or the corner card that
-    asks after repeated prints or imports (components/StrugglePrompt). */
-export type FeedbackSource = "recipeprinter-footer" | "repeat-print-prompt" | "repeat-import-prompt";
+/** Where the note was written: the footer's dialog. */
+export type FeedbackSource = "recipeprinter-footer";
 
 export interface FeedbackInput {
   type: FeedbackType;

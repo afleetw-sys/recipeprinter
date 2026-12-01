@@ -47,7 +47,7 @@ import {
   pruneLocalProjects,
   renameLocalProject,
 } from "@/lib/localProjects";
-import { libraryProjects, projectListTitle } from "@/lib/projectLibrary";
+import { libraryProjects, projectDeletable, projectListTitle } from "@/lib/projectLibrary";
 import { storeProjectCount } from "@/lib/projectCount";
 import { photoGridLayout } from "@/lib/photoGrid";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
@@ -58,6 +58,10 @@ const VIEW_KEY = "recipeprinter:library-view:v1";
 
 function storedView(): LibraryView {
   try {
+    // A link can ask for a view (Settings' "See your cookbooks in Projects"
+    // sends ?view=projects); otherwise the last one chosen on this device.
+    const asked = new URLSearchParams(window.location.search).get("view");
+    if (asked === "projects" || asked === "recipes") return asked;
     return window.localStorage.getItem(VIEW_KEY) === "recipes" ? "recipes" : "projects";
   } catch {
     return "projects";
@@ -410,8 +414,18 @@ export default function ProjectsPage() {
     }
   }
 
+  /** Bought, by the account's unlocks or, for a book only on this device, its local one. */
+  function projectPurchased(project: PrintProjectSummary): boolean {
+    return localOnlyIds.has(project.id) ? isCookbookProjectUnlocked(project.id) : purchasedIds.has(project.id);
+  }
+
   async function confirmDelete() {
     if (!pendingDelete) return;
+    // A paid cookbook is never deleted, however the request got here.
+    if (!projectDeletable(pendingDelete, projectPurchased(pendingDelete))) {
+      setPendingDelete(null);
+      return;
+    }
     // Forget that these recipes ever became this project. Without it, printing
     // them again would file straight back into a document that has just been
     // deleted, and the deletion would look like it had not worked.
@@ -669,22 +683,24 @@ export default function ProjectsPage() {
                     aria-label={`Open ${projectListTitle(project)}`}
                   />
                   <ProjectCover project={project} />
-                  <div className="flex min-w-0 flex-1 flex-col p-cp-3 sm:p-cp-4">
+                  <div className="flex min-w-0 flex-1 flex-col px-cp-3 py-cp-2 sm:p-cp-4">
                     <div className="flex items-start justify-between gap-cp-3">
                       <div className="min-w-0">
-                        <span className="text-cp-label font-bold uppercase tracking-wide text-ink-soft">
+                        {/* The section heading already says which kind, so a
+                            phone leaves the label off. */}
+                        <span className="hidden text-cp-label font-bold uppercase tracking-wide text-ink-soft sm:inline">
                           {project.kind === "printProject" ? "Recipe cards" : "Cookbook"}
                         </span>
                         {/* A card title sits UNDER the section heading in the
                             hierarchy, so it takes --cp-fs-body, not the section
                             heading's size. */}
-                        <h3 className="mt-cp-1 line-clamp-2 text-cp-body font-bold leading-snug">
+                        <h3 className="line-clamp-2 text-cp-body font-bold leading-snug sm:mt-cp-1">
                           {projectListTitle(project)}
                         </h3>
                       </div>
                       <div className="flex shrink-0 items-center gap-cp-1">
                         <IconButton
-                          className="relative z-20"
+                          className="relative z-20 h-8 w-8 sm:h-10 sm:w-10"
                           aria-label={`Rename ${projectListTitle(project)}`}
                           title="Rename"
                           onClick={() => {
@@ -694,12 +710,15 @@ export default function ProjectsPage() {
                         >
                           <PencilIcon size={ICON_SIZE.md} />
                         </IconButton>
-                        <IconButton className="relative z-20" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
-                          <TrashIcon size={ICON_SIZE.md} />
-                        </IconButton>
+                        {/* No delete on a book someone paid for (projectDeletable). */}
+                        {projectDeletable(project, projectPurchased(project)) && (
+                          <IconButton className="relative z-20 h-8 w-8 sm:h-10 sm:w-10" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
+                            <TrashIcon size={ICON_SIZE.md} />
+                          </IconButton>
+                        )}
                       </div>
                     </div>
-                    <div className="mt-cp-2 flex flex-wrap items-center gap-cp-2 text-cp-caption text-ink-soft sm:mt-cp-3">
+                    <div className="mt-cp-1 flex flex-wrap items-center gap-cp-2 text-cp-caption text-ink-soft sm:mt-cp-3">
                       <span>{project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"}</span>
                       <span aria-hidden>·</span>
                       <span>Updated {projectDate(project)}</span>
@@ -709,7 +728,7 @@ export default function ProjectsPage() {
                         on them answered a question nobody had asked, and raised
                         the idea that they might cost something. */}
                     {project.kind !== "printProject" && (
-                      <div className="mt-cp-2 flex flex-wrap items-center gap-cp-2 sm:mt-cp-3">
+                      <div className="mt-cp-1 flex flex-wrap items-center gap-cp-2 sm:mt-cp-3">
                         {/* A book on this device's shelf has no account
                             document behind it, so `purchasedIds` (built from
                             the account's unlock collections) can't speak for
