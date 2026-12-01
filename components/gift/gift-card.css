@@ -30,6 +30,10 @@
   --gift-body-font: var(--font-karla), system-ui, sans-serif;
   --gift-title-font: var(--font-karla), system-ui, sans-serif;
   --gift-title-weight: 800;
+  /* Each face's width per character, as a share of its size, measured on
+     ordinary names with a little to spare: what the fitting below divides by. */
+  --gift-title-em: 0.62;
+  --gift-body-em: 0.62;
   position: relative;
   width: 100%;
   aspect-ratio: 5 / 3;
@@ -98,7 +102,9 @@
   overflow: hidden;
   color: var(--gift-orange);
   font-family: var(--gift-title-font);
-  font-size: calc(var(--gift-u) * 84 * var(--gift-to-scale, 1));
+  /* Full size until the line is full, then just small enough to fit its
+     1034 units: 84 x per-character width x characters. */
+  font-size: calc(var(--gift-u) * 84 * min(1, 1034 / (84 * var(--gift-title-em) * var(--gift-chars, 1))));
   font-weight: var(--gift-title-weight);
   font-synthesis: none;
   line-height: calc(var(--gift-u) * 104);
@@ -124,7 +130,8 @@
   overflow: hidden;
   padding: 0 calc(var(--gift-u) * 4) calc(var(--gift-u) * 8);
   border-bottom: calc(var(--gift-u) * 2.5) solid var(--gift-ink);
-  font-size: calc(var(--gift-u) * 50);
+  /* As the "For" line: full size until it fills its 584 units. */
+  font-size: calc(var(--gift-u) * 50 * min(1, 584 / (50 * var(--gift-body-em) * var(--gift-chars, 1))));
   font-weight: 700;
   line-height: calc(var(--gift-u) * 62);
   text-overflow: ellipsis;
@@ -237,6 +244,7 @@
   --gift-body-font: var(--font-nunito), system-ui, sans-serif;
   --gift-title-font: var(--font-berkshire-swash), Georgia, serif;
   --gift-title-weight: 400;
+  --gift-title-em: 0.6;
   background-image: url("/images/christmas-linen.webp");
 }
 .rp-gift-card--christmas .rp-gift-card__art {
@@ -263,6 +271,7 @@
   --gift-body-font: var(--font-nunito), system-ui, sans-serif;
   --gift-title-font: var(--font-shantell-sans), "Comic Sans MS", system-ui, sans-serif;
   --gift-title-weight: 700;
+  --gift-title-em: 0.68;
 }
 .rp-gift-card--winter .rp-gift-card__art {
   display: block;
@@ -291,6 +300,8 @@
   --gift-body-font: var(--font-lora), Georgia, serif;
   --gift-title-font: var(--font-fraunces), Georgia, serif;
   --gift-title-weight: 700;
+  --gift-title-em: 0.66;
+  --gift-body-em: 0.63;
 }
 .rp-gift-card--heirloom .rp-gift-card__art {
   display: block;

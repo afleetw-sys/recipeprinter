@@ -1,3 +1,4 @@
+import type React from "react";
 import type { GiftCardFaceContent } from "@/types/recipe";
 
 /**
@@ -25,18 +26,22 @@ export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceCon
           <span className="rp-gift-card__wordmark">RecipePrinter</span>
         </div>
         <p className="rp-gift-card__title">Gift Card</p>
-        <p className="rp-gift-card__to" style={{ ["--gift-to-scale" as string]: toLineScale(face.to) }}>
+        <p className="rp-gift-card__to" style={fitChars(face.to ? `For ${face.to}` : "For")}>
           {/* "For" alone until there's a name (Amelia, 2026-12-01): no stand-in "you". */}
           {face.to ? `For ${face.to}` : "For"}
         </p>
 
         <div className="rp-gift-card__field rp-gift-card__field--amount">
-          <span className="rp-gift-card__value">{face.amount}</span>
+          <span className="rp-gift-card__value" style={fitChars(face.amount)}>
+            {face.amount}
+          </span>
           <span className="rp-gift-card__label">{face.amountLabel}</span>
         </div>
         <div className="rp-gift-card__field rp-gift-card__field--from">
           {/* Blank when the buyer left it empty: a line to write on. */}
-          <span className="rp-gift-card__value">{face.from ?? ""}</span>
+          <span className="rp-gift-card__value" style={fitChars(face.from ?? "")}>
+            {face.from ?? ""}
+          </span>
           <span className="rp-gift-card__label">From the kitchen of</span>
         </div>
 
@@ -80,12 +85,12 @@ export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceCon
 }
 
 /**
- * How much the "For" line shrinks so a long name fits on the card rather than
- * ending in "…" (about 25 characters fit at full size). A
- * character count is close enough for one line of script, and it is the same
- * on screen and in the renderer, where nothing can be measured first.
+ * A name shrinks to fit its line rather than ending in "…" (Amelia,
+ * 2026-12-01). CSS does the fitting from the text's length and each design's
+ * measured character width (`--gift-title-em` / `--gift-body-em` in
+ * gift-card.css), so it is the same on screen and in the PDF renderer, where
+ * nothing is measured first.
  */
-function toLineScale(to: string | undefined): number {
-  const length = `For ${to ?? ""}`.length;
-  return Math.max(0.55, Math.min(1, 25 / length));
+function fitChars(text: string): React.CSSProperties {
+  return { ["--gift-chars" as string]: Math.max(1, text.length) };
 }
