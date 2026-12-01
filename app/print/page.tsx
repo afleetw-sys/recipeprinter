@@ -6414,11 +6414,16 @@ export default function PrintPage() {
     // reads "Buy & download", and on to the add the cook asked for once it's
     // bought. Cancelling leaves the book exactly as it was.
     if (bookCapReached) {
-      track("cookbook_preview_full", { recipeCount, price: cookbookPrice });
-      void purchaseCookbookAndContinue(() => openAddRecipeDialogAt(navItem));
+      buyBookThenAdd(() => openAddRecipeDialogAt(navItem));
       return;
     }
     openAddRecipeDialogAt(navItem);
+  }
+  /** The checkout every add on a full free preview goes through first: this
+      Add button and Organize's chapter Add buttons. */
+  function buyBookThenAdd(then: () => void) {
+    track("cookbook_preview_full", { recipeCount, price: cookbookPrice });
+    void purchaseCookbookAndContinue(then);
   }
   /**
    * A blank page, straight after the page being looked at, where a recipe
@@ -8182,6 +8187,7 @@ export default function PrintPage() {
           hasRecipes={recipeCount > 0}
           bookHeader={railBookHeader}
           bookCapReached={bookCapReached}
+          buyBookThenAdd={buyBookThenAdd}
           multiRecipeAddLocked={multiRecipeAddLocked}
           railScrollRef={railScrollRef}
           railDrag={railDrag}

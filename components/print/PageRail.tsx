@@ -48,6 +48,7 @@ import type { useRailSelection } from "@/lib/useRailSelection";
 import type { QueueItem, Section, RailSortMode } from "@/types/recipe";
 import { ChapterAddSplit, type ChapterAddFrom } from "@/components/print/ChapterAddSplit";
 import { SearchField } from "@/components/SearchField";
+import { BUY_AND_ADD_RECIPES } from "@/lib/bookCapAdd";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import {
@@ -180,6 +181,10 @@ interface PageRailProps {
   /** An unbought cookbook's free preview is full: adding goes to checkout
       first, and the button says so. */
   bookCapReached?: boolean;
+  /** Buys this cookbook, then runs `then` (app/print/page.tsx
+      `buyBookThenAdd`, the same checkout the Add button above goes through).
+      Organize's chapter Add buttons use it while `bookCapReached`. */
+  buyBookThenAdd: (then: () => void) => void;
   /** Whether the NEXT recipe added here would be the one that requires Pro —
       true once a project already has a recipe and the customer lacks Pro
       (see `hasMultiRecipeEntitlement` in lib/recipePrinterPurchases.ts).
@@ -280,6 +285,7 @@ export function PageRail(props: PageRailProps) {
     hasRecipes,
     bookHeader,
     bookCapReached = false,
+    buyBookThenAdd,
     multiRecipeAddLocked,
     railScrollRef,
     railDrag,
@@ -746,7 +752,7 @@ export function PageRail(props: PageRailProps) {
                     whole button read as smaller than the ones in the header. */}
                 <PlusIcon size={ICON_SIZE.md} />
                 {bookCapReached
-                  ? "Buy & add recipes"
+                  ? BUY_AND_ADD_RECIPES
                   : projectMeta.meta.cookbookMode
                     ? "Add recipes"
                     : hasRecipes
@@ -1328,6 +1334,7 @@ export function PageRail(props: PageRailProps) {
                         <ChapterAddSplit
                           canPickFromBook={canPickFromBook(group.sectionId!)}
                           onAdd={(from) => openAddToSection(group.sectionId!, from)}
+                          buyBookFirst={bookCapReached ? buyBookThenAdd : undefined}
                         />
                       )}
                     </div>
@@ -1457,6 +1464,7 @@ export function PageRail(props: PageRailProps) {
                           <ChapterAddSplit
                             canPickFromBook={canPickFromBook(section.id)}
                             onAdd={(from) => openAddToSection(section.id, from)}
+                            buyBookFirst={bookCapReached ? buyBookThenAdd : undefined}
                           />
                         )}
                         {/* Move, rename and delete wait in a menu so the
@@ -1709,6 +1717,7 @@ export function PageRail(props: PageRailProps) {
                       <ChapterAddSplit
                         canPickFromBook={canPickFromBook(group.sectionId!)}
                         onAdd={(from) => openAddToSection(group.sectionId!, from)}
+                        buyBookFirst={bookCapReached ? buyBookThenAdd : undefined}
                       />
                     </div>
                   )}
