@@ -32,8 +32,8 @@ import { useSiteOrigin } from "@/lib/useSiteOrigin";
  */
 
 const CHOICES: { kind: GiftKind; title: string; buy: string; blurb: string; price: string; icon: typeof CrownIcon }[] = [
-  { kind: "pro_year", title: "A year of Pro", buy: "Buy a year of Pro", blurb: "12 months of every theme, 4x6 cards and unlimited imports.", price: PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, ""), icon: CrownIcon },
   { kind: "cookbook", title: "A cookbook", buy: "Buy a cookbook", blurb: "One cookbook they build from their own recipes.", price: COOKBOOK_PRICE_FALLBACK, icon: BookIcon },
+  { kind: "pro_year", title: "A year of Pro", buy: "Buy a year of Pro", blurb: "12 months of every theme, 4x6 cards and unlimited imports.", price: PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, ""), icon: CrownIcon },
 ];
 
 type Phase =
@@ -51,7 +51,7 @@ export function GiftPage() {
   useEffect(() => setMounted(true), []);
   const user = mounted ? auth.user : null;
   const { label: price } = useVisitorPrices();
-  const [kind, setKind] = useState<GiftKind>("pro_year");
+  const [kind, setKind] = useState<GiftKind>("cookbook");
   const [toName, setToName] = useState("");
   const [fromName, setFromName] = useState("");
   const [phase, setPhase] = useState<Phase>({ step: "idle" });
@@ -145,7 +145,7 @@ export function GiftPage() {
         <header className="mb-cp-5 max-w-2xl sm:mb-cp-7">
           <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em] sm:text-cp-hero-sm">Gift RecipePrinter</h1>
           <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
-            {"Give a year of Pro or a cookbook. You'll get a card to print or send, with a code they redeem on their own account."}
+            {"Give a cookbook or a year of Pro. You'll get a card to print or send, with a code they redeem on their own account."}
           </p>
         </header>
 
