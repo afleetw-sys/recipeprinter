@@ -8,7 +8,7 @@ import type { Promo } from "@/lib/promos";
 const DISMISS_KEY = "rp.promoDismissed.";
 
 /**
- * A one-line offer under a landing page's hero (lib/promos.ts). Rendered by
+ * A one-line offer above a landing page's hero (lib/promos.ts). Rendered by
  * the server only while the promo runs; this hides it once dismissed, and
  * past `endsAt` for a page that was cached just before the end.
  */
@@ -40,7 +40,7 @@ export function PromoBanner({ promo }: { promo: Promo }) {
   return (
     <aside
       aria-label="Offer"
-      className="flex max-w-[40rem] items-center gap-cp-3 rounded-2xl border border-line bg-card py-cp-2 pl-cp-4 pr-cp-2"
+      className="flex w-full items-center gap-cp-3 rounded-2xl border border-line bg-card py-cp-2 pl-cp-4 pr-cp-2"
     >
       <p className="flex-1 text-cp-small leading-relaxed text-ink">
         {at < 0 ? (
