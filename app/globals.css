@@ -4033,9 +4033,9 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
     padding: 3rem 2.5rem;
   }
   .rp-gift-panel {
-    --gift-panel-pad-x: 3.25rem;
+    --gift-panel-pad-x: 2.5rem;
     order: -1;
-    padding: 3rem var(--gift-panel-pad-x) 0;
+    padding: 2.25rem var(--gift-panel-pad-x) 0;
     border-top: 0;
     border-right: 1px solid var(--cp-line);
   }
@@ -4058,22 +4058,22 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
   border-top-color: var(--cp-line);
 }
 
-/* A note that belongs to the choice above it: a soft accent tint. */
+/* A note that belongs to the choice above it: a quiet grey (Amelia, 2026-12-01). */
 .rp-gift-callout {
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
   padding: 0.8rem 1rem;
-  border: 1px solid color-mix(in srgb, var(--cp-accent) 22%, var(--cp-line));
+  border: 1px solid var(--cp-line);
   border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--cp-accent) 7%, var(--cp-card));
+  background: color-mix(in srgb, var(--cp-ink) 4%, var(--cp-card));
   color: var(--cp-ink);
   font-size: var(--cp-fs-small);
   line-height: 1.45;
 }
 .rp-gift-callout svg {
   margin-top: 0.1rem;
-  color: var(--cp-accent);
+  color: var(--cp-ink-soft);
 }
 /* The gift choices: SelectTile (/print's tile toggle), laid out as a row. */
 .rp-gift-tile {
