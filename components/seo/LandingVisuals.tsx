@@ -148,7 +148,7 @@ function boldProMentions(text: string) {
   ));
 }
 
-export function HowItWorks({ steps }: { steps: { name: string; text: string }[] }) {
+export function HowItWorks({ steps }: { steps: { name: string; text: string | ReactNode }[] }) {
   return (
     <ol className="grid gap-cp-6 sm:grid-cols-2 lg:grid-cols-4">
       {steps.map((step, index) => (
@@ -166,7 +166,8 @@ export function HowItWorks({ steps }: { steps: { name: string; text: string }[] 
           </div>
           <h3 className="mt-cp-3 font-bold tracking-[-0.01em]">{step.name}</h3>
           <p className="mt-cp-1 text-ink-soft text-cp-small leading-relaxed">
-            {boldProMentions(step.text)}
+            {/* A step with links arrives already built (see app/[slug]/page.tsx). */}
+            {typeof step.text === "string" ? boldProMentions(step.text) : step.text}
           </p>
         </li>
       ))}
