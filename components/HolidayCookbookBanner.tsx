@@ -79,10 +79,10 @@ export function HolidayCookbookBanner({
           Start a cookbook
         </button>
         <p className="rp-cookbook-offer__gift text-cp-small leading-relaxed text-ink-soft">
-          Shopping for a cook this Christmas?{" "}
+          Know someone who&rsquo;d love RecipePrinter?{" "}
           <Link
             href="/gift"
-            className="inline-flex items-center gap-cp-1 font-bold text-ink underline underline-offset-2 hover:text-accent-ink"
+            className="inline-flex items-center gap-cp-1 font-bold text-ink underline-offset-2 hover:underline"
             onClick={() => track("gift_entry_clicked", { from: "home_banner" })}
           >
             <GiftIcon size={ICON_SIZE.sm} />
