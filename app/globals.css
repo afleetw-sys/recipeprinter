@@ -4019,8 +4019,17 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 .rp-gift-choice:has(input:disabled) {
   cursor: default;
 }
-/* The card on /gift and /redeem: a hairline so its pale paper reads against the page. */
+/* The card on /gift and /redeem: a hairline so its pale paper reads against
+   the page. Capped and centred (Amelia, 2026-12-01: smaller); rem, so it
+   still grows with zoom. */
+.rp-gift-preview {
+  max-width: 26rem;
+  margin-inline: auto;
+}
 .rp-gift-preview .rp-gift-card {
+  /* White on screen so the card reads as a card, not an outline on the
+     page's near-identical paper (Amelia, 2026-12-01). Print keeps its own. */
+  background: var(--cp-card);
   outline: 1px solid var(--cp-line);
 }
 

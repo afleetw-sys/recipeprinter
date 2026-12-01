@@ -249,7 +249,6 @@ export function GiftPage() {
                 className="rp-gift-preview"
                 face={giftCardFace({ kind, code: null, toName, fromName }, origin, sampleQr)}
               />
-              <p className="mt-cp-3 text-center text-cp-small text-ink-soft">{"Their own code and QR code go on the card once it's paid for."}</p>
             </section>
           </div>
         )}
