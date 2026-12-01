@@ -5,6 +5,7 @@ import { adaptCookPilotRecipes, normalizeImportURL } from "@/lib/cookpilot";
 import { BLOCKED_REMEDY, joinedLinksMessage, searchPageMessage, unwrapRedirectUrl } from "@/lib/importUrl";
 import { isBlockedAddress } from "@/lib/server/publicAddress";
 import { callerKey, rateLimit } from "@/lib/server/rateLimit";
+import { isFromAnotherSite } from "@/lib/server/requestOrigin";
 import { requestDeadline, type Deadline } from "@/lib/server/requestDeadline";
 import { startRouteTiming, type RouteTiming } from "@/lib/server/serverTiming";
 import { placeholderHostMessage } from "@/lib/friendlyErrors";
@@ -643,6 +644,12 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
   // Started before anything else, because the clock this is shadowing — the
   // platform's — starts at invocation too.
   const deadline = requestDeadline(REQUEST_BUDGET_MS);
+  if (isFromAnotherSite(request)) {
+    return NextResponse.json(
+      { success: false, error: "Imports only work on RecipePrinter itself." } satisfies ParseResponse,
+      { status: 403 },
+    );
+  }
   const limit = rateLimit(`parse:${callerKey(request)}`, PARSE_LIMIT, PARSE_WINDOW_MS);
   if (!limit.ok) {
     return NextResponse.json(

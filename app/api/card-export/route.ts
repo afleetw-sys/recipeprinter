@@ -4,6 +4,7 @@ import { planCardExport } from "@/lib/server/cardExport";
 import { bearerToken, checkIdToken } from "@/lib/server/cookbookAccess";
 import { activeEntitlements, anonymousEntitlements, isAnonymousCustomerId } from "@/lib/server/printPass";
 import { callerKey, rateLimit } from "@/lib/server/rateLimit";
+import { isFromAnotherSite } from "@/lib/server/requestOrigin";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -69,6 +70,8 @@ function skippedPhotoTitles(value: unknown): string[] {
 
 export async function POST(request: Request) {
   const requestId = randomUUID();
+  // Another website's visitors must not spend renderer time for it.
+  if (isFromAnotherSite(request)) return jsonError("Downloads only work on RecipePrinter itself.", 403);
   const limit = rateLimit(`card-export:${callerKey(request)}`, LIMIT, WINDOW_MS);
   if (!limit.ok) {
     return NextResponse.json(

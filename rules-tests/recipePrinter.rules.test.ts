@@ -360,6 +360,31 @@ describe("Recipe Printer Storage namespace", () => {
     );
   });
 
+  // CookPilot signs visitors in anonymously and stores their recipe photos
+  // here, so any session may write its own folder. It must stay a photo
+  // folder: a file of any type or size was free hosting for anyone who opened
+  // the site.
+  test("recipe-images takes only photos under 12 MB, from any session, and still deletes", async () => {
+    const owners = [
+      { uid: "cook", token: undefined },
+      { uid: "anon-cook", token: { firebase: { sign_in_provider: "anonymous" as const } } },
+    ];
+    for (const { uid, token } of owners) {
+      const storage = environment.authenticatedContext(uid, token).storage();
+      const photo = storage.ref(`recipe-images/${uid}/r1_abc.jpg`);
+      await assertSucceeds(Promise.resolve(photo.putString("image", "raw", { contentType: "image/jpeg" })));
+      await assertSucceeds(Promise.resolve(photo.delete()));
+      await assertFails(
+        Promise.resolve(storage.ref(`recipe-images/${uid}/movie.zip`).putString("zip", "raw", { contentType: "application/zip" })),
+      );
+      await assertFails(
+        Promise.resolve(
+          storage.ref(`recipe-images/${uid}/huge.jpg`).putString("x".repeat(13 * 1024 * 1024), "raw", { contentType: "image/jpeg" }),
+        ),
+      );
+    }
+  });
+
   test("an anonymous Firebase session cannot upload to its own photo prefix", async () => {
     const anonymousSession = environment
       .authenticatedContext("anon-uid", { firebase: { sign_in_provider: "anonymous" } })
