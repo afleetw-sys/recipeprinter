@@ -1,5 +1,5 @@
 import { formatGiftCode, GIFT_FROM_MAX, GIFT_TO_MAX, type GiftKind } from "@/lib/giftProduct";
-import type { GiftCardFaceContent, Recipe } from "@/types/recipe";
+import type { GiftCardDesignId, GiftCardFaceContent, Recipe } from "@/types/recipe";
 
 /**
  * The gift card: RecipePrinter's own design (components/gift/GiftCardDesign),
@@ -17,11 +17,29 @@ export interface GiftCardContent {
   code: string | null;
   toName?: string | null;
   fromName?: string | null;
+  design?: GiftCardDesignId | null;
+}
+
+/**
+ * The card designs a buyer picks from (Amelia, 2026-12-01: more designs, none
+ * that look generated). Each is her layout recoloured, with one piece of the
+ * recipe themes' own hand-drawn art in a corner the layout leaves free.
+ */
+export const GIFT_CARD_DESIGNS: { id: GiftCardDesignId; label: string }[] = [
+  { id: "classic", label: "Classic" },
+  { id: "christmas", label: "Christmas" },
+  { id: "winter", label: "Winter" },
+  { id: "heirloom", label: "Heirloom" },
+  { id: "market", label: "Market" },
+];
+
+export function normalizeGiftCardDesign(value: unknown): GiftCardDesignId {
+  return GIFT_CARD_DESIGNS.find((design) => design.id === value)?.id ?? "classic";
 }
 
 /** The card's amount line and the words under it. */
 export const GIFT_AMOUNT: Record<GiftKind, { amount: string; label: string }> = {
-  pro_year: { amount: "One Year", label: "Subscription amount" },
+  pro_year: { amount: "One Year of Pro", label: "Subscription amount" },
   cookbook: { amount: "One Cookbook", label: "Gift amount" },
 };
 
@@ -47,6 +65,7 @@ export function giftCardFace(
   const from = clip(content.fromName, GIFT_FROM_MAX);
   const { amount, label } = GIFT_AMOUNT[content.kind];
   return {
+    design: normalizeGiftCardDesign(content.design),
     ...(to ? { to } : {}),
     ...(from ? { from } : {}),
     amount,

@@ -20,19 +20,31 @@
   --gift-blue: #3f74ad;
   --gift-orange: #e0644a;
   --gift-pencil: #4a4a4a;
+  /* What each design (below) changes. These defaults are Classic. */
+  --gift-paper: #f4f6f1;
+  --gift-dot-bg: #c3defa;
+  --gift-dot-ink: #2f6fd0;
+  --gift-title-font: var(--font-figtree), system-ui, sans-serif;
+  --gift-hand-font: var(--font-gochi-hand), cursive;
   position: relative;
   width: 100%;
   aspect-ratio: 5 / 3;
   overflow: hidden;
   border-radius: calc(var(--gift-u) * 40);
-  background: #f4f6f1;
+  background: var(--gift-paper);
+  background-size: cover;
   color: var(--gift-ink);
   font-family: var(--font-figtree), system-ui, sans-serif;
   line-height: 1.15;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
-.rp-gift-card > * {
+.rp-gift-card__stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+}
+.rp-gift-card__stage > * {
   position: absolute;
   margin: 0;
 }
@@ -71,6 +83,7 @@
 }
 .rp-gift-card__title {
   top: calc(var(--gift-u) * 62);
+  font-family: var(--gift-title-font);
   font-size: calc(var(--gift-u) * 92);
   font-weight: 800;
   letter-spacing: 0.03em;
@@ -81,8 +94,8 @@
   overflow: hidden;
   color: var(--gift-orange);
   font-family: var(--font-birthstone), cursive;
-  font-size: calc(var(--gift-u) * 128);
-  line-height: 1.2;
+  font-size: calc(var(--gift-u) * 128 * var(--gift-to-scale, 1));
+  line-height: calc(var(--gift-u) * 154);
   text-overflow: ellipsis;
   /* Birthstone is a fine pen; the design's script is a brush. */
   -webkit-text-stroke: calc(var(--gift-u) * 1.6) currentColor;
@@ -108,7 +121,7 @@
   padding: 0 calc(var(--gift-u) * 12) calc(var(--gift-u) * 6);
   border-bottom: calc(var(--gift-u) * 2.5) solid #1d1d1d;
   color: var(--gift-pencil);
-  font-family: var(--font-gochi-hand), cursive;
+  font-family: var(--gift-hand-font);
   font-size: calc(var(--gift-u) * 62);
   line-height: calc(var(--gift-u) * 78);
   text-align: center;
@@ -131,7 +144,7 @@
   padding: 0;
   list-style: none;
   color: var(--gift-pencil);
-  font-family: var(--font-gochi-hand), cursive;
+  font-family: var(--gift-hand-font);
   font-size: calc(var(--gift-u) * 34);
   line-height: calc(var(--gift-u) * 46);
 }
@@ -149,8 +162,8 @@
   height: calc(var(--gift-u) * 40);
   margin-top: calc(var(--gift-u) * 3);
   border-radius: 999px;
-  background: #c3defa;
-  color: #2f6fd0;
+  background: var(--gift-dot-bg);
+  color: var(--gift-dot-ink);
   font-family: var(--font-figtree), system-ui, sans-serif;
   font-size: calc(var(--gift-u) * 22);
   font-weight: 500;
@@ -164,14 +177,14 @@
   left: calc(var(--gift-u) * 732);
   top: calc(var(--gift-u) * 700);
   color: var(--gift-pencil);
-  font-family: var(--font-gochi-hand), cursive;
+  font-family: var(--gift-hand-font);
   font-size: calc(var(--gift-u) * 34);
 }
 .rp-gift-card__scan {
   left: calc(var(--gift-u) * 912);
   top: calc(var(--gift-u) * 722);
   color: var(--gift-pencil);
-  font-family: var(--font-gochi-hand), cursive;
+  font-family: var(--gift-hand-font);
   font-size: calc(var(--gift-u) * 31);
   line-height: 1.15;
   text-align: center;
@@ -198,4 +211,111 @@
   border: calc(var(--gift-u) * 3) dashed #b9c1b5;
   border-radius: calc(var(--gift-u) * 12);
   box-sizing: border-box;
+}
+
+/* ---- Designs -------------------------------------------------------------
+   Each is the same layout with its own paper, inks and one piece of the
+   recipe themes' hand-drawn art (public/images, the same files the themes
+   print) in the top-right corner, which the layout leaves free beside the
+   title. `__art` is empty on Classic. */
+.rp-gift-card__art {
+  display: none;
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+
+/* Christmas: the Christmas theme's linen stock and its Santa hats. */
+.rp-gift-card--christmas {
+  --gift-ink: #2a2321;
+  --gift-blue: #b3262d;
+  --gift-orange: #2f6a3e;
+  --gift-dot-bg: #f4d3cf;
+  --gift-dot-ink: #b3262d;
+  background-image: url("/images/christmas-linen.webp");
+}
+.rp-gift-card--christmas .rp-gift-card__art {
+  display: block;
+  top: calc(var(--gift-u) * 30);
+  right: calc(var(--gift-u) * 26);
+  width: calc(var(--gift-u) * 260);
+  height: calc(var(--gift-u) * 74);
+  /* Only the hats: they fill the right 31% of the strip. */
+  background-image: url("/images/christmas-hats.png");
+  background-size: calc(var(--gift-u) * 848) auto;
+  background-position: right center;
+}
+
+/* Winter: frosty blue stock and the Winter theme's snowflakes. */
+.rp-gift-card--winter {
+  --gift-paper: #eef3f8;
+  --gift-ink: #22364c;
+  --gift-blue: #3d6c9e;
+  --gift-orange: #4f7fb4;
+  --gift-pencil: #3e4c5c;
+  --gift-dot-bg: #d6e4f2;
+  --gift-dot-ink: #3d6c9e;
+}
+.rp-gift-card--winter .rp-gift-card__art {
+  display: block;
+  top: calc(var(--gift-u) * 22);
+  right: calc(var(--gift-u) * 30);
+  /* Above the "For" line (top 178), so a long name never runs into it. */
+  width: calc(var(--gift-u) * 150);
+  height: calc(var(--gift-u) * 150);
+  background-image: url("/images/winter-flakes-right.svg");
+  background-size: contain;
+  background-position: right top;
+}
+
+/* Heirloom: cream stock, an old cookbook's serif and typewriter, and the
+   Heirloom theme's whisk and spatula. */
+.rp-gift-card--heirloom {
+  --gift-paper: #f5ecdc;
+  --gift-ink: #3a2a22;
+  --gift-blue: #8b2c26;
+  --gift-orange: #8b2c26;
+  --gift-pencil: #4a3a30;
+  --gift-dot-bg: #ead3c6;
+  --gift-dot-ink: #8b2c26;
+  --gift-title-font: var(--font-fraunces), Georgia, serif;
+  --gift-hand-font: var(--font-courier-prime), "Courier New", monospace;
+}
+.rp-gift-card--heirloom .rp-gift-card__art {
+  display: block;
+  top: calc(var(--gift-u) * 22);
+  right: calc(var(--gift-u) * 40);
+  /* Above the "For" line (top 178), so a long name never runs into it. */
+  width: calc(var(--gift-u) * 170);
+  height: calc(var(--gift-u) * 150);
+  background-image: url("/images/heirloom-whisk.svg"), url("/images/heirloom-spatula.svg");
+  background-size: auto 100%, auto 88%;
+  background-position: left top, right bottom;
+}
+/* The typewriter runs wider than the pen it replaces. */
+.rp-gift-card--heirloom .rp-gift-card__steps {
+  font-size: calc(var(--gift-u) * 29);
+}
+.rp-gift-card--heirloom .rp-gift-card__value {
+  font-size: calc(var(--gift-u) * 52);
+}
+
+/* Market: the Market theme's painted band across the top. */
+.rp-gift-card--market {
+  --gift-paper: #fbf7ef;
+  --gift-ink: #243034;
+  --gift-blue: #2f7d6b;
+  --gift-orange: #d2553f;
+  --gift-dot-bg: #d4ece5;
+  --gift-dot-ink: #2f7d6b;
+}
+.rp-gift-card--market .rp-gift-card__art {
+  display: block;
+  top: calc(var(--gift-u) * 8);
+  left: 0;
+  right: 0;
+  height: calc(var(--gift-u) * 36);
+  background-image: url("/images/market-band.svg");
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  background-position: center;
 }

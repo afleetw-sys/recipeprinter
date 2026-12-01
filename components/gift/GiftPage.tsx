@@ -8,12 +8,15 @@ import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAu
 import { SelectTile } from "@/components/Controls";
 import { BookIcon, CheckIcon, CrownIcon, DownloadIcon, ICON_SIZE, LinkIcon, SpinnerIcon } from "@/components/icons";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
-import { giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS } from "@/lib/giftCard";
+import { GIFT_CARD_DESIGNS, giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS } from "@/lib/giftCard";
+import type { GiftCardDesignId } from "@/types/recipe";
 import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { GIFT_FROM_MAX, GIFT_TO_MAX, giftUrl, type GiftKind } from "@/lib/giftProduct";
 import {
   downloadGiftCard,
   myGifts,
+  giftDesignFor,
+  rememberGiftDesign,
   rememberPendingGift,
   takePendingGift,
   waitForGift,
@@ -56,6 +59,7 @@ export function GiftPage() {
   const [kind, setKind] = useState<GiftKind>("cookbook");
   const [toName, setToName] = useState("");
   const [fromName, setFromName] = useState("");
+  const [design, setDesign] = useState<GiftCardDesignId>("classic");
   const [phase, setPhase] = useState<Phase>({ step: "idle" });
   const [error, setError] = useState<string | null>(null);
   const [login, setLogin] = useState(false);
@@ -78,6 +82,7 @@ export function GiftPage() {
     setKind(pending.kind);
     setToName(pending.toName);
     setFromName(pending.fromName);
+    if (pending.design) setDesign(pending.design);
   }, []);
 
   // Gifts this account already bought. Quiet if the list can't load.
@@ -103,8 +108,14 @@ export function GiftPage() {
 
   async function buy() {
     setError(null);
+    // Both names go on the card (Amelia, 2026-12-01): a card "For you" from
+    // no one reads like a sample, not a gift.
+    if (!toName.trim() || !fromName.trim()) {
+      setError(!toName.trim() ? "Add who it's for. Their name goes on the card." : "Add who it's from. Your name goes on the card.");
+      return;
+    }
     if (!user) {
-      rememberPendingGift({ action: "buy", kind, toName, fromName });
+      rememberPendingGift({ action: "buy", kind, toName, fromName, design });
       setLogin(true);
       return;
     }
@@ -131,6 +142,7 @@ export function GiftPage() {
       track("purchase_completed", { product, customerId: user.uid });
       setPhase({ step: "waiting" });
       const gift = await waitForGift(giftId);
+      if (gift) rememberGiftDesign(gift.code, design);
       setPhase(gift ? { step: "ready", gift: { ...gift, toName: gift.toName ?? toName.trim() } } : { step: "late" });
     } catch (buyError) {
       console.warn("RecipePrinter: gift purchase failed", buyError);
@@ -152,7 +164,7 @@ export function GiftPage() {
           ) : (
             <GiftCardDesign
               className="rp-gift-preview"
-              face={giftCardFace({ kind, code: null, toName, fromName }, origin, sampleQr)}
+              face={giftCardFace({ kind, code: null, toName, fromName, design }, origin, sampleQr)}
             />
           )}
         </section>
@@ -232,6 +244,15 @@ export function GiftPage() {
                 )}
               </fieldset>
 
+              <GiftDesignPicker
+                value={design}
+                onChange={setDesign}
+                kind={kind}
+                toName={toName}
+                fromName={fromName}
+                disabled={busy}
+              />
+
               <div className="grid grid-cols-2 gap-cp-3">
                 <div>
                   <label className="field-label" htmlFor="gift-to">{"Who's it for?"}</label>
@@ -242,6 +263,7 @@ export function GiftPage() {
                     maxLength={GIFT_TO_MAX}
                     autoComplete="off"
                     placeholder="Their name"
+                    required
                     disabled={busy}
                     onChange={(event) => setToName(event.target.value)}
                   />
@@ -255,6 +277,7 @@ export function GiftPage() {
                     maxLength={GIFT_FROM_MAX}
                     autoComplete="name"
                     placeholder="Your name"
+                    required
                     disabled={busy}
                     onChange={(event) => setFromName(event.target.value)}
                   />
@@ -307,6 +330,13 @@ export function GiftPage() {
 /** The card with its real code, and the ways to send it. */
 function GiftCardActions({ gift }: { gift: BoughtGift }) {
   const [qr, setQr] = useState<string | undefined>();
+  // The design it was bought in on this browser, else Classic. Switchable:
+  // the card is drawn from the gift's fields, so any design prints the same gift.
+  const [design, setDesign] = useState<GiftCardDesignId>(() => giftDesignFor(gift.code) ?? "classic");
+  function chooseDesign(next: GiftCardDesignId) {
+    setDesign(next);
+    rememberGiftDesign(gift.code, next);
+  }
   const [busy, setBusy] = useState<"pdf" | "png" | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -326,7 +356,7 @@ function GiftCardActions({ gift }: { gift: BoughtGift }) {
     setBusy(output);
     track("gift_card_action", { action: "print" });
     try {
-      await downloadGiftCard({ kind: gift.kind, code: gift.code, toName: gift.toName, fromName: gift.fromName, output });
+      await downloadGiftCard({ kind: gift.kind, code: gift.code, toName: gift.toName, fromName: gift.fromName, design, output });
     } catch (downloadError) {
       setError(downloadError instanceof Error ? downloadError.message : "The card couldn't be made. Try again in a moment.");
     } finally {
@@ -338,7 +368,15 @@ function GiftCardActions({ gift }: { gift: BoughtGift }) {
     <div className="flex flex-col gap-cp-4">
       <GiftCardDesign
         className="rp-gift-preview"
-        face={giftCardFace({ kind: gift.kind, code: gift.code, toName: gift.toName, fromName: gift.fromName }, origin, qr)}
+        face={giftCardFace({ kind: gift.kind, code: gift.code, toName: gift.toName, fromName: gift.fromName, design }, origin, qr)}
+      />
+      <GiftDesignPicker
+        value={design}
+        onChange={chooseDesign}
+        kind={gift.kind}
+        toName={gift.toName ?? ""}
+        fromName={gift.fromName ?? ""}
+        disabled={busy !== null}
       />
       <div className="flex flex-wrap gap-cp-2">
         <button type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => void download("pdf")}>
@@ -403,5 +441,54 @@ function YourGifts({ gifts }: { gifts: BoughtGift[] }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/**
+ * The card designs, each shown as itself: a small live card in a SelectTile
+ * (/print's tile toggle), so what's picked is exactly what prints.
+ */
+function GiftDesignPicker({
+  value,
+  onChange,
+  kind,
+  toName,
+  fromName,
+  disabled,
+}: {
+  value: GiftCardDesignId;
+  onChange: (design: GiftCardDesignId) => void;
+  kind: GiftKind;
+  toName: string;
+  fromName: string;
+  disabled?: boolean;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-cp-2">
+      <legend className="field-label">Card design</legend>
+      <div className="rp-gift-designs">
+        {GIFT_CARD_DESIGNS.map((option) => {
+          const active = option.id === value;
+          return (
+            <SelectTile key={option.id} selected={active} className="rp-gift-design-tile">
+              <input
+                type="radio"
+                name="gift-design"
+                aria-label={option.label}
+                className="sr-only"
+                value={option.id}
+                checked={active}
+                disabled={disabled}
+                onChange={() => onChange(option.id)}
+              />
+              <span aria-hidden className="rp-gift-design-tile__card">
+                <GiftCardDesign face={giftCardFace({ kind, code: null, toName, fromName, design: option.id })} />
+              </span>
+              <span className="rp-gift-design-tile__label">{option.label}</span>
+            </SelectTile>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }

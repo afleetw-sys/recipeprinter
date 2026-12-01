@@ -185,12 +185,17 @@ export interface Recipe {
   giftCard?: GiftCardFaceContent;
 }
 
+/** The gift card's look (components/gift/gift-card.css). "classic" is Amelia's own design. */
+export type GiftCardDesignId = "classic" | "christmas" | "winter" | "heirloom" | "market";
+
 export interface GiftCardFaceContent {
+  /** Which look. Missing is "classic". */
+  design?: GiftCardDesignId;
   /** The name on the "For" line: "Matthew Winger". Empty prints "For you". */
   to?: string;
   /** "From the kitchen of" line. Empty leaves the line blank to write on. */
   from?: string;
-  /** "One Year" or "One Cookbook". */
+  /** "One Year of Pro" or "One Cookbook". */
   amount: string;
   /** The words under the amount: "Subscription amount". */
   amountLabel: string;

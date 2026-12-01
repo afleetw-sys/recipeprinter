@@ -1,7 +1,8 @@
 "use client";
 
 import type { GiftKind } from "@/lib/giftProduct";
-import { sessionStore } from "@/lib/storage";
+import type { GiftCardDesignId } from "@/types/recipe";
+import { localStore, sessionStore } from "@/lib/storage";
 
 /**
  * Calls to CookPilot's `recipePrinterGift`. Through the shared helper, so each
@@ -94,7 +95,7 @@ const PENDING_GIFT_TTL_MS = 30 * 60 * 1000;
 
 export type PendingGift =
   | { action: "redeem"; code: string }
-  | { action: "buy"; kind: GiftKind; toName: string; fromName: string };
+  | { action: "buy"; kind: GiftKind; toName: string; fromName: string; design?: GiftCardDesignId };
 
 export function rememberPendingGift(pending: PendingGift): void {
   sessionStore.setJson(PENDING_GIFT_KEY, { ...pending, at: Date.now() });
@@ -110,6 +111,23 @@ export function takePendingGift(): PendingGift | null {
 }
 
 /**
+ * The design each gift's card was made in, on this browser. CookPilot keeps
+ * no design (the card is drawn here and by /api/gift-card from the gift's
+ * own fields), so a gift bought elsewhere opens in Classic, and any card can
+ * be switched before it is downloaded again.
+ */
+const GIFT_DESIGNS_KEY = "recipeprinter:gift-designs:v1";
+
+export function rememberGiftDesign(code: string, design: GiftCardDesignId): void {
+  const all = localStore.getJson<Record<string, GiftCardDesignId>>(GIFT_DESIGNS_KEY) ?? {};
+  localStore.setJson(GIFT_DESIGNS_KEY, { ...all, [code]: design });
+}
+
+export function giftDesignFor(code: string): GiftCardDesignId | null {
+  return localStore.getJson<Record<string, GiftCardDesignId>>(GIFT_DESIGNS_KEY)?.[code] ?? null;
+}
+
+/**
  * Downloads a gift's card: a PDF to print (4x6 cards on a Letter sheet, with
  * cut lines) or a PNG to send. Rendered by `/api/gift-card` from the gift's
  * own fields with the same component as the /gift preview.
@@ -119,6 +137,7 @@ export async function downloadGiftCard(input: {
   code: string;
   toName?: string | null;
   fromName?: string | null;
+  design?: GiftCardDesignId;
   output: "pdf" | "png";
 }): Promise<void> {
   const response = await fetch("/api/gift-card", {

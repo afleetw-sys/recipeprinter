@@ -12,14 +12,21 @@ import type { GiftCardFaceContent } from "@/types/recipe";
 export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceContent; className?: string }) {
   return (
     <div className={`rp-gift-card-frame ${className}`}>
-      <div className="rp-gift-card">
+      <div className={`rp-gift-card rp-gift-card--${face.design ?? "classic"}`}>
+        {/* The 5:3 layout. On screen it is the whole card; printed on a 6x4
+            face the card (and its paper) fills the face and this sits centred. */}
+        <div className="rp-gift-card__stage">
+        {/* The design's own art (gift-card.css), in a corner the layout leaves free. */}
+        <span className="rp-gift-card__art" aria-hidden />
         <div className="rp-gift-card__brand" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element -- also printed by the PDF renderer, which has no next/image loader */}
           <img src="/images/recipeprinter-logo.png" alt="" className="rp-gift-card__mark" />
           <span className="rp-gift-card__wordmark">RecipePrinter</span>
         </div>
         <p className="rp-gift-card__title">Gift Card</p>
-        <p className="rp-gift-card__to">{face.to ? `For ${face.to}` : "For you"}</p>
+        <p className="rp-gift-card__to" style={{ ["--gift-to-scale" as string]: toLineScale(face.to) }}>
+          {face.to ? `For ${face.to}` : "For you"}
+        </p>
 
         <div className="rp-gift-card__field rp-gift-card__field--amount">
           <span className="rp-gift-card__value">{face.amount}</span>
@@ -67,7 +74,19 @@ export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceCon
         ) : (
           <span className="rp-gift-card__qr rp-gift-card__qr--empty" aria-hidden />
         )}
+        </div>
       </div>
     </div>
   );
+}
+
+/**
+ * How much the "For" line shrinks so a long name fits on the card rather than
+ * ending in "…" (about 19 characters of the script fit at full size). A
+ * character count is close enough for one line of script, and it is the same
+ * on screen and in the renderer, where nothing can be measured first.
+ */
+function toLineScale(to: string | undefined): number {
+  const length = `For ${to ?? "you"}`.length;
+  return Math.max(0.5, Math.min(1, 19 / length));
 }

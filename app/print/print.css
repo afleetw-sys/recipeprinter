@@ -14395,13 +14395,20 @@ textarea.recipe-card__toc-title {
 .recipe-card.recipe-card--gift {
   display: flex;
   height: var(--recipe-card-min-height);
-  align-items: center;
-  justify-content: center;
   padding: 0;
   border: 0;
-  background: #f4f6f1;
+}
+/* The card, and so each design's paper, fills the whole 6x4 face; its 5:3
+   layout (`__stage`) sits centred in it. Otherwise a coloured design printed
+   with plain bands above and below. */
+.recipe-card--gift .rp-gift-card-frame {
+  height: 100%;
 }
 .recipe-card--gift .rp-gift-card {
+  display: flex;
+  height: 100%;
+  aspect-ratio: auto;
+  align-items: center;
   border-radius: 0;
 }
 @media print {

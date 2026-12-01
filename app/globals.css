@@ -4050,6 +4050,41 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 .rp-gift-tile:has(input:disabled) {
   cursor: default;
 }
+/* Card designs: small live cards in SelectTiles, a row of five that wraps. */
+.rp-gift-designs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+@media (max-width: 479px) {
+  .rp-gift-designs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.rp-gift-design-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.4rem 0.35rem;
+  border: 1px solid var(--cp-line);
+  border-radius: 0.6rem;
+  background: var(--cp-card);
+}
+.rp-gift-design-tile__card {
+  width: 100%;
+}
+.rp-gift-design-tile__card .rp-gift-card {
+  outline: 1px solid var(--cp-line);
+}
+.rp-gift-design-tile__label {
+  font-size: var(--cp-fs-caption);
+  font-weight: 700;
+  color: var(--cp-ink);
+}
+.rp-gift-design-tile.is-active .rp-gift-design-tile__label {
+  color: var(--cp-selected-text);
+}
 /* The card on /gift and /redeem: a hairline so its pale paper reads against
    the page. Capped and centred (Amelia, 2026-12-01: smaller); rem, so it
    still grows with zoom. */
@@ -4058,8 +4093,12 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
   margin-inline: auto;
 }
 .rp-gift-preview .rp-gift-card {
-  /* White on screen so the card reads as a card, not an outline on the
-     page's near-identical paper (Amelia, 2026-12-01). Print keeps its own. */
+  outline: 1px solid var(--cp-line);
+}
+/* Classic's paper is the page's near-identical green-white, so on screen it is
+   white to read as a card (Amelia, 2026-12-01). The other designs show their
+   own paper; print keeps every design's own. */
+.rp-gift-preview .rp-gift-card--classic {
   background: var(--cp-card);
   outline: 1px solid var(--cp-line);
 }

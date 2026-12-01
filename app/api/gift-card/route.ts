@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { giftCardQrDataUrl, giftCardRecipe } from "@/lib/giftCard";
+import { giftCardQrDataUrl, giftCardRecipe, normalizeGiftCardDesign } from "@/lib/giftCard";
 import { giftUrl, normalizeGiftCode, type GiftKind } from "@/lib/giftProduct";
 import { callerKey, rateLimit } from "@/lib/server/rateLimit";
 import { jsonError, renderExport, rendererConfig } from "@/lib/server/renderExport";
@@ -57,6 +57,8 @@ export async function POST(request: Request) {
       code,
       toName: typeof body.toName === "string" ? body.toName : null,
       fromName: typeof body.fromName === "string" ? body.fromName : null,
+      // One of RecipePrinter's own designs; anything else prints Classic.
+      design: normalizeGiftCardDesign(body.design),
     },
     site,
     qr,
