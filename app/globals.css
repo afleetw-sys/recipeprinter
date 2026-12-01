@@ -1548,6 +1548,13 @@
     border-radius: 9px;
     font-size: var(--cp-fs-small);
   }
+  /* The account menu's own row, a size under the button that opened it. */
+  [data-rp-avatar="menu"] {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    font-size: var(--cp-fs-caption);
+  }
 
   /* The free-import ring (`ImportUsageBadge`) filling to its new count when an
      import is counted. Only `from` is given, so it ends on the arc's own offset. */
