@@ -205,11 +205,60 @@ export function revealedHeadingValue(recipe: Recipe, kind: RecipeHeadingKind): s
  * has counts; there is nothing to bring back over a list that is not there.
  */
 export function removedHeadingsName(recipe: Recipe): string | null {
-  const removed = [
+  const headings = [
     recipe.ingredients.length > 0 && recipe.ingredientsHeading === "",
     recipe.instructions.length > 0 && recipe.stepsHeading === "",
     Boolean(recipe.note?.trim()) && recipe.notesHeading === "",
   ].filter(Boolean).length;
-  if (removed === 0) return null;
-  return removed === 1 ? "heading" : "headings";
+  const labels = removedLabels(recipe).length;
+  if (headings === 0 && labels === 0) return null;
+  if (labels === 0) return headings === 1 ? "Heading" : "Headings";
+  if (headings === 0) return labels === 1 ? "Label" : "Labels";
+  return "Headings and labels";
+}
+
+/**
+ * The words before a fact's value: "Cook time", "Serves", "Source",
+ * "Category". Per recipe, exactly like the headings above (Amelia,
+ * 2026-11-21): absent prints the default, `""` removes it so the value stands
+ * alone ("4" rather than "Serves 4"), anything else is the cook's own ("Makes").
+ * Every theme draws them through the same rule, and so will custom layouts,
+ * which only choose a label's default wording and look.
+ */
+export type RecipeLabelKind = keyof NonNullable<Recipe["labels"]>;
+
+export const DEFAULT_RECIPE_LABELS: Record<RecipeLabelKind, string> = {
+  time: "Cook time",
+  servings: "Serves",
+  contributor: "Source",
+  category: "Category",
+};
+
+/** What prints before this fact's value. `""` means it is removed. */
+export function recipeLabel(recipe: Recipe, kind: RecipeLabelKind): string {
+  return recipe.labels?.[kind] ?? DEFAULT_RECIPE_LABELS[kind];
+}
+
+/** The recipe with one label as the cook just typed it: the default (any
+    case) follows the default again, emptied removes it. */
+export function withRecipeLabel(recipe: Recipe, kind: RecipeLabelKind, typed: string): Recipe {
+  const trimmed = typed.trim();
+  const labels = { ...recipe.labels };
+  if (trimmed.toLocaleLowerCase() === DEFAULT_RECIPE_LABELS[kind].toLocaleLowerCase()) delete labels[kind];
+  else labels[kind] = trimmed;
+  return { ...recipe, labels: Object.keys(labels).length > 0 ? labels : undefined };
+}
+
+/** Labels removed over a fact the recipe actually has, so there is something
+    for "+" to put one back over. */
+function removedLabels(recipe: Recipe): RecipeLabelKind[] {
+  const has: Record<RecipeLabelKind, boolean> = {
+    time: Boolean(recipe.totalTime || recipe.cookTime || recipe.prepTime),
+    servings: Boolean(recipe.servings ?? recipe.yield),
+    contributor: Boolean(recipe.contributor?.trim()),
+    category: Boolean(recipe.category?.trim()),
+  };
+  return (Object.keys(DEFAULT_RECIPE_LABELS) as RecipeLabelKind[]).filter(
+    (kind) => has[kind] && recipe.labels?.[kind] === "",
+  );
 }

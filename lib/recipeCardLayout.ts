@@ -1,4 +1,5 @@
 import { formatRecipeTime } from "@/lib/time";
+import { recipeLabel, type RecipeLabelKind } from "@/lib/recipeHeadings";
 import { printableSourceUrl } from "@/lib/sourceUrl";
 import { stripRichText } from "@/lib/richText";
 import type { RecipeFieldId } from "@/lib/recipeFields";
@@ -271,7 +272,9 @@ export function metaBits(recipe: Recipe): string[] {
   const time = formatRecipeTime(recipe.totalTime || recipe.cookTime || recipe.prepTime);
   if (time) bits.push(time);
   const serves = recipe.servings ?? recipe.yield;
-  if (serves) bits.push(`Serves ${serves}`);
+  // The cook's own label, or none at all ("4" for a removed "Serves").
+  const servesLabel = recipeLabel(recipe, "servings");
+  if (serves) bits.push(servesLabel ? `${servesLabel} ${serves}` : String(serves));
   return bits;
 }
 
@@ -695,8 +698,13 @@ function splitRecipe(
   const { hasPhoto = false, showSourceUrl = false, template, forceStacked = false, fontScale } = options;
   const hasSourceUrl = showSourceUrl && Boolean(sourceLabel(recipe));
   const k = budgetScale(fontScale);
+  // A card that prints notes is stacked, notes or no spill (Amelia,
+  // 2026-11-23): two columns with the notes run across under both read as
+  // three blocks, and a note that spilled left the side-by-side front beside
+  // a back holding only notes.
+  const hasNotes = Boolean(options.tail?.length);
 
-  if (!forceStacked) {
+  if (!forceStacked && !hasNotes) {
     const standardSplit = splitStandardFront(recipe, size, hasPhoto, hasSourceUrl, k);
 
     // Side-by-side is only used when the whole recipe fits on the front. The
@@ -788,7 +796,8 @@ export type RecipeCardEditTarget =
   | { kind: "instructionSection"; index: number }
   | { kind: "ingredientsHeading" }
   | { kind: "stepsHeading" }
-  | { kind: "notesHeading" };
+  | { kind: "notesHeading" }
+  | { kind: "label"; label: RecipeLabelKind };
 
 export interface RecipeCardInlineEdit {
   /* No photo fields. A recipe's photo is changed from the page toolbar, which

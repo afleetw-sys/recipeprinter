@@ -580,6 +580,46 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
 }
 
 /**
+ * Renames a saved project from outside it (the Projects grid), without opening
+ * the book.
+ *
+ * Only the parent document changes: `projectTitle` is the cook's name for it
+ * and `title` is what every list reads, so both take the new name. The cover is
+ * left alone on purpose, since a cookbook's printed title and its name in
+ * Projects are separate things.
+ *
+ * It moves the revision like any save. A tab or device with this book open
+ * would otherwise write its old name straight back over this one on its next
+ * autosave; with the revision moved it is told the project changed elsewhere
+ * instead. The working copy on THIS device follows along (see
+ * `followRenamedRevision` in lib/workingBase), so the rename doesn't look like
+ * someone else's edit to the book it came from.
+ */
+export async function renamePrintProject(
+  ownerUid: string,
+  projectId: string,
+  name: string,
+): Promise<{ fromRevision: number; revision: number; updatedAt: number }> {
+  const title = name.trim();
+  if (!title) throw new Error("A project needs a name.");
+  const [{ doc, runTransaction }, { getDb }] = await Promise.all([
+    import("firebase/firestore"),
+    import("@/lib/firebase/db"),
+  ]);
+  const db = getDb();
+  const ref = doc(db, ...recipePrinterProjectPath(ownerUid, projectId));
+  return runTransaction(db, async (transaction) => {
+    const existing = await transaction.get(ref);
+    if (!existing.exists()) throw new Error("That project isn't in this account.");
+    const fromRevision = Number((existing.data() as Partial<PrintProject>).revision ?? 0);
+    const revision = fromRevision + 1;
+    const updatedAt = Date.now();
+    transaction.update(ref, { title, projectTitle: title, revision, updatedAt, saveId: uid() });
+    return { fromRevision, revision, updatedAt };
+  });
+}
+
+/**
  * Every saved project, as much of one as a list needs.
  *
  * Replaced `loadPrintProjects`, which returned whole `PrintProject`s. Its only

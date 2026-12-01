@@ -7,6 +7,9 @@ import {
   recipeHeading,
   recipeTextDirection,
   type RecipeHeadingKind,
+  type RecipeLabelKind,
+  DEFAULT_RECIPE_LABELS,
+  recipeLabel,
 } from "@/lib/recipeHeadings";
 import {
   Fragment,
@@ -67,7 +70,6 @@ import {
   notePieces,
   headerParts,
   type HeaderPart,
-  type RecipeFieldId,
 } from "@/lib/recipeFields";
 import { useFieldSwitches } from "@/lib/recipeFieldsContext";
 
@@ -832,6 +834,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     if (a.kind === "ingredientSection" && b.kind === "ingredientSection") return a.index === b.index;
     if (a.kind === "instructionSection" && b.kind === "instructionSection") return a.index === b.index;
     if (a.kind === "field" && b.kind === "field") return a.field === b.field;
+    if (a.kind === "label" && b.kind === "label") return a.label === b.label;
     return true;
   }
 
@@ -923,11 +926,47 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     return null;
   }
 
+  /**
+   * The words before a fact's value ("Serves", "Source"...), the recipe's own
+   * (lib/recipeHeadings.ts `recipeLabel`). On the card being edited a click on
+   * them edits them, apart from the value: renamed ("Makes"), or emptied to
+   * leave the value alone. A removed label draws nothing, not even a gap, and
+   * comes back from "+".
+   */
+  function factLabel(kind: RecipeLabelKind, className: string) {
+    const target: RecipeCardEditTarget = { kind: "label", label: kind };
+    const text = recipeLabel(recipe, kind);
+    if (canEdit && inlineEdit && sameTarget(inlineEdit.editingTarget, target)) {
+      return (
+        <input
+          ref={focusIfEditing(target)}
+          className={`recipe-card__inline-input ${className} recipe-card__label-field`}
+          dir="auto"
+          value={inlineEdit.value}
+          placeholder="No label"
+          aria-label={`${DEFAULT_RECIPE_LABELS[kind]} label`}
+          onChange={(event) => inlineEdit.onValueChange(event.target.value)}
+          onBlur={commitEdit}
+          onKeyDown={handleEditKeyDown}
+        />
+      );
+    }
+    if (!text) return null;
+    const editable = canEdit && inlineEdit;
+    return (
+      <span
+        className={`${className}${editable ? " recipe-card__label-editable" : ""}`}
+        onClick={editable ? () => startEdit(target, text) : undefined}
+      >
+        {text}
+      </span>
+    );
+  }
+
   function renderCookbookFacts() {
     if (!cookbookMode) return null;
     // A label while the card is being edited, so its label text hands the
     // click to the value field inside it.
-    const FactTag = canEdit && inlineEdit ? "label" : "span";
     const time = formatRecipeTime(factsRecipe.totalTime || factsRecipe.cookTime || factsRecipe.prepTime) || "";
     const servings = factsRecipe.servings ?? factsRecipe.yield;
     // A fact with nothing in it is not drawn (see the meta line), except as
@@ -941,15 +980,14 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     return (
       <div {...el("details")} className="recipe-card__facts" aria-label="Recipe details">
         {(time || timeOpen) && (
-          // On the card being edited the whole fact is one target, label and
-          // all, so hovering it outlines "Cook time 20 min" and a click
-          // anywhere on it opens the value (a <label> hands it the focus);
-          // only the value changes.
-          <FactTag
+          // On the card being edited the label and the value are each their
+          // own target (Amelia, 2026-11-21): "Cook time" renames or goes, the
+          // value is the time.
+          <span
             className={`recipe-card__fact ${canEdit && inlineEdit ? "recipe-card__fact--editable" : ""}`}
             data-reveal-only={time ? undefined : "true"}
           >
-            <span className="recipe-card__fact-label">Cook time</span>
+            {factLabel("time", "recipe-card__fact-label")}
             {canEdit && inlineEdit ? (
               <input
                 ref={focusIfEditing({ kind: "cookTime" })}
@@ -975,14 +1013,14 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             ) : (
               <strong className="recipe-card__fact-value">{time}</strong>
             )}
-          </FactTag>
+          </span>
         )}
         {(servings || servingsOpen) && (
-          <FactTag
+          <span
             className={`recipe-card__fact ${canEdit && inlineEdit ? "recipe-card__fact--editable" : ""}`}
             data-reveal-only={servings ? undefined : "true"}
           >
-            <span className="recipe-card__fact-label">Serves</span>
+            {factLabel("servings", "recipe-card__fact-label")}
             {canEdit && inlineEdit ? (
               <input
                 ref={focusIfEditing({ kind: "servings" })}
@@ -1010,7 +1048,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             ) : (
               <strong className="recipe-card__fact-value">{String(servings)}</strong>
             )}
-          </FactTag>
+          </span>
         )}
       </div>
     );
@@ -1058,7 +1096,6 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   /** Contributor and Category, one labelled fact each, the way a cookbook's
       cook time and servings are. */
   function renderByline() {
-    const FactTag = canEdit && inlineEdit ? "label" : "span";
     const facts = bylineFields(fieldSwitches, cookbookMode).filter(
       (field) => fieldValue(recipe, field) || editingNow({ kind: "field", field }),
     );
@@ -1069,11 +1106,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           const target: RecipeCardEditTarget = { kind: "field", field };
           const value = fieldValue(recipe, field);
           return (
-            <FactTag
+            <span
               key={field}
               className={`recipe-card__fact ${canEdit && inlineEdit ? "recipe-card__fact--editable" : ""}`}
             >
-              <span className="recipe-card__fact-label">{RECIPE_FIELDS[field].label}</span>
+              {factLabel(field, "recipe-card__fact-label")}
               {canEdit && inlineEdit ? (
                 <input
                   ref={focusIfEditing(target)}
@@ -1090,7 +1127,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
               ) : (
                 <strong className="recipe-card__fact-value">{value}</strong>
               )}
-            </FactTag>
+            </span>
           );
         })}
       </div>
@@ -1701,11 +1738,12 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 )}
                 {/* "Serves" is the field's label, not part of its value, so
                     it stays put while the count is typed, as it does in a
-                    cookbook's facts. It used to be "Serves 4" in the field,
-                    which became the bare "4" on the first click. */}
+                    cookbook's facts, and is edited on its own: renamed
+                    ("Makes") or removed, leaving the bare count. */}
                 {metaServesShown && (
-                  <label className="recipe-card__meta-serves recipe-card__fact--editable">
-                    Serves{" "}
+                  <span className="recipe-card__meta-serves">
+                    {factLabel("servings", "recipe-card__inline-input--meta recipe-card__meta-label")}
+                    {recipeLabel(recipe, "servings") || editingNow({ kind: "label", label: "servings" }) ? " " : null}
                     <input
                       ref={focusIfEditing({ kind: "servings" })}
                       className="recipe-card__inline-input recipe-card__inline-input--meta"
@@ -1729,7 +1767,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                       onBlur={commitEdit}
                       onKeyDown={handleEditKeyDown}
                     />
-                  </label>
+                  </span>
                 )}
               </p>
             ) : (

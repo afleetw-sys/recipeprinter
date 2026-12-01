@@ -4566,7 +4566,9 @@ textarea.recipe-page-fields__input {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+    /* 6px around its 38px buttons (2026-11-30, for small phones): every pixel
+       of chrome here is a pixel of the page it frames. */
+    padding: max(6px, env(safe-area-inset-top)) 16px 6px;
     /* A hairline, not a shadow: pages run edge to edge right under it. */
     border-bottom: 1px solid var(--cp-line);
     background: var(--cp-card);
@@ -4716,7 +4718,10 @@ textarea.recipe-page-fields__input {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    /* 3px between icon and label, 6px above and below: a 42px tile (it was
+       56), still a full thumb's target, so the page gets the height back on a
+       small phone (2026-11-30). */
+    gap: 3px;
     /* 92px, and shrinks before it scrolls. 80 is the floor where the longest
        label ("Every recipe", ~73px, with the row's 6px gap) still sits on one
        line, level with its neighbours'; below that the row scrolls. A
@@ -4730,7 +4735,7 @@ textarea.recipe-page-fields__input {
        "Füge mehr hinzu" in German). The 80px floor lives on the icon box,
        because `min-width` can't say "the larger of 80px and the content". */
     min-width: max-content;
-    padding: 10px 8px;
+    padding: 6px 8px;
     white-space: nowrap;
     border: 0;
     border-radius: 14px;
@@ -5365,7 +5370,7 @@ textarea.recipe-page-fields__input {
     z-index: 75;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     /* One inset for the whole bar: the Print button's padding, the tile row's
        bleed and the scroll padding that keeps the row off it all read from
        here, so they cannot drift apart.
@@ -5375,7 +5380,7 @@ textarea.recipe-page-fields__input {
        number — the tile sat at 0 whatever this said. With the row resting
        where it is laid out, 16 is 16. */
     --rp-mobile-bar-inset: 16px;
-    padding: 10px var(--rp-mobile-bar-inset) max(10px, env(safe-area-inset-bottom));
+    padding: 8px var(--rp-mobile-bar-inset) max(8px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--cp-line);
     background: var(--cp-page);
   }
@@ -9863,24 +9868,25 @@ textarea.recipe-card__toc-title {
   outline: none;
 }
 
-/* Time and servings are the exception: hovering outlines the whole fact,
-   its label with its value ("Serves 4"), because a click anywhere on it
-   opens the value, the one part that changes (Amelia, 2026-11-04). On a
-   recipe card each is a single field that shows only its value while typed
-   in. Not while it's open: its field's focus ring is the only box. */
-.recipe-card__fact--editable {
+/* A fact's label and its value are each their own target (Amelia,
+   2026-11-21): hovering "Serves" outlines "Serves", which renames or goes;
+   hovering "4" outlines the count. Not while one is open: its field's focus
+   ring is the only box. */
+.recipe-card__label-editable {
   cursor: pointer;
 }
-.recipe-card__fact--editable:hover:not(:focus-within),
+.recipe-card__label-editable:hover,
+.recipe-card__fact--editable .recipe-card__fact-value:hover:not(:focus),
 .recipe-card__inline-input--meta:hover:not(:focus) {
   outline: 1px solid color-mix(in srgb, var(--cp-accent) 40%, transparent);
   outline-offset: 2px;
   border-radius: 3px;
 }
-/* A card's "Serves 4" outlines whole, label and all, like a cookbook fact;
-   not its count again inside that. */
-.recipe-card__meta-serves .recipe-card__inline-input--meta:hover {
-  outline: none;
+/* A label being typed in hugs its words, in the label's own type. */
+.recipe-card__label-field {
+  width: auto;
+  max-width: 1.6in;
+  field-sizing: content;
 }
 
 /* An ingredient's words as one block beside its bullet, so a ring round them
@@ -11254,11 +11260,14 @@ textarea.recipe-card__toc-title {
    the button click, and the deck that would otherwise show it is behind the
    backdrop. Flat, per the app's shadow policy — a hairline rule separates it
    from the form rather than a raised card. */
-.recipe-add-dialog__target {
+/* "Add recipes to [chapter ▾]": the title and the chapter picker on one
+   line, the picker dropping under the words when a phone runs out of room. */
+.recipe-add-dialog__title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 6px 8px;
+  min-width: 0;
 }
 
 
@@ -14176,9 +14185,9 @@ textarea.recipe-card__toc-title {
 /* Chapters as board cards in the phone's page list (MobilePagesPanel), the
    way a Pinterest board shows its sections: a 2×2 mosaic of the chapter's
    first pages, its name and its recipe count. A card opens the chapter. */
+/* Laid out like the pages grid: same columns (set inline), same gaps. */
 .recipe-pages-view__boards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px 12px;
   margin: 0;
   padding: 0;
@@ -14204,7 +14213,8 @@ textarea.recipe-card__toc-title {
   margin-bottom: 6px;
   overflow: hidden;
   border: 1px solid var(--cp-line);
-  border-radius: 14px;
+  /* A page tile's corner, not a card's. */
+  border-radius: 6px;
   background: var(--cp-line);
 }
 .recipe-pages-view__mosaic-cell {
@@ -14213,16 +14223,17 @@ textarea.recipe-card__toc-title {
   overflow: hidden;
   background: var(--cp-surface-muted);
 }
+/* Named the way a page tile is labelled, a touch bolder for a chapter. */
 .recipe-pages-view__board-name {
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--cp-fs-caption);
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .recipe-pages-view__board-count {
   color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
+  font-size: var(--cp-fs-caption);
   font-weight: 600;
 }
 .recipe-pages-view__board:focus-visible {
@@ -14275,10 +14286,15 @@ textarea.recipe-card__toc-title {
 .recipe-pages-view__fab-button[aria-expanded="true"] {
   background: var(--cp-surface-strong);
 }
-.recipe-pages-view__fab-rule {
-  width: 1px;
-  height: 24px;
-  background: var(--cp-line);
+/* The Add menu over the pill: phone-sized rows, read at a glance. */
+.recipe-pages-view__add-menu {
+  min-width: 200px;
+}
+.recipe-pages-view__add-menu .cp-menu__item {
+  min-height: 48px;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: var(--cp-fs-body);
 }
 .recipe-pages-view__fab-done {
   min-height: 44px;
@@ -14301,8 +14317,8 @@ textarea.recipe-card__toc-title {
 }
 .recipe-pages-view__board-check {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 4px;
+  right: 4px;
   z-index: 1;
   display: grid;
   place-items: center;

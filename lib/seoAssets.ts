@@ -341,6 +341,31 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     height: 1600,
     alt: "A spiral-bound cookbook open to Mom's McCoy's Chocolate Cake, with a photo of the handwritten card facing the typed recipe and the original card beside the book.",
   },
+  // The same oatmeal card and page cropped straight to 4:3 for a hero slot,
+  // where the 3:2 backdrop version shrinks the card to a thumbnail.
+  "handwritten-to-printed-hero": {
+    src: "/images/handwritten/oatmeal-card-and-page-hero.jpg",
+    width: 1333,
+    height: 1000,
+    alt: "Mom's handwritten Matthew's Oatmeal Cookies card lying on the spiral-bound cookbook page RecipePrinter printed from it, with a photo of the card on the facing page.",
+  },
+  // A photo of the handwritten card printed on the cookbook page, under the
+  // typed recipe it was read from. Cropped to the book, whole on the paper
+  // backdrop, at 3:2.
+  "handwritten-card-on-page": {
+    src: "/images/handwritten/oatmeal-card-on-page-wide.jpg",
+    width: 2400,
+    height: 1600,
+    alt: "A spiral-bound cookbook page with the typed recipe for Matthew's Oatmeal Cookies and a photo of Mom's handwritten card printed below it.",
+  },
+  // The dedication page of a cookbook printed at home, in a sheet protector
+  // in a 3-ring binder. Cropped to the binder, whole on the paper backdrop.
+  "binder-dedication": {
+    src: "/images/binder/binder-dedication-wide.jpg",
+    width: 2400,
+    height: 1600,
+    alt: "A cookbook printed at home and filed in a 3-ring binder, open to its dedication page: \"For the ones who taught us to cook, and who made every table feel like home.\"",
+  },
   "spiral-and-binder": {
     src: "/images/binder/spiral-and-binder.jpg",
     width: 2000,

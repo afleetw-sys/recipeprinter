@@ -19,13 +19,20 @@ import {
 } from "@/lib/recipeLibrary";
 import { stashPendingImport } from "@/lib/pendingImport";
 import { PROJECTS_TITLE_SIZE } from "@/components/projects/projectsTitle";
+import { RenameProjectDialog } from "@/components/RenameProjectDialog";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { useProjectMeta } from "@/lib/project";
 import { useQueue } from "@/lib/queue";
 import { releaseWorkingProject } from "@/lib/releaseWorkingProject";
 import { useRouter } from "next/navigation";
-import { BookIcon, CheckIcon, ChevronRightIcon, ICON_SIZE, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
-import { deletePrintProject, loadPrintProjectSummaries, summarizePrintProject } from "@/lib/printProjects";
+import { BookIcon, CheckIcon, ChevronRightIcon, ICON_SIZE, PencilIcon, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import {
+  deletePrintProject,
+  loadPrintProjectSummaries,
+  renamePrintProject,
+  summarizePrintProject,
+} from "@/lib/printProjects";
+import { followRenamedRevision } from "@/lib/workingBase";
 import { forgetProjectId } from "@/lib/projectIdentity";
 import {
   deleteDuplicateProjects,
@@ -38,8 +45,9 @@ import {
   deleteLocalProject,
   loadLocalProjects,
   pruneLocalProjects,
+  renameLocalProject,
 } from "@/lib/localProjects";
-import { libraryProjects, projectListTitle } from "@/lib/projectLibrary";
+import { libraryProjects, projectDeletable, projectListTitle } from "@/lib/projectLibrary";
 import { storeProjectCount } from "@/lib/projectCount";
 import { photoGridLayout } from "@/lib/photoGrid";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
@@ -50,6 +58,10 @@ const VIEW_KEY = "recipeprinter:library-view:v1";
 
 function storedView(): LibraryView {
   try {
+    // A link can ask for a view (Settings' "See your cookbooks in Projects"
+    // sends ?view=projects); otherwise the last one chosen on this device.
+    const asked = new URLSearchParams(window.location.search).get("view");
+    if (asked === "projects" || asked === "recipes") return asked;
     return window.localStorage.getItem(VIEW_KEY) === "recipes" ? "recipes" : "projects";
   } catch {
     return "projects";
@@ -132,7 +144,7 @@ function StartNewProject({
 export default function ProjectsPage() {
   const { user, ready } = useCookPilotAuth();
   const router = useRouter();
-  const { meta, hydrated: metaHydrated, startNewProject } = useProjectMeta();
+  const { meta, hydrated: metaHydrated, startNewProject, setProjectTitle } = useProjectMeta();
   const { items, hydrated: queueHydrated, clear: clearQueue } = useQueue();
 
   /**
@@ -187,6 +199,9 @@ export default function ProjectsPage() {
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PrintProjectSummary | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [pendingRename, setPendingRename] = useState<PrintProjectSummary | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
   const [showLogin, setShowLogin] = useState(false);
   const [purchasedIds, setPurchasedIds] = useState<Set<string>>(() => new Set());
   const [view, setView] = useState<LibraryView>("projects");
@@ -399,8 +414,18 @@ export default function ProjectsPage() {
     }
   }
 
+  /** Bought, by the account's unlocks or, for a book only on this device, its local one. */
+  function projectPurchased(project: PrintProjectSummary): boolean {
+    return localOnlyIds.has(project.id) ? isCookbookProjectUnlocked(project.id) : purchasedIds.has(project.id);
+  }
+
   async function confirmDelete() {
     if (!pendingDelete) return;
+    // A paid cookbook is never deleted, however the request got here.
+    if (!projectDeletable(pendingDelete, projectPurchased(pendingDelete))) {
+      setPendingDelete(null);
+      return;
+    }
     // Forget that these recipes ever became this project. Without it, printing
     // them again would file straight back into a document that has just been
     // deleted, and the deletion would look like it had not worked.
@@ -428,6 +453,53 @@ export default function ProjectsPage() {
       setError("That project couldn’t be deleted. Try again.");
     } finally {
       setDeleting(false);
+    }
+  }
+
+  /**
+   * Renames a project where it is listed, without opening it.
+   *
+   * Every copy of the book takes the new name together: the account document,
+   * this device's shelf copy, and the working copy when this is the book still
+   * open on this device. Leaving any of them on the old name would have it
+   * come back: a reopen recovers a device copy that differs from the account,
+   * and an open book saves its own name on its next autosave.
+   */
+  async function confirmRename(name: string) {
+    const project = pendingRename;
+    if (!project) return;
+    const isWorkingCopy = meta.projectId === project.id;
+    if (localOnlyIds.has(project.id)) {
+      renameLocalProject(project.id, name);
+      if (isWorkingCopy) setProjectTitle(name);
+      setLocalProjects(loadLocalProjects().map(summarizePrintProject));
+      setPendingRename(null);
+      return;
+    }
+    if (!user) return;
+    setRenaming(true);
+    setRenameError(null);
+    try {
+      const renamed = await renamePrintProject(user.uid, project.id, name);
+      renameLocalProject(project.id, name, renamed);
+      if (isWorkingCopy) {
+        setProjectTitle(name);
+        followRenamedRevision(project.id, renamed.fromRevision, renamed.revision);
+      }
+      setAccountProjects((current) =>
+        current.map((entry) =>
+          entry.id === project.id
+            ? { ...entry, title: name, revision: renamed.revision, updatedAt: renamed.updatedAt }
+            : entry,
+        ),
+      );
+      setLocalProjects(loadLocalProjects().map(summarizePrintProject));
+      track("project_renamed", { from: "projects", kind: project.kind ?? "printProject" });
+      setPendingRename(null);
+    } catch {
+      setRenameError("We couldn’t rename that project. Try again.");
+    } finally {
+      setRenaming(false);
     }
   }
 
@@ -611,24 +683,42 @@ export default function ProjectsPage() {
                     aria-label={`Open ${projectListTitle(project)}`}
                   />
                   <ProjectCover project={project} />
-                  <div className="flex min-w-0 flex-1 flex-col p-cp-3 sm:p-cp-4">
+                  <div className="flex min-w-0 flex-1 flex-col px-cp-3 py-cp-2 sm:p-cp-4">
                     <div className="flex items-start justify-between gap-cp-3">
                       <div className="min-w-0">
-                        <span className="text-cp-label font-bold uppercase tracking-wide text-ink-soft">
+                        {/* The section heading already says which kind, so a
+                            phone leaves the label off. */}
+                        <span className="hidden text-cp-label font-bold uppercase tracking-wide text-ink-soft sm:inline">
                           {project.kind === "printProject" ? "Recipe cards" : "Cookbook"}
                         </span>
                         {/* A card title sits UNDER the section heading in the
                             hierarchy, so it takes --cp-fs-body, not the section
                             heading's size. */}
-                        <h3 className="mt-cp-1 line-clamp-2 text-cp-body font-bold leading-snug">
+                        <h3 className="line-clamp-2 text-cp-body font-bold leading-snug sm:mt-cp-1">
                           {projectListTitle(project)}
                         </h3>
                       </div>
-                      <IconButton className="relative z-20" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
-                        <TrashIcon size={ICON_SIZE.md} />
-                      </IconButton>
+                      <div className="flex shrink-0 items-center gap-cp-1">
+                        <IconButton
+                          className="relative z-20 h-8 w-8 sm:h-10 sm:w-10"
+                          aria-label={`Rename ${projectListTitle(project)}`}
+                          title="Rename"
+                          onClick={() => {
+                            setRenameError(null);
+                            setPendingRename(project);
+                          }}
+                        >
+                          <PencilIcon size={ICON_SIZE.md} />
+                        </IconButton>
+                        {/* No delete on a book someone paid for (projectDeletable). */}
+                        {projectDeletable(project, projectPurchased(project)) && (
+                          <IconButton className="relative z-20 h-8 w-8 sm:h-10 sm:w-10" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
+                            <TrashIcon size={ICON_SIZE.md} />
+                          </IconButton>
+                        )}
+                      </div>
                     </div>
-                    <div className="mt-cp-2 flex flex-wrap items-center gap-cp-2 text-cp-caption text-ink-soft sm:mt-cp-3">
+                    <div className="mt-cp-1 flex flex-wrap items-center gap-cp-2 text-cp-caption text-ink-soft sm:mt-cp-3">
                       <span>{project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"}</span>
                       <span aria-hidden>·</span>
                       <span>Updated {projectDate(project)}</span>
@@ -638,7 +728,7 @@ export default function ProjectsPage() {
                         on them answered a question nobody had asked, and raised
                         the idea that they might cost something. */}
                     {project.kind !== "printProject" && (
-                      <div className="mt-cp-2 flex flex-wrap items-center gap-cp-2 sm:mt-cp-3">
+                      <div className="mt-cp-1 flex flex-wrap items-center gap-cp-2 sm:mt-cp-3">
                         {/* A book on this device's shelf has no account
                             document behind it, so `purchasedIds` (built from
                             the account's unlock collections) can't speak for
@@ -708,6 +798,15 @@ export default function ProjectsPage() {
         busy={deleting}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => void confirmDelete()}
+      />
+
+      <RenameProjectDialog
+        open={pendingRename !== null}
+        name={pendingRename ? projectListTitle(pendingRename) : ""}
+        busy={renaming}
+        error={renameError}
+        onCancel={() => setPendingRename(null)}
+        onSave={(name) => void confirmRename(name)}
       />
 
       {showLogin && !user && <CookPilotLoginDialog onClose={() => setShowLogin(false)} onAuthenticated={() => setShowLogin(false)} />}

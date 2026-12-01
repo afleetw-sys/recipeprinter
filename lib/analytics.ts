@@ -20,7 +20,6 @@ import type {
   RecipePrintTemplate,
 } from "@/types/recipe";
 import type { FeedbackSource, FeedbackType } from "@/lib/feedback";
-import type { StruggleKind } from "@/lib/strugglePrompt";
 import type { MeterStage, MeterStageTimes } from "@/lib/importMeter";
 import type { ImportTiming } from "@/lib/importTiming";
 
@@ -716,6 +715,10 @@ type EventProps = {
       from accounts already swept would mean something is still forking. */
   duplicate_projects_cleaned: { count: number };
 
+  /** A cook renamed a project: from its card in Projects, or from the saved
+      menu inside the open project. */
+  project_renamed: { from: "projects" | "project"; kind: "cookbook" | "printProject" };
+
   /** Opening a saved book found this device holding edits the account never
       received (the tab closed before autosave landed), so the device copy
       opened instead and saved itself (lib/unsavedLocalCopy). Silent for the
@@ -723,10 +726,6 @@ type EventProps = {
   unsaved_edits_recovered: { source: "working_copy" | "shelf" };
 
   feedback_submitted: { type: FeedbackType; source: FeedbackSource };
-  /** The corner card asking what went wrong after repeated prints or imports
-      (components/StrugglePrompt). Submitting it is a `feedback_submitted`. */
-  feedback_prompt_shown: { trigger: StruggleKind };
-  feedback_prompt_dismissed: { trigger: StruggleKind };
 
   /** "Add yours" on the homepage's "Fresh off the printer" strip. Fires once
       the photo and doc have actually landed — see lib/gallerySubmissions. */

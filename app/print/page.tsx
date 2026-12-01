@@ -9,8 +9,6 @@ import { SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
 import { SignInToSaveHint } from "@/components/print/SignInToSaveHint";
 import type { AccountSaveStatus } from "@/components/AccountControl";
 import { FeedbackDialog } from "@/components/FeedbackButton";
-import { StrugglePrompt } from "@/components/StrugglePrompt";
-import { notePrintPress } from "@/lib/strugglePrompt";
 import { pauseFirestoreForPrint, resumeFirestoreAfterPrint } from "@/lib/firebase/printPause";
 import { PrintDialogs } from "@/components/PrintDialogs";
 import { AddRecipeDialog } from "@/components/AddRecipeDialog";
@@ -36,6 +34,7 @@ import { RecipeLoadingState } from "@/components/RecipeLoadingState";
 import { useModalFocus } from "@/lib/useModalFocus";
 import { navigateAfterOverlayHistory, useBackDismiss } from "@/lib/useBackDismiss";
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
+import { bookPhotoChoice } from "@/lib/bookPhotoChoice";
 import { PHOTO_STYLE_OPTIONS } from "@/components/print/photoStyle";
 import { WebsitePhotosOption } from "@/components/print/WebsitePhotosOption";
 import { MobileStructureSheet, PHOTOS_SHEET_NOTE, type MobileBookSheet } from "@/components/print/MobileStructureSheet";
@@ -63,6 +62,7 @@ import {
 import {
   buildSections,
   namedSectionCount,
+  projectDisplayTitle,
   readMeta,
   sectionDisplayTitle,
   useProjectMeta,
@@ -2055,19 +2055,26 @@ export default function PrintPage() {
   );
 
 
-  // What the book-wide "Photos" control shows as active: if every recipe with a
-  // photo currently resolves to the SAME mode (whether by the book default or
-  // because the cook set them all by hand), reflect that; otherwise fall back to
-  // the stored book default. So setting all recipes to "In page" flips the
-  // book-wide control to "In page" too.
-  // Returns null when recipes use a MIX of photo modes, so the book-wide control
-  // shows nothing selected rather than pretending one option applies to all.
-  const bookPhotoStyle = useMemo<PhotoStyle | null>(() => {
-    const withImage = (items ?? []).filter((item) => bookImageOf(item));
-    if (withImage.length === 0) return photoStyle;
-    const modes = new Set(withImage.map((item) => photoModeFor(item.id)));
-    return modes.size === 1 ? (Array.from(modes)[0] as PhotoStyle) : null;
-  }, [items, photoModeFor, photoStyle, bookImageOf]);
+  // Which tile the book-wide Photos control shows as chosen: the one every
+  // recipe uses, or none when they differ (lib/bookPhotoChoice.ts). A cookbook
+  // counts every recipe; recipe cards count the cards with a photo, each one's
+  // In card / None over the "Include recipe photo" setting.
+  const bookPhotoStyle = useMemo<PhotoStyle | null>(
+    () =>
+      bookPhotoChoice(
+        (items ?? []).map((item) => ({
+          mode: cookbookMode
+            ? photoModeFor(item.id)
+            : (projectMeta.meta.itemPlacements?.[item.id]?.showPhoto ?? showPhoto)
+              ? "card"
+              : "none",
+          hasPhoto: Boolean(bookImageOf(item)),
+        })),
+        cookbookMode ? photoStyle : showPhoto ? "card" : "none",
+        cookbookMode,
+      ),
+    [items, cookbookMode, photoModeFor, projectMeta.meta.itemPlacements, showPhoto, photoStyle, bookImageOf],
+  );
 
   // Someone setting the same photo layout recipe after recipe from each page's
   // toolbar, who may not know the "Every recipe" Photos control exists. See
@@ -2675,11 +2682,6 @@ export default function PrintPage() {
       browserApp: currentBrowserApp(),
       printIsNative: printIsNative(),
     };
-    const printedRecipeIds = (items ?? [])
-      .filter((item) => item.recipe)
-      .map((item) => item.id)
-      .sort()
-      .join(",");
     let done = false;
     const attempt = runPrintAttempt({
       print: () => window.print(),
@@ -2711,8 +2713,6 @@ export default function PrintPage() {
           handedToSafari = true;
         }
         track("print_attempt", { ...report, ...summary, handedToSafari });
-        // The same recipes printed again and again: ask what went wrong.
-        notePrintPress(printedRecipeIds);
       },
     });
     if (!done) printAttemptRef.current = attempt;
@@ -5877,6 +5877,14 @@ export default function PrintPage() {
         disabled={Boolean(cookPilotUser) && !cookbookMode && !items?.length}
         onSave={() => void handleSaveProject()}
         size={size}
+        // The name it goes by in Projects. Renaming sets the project's own
+        // name and leaves a cookbook's cover alone; autosave carries it to the
+        // account like any other edit.
+        name={projectDisplayTitle(projectMeta.meta, items?.find((item) => item.recipe)?.recipe?.title)}
+        onRename={(name) => {
+          projectMeta.setProjectTitle(name);
+          track("project_renamed", { from: "project", kind: cookbookMode ? "cookbook" : "printProject" });
+        }}
       />
     );
   }
@@ -6407,11 +6415,16 @@ export default function PrintPage() {
     // reads "Buy & download", and on to the add the cook asked for once it's
     // bought. Cancelling leaves the book exactly as it was.
     if (bookCapReached) {
-      track("cookbook_preview_full", { recipeCount, price: cookbookPrice });
-      void purchaseCookbookAndContinue(() => openAddRecipeDialogAt(navItem));
+      buyBookThenAdd(() => openAddRecipeDialogAt(navItem));
       return;
     }
     openAddRecipeDialogAt(navItem);
+  }
+  /** The checkout every add on a full free preview goes through first: this
+      Add button and Organize's chapter Add buttons. */
+  function buyBookThenAdd(then: () => void) {
+    track("cookbook_preview_full", { recipeCount, price: cookbookPrice });
+    void purchaseCookbookAndContinue(then);
   }
   /**
    * A blank page, straight after the page being looked at, where a recipe
@@ -8176,6 +8189,7 @@ export default function PrintPage() {
           bookHeader={railBookHeader}
           bookCapReached={bookCapReached}
           bookUnlockIsGift={hasGiftCredit}
+          buyBookThenAdd={buyBookThenAdd}
           multiRecipeAddLocked={multiRecipeAddLocked}
           railScrollRef={railScrollRef}
           railDrag={railDrag}
@@ -8751,7 +8765,11 @@ export default function PrintPage() {
             className="recipe-structure-sheet"
           >
             <div className="recipe-structure-sheet__settings">
-              <CardPhotosTiles showPhoto={showPhoto} setShowPhoto={setAllShowPhoto} idPrefix="sheet-card-photos" />
+              <CardPhotosTiles
+                showPhoto={bookPhotoStyle === null ? null : bookPhotoStyle === "card"}
+                setShowPhoto={setAllShowPhoto}
+                idPrefix="sheet-card-photos"
+              />
             </div>
           </MobileSheet>
         )}
@@ -9090,7 +9108,6 @@ export default function PrintPage() {
         }
       />
       </SavedRecipesContext.Provider>
-      <StrugglePrompt />
       <FeedbackDialog
         open={showFeedbackDialog}
         onClose={() => setShowFeedbackDialog(false)}

@@ -65,8 +65,16 @@ export function LandingCta({
  * contents. It was labelled the article-page h1 size, which no page uses any
  * more now that the overview pages open on LandingHero.
  */
-export function SectionHeading({ children }: { children: ReactNode }) {
-  return <h2 className="text-cp-hero-sm font-extrabold tracking-[-0.03em]">{children}</h2>;
+export function SectionHeading({ children, compactOnPhone = false }: { children: ReactNode; compactOnPhone?: boolean }) {
+  // `compactOnPhone`: a reference page (FAQ, Pricing) on a phone, where a
+  // two-line heading at hero size is most of the screen (2026-11-30).
+  return (
+    <h2
+      className={`${compactOnPhone ? "text-cp-section-sm max-sm:leading-[1.2] sm:text-cp-hero-sm" : "text-cp-hero-sm"} font-extrabold tracking-[-0.03em]`}
+    >
+      {children}
+    </h2>
+  );
 }
 
 /**
@@ -79,16 +87,19 @@ export function LandingSection({
   heading,
   lede,
   children,
+  compactOnPhone = false,
 }: {
   id: string;
   heading: ReactNode;
   lede?: string;
   children: ReactNode;
+  /** See `SectionHeading`. */
+  compactOnPhone?: boolean;
 }) {
   return (
     <section aria-labelledby={id}>
       <div id={id}>
-        <SectionHeading>{heading}</SectionHeading>
+        <SectionHeading compactOnPhone={compactOnPhone}>{heading}</SectionHeading>
       </div>
       {lede && (
         <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">{lede}</p>
@@ -116,6 +127,7 @@ export function LandingHero({
   asideAlign = "center",
   asideWidth = "even",
   verticalPadding = "default",
+  compactOnPhone = false,
 }: {
   h1: string;
   lede: ReactNode;
@@ -123,7 +135,9 @@ export function LandingHero({
   /** A short answer between the lede and `actions` (a numbered how-to, say),
       for a page whose search is a question the hero should answer first. */
   answer?: ReactNode;
-  /** A small notice under the answer, above `actions` (a promo banner). */
+  /** A one-line notice above the hero, under the breadcrumb, at the full
+      content width (a promo banner). Inline, not pinned: it scrolls away
+      with the page. */
   banner?: ReactNode;
   note?: string;
   /** The product photo. Optional: an overview page that opens on words alone
@@ -165,6 +179,10 @@ export function LandingHero({
   asideWidth?: "even" | "narrow" | "small-aside";
   /** Adds extra breathing room above unusually compact heroes. */
   verticalPadding?: "default" | "roomy";
+  /** A reference page (FAQ, Pricing): on a phone, a smaller h1 and lede and
+      less room above, so the content starts on the first screen
+      (2026-11-30). From 640px up it is the usual hero. */
+  compactOnPhone?: boolean;
 }) {
   const centered = align === "centered";
   // Top only. The bottom used to carry the same padding, stacked on top of
@@ -173,7 +191,12 @@ export function LandingHero({
   // bottom padding here means that gap alone sets the space below the hero,
   // same as everywhere else on the ladder — the extra room stays only where
   // it opens the page, above the hero.
-  const heroPadding = verticalPadding === "roomy" ? "pt-cp-7 lg:pt-[88px]" : "pt-cp-6 lg:pt-[64px]";
+  const heroPadding =
+    verticalPadding === "roomy"
+      ? "pt-cp-7 lg:pt-[88px]"
+      : compactOnPhone
+        ? "pt-cp-4 sm:pt-cp-6 lg:pt-[64px]"
+        : "pt-cp-6 lg:pt-[64px]";
   // Without a photo there is no second column to balance, so the grid would
   // hold the words to half the page and leave the other half empty. A single
   // column instead, with the measure capped: an h1 running the full 1240 is a
@@ -194,21 +217,20 @@ export function LandingHero({
         // Centred, the heading had the full 1240 to run into and set as a
         // banner across the page. Capped, it breaks into a block the eye
         // takes in at once, which is the only reason to centre it.
-        className={`text-cp-hero-lg font-extrabold leading-[1.04] tracking-[-0.04em]${
+        className={`${compactOnPhone ? "text-cp-hero-sm sm:text-cp-hero-lg" : "text-cp-hero-lg"} font-extrabold leading-[1.04] tracking-[-0.04em]${
           centered ? " max-w-[18ch]" : ""
         }`}
       >
         {h1}
       </h1>
       <p
-        className={`mt-cp-4 max-w-[40rem] text-cp-body-lg leading-relaxed text-ink-soft${
+        className={`${compactOnPhone ? "mt-cp-3 text-cp-body sm:mt-cp-4 sm:text-cp-body-lg" : "mt-cp-4 text-cp-body-lg"} max-w-[40rem] leading-relaxed text-ink-soft${
           centered ? " mx-auto" : ""
         }`}
       >
         {lede}
       </p>
       {answer && <div className="mt-cp-4">{answer}</div>}
-      {banner && <div className="mt-cp-4">{banner}</div>}
       {actions && <div className="mt-cp-5">{actions}</div>}
       {note && (
         <p
@@ -231,6 +253,7 @@ export function LandingHero({
   return (
     <div className="flex flex-col gap-cp-6">
       {above}
+      {banner}
       <section
         className={
           centered

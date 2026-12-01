@@ -57,6 +57,19 @@ export function rememberWorkingBase(projectId: string, revision: number): void {
   writeWorkingBase({ projectId, revision });
 }
 
+/**
+ * The account copy of `projectId` was renamed from Projects, which moved its
+ * revision from `fromRevision` to `revision`. If this device's working copy was
+ * in step with `fromRevision`, it is in step with the renamed one too (the
+ * caller gives it the same name), so it keeps its claim to any unsaved edits
+ * instead of turning into a stale branch of its own book.
+ */
+export function followRenamedRevision(projectId: string, fromRevision: number, revision: number): void {
+  const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
+  if (!isWorkingBase(base) || base.projectId !== projectId || base.revision !== fromRevision) return;
+  writeWorkingBase({ ...base, revision });
+}
+
 /** The working copy has just changed. Written once per run of edits, not per
     keystroke: only the first change after a save changes anything. */
 export function markWorkingCopyEdited(): void {

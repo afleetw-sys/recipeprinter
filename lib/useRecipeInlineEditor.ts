@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { printableRecipe } from "@/lib/queue";
-import { storedRecipeHeading } from "@/lib/recipeHeadings";
+import { storedRecipeHeading, withRecipeLabel } from "@/lib/recipeHeadings";
 import { ingredientText } from "@/lib/recipeCardLayout";
 import { splitNote } from "@/lib/recipeNote";
 import { fieldValue } from "@/lib/recipeFields";
@@ -300,6 +300,9 @@ export function applyRecipeTargetEdit(
       instructions: applySectionTitleEdit(recipe.instructions, target.index, trimmed),
     });
   }
+  if (target.kind === "label") {
+    return printableRecipe(withRecipeLabel(recipe, target.label, value));
+  }
   if (target.kind === "ingredientsHeading" || target.kind === "stepsHeading" || target.kind === "notesHeading") {
     // Emptied is removed (`""`), the default typed back follows the default
     // again: see lib/recipeHeadings.ts.
@@ -540,7 +543,7 @@ export function useRecipeInlineEditor({
     [activeRecipeItem, applyRecipeUpdate],
   );
 
-  /** The "+" menu's "Heading(s)": a removed "Ingredients" / "Steps" / "Notes" heading
+  /** The "+" menu's "Heading(s)" / "Label(s)": a removed "Ingredients" / "Steps" / "Notes" heading or fact label
       comes back as the default. */
   const restoreHeadings = useCallback(
     (recipeId: string) => {
@@ -554,6 +557,10 @@ export function useRecipeInlineEditor({
           ingredientsHeading: headingBack(recipe.ingredientsHeading),
           stepsHeading: headingBack(recipe.stepsHeading),
           notesHeading: headingBack(recipe.notesHeading),
+          // Removed labels come back with them, as their defaults.
+          labels: recipe.labels
+            ? Object.fromEntries(Object.entries(recipe.labels).filter(([, label]) => label !== ""))
+            : undefined,
         }),
       );
     },

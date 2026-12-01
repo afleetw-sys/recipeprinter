@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { libraryProjects, projectListTitle } from "@/lib/projectLibrary";
+import { libraryProjects, projectListTitle, projectDeletable } from "@/lib/projectLibrary";
 import type { PrintProjectSummary } from "@/types/recipe";
 
 /* What is in a cook's library, as both surfaces that show it must agree.
@@ -131,5 +131,22 @@ describe("projectListTitle", () => {
 
   it("treats a summary with no kind as a cookbook, as the page always has", () => {
     expect(projectListTitle({ title: "" })).toBe("Untitled cookbook");
+  });
+});
+
+describe("Which projects can be deleted", () => {
+  // A cookbook someone paid for could be deleted from Projects like any other
+  // (2026-11-30). A purchase is kept; only unpaid books and recipe cards go.
+  it("never a purchased cookbook, whatever else is true of it", () => {
+    const cases: Array<{ kind: "cookbook" | "printProject" | undefined; purchased: boolean; deletable: boolean }> = [
+      { kind: "cookbook", purchased: true, deletable: false },
+      { kind: undefined, purchased: true, deletable: false },
+      { kind: "cookbook", purchased: false, deletable: true },
+      { kind: undefined, purchased: false, deletable: true },
+      { kind: "printProject", purchased: false, deletable: true },
+    ];
+    for (const { kind, purchased, deletable } of cases) {
+      expect(projectDeletable({ kind }, purchased), `${kind ?? "book"} purchased=${purchased}`).toBe(deletable);
+    }
   });
 });

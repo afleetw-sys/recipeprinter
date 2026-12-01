@@ -114,6 +114,7 @@ export default function PricingPage() {
       <div className="flex flex-col gap-[48px] lg:gap-[64px]">
         <LandingHero
           align="centered"
+          compactOnPhone
           h1="Pricing"
           lede="Printing full-page recipes is free. Pro adds 4×6 cards, premium themes, and a way to print several recipes at once. Each cookbook is a separate purchase."
           above={<Breadcrumb trail={TRAIL} />}
@@ -153,7 +154,7 @@ export default function PricingPage() {
         {/* Centred and one card wide, under the two plans: a separate
             purchase, not a third tier, and no reason to span the page. */}
         <section aria-labelledby="pricing-cookbook-heading" className="mx-auto w-full max-w-[28rem] text-center">
-          <h2 id="pricing-cookbook-heading" className="text-cp-hero-sm font-extrabold tracking-[-0.03em]">
+          <h2 id="pricing-cookbook-heading" className="text-cp-section-sm font-extrabold tracking-[-0.03em] max-sm:leading-[1.2] sm:text-cp-hero-sm">
             Making a cookbook?
           </h2>
           <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">
@@ -171,7 +172,7 @@ export default function PricingPage() {
           </div>
         </section>
 
-        <LandingSection id="pricing-faq-heading" heading="Questions about pricing">
+        <LandingSection id="pricing-faq-heading" heading="Questions about pricing" compactOnPhone>
           <FaqCards items={FAQS} />
         </LandingSection>
       </div>

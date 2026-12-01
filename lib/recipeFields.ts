@@ -140,7 +140,7 @@ export function headerParts(switches: FieldSwitches | undefined, cookbook: boole
 }
 
 /** The byline's fields the book shows, in order. */
-export function bylineFields(switches: FieldSwitches | undefined, cookbook: boolean): RecipeFieldId[] {
+export function bylineFields(switches: FieldSwitches | undefined, cookbook: boolean): ("contributor" | "category")[] {
   return (["contributor", "category"] as const).filter((id) => fieldShown(switches, id, cookbook));
 }
 

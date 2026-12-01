@@ -64,3 +64,13 @@ export function libraryProjects({
 export function projectListTitle(project: Pick<PrintProjectSummary, "title" | "kind">): string {
   return project.title || (project.kind === "printProject" ? "Untitled recipe cards" : "Untitled cookbook");
 }
+
+/**
+ * Whether a saved project may be deleted. A cookbook someone paid for may
+ * not: the purchase is kept, so its book is too (Amelia, 2026-11-30). Recipe
+ * cards are never bought, and an unpaid book is the cook's to delete. A
+ * project with no kind is an older cookbook.
+ */
+export function projectDeletable(project: Pick<PrintProjectSummary, "kind">, purchased: boolean): boolean {
+  return project.kind === "printProject" || !purchased;
+}
