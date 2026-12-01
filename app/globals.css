@@ -4026,9 +4026,10 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
      (Amelia, 2026-12-01), held under the top bar. */
   .rp-gift-canvas {
     position: sticky;
-    top: var(--rp-gift-header-h, 55px);
+    /* SiteHeader's desktop height (sm:min-h-[55px]). */
+    top: 55px;
     align-self: start;
-    height: calc(100dvh - var(--rp-gift-header-h, 55px));
+    height: calc(100dvh - 55px);
     padding: 3rem 2.5rem;
   }
   .rp-gift-panel {
@@ -4048,9 +4049,15 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
   z-index: 2;
   margin-inline: calc(-1 * var(--gift-panel-pad-x));
   padding: 1rem var(--gift-panel-pad-x) calc(1rem + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--cp-line);
+  border-top: 1px solid transparent;
   background: var(--cp-chrome-ground);
 }
+/* Only a bar while it is actually held at the bottom (the panel scrolls).
+   Only the line changes, so the layout never shifts as it sticks. */
+.rp-gift-buybar.is-stuck {
+  border-top-color: var(--cp-line);
+}
+
 /* The gift choices: SelectTile (/print's tile toggle), laid out as a row. */
 .rp-gift-tile {
   display: flex;

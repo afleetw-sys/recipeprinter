@@ -70,6 +70,19 @@ export function GiftPage() {
   const toInputRef = useRef<HTMLInputElement>(null);
   const fromInputRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>({ step: "idle" });
+  // Whether the buy bar is held at the bottom of the screen, i.e. the panel
+  // runs past it. Only then does it look like a bar (Amelia, 2026-12-01).
+  const [buyBarStuck, setBuyBarStuck] = useState(false);
+  const buyBarEndRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const end = buyBarEndRef.current;
+    if (!end || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setBuyBarStuck(!entry.isIntersecting && entry.boundingClientRect.top > 0);
+    });
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [phase.step]);
   const [error, setError] = useState<string | null>(null);
   const [login, setLogin] = useState(false);
   const [gifts, setGifts] = useState<BoughtGift[] | null>(null);
@@ -246,19 +259,26 @@ export function GiftPage() {
                           <span className="font-bold">{price(option.price)}</span>
                         </span>
                         <span className="rp-gift-tile__blurb text-cp-small leading-snug">{option.blurb}</span>
+                        {/* Pro's benefits in the shared Pro dialog, as the
+                            tile's last line (Amelia, 2026-12-01). Pressing it
+                            chooses Pro too. */}
+                        {option.kind === "pro_year" && (
+                          <button
+                            type="button"
+                            className="self-start text-cp-small font-bold text-ink underline underline-offset-2 hover:text-accent-ink"
+                            onClick={(event) => {
+                              event.preventDefault();
+                              setKind("pro_year");
+                              setShowProDialog(true);
+                            }}
+                          >
+                            See benefits
+                          </button>
+                        )}
                       </SelectTile>
                     );
                   })}
                 </div>
-                {/* Pro's benefits in the shared Pro dialog, not a list here
-                    (Amelia, 2026-12-01). */}
-                <button
-                  type="button"
-                  className="self-start text-cp-small font-bold text-ink underline underline-offset-2 hover:text-accent-ink"
-                  onClick={() => setShowProDialog(true)}
-                >
-                  See what&rsquo;s in a year of Pro
-                </button>
               </fieldset>
 
               <div className="grid grid-cols-2 gap-cp-4">
@@ -296,7 +316,7 @@ export function GiftPage() {
 
               {/* Pinned to the bottom of the screen while the form scrolls, as
                   /print's panel footer is (Amelia, 2026-12-01). */}
-              <div className="rp-gift-buybar flex flex-col gap-cp-3">
+              <div className={`rp-gift-buybar flex flex-col gap-cp-3${buyBarStuck ? " is-stuck" : ""}`}>
                 <button type="submit" className="btn btn-primary w-full justify-center" disabled={busy} aria-busy={busy || undefined}>
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                   {phase.step === "waiting" ? "Getting your card ready…" : `${choice.buy} for ${price(choice.price)}`}
@@ -312,6 +332,8 @@ export function GiftPage() {
                 )}
                 {error && <p className="field-error" role="alert">{error}</p>}
               </div>
+              {/* Where the buy bar would sit unpinned: out of view means it is pinned. */}
+              <span ref={buyBarEndRef} aria-hidden className="-mt-cp-7 block h-px" />
             </form>
           )}
         </aside>
