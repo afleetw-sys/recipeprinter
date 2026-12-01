@@ -26,9 +26,9 @@ export interface GiftCardContent {
  * recipe themes' own hand-drawn art in a corner the layout leaves free.
  */
 export const GIFT_CARD_DESIGNS: { id: GiftCardDesignId; label: string }[] = [
-  // Amelia's order (2026-12-01).
-  { id: "heirloom", label: "Heirloom" },
+  // Amelia's order (2026-12-01): the default first.
   { id: "classic", label: "Classic" },
+  { id: "heirloom", label: "Heirloom" },
   { id: "winter", label: "Winter" },
   { id: "christmas", label: "Christmas" },
 ];

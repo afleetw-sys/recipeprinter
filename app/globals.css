@@ -4103,16 +4103,12 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 .rp-gift-form__end {
   margin-top: -2.5rem;
 }
-/* A note that belongs to the choice above it: a quiet grey (Amelia, 2026-12-01). */
+/* A note on the choice above it: just an icon and text (Amelia, 2026-12-01). */
 .rp-gift-callout {
   display: flex;
   align-items: flex-start;
-  gap: 0.6rem;
-  padding: 0.8rem 1rem;
-  border: 1px solid var(--cp-line);
-  border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--cp-ink) 4%, var(--cp-card));
-  color: var(--cp-ink);
+  gap: 0.5rem;
+  color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
   line-height: 1.45;
 }
