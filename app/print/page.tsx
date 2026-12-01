@@ -8971,11 +8971,11 @@ export default function PrintPage() {
         open={giftCreditPrompt !== null}
         tone="primary"
         autoFocusConfirm
-        title="Use your gift cookbook?"
+        title="Unlock this book with your gift?"
         description={
           (giftCreditPrompt?.credits ?? 0) > 1
-            ? `You have ${giftCreditPrompt?.credits} gift cookbooks. Use one to unlock this book, with nothing to pay.`
-            : "You have a gift cookbook. Use it to unlock this book, with nothing to pay."
+            ? `You were given ${giftCreditPrompt?.credits} cookbooks. One covers this book, so there's nothing to pay. Or pay for this one and keep them for later.`
+            : "The cookbook you were given covers this one, so there's nothing to pay. Or pay for this book and keep the gift for another."
         }
         confirmLabel="Use my gift"
         cancelLabel="Pay instead"
