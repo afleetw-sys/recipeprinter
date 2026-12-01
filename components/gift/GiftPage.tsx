@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SiteFooter } from "@/components/SiteFooter";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { SelectTile } from "@/components/Controls";
 import { BookIcon, CheckIcon, CrownIcon, DownloadIcon, ICON_SIZE, LinkIcon, SpinnerIcon } from "@/components/icons";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { GIFT_CARD_DESIGNS, giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS } from "@/lib/giftCard";
 import type { GiftCardDesignId } from "@/types/recipe";
-import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { GIFT_FROM_MAX, GIFT_TO_MAX, giftUrl, type GiftKind } from "@/lib/giftProduct";
 import {
   downloadGiftCard,
@@ -41,6 +40,13 @@ const CHOICES: { kind: GiftKind; title: string; buy: string; blurb: string; pric
   { kind: "pro_year", title: "A year of Pro", buy: "Gift a year of Pro", blurb: "Everything in Pro for a year.", price: PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, ""), icon: CrownIcon },
 ];
 
+const PRO_YEAR_PRICE = CHOICES.find((option) => option.kind === "pro_year")!.price;
+
+/** The shared Pro dialog, loaded only when "See what's in a year of Pro" is pressed. */
+const ProUpgradeDialog = dynamic(() => import("@/components/ProUpgradeDialog").then((module) => module.ProUpgradeDialog), {
+  ssr: false,
+});
+
 type Phase =
   | { step: "idle" }
   | { step: "paying" }
@@ -60,6 +66,9 @@ export function GiftPage() {
   const [toName, setToName] = useState("");
   const [fromName, setFromName] = useState("");
   const [design, setDesign] = useState<GiftCardDesignId>("classic");
+  const [showProDialog, setShowProDialog] = useState(false);
+  const toInputRef = useRef<HTMLInputElement>(null);
+  const fromInputRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>({ step: "idle" });
   const [error, setError] = useState<string | null>(null);
   const [login, setLogin] = useState(false);
@@ -106,7 +115,7 @@ export function GiftPage() {
   const busy = phase.step === "paying" || phase.step === "waiting";
   const choice = CHOICES.find((option) => option.kind === kind)!;
 
-  async function buy() {
+  async function buy(giftKind: GiftKind = kind) {
     setError(null);
     // Both names go on the card (Amelia, 2026-12-01): a card "For you" from
     // no one reads like a sample, not a gift.
@@ -115,11 +124,11 @@ export function GiftPage() {
       return;
     }
     if (!user) {
-      rememberPendingGift({ action: "buy", kind, toName, fromName, design });
+      rememberPendingGift({ action: "buy", kind: giftKind, toName, fromName, design });
       setLogin(true);
       return;
     }
-    const product = kind === "cookbook" ? "gift_cookbook" : "gift_pro_year";
+    const product = giftKind === "cookbook" ? "gift_cookbook" : "gift_pro_year";
     setPhase({ step: "paying" });
     try {
       const { identifyRecipePrinterCustomer, purchaseRecipePrinterGift } = await import("@/lib/recipePrinterPurchases");
@@ -129,7 +138,7 @@ export function GiftPage() {
       const result = await purchaseRecipePrinterGift({
         userId: user.uid,
         email: user.email,
-        kind,
+        kind: giftKind,
         giftId,
         toName: toName.trim(),
         fromName: fromName.trim(),
@@ -186,7 +195,7 @@ export function GiftPage() {
           </header>
 
           {phase.step === "ready" ? (
-            <section className="flex flex-col items-start gap-cp-4 border-t border-line pt-cp-7" aria-labelledby="gift-ready-heading">
+            <section className="flex flex-col items-start gap-cp-4 border-t border-line pb-cp-7 pt-cp-7" aria-labelledby="gift-ready-heading">
               <h2 id="gift-ready-heading" className="text-cp-h3 font-extrabold">Your gift is ready</h2>
               <p className="text-cp-body leading-relaxed text-ink-soft">
                 Print the card or send the picture or link yourself. It stays under Your gifts, so you can download it again any time.
@@ -241,22 +250,22 @@ export function GiftPage() {
                     );
                   })}
                 </div>
-                {kind === "pro_year" && (
-                <ul className="mt-cp-2 flex flex-col gap-cp-2 text-cp-small text-ink-soft">
-                  {PRO_BENEFITS.map((line) => (
-                    <li key={line} className="flex items-start gap-cp-2">
-                      <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0 text-ink" />
-                      {line}
-                    </li>
-                  ))}
-                </ul>
-                )}
+                {/* Pro's benefits in the shared Pro dialog, not a list here
+                    (Amelia, 2026-12-01). */}
+                <button
+                  type="button"
+                  className="self-start text-cp-small font-bold text-ink underline underline-offset-2 hover:text-accent-ink"
+                  onClick={() => setShowProDialog(true)}
+                >
+                  See what&rsquo;s in a year of Pro
+                </button>
               </fieldset>
 
               <div className="grid grid-cols-2 gap-cp-4">
                 <div>
                   <label className="field-label" htmlFor="gift-to">{"Who's it for?"}</label>
                   <input
+                    ref={toInputRef}
                     id="gift-to"
                     className="field"
                     value={toName}
@@ -271,6 +280,7 @@ export function GiftPage() {
                 <div>
                   <label className="field-label" htmlFor="gift-from">{"Who's it from?"}</label>
                   <input
+                    ref={fromInputRef}
                     id="gift-from"
                     className="field"
                     value={fromName}
@@ -284,7 +294,9 @@ export function GiftPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-cp-3">
+              {/* Pinned to the bottom of the screen while the form scrolls, as
+                  /print's panel footer is (Amelia, 2026-12-01). */}
+              <div className="rp-gift-buybar flex flex-col gap-cp-3">
                 <button type="submit" className="btn btn-primary w-full justify-center" disabled={busy} aria-busy={busy || undefined}>
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                   {phase.step === "waiting" ? "Getting your card ready…" : `${choice.buy} for ${price(choice.price)}`}
@@ -310,7 +322,28 @@ export function GiftPage() {
           <YourGifts gifts={gifts} />
         </div>
       )}
-      <SiteFooter />
+
+      {showProDialog && (
+        <ProUpgradeDialog
+          variant="gift"
+          busy={busy}
+          cookPilotUser={user}
+          title="A year of RecipePrinter Pro"
+          ctaLabel={`Gift a year of Pro for ${price(PRO_YEAR_PRICE)}`}
+          onClose={() => setShowProDialog(false)}
+          onChoose={() => {
+            setShowProDialog(false);
+            setKind("pro_year");
+            // Straight on to buying when the card is filled in; otherwise to
+            // the first name it still needs.
+            // A frame later: closing, the dialog hands focus back to the link
+            // that opened it, which would undo this.
+            if (!toName.trim()) window.requestAnimationFrame(() => toInputRef.current?.focus());
+            else if (!fromName.trim()) window.requestAnimationFrame(() => fromInputRef.current?.focus());
+            else void buy("pro_year");
+          }}
+        />
+      )}
 
       {login && !user && (
         <CookPilotLoginDialog

@@ -197,7 +197,7 @@ export interface GiftCardFaceContent {
   from?: string;
   /** "One Year of Pro" or "One Cookbook". */
   amount: string;
-  /** The words under the amount: "Subscription amount". */
+  /** The words under the amount: "Gift". */
   amountLabel: string;
   /** Formatted, `7KQ3-MHXR`, or `XXXX-XXXX` on a sample. */
   code: string;

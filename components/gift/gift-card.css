@@ -228,7 +228,8 @@
 .rp-gift-card--christmas {
   --gift-ink: #2a2321;
   --gift-blue: #b3262d;
-  --gift-orange: #2f6a3e;
+  /* The "For" line in the hats' red (Amelia, 2026-12-01). */
+  --gift-orange: #b3262d;
   --gift-dot-bg: #f4d3cf;
   --gift-dot-ink: #b3262d;
   --gift-body-font: var(--font-manrope), system-ui, sans-serif;

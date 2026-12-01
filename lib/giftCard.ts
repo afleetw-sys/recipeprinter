@@ -38,8 +38,9 @@ export function normalizeGiftCardDesign(value: unknown): GiftCardDesignId {
 
 /** The card's amount line and the words under it. */
 export const GIFT_AMOUNT: Record<GiftKind, { amount: string; label: string }> = {
-  pro_year: { amount: "One Year of Pro", label: "Subscription amount" },
-  cookbook: { amount: "One Cookbook", label: "Gift amount" },
+  // "Gift" for both (Amelia, 2026-12-01): a gifted year is never a subscription.
+  pro_year: { amount: "One Year of Pro", label: "Gift" },
+  cookbook: { amount: "One Cookbook", label: "Gift" },
 };
 
 /* When a gifted year starts, for the line under Pro's benefits on /gift.

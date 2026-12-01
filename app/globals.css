@@ -4006,10 +4006,12 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
   background: var(--cp-page);
 }
 .rp-gift-panel {
+  --gift-panel-pad-x: 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 1.75rem;
-  padding: 1.75rem 1.25rem 2.5rem;
+  /* No bottom padding: the buy bar meets the bottom edge. */
+  padding: 1.75rem var(--gift-panel-pad-x) 0;
   border-top: 1px solid var(--cp-line);
   background: var(--cp-chrome-ground);
 }
@@ -4020,15 +4022,34 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
        the footer like /print's workspace. */
     min-height: calc(100dvh - 4rem);
   }
+  /* The left panel scrolls with the page; the card stays where it is
+     (Amelia, 2026-12-01), held under the top bar. */
   .rp-gift-canvas {
+    position: sticky;
+    top: var(--rp-gift-header-h, 55px);
+    align-self: start;
+    height: calc(100dvh - var(--rp-gift-header-h, 55px));
     padding: 3rem 2.5rem;
   }
   .rp-gift-panel {
+    --gift-panel-pad-x: 3.25rem;
     order: -1;
-    padding: 3rem 3.25rem;
+    padding: 3rem var(--gift-panel-pad-x) 0;
     border-top: 0;
     border-right: 1px solid var(--cp-line);
   }
+}
+/* The Gift button and its notes, pinned to the bottom of the screen while
+   the panel scrolls (like /print's panel footer): full panel width, the
+   chrome ground, a hairline above. */
+.rp-gift-buybar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-inline: calc(-1 * var(--gift-panel-pad-x));
+  padding: 1rem var(--gift-panel-pad-x) calc(1rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--cp-line);
+  background: var(--cp-chrome-ground);
 }
 /* The gift choices: SelectTile (/print's tile toggle), laid out as a row. */
 .rp-gift-tile {

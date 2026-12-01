@@ -76,6 +76,7 @@ export function ProUpgradeDialog({
   ctaLabel = "Get Pro and continue",
   images = GENERIC_COPY.images,
   listHeading = GENERIC_COPY.listHeading,
+  variant = "upgrade",
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
@@ -99,7 +100,13 @@ export function ProUpgradeDialog({
   images?: ProDialogImage[];
   /** Over the benefit list (`proUpgradeCopy`). */
   listHeading?: string;
+  /** "gift": the same pictures and benefits, for someone choosing a gifted
+      year on /gift (Amelia, 2026-12-01). No plan choice (a gift is always a
+      year), no "why not?" on close, and not counted as a paywall view: the
+      buyer isn't being asked to upgrade. The button calls `onChoose("annual")`. */
+  variant?: "upgrade" | "gift";
 }) {
+  const gift = variant === "gift";
   const [step, setStep] = useState<"plan" | "signin" | "decline">("plan");
   // "Other" on the decline question: opens a box for the cook's own reason.
   const [otherOpen, setOtherOpen] = useState(false);
@@ -117,8 +124,8 @@ export function ProUpgradeDialog({
   const [seenBefore] = useState(proPaywallSeenBefore);
 
   useEffect(() => {
-    markProPaywallSeen();
-  }, []);
+    if (!gift) markProPaywallSeen();
+  }, [gift]);
 
   useEffect(() => {
     if (!uid) {
@@ -161,6 +168,10 @@ export function ProUpgradeDialog({
   }
 
   function handleClose() {
+    if (gift) {
+      onClose();
+      return;
+    }
     const mayAsk =
       seenBefore &&
       askedOnAccount !== null &&
@@ -331,7 +342,7 @@ export function ProUpgradeDialog({
               after Canva's): the plan cards and fine print don't repeat it.
               A dialog opened by a locked feature keeps its own title, with
               the badge. */}
-          {saleLive && <span className="pro-sale-badge">Limited time offer</span>}
+          {saleLive && !gift && <span className="pro-sale-badge">Limited time offer</span>}
           <h2 id="pro-upgrade-title" className="pr-8 text-cp-dialog-title font-extrabold tracking-tight">
             {saleTitle ? (
               <>
@@ -364,6 +375,12 @@ export function ProUpgradeDialog({
               (Amelia, 2026-11-17), each with its price as a monthly figure so
               they compare like for like. The button below commits the one
               selected. */}
+          {gift ? (
+            <button type="button" className="btn btn-primary mt-cp-3 w-full" disabled={busy} onClick={() => onChoose("annual")}>
+              {ctaLabel}
+            </button>
+          ) : (
+          <>
           <div role="radiogroup" aria-label="Billing plan" className="pro-plan-options mt-cp-3">
             {PRO_PLAN_CYCLES.map((cycle) => {
               const selected = cycle === selectedCycle;
@@ -417,6 +434,8 @@ export function ProUpgradeDialog({
               ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
               : "Cancel any time from Settings."}
           </p>
+          </>
+          )}
         </>
       ) : null}
       </div>
