@@ -3553,6 +3553,11 @@
     overflow: hidden;
     border-radius: var(--cp-radius-card);
   }
+  /* Crop around the book, not the photo's middle: the book sits a little
+     below centre in /images/cookbook.jpeg (its middle is about 56% down). */
+  .rp-cookbook-offer__peek img {
+    object-position: 50% 56%;
+  }
   @media (min-width: 768px) {
     .rp-cookbook-offer {
       min-height: 19rem;

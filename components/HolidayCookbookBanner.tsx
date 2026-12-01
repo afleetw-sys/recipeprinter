@@ -55,8 +55,8 @@ export function HolidayCookbookBanner({
             Make or give a cookbook this holiday season
           </h2>
           <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
-            Put your family&rsquo;s recipes in a book you can print anywhere. Or gift someone a cookbook they can fill
-            with their own recipes all year.
+            Put your family&rsquo;s recipes in a book you can print anywhere. Or give someone their own cookbook to fill
+            all year.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-cp-2">
