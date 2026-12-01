@@ -26,8 +26,8 @@ export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceCon
         </div>
         <p className="rp-gift-card__title">Gift Card</p>
         <p className="rp-gift-card__to" style={{ ["--gift-to-scale" as string]: toLineScale(face.to) }}>
-          {/* Nothing until there's a name (Amelia, 2026-12-01): no stand-in "you". */}
-          {face.to ? `For ${face.to}` : ""}
+          {/* "For" alone until there's a name (Amelia, 2026-12-01): no stand-in "you". */}
+          {face.to ? `For ${face.to}` : "For"}
         </p>
 
         <div className="rp-gift-card__field rp-gift-card__field--amount">
@@ -86,6 +86,6 @@ export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceCon
  * on screen and in the renderer, where nothing can be measured first.
  */
 function toLineScale(to: string | undefined): number {
-  const length = `For ${to ?? "you"}`.length;
+  const length = `For ${to ?? ""}`.length;
   return Math.max(0.55, Math.min(1, 25 / length));
 }
