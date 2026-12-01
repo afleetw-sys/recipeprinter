@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -254,6 +255,13 @@ export function GiftPage() {
         )}
 
         {user && gifts && gifts.length > 0 && <YourGifts gifts={gifts} />}
+        {/* For the one who was given a card and landed here instead of /redeem. */}
+        <p className="mt-cp-8 text-center text-cp-small text-ink-soft">
+          Got a gift card?{" "}
+          <Link href="/redeem" className="font-bold text-ink underline-offset-2 hover:underline">
+            Redeem it
+          </Link>
+        </p>
       </main>
       <SiteFooter />
 
