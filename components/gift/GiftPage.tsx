@@ -40,8 +40,6 @@ const CHOICES: { kind: GiftKind; title: string; buy: string; blurb: string; pric
   { kind: "pro_year", title: "A year of Pro", buy: "Gift a year of Pro", blurb: "Everything in Pro for a year.", price: PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, ""), icon: CrownIcon },
 ];
 
-const PRO_YEAR_PRICE = CHOICES.find((option) => option.kind === "pro_year")!.price;
-
 /** The shared Pro dialog, loaded only when "See what's in a year of Pro" is pressed. */
 const ProUpgradeDialog = dynamic(() => import("@/components/ProUpgradeDialog").then((module) => module.ProUpgradeDialog), {
   ssr: false,
@@ -400,25 +398,15 @@ export function GiftPage() {
         </div>
       )}
 
+      {/* What a year of Pro includes: information only, closed with the X. */}
       {showProDialog && (
         <ProUpgradeDialog
           variant="gift"
-          busy={busy}
+          busy={false}
           cookPilotUser={user}
           title="A year of RecipePrinter Pro"
-          ctaLabel={`Gift a year of Pro for ${price(PRO_YEAR_PRICE)}`}
           onClose={() => setShowProDialog(false)}
-          onChoose={() => {
-            setShowProDialog(false);
-            setKind("pro_year");
-            // Straight on to buying when the card is filled in; otherwise to
-            // the first name it still needs.
-            // A frame later: closing, the dialog hands focus back to the link
-            // that opened it, which would undo this.
-            if (!toName.trim()) window.requestAnimationFrame(() => toInputRef.current?.focus());
-            else if (!fromName.trim()) window.requestAnimationFrame(() => fromInputRef.current?.focus());
-            else void buy("pro_year");
-          }}
+          onChoose={() => setShowProDialog(false)}
         />
       )}
 

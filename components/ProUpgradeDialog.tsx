@@ -100,10 +100,10 @@ export function ProUpgradeDialog({
   images?: ProDialogImage[];
   /** Over the benefit list (`proUpgradeCopy`). */
   listHeading?: string;
-  /** "gift": the same pictures and benefits, for someone choosing a gifted
-      year on /gift (Amelia, 2026-12-01). No plan choice (a gift is always a
-      year), no "why not?" on close, and not counted as a paywall view: the
-      buyer isn't being asked to upgrade. The button calls `onChoose("annual")`. */
+  /** "gift": what a gifted year of Pro includes, for someone choosing a gift
+      on /gift (Amelia, 2026-12-01). Information only: the benefits and a close
+      button. No pictures, no plan choice, no buy button, no "why not?" on
+      close, and not counted as a paywall view. `onChoose` is never called. */
   variant?: "upgrade" | "gift";
 }) {
   const gift = variant === "gift";
@@ -313,7 +313,7 @@ export function ProUpgradeDialog({
       closeDisabled={closeDisabled}
       labelledBy="pro-upgrade-title"
       className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
-      panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[820px] max-h-[92dvh] sm:max-h-[calc(100dvh-48px)] sm:h-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-0 flex flex-col sm:flex-row relative overflow-y-auto sm:overflow-hidden"
+      panelClassName={`panel panel--modal mobile-sheet-panel w-full ${gift ? "sm:max-w-md" : "sm:max-w-[820px]"} max-h-[92dvh] sm:max-h-[calc(100dvh-48px)] sm:h-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-0 flex flex-col sm:flex-row relative overflow-y-auto sm:overflow-hidden`}
       portal
     >
       {/* Centred by auto margins on the first and last of the text (after
@@ -375,11 +375,7 @@ export function ProUpgradeDialog({
               (Amelia, 2026-11-17), each with its price as a monthly figure so
               they compare like for like. The button below commits the one
               selected. */}
-          {gift ? (
-            <button type="button" className="btn btn-primary mt-cp-3 w-full" disabled={busy} onClick={() => onChoose("annual")}>
-              {ctaLabel}
-            </button>
-          ) : (
+          {gift ? null : (
           <>
           <div role="radiogroup" aria-label="Billing plan" className="pro-plan-options mt-cp-3">
             {PRO_PLAN_CYCLES.map((cycle) => {
@@ -445,7 +441,7 @@ export function ProUpgradeDialog({
           anything, and it made the sheet scroll. After the text in the page so
           the dialog's first focus lands there, not on an arrow; `order-first`
           still draws it first. */}
-      <ProDialogArt images={images} className="hidden sm:order-first sm:block sm:w-[44%] sm:shrink-0" />
+      {!gift && <ProDialogArt images={images} className="hidden sm:order-first sm:block sm:w-[44%] sm:shrink-0" />}
     </Dialog>
   );
 }
