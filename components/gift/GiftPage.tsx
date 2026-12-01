@@ -32,8 +32,8 @@ import { useSiteOrigin } from "@/lib/useSiteOrigin";
  */
 
 const CHOICES: { kind: GiftKind; title: string; buy: string; blurb: string; price: string; icon: typeof CrownIcon }[] = [
-  { kind: "cookbook", title: "A cookbook", buy: "Buy a cookbook", blurb: "One cookbook they build from their own recipes.", price: COOKBOOK_PRICE_FALLBACK, icon: BookIcon },
-  { kind: "pro_year", title: "A year of Pro", buy: "Buy a year of Pro", blurb: "12 months of every theme, 4x6 cards and unlimited imports.", price: PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, ""), icon: CrownIcon },
+  { kind: "cookbook", title: "A cookbook", buy: "Gift a cookbook", blurb: "One cookbook they build from their own recipes.", price: COOKBOOK_PRICE_FALLBACK, icon: BookIcon },
+  { kind: "pro_year", title: "A year of Pro", buy: "Gift a year of Pro", blurb: "12 months of every theme, 4x6 cards and unlimited imports.", price: PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, ""), icon: CrownIcon },
 ];
 
 type Phase =
@@ -353,7 +353,7 @@ function GiftReady({ gift, onAnother }: { gift: BoughtGift; onAnother: () => voi
           Print the card or send the picture or link yourself. It stays under Your gifts, so you can download it again any time.
         </p>
         <button type="button" className="btn btn-secondary" onClick={onAnother}>
-          Buy another gift
+          Give another gift
         </button>
       </div>
       <GiftCardActions gift={gift} />
