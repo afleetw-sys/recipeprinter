@@ -3996,15 +3996,18 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 .rp-gift-workspace {
   display: grid;
 }
+/* On a phone it follows the form on the panel's own ground, with no line
+   between them (Amelia, 2026-12-01), under a "Preview" label. */
 .rp-gift-canvas {
-  border-top: 1px solid var(--cp-line);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  padding: 1.5rem 1rem;
-  background: var(--cp-page);
+  align-items: stretch;
+  gap: 0.75rem;
+  padding: 0.5rem 1.25rem 1.5rem;
+  background: var(--cp-chrome-ground);
+}
+.rp-gift-canvas__label {
+  margin: 0;
 }
 .rp-gift-panel {
   --gift-panel-pad-x: 1.25rem;
@@ -4028,7 +4031,10 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
   /* The left panel scrolls with the page; the card stays where it is
      (Amelia, 2026-12-01), held under the top bar. */
   .rp-gift-canvas {
-    border-top: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    background: var(--cp-page);
     position: sticky;
     /* SiteHeader's desktop height (sm:min-h-[55px]). */
     top: 55px;
@@ -4100,6 +4106,11 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
   color: var(--cp-ink-soft);
 }
 /* The gift choices: SelectTile (/print's tile toggle), laid out as a row. */
+@media (min-width: 1024px) {
+  .rp-gift-canvas__label {
+    display: none;
+  }
+}
 .rp-gift-tile {
   display: flex;
   flex-direction: column;

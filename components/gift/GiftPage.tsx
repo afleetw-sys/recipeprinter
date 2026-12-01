@@ -188,6 +188,9 @@ export function GiftPage() {
           the tinted canvas; the choices sit in a white panel beside it. */}
       <main className="rp-gift-workspace">
         <section aria-label="Card preview" className="rp-gift-canvas">
+          {/* On a phone the preview follows the form on the same ground, so it
+              is named; on desktop it is the canvas beside it and needs no label. */}
+          <p className="field-label rp-gift-canvas__label">{phase.step === "ready" ? "Your card" : "Preview"}</p>
           {phase.step === "ready" ? (
             <GiftCardActions gift={phase.gift} />
           ) : (
@@ -226,15 +229,6 @@ export function GiftPage() {
                 void buy();
               }}
             >
-              <GiftDesignPicker
-                value={design}
-                onChange={setDesign}
-                kind={kind}
-                toName={toName}
-                fromName={fromName}
-                disabled={busy}
-              />
-
               <fieldset className="flex flex-col gap-cp-3">
                 <legend className="field-label mb-cp-3">What&rsquo;s the gift?</legend>
                 <div className="grid gap-cp-3 sm:grid-cols-2">
@@ -332,6 +326,15 @@ export function GiftPage() {
                   {fieldErrors.from && <p id="gift-from-error" className="field-error">{fieldErrors.from}</p>}
                 </div>
               </div>
+
+              <GiftDesignPicker
+                value={design}
+                onChange={setDesign}
+                kind={kind}
+                toName={toName}
+                fromName={fromName}
+                disabled={busy}
+              />
 
               {/* Pinned to the bottom of the screen while the form scrolls, as
                   /print's panel footer is (Amelia, 2026-12-01). */}
