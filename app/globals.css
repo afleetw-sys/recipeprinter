@@ -162,6 +162,10 @@
   --cp-fs-dialog-title: 1.24rem; /* functional modal and drawer titles */
   --cp-fs-price: 1.6rem; /* standalone purchase price */
   --cp-fs-h2-lg: clamp(1.2rem, 1rem + 1vw, 1.4rem); /* step numbers, emphasis headings */
+  /* A section heading on a phone, on a reference page (FAQ, Pricing): one
+     step between the page title (hero-sm there) and a card's title (h2), so
+     the ladder keeps its proportions when the hero shrinks (2026-11-30). */
+  --cp-fs-section-sm: 1.4rem;
   --cp-fs-hero-sm: clamp(1.9rem, 1.5rem + 2vw, 2.5rem); /* article page H1 (features/about/faq/how-it-works) */
   --cp-fs-hero: clamp(2rem, 1.1rem + 4vw, 2.75rem); /* app/home page H1 */
   --cp-fs-hero-lg: clamp(2.15rem, 0.9rem + 6vw, 4rem); /* marketing landing page H1 */
