@@ -6,6 +6,7 @@ import { ImportPanel } from "@/components/ImportPanel";
 import { stashPendingImport } from "@/lib/pendingImport";
 import { track } from "@/lib/analytics";
 import type { ImportTab, QueueItem } from "@/types/recipe";
+import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
 import { handoffDedupeInput, refuseImportIfSpent } from "@/lib/importMeter";
 
 // The capture on every SEO landing page: the same Link / Recipe apps / Image /
@@ -76,6 +77,7 @@ export function SeoCapture({
   fieldLabel,
   placeholder,
   uploadTitle,
+  primarySource,
 }: {
   initialMode?: ImportTab;
   submitLabel?: string;
@@ -90,6 +92,8 @@ export function SeoCapture({
   fieldLabel?: string;
   placeholder?: string;
   uploadTitle?: string;
+  /** See ImportPanel's own `primarySource`: the Paprika page. */
+  primarySource?: PrimaryImportSource;
 }) {
   const { busy, handoff, handoffError } = useHandoff();
 
@@ -110,6 +114,7 @@ export function SeoCapture({
         items={[]}
         workspace
         initialMode={initialMode}
+        primarySource={primarySource}
         fieldCopy={{ mode: initialMode, label: fieldLabel, placeholder, uploadTitle }}
         submitLabel={submitLabel}
         submitBusy={busy}

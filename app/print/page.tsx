@@ -436,6 +436,10 @@ export default function PrintPage() {
   const idsParam = params.get("ids") ?? "";
   const accountProjectId = params.get("project");
   const shouldPrint = params.get("print") === "1";
+  /** `?add=paprika` from the Paprika cookbook page: the new book opens on Add
+      recipes with the Paprika export ready, in place of the welcome. Read
+      once, and spent by the first book scaffolded on this visit. */
+  const arrivalAddSource = useRef<"paprika" | null>(params.get("add") === "paprika" ? "paprika" : null);
   const activeNavIndexResetRef = useRef<((index: number) => void) | null>(null);
   // The print job is an ordered list of member ids — NOT a second copy of the
   // recipes. `items` (below) projects these ids onto the live queue content, so
@@ -561,6 +565,12 @@ export default function PrintPage() {
       pick from a recipe app (which adds without closing) can't retitle the
       sheet under the cook. */
   const [addingFirstRecipe, setAddingFirstRecipe] = useState(false);
+  /** The Add dialog opens on this app's export alone, until it next closes
+      (see `arrivalAddSource`). */
+  const [addDialogPrimarySource, setAddDialogPrimarySource] = useState<"paprika" | null>(null);
+  /** Set by the scaffold, which runs in a timer; the effect that opens the
+      dialog reads this render's gates rather than the timer's stale ones. */
+  const [openAddOnArrival, setOpenAddOnArrival] = useState(false);
   const [organizeMode, setOrganizeMode] = useState(false);
   // `organizeWide` drives the panel width, `organizeMode` the rail's internal
   // grid layout. They toggle together, but entering/leaving runs a FLIP first
@@ -2015,6 +2025,15 @@ export default function PrintPage() {
       // hanging for a second and a half before anything happened.
       window.setTimeout(() => {
         void untilBookSettled().then(() => {
+          const arrivalSource = arrivalAddSource.current;
+          if (arrivalSource) {
+            // They came to bring a Paprika export in, so that is what opens.
+            arrivalAddSource.current = null;
+            setBookHiddenUntilBuilt(false);
+            setAddDialogPrimarySource(arrivalSource);
+            setOpenAddOnArrival(true);
+            return;
+          }
           track("cookbook_welcome_shown", { price: cookbookPrice, recipeCount: items?.filter(isRecipeEntry).length ?? 0 });
           setBookHiddenUntilBuilt(false);
           setShowCookbookOfferDialog(true);
@@ -6482,6 +6501,19 @@ export default function PrintPage() {
       setReplacing({ oldId: swapping.oldId, baseline });
     }
   }
+  useEffect(() => {
+    if (!openAddOnArrival) return;
+    setOpenAddOnArrival(false);
+    // A recipe already on its way in started the book; leave it be.
+    if (recipeCount > 0) {
+      setAddDialogPrimarySource(null);
+      return;
+    }
+    setAddingFirstRecipe(true);
+    openAddRecipeBelow(null);
+    // Once per arrival: the flag is the only trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openAddOnArrival]);
   function openAddRecipeDialogAt(navItem: NavItem | null) {
     swapRef.current = null;
     setSwapDialogOpen(false);
@@ -9051,12 +9083,14 @@ export default function PrintPage() {
           setShowAddRecipeDialog(false);
           setAddDialogFrom("new");
           setAddingFirstRecipe(false);
+          setAddDialogPrimarySource(null);
           setSwapDialogOpen(false);
           // Closed without adding anything: the swap never happened.
           if (swapRef.current && !swapRef.current.baseline) swapRef.current = null;
         }}
         title={addingFirstRecipe ? "Add your first recipe" : swapDialogOpen ? "Print a different recipe" : undefined}
         replacing={swapDialogOpen && !addingFirstRecipe}
+        primarySource={swapDialogOpen ? undefined : addDialogPrimarySource ?? undefined}
         items={queue.items}
         onAddUrl={(url) => {
           armSwap();

@@ -28,7 +28,9 @@ import {
   InfoIcon,
   PaprikaLogoIcon,
   SpinnerIcon,
+  UploadIcon,
 } from "@/components/icons";
+import { track } from "@/lib/analytics";
 
 const COOKPILOT_SITE_URL = "https://cookpilotapp.com/";
 
@@ -51,6 +53,16 @@ export { prewarmCookPilotImport };
  */
 
 type SourceId = "cookpilot" | "paprika" | "saved";
+
+/** A page about one app's export opens straight on that app's file instead of
+    the list of apps (see `primarySource`). Paprika is the only one so far. */
+export type PrimaryImportSource = "paprika";
+
+/** What a Paprika export is called on disk. The file dialog filters by
+    `PAPRIKA_ACCEPT` already; a dropped file has had no filter at all. */
+const PAPRIKA_FILE_NAME = /\.(paprikarecipes?|zip)$/i;
+const NOT_A_PAPRIKA_FILE =
+  "That doesn't look like a Paprika export. Look for a file ending in .paprikarecipes.";
 
 // Which source was last open, so returning to this tab picks up where the cook
 // left off instead of making them re-enter it every time. Module-scoped for the
@@ -207,6 +219,89 @@ function IntegrationCard({
   );
 }
 
+/**
+ * The Paprika page's way in: the export file is the action, so it gets the
+ * whole box rather than one card among the apps. Drop it here or choose it;
+ * the export steps fold open underneath for anyone who hasn't made one yet.
+ */
+function PaprikaDropZone({
+  reading,
+  error,
+  onChoose,
+  onDropFile,
+}: {
+  reading: boolean;
+  error: string | null;
+  onChoose: () => void;
+  onDropFile: (file: File) => void;
+}) {
+  const [dragging, setDragging] = useState(false);
+  const [howOpen, setHowOpen] = useState(false);
+
+  return (
+    <div className="flex flex-col gap-cp-3">
+      <div
+        className={`dropzone cursor-auto ${dragging ? "is-dragging" : ""}`}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={(event) => {
+          if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+          setDragging(false);
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          const file = event.dataTransfer.files?.[0];
+          if (file) onDropFile(file);
+        }}
+      >
+        <PaprikaLogoIcon size={32} />
+        <h3 className="text-cp-body font-extrabold">Open your Paprika export</h3>
+        <p className="text-cp-caption font-medium text-ink-soft">
+          Drop your .paprikarecipes file here, or choose it from your computer.
+        </p>
+        <button
+          type="button"
+          className="btn btn-primary mt-cp-1"
+          onClick={onChoose}
+          disabled={reading}
+          aria-busy={reading || undefined}
+        >
+          {reading ? <SpinnerIcon size={ICON_SIZE.md} /> : <UploadIcon size={ICON_SIZE.md} />}
+          Open Paprika export
+        </button>
+      </div>
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div>
+        <button
+          type="button"
+          className="btn-ghost btn-compact"
+          aria-expanded={howOpen}
+          aria-controls="paprika-export-how"
+          onClick={() => setHowOpen((open) => !open)}
+        >
+          <InfoIcon size={ICON_SIZE.md} />
+          How to export from Paprika
+        </button>
+        {howOpen && (
+          <ol id="paprika-export-how" className="paprika-export-steps mt-cp-2 text-cp-caption text-ink-soft">
+            {/* Shared with the Paprika landing pages and the card's dialog. */}
+            {PAPRIKA_EXPORT_STEPS.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function RecipeAppsPanel({
   items,
   onAddRecipes,
@@ -218,6 +313,7 @@ export function RecipeAppsPanel({
   locked = false,
   singleSelect,
   onLockedTap,
+  primarySource,
 }: {
   items: QueueItem[];
   onAddRecipes: (recipes: QueueItem[]) => number;
@@ -250,11 +346,24 @@ export function RecipeAppsPanel({
   singleSelect?: boolean;
   /** Opens the Pro upgrade dialog — only ever called while `locked`. */
   onLockedTap?: () => void;
+  /** Only this app, as a drop zone instead of the list of apps: for a page
+      (or a cookbook started from one) that is about that app's export.
+      CookPilot is not offered; the cook's own RecipePrinter recipes are a
+      quiet link under the drop zone. */
+  primarySource?: PrimaryImportSource;
 }) {
   // /print's extras for the RecipePrinter tile (leave out the open project,
   // add straight into it). The tile itself needs only an account.
   const savedRecipes = useSavedRecipesSource();
-  const [source, setSource] = useState<SourceId | null>(() => lastOpenSource);
+  // A Paprika-only panel never reopens CookPilot because it was last open
+  // elsewhere; it reopens the Paprika file only if one is still loaded.
+  const [source, setSource] = useState<SourceId | null>(() =>
+    primarySource
+      ? lastOpenSource === "paprika" && cachedPaprikaLibrary()
+        ? "paprika"
+        : null
+      : lastOpenSource,
+  );
   // Paprika holds ONE library at a time, so there is nothing to choose between
   // on this screen: the button opens the system file dialog and the next
   // screen is the recipes in the file you picked. It used to take you to a
@@ -308,7 +417,8 @@ export function RecipeAppsPanel({
     user ? getCachedCookPilotTotal(user.uid) : null,
   );
   useEffect(() => {
-    if (!ready || !user) return;
+    // No CookPilot card to put the count on.
+    if (!ready || !user || primarySource) return;
     let live = true;
     loadCookPilotRecipeTotal(user.uid).then((total) => {
       if (live) setCookPilotTotal(total);
@@ -316,7 +426,7 @@ export function RecipeAppsPanel({
     return () => {
       live = false;
     };
-  }, [ready, user]);
+  }, [ready, user, primarySource]);
 
   // A chip only when there is something to report. Not being signed in is the
   // starting state for everybody, and "Not connected" spent a chip saying so
@@ -370,28 +480,43 @@ export function RecipeAppsPanel({
           className="sr-only absolute h-px w-px overflow-hidden"
           tabIndex={-1}
           aria-hidden
-          onChange={async (event) => {
+          onChange={(event) => {
             const file = event.target.files?.[0];
             // Reset first: choosing the SAME file again has to fire onChange, or
             // a retry after a failed read looks like nothing happened.
             event.target.value = "";
-            if (!file) return;
-            setPaprikaError(null);
-            setPaprikaReading(true);
-            const result = await readPaprikaExport(file);
-            setPaprikaReading(false);
-            if (!result.ok) {
-              // Stays on the card. A file that will not read has nothing to show
-              // on the next screen, and sending someone there to read the reason
-              // puts the message a page away from the button that retries it.
-              setPaprikaError(result.message);
-              return;
-            }
-            setLibraryNonce((value) => value + 1);
-            open("paprika");
+            if (file) void openPaprikaFile(file);
           }}
         />
   );
+
+  async function openPaprikaFile(file: File) {
+    setPaprikaError(null);
+    // Only the drop zone takes a file the dialog's filter never saw, so only
+    // it names the problem by its extension.
+    if (primarySource && !PAPRIKA_FILE_NAME.test(file.name)) {
+      track("recipe_import_started", { source: "paprika" });
+      track("recipe_import_failed", {
+        source: "paprika",
+        category: "unreadable_file",
+        reason: "not a Paprika export file name",
+      });
+      setPaprikaError(NOT_A_PAPRIKA_FILE);
+      return;
+    }
+    setPaprikaReading(true);
+    const result = await readPaprikaExport(file);
+    setPaprikaReading(false);
+    if (!result.ok) {
+      // Stays on the card. A file that will not read has nothing to show
+      // on the next screen, and sending someone there to read the reason
+      // puts the message a page away from the button that retries it.
+      setPaprikaError(result.message);
+      return;
+    }
+    setLibraryNonce((value) => value + 1);
+    open("paprika");
+  }
 
   if (source === "saved" && ready && user) {
     return (
@@ -402,7 +527,7 @@ export function RecipeAppsPanel({
           onClick={() => open(null)}
         >
           <ChevronLeftIcon size={ICON_SIZE.sm} />
-          Recipe apps
+          {primarySource ? "Back" : "Recipe apps"}
         </button>
         <SavedRecipesSource
           uid={user.uid}
@@ -431,7 +556,7 @@ export function RecipeAppsPanel({
           onClick={() => open(null)}
         >
           <ChevronLeftIcon size={ICON_SIZE.sm} />
-          Recipe apps
+          {primarySource ? "Back" : "Recipe apps"}
         </button>
 
         {source === "cookpilot" ? (
@@ -466,6 +591,43 @@ export function RecipeAppsPanel({
             singleSelect={effectiveSingleSelect}
             onLockedTap={onUpgradeTap}
           />
+        )}
+        {paprikaFileInput}
+        {proMessage && (
+          <p className="text-cp-caption text-ink-soft" role="status">
+            {proMessage}
+          </p>
+        )}
+        {proUpgradeDialog}
+      </div>
+    );
+  }
+
+  if (primarySource === "paprika") {
+    return (
+      <div className="flex flex-col gap-cp-4">
+        {/* Loaded earlier and still here: straight back to its recipes,
+            rather than asking for the file again. */}
+        {paprikaLibrary && (
+          <button type="button" className="btn btn-secondary btn-compact self-start" onClick={() => open("paprika")}>
+            <PaprikaLogoIcon size={18} />
+            Back to your {paprikaLibrary.entries.length} Paprika{" "}
+            {paprikaLibrary.entries.length === 1 ? "recipe" : "recipes"}
+          </button>
+        )}
+        <PaprikaDropZone
+          reading={paprikaReading}
+          error={paprikaError}
+          onChoose={() => paprikaInputRef.current?.click()}
+          onDropFile={(file) => void openPaprikaFile(file)}
+        />
+        {/* The cook's own recipes stay a press away when signed in, but
+            quietly: the export is what this page is for. */}
+        {ready && user && (
+          <button type="button" className="btn-ghost btn-compact self-start" onClick={() => open("saved")}>
+            <LogoMark size={16} rounded={4} />
+            Your RecipePrinter recipes
+          </button>
         )}
         {paprikaFileInput}
         {proMessage && (

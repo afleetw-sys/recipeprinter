@@ -34,6 +34,7 @@ import {
   ImageIcon,
   LinkIcon,
   MoreVerticalIcon,
+  PaprikaLogoIcon,
   PlusIcon,
   SpinnerIcon,
   TextIcon,
@@ -43,6 +44,7 @@ import {
 import { FrontDoorUpgradeHost } from "@/components/FrontDoorUpgrade";
 import { ButtonToggle } from "@/components/ButtonToggle";
 import type { LibraryCommitRef } from "@/components/import/RecipeSourceList";
+import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
 
 /** The apps the "Works with…" line names, each linked to its guide on the
@@ -112,6 +114,7 @@ export function ImportPanel({
   librarySingleSelect,
   onStartEmpty,
   onLibraryLockedTap,
+  primarySource,
 }: {
   items: QueueItem[];
   workspace?: boolean;
@@ -178,6 +181,13 @@ export function ImportPanel({
   onStartEmpty?: () => void;
   /** Opens the Pro upgrade dialog — only ever called while `libraryLocked`. */
   onLibraryLockedTap?: () => void;
+  /**
+   * One app's export is THE way in here (the Paprika page, and a cookbook
+   * started from the Paprika cookbook page). Recipe apps shows only that
+   * app, as a drop zone, and the other sources drop from a tab row to a quiet
+   * line of text buttons under it. Pass `initialMode="apps"` with it.
+   */
+  primarySource?: PrimaryImportSource;
 }) {
   // Wake the free-import meter and the parsers now, so they have started by
   // the time the cook presses Add (see lib/wakeFunctions). Touching the panel
@@ -533,7 +543,7 @@ export function ImportPanel({
     >
       {/* Mode toggle — one enabled source is a field, not a choice, so there
           is nothing to pick between and the row is skipped entirely. */}
-      {enabledModes.length > 1 && (
+      {enabledModes.length > 1 && !primarySource && (
         <div className="mode-toggle-shell">
           <ButtonToggle
             className={`mode-toggle ${expanded ? "mode-toggle--expanded" : ""}`}
@@ -603,6 +613,7 @@ export function ImportPanel({
                drops its own Add. */
             commitRef={hideSubmit && commitRef ? appsCommitRef : undefined}
             onLockedTap={onLibraryLockedTap}
+            primarySource={primarySource}
           />
           {error && <p className="field-error mt-cp-3" role="alert">{error}</p>}
         </div>
@@ -822,6 +833,23 @@ export function ImportPanel({
           </button>
         )}
       </form>
+      )}
+
+      {/* The other sources, still a press away but not competing with the
+          export: text buttons, not the tab row. The export itself is listed
+          only while another source is showing, as the way back to it. */}
+      {primarySource && (
+        <div className="mt-cp-4 flex flex-wrap items-center gap-x-cp-1 gap-y-cp-1">
+          <span className="mr-cp-1 text-cp-small text-ink-soft">Or add recipes another way:</span>
+          {enabledModes
+            .filter((option) => option.id !== mode)
+            .map(({ id, label, icon: Icon }) => (
+              <button key={id} type="button" className="btn-ghost btn-compact" onClick={() => chooseMode(id)}>
+                {id === "apps" ? <PaprikaLogoIcon size={16} /> : <Icon size={ICON_SIZE.sm} />}
+                {id === "apps" ? "Paprika export" : label}
+              </button>
+            ))}
+        </div>
       )}
 
       {/* The front door (the homepage, the SEO capture blocks) hands imports
