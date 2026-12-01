@@ -203,6 +203,15 @@ export function GiftPage() {
                 void buy();
               }}
             >
+              <GiftDesignPicker
+                value={design}
+                onChange={setDesign}
+                kind={kind}
+                toName={toName}
+                fromName={fromName}
+                disabled={busy}
+              />
+
               <fieldset className="flex flex-col gap-cp-3">
                 <legend className="field-label mb-cp-3">What would you like to give?</legend>
                 <div className="grid gap-cp-3 sm:grid-cols-2">
@@ -243,15 +252,6 @@ export function GiftPage() {
                 </ul>
                 )}
               </fieldset>
-
-              <GiftDesignPicker
-                value={design}
-                onChange={setDesign}
-                kind={kind}
-                toName={toName}
-                fromName={fromName}
-                disabled={busy}
-              />
 
               <div className="grid grid-cols-2 gap-cp-4">
                 <div>

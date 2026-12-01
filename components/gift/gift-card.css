@@ -71,8 +71,8 @@
   height: auto;
 }
 .rp-gift-card__wordmark {
-  /* The logo's own blue on every design: it is the brand, not the design. */
-  color: #3f74ad;
+  /* Black on every design (Amelia, 2026-12-01): it is the brand, not the design. */
+  color: #1a1a1a;
   font-size: calc(var(--gift-u) * 27);
   font-weight: 800;
   letter-spacing: 0.01em;

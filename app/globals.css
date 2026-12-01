@@ -4063,7 +4063,7 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 }
 .rp-gift-design-tile {
   display: flex;
-  padding: 0.5rem;
+  padding: 0.2rem;
   border: 1px solid var(--cp-line);
   border-radius: 0.6rem;
   background: var(--cp-card);
