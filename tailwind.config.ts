@@ -83,6 +83,7 @@ const config: Config = {
         "cp-dialog-title": "var(--cp-fs-dialog-title)",
         "cp-h2-lg": "var(--cp-fs-h2-lg)",
         "cp-section-sm": "var(--cp-fs-section-sm)",
+        "cp-panel-title": "var(--cp-fs-panel-title)",
         "cp-hero-sm": "var(--cp-fs-hero-sm)",
         "cp-hero": "var(--cp-fs-hero)",
         "cp-hero-lg": "var(--cp-fs-hero-lg)",
