@@ -232,7 +232,9 @@
   --gift-orange: #b3262d;
   --gift-dot-bg: #f4d3cf;
   --gift-dot-ink: #b3262d;
-  --gift-body-font: var(--font-manrope), system-ui, sans-serif;
+  /* Nunito, the rounded body Winter pairs with its title, so the two
+     seasonal cards read as a set (Amelia, 2026-12-01: Manrope looked off). */
+  --gift-body-font: var(--font-nunito), system-ui, sans-serif;
   --gift-title-font: var(--font-berkshire-swash), Georgia, serif;
   --gift-title-weight: 400;
   background-image: url("/images/christmas-linen.webp");
@@ -274,7 +276,8 @@
   background-position: right top;
 }
 
-/* Heirloom: cream stock, deep red, and the Heirloom theme's whisk and spatula. */
+/* Heirloom: cream stock, deep red, Fraunces over Lora, and the Heirloom
+   theme's whisk and spatula. */
 .rp-gift-card--heirloom {
   --gift-paper: #f5ecdc;
   --gift-ink: #3a2a22;
@@ -283,8 +286,11 @@
   --gift-pencil: #4a3a30;
   --gift-dot-bg: #ead3c6;
   --gift-dot-ink: #8b2c26;
-  --gift-body-font: var(--font-manrope), system-ui, sans-serif;
-  --gift-title-font: var(--font-manrope), system-ui, sans-serif;
+  /* An old cookbook's pair: Fraunces over Lora (Amelia, 2026-12-01:
+     Manrope looked off). */
+  --gift-body-font: var(--font-lora), Georgia, serif;
+  --gift-title-font: var(--font-fraunces), Georgia, serif;
+  --gift-title-weight: 700;
 }
 .rp-gift-card--heirloom .rp-gift-card__art {
   display: block;

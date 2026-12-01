@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import { SiteHeader } from "@/components/SiteHeader";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { SelectTile } from "@/components/Controls";
-import { BookIcon, CheckIcon, CrownIcon, DownloadIcon, ICON_SIZE, LinkIcon, SpinnerIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, CrownIcon, DownloadIcon, ICON_SIZE, InfoIcon, LinkIcon, SpinnerIcon } from "@/components/icons";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { GIFT_CARD_DESIGNS, giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS } from "@/lib/giftCard";
 import type { GiftCardDesignId } from "@/types/recipe";
@@ -271,6 +271,14 @@ export function GiftPage() {
                     );
                   })}
                 </div>
+                {/* When a gifted year starts, as a callout under the choices
+                    while Pro is picked (Amelia, 2026-12-01). */}
+                {kind === "pro_year" && (
+                  <p className="rp-gift-callout">
+                    <InfoIcon size={ICON_SIZE.md} className="shrink-0" />
+                    <span>{PRO_YEAR_TERMS}</span>
+                  </p>
+                )}
               </fieldset>
 
               <div className="grid grid-cols-2 gap-cp-4">
@@ -313,9 +321,6 @@ export function GiftPage() {
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                   {phase.step === "waiting" ? "Getting your card ready…" : `${choice.buy} for ${price(choice.price)}`}
                 </button>
-                {kind === "pro_year" && (
-                  <p className="text-center text-cp-caption leading-snug text-ink-soft">{PRO_YEAR_TERMS}</p>
-                )}
                 {user && <p className="text-center text-cp-small text-ink-soft">One-time payment. Gifts never expire.</p>}
                 {phase.step === "late" && (
                   <p className="text-cp-small text-ink" role="status">
