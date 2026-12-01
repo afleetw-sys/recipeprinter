@@ -4101,6 +4101,13 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
   font-size: var(--cp-fs-small);
   line-height: 1.45;
 }
+/* Both notes in one grid cell: the box takes the taller one's height. */
+.rp-gift-callout__notes {
+  display: grid;
+}
+.rp-gift-callout__notes > * {
+  grid-area: 1 / 1;
+}
 .rp-gift-callout svg {
   margin-top: 0.1rem;
   color: var(--cp-ink-soft);

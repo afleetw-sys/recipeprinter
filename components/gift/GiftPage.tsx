@@ -8,7 +8,7 @@ import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAu
 import { SelectTile } from "@/components/Controls";
 import { BookIcon, CheckIcon, CrownIcon, DownloadIcon, ICON_SIZE, InfoIcon, LinkIcon, SpinnerIcon } from "@/components/icons";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
-import { GIFT_CARD_DESIGNS, giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS } from "@/lib/giftCard";
+import { COOKBOOK_GIFT_NOTE, GIFT_CARD_DESIGNS, giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS } from "@/lib/giftCard";
 import type { GiftCardDesignId } from "@/types/recipe";
 import { GIFT_FROM_MAX, GIFT_TO_MAX, giftUrl, type GiftKind } from "@/lib/giftProduct";
 import {
@@ -274,14 +274,21 @@ export function GiftPage() {
                     );
                   })}
                 </div>
-                {/* When a gifted year starts, as a callout under the choices
-                    while Pro is picked (Amelia, 2026-12-01). */}
-                {kind === "pro_year" && (
-                  <p className="rp-gift-callout">
-                    <InfoIcon size={ICON_SIZE.md} className="shrink-0" />
-                    <span>{PRO_YEAR_TERMS}</span>
-                  </p>
-                )}
+                {/* A note on the chosen gift. Both notes sit in the same cell and
+                    only the chosen one shows, so the box is always the taller
+                    one's height and switching gifts moves nothing below it
+                    (Amelia, 2026-12-01: it jumped on a phone). */}
+                <div className="rp-gift-callout">
+                  <InfoIcon size={ICON_SIZE.md} className="shrink-0" />
+                  <span className="rp-gift-callout__notes">
+                    <span aria-hidden={kind !== "cookbook"} className={kind === "cookbook" ? undefined : "invisible"}>
+                      {COOKBOOK_GIFT_NOTE}
+                    </span>
+                    <span aria-hidden={kind !== "pro_year"} className={kind === "pro_year" ? undefined : "invisible"}>
+                      {PRO_YEAR_TERMS}
+                    </span>
+                  </span>
+                </div>
               </fieldset>
 
               <div className="grid grid-cols-2 gap-cp-4">
@@ -343,7 +350,7 @@ export function GiftPage() {
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                   {phase.step === "waiting" ? "Getting your card ready…" : `${choice.buy} for ${price(choice.price)}`}
                 </button>
-                {user && <p className="text-center text-cp-caption text-ink-soft sm:text-cp-small">One-time payment. Gifts never expire.</p>}
+                {user && <p className="text-center text-cp-caption text-ink-soft sm:text-cp-small">One-time payment.</p>}
                 {phase.step === "late" && (
                   <p className="text-cp-small text-ink" role="status">
                     Paid, thank you. Your card is still on its way and will show under Your gifts below in a minute.

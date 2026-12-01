@@ -46,7 +46,9 @@ export const GIFT_AMOUNT: Record<GiftKind, { amount: string; label: string }> = 
 /* When a gifted year starts, for the line under Pro's benefits on /gift.
    Terms, not benefits, so they sit apart from the list (Amelia, 2026-12-01).
    The list itself is PRO_BENEFITS, so it never disagrees with the Pro dialog. */
-export const PRO_YEAR_TERMS = "The year starts the day they redeem it. If they already have Pro, it adds a year to their plan.";
+/* The cookbook's note in the same callout, so the box is there for both gifts. */
+export const COOKBOOK_GIFT_NOTE = "They can redeem it whenever they're ready to make their book. Gifts never expire.";
+export const PRO_YEAR_TERMS = "Starts the day they redeem it. If they already have Pro, it adds a year to their plan.";
 
 function clip(text: string | null | undefined, max: number): string {
   return (text ?? "").replace(/\s+/g, " ").trim().slice(0, max).trim();
