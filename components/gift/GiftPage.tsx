@@ -7,7 +7,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { BookIcon, CheckIcon, CrownIcon, DownloadIcon, ICON_SIZE, LinkIcon, SpinnerIcon } from "@/components/icons";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
-import { giftCardFace, giftCardQrDataUrl, WHATS_INSIDE } from "@/lib/giftCard";
+import { giftCardFace, giftCardQrDataUrl, PRO_YEAR_INCLUDES } from "@/lib/giftCard";
 import { GIFT_FROM_MAX, GIFT_TO_MAX, giftUrl, type GiftKind } from "@/lib/giftProduct";
 import {
   downloadGiftCard,
@@ -33,7 +33,7 @@ import { useSiteOrigin } from "@/lib/useSiteOrigin";
 
 const CHOICES: { kind: GiftKind; title: string; buy: string; blurb: string; price: string; icon: typeof CrownIcon }[] = [
   { kind: "cookbook", title: "A cookbook", buy: "Gift a cookbook", blurb: "One cookbook they build from their own recipes.", price: COOKBOOK_PRICE_FALLBACK, icon: BookIcon },
-  { kind: "pro_year", title: "A year of Pro", buy: "Gift a year of Pro", blurb: "12 months of every theme, 4x6 cards and unlimited imports.", price: PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, ""), icon: CrownIcon },
+  { kind: "pro_year", title: "A year of Pro", buy: "Gift a year of Pro", blurb: "Everything in Pro for a year.", price: PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, ""), icon: CrownIcon },
 ];
 
 type Phase =
@@ -188,14 +188,16 @@ export function GiftPage() {
                     );
                   })}
                 </div>
+                {kind === "pro_year" && (
                 <ul className="flex flex-col gap-cp-1 text-cp-small text-ink-soft">
-                  {WHATS_INSIDE[kind].map((line) => (
+                  {PRO_YEAR_INCLUDES.map((line) => (
                     <li key={line} className="flex items-start gap-cp-2">
                       <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0 text-ink" />
                       {line}
                     </li>
                   ))}
                 </ul>
+                )}
               </fieldset>
 
               <div className="grid gap-cp-4 sm:grid-cols-2">
