@@ -3988,35 +3988,63 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 
 /* /gift: which gift. Single-select, so it wears the shared `--cp-selected-*`
    tokens; a native radio drives it, hidden but focusable. */
-.rp-gift-choice {
-  position: relative;
+/* /gift, laid out like /print: the card on the tinted canvas (the deck's
+   ground), the choices in a panel on the chrome ground with a hairline, as
+   /print's settings panel. Stacked on a phone, card first. */
+.rp-gift-workspace {
+  display: grid;
+}
+.rp-gift-canvas {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--cp-line-strong);
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem 1rem;
+  background: var(--cp-page);
+}
+.rp-gift-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.5rem 1rem 2rem;
+  border-top: 1px solid var(--cp-line);
+  background: var(--cp-chrome-ground);
+}
+@media (min-width: 1024px) {
+  .rp-gift-workspace {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+    /* At least the screen under the top bar, so the canvas and panel run to
+       the footer like /print's workspace. */
+    min-height: calc(100dvh - 4rem);
+  }
+  .rp-gift-canvas {
+    padding: 3rem 2.5rem;
+  }
+  .rp-gift-panel {
+    padding: 2rem 1.75rem;
+    border-top: 0;
+    border-left: 1px solid var(--cp-line);
+  }
+}
+/* The gift choices: SelectTile (/print's tile toggle), laid out as a row. */
+.rp-gift-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--cp-line);
   border-radius: 0.75rem;
   background: var(--cp-card);
-  cursor: pointer;
+  color: var(--cp-ink);
 }
-.rp-gift-choice input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
+.rp-gift-tile__blurb {
+  color: var(--cp-ink-soft);
 }
-.rp-gift-choice.is-active {
-  border-color: var(--cp-selected-border);
-  background: var(--cp-selected-fill);
-  box-shadow: var(--cp-selected-ring);
+.rp-gift-tile.is-active .rp-gift-tile__blurb {
   color: var(--cp-selected-text);
 }
-.rp-gift-choice:has(input:focus-visible) {
-  outline: var(--cp-focus-ring);
-  outline-offset: var(--cp-focus-ring-offset);
-}
-.rp-gift-choice:has(input:disabled) {
+.rp-gift-tile:has(input:disabled) {
   cursor: default;
 }
 /* The card on /gift and /redeem: a hairline so its pale paper reads against

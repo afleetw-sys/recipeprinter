@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
+import { SelectTile } from "@/components/Controls";
 import { BookIcon, CheckIcon, CrownIcon, DownloadIcon, ICON_SIZE, LinkIcon, SpinnerIcon } from "@/components/icons";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS } from "@/lib/giftCard";
@@ -142,30 +143,49 @@ export function GiftPage() {
   return (
     <div className="min-h-screen bg-page text-ink">
       <SiteHeader sticky chrome="page" />
-      <main className="mx-auto w-full max-w-6xl px-cp-4 py-cp-5 sm:px-cp-6 sm:py-cp-7">
-        <header className="mb-cp-5 flex flex-wrap items-end justify-between gap-x-cp-6 gap-y-cp-3 sm:mb-cp-7">
-          <div className="max-w-2xl">
-            <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em] sm:text-cp-hero-sm">Gift RecipePrinter</h1>
-            <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
+      {/* Laid out like /print (Amelia, 2026-12-01): the card is the work, on
+          the tinted canvas; the choices sit in a white panel beside it. */}
+      <main className="rp-gift-workspace">
+        <section aria-label="Card preview" className="rp-gift-canvas">
+          {phase.step === "ready" ? (
+            <GiftCardActions gift={phase.gift} />
+          ) : (
+            <GiftCardDesign
+              className="rp-gift-preview"
+              face={giftCardFace({ kind, code: null, toName, fromName }, origin, sampleQr)}
+            />
+          )}
+        </section>
+
+        <aside className="rp-gift-panel">
+          <header>
+            <h1 className="text-cp-h2 font-extrabold leading-tight tracking-[-0.03em]">Gift RecipePrinter</h1>
+            <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
               {"Give a cookbook or a year of Pro. You'll get a card to print or send, with a code they redeem on their own account."}
             </p>
-          </div>
-          {/* For the one who was given a card and landed here instead of /redeem. */}
-          <p className="text-cp-small text-ink-soft">
-            Or{" "}
-            <Link href="/redeem" className="font-bold text-ink underline underline-offset-2 hover:text-accent-ink">
-              redeem your gift card
-            </Link>{" "}
-            here
-          </p>
-        </header>
+            {/* For the one who was given a card and landed here instead of /redeem. */}
+            <p className="mt-cp-2 text-cp-small text-ink-soft">
+              Or{" "}
+              <Link href="/redeem" className="font-bold text-ink underline underline-offset-2 hover:text-accent-ink">
+                redeem your gift card
+              </Link>{" "}
+              here
+            </p>
+          </header>
 
-        {phase.step === "ready" ? (
-          <GiftReady gift={phase.gift} onAnother={() => setPhase({ step: "idle" })} />
-        ) : (
-          <div className="grid items-start gap-cp-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-cp-8">
+          {phase.step === "ready" ? (
+            <section className="flex flex-col items-start gap-cp-3 border-t border-line pt-cp-5" aria-labelledby="gift-ready-heading">
+              <h2 id="gift-ready-heading" className="text-cp-h3 font-extrabold">Your gift is ready</h2>
+              <p className="text-cp-body leading-relaxed text-ink-soft">
+                Print the card or send the picture or link yourself. It stays under Your gifts, so you can download it again any time.
+              </p>
+              <button type="button" className="btn btn-secondary" onClick={() => setPhase({ step: "idle" })}>
+                Give another gift
+              </button>
+            </section>
+          ) : (
             <form
-              className="flex flex-col gap-cp-5"
+              className="flex flex-col gap-cp-5 border-t border-line pt-cp-5"
               onSubmit={(event) => {
                 event.preventDefault();
                 void buy();
@@ -173,29 +193,30 @@ export function GiftPage() {
             >
               <fieldset className="flex flex-col gap-cp-3">
                 <legend className="field-label">What would you like to give?</legend>
-                <div className="grid gap-cp-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-cp-2">
                   {CHOICES.map((option) => {
                     const Icon = option.icon;
                     const active = option.kind === kind;
                     return (
-                      <label key={option.kind} className={`rp-gift-choice${active ? " is-active" : ""}`}>
+                      <SelectTile key={option.kind} selected={active} className="rp-gift-tile">
                         <input
                           type="radio"
                           name="gift-kind"
+                          className="sr-only"
                           value={option.kind}
                           checked={active}
                           disabled={busy}
                           onChange={() => setKind(option.kind)}
                         />
                         <span className="flex items-center justify-between gap-cp-2">
-                          <span className="flex items-center gap-cp-2 font-extrabold text-ink">
+                          <span className="flex items-center gap-cp-2 font-extrabold">
                             <Icon size={ICON_SIZE.md} className="shrink-0" />
                             {option.title}
                           </span>
-                          <span className="font-bold text-ink">{price(option.price)}</span>
+                          <span className="font-bold">{price(option.price)}</span>
                         </span>
-                        <span className="text-cp-small leading-snug text-ink-soft">{option.blurb}</span>
-                      </label>
+                        <span className="rp-gift-tile__blurb text-cp-small leading-snug">{option.blurb}</span>
+                      </SelectTile>
                     );
                   })}
                 </div>
@@ -214,7 +235,7 @@ export function GiftPage() {
                 )}
               </fieldset>
 
-              <div className="grid gap-cp-4 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-cp-3">
                 <div>
                   <label className="field-label" htmlFor="gift-to">{"Who's it for?"}</label>
                   <input
@@ -243,12 +264,12 @@ export function GiftPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col items-start gap-cp-2">
-                <button type="submit" className="btn btn-primary" disabled={busy} aria-busy={busy || undefined}>
+              <div className="flex flex-col gap-cp-2">
+                <button type="submit" className="btn btn-primary w-full justify-center" disabled={busy} aria-busy={busy || undefined}>
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                   {phase.step === "waiting" ? "Getting your card ready…" : `${choice.buy} for ${price(choice.price)}`}
                 </button>
-                {user && <p className="text-cp-small text-ink-soft">One-time payment. Gifts never expire.</p>}
+                {user && <p className="text-center text-cp-small text-ink-soft">One-time payment. Gifts never expire.</p>}
                 {phase.step === "late" && (
                   <p className="text-cp-small text-ink" role="status">
                     Paid, thank you. Your card is still on its way and will show under Your gifts below in a minute.
@@ -257,18 +278,15 @@ export function GiftPage() {
                 {error && <p className="field-error" role="alert">{error}</p>}
               </div>
             </form>
-
-            <section aria-label="Card preview" className="order-first lg:sticky lg:top-24 lg:order-none">
-              <GiftCardDesign
-                className="rp-gift-preview"
-                face={giftCardFace({ kind, code: null, toName, fromName }, origin, sampleQr)}
-              />
-            </section>
-          </div>
-        )}
-
-        {user && gifts && gifts.length > 0 && <YourGifts gifts={gifts} />}
+          )}
+        </aside>
       </main>
+
+      {user && gifts && gifts.length > 0 && (
+        <div className="mx-auto w-full max-w-6xl px-cp-4 pb-cp-7 sm:px-cp-6">
+          <YourGifts gifts={gifts} />
+        </div>
+      )}
       <SiteFooter />
 
       {login && !user && (
@@ -348,23 +366,6 @@ function GiftCardActions({ gift }: { gift: BoughtGift }) {
       </div>
       {error && <p className="field-error" role="alert">{error}</p>}
     </div>
-  );
-}
-
-function GiftReady({ gift, onAnother }: { gift: BoughtGift; onAnother: () => void }) {
-  return (
-    <section className="grid items-start gap-cp-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-cp-8" aria-labelledby="gift-ready-heading">
-      <div className="flex flex-col items-start gap-cp-3">
-        <h2 id="gift-ready-heading" className="text-cp-h3 font-extrabold">Your gift is ready</h2>
-        <p className="text-cp-body leading-relaxed text-ink-soft">
-          Print the card or send the picture or link yourself. It stays under Your gifts, so you can download it again any time.
-        </p>
-        <button type="button" className="btn btn-secondary" onClick={onAnother}>
-          Give another gift
-        </button>
-      </div>
-      <GiftCardActions gift={gift} />
-    </section>
   );
 }
 
