@@ -17,9 +17,9 @@ beforeAll(async () => {
     type: "image/svg+xml",
     body: readFileSync(new URL("../public/images/garden-tomatoes.svg", import.meta.url)),
   };
-  fixtures["/utensil-fork.svg"] = {
+  fixtures["/utensil-fork-mark.svg"] = {
     type: "image/svg+xml",
-    body: readFileSync(new URL("../public/images/utensil-fork.svg", import.meta.url)),
+    body: readFileSync(new URL("../public/images/utensil-fork-mark.svg", import.meta.url)),
   };
   fixtures["/alpha.png"] = {
     type: "image/png",
@@ -88,7 +88,7 @@ async function intercept(path) {
 const SHARP_FORMAT_TO_TYPE = { jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
 
 describe("installPrintImageNormalization (local mirror of production)", () => {
-  it.each(["/garden-tomatoes.svg", "/utensil-fork.svg"])(
+  it.each(["/garden-tomatoes.svg", "/utensil-fork-mark.svg"])(
     "hands %s back to Chromium untouched instead of rasterizing it",
     async (path) => {
       expect((await intercept(path)).kind).toBe("continue");
