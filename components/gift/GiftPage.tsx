@@ -159,9 +159,9 @@ export function GiftPage() {
 
         <aside className="rp-gift-panel">
           <header>
-            <h1 className="text-cp-h2 font-extrabold leading-tight tracking-[-0.03em]">Gift RecipePrinter</h1>
+            <h1 className="text-cp-h2 font-extrabold leading-tight tracking-[-0.03em]">Give a cookbook or a year of Pro</h1>
             <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
-              {"Give a cookbook or a year of Pro. You'll get a card to print or send, with a code they redeem on their own account."}
+              {"You'll get a card to print or send, with a code they redeem on their own account."}
             </p>
             {/* For the one who was given a card and landed here instead of /redeem. */}
             <p className="mt-cp-2 text-cp-small text-ink-soft">
@@ -230,9 +230,6 @@ export function GiftPage() {
                   ))}
                 </ul>
                 )}
-                {kind === "pro_year" && (
-                <p className="text-cp-caption leading-snug text-ink-soft">{PRO_YEAR_TERMS}</p>
-                )}
               </fieldset>
 
               <div className="grid grid-cols-2 gap-cp-3">
@@ -269,6 +266,9 @@ export function GiftPage() {
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                   {phase.step === "waiting" ? "Getting your card ready…" : `${choice.buy} for ${price(choice.price)}`}
                 </button>
+                {kind === "pro_year" && (
+                  <p className="text-center text-cp-caption leading-snug text-ink-soft">{PRO_YEAR_TERMS}</p>
+                )}
                 {user && <p className="text-center text-cp-small text-ink-soft">One-time payment. Gifts never expire.</p>}
                 {phase.step === "late" && (
                   <p className="text-cp-small text-ink" role="status">
