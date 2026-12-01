@@ -30,7 +30,7 @@ export type Promo = {
 export const PROMOS: Promo[] = [
   {
     id: "from-paprika-2026",
-    enabled: false,
+    enabled: true,
     slugs: ["paprika-to-cookbook", "print-paprika-recipes"],
     text: "Coming from Paprika? Use code FROMPAPRIKA for 25% off your cookbook through Dec 13.",
     linkPhrase: "Use code FROMPAPRIKA",
