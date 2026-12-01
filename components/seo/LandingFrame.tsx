@@ -135,7 +135,9 @@ export function LandingHero({
   /** A short answer between the lede and `actions` (a numbered how-to, say),
       for a page whose search is a question the hero should answer first. */
   answer?: ReactNode;
-  /** A small notice under the answer, above `actions` (a promo banner). */
+  /** A one-line notice above the hero, under the breadcrumb, at the full
+      content width (a promo banner). Inline, not pinned: it scrolls away
+      with the page. */
   banner?: ReactNode;
   note?: string;
   /** The product photo. Optional: an overview page that opens on words alone
@@ -229,7 +231,6 @@ export function LandingHero({
         {lede}
       </p>
       {answer && <div className="mt-cp-4">{answer}</div>}
-      {banner && <div className="mt-cp-4">{banner}</div>}
       {actions && <div className="mt-cp-5">{actions}</div>}
       {note && (
         <p
@@ -252,6 +253,7 @@ export function LandingHero({
   return (
     <div className="flex flex-col gap-cp-6">
       {above}
+      {banner}
       <section
         className={
           centered
