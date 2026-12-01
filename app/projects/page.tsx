@@ -24,7 +24,7 @@ import { useProjectMeta } from "@/lib/project";
 import { useQueue } from "@/lib/queue";
 import { releaseWorkingProject } from "@/lib/releaseWorkingProject";
 import { useRouter } from "next/navigation";
-import { BookIcon, CheckIcon, ICON_SIZE, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, ChevronRightIcon, ICON_SIZE, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import { deletePrintProject, loadPrintProjectSummaries, summarizePrintProject } from "@/lib/printProjects";
 import { forgetProjectId } from "@/lib/projectIdentity";
 import {
@@ -445,23 +445,12 @@ export default function ProjectsPage() {
             scale — so Tailwind emitted nothing, preflight's `font-size: inherit`
             took over, and the page title rendered at the same plain body size as
             the card titles below it. */}
-        <header className="mb-cp-5 flex flex-col items-start gap-cp-3 sm:mb-cp-6 sm:flex-row sm:items-center sm:justify-between sm:gap-cp-4">
-          <div className="flex items-center gap-cp-3">
-            <h1 className={`${PROJECTS_TITLE_SIZE} font-extrabold tracking-[-0.04em] leading-[1.08]`}>
-              {showingRecipes ? "Your recipes" : "Projects"}
-            </h1>
-            {/* How many there are, beside the title, once they've loaded. */}
-            {showingRecipes && library && libraryRows.length > 0 && (
-              <Badge>
-                <span className="tabular-nums">{libraryRows.length}</span>
-              </Badge>
-            )}
-          </div>
-          {/* Recipes is the account's own list, so it's there once signed in. */}
+        <header className="mb-cp-5 flex flex-col items-start gap-cp-3 sm:mb-cp-6 sm:gap-cp-4">
+          {/* Recipes is the account's own list, so it's there once signed in.
+              Above the title, left-aligned with it: it decides what the title
+              says. */}
           {user && (
             <SegmentedControl<LibraryView>
-              // Above the title on a phone: it decides what the title says.
-              className="order-first self-center sm:order-none sm:self-auto"
               // Switching swaps the whole page, so the highlight just moves.
               animate={false}
               label="Show"
@@ -473,6 +462,17 @@ export default function ProjectsPage() {
               ]}
             />
           )}
+          <div className="flex items-center gap-cp-3">
+            <h1 className={`${PROJECTS_TITLE_SIZE} font-extrabold tracking-[-0.04em] leading-[1.08]`}>
+              {showingRecipes ? "Your recipes" : "Projects"}
+            </h1>
+            {/* How many there are, beside the title, once they've loaded. */}
+            {showingRecipes && library && libraryRows.length > 0 && (
+              <Badge>
+                <span className="tabular-nums">{libraryRows.length}</span>
+              </Badge>
+            )}
+          </div>
         </header>
 
         {showingRecipes ? (
@@ -560,30 +560,43 @@ export default function ProjectsPage() {
                 button is the point of the empty one, and a section that
                 disappears when you have none of that kind hides the only way to
                 start one. */}
-            {([
-              ["Cookbooks", arrangeProjects(cookbooks), true],
-              ["Recipe cards", arrangeProjects(recipeCardProjects), false],
-            ] as const).map(([heading, groupedProjects, isCookbook]) => (
-              <section key={heading} className="mb-cp-7">
+            {/* Signed out, the shelf only ever holds a bought cookbook or two
+                (lib/projectLibrary.ts), so it's one plain list: no "Cookbooks"
+                and "Recipe cards" headings over a section that can only be
+                empty. Starting something new goes under the list instead. */}
+            {(user
+              ? ([
+                  ["Cookbooks", arrangeProjects(cookbooks), true],
+                  ["Recipe cards", arrangeProjects(recipeCardProjects), false],
+                ] as const)
+              : ([[null, arrangeProjects([...cookbooks, ...recipeCardProjects]), true]] as const)
+            ).map(([heading, groupedProjects, isCookbook]) => (
+              <section key={heading ?? "shelf"} className="mb-cp-7">
+                {heading && (
                 <div className="mb-cp-4 flex flex-wrap items-center justify-between gap-cp-3">
                   <h2 className="text-cp-h2 font-extrabold tracking-[-0.02em]">{heading}</h2>
                   {/* Beside the things it makes, so it says which KIND it
                       starts. A single "New cookbook" over both groups was the
                       only way to start anything, and there was no way at all to
                       deliberately start recipe cards. */}
+                  {/* On a phone just "New": the heading beside it already
+                      names the kind, and the full label crowds the row. */}
                   <button
                     type="button"
                     className="btn btn-secondary btn-compact"
+                    aria-label={isCookbook ? "New cookbook" : "New recipe cards"}
                     onClick={() => startNew(isCookbook)}
                   >
                     <PlusIcon size={ICON_SIZE.md} />
-                    {isCookbook ? "New cookbook" : "New recipe cards"}
+                    <span className="sm:hidden">New</span>
+                    <span className="hidden sm:inline">{isCookbook ? "New cookbook" : "New recipe cards"}</span>
                   </button>
                 </div>
+                )}
                 {groupedProjects.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-line-strong px-cp-5 py-cp-5 text-cp-small text-ink-soft">
                     {projectQuery.trim()
-                      ? `No ${isCookbook ? "cookbooks" : "recipe cards"} match.`
+                      ? `No ${heading === null ? "projects" : isCookbook ? "cookbooks" : "recipe cards"} match.`
                       : isCookbook
                         ? "No cookbooks yet. Any set of recipes can be made into a cookbook."
                         : "No recipe cards yet."}
@@ -665,10 +678,16 @@ export default function ProjectsPage() {
                       </p>
                     )}
                   </div>
+                  {/* On a phone the row is a list item, so a chevron at its
+                      far right says it opens. The whole card is the link. */}
+                  <span className="flex flex-shrink-0 items-center pr-cp-3 text-ink-soft sm:hidden" aria-hidden>
+                    <ChevronRightIcon size={ICON_SIZE.md} />
+                  </span>
                 </li>
               ))}
                 </ul>
                 )}
+                {heading === null && <StartNewProject className="mt-cp-5" onStart={startNew} />}
               </section>
             ))}
           </>
