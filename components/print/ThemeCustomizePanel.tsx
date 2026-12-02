@@ -24,6 +24,12 @@ import {
 import { MenuSelect } from "@/components/MenuSelect";
 import { Checkbox, SelectTile } from "@/components/Controls";
 import { TEXT_FONTS, TITLE_FONTS, fontStyle, ownFonts, type ThemeFont } from "@/lib/themeFonts";
+import {
+  CHAPTERS_ADDRESS,
+  RECIPES_ADDRESS,
+  ownPageElements,
+  type PageLooks,
+} from "@/lib/pageLooks";
 import type { RecipePrintTemplate } from "@/types/recipe";
 import { hasThemeBackgroundColor } from "@/lib/printTemplates";
 
@@ -63,8 +69,8 @@ export function ThemeCustomizePanel({
   customized,
   onReset,
   onBack,
-  recipePartSizes,
-  setRecipePartSize,
+  partSizes,
+  setPartSize,
 }: {
   cookbook: boolean;
   /** A free account on recipe cards: crown everything but each default. */
@@ -103,10 +109,12 @@ export function ThemeCustomizePanel({
   customized: boolean;
   onReset: () => void;
   onBack: () => void;
-  /** Fine-tune sizes: the size every recipe's part has (lib/pageLooks.tsx,
-      `RECIPES_ADDRESS`), and its setter. Absent = no Fine-tune sizes section. */
-  recipePartSizes?: Record<string, { textSize?: number }>;
-  setRecipePartSize?: (part: string, size: number | undefined) => void;
+  /** Fine-tune sizes: the book's page looks, where the size every recipe's
+      part and every chapter title have is kept (lib/pageLooks.tsx
+      `RECIPES_ADDRESS`, `CHAPTERS_ADDRESS`),
+      and its setter. Absent = no Fine-tune sizes section. */
+  partSizes?: PageLooks;
+  setPartSize?: (address: string, part: string, size: number | undefined) => void;
 }) {
   const photoLabel = cookbook ? "Recipe photo size" : "Photo size";
   // Art that takes turns does so by chapter in a book (every recipe in a
@@ -192,11 +200,11 @@ export function ThemeCustomizePanel({
 
       <TextSizeControl fontScale={fontScale} setFontScale={setFontScale} proMarked={proMarked} />
 
-      {setRecipePartSize && (
+      {setPartSize && (
         <EachPartSizes
           fontScale={fontScale}
-          sizes={recipePartSizes}
-          setSize={setRecipePartSize}
+          sizes={partSizes}
+          setSize={setPartSize}
           proMarked={proMarked}
         />
       )}
@@ -429,26 +437,33 @@ function SwatchControl<T extends string | number>({
   );
 }
 
-/** The parts of a recipe page, in the order they sit on it, and what each is
-    called here. */
-const RECIPE_PARTS: Array<{ element: string; label: string }> = [
-  { element: "title", label: "Titles" },
-  { element: "notes", label: "Notes" },
-  { element: "details", label: "Time, servings and link" },
-  { element: "ingredients-headings", label: "Ingredient headings" },
-  { element: "ingredients", label: "Ingredients" },
-  { element: "steps-headings", label: "Step headings" },
-  { element: "steps", label: "Steps" },
+/** Every part that repeats through the book, in the order they sit on a
+    recipe page, then each chapter's opener: what each is called here, where
+    its one size is kept (lib/pageLooks.tsx), and the pages that draw it. A
+    part on one page only (the dedication, the cover) is sized on its page
+    instead. Page numbers are not here: the room each theme keeps for them is
+    fixed, so a bigger number would run into the recipe above it. */
+const RECIPE_PART = (element: string, label: string) => ({ address: RECIPES_ADDRESS, element, label, page: "recipe:" });
+const REPEATED_PARTS: Array<{ address: string; element: string; label: string; page: string }> = [
+  RECIPE_PART("title", "Titles"),
+  RECIPE_PART("notes", "Notes"),
+  RECIPE_PART("facts", "Time and servings"),
+  RECIPE_PART("source", "Source"),
+  RECIPE_PART("ingredients-headings", "Ingredient headings"),
+  RECIPE_PART("ingredients", "Ingredients"),
+  RECIPE_PART("steps-headings", "Step headings"),
+  RECIPE_PART("steps", "Steps"),
+  { address: CHAPTERS_ADDRESS, element: "title", label: "Chapter titles", page: "section:" },
 ];
 
 /**
  * Fine-tune sizes: a size for one part of every recipe at once (all the steps, all
- * the titles), on top of Text size. Text size still moves everything; a part
+ * the titles, every source), and every chapter's title, on top of Text size. Text size still moves everything; a part
  * set here keeps its size relative to it, and a size picked in the text bar
  * on one recipe still wins on that recipe. Each row is the text bar's own size
  * dropdown, with Text size's size marked Default.
  *
- * A part shows here once some recipe page draws it, since its size in points
+ * A part shows here once some page draws it, since its size in points
  * is read off the page (each theme sets its own).
  */
 function EachPartSizes({
@@ -458,20 +473,19 @@ function EachPartSizes({
   proMarked,
 }: {
   fontScale: number;
-  sizes: Record<string, { textSize?: number }> | undefined;
-  setSize: (part: string, size: number | undefined) => void;
+  sizes: PageLooks | undefined;
+  setSize: (address: string, part: string, size: number | undefined) => void;
   proMarked: boolean;
 }) {
+  const sizeOf = (part: (typeof REPEATED_PARTS)[number]) => ownPageElements(sizes, part.address)?.[part.element]?.textSize;
   // Closed until wanted: most books only ever need Text size. Open from the
   // start when some part already has a size of its own, so it isn't hidden.
-  const [open, setOpen] = useState(() =>
-    Object.values(sizes ?? {}).some((part) => part.textSize !== undefined),
-  );
-  const drawn = (element: string) =>
+  const [open, setOpen] = useState(() => REPEATED_PARTS.some((part) => sizeOf(part) !== undefined));
+  const drawn = (part: (typeof REPEATED_PARTS)[number]) =>
     document.querySelector<HTMLElement>(
-      `.recipe-page-canvas [data-element-page^="recipe:"][data-element="${element}"]`,
+      `.recipe-page-canvas [data-element-page^="${part.page}"][data-element="${part.element}"]`,
     );
-  const parts = typeof document === "undefined" ? [] : RECIPE_PARTS.filter((part) => drawn(part.element));
+  const parts = typeof document === "undefined" ? [] : REPEATED_PARTS.filter((part) => drawn(part));
   if (parts.length === 0) return null;
   return (
     <div className="recipe-config-section recipe-customize__parts">
@@ -490,16 +504,16 @@ function EachPartSizes({
           <p className="recipe-customize__parts-hint">Text size still moves them all.</p>
           <div className="recipe-customize__part-rows">
             {parts.map((part) => (
-              <div key={part.element} className="recipe-customize__part-row">
+              <div key={`${part.address}:${part.element}`} className="recipe-customize__part-row">
                 <span className="recipe-customize__part-label">{part.label}</span>
                 <SizeDropdown
                   partLabel={part.label}
                   partHeading={false}
-                  getNode={() => drawn(part.element)}
+                  getNode={() => drawn(part)}
                   defaultScale={fontScale}
-                  size={sizes?.[part.element]?.textSize}
+                  size={sizeOf(part)}
                   proMarked={proMarked}
-                  onChange={(size) => setSize(part.element, size)}
+                  onChange={(size) => setSize(part.address, part.element, size)}
                 />
               </div>
             ))}

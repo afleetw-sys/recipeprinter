@@ -67,8 +67,9 @@ describe("The source link's text size", () => {
   // A cookbook's link is part of its details line, so clicking it brings up
   // the size control and Time and servings sizes it. A recipe card's link is
   // in the card's footer and was part of nothing: no size control, no size.
-  // On both, editing or not, the link is part of the details and takes its
-  // size.
+  // On both, editing or not, the link takes a size. It is its own part
+  // ("source") now; a book sized while it was part of the details (stored as
+  // "details") keeps the link at that size.
   for (const cookbookMode of [false, true]) {
     for (const editable of [false, true]) {
       it(`follows the details (${cookbookMode ? "cookbook" : "card"}, ${editable ? "editing" : "printed"})`, () => {
@@ -96,7 +97,7 @@ describe("The source link's text size", () => {
           </ElementPageProvider>,
         );
         const link = container.querySelector<HTMLElement>(".recipe-card__footer-source, .recipe-card__source-line");
-        expect(link?.dataset.element).toBe("details");
+        expect(link?.dataset.element).toBe("source");
         expect(link?.dataset.elementPage).toBe("recipe:r1");
         expect(link?.style.getPropertyValue("--recipe-font-scale")).toBe("1.5");
       });

@@ -13,7 +13,14 @@ import { useMenuDismiss } from "@/lib/useMenuDismiss";
 import type { RecipeCardInlineEdit } from "@/lib/recipeCardLayout";
 import { ProBadge } from "@/components/ProBadge";
 import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
-import { MAX_TEXT_SIZE, MIN_TEXT_SIZE, RECIPES_ADDRESS, ownPageElements, type PageLooks } from "@/lib/pageLooks";
+import {
+  CHAPTERS_ADDRESS,
+  MAX_TEXT_SIZE,
+  MIN_TEXT_SIZE,
+  RECIPES_ADDRESS,
+  ownPageElements,
+  type PageLooks,
+} from "@/lib/pageLooks";
 
 /**
  * The card's inline fields, and nothing else on the page.
@@ -230,12 +237,15 @@ export function TextFieldToolbar({
             field.isConnected ? field.closest<HTMLElement>("[data-element][data-element-page]") : elementByAddress()
           }
           size={ownPageElements(elementSize.styles, elementPage)?.[elementName]?.textSize}
-          // A recipe page's Default is the size every recipe's part has
-          // (Customize theme's Each part), when one is set.
+          // A recipe page's Default is the size every recipe's part has, and a
+          // chapter page's every chapter's (Customize theme's Fine-tune
+          // sizes), when one is set.
           defaultScale={
             elementPage.startsWith("recipe:")
-              ? elementSize.styles?.[RECIPES_ADDRESS]?.elements?.[elementName]?.textSize
-              : undefined
+              ? ownPageElements(elementSize.styles, RECIPES_ADDRESS)?.[elementName]?.textSize
+              : elementPage.startsWith("section:")
+                ? ownPageElements(elementSize.styles, CHAPTERS_ADDRESS)?.[elementName]?.textSize
+                : undefined
           }
           proMarked={elementSize.proMarked}
           onChange={(size) => elementSize.onChange(elementPage, elementName, size)}
@@ -497,7 +507,8 @@ function roundHalf(points: number): number {
 const ELEMENT_LABELS: Record<string, string> = {
   title: "Title",
   notes: "Notes",
-  details: "Details",
+  facts: "Time and servings",
+  source: "Source",
   ingredients: "Ingredients",
   steps: "Steps",
   "ingredients-headings": "Ingredients headings",

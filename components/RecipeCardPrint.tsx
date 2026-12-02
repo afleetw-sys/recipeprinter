@@ -973,7 +973,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     if (!time && !timeOpen && !servings && !servingsOpen) return null;
 
     return (
-      <div {...el("details")} className="recipe-card__facts" aria-label="Recipe details">
+      <div {...el("facts")} className="recipe-card__facts" aria-label="Recipe details">
         {(time || timeOpen) && (
           // On the card being edited the label and the value are each their
           // own target (Amelia, 2026-11-21): "Cook time" renames or goes, the
@@ -1599,10 +1599,10 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     return blocks;
   }
 
-  // The footer's link is part of the details, at their size. The room kept
+  // The footer's link is at the link's size (Source). The room kept
   // clear above the footer grows with it (see `--recipe-card-footer-reserve`
   // in print.css), so a bigger link never runs under the steps.
-  const linkScale = el("details").style?.["--recipe-font-scale" as keyof CSSProperties];
+  const linkScale = el("source").style?.["--recipe-font-scale" as keyof CSSProperties];
   const cardStyle = {
     ...(titleFit && titleFit < 1 ? { "--recipe-title-fit": titleFit } : {}),
     ...(linkScale !== undefined ? { "--recipe-card-footer-link-scale": linkScale } : {}),
@@ -1689,7 +1689,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             ) : canEdit &&
               inlineEdit &&
               (metaTimeShown || metaServesShown) ? (
-              <p {...el("details")} className="recipe-card__meta recipe-card__meta--editable-targets">
+              <p {...el("facts")} className="recipe-card__meta recipe-card__meta--editable-targets">
                 {metaTimeShown && (
                   <input
                     ref={focusIfEditing({ kind: "cookTime" })}
@@ -1756,7 +1756,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
               // Each bit isolated, so "35 min" stays "35 min" on a right-to-left
               // card and only the order of the bits mirrors.
               meta.length > 0 && (
-                <p {...el("details")} className="recipe-card__meta">
+                <p {...el("facts")} className="recipe-card__meta">
                   {meta.map((bit, index) => (
                     <Fragment key={bit}>
                       {index > 0 && "  ·  "}
@@ -1782,7 +1782,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
               // the footer past the space pagination left for it.
               canEdit && inlineEdit && (source || editingNow({ kind: "sourceUrl" })) ? (
                 <input
-                  {...el("details")}
+                  {...el("source")}
                   ref={focusIfEditing({ kind: "sourceUrl" })}
                   className={`recipe-card__inline-input recipe-card__source-line${source ? "" : " recipe-card__inline-input--new"}`}
                   dir="auto"
@@ -1799,7 +1799,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                   onKeyDown={handleEditKeyDown}
                 />
               ) : (
-                source && <p {...el("details")} className="recipe-card__source-line">{source}</p>
+                source && <p {...el("source")} className="recipe-card__source-line">{source}</p>
               )
             )}
           </>
@@ -2090,7 +2090,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           {showSourceUrl && showHeader && (
             canEdit && inlineEdit && (source || editingNow({ kind: "sourceUrl" })) ? (
               <input
-                {...el("details")}
+                {...el("source")}
                 ref={focusIfEditing({ kind: "sourceUrl" })}
                 className={`recipe-card__inline-input recipe-card__footer-source${source ? "" : " recipe-card__inline-input--new"}`}
                 dir="auto"
@@ -2107,7 +2107,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 onKeyDown={handleEditKeyDown}
               />
             ) : (
-              source && <span {...el("details")} className="recipe-card__footer-source">{source}</span>
+              source && <span {...el("source")} className="recipe-card__footer-source">{source}</span>
             )
           )}
         </footer>

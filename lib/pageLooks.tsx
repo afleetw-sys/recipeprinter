@@ -58,7 +58,7 @@ export interface ElementStyle extends StoredElementStyle {
 export type PageElementStyles = Record<string, ElementStyle>;
 
 /** The elements of a recipe page. The pagination budget reads these. */
-export type RecipeElement = "title" | "notes" | "details" | "ingredients" | "steps";
+export type RecipeElement = "title" | "notes" | "facts" | "source" | "ingredients" | "steps";
 
 /** A stored size the app can draw, or undefined: kept inside the range and
     to three places, so a hand-edited document can't put 40x on a page. */
@@ -86,23 +86,60 @@ function cleanStyle(value: unknown): ElementStyle | undefined {
  */
 export const RECIPES_ADDRESS = "recipes";
 
+/** Every chapter opener's parts at once, the same way: Customize theme's
+    Chapter titles, under each chapter page's own sizes. */
+export const CHAPTERS_ADDRESS = "chapters";
+
+/** Where Customize theme's sizes for the parts that repeat are kept: no page
+    of their own, so never pruned with the pages, and reset together. */
+export const REPEATED_PART_ADDRESSES = [RECIPES_ADDRESS, CHAPTERS_ADDRESS] as const;
+
+/** The book-wide address a page's own sizes sit over, if any. */
+function everyPageAddress(page: string): string | undefined {
+  if (page.startsWith("recipe:")) return RECIPES_ADDRESS;
+  if (page.startsWith("section:")) return CHAPTERS_ADDRESS;
+  return undefined;
+}
+
+/**
+ * A recipe's time and servings ("facts") and its link ("source") were one
+ * part, "details", until each got a size of its own. A book sized before then
+ * still has "details": both read it until they have a size of their own, so
+ * the book prints as it did, and the first change to either splits it
+ * (`withElementStyle`). Nothing draws "details" any more.
+ */
+const LEGACY_DETAILS = "details";
+const FROM_DETAILS = ["facts", "source"] as const;
+
+function splitDetails(elements: PageElementStyles | undefined): PageElementStyles | undefined {
+  const details = elements?.[LEGACY_DETAILS];
+  if (!elements || !details) return elements;
+  const { [LEGACY_DETAILS]: _legacy, ...rest } = elements;
+  const split: PageElementStyles = { ...rest };
+  for (const name of FROM_DETAILS) split[name] = { ...details, ...rest[name] };
+  return split;
+}
+
 /** One page's elements as the app draws them: a recipe page's own sizes over
-    the book-wide ones for every recipe (`RECIPES_ADDRESS`). */
+    the book-wide ones for every recipe (`RECIPES_ADDRESS`), a chapter page's
+    over every chapter's (`CHAPTERS_ADDRESS`). */
 export function pageElements(looks: PageLooks | undefined, page: string | undefined): PageElementStyles | undefined {
   if (!page) return undefined;
-  const own = looks?.[page]?.elements as PageElementStyles | undefined;
-  if (!page.startsWith("recipe:")) return own;
-  const everyRecipe = looks?.[RECIPES_ADDRESS]?.elements as PageElementStyles | undefined;
-  if (!everyRecipe) return own;
-  const merged: PageElementStyles = { ...everyRecipe };
+  const own = splitDetails(looks?.[page]?.elements as PageElementStyles | undefined);
+  const address = everyPageAddress(page);
+  const everyPage = address ? splitDetails(looks?.[address]?.elements as PageElementStyles | undefined) : undefined;
+  if (!everyPage) return own;
+  const merged: PageElementStyles = { ...everyPage };
   for (const [name, style] of Object.entries(own ?? {})) merged[name] = { ...merged[name], ...style };
   return merged;
 }
 
+
+
 /** Only the page's own sizes, without the book-wide ones under them: what
     the text bar shows as the page's choice. */
 export function ownPageElements(looks: PageLooks | undefined, page: string | undefined): PageElementStyles | undefined {
-  return page ? (looks?.[page]?.elements as PageElementStyles | undefined) : undefined;
+  return page ? splitDetails(looks?.[page]?.elements as PageElementStyles | undefined) : undefined;
 }
 
 function cleanLook(value: unknown): PageLook | undefined {
@@ -149,7 +186,12 @@ export function withElementStyle(
   element: string,
   patch: { [K in keyof ElementStyle]?: ElementStyle[K] | undefined },
 ): PageLooks | undefined {
-  const look = looks?.[page] ?? {};
+  const stored = looks?.[page] ?? {};
+  // A size from before the link and the time had their own: split it first,
+  // so changing one leaves the other where it was.
+  const look = (FROM_DETAILS as readonly string[]).includes(element)
+    ? { ...stored, elements: splitDetails(stored.elements as PageElementStyles | undefined) }
+    : stored;
   const merged: Record<string, unknown> = { ...(look.elements?.[element] ?? {}) };
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) delete merged[key];

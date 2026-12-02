@@ -242,7 +242,7 @@ import { DEFAULT_FONT_SCALE, type FontScale } from "@/lib/fontScale";
 import {
   hasNonNormalTextSize,
   prunePageLooks,
-  RECIPES_ADDRESS,
+  REPEATED_PART_ADDRESSES,
   recipePageAddress,
 } from "@/lib/pageLooks";
 import { DEFAULT_PHOTO_SCALE, type PhotoScale } from "@/lib/photoScale";
@@ -3874,7 +3874,7 @@ export default function PrintPage() {
     prunePageLooks(
       projectMeta.meta.pageLooks,
       // The recipes still here, and the sizes set for every recipe's parts.
-      new Set([RECIPES_ADDRESS, ...(items ?? []).map((item) => recipePageAddress(item.id))]),
+      new Set([...REPEATED_PART_ADDRESSES, ...(items ?? []).map((item) => recipePageAddress(item.id))]),
     ),
   );
   const { themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, multiRecipeAddLocked, proLocked } =
@@ -8577,14 +8577,15 @@ export default function PrintPage() {
           textFont={textFont}
           setTextFont={setTextFont}
           themeCustomized={
-            isCustomized(themeLook) || Boolean(projectMeta.meta.pageLooks?.[RECIPES_ADDRESS])
+            isCustomized(themeLook) ||
+            REPEATED_PART_ADDRESSES.some((address) => Boolean(projectMeta.meta.pageLooks?.[address]))
           }
           resetThemeLook={() => {
             resetThemeLook();
-            projectMeta.clearPageLook(RECIPES_ADDRESS);
+            for (const address of REPEATED_PART_ADDRESSES) projectMeta.clearPageLook(address);
           }}
-          recipePartSizes={projectMeta.meta.pageLooks?.[RECIPES_ADDRESS]?.elements}
-          setRecipePartSize={(part, size) => projectMeta.setElementStyle(RECIPES_ADDRESS, part, { textSize: size })}
+          partSizes={projectMeta.meta.pageLooks}
+          setPartSize={(address, part, size) => projectMeta.setElementStyle(address, part, { textSize: size })}
           customizeProMarked={!cookbookMode && !hasProEntitlement(effectiveCustomerInfo.customerInfo)}
           // Offered whenever the book has photos (a book of the cook's own
           // photos counts only those), whatever its Photos choice is.

@@ -15,7 +15,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const PARTS = ["title", "notes", "details", "ingredients-headings", "ingredients", "steps-headings", "steps"];
+const PARTS = ["title", "notes", "facts", "source", "ingredients-headings", "ingredients", "steps-headings", "steps"];
 
 describe("Customize theme's Fine-tune sizes rows", () => {
   // A part set off its default on a free recipe card gets a crown. The crown
@@ -67,8 +67,8 @@ describe("Customize theme's Fine-tune sizes rows", () => {
           customized
           onReset={() => {}}
           onBack={() => {}}
-          recipePartSizes={sizes}
-          setRecipePartSize={() => {}}
+          partSizes={{ recipes: { elements: sizes } }}
+          setPartSize={() => {}}
         />,
       );
 
