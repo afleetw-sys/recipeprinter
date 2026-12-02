@@ -485,8 +485,8 @@ interface UsePrintSheetsOptions {
       defaults to a full-page image spread unless its own placement overrides. */
   defaultFullPage?: boolean;
   /** The book shows only photos the cook added, never a recipe's imported
-      image (see lib/bookPhotos.ts), and a full-page photo not added yet holds
-      its page as an empty placeholder rather than disappearing. */
+      image (see lib/bookPhotos.ts). A recipe with no photo yet shows none,
+      the same as in any other book. */
   ownPhotosOnly?: boolean;
   /** With `ownPhotosOnly`, also show photos recipes imported from websites. */
   websitePhotos?: boolean;
@@ -599,16 +599,15 @@ export function usePrintSheets({
   // for BOTH measurement (a header photo changes card height) and what the slot
   // renders, so the two can never disagree and clip.
   //
-  // Except in a book of the cook's own photos, where "In page" with no photo
-  // yet holds the photo's space as an "Add a photo" placeholder, the in-page
-  // twin of the empty full page. Measured that way too, so adding the photo
-  // later does not reflow the page.
+  // A recipe with no photo shows none, in every book: no empty space held for
+  // one, as a missing note holds none (Amelia, 2026-11-29). The screen is the
+  // page as it prints. The page toolbar's Add photo is where one is added.
   const photoOnFor = useCallback(
     (id: string, recipe: Recipe): boolean => {
-      if (!recipe.image && !(ownPhotosOnly && cookbookLayouts)) return false;
+      if (!recipe.image) return false;
       return itemPlacements?.[id]?.showPhoto ?? photosOn;
     },
-    [itemPlacements, photosOn, ownPhotosOnly, cookbookLayouts],
+    [itemPlacements, photosOn],
   );
 
   // The same decision for the source link. A link line changes a card's height
@@ -697,14 +696,14 @@ export function usePrintSheets({
 
     for (const item of allItems) {
       if (!item.recipe) continue;
-      // A book of the cook's own photos keeps the full page even with no
-      // photo yet: it holds an empty placeholder where the photo goes, so
-      // "Full page" for every recipe shows every page it will add.
-      const fallback: RecipePageLayout =
-        defaultFullPage && (item.recipe.image || ownPhotosOnly) ? "image-spread" : "full";
+      // A book of the cook's own photos keeps one photo per recipe (the
+      // book's `image`, see lib/bookPhotos), never a separate full-page copy.
+      const fallback: RecipePageLayout = defaultFullPage && item.recipe.image ? "image-spread" : "full";
       const resolved = itemPlacements?.[item.id]?.pageLayout || fallback;
-      const hero = itemPlacements?.[item.id]?.heroImageUrl || item.recipe.image;
-      layoutOf.set(item.id, resolved === "image-spread" && !hero && !ownPhotosOnly ? "full" : resolved);
+      const hero = ownPhotosOnly
+        ? item.recipe.image
+        : itemPlacements?.[item.id]?.heroImageUrl || item.recipe.image;
+      layoutOf.set(item.id, resolved === "image-spread" && !hero ? "full" : resolved);
     }
     return { layoutOf };
   }, [cookbookLayouts, allItems, itemPlacements, defaultFullPage, ownPhotosOnly]);
@@ -997,7 +996,6 @@ export function usePrintSheets({
           heroImageUrl: ownPhotosOnly
             ? item.recipe.image
             : itemPlacements?.[item.id]?.heroImageUrl || item.recipe.image,
-          heroPlaceholder: ownPhotosOnly,
         });
       }
 
@@ -1488,7 +1486,6 @@ export function usePrintSheets({
             size={size}
             template={template}
             hasPhoto={hasPhoto}
-            photoPlaceholder
             showSourceUrl={linkOnFor(id)}
             cookbookMode={cookbookLayouts}
             cardVars={cardVars}
