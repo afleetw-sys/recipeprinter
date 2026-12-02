@@ -2,10 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRightIcon, ICON_SIZE } from "@/components/icons";
+import { ArrowRightIcon, GiftIcon, ICON_SIZE } from "@/components/icons";
 import { myGifts, type BoughtGift } from "@/lib/gift";
-import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
-import { giftCardFace } from "@/lib/giftCard";
 
 function boughtOn(ms: number): string {
   return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(ms);
@@ -68,14 +66,12 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
         ) : gifts.length === 0 ? (
           // Not a bare "none yet": the gift itself, and why someone would
           // love it (Amelia, 2026-12-02).
-          // Card on top, then the words, centred: an empty state, not a row.
+          // Icon on top, then the words, centred: an empty state, not a row.
           <div className="flex flex-col items-center px-cp-4 py-cp-6 text-center sm:px-cp-5">
-            <div className="w-48">
-              <GiftCardDesign
-                className="rp-gift-preview"
-                face={giftCardFace({ kind: "cookbook", code: null, toName: "Mom", fromName: null, design: "heirloom" })}
-              />
-            </div>
+            {/* The same gift mark as /redeem's empty page (Amelia, 2026-12-02: an icon, not the card). */}
+            <span className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-line bg-page text-ink">
+              <GiftIcon size={22} />
+            </span>
             <p className="mt-cp-4 text-cp-body font-bold text-ink">Know someone who loves to cook?</p>
             {/* They make the book; the gift is what lets them (Amelia, 2026-12-02). */}
             <p className="mt-cp-1 max-w-[28rem] text-cp-small text-ink-soft">
