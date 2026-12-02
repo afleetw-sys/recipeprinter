@@ -229,6 +229,22 @@ export async function loadCookbookProjectUnlock(ownerUid: string, projectId: str
  * device short-circuits without touching the network at all.
  */
 export async function loadCookbookProjectUnlockIds(ownerUid: string): Promise<Set<string>> {
+  return (await loadCookbookProjectUnlocks(ownerUid)).ids;
+}
+
+/** Written for a partner by CookPilot's `recipePrinterPartner`: free, never bought. */
+function isPartnerUnlock(data: unknown): boolean {
+  return (data as { source?: unknown } | undefined)?.source === "partner";
+}
+
+/**
+ * Every unlocked book, and which of them a partnership unlocked rather than a
+ * purchase. A partner's book is not "Purchased" and can be deleted like any
+ * free one; a book they bought before (or alongside) the partnership still is.
+ */
+export async function loadCookbookProjectUnlocks(
+  ownerUid: string,
+): Promise<{ ids: Set<string>; partnerIds: Set<string> }> {
   const [{ collection, getDocsFromServer }, { getDb, restartFirestoreNetwork }] =
     await Promise.all([
       import("firebase/firestore"),
@@ -243,9 +259,13 @@ export async function loadCookbookProjectUnlockIds(ownerUid: string): Promise<Se
     restartFirestoreNetwork,
   ).catch(() => null);
   const ids = new Set<string>();
-  snapshot?.forEach((entry) => ids.add(entry.id));
+  const partnerIds = new Set<string>();
+  snapshot?.forEach((entry) => {
+    ids.add(entry.id);
+    if (isPartnerUnlock(entry.data())) partnerIds.add(entry.id);
+  });
   markCookbookProjectsUnlockedLocal(Array.from(ids));
-  return ids;
+  return { ids, partnerIds };
 }
 
 
@@ -272,6 +292,8 @@ export async function loadCookbookPurchases(ownerUid: string): Promise<CookbookP
   );
   const purchases: CookbookPurchase[] = [];
   snapshot.forEach((entry) => {
+    // A partner's free book is not a purchase.
+    if (isPartnerUnlock(entry.data())) return;
     const at = (entry.data() as { unlockedAt?: unknown }).unlockedAt;
     const boughtAtMs =
       typeof at === "number"

@@ -5,6 +5,7 @@ import type { User } from "firebase/auth";
 import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { CheckIcon, ClockIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
 import { Badge } from "@/components/Controls";
+import { hasPartnerEntitlement } from "@/lib/partner";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { FreePlanCards } from "@/components/FreePlanCards";
@@ -120,6 +121,7 @@ export function AccountProStatus({ user }: { user: User }) {
   // that hadn't opened /print was shown "10 free recipe imports" in the
   // account menu. A failed read changes nothing.
   const hasPro = hasProEntitlement(effectiveProInfo.customerInfo);
+  const isPartner = hasPartnerEntitlement(effectiveProInfo.customerInfo);
   useEffect(() => {
     if (hasPro) markImportsUnlimited();
     else if (proInfoStatus === "ok") clearImportsUnlimited();
@@ -249,7 +251,13 @@ export function AccountProStatus({ user }: { user: User }) {
                   <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
                   <h3 className="text-cp-body font-extrabold text-ink">Pro</h3>
                   <Badge tone="success">Your plan</Badge>
+                  {isPartner && <Badge>Partner</Badge>}
                 </div>
+                {isPartner && (
+                  <p className="mt-1 text-cp-small font-bold text-ink">
+                    Included with your partnership, along with free cookbooks.
+                  </p>
+                )}
                 {/* What they pay, not today's price list. When RevenueCat
                     does not say, the dollar price is only a safe guess for
                     someone still quoted in dollars; with neither, no line

@@ -40,7 +40,7 @@ import {
   planDuplicateCleanup,
 } from "@/lib/duplicateProjects";
 import { track } from "@/lib/analytics";
-import { isCookbookProjectUnlocked, loadCookbookProjectUnlockIds } from "@/lib/cookbookUnlocks";
+import { isCookbookProjectUnlocked, loadCookbookProjectUnlocks } from "@/lib/cookbookUnlocks";
 import {
   deleteLocalProject,
   loadLocalProjects,
@@ -204,6 +204,8 @@ export default function ProjectsPage() {
   const [renameError, setRenameError] = useState<string | null>(null);
   const [showLogin, setShowLogin] = useState(false);
   const [purchasedIds, setPurchasedIds] = useState<Set<string>>(() => new Set());
+  /** Unlocked by a partnership, not bought: no "Purchased", and deletable. */
+  const [partnerIds, setPartnerIds] = useState<Set<string>>(() => new Set());
   const [view, setView] = useState<LibraryView>("projects");
   const [projectQuery, setProjectQuery] = useState("");
   const [projectSort, setProjectSort] = useState<ProjectSort>("updated");
@@ -276,8 +278,8 @@ export default function ProjectsPage() {
       // No local→server unlock backfill here any more: unlocks are written by
       // the RevenueCat webhook, and the client is denied write access to them.
       // Two collection reads for the whole account, not two point lookups per
-      // project — see `loadCookbookProjectUnlockIds`.
-      const unlockedIds = await loadCookbookProjectUnlockIds(user.uid);
+      // project — see `loadCookbookProjectUnlocks`.
+      const { ids: unlockedIds, partnerIds: partnerUnlockIds } = await loadCookbookProjectUnlocks(user.uid);
       const purchasedProjectIds = new Set(
         next.filter((project) => unlockedIds.has(project.id)).map((project) => project.id),
       );
@@ -293,6 +295,7 @@ export default function ProjectsPage() {
       // A keeper handed the unlock of a copy being deleted is purchased now.
       granted.forEach((projectId) => purchasedProjectIds.add(projectId));
       setPurchasedIds(purchasedProjectIds);
+      setPartnerIds(partnerUnlockIds);
       setAccountProjects(keep);
       // This account now holds these books, so this device's copies of them are
       // redundant. Only ever after a SUCCESSFUL read — a failed one is the
@@ -416,6 +419,7 @@ export default function ProjectsPage() {
 
   /** Bought, by the account's unlocks or, for a book only on this device, its local one. */
   function projectPurchased(project: PrintProjectSummary): boolean {
+    if (partnerIds.has(project.id)) return false;
     return localOnlyIds.has(project.id) ? isCookbookProjectUnlocked(project.id) : purchasedIds.has(project.id);
   }
 
@@ -727,7 +731,7 @@ export default function ProjectsPage() {
                         are free and always were, so a "No purchase needed" badge
                         on them answered a question nobody had asked, and raised
                         the idea that they might cost something. */}
-                    {project.kind !== "printProject" && (
+                    {project.kind !== "printProject" && !partnerIds.has(project.id) && (
                       <div className="mt-cp-1 flex flex-wrap items-center gap-cp-2 sm:mt-cp-3">
                         {/* A book on this device's shelf has no account
                             document behind it, so `purchasedIds` (built from
