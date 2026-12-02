@@ -147,29 +147,22 @@ export function photoModeForNewPhoto(bookStyle: PhotoStyle): PhotoStyle {
 }
 
 /**
- * The book with every photo still waiting to be added set to None: a full
- * page or in-page recipe photo, or a chapter's facing photo, that is still a
- * placeholder. The export prints what is there rather than refusing over a
- * page the cook may never fill, and the book is changed to match, so the
- * screen shows what was printed.
+ * The book with every chapter photo page still waiting for its photo set to
+ * None. The export prints what is there rather than refusing over a page the
+ * cook may never fill, and the book is changed to match, so the screen shows
+ * what was printed.
  *
- * Only a book of the cook's own photos has placeholders. Recipe placements
- * are written the way `setItemPhotoMode(id, "none")` writes them, keeping the
- * photo, history and link the cook set.
+ * Only a book of the cook's own photos has these. A recipe never waits: one
+ * with no photo shows none (see `photoOnFor` in usePrintSheets).
  */
 export function withoutEmptyPhotos(
   meta: ProjectMeta,
   sheets: readonly PageSheet[],
-): { meta: ProjectMeta; recipeIds: string[]; sectionIds: string[] } {
-  if (!meta.ownPhotosOnly) return { meta, recipeIds: [], sectionIds: [] };
-  const recipeIds = new Set<string>();
+): { meta: ProjectMeta; sectionIds: string[] } {
+  if (!meta.ownPhotosOnly) return { meta, sectionIds: [] };
   const sectionIds = new Set<string>();
   for (const sheet of sheets) {
     for (const slot of sheet.slots) {
-      if (slot?.kind === "image" && !slot.imageUrl) recipeIds.add(slot.recipeId);
-      if (slot?.kind === "recipe" && slot.showPhoto && !slot.isContinuation && !slot.recipe.image) {
-        recipeIds.add(slot.recipeId);
-      }
       if (
         slot?.kind === "section-photo" &&
         slot.mode !== "none" &&
@@ -180,27 +173,14 @@ export function withoutEmptyPhotos(
       }
     }
   }
-  if (recipeIds.size === 0 && sectionIds.size === 0) return { meta, recipeIds: [], sectionIds: [] };
-  const itemPlacements = { ...(meta.itemPlacements ?? {}) };
-  for (const id of Array.from(recipeIds)) {
-    const { showSourceUrl, photoUrl, photoHistory } = itemPlacements[id] ?? {};
-    itemPlacements[id] = {
-      pageLayout: "full",
-      showPhoto: false,
-      ...(showSourceUrl !== undefined ? { showSourceUrl } : {}),
-      ...(photoUrl !== undefined ? { photoUrl } : {}),
-      ...(photoHistory?.length ? { photoHistory } : {}),
-    };
-  }
+  if (sectionIds.size === 0) return { meta, sectionIds: [] };
   return {
     meta: {
       ...meta,
-      itemPlacements,
       sections: meta.sections.map((section) =>
         sectionIds.has(section.id) ? { ...section, artPhotoMode: "none" } : section,
       ),
     },
-    recipeIds: Array.from(recipeIds),
     sectionIds: Array.from(sectionIds),
   };
 }

@@ -15,7 +15,6 @@ import {
   SITE_URL,
   SITE_NAME,
   SITE_DESCRIPTION,
-  PUBLISHER,
 } from "@/lib/seo";
 
 // Every face is served from app/fonts (Latin only, each with its OFL licence),
@@ -277,9 +276,9 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  authors: [{ name: PUBLISHER.name, url: PUBLISHER.url }],
-  creator: PUBLISHER.name,
-  publisher: PUBLISHER.name,
+  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   category: "food",
   alternates: {
     canonical: "/",

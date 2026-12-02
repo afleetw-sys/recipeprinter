@@ -6,6 +6,7 @@ import { IMAGE_SUBMIT_LABEL, ImportPanel } from "@/components/ImportPanel";
 import { MenuSelect } from "@/components/MenuSelect";
 import { BookRecipePicker, type BookRecipe } from "@/components/BookRecipePicker";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
+import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
 import { Dialog } from "@/components/Dialog";
 import { track } from "@/lib/analytics";
 import type { QueueItem } from "@/types/recipe";
@@ -35,6 +36,7 @@ export function AddRecipeDialog({
   from = "new",
   title,
   replacing = false,
+  primarySource,
 }: {
   open: boolean;
   onClose: () => void;
@@ -85,7 +87,11 @@ export function AddRecipeDialog({
   /** Opened from "Change recipe": what comes in takes the current recipe's
       place, so the dialog says so and its button reads Replace. */
   replacing?: boolean;
+  /** Opens on this app's export alone (see ImportPanel's own
+      `primarySource`): a book started from the Paprika cookbook page. */
+  primarySource?: PrimaryImportSource;
 }) {
+  const openingSource: ImportTab = primarySource ? "apps" : lastSource;
   const [bookSelection, setBookSelection] = useState<Set<string>>(() => new Set());
   const targetSectionId = chapterTarget?.value ?? null;
   const movableRecipes = targetSectionId
@@ -102,7 +108,7 @@ export function AddRecipeDialog({
   /** Done is adding the recipes ticked in a library, which takes a moment. */
   const [finishing, setFinishing] = useState(false);
   /** A URL field needs one line; a paste box and a dropzone need a dialog. */
-  const [mode, setMode] = useState<ImportTab>(lastSource);
+  const [mode, setMode] = useState<ImportTab>(openingSource);
   /** "Add existing recipes" pressed with nothing ticked says so. */
   const [bookError, setBookError] = useState<string | null>(null);
   /**
@@ -121,8 +127,8 @@ export function AddRecipeDialog({
    * the answer is `lastSource`, which is also what the panel remounts with.
    */
   useEffect(() => {
-    if (!open) setMode(lastSource);
-  }, [open, lastSource]);
+    if (!open) setMode(openingSource);
+  }, [open, openingSource]);
 
   /* Which door this import came through, for `recipe_import_submitted`. Every
      import now finishes on this page, so the event's own `$current_url` cannot
@@ -209,7 +215,8 @@ export function AddRecipeDialog({
           showAllModes
           /* Read once per open: `Dialog` renders nothing while closed, so the
              panel is a fresh mount every time the sheet appears. */
-          initialMode={lastSource}
+          initialMode={openingSource}
+          primarySource={primarySource}
           onModeChange={setMode}
           items={items}
           onAddUrl={handleAddUrl}

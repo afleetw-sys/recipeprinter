@@ -235,6 +235,8 @@ export function FeatureRows({
         and the `links` a landing page's feature row names. */
     body: ReactNode;
     afterBody?: ReactNode | ReactNode[];
+    /** A button closing the row's copy (a cookbook page's start button). */
+    action?: ReactNode;
     proof?: SeoProofKind;
     caption?: string;
     image?: string;
@@ -268,6 +270,7 @@ export function FeatureRows({
                 <PriceText>{paragraph}</PriceText>
               </p>
             ))}
+            {feature.action && <div className="mt-cp-5">{feature.action}</div>}
           </>
         );
 

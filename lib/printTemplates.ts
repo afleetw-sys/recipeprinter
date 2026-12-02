@@ -76,7 +76,9 @@ export const RECIPE_PRINT_TEMPLATE_OPTIONS: Array<{
     label: "Fall",
     detail: "Cream stock, falling leaves and a pile of pumpkins",
     backgroundColor: true,
-    featured: { from: "09-01", to: "12-01" },
+    // Through Thanksgiving, which falls on Nov 22-28; then Christmas and
+    // Winter lead (Amelia, 2026-11-29).
+    featured: { from: "09-01", to: "11-28" },
   },
   {
     id: "halloween",

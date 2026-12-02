@@ -206,6 +206,21 @@ describe("adaptPaprikaRecipe", () => {
     ]);
   });
 
+  // A Paprika recipe written as a list printed its dashes: "- Slice French
+  // bread" (Amelia, 2026-11-29). Every list mark a cook might type, on steps
+  // and ingredients alike; a minus that belongs to the text stays.
+  it("drops a list bullet so the card doesn't print it", () => {
+    const marks = ["-", "–", "—", "•", "*", "·", "+"];
+    const recipe = adaptPaprikaRecipe(
+      record({
+        ingredients: marks.map((mark) => `${mark} 2 beets`).join("\n") + "\n-1 cup water",
+        directions: marks.map((mark) => `${mark} Simmer.`).join("\n") + "\n  -  Serve.",
+      }),
+    );
+    expect(recipe?.ingredients.map((ingredient) => ingredient.raw)).toEqual([...marks.map(() => "2 beets"), "-1 cup water"]);
+    expect(recipe?.instructions.map((instruction) => instruction.text)).toEqual([...marks.map(() => "Simmer."), "Serve."]);
+  });
+
   it("keeps category names as tags and drops category ids", () => {
     const named = adaptPaprikaRecipe(record({ categories: ["Soups", "Weeknight"] }));
     expect(named?.tags).toEqual(["Soups", "Weeknight"]);

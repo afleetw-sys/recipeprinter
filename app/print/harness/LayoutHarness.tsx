@@ -26,7 +26,6 @@ import { DEFAULT_FONT_SCALE, FONT_SCALES, fontScaleVars, normalizeFontScale, typ
 import { legacyPhotoScale, photoScaleVars } from "@/lib/photoScale";
 import { FontSpecimens } from "./FontSpecimens";
 import { RevealSpecimens } from "./RevealSpecimens";
-import { PhotoSlotSpecimens } from "./PhotoSlotSpecimens";
 import { getCookbookPreset, presetCardVars } from "@/lib/cookbookPresets";
 import type { Recipe } from "@/types/recipe";
 
@@ -284,7 +283,6 @@ function FaceSetProbe({
               layout={page.layout}
               hasBackFace={pages.length > 1}
               showImage={i === 0 && hasPhoto}
-              photoPlaceholder={book}
               showSourceUrl={showSourceUrl}
               continued={i > 0}
               contentScale={page.contentScale}
@@ -444,7 +442,6 @@ function ComboRunner({
         size={combo.size}
         template={combo.template}
         hasPhoto={combo.hasPhoto}
-        photoPlaceholder={combo.book}
         showSourceUrl={combo.showSourceUrl}
         cookbookMode={combo.book}
         cardVars={combo.book ? BOOK_CARD_VARS : undefined}
@@ -509,15 +506,14 @@ interface FlatCombo {
   label: string;
 }
 
-/** `?specimen=1` shows `FontSpecimens`, `?reveal=1` `RevealSpecimens` and
-    `?photoslot=1` `PhotoSlotSpecimens` instead of running the sweep. Decided after mount, so the server's page and
+/** `?specimen=1` shows `FontSpecimens` and `?reveal=1` `RevealSpecimens`
+    instead of running the sweep. Decided after mount, so the server's page and
     the first client render agree. */
 export function LayoutHarness() {
   const [mode, setMode] = useState<
     | { kind: "sweep" }
     | { kind: "specimen"; fontScale: FontScale; book: boolean }
     | { kind: "reveal"; book: boolean }
-    | { kind: "photoslot" }
     | null
   >(null);
   useEffect(() => {
@@ -527,15 +523,12 @@ export function LayoutHarness() {
         ? { kind: "specimen", fontScale: normalizeFontScale(Number(params.get("font"))), book: params.get("book") === "1" }
         : params.get("reveal") === "1"
           ? { kind: "reveal", book: params.get("book") === "1" }
-          : params.get("photoslot") === "1"
-            ? { kind: "photoslot" }
-            : { kind: "sweep" },
+          : { kind: "sweep" },
     );
   }, []);
   if (mode === null) return null;
   if (mode.kind === "specimen") return <FontSpecimens fontScale={mode.fontScale} book={mode.book} />;
   if (mode.kind === "reveal") return <RevealSpecimens book={mode.book} />;
-  if (mode.kind === "photoslot") return <PhotoSlotSpecimens />;
   return <LayoutSweep />;
 }
 

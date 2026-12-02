@@ -236,11 +236,18 @@ function stripEnumerator(line: string): string {
   return line.replace(/^\s*(?:step\s*)?\d{1,2}\s*[.)\]:-]\s+/i, "").trim();
 }
 
+/** Strips a list bullet a cook typed ("- Slice the bread"), so the card
+    doesn't print it ahead of its own numbering. Only with a space after it,
+    so a minus that is part of the text stays. */
+function stripBullet(line: string): string {
+  return line.replace(/^[-–—•*·+]\s+/, "");
+}
+
 function textLines(value: unknown): string[] {
   const text = typeof value === "string" ? value : "";
   return text
     .split(/\r\n|\r|\n/)
-    .map((line) => line.trim())
+    .map((line) => stripBullet(line.trim()).trim())
     .filter(Boolean);
 }
 

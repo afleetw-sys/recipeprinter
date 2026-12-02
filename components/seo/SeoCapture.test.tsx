@@ -21,6 +21,15 @@ describe("SEO capture", () => {
     expect(pages.length).toBeGreaterThan(0);
     for (const page of pages) {
       render(<SeoCapture {...seoCaptureProps(page)} />);
+      // A page that leads with one app's export (Paprika) offers the other
+      // sources as text buttons under it instead of a tab row.
+      if (page.importPrimarySource) {
+        for (const name of ["Link", "Image", "Text"]) {
+          expect(screen.queryByRole("button", { name }), `${page.slug}: ${name}`).not.toBeNull();
+        }
+        cleanup();
+        continue;
+      }
       const toggle = screen.queryByRole("group", { name: "Import source" });
       const tabs = toggle ? within(toggle).getAllByRole("button").map((tab) => tab.textContent?.trim()) : [];
       expect(tabs.sort(), page.slug).toEqual(["Image", "Link", "Recipe apps", "Text"]);

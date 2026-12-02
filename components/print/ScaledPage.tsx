@@ -32,6 +32,8 @@ import { ZoomControl } from "@/components/print/ZoomControl";
 import { PhotoPlaceholder } from "@/components/print/PhotoPlaceholder";
 import { markImageAvailable, markImageUnavailable } from "@/lib/imageFailure";
 import { PAGE_DIMS } from "@/lib/printGeometry";
+import { PhotoWarningsProvider, usePrintResolution } from "@/lib/printResolution";
+import { PrintResolutionBadge } from "@/components/print/PrintResolutionBadge";
 import { recipeTextDirection } from "@/lib/recipeHeadings";
 import {
   getCookbookPreset,
@@ -176,6 +178,9 @@ function ScaledPageBody({
   photoScale?: PhotoScale;
   /** Sizes of single parts of pages (lib/pageLooks.tsx). */
   pageLooks?: PageLooks;
+  /** The deck's pages, not the rail's or the export's: photos with too few
+      pixels for their size say so (lib/printResolution). */
+  photoWarnings?: boolean;
   /** This is the deck's page being edited: words with no field of their own
       can be clicked for the text bar's Size. Never the export or the rail. */
   elementTargets?: boolean;
@@ -199,12 +204,17 @@ function ScaledPageBody({
     ...cardVars,
     ...fontScaleVars(fontScale),
   } as CSSProperties;
-  const imageSource =
+  const heroSlot =
     sheet.layoutKind === "image"
-      ? sheet.slots.find(
-          (slot): slot is ImageSheetSlot => slot?.kind === "image",
-        )?.imageUrl
+      ? sheet.slots.find((slot): slot is ImageSheetSlot => slot?.kind === "image")
       : undefined;
+  const imageSource = heroSlot?.imageUrl;
+  // Whether the full-page photo has enough pixels for the page, at the zoom it
+  // prints at (the same zoom the render below uses).
+  const [heroPhotoRef, heroResolution] = usePrintResolution(
+    "full-page",
+    clampImageZoom(imageEdit?.zoom ?? heroSlot?.zoom ?? 1),
+  );
   const [imageCanReposition, setImageCanReposition] = useState(false);
   useEffect(() => {
     setImageCanReposition(false);
@@ -282,44 +292,6 @@ function ScaledPageBody({
       (slot): slot is ImageSheetSlot => slot?.kind === "image",
     );
     if (!imageSlot) return null;
-    // A full page the cook chose before adding its photo: an empty page
-    // holding the photo's place. Screen only; the export sets one to None
-    // before printing (see `withoutEmptyPhotos` in lib/bookPhotos). Clicking it opens the
-    // photo picker like clicking any photo does (PHOTO_SURFACES in PrintDeck).
-    if (!imageSlot.imageUrl) {
-      return (
-        <div
-          className="recipe-page-scaler"
-          style={
-            {
-              "--page-scale": scale,
-              "--page-w": `${dims.w}px`,
-              "--page-h": `${dims.h}px`,
-            } as CSSProperties
-          }
-        >
-          <div className="recipe-page-scaler__inner">
-            <div
-              className={`recipe-print-preview recipe-print-preview--letter ${presetBaseClass} ${presetArtClass}`}
-              style={bookPageVars}
-              data-double-sided="false"
-            >
-              <div
-                className={`recipe-card-set recipe-card-set--letter recipe-template--${template}`}
-              >
-                <div
-                  className={`recipe-card-page recipe-card-page--front recipe-card-page--image ${
-                    isLastSheet ? "recipe-card-page--no-break" : ""
-                  }`}
-                >
-                  <PhotoPlaceholder variant="page" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      );
-    }
     // The live zoom: the cook's while editing, otherwise whatever the slot
     // carries — so preview, print and export all crop identically.
     const zoom = clampImageZoom(imageEdit?.zoom ?? imageSlot.zoom ?? 1);
@@ -355,6 +327,7 @@ function ScaledPageBody({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
+                  ref={heroPhotoRef}
                   referrerPolicy="no-referrer"
                   className={`recipe-image-spread__photo ${
                     repositionable
@@ -422,6 +395,7 @@ function ScaledPageBody({
                 <span className="photo-unavailable-message">
                   Photo unavailable
                 </span>
+                <PrintResolutionBadge resolution={heroResolution} variant="page" />
                 {repositionable && (
                   <span className="recipe-image-spread__hint no-print">
                     {/* Just the drag. Pinching stopped zooming the photo when a
@@ -568,7 +542,7 @@ function ScaledPageBody({
                   // An image page added before its photo: hold the place, as a
                   // recipe's full page does. Screen only; clicking it opens the
                   // page's photo picker (PHOTO_SURFACES in PrintDeck).
-                  <PhotoPlaceholder variant="page" />
+                  <PhotoPlaceholder />
                 ) : null}
                 {anySlot.caption?.trim() && (
                   <p
@@ -859,7 +833,6 @@ function ScaledPageBody({
                       titleFit={slot.front.titleFit}
                       hasBackFace={slot.hasBack}
                       showImage={slot.showPhoto}
-                      photoPlaceholder
                       photoOnFacingPage={slot.hidePhoto}
                       showSourceUrl={slot.showSourceUrl || revealSourceUrl}
                       showDescription={showDescription}
@@ -968,7 +941,9 @@ export const ScaledPage = memo(function ScaledPage(props: ScaledPageProps) {
       looks={props.pageLooks}
       targets={props.elementTargets}
     >
-      <ScaledPageBody {...props} />
+      <PhotoWarningsProvider value={Boolean(props.photoWarnings)}>
+        <ScaledPageBody {...props} />
+      </PhotoWarningsProvider>
     </ElementPageProvider>
   );
 });

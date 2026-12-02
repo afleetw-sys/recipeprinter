@@ -106,6 +106,10 @@ export type SeoLandingPage = {
   heroGiftCard?: { to: string; design: "classic" | "heirloom" | "winter" | "christmas" };
   statusNote?: string;
   initialImportMode?: ImportTab;
+  /** The capture opens on this app's export as a drop zone, with the other
+      sources as quiet text buttons under it (see ImportPanel's own
+      `primarySource`). Set `initialImportMode: "apps"` with it. */
+  importPrimarySource?: "paprika";
   importSubmitLabel?: string;
   /**
    * What the capture field is called on this page, overriding the generic name
@@ -207,6 +211,16 @@ export type SeoLandingPage = {
       for the one sentence near the top that points a visitor who wanted the
       sibling page (single recipes vs a whole cookbook) to it. */
   ledeLinks?: { phrase: string; href: string }[];
+  /** A second, shorter paragraph straight under `lede`. */
+  ledeAfter?: string;
+  /** Added to /print by every "start a cookbook" button on a `startsCookbook`
+      page, e.g. `?add=paprika` to open the new book's Add recipes on the
+      Paprika export (see app/print/page.tsx). */
+  cookbookStartQuery?: string;
+  /** Replaces the first of the three "Why RecipePrinter" reasons on a
+      cookbook page (components/seo/CookbookProof), for a page whose visitor
+      arrives with a different starting point than links and photos. */
+  proofFirstReason?: { title: string; text: string };
   /** One-sentence subtitle under the how-to section's heading. Renders only
       alongside `howTo` — nothing on its own if that's unset. */
   intro?: string;
@@ -273,6 +287,8 @@ export type SeoLandingPage = {
    * For when getting the input is its own job, before the how-to can start.
    */
   guideSteps?: {
+    /** An anchor on the section, for a link from the hero's steps. */
+    id?: string;
     heading: string;
     intro?: string;
     groups: { title: string; steps: string[] }[];
@@ -280,7 +296,13 @@ export type SeoLandingPage = {
   /** Short text-only sections with no image, after the feature rows and
       before "Other ways" and the FAQ: context that is not a feature claim,
       such as what changed in another app. */
-  plainSections?: { heading: string; paragraphs: string[]; links?: { phrase: string; href: string }[] }[];
+  plainSections?: {
+    heading: string;
+    paragraphs: string[];
+    links?: { phrase: string; href: string }[];
+    /** Ends the section with the page's own start button (cookbook pages). */
+    cta?: boolean;
+  }[];
   /** 2–3 deep-dive sections, each targeting a secondary keyword, with a proof
       visual. `caption` labels that row's visual; omit it when the image already
       labels itself, rather than captioning it with something generic. */
@@ -301,6 +323,8 @@ export type SeoLandingPage = {
     /** Phrases in `body` or `afterBody` to link, first occurrence of each.
         One or two at most: a paragraph of links reads as navigation. */
     links?: { phrase: string; href: string }[];
+    /** Ends the row with the page's own start button (cookbook pages). */
+    cta?: boolean;
   }[];
   /**
    * Head-to-head feature table for a competitor page. Only worth adding when
@@ -1585,16 +1609,20 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "source",
     intent: "Utility SEO",
     initialImportMode: "apps",
+    importPrimarySource: "paprika",
     importSubmitLabel: "Open a Paprika file",
-    heroImage: "paprika-import",
-    heroFrame: "none",
+    // Says only what the "Does my Paprika library get uploaded?" answer says.
+    importHint: "Your Paprika file is read in your browser on your device, so it doesn't need to be uploaded to a server.",
+    // A printed page, not the import screen: the live importer sits right
+    // beside it, and a picture of the same box said nothing new.
+    heroImage: "souvlaki",
     title: "Print Recipes From Paprika | RecipePrinter",
     description:
       "Open your Paprika export in RecipePrinter and print recipes one at a time as free full pages, or several together as 4×6 recipe cards with Pro.",
     h1: "Print recipes from Paprika",
     anchor: "Print Paprika recipes",
     lede:
-      "Open your Paprika export and print any recipe free as a clean, ready-to-cook page. 4×6 recipe cards and printing several recipes at once are part of Pro. Want your whole library in one book? Make a cookbook from your Paprika recipes.",
+      "Open your Paprika export and print any recipe free as a clean, ready-to-cook page. Want your whole library in one book? Make a cookbook from your Paprika recipes.",
     ledeLinks: [{ phrase: "Make a cookbook from your Paprika recipes", href: "/paprika-to-cookbook" }],
     howToHeading: "How to print recipes from Paprika",
     howToPlacement: "hero",
@@ -1607,7 +1635,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       { name: "Choose recipes", text: "Pick the recipes you want to print." },
       {
         name: "Print pages or cards",
-        text: "Print each one free as a full page or save it as a PDF, or print 4×6 recipe cards with RecipePrinter Pro.",
+        text: "Print each recipe free as a full page or PDF. 4×6 cards and printing several at once are part of RecipePrinter Pro.",
       },
     ],
     featureSections: [
@@ -1615,20 +1643,21 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Keep the recipe details from your Paprika export",
         image: "paste-in-app",
         body:
-          "Your Paprika export includes more than just the recipe name. RecipePrinter brings over the recipe details it can read from the export, including ingredients, instructions, timing, servings, source, named categories, and notes, so you do not have to rebuild each recipe by hand.",
+          "Your Paprika export includes more than just the recipe name. RecipePrinter brings over the recipe details it can read from the export, including ingredients, instructions, timing, servings, source, categories, and notes, so you don't have to rebuild each recipe by hand.",
       },
       {
         heading: "Print the Paprika recipes you want to keep",
         image: "card-in-box",
         body:
-          "You do not have to print your entire Paprika library. Choose the recipes you come back to most and turn them into printable pages, 4×6 recipe cards, or a cookbook you can keep on the shelf.",
+          "You don't have to print your entire Paprika library. Choose the recipes you come back to most and turn them into printable pages, 4×6 recipe cards, or a cookbook you can keep on the shelf.",
       },
       {
         heading: "Print your whole Paprika library or just a few recipes",
         image: "bound-cookbook",
         body:
-          "Export a large Paprika collection and decide what to print after you open it in RecipePrinter. Choose just a few recipes, or use RecipePrinter Pro to print several recipes at once for a recipe box or binder. In the cookbook builder, you can preview up to 10 recipes free; a separate purchase unlocks downloads and additional recipes.",
-        links: [{ phrase: "cookbook builder", href: "/paprika-to-cookbook" }],
+          "Export a large Paprika collection and decide what to print after you open it in RecipePrinter. Choose just a few recipes, or use RecipePrinter Pro to print several recipes at once for a recipe box or binder.",
+        afterBody: "Want them all in one bound book? Make a cookbook from your Paprika recipes.",
+        links: [{ phrase: "Make a cookbook from your Paprika recipes", href: "/paprika-to-cookbook" }],
       },
     ],
     faqHeading: "Questions about printing recipes from Paprika",
@@ -1641,7 +1670,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Does my Paprika library get uploaded?",
         answer:
-          "No. RecipePrinter reads the Paprika export in your browser on your device, so the file does not need to be uploaded to a server.",
+          "No. RecipePrinter reads the Paprika export in your browser on your device, so the file doesn't need to be uploaded to a server.",
       },
       {
         question: "Can I print my entire Paprika recipe library?",
@@ -1651,7 +1680,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What recipe details come over from Paprika?",
         answer:
-          "RecipePrinter can bring over the title, ingredients, instructions, prep and cook time, servings, source, named categories, and notes from the Paprika export. Ratings and difficulty are not preserved.",
+          "RecipePrinter can bring over the title, ingredients, instructions, prep and cook time, servings, source, categories, and notes from the Paprika export. Ratings and difficulty aren't preserved.",
       },
       {
         question: "Can I print Paprika recipes as 4×6 recipe cards?",
@@ -3478,6 +3507,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImageAlt:
       "A finished spiral-bound cookbook open to a recipe page beside a full-page photo of the dish.",
     importSubmitLabel: "Make your cookbook",
+    // Every start button opens the new book's Add recipes on the Paprika
+    // export, with no other app in it.
+    cookbookStartQuery: "?add=paprika",
+    proofFirstReason: {
+      title: "No retyping.",
+      text: "Your Paprika export comes in as finished recipes, and you can add links, screenshots, or handwritten cards alongside them.",
+    },
     title: "Make a Cookbook From Your Paprika Recipes | RecipePrinter",
     description:
       "Turn your Paprika recipes into a print-ready cookbook. Open your Paprika export, sort recipes into chapters, add a cover, preview free, and download the PDF.",
@@ -3486,13 +3522,19 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     lede:
       "Your Paprika library already holds the recipes you cook. Open its export in RecipePrinter, sort the recipes into chapters, add a cover, and download a print-ready cookbook for your kitchen, your family, or a gift. Just want single recipes or 4×6 cards? Print Paprika recipes one at a time instead.",
     ledeLinks: [{ phrase: "Print Paprika recipes one at a time", href: "/print-paprika-recipes" }],
+    ledeAfter: "Recipes you saved to Paprika from a dozen different websites end up looking like one book.",
     howToHeading: "How to turn Paprika recipes into a cookbook",
     // The four lines are the answer block under the h1 (see `howToPlacement`).
     // The export detail is in `guideSteps` straight after it, and the in-app
     // path (Add recipes → Recipe apps → Paprika) in the first FAQ.
     howToPlacement: "hero",
     howTo: [
-      { name: "Export from Paprika", text: PAPRIKA_EXPORT_SENTENCE },
+      // The menu path is in the export section this links to.
+      {
+        name: "Export from Paprika",
+        text: "Export your recipes from Paprika.",
+        links: [{ phrase: "Export your recipes from Paprika", href: "#export-from-paprika" }],
+      },
       // Not "upload": the file is read in the browser and never sent to a
       // server (see lib/paprikaImport.ts and /print-paprika-recipes' FAQ).
       { name: "Open the file in RecipePrinter", text: "Open the file in RecipePrinter." },
@@ -3504,6 +3546,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // TODO(paprika-export): one card for every device until Amelia confirms
     // the menu names on iPhone and Mac; split by device then if they differ.
     guideSteps: {
+      id: "export-from-paprika",
       heading: "How to export your recipes from Paprika",
       intro:
         "RecipePrinter opens your Paprika export, the .paprikarecipes file Paprika saves. A single exported recipe (.paprikarecipe) or a zipped export works too.",
@@ -3533,8 +3576,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "cookbook-cover-wide",
         body:
           "Give the book a title and a cover photo, choose from more than a dozen themes, and add a dedication at the front. The theme carries through the cover, the chapter openers, and every recipe page.",
-        afterBody:
-          "Recipes you saved to Paprika from a dozen different websites end up looking like one book.",
       },
       {
         heading: "For a family cookbook, your own shelf, or a gift",
@@ -3556,6 +3597,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "RecipePrinter Pro isn't required.",
         ],
         links: [{ phrase: "print service", href: "/how-to-print-a-cookbook" }],
+        cta: true,
       },
     ],
     plainSections: [
@@ -3566,6 +3608,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "RecipePrinter turns your Paprika export into a printable cookbook PDF, so the recipes you've gathered there have a home on paper too.",
         ],
         links: [{ phrase: "printable cookbook PDF", href: "/printable-cookbook-pdf" }],
+        cta: true,
       },
     ],
     faqHeading: "Questions about making a cookbook from Paprika",
@@ -4986,5 +5029,6 @@ export function seoCaptureProps(page: SeoLandingPage) {
     fieldLabel: page.importFieldLabel,
     placeholder: page.importPlaceholder,
     uploadTitle: page.importUploadTitle,
+    primarySource: page.importPrimarySource,
   } as const;
 }

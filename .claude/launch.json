@@ -4,36 +4,186 @@
     {
       "name": "recipeprinter",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 3000,
       "autoPort": true
     },
     {
       "name": "recipeprinter-iso",
       "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "NEXT_DIST_DIR=.next-preview npm run dev"],
+      "runtimeArgs": [
+        "-c",
+        "NEXT_DIST_DIR=.next-preview npm run dev"
+      ],
       "port": 3000,
       "autoPort": true
     },
     {
       "name": "recipeprinter-currencies",
       "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "NEXT_PUBLIC_LOCAL_CURRENCIES=on NEXT_DIST_DIR=.next-preview npm run dev"],
+      "runtimeArgs": [
+        "-c",
+        "NEXT_PUBLIC_LOCAL_CURRENCIES=on NEXT_DIST_DIR=.next-preview npm run dev"
+      ],
       "port": 3000,
       "autoPort": true
     },
     {
+      "name": "recipeprinter-pr283",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-phone-pages && npm run dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "recipeprinter-pro-decline",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-pro-decline && PORT=3002 PDF_DEV_PORT=8902 npm run dev"
+      ],
+      "port": 3002
+    },
+    {
+      "name": "recipeprinter-collections",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-collections && NEXT_DIST_DIR=.next-collections NEXT_PUBLIC_COLLECTIONS_PREVIEW=1 NEXT_PUBLIC_FIREBASE_EMULATORS=1 NEXT_PUBLIC_FIREBASE_API_KEY=e2e-fake-api-key NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=127.0.0.1 NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-recipeprinter NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=demo-recipeprinter.appspot.com NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=000000000000 NEXT_PUBLIC_FIREBASE_APP_ID=1:000000000000:web:e2e COOKPILOT_RECIPE_PARSER_URL=http://127.0.0.1:3212/parse-url COOKPILOT_SUPPLIED_HTML_PARSER_URL=http://127.0.0.1:3212/parse-html RECIPEPRINTER_PARSER_SECRET=e2e-parser-secret npx next dev -p 3220"
+      ],
+      "port": 3220
+    },
+    {
       "name": "pdf-renderer",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "pdf:dev"],
+      "runtimeArgs": [
+        "run",
+        "pdf:dev"
+      ],
       "port": 8899
     },
     {
       "name": "recipeprinter-prod",
       "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "NEXT_DIST_DIR=.next-preview npx next start -p 3100"],
+      "runtimeArgs": [
+        "-c",
+        "NEXT_DIST_DIR=.next-preview npx next start -p 3100"
+      ],
       "port": 3100,
       "autoPort": true
+    },
+    {
+      "name": "recipeprinter-twoup-one",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-twoup-one && PORT=3004 PDF_DEV_PORT=8904 npm run dev"
+      ],
+      "port": 3004
+    },
+    {
+      "name": "recipeprinter-pro-dialog-fit",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-pro-dialog-fit && PORT=3006 PDF_DEV_PORT=8906 npm run dev"
+      ],
+      "port": 3006
+    },
+    {
+      "name": "recipeprinter-paprika-steps",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-paprika-steps && PORT=3005 PDF_DEV_PORT=8905 npm run dev"
+      ],
+      "port": 3005
+    },
+    {
+      "name": "recipeprinter-sale-ends-tonight",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-sale-ends-tonight && NEXT_PUBLIC_BLACK_FRIDAY_PREVIEW=1 PORT=3008 PDF_DEV_PORT=8908 npm run dev"
+      ],
+      "port": 3008
+    },
+    {
+      "name": "recipeprinter-seo-header-cta",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-seo-header-cta && NEXT_PUBLIC_BLACK_FRIDAY_PREVIEW=1 PORT=3009 PDF_DEV_PORT=8909 npm run dev"
+      ],
+      "port": 3009
+    },
+    {
+      "name": "recipeprinter-my-recipes",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-my-recipes && PORT=3011 PDF_DEV_PORT=8911 npm run dev"
+      ],
+      "port": 3011
+    },
+    {
+      "name": "recipeprinter-sale-claim-book",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-sale-claim-book && NEXT_PUBLIC_BLACK_FRIDAY_PREVIEW=1 PORT=3010 PDF_DEV_PORT=8910 npm run dev"
+      ],
+      "port": 3010
+    },
+    {
+      "name": "recipeprinter-plain-cards",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-plain-cards && PORT=3012 PDF_DEV_PORT=8912 npm run dev"
+      ],
+      "port": 3012
+    },
+    {
+      "name": "recipeprinter-cover-layout",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-cover-layout && PORT=3014 PDF_DEV_PORT=8914 npm run dev"
+      ],
+      "port": 3014
+    },
+    {
+      "name": "recipeprinter-add-dialog",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-delete-fast && PORT=3016 PDF_DEV_PORT=8916 npm run dev"
+      ],
+      "port": 3016
+    },
+    {
+      "name": "recipeprinter-faq-ask",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-faq-ask && PORT=3018 PDF_DEV_PORT=8918 npm run dev"
+      ],
+      "port": 3018
+    },
+    {
+      "name": "recipeprinter-phone-organizer",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd ../rp-phone-organizer && PORT=3020 PDF_DEV_PORT=8920 npm run dev"
+      ],
+      "port": 3020
     }
   ]
 }

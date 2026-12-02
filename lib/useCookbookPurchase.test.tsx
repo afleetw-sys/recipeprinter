@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { FULL_PRICE_COOKBOOK_OFFER } from "@/lib/cookbookProduct";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { User } from "firebase/auth";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { useCookbookPurchase } from "./useCookbookPurchase";
@@ -18,9 +18,11 @@ import { useCookbookPurchase } from "./useCookbookPurchase";
  * guest id, and buying there is the same lost purchase.
  */
 
-const { purchaseRecipePrinterCookbook } = vi.hoisted(() => ({
+const { purchaseRecipePrinterCookbook, unlockPartnerCookbooks } = vi.hoisted(() => ({
   purchaseRecipePrinterCookbook: vi.fn(),
+  unlockPartnerCookbooks: vi.fn(),
 }));
+vi.mock("@/lib/partner", () => ({ unlockPartnerCookbooks }));
 vi.mock("@/lib/recipePrinterPurchases", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/recipePrinterPurchases")>()),
   purchaseRecipePrinterCookbook,
@@ -31,7 +33,7 @@ vi.mock("@/lib/cookbookUnlocks", async (importOriginal) => ({
 }));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn(), truncateReason: (e: unknown) => String(e) }));
 
-function setup(cookPilotUser: User | null) {
+function setup(cookPilotUser: User | null, isPartner: boolean | null = false) {
   const onSignInRequired = vi.fn();
   const hook = renderHook(() =>
     useCookbookPurchase({
@@ -39,6 +41,7 @@ function setup(cookPilotUser: User | null) {
       cookbookMode: true,
       projectId: "book-1",
       offer: FULL_PRICE_COOKBOOK_OFFER,
+      isPartner,
       showToast: vi.fn(),
       clearToast: vi.fn(),
       onFreshPurchase: vi.fn(),
@@ -52,6 +55,7 @@ function setup(cookPilotUser: User | null) {
 
 afterEach(() => {
   purchaseRecipePrinterCookbook.mockReset();
+  unlockPartnerCookbooks.mockReset();
   window.localStorage.clear();
 });
 
@@ -72,5 +76,26 @@ describe("useCookbookPurchase", () => {
     );
     expect(signedIn.onSignInRequired).not.toHaveBeenCalled();
     expect(onUnlocked).toHaveBeenCalledWith(true);
+  });
+
+  // A partner's new book sat on "Preparing…" forever: the unlock's own state
+  // change re-ran its effect, which cancelled the unlock it had just started.
+  test("a partner's book is unlocked from the start, and a download waits for the server's answer", async () => {
+    const outcomes = [
+      { server: () => Promise.resolve(true), ready: true },
+      { server: () => Promise.resolve(false), ready: false },
+      { server: () => Promise.reject(new Error("offline")), ready: false },
+    ] as const;
+    for (const outcome of outcomes) {
+      window.localStorage.clear();
+      unlockPartnerCookbooks.mockReset();
+      unlockPartnerCookbooks.mockImplementation(outcome.server);
+      const partner = setup({ uid: "partner-1", email: null } as User, true);
+      expect(partner.result.current.cookbookAccessStatus).toBe("unlocked");
+      await waitFor(() => expect(unlockPartnerCookbooks).toHaveBeenCalled());
+      await expect(partner.result.current.cookbookAccessReady()).resolves.toBe(outcome.ready);
+      expect(partner.result.current.cookbookAccessStatus).toBe("unlocked");
+      partner.unmount();
+    }
   });
 });

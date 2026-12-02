@@ -116,7 +116,7 @@ function CaptureBlock({ page }: { page: SeoLandingPage }) {
           {page.cta.label}
         </Link>
       ) : page.startsCookbook ? (
-        <CookbookStartButton label={page.importSubmitLabel} />
+        <CookbookStartButton label={page.importSubmitLabel} query={page.cookbookStartQuery} />
       ) : (
       <SeoCapture {...seoCaptureProps(page)} />
       )}
@@ -197,6 +197,12 @@ export default async function SeoLandingPage({ params }: PageProps) {
   if (!page) notFound();
 
   const isGuide = layoutForPage(page) === "guide-first";
+  // The page's own start button, for a section that ends by offering it again.
+  const startButton = page.startsCookbook ? (
+    <CookbookStartButton label={page.importSubmitLabel} query={page.cookbookStartQuery} />
+  ) : (
+    <LandingCta label={page.importSubmitLabel ?? "Start your cookbook"} />
+  );
   // Every page's hero is the same: an 11/9 split and a 4:3 photo. It used to
   // vary with how many import modes a page offered (and the PDF page had its
   // own), so the image changed size and the copy column changed width from
@@ -210,6 +216,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
       ...feature,
       body: withLinks(feature.body, [...(feature.links ?? []), PRO_LINK]),
       afterBody: [feature.afterBody ?? []].flat().map((p) => withLinks(p, [...(feature.links ?? []), PRO_LINK])),
+      action: feature.cta ? startButton : undefined,
     })),
     ...(page.cookbookPitch
       ? [
@@ -244,7 +251,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
             {page.cta.label}
           </Link>
         ) : page.startsCookbook ? (
-          <CookbookStartButton label={page.importSubmitLabel} compact />
+          <CookbookStartButton label={page.importSubmitLabel} query={page.cookbookStartQuery} compact />
         ) : (
           <LandingCta label="Go to printer" compact />
         )
@@ -258,6 +265,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
       <LandingHero
         h1={page.h1}
         lede={ledeWithCookbookLink(page.lede, page.ledeCookbookLink, page.ledeLinks)}
+        ledeAfter={page.ledeAfter}
         answer={
           heroSteps && (
             <ol
@@ -284,10 +292,8 @@ export default async function SeoLandingPage({ params }: PageProps) {
               <Link href={page.cta.href} className="btn btn-primary">
                 {page.cta.label}
               </Link>
-            ) : page.startsCookbook ? (
-              <CookbookStartButton label={page.importSubmitLabel} />
             ) : (
-              <LandingCta label={page.importSubmitLabel ?? "Start your cookbook"} />
+              startButton
             )
           ) : (
             <CaptureBlock page={page} />
@@ -359,7 +365,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
       )}
 
       {page.guideSteps && (
-        <section aria-labelledby="guide-steps-heading">
+        <section id={page.guideSteps.id} className="scroll-mt-24" aria-labelledby="guide-steps-heading">
           <div id="guide-steps-heading">
             <SectionHeading>{page.guideSteps.heading}</SectionHeading>
           </div>
@@ -434,6 +440,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
       {page.startsCookbook && (
         <CookbookProof
           slug={page.slug}
+          firstReason={page.proofFirstReason}
           usedImages={[page.heroImage, ...(page.featureSections ?? []).map((f) => f.image ?? f.proof)]}
         />
       )}
@@ -521,6 +528,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
               <p key={paragraph}>{withLinks(paragraph, section.links)}</p>
             ))}
           </div>
+          {section.cta && <div className="mt-cp-5">{startButton}</div>}
         </section>
       ))}
 

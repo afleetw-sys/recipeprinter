@@ -117,6 +117,7 @@ export function LandingSection({
 export function LandingHero({
   h1,
   lede,
+  ledeAfter,
   actions,
   answer,
   banner,
@@ -131,6 +132,8 @@ export function LandingHero({
 }: {
   h1: string;
   lede: ReactNode;
+  /** A second, shorter paragraph under `lede`, set the same. */
+  ledeAfter?: ReactNode;
   actions?: ReactNode;
   /** A short answer between the lede and `actions` (a numbered how-to, say),
       for a page whose search is a question the hero should answer first. */
@@ -230,6 +233,15 @@ export function LandingHero({
       >
         {lede}
       </p>
+      {ledeAfter && (
+        <p
+          className={`mt-cp-3 max-w-[40rem] text-cp-body-lg leading-relaxed text-ink-soft${
+            centered ? " mx-auto" : ""
+          }`}
+        >
+          {ledeAfter}
+        </p>
+      )}
       {answer && <div className="mt-cp-4">{answer}</div>}
       {actions && <div className="mt-cp-5">{actions}</div>}
       {note && (

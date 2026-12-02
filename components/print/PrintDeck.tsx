@@ -1321,6 +1321,7 @@ export function PrintDeck(props: PrintDeckProps) {
     role: "left" | "right" | "single" = "single",
   ) => (
     <ScaledPage
+      photoWarnings
       preset={projectMeta.meta.cookbookPreset}
       sheet={sheet}
       isLastSheet={navItem.sheetIndex === sheets.length - 1}
@@ -1442,7 +1443,9 @@ export function PrintDeck(props: PrintDeckProps) {
     const section = sections.find((candidate) => candidate.id === sectionId);
     if (!section) return;
     const seedPhoto = sectionRecipeImages(section)[0];
-    projectMeta.setArtPhoto(sectionId, "photo", { photoUrl: section.artPhotoUrl ?? seedPhoto });
+    // Back with the photos it had, if it had some: removing the page only hid them.
+    if (section.artGridImages?.length) projectMeta.setArtPhoto(sectionId, "grid");
+    else projectMeta.setArtPhoto(sectionId, "photo", { photoUrl: section.artPhotoUrl ?? seedPhoto });
   };
   const openPhotoOnClick = (navItem: NavItem, active: boolean) => (event: ReactMouseEvent) => {
     const press = photoPointerStart.current;
@@ -2424,6 +2427,7 @@ export function PrintDeck(props: PrintDeckProps) {
                     />
                   ) : (
                   <ScaledPage
+                    photoWarnings
                     preset={projectMeta.meta.cookbookPreset}
                     sheet={sheet}
                     isLastSheet={navItem.sheetIndex === sheets.length - 1}

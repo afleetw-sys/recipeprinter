@@ -480,6 +480,20 @@ export const UsersIcon = (p: IconProps) => (
   </Base>
 );
 
+// A waving hand: hello and thank you (the partner welcome).
+export const WaveIcon = (p: IconProps) => (
+  <Base {...p}>
+    <g transform="rotate(-12 13 13)">
+      <path d="M18 11V6.5a1.8 1.8 0 00-3.6 0" />
+      <path d="M14.4 10V4.8a1.8 1.8 0 00-3.6 0V6" />
+      <path d="M10.8 10.5V6.8a1.8 1.8 0 00-3.6 0V14" />
+      <path d="M18 8.6a1.8 1.8 0 013.6 0V14a7.5 7.5 0 01-7.5 7.5h-1.6c-2.6 0-4.2-.8-5.6-2.2l-3.3-3.3a1.8 1.8 0 012.6-2.6L7.2 15" />
+    </g>
+    <path d="M2.5 6.5c.4-1.6 1.4-2.8 3-3.5" />
+    <path d="M2.2 10c.1-.7.3-1.3.6-1.8" />
+  </Base>
+);
+
 export const AccountIcon = (p: IconProps) => (
   <Base {...p}>
     <circle cx="12" cy="8" r="4" />

@@ -921,9 +921,6 @@ export interface CookbookPlanItem {
   faceCount: number;
   /** Facing-page image for `image-spread`; absent = no photo page emitted. */
   heroImageUrl?: string;
-  /** Emit the photo page even without an image, as an empty placeholder
-      (`heroImageUrl: ""`) for the cook to fill. */
-  heroPlaceholder?: boolean;
 }
 
 export interface CookbookPlanRecipeSlot {
@@ -982,11 +979,11 @@ export function planCookbookSection(
     const item = items[i];
 
     if (item.layout === "image-spread") {
-      if (item.heroImageUrl || item.heroPlaceholder) {
+      if (item.heroImageUrl) {
         out.push({
           layoutKind: "image",
           backGroupNeeded: false,
-          slots: [{ kind: "image", itemId: item.id, heroImageUrl: item.heroImageUrl ?? "" }],
+          slots: [{ kind: "image", itemId: item.id, heroImageUrl: item.heroImageUrl }],
         });
       }
       out.push(...planFullRecipe(item, continueOnBack));
