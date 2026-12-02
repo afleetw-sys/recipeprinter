@@ -17,8 +17,8 @@ function boughtOn(ms: number | null): string | null {
  * The cookbooks this account has bought, under the plan in Settings'
  * Purchases: a record of what was paid for (name and day), not a second way
  * into the books. Projects is where a book is opened and worked on, so the
- * list ends in one link there (Amelia, 2026-11-30: Settings shouldn't compete
- * with Projects). A purchase whose book was since deleted still shows.
+ * section has one link there, beside its title (Amelia, 2026-11-30: Settings
+ * shouldn't compete with Projects). A purchase whose book was since deleted still shows.
  */
 export function AccountCookbookPurchases({ uid }: { uid: string }) {
   const [rows, setRows] = useState<Array<{ purchase: CookbookPurchase; project: PrintProjectSummary | null }> | null>(
@@ -49,7 +49,19 @@ export function AccountCookbookPurchases({ uid }: { uid: string }) {
 
   return (
     <div className="mt-cp-5">
-      <h3 className="mb-cp-2 text-cp-body font-extrabold text-ink">Cookbooks</h3>
+      {/* The link sits beside the title, not in the table (Amelia, 2026-12-01). */}
+      <div className="mb-cp-2 flex items-baseline justify-between gap-cp-3">
+        <h3 className="text-cp-body font-extrabold text-ink">Cookbooks</h3>
+        {rows && rows.length > 0 && (
+          <Link
+            href="/projects?view=projects"
+            className="inline-flex shrink-0 items-center gap-cp-1 text-cp-small font-bold text-ink underline-offset-2 hover:underline"
+          >
+            See your cookbooks
+            <ArrowRightIcon size={ICON_SIZE.sm} />
+          </Link>
+        )}
+      </div>
       <div className="rounded-xl border border-line bg-card">
         {failed ? (
           <p className="p-cp-4 text-cp-small text-ink-soft sm:p-cp-5">We couldn&rsquo;t load your cookbooks. Try again in a moment.</p>
@@ -60,33 +72,22 @@ export function AccountCookbookPurchases({ uid }: { uid: string }) {
             No cookbooks bought yet. Each cookbook you buy is listed here.
           </p>
         ) : (
-          <>
-            <ul className="divide-y divide-[var(--cp-line)]">
-              {rows.map(({ purchase, project }) => {
-                const date = boughtOn(purchase.boughtAtMs);
-                return (
-                  <li
-                    key={purchase.projectId}
-                    className="flex items-baseline justify-between gap-cp-3 px-cp-4 py-cp-3 sm:px-cp-5"
-                  >
-                    <span className="min-w-0 truncate text-cp-small font-bold text-ink">
-                      {project ? projectListTitle(project) : "A cookbook no longer in your projects"}
-                    </span>
-                    {date && <span className="shrink-0 text-cp-caption text-ink-soft">Bought {date}</span>}
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="border-t border-line px-cp-4 py-cp-3 sm:px-cp-5">
-              <Link
-                href="/projects?view=projects"
-                className="inline-flex items-center gap-cp-1 text-cp-small font-bold text-ink underline-offset-2 hover:underline"
-              >
-                See your cookbooks in Projects
-                <ArrowRightIcon size={ICON_SIZE.sm} />
-              </Link>
-            </div>
-          </>
+          <ul className="divide-y divide-[var(--cp-line)]">
+            {rows.map(({ purchase, project }) => {
+              const date = boughtOn(purchase.boughtAtMs);
+              return (
+                <li
+                  key={purchase.projectId}
+                  className="flex items-baseline justify-between gap-cp-3 px-cp-4 py-cp-3 sm:px-cp-5"
+                >
+                  <span className="min-w-0 truncate text-cp-small font-bold text-ink">
+                    {project ? projectListTitle(project) : "A cookbook no longer in your projects"}
+                  </span>
+                  {date && <span className="shrink-0 text-cp-caption text-ink-soft">Bought {date}</span>}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
     </div>

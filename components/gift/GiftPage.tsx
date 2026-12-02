@@ -436,7 +436,8 @@ export function GiftPage() {
         </Dialog>
       )}
 
-      {/* Paid, but the card took longer than we wait: it lands in Your gifts. */}
+      {/* Paid, but the card took longer than we wait: it lands in Your gifts.
+          "Almost ready", not "on its way": nothing is sent (Amelia, 2026-12-01). */}
       {phase.step === "late" && (
         <Dialog
           onClose={startOver}
@@ -448,9 +449,9 @@ export function GiftPage() {
           <IconButton className="absolute right-3 top-3" aria-label="Close" onClick={startOver}>
             <XIcon size={ICON_SIZE.md} />
           </IconButton>
-          <h2 id="gift-late-title" className="pr-10 text-cp-dialog-title font-bold tracking-tight">Your card is on its way</h2>
+          <h2 id="gift-late-title" className="pr-10 text-cp-dialog-title font-bold tracking-tight">Your card is almost ready</h2>
           <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft">
-            Paid, thank you. It&rsquo;ll show under Your gifts on this page in a minute.
+            Paid, thank you. Give it a minute and it&rsquo;ll be under Your gifts on this page.
           </p>
           <div className="mt-cp-6 flex justify-end">
             <button type="button" className="btn btn-primary" onClick={startOver}>

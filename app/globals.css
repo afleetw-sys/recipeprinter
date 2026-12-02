@@ -4234,7 +4234,7 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
    reads as a card (Amelia, 2026-12-01). A border, not a shadow: it isn't
    floating. */
 .rp-gift-preview--dialog {
-  max-width: 21rem;
+  max-width: 17rem;
 }
 .rp-gift-preview--dialog .rp-gift-card,
 .rp-gift-preview--dialog .rp-gift-card--classic {

@@ -44,7 +44,17 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
 
   return (
     <div className="mt-cp-5">
-      <h3 className="mb-cp-2 text-cp-body font-extrabold text-ink">Gifts</h3>
+      {/* The link sits beside the title, not in the table (Amelia, 2026-12-01). */}
+      <div className="mb-cp-2 flex items-baseline justify-between gap-cp-3">
+        <h3 className="text-cp-body font-extrabold text-ink">Gifts</h3>
+        <Link
+          href={gifts && gifts.length > 0 ? "/gift#your-gifts" : "/gift"}
+          className="inline-flex shrink-0 items-center gap-cp-1 text-cp-small font-bold text-ink underline-offset-2 hover:underline"
+        >
+          {gifts && gifts.length > 0 ? "See your gift cards" : "Gift RecipePrinter"}
+          <ArrowRightIcon size={ICON_SIZE.sm} />
+        </Link>
+      </div>
       <div className="rounded-xl border border-line bg-card">
         {failed ? (
           <p className="p-cp-4 text-cp-small text-ink-soft sm:p-cp-5">We couldn&rsquo;t load your gifts. Try again in a moment.</p>
@@ -73,15 +83,6 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
             ))}
           </ul>
         )}
-        <div className="border-t border-line px-cp-4 py-cp-3 sm:px-cp-5">
-          <Link
-            href={gifts && gifts.length > 0 ? "/gift#your-gifts" : "/gift"}
-            className="inline-flex items-center gap-cp-1 text-cp-small font-bold text-ink underline-offset-2 hover:underline"
-          >
-            {gifts && gifts.length > 0 ? "See your gift cards" : "Gift RecipePrinter"}
-            <ArrowRightIcon size={ICON_SIZE.sm} />
-          </Link>
-        </div>
       </div>
     </div>
   );
