@@ -2209,6 +2209,21 @@ function FieldRemoveButton({ noun, onRemove }: { noun: string; onRemove: () => v
   );
 }
 
+/**
+ * A book page's line as the cook typed it. Its field is a textarea, which
+ * keeps every Return; the page shows the same lines, so a dedication written
+ * in paragraphs prints in paragraphs rather than running together.
+ */
+function withLineBreaks(text: string): ReactNode {
+  if (!text.includes("\n")) return text;
+  return text.split("\n").map((line, index) => (
+    <Fragment key={index}>
+      {index > 0 && <br />}
+      {line}
+    </Fragment>
+  ));
+}
+
 export const DividerFace = memo(function DividerFace({
   title,
   chapterNumber = 1,
@@ -2407,7 +2422,7 @@ export const DividerFace = memo(function DividerFace({
               : undefined
           }
         >
-          {text}
+          {withLineBreaks(text)}
         </p>
       );
     }
@@ -2839,7 +2854,7 @@ export const CoverFace = memo(function CoverFace({
               : undefined
           }
         >
-          {text}
+          {withLineBreaks(text)}
         </Tag>
       );
     }
