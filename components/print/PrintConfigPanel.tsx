@@ -9,7 +9,7 @@ import { PrintSetupControls } from "@/components/print/PrintSetupControls";
 import type { PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import { ThemePicker } from "@/components/print/ThemePicker";
 import { ThemeCustomizePanel } from "@/components/print/ThemeCustomizePanel";
-import type { PhotoStyle } from "@/lib/project";
+import type { PhotoChoice } from "@/components/print/photoStyle";
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
 import type { FontScale } from "@/lib/fontScale";
 import type { PhotoScale } from "@/lib/photoScale";
@@ -67,8 +67,8 @@ interface PrintConfigPanelProps {
   photosShown: boolean;
   anyRecipeHasImage: boolean;
   anyRecipeHasSourceUrl: boolean;
-  bookPhotoStyle: PhotoStyle | null;
-  applyBookPhotoStyle: (mode: PhotoStyle) => void;
+  bookPhotoStyle: PhotoChoice | null;
+  applyBookPhotoStyle: (mode: PhotoChoice) => void;
   /** Set when the cook has been choosing the same photo layout recipe by
       recipe; see components/print/PhotoStyleTip.tsx. */
   photoStyleTip?: PhotoStyleTipState | null;

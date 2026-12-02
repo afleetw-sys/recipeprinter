@@ -1,8 +1,8 @@
 import type { PhotoStyle } from "@/lib/project";
 
-export interface RecipePhotoChoice {
+export interface RecipePhotoChoice<T extends string = PhotoStyle> {
   /** Where this recipe's photo goes: its own choice, or the book's. */
-  mode: PhotoStyle;
+  mode: T;
   /** Whether the recipe has a photo yet. */
   hasPhoto: boolean;
 }
@@ -17,11 +17,11 @@ export interface RecipePhotoChoice {
  * A recipe card's None / In card only shows or hides a photo, and isn't offered
  * until there is one, so only cards with a photo count.
  */
-export function bookPhotoChoice(
-  recipes: RecipePhotoChoice[],
-  bookDefault: PhotoStyle,
+export function bookPhotoChoice<T extends string = PhotoStyle>(
+  recipes: RecipePhotoChoice<T>[],
+  bookDefault: T,
   cookbook: boolean,
-): PhotoStyle | null {
+): T | null {
   const counted = cookbook ? recipes : recipes.filter((recipe) => recipe.hasPhoto);
   if (counted.length === 0) return bookDefault;
   const first = counted[0].mode;

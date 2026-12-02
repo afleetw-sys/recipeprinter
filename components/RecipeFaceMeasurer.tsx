@@ -272,6 +272,7 @@ export function RecipeFaceMeasurer({
   size,
   template,
   hasPhoto,
+  photoAbove = false,
   showSourceUrl,
   cookbookMode = false,
   cardVars,
@@ -287,6 +288,8 @@ export function RecipeFaceMeasurer({
   size: PrintCardSize;
   template: RecipePrintTemplate;
   hasPhoto: boolean;
+  /** The photo across the top of the page (see `RecipeCardFace`). */
+  photoAbove?: boolean;
   showSourceUrl: boolean;
   /** Match the real card's cookbook layout (link in header, no footer) so the
       off-screen measurement reflects what actually prints. */
@@ -706,6 +709,7 @@ export function RecipeFaceMeasurer({
               layout={page.layout}
               hasBackFace={pages.length > 1}
               showImage={i === 0 && hasPhoto}
+              photoAbove={photoAbove}
               showSourceUrl={showSourceUrl}
               continued={i > 0}
               contentScale={page.contentScale}

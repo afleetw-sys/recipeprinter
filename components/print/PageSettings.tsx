@@ -28,6 +28,7 @@ export type LookPreviewKind =
   | "blank"
   | "recipe-none"
   | "recipe-in-page"
+  | "recipe-above"
   | "recipe-full-page";
 
 export interface LookOption {
@@ -294,7 +295,14 @@ function LookPreview({ kind }: { kind: LookPreviewKind }) {
   return (
     <span className="recipe-photo-preview" aria-hidden>
       <span className={pageClass}>
-        {(kind === "recipe-in-page" || kind === "text-with-photo") && <span className="recipe-photo-preview__photo" />}
+        {kind === "text-with-photo" && <span className="recipe-photo-preview__photo" />}
+        {kind === "recipe-in-page" && (
+          <span className="recipe-photo-preview__headline">
+            <span className="recipe-photo-preview__line" />
+            <span className="recipe-photo-preview__photo recipe-photo-preview__photo--beside" />
+          </span>
+        )}
+        {kind === "recipe-above" && <span className="recipe-photo-preview__photo recipe-photo-preview__photo--above" />}
         {kind === "own-image" && <span className="recipe-look-preview__sun" />}
         {kind !== "own-image" && kind !== "blank" && lines}
       </span>

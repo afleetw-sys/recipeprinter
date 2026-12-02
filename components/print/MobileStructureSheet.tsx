@@ -3,16 +3,16 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { SelectTile } from "@/components/Controls";
 import { MobileSheet } from "@/components/print/MobileSheet";
-import { PHOTO_STYLE_OPTIONS, PhotoStylePreview } from "@/components/print/photoStyle";
+import { BOOK_PHOTO_OPTIONS, PhotoStylePreview, type PhotoChoice } from "@/components/print/photoStyle";
 import { PhotoStyleTip, type PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
-import { useProjectMeta, type PhotoStyle } from "@/lib/project";
+import { useProjectMeta } from "@/lib/project";
 import type { Section } from "@/types/recipe";
 
 interface MobileStructureSheetProps {
   projectMeta: ReturnType<typeof useProjectMeta>;
   sections: Section[];
-  bookPhotoStyle: PhotoStyle | null;
-  applyBookPhotoStyle: (mode: PhotoStyle) => void;
+  bookPhotoStyle: PhotoChoice | null;
+  applyBookPhotoStyle: (mode: PhotoChoice) => void;
   /** Set when the cook has been choosing the same photo layout recipe by
       recipe; see components/print/PhotoStyleTip.tsx. */
   photoStyleTip?: PhotoStyleTipState | null;
@@ -89,7 +89,7 @@ export function MobileStructureSheet({
                   role="radiogroup"
                   aria-labelledby="sheet-photos-label"
                 >
-                  {PHOTO_STYLE_OPTIONS.map((option) => (
+                  {BOOK_PHOTO_OPTIONS.map((option) => (
                     <SelectTile
                       key={option.id}
                       selected={bookPhotoStyle === option.id}

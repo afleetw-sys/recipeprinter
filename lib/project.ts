@@ -139,6 +139,7 @@ export function recipePagePlacementHasValues(placement: RecipePagePlacement): bo
     placement.heroZoom !== undefined ||
     placement.heroCropFor !== undefined ||
     placement.showPhoto !== undefined ||
+    placement.photoAbove !== undefined ||
     placement.showSourceUrl !== undefined ||
     placement.photoUrl !== undefined ||
     (placement.photoHistory?.length ?? 0) > 0
@@ -174,6 +175,11 @@ export interface ProjectMeta {
   /** Book-wide recipe-photo default (cookbook). See PhotoStyle. Absent = the
       plain-card default ("card") — a header photo in each recipe card. */
   photoStyle?: PhotoStyle;
+  /** With `photoStyle` "card": each recipe's photo goes across the top of its
+      page, full width and under half its height, instead of beside the title.
+      A recipe's own `RecipePagePlacement.photoAbove` overrides it. Absent =
+      beside the title, every book made before this. */
+  photoAbove?: boolean;
   /** See `PrintProjectSettings.ownPhotosOnly`. Set when a new book is
       scaffolded; absent on every book made before. */
   ownPhotosOnly?: boolean;
@@ -1231,6 +1237,15 @@ export function useProjectMeta() {
     [update],
   );
 
+  /** Book-wide: an in-page photo across the top of the page, or beside the
+      title. See `ProjectMeta.photoAbove`. */
+  const setPhotoAbove = useCallback(
+    (value: boolean) => {
+      update((current) => ({ ...current, photoAbove: value || undefined }));
+    },
+    [update],
+  );
+
   /** Drops every per-recipe photo PLACEMENT override (pageLayout + showPhoto) so
       all recipes fall back to the book-wide `photoStyle` — used when the cook
       picks a book-wide Photos option, which should override individual choices.
@@ -1477,6 +1492,7 @@ export function useProjectMeta() {
     clearItemLinkOverrides,
     clearSectionPhotoModes,
     setPhotoStyle,
+    setPhotoAbove,
     setWebsitePhotos,
     setOwnPhotosOnly,
     setQuietTheme,
