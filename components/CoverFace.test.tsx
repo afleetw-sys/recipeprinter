@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { CoverFace } from "@/components/RecipeCardPrint";
+import { CoverFace, DividerFace } from "@/components/RecipeCardPrint";
 import type { CoverConfig } from "@/types/recipe";
 
 const cover = (patch: Partial<CoverConfig>): CoverConfig => ({
@@ -195,5 +195,32 @@ describe("the back cover's photo", () => {
     expect(html).toContain("recipe-card__cover-image");
     expect(html).not.toContain("recipe-card__cover-blurb");
     expect(html).not.toContain("recipe-card__cover-from");
+  });
+});
+
+// A message typed over several lines prints over several lines: the field
+// shows the cook's line breaks while it's open, so the page must keep them
+// once it closes (Amelia, 2026-12-02: a dedication's paragraphs ran together).
+describe("a book page's written lines", () => {
+  const written = "To my family,\n\nMerry Christmas!";
+  const kept = "To my family,<br/><br/>Merry Christmas!";
+  it.each([
+    ["dedication message", () => renderDedication({ blurb: written })],
+    ["dedication heading", () => renderDedication({ title: written })],
+    ["dedication signature", () => renderDedication({ author: written })],
+    [
+      "back cover blurb",
+      () =>
+        renderToStaticMarkup(
+          <CoverFace cover={{ title: "", template: "bistro", blurb: written }} side="back" template="bistro" showDecoration={false} />,
+        ),
+    ],
+    ["front cover subtitle", () => render({ subtitle: written })],
+    [
+      "chapter opener description",
+      () => renderToStaticMarkup(<DividerFace title="Dinner" recipeTitles={["Soup"]} intro={written} />),
+    ],
+  ])("keep their line breaks: %s", (_, html) => {
+    expect(html()).toContain(kept);
   });
 });

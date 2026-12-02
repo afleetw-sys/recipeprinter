@@ -14,6 +14,8 @@ import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCard
 import type { FontScale } from "@/lib/fontScale";
 import type { PhotoScale } from "@/lib/photoScale";
 import type { AccentColor, SupperUtensil } from "@/lib/themeAccent";
+import type { ThemeFont } from "@/lib/themeFonts";
+import type { PageLooks } from "@/lib/pageLooks";
 
 interface PrintConfigPanelProps {
   configPanelRef: RefObject<HTMLElement>;
@@ -45,12 +47,17 @@ interface PrintConfigPanelProps {
   setStacked: (value: boolean) => void;
   background: boolean;
   setBackground: (value: boolean) => void;
+  titleFont: ThemeFont | null;
+  setTitleFont: (value: ThemeFont | null) => void;
+  textFont: ThemeFont | null;
+  setTextFont: (value: ThemeFont | null) => void;
   themeCustomized: boolean;
   resetThemeLook: () => void;
-  /** Customize theme's Each part: the size every recipe's part has, and its
-      setter (`undefined` = follow Text size). See lib/pageLooks.tsx. */
-  recipePartSizes?: Record<string, { textSize?: number }>;
-  setRecipePartSize?: (part: string, size: number | undefined) => void;
+  /** Customize theme's Fine-tune sizes: the book's page looks, holding the
+      size every repeated part has, and its setter (`undefined` = its
+      default). See lib/pageLooks.tsx. */
+  partSizes?: PageLooks;
+  setPartSize?: (address: string, part: string, size: number | undefined) => void;
   /** A free account on recipe cards, where customizing is Pro. */
   customizeProMarked: boolean;
   /** Whether a theme shows its paper color in this project, for the grid. */
@@ -119,10 +126,14 @@ export function PrintConfigPanel({
   setStacked,
   background,
   setBackground,
+  titleFont,
+  setTitleFont,
+  textFont,
+  setTextFont,
   themeCustomized,
   resetThemeLook,
-  recipePartSizes,
-  setRecipePartSize,
+  partSizes,
+  setPartSize,
   customizeProMarked,
   themeBackgroundShown,
   photosShown,
@@ -267,11 +278,15 @@ export function PrintConfigPanel({
             setStacked={setStacked}
             background={background}
             setBackground={setBackground}
+            titleFont={titleFont}
+            setTitleFont={setTitleFont}
+            textFont={textFont}
+            setTextFont={setTextFont}
             template={template}
             customized={themeCustomized}
             onReset={resetThemeLook}
-            recipePartSizes={recipePartSizes}
-            setRecipePartSize={setRecipePartSize}
+            partSizes={partSizes}
+            setPartSize={setPartSize}
             onBack={() => setCustomizing(false)}
           />
         )}

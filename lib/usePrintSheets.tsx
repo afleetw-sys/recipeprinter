@@ -44,6 +44,7 @@ import {
 import { heroCrop, sectionsWithBookPhotos } from "@/lib/bookPhotos";
 import { RecipeFaceMeasurer } from "@/components/RecipeFaceMeasurer";
 import { fieldsKey, tailFields, type FieldSwitches } from "@/lib/recipeFields";
+import { fontsKey, type ThemeFont } from "@/lib/themeFonts";
 import type {
   CookbookPresetId,
   CoverConfig,
@@ -515,6 +516,11 @@ interface UsePrintSheetsOptions {
   stacked?: boolean;
   /** The theme's field switches (lib/recipeFields.ts). */
   fieldSwitches?: FieldSwitches;
+  /** The cook's fonts in place of the theme's (lib/themeFonts.ts). The page
+      root carries them; here they only key the measurements, since other
+      fonts break lines elsewhere. */
+  titleFont?: ThemeFont | null;
+  textFont?: ThemeFont | null;
   /** The book's print format. In cookbook mode the page — and so the card every
       recipe is measured against — IS this preset's sheet (see `presetCardDims`).
       Absent outside cookbook mode and on books saved before presets existed,
@@ -562,6 +568,8 @@ export function usePrintSheets({
   photoScale = DEFAULT_PHOTO_SCALE,
   stacked = false,
   fieldSwitches,
+  titleFont = null,
+  textFont = null,
   preset,
 }: UsePrintSheetsOptions) {
   // Everything below reads `recipe.image` as "the photo this book shows", so
@@ -638,12 +646,12 @@ export function usePrintSheets({
 
   // A recipe's own element styles: part of its measurement key, and the size
   // its first page-split guess is made at (see lib/pageLooks.tsx).
-  // The theme's layout rides along: a stacked recipe is a different
-  // arrangement on the same card.
+  // The theme's layout and fonts ride along: a stacked recipe is a different
+  // arrangement on the same card, and other fonts are other line breaks.
   const stylesKeyFor = useCallback(
     (id: string) =>
-      `${pageStylesKey(pageElements(pageLooks, recipePageAddress(id)))}::${stacked ? "s" : "a"}`,
-    [pageLooks, stacked],
+      `${pageStylesKey(pageElements(pageLooks, recipePageAddress(id)))}::${stacked ? "s" : "a"}::${fontsKey(titleFont, textFont)}`,
+    [pageLooks, stacked, titleFont, textFont],
   );
   const budgetScaleFor = useCallback(
     (id: string) => recipeBudgetScale(fontScale, recipeTextSizes(pageLooks, id)),

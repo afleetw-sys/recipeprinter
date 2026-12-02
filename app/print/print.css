@@ -1339,6 +1339,19 @@
   background: var(--cp-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--cp-accent) 24%, transparent);
 }
+/* ── The cook's fonts (lib/themeFonts.ts) ─────────────────────────────────────
+   Set on the page root as `--recipe-custom-title-font` / `--recipe-custom-text-font`
+   with their classes when the cook picks another theme's font; nothing here
+   applies otherwise. Every theme sets its title font as `--recipe-title-font`
+   and its text as `font-family` on its `.recipe-card-set`, so these replace
+   them there, for recipe pages, book pages and the off-screen measurers alike,
+   but never on the theme picker's thumbnails, which show each theme as it ships. */
+.recipe-title-font-custom .recipe-card-set:not(.recipe-template-option__thumb *) {
+  --recipe-title-font: var(--recipe-custom-title-font);
+}
+.recipe-text-font-custom .recipe-card-set:not(.recipe-template-option__thumb *) {
+  font-family: var(--recipe-custom-text-font);
+}
 /* ── The cook's accent (lib/themeAccent.ts) ─────────────────────────────────
    Set on the page root as `--recipe-accent-custom` with `.recipe-accent-custom`
    when the cook picks one; nothing here applies otherwise, so every theme as
@@ -2484,6 +2497,25 @@
   color: var(--cp-ink);
   font-size: var(--cp-fs-small);
 }
+/* Fonts: a label and its font menu per line, the menus lined up on the right. */
+.recipe-customize__font-rows {
+  display: grid;
+  gap: 6px;
+}
+.recipe-customize__font-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.recipe-customize__font-label {
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+}
+.recipe-customize__font-row .menu-select__trigger {
+  font-weight: 400;
+  font-size: var(--cp-fs-body);
+}
 .recipe-customize__part-row .recipe-text-toolbar__size {
   height: 28px;
   min-width: 4.5em;
@@ -2627,14 +2659,6 @@
 }
 .recipe-page-toolbar__hint svg {
   flex: none;
-}
-/* Text running off the page (lib/pageOverflow.ts): the sentence stays in the
-   bar's ink, the mark takes the error colour the outline on the page uses. */
-.recipe-page-toolbar__hint--warning {
-  color: var(--cp-ink);
-}
-.recipe-page-toolbar__hint--warning svg {
-  color: var(--cp-error);
 }
 /* "Click" with a mouse, "Tap" on a touch screen. */
 .recipe-page-toolbar__hint-touch { display: none; }
@@ -7068,6 +7092,22 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   color: var(--recipe-muted);
   text-align: center;
 }
+/* A book page's own words never leave one word alone on their last line: the
+   browser re-breaks the closing lines instead (a cook's dedication ended on a
+   lone word, 2026-12-02). The open field wraps the same way, so editing and
+   the page break at the same words. Browsers without it wrap as before. */
+:is(
+  .recipe-card__cover-title,
+  .recipe-card__cover-subtitle,
+  .recipe-card__cover-author,
+  .recipe-card__cover-blurb,
+  .recipe-card__cover-from,
+  .recipe-card__divider-title,
+  .recipe-card__chapter-intro
+) {
+  text-wrap: pretty;
+}
+
 /* Closing signature line, a touch smaller/quieter than the dedication itself. */
 .recipe-card__cover-dedication-sign {
   margin-top: 0.1in;

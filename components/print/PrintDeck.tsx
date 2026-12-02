@@ -20,7 +20,6 @@ import {
   ChevronRightIcon,
   ICON_SIZE,
   ImageIcon,
-  AlertIcon,
   MoveToSectionIcon,
   PagePlusIcon,
   PlusIcon,
@@ -71,8 +70,6 @@ import { isPhotoOpenClick, photoDialogKey, type PhotoPress } from "@/lib/photoOp
 import { LineSelectionToolbar } from "@/components/print/LineSelectionToolbar";
 import { TextFieldToolbar } from "@/components/print/TextFieldToolbar";
 import { SAMPLE_LINES, lineShown } from "@/lib/bookPageSamples";
-import { usePageOverflow } from "@/lib/pageOverflow";
-import { pageAddressForSlot } from "@/lib/pageLooks";
 import type { useRecipeInlineEditor } from "@/lib/useRecipeInlineEditor";
 import { PageToolbar, PageToolbarItem } from "@/components/print/PageToolbar";
 import { FailedImportCard } from "@/components/print/FailedImportCard";
@@ -576,13 +573,6 @@ export function PrintDeck(props: PrintDeckProps) {
     renderAllPages,
   } = props;
 
-  // What doesn't fit on the page being looked at (lib/pageOverflow.ts). Only
-  // a book's own pages: a recipe page fits itself, moving and shrinking its
-  // lines, so its words never run off.
-  const activeSheet = activeNavItem ? sheets[activeNavItem.sheetIndex] : undefined;
-  const activeSlot = activeSheet && activeNavItem ? (activeSheet.slots[activeNavItem.slotIndex] ?? activeSheet.slots.find(Boolean)) : undefined;
-  const overflowAddress = activeSlot && activeSlot.kind !== "recipe" ? pageAddressForSlot(activeSlot) : undefined;
-  const overflowing = usePageOverflow(overflowAddress, ".recipe-page-canvas");
 
 
   // The deck element itself, for the page counter: the deck can be replaced
@@ -1083,14 +1073,6 @@ export function PrintDeck(props: PrintDeckProps) {
           {cookbookView && deckMobile && (
             <div className="recipe-page-toolbar__group recipe-page-toolbar__page-name">
               {pageKindName(navItem)}
-            </div>
-          )}
-          {/* Words running past their box print cut off, and nothing else
-              would say so. Stays while it's true, and the words themselves are outlined on the page. */}
-          {overflowing.length > 0 && (
-            <div className="recipe-page-toolbar__group recipe-page-toolbar__hint recipe-page-toolbar__hint--warning" role="status">
-              <AlertIcon size={ICON_SIZE.sm} aria-hidden />
-              <span>Some text doesn&apos;t fit on this page. A smaller text size or fewer words will make it fit.</span>
             </div>
           )}
           {navItem.flip && (
@@ -1728,18 +1710,6 @@ export function PrintDeck(props: PrintDeckProps) {
           {/* Body/heading and bold/italic, floating over the line being typed
               rather than joining the page's bar. It anchors itself to whatever
               field has focus, so it is mounted once for the whole deck. */}
-          {overflowAddress && overflowing.length > 0 && (
-            // Outlines the words that don't fit, wherever they are on the
-            // page, without the page's faces knowing anything about it.
-            <style>
-              {`@media screen { ${overflowing
-                .map(
-                  (name) =>
-                    `.recipe-page-canvas [data-element-page="${CSS.escape(overflowAddress)}"][data-element="${CSS.escape(name)}"]`,
-                )
-                .join(", ")} { outline: 1.5px dashed var(--cp-error); outline-offset: 2px; } }`}
-            </style>
-          )}
           <TextFieldToolbar
             inlineEdit={activeInlineEdit}
             zoom={deckZoom}
