@@ -87,7 +87,8 @@ function cleanStyle(value: unknown): ElementStyle | undefined {
 export const RECIPES_ADDRESS = "recipes";
 
 /** Every chapter opener's parts at once, the same way: Customize theme's
-    Chapter titles, under each chapter page's own sizes. */
+    chapter rows (title, subtitle, description, and the facing page's photo
+    caption), under each chapter page's own sizes. */
 export const CHAPTERS_ADDRESS = "chapters";
 
 /** Where Customize theme's sizes for the parts that repeat are kept: no page

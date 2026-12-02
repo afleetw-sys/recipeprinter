@@ -444,6 +444,7 @@ function SwatchControl<T extends string | number>({
     instead. Page numbers are not here: the room each theme keeps for them is
     fixed, so a bigger number would run into the recipe above it. */
 const RECIPE_PART = (element: string, label: string) => ({ address: RECIPES_ADDRESS, element, label, page: "recipe:" });
+const CHAPTER_PART = (element: string, label: string) => ({ address: CHAPTERS_ADDRESS, element, label, page: "section:" });
 const REPEATED_PARTS: Array<{ address: string; element: string; label: string; page: string }> = [
   RECIPE_PART("title", "Titles"),
   RECIPE_PART("notes", "Notes"),
@@ -453,12 +454,16 @@ const REPEATED_PARTS: Array<{ address: string; element: string; label: string; p
   RECIPE_PART("ingredients", "Ingredients"),
   RECIPE_PART("steps-headings", "Step headings"),
   RECIPE_PART("steps", "Steps"),
-  { address: CHAPTERS_ADDRESS, element: "title", label: "Chapter titles", page: "section:" },
+  CHAPTER_PART("title", "Chapter titles"),
+  CHAPTER_PART("subtitle", "Chapter subtitles"),
+  CHAPTER_PART("intro", "Chapter descriptions"),
+  // On the page facing a chapter's opener, which shares its address.
+  CHAPTER_PART("caption", "Chapter photo captions"),
 ];
 
 /**
  * Fine-tune sizes: a size for one part of every recipe at once (all the steps, all
- * the titles, every source), and every chapter's title, on top of Text size. Text size still moves everything; a part
+ * the titles, every source), and every chapter opener's lines, on top of Text size. Text size still moves everything; a part
  * set here keeps its size relative to it, and a size picked in the text bar
  * on one recipe still wins on that recipe. Each row is the text bar's own size
  * dropdown, with Text size's size marked Default.
