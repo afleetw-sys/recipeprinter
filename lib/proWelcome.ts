@@ -8,17 +8,22 @@
 
 import { markImportsUnlimited } from "@/lib/importMeter";
 
-const listeners = new Set<() => void>();
+/** `gift`: Pro came from redeeming a gift, so the dialog sends them home to start (Amelia, 2026-12-02). */
+export interface ProWelcomeOptions {
+  gift?: boolean;
+}
 
-export function announceProWelcome(): void {
+const listeners = new Set<(options: ProWelcomeOptions) => void>();
+
+export function announceProWelcome(options: ProWelcomeOptions = {}): void {
   // Pro on every page now, including the ones that never read the purchase
   // SDK (the homepage's "Upgrade to Pro", the import count).
   markImportsUnlimited();
-  listeners.forEach((listener) => listener());
+  listeners.forEach((listener) => listener(options));
   announceProChanged();
 }
 
-export function subscribeProWelcome(listener: () => void): () => void {
+export function subscribeProWelcome(listener: (options: ProWelcomeOptions) => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

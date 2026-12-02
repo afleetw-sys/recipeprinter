@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { announceProChanged, subscribeProWelcome } from "@/lib/proWelcome";
+import { announceProChanged, subscribeProWelcome, type ProWelcomeOptions } from "@/lib/proWelcome";
 
 const ProWelcomeDialog = dynamic(() => import("@/components/ProWelcomeDialog").then((m) => m.ProWelcomeDialog), {
   ssr: false,
@@ -13,13 +13,14 @@ const ProWelcomeDialog = dynamic(() => import("@/components/ProWelcomeDialog").t
  * layout on every route, so it loads nothing until then.
  */
 export function ProWelcomeHost() {
-  const [open, setOpen] = useState(false);
-  useEffect(() => subscribeProWelcome(() => setOpen(true)), []);
+  const [open, setOpen] = useState<ProWelcomeOptions | null>(null);
+  useEffect(() => subscribeProWelcome((options) => setOpen(options)), []);
   if (!open) return null;
   return (
     <ProWelcomeDialog
+      gift={open.gift}
       onClose={() => {
-        setOpen(false);
+        setOpen(null);
         announceProChanged();
       }}
     />
