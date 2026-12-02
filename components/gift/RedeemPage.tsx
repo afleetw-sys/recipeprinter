@@ -8,6 +8,7 @@ import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAu
 import { GiftIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import { formatGiftCode, giftUrl, normalizeGiftCode } from "@/lib/giftProduct";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
+import { GiftReveal } from "@/components/gift/GiftReveal";
 import { giftCardFace, giftCardQrDataUrl, normalizeGiftCardDesign } from "@/lib/giftCard";
 import { useSiteOrigin } from "@/lib/useSiteOrigin";
 import { peekGift, redeemGift, rememberPendingGift, takePendingGift, type PublicGift, type RedeemResult } from "@/lib/gift";
@@ -154,21 +155,24 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
       <SiteHeader sticky chrome="page" />
       <main className="mx-auto w-full max-w-xl px-cp-4 py-cp-6 sm:px-cp-6 sm:py-cp-8">
         {preview ? (
-          // Their own card: the one they're holding, or the one that came in the link.
-          <GiftCardDesign
-            className="rp-gift-preview mb-cp-6"
-            face={giftCardFace(
-              {
-                kind: preview.gift.kind,
-                code: preview.code,
-                toName: preview.gift.toName ?? null,
-                fromName: preview.gift.fromName,
-                design: normalizeGiftCardDesign(preview.gift.design),
-              },
-              origin,
-              qr,
-            )}
-          />
+          // Their own card, opened out of a gift box once as it appears
+          // (Amelia, 2026-12-02): the one they're holding, or the one in the link.
+          <GiftReveal key={preview.code} className="rp-gift-preview mb-cp-6">
+            <GiftCardDesign
+              className="rp-gift-preview"
+              face={giftCardFace(
+                {
+                  kind: preview.gift.kind,
+                  code: preview.code,
+                  toName: preview.gift.toName ?? null,
+                  fromName: preview.gift.fromName,
+                  design: normalizeGiftCardDesign(preview.gift.design),
+                },
+                origin,
+                qr,
+              )}
+            />
+          </GiftReveal>
         ) : (
           <span className="mb-cp-4 inline-flex h-12 w-12 items-center justify-center rounded-full border border-line bg-card text-ink">
             <GiftIcon size={22} />

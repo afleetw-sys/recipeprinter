@@ -10,6 +10,7 @@ import { Dialog } from "@/components/Dialog";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
 import { BookIcon, CheckIcon, CrownIcon, ICON_SIZE, InfoIcon, LinkIcon, PrintIcon, SpinnerIcon, XIcon } from "@/components/icons";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
+import { GiftReveal } from "@/components/gift/GiftReveal";
 import { COOKBOOK_GIFT_NOTE, GIFT_CARD_DESIGNS, giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS } from "@/lib/giftCard";
 import type { GiftCardDesignId } from "@/types/recipe";
 import { GIFT_FROM_MAX, GIFT_TO_MAX, giftUrl, type GiftKind } from "@/lib/giftProduct";
@@ -428,7 +429,7 @@ export function GiftPage() {
         >
           <SpinnerIcon size={ICON_SIZE.lg} />
           <h2 id="gift-making-title" className="text-cp-dialog-title font-bold tracking-tight">Making your gift card</h2>
-          <p className="text-cp-body leading-relaxed text-ink-soft">Paid, thank you. This takes a few seconds.</p>
+          <p className="text-cp-body leading-relaxed text-ink-soft">This takes a few seconds.</p>
         </Dialog>
       )}
 
@@ -447,11 +448,14 @@ export function GiftPage() {
           <GiftCardActions
             gift={phase.gift}
             compact
+            reveal
             heading={
               <>
-                <h2 id="gift-ready-title" className="text-cp-dialog-title font-bold tracking-tight">Your gift is ready</h2>
+                <h2 id="gift-ready-title" className="text-cp-dialog-title font-bold tracking-tight">
+                  {phase.gift.toName ? `Ready to give to ${phase.gift.toName}` : "Your gift is ready to give"}
+                </h2>
                 <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
-                  Print the card or send the picture or link yourself. It stays in Past gifts at the bottom of this page, so you can download it again any time.
+                  Print it to tuck into a card, or send the picture or link. You can download it again any time from Past gifts at the bottom of this page.
                 </p>
               </>
             }
@@ -474,7 +478,7 @@ export function GiftPage() {
           </IconButton>
           <h2 id="gift-late-title" className="pr-10 text-cp-dialog-title font-bold tracking-tight">Your card is almost ready</h2>
           <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft">
-            Paid, thank you. Give it a minute and it&rsquo;ll be in Past gifts at the bottom of this page.
+            Give it a minute and it&rsquo;ll be in Past gifts at the bottom of this page.
           </p>
           <div className="mt-cp-6 flex justify-end">
             <button type="button" className="btn btn-primary" onClick={startOver}>
@@ -528,12 +532,15 @@ function GiftCardActions({
   heading,
   pickDesign = false,
   compact = false,
+  reveal = false,
 }: {
   gift: BoughtGift;
   heading?: ReactNode;
   pickDesign?: boolean;
   /** The ready dialog's smaller card. */
   compact?: boolean;
+  /** Opens out of a gift box, once (the ready dialog). */
+  reveal?: boolean;
 }) {
   const [qr, setQr] = useState<string | undefined>();
   // The design last chosen on this browser, else the one bought, else Classic. Switchable:
@@ -570,12 +577,16 @@ function GiftCardActions({
     }
   }
 
+  const card = (
+    <GiftCardDesign
+      className={compact ? "rp-gift-preview rp-gift-preview--dialog" : "rp-gift-preview"}
+      face={giftCardFace({ kind: gift.kind, code: gift.code, toName: gift.toName, fromName: gift.fromName, design }, origin, qr)}
+    />
+  );
+
   return (
     <div className="flex flex-col gap-cp-4">
-      <GiftCardDesign
-        className={compact ? "rp-gift-preview rp-gift-preview--dialog" : "rp-gift-preview"}
-        face={giftCardFace({ kind: gift.kind, code: gift.code, toName: gift.toName, fromName: gift.fromName, design }, origin, qr)}
-      />
+      {reveal ? <GiftReveal className={compact ? "rp-gift-preview--dialog mx-auto w-full" : ""}>{card}</GiftReveal> : card}
       {pickDesign && (
         <GiftDesignPicker
           value={design}
