@@ -456,7 +456,7 @@ export function GiftPage() {
                   {readyTitle(phase.gift)}
                 </h2>
                 <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
-                  Print it, or send them the picture or link. You&rsquo;ll find it in Past gifts below whenever you need it.
+                  Print it or send them the picture or link. You&rsquo;ll find it in Past gifts below whenever you need it.
                 </p>
               </>
             }
