@@ -2898,7 +2898,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "cookbook-maker",
-    contentUpdated: "2026-11-12",
+    contentUpdated: "2026-12-02",
     copyReviewed: "2026-10-06",
     imagesReviewed: "2026-10-06",
     primaryKeyword: "cookbook maker",
@@ -3055,6 +3055,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         question: "Can I use my own cover or chapter page designs?",
         answer:
           "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
+      },
+      {
+        question: "Can I give someone a cookbook to make themselves?",
+        answer:
+          "Yes. A cookbook gift card lets them build a book from their own recipes whenever they're ready. You print the card or text it to them, and it never expires.",
+        links: [{ href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
       },
     ],
     links: [
@@ -3619,7 +3625,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "homemade-cookbook-gift",
-    contentUpdated: "2026-10-12",
+    contentUpdated: "2026-12-02",
     copyReviewed: "2026-10-06",
     imagesReviewed: "2026-10-06",
     primaryKeyword: "homemade cookbook gift",
@@ -3768,7 +3774,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-book-gift",
-    contentUpdated: "2026-10-12",
+    contentUpdated: "2026-12-02",
     copyReviewed: "2026-10-02",
     primaryKeyword: "recipe book gift",
     secondaryKeywords: [
@@ -3886,12 +3892,18 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         answer:
           "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
       },
+      {
+        question: "What if they'd rather make the recipe book themselves?",
+        answer:
+          "Give them a cookbook gift card. They fill the book with their own recipes at their own pace, and the card is ready to print or text the moment you pay.",
+        links: [{ href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
+      },
     ],
     links: [...cookbookLinks("homemade-cookbook-gift", "christmas-recipe-book", "bridal-shower-recipe-book", "family-recipe-book", "cookbook-maker"), { href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
   },
   {
     slug: "christmas-recipe-book",
-    contentUpdated: "2026-12-01",
+    contentUpdated: "2026-12-02",
     copyReviewed: "2026-10-02",
     primaryKeyword: "Christmas recipe book",
     secondaryKeywords: [
@@ -4011,6 +4023,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         question: "Can I use my own cover or chapter page designs?",
         answer:
           "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
+      },
+      {
+        question: "Can I give a cookbook for them to make themselves?",
+        answer:
+          "Yes. A RecipePrinter gift card gives them a cookbook to fill with their own recipes, and it's ready to print or text the moment you pay, even on Christmas Eve.",
+        links: [{ href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
       },
     ],
     links: [...cookbookLinks("homemade-cookbook-gift", "recipe-book-gift", "family-recipe-book", "cookbook-maker", "how-to-print-a-cookbook"), { href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
