@@ -453,10 +453,10 @@ export function GiftPage() {
               <>
                 <h2 id="gift-ready-title" className="text-cp-dialog-title font-bold tracking-tight">
                   {/* Warm, about them (Amelia, 2026-12-02). */}
-                  {phase.gift.toName ? `${phase.gift.toName}’s going to love this` : "They’re going to love this"}
+                  {phase.gift.toName ? `This is going to make ${phase.gift.toName}’s day` : "This is going to make their day"}
                 </h2>
                 <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
-                  Print it to tuck into a card, or send the picture or link. You can download it again any time from Past gifts at the bottom of this page.
+                  Print it to tuck into a card, or send them the picture or link. It&rsquo;s saved in Past gifts below, so you can grab it again anytime.
                 </p>
               </>
             }
