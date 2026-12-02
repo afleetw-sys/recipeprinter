@@ -452,7 +452,8 @@ export function GiftPage() {
             heading={
               <>
                 <h2 id="gift-ready-title" className="text-cp-dialog-title font-bold tracking-tight">
-                  {phase.gift.toName ? `Ready to give to ${phase.gift.toName}` : "Your gift is ready to give"}
+                  {/* Warm, about them (Amelia, 2026-12-02). */}
+                  {phase.gift.toName ? `${phase.gift.toName}’s going to love this` : "They’re going to love this"}
                 </h2>
                 <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
                   Print it to tuck into a card, or send the picture or link. You can download it again any time from Past gifts at the bottom of this page.
@@ -597,8 +598,9 @@ function GiftCardActions({
           disabled={busy}
         />
       )}
-      {heading && <div>{heading}</div>}
-      <div className="flex flex-wrap gap-cp-2">
+      {/* The ready dialog is centred, card to buttons (Amelia, 2026-12-02). */}
+      {heading && <div className={compact ? "text-center" : undefined}>{heading}</div>}
+      <div className={`flex flex-wrap gap-cp-2${compact ? " justify-center" : ""}`}>
         <span className="recipe-print-split">
           <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void download("pdf")}>
             {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : <PrintIcon size={ICON_SIZE.md} />}
@@ -621,7 +623,7 @@ function GiftCardActions({
           {copied ? "Copied" : "Copy link"}
         </button>
       </div>
-      {error && <p className="field-error" role="alert">{error}</p>}
+      {error && <p className={`field-error${compact ? " text-center" : ""}`} role="alert">{error}</p>}
     </div>
   );
 }
