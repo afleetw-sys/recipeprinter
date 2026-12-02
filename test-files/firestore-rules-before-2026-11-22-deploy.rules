@@ -1,0 +1,315 @@
+rules_version = "2";
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owns(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Recipe Printer fields carried on the shared CookPilot user document that
+    // are server-owned by contract (docs/firebase-inventory.md): the admin role
+    // is written by "server/admin only", `plusExpiresAt` by the "CookPilot
+    // backend", the free-template claim fields by the
+    // `claimRecipePrinterFreeTemplate` callable, and `recipePrinterEntitlements`
+    // / `recipePrinterRevenueCatSyncedAt` by the RevenueCat webhook
+    // (CookPilot functions/src/recipePrinterRevenueCat.ts) — this is the map
+    // RecipePrinter Pro status is read from, so it must be exactly as
+    // unwritable by a signed-in client as the cookbook unlock doc below, or a
+    // client could `setDoc` itself an active Pro entitlement for free. Nothing
+    // here is ever a client write, so the rules should say so.
+    function serverOwnedSharedUserFields() {
+      return [
+        "recipePrinterAdmin",
+        "plusExpiresAt",
+        "recipePrinterFreeTemplateGranted",
+        "recipePrinterFreeTemplateGrantedAt",
+        "recipePrinterEntitlements",
+        "recipePrinterRevenueCatSyncedAt",
+        "recipePrinterRevenueCatFetchedAtMs",
+        "recipePrinterFirstCookbookGrantedAt"
+      ];
+    }
+
+    function validRecipePrinterProfile(data) {
+      return (data.email == null
+          || (data.email is string && data.email.size() <= 320))
+        && (data.displayName == null
+          || (data.displayName is string && data.displayName.size() <= 200))
+        && (data.photoURL == null
+          || (data.photoURL is string && data.photoURL.size() <= 2048))
+        && data.providerIds is list
+        && data.providerIds.size() <= 10;
+    }
+
+    // ── Existing CookPilot rules ───────────────────────────────────────────
+    // Kept intact while CookPilot remains on these paths.
+    match /users/{userId} {
+      // The free-template gate reads `plusExpiresAt` and the claim fields off
+      // this document. A blanket `allow write: if owns(userId)` therefore let
+      // any signed-in user fake an active CookPilot membership to reach the
+      // free premium template — or grant themselves the admin role, which no
+      // current feature reads but is still denied here rather than left open
+      // for whatever next reads it. The namespaced account document already
+      // pins its keys to a harmless allowlist; this document cannot, because
+      // CookPilot owns its schema and writes fields this repo does not know
+      // about. So deny the specific server-owned fields instead of
+      // allowlisting.
+      allow read: if owns(userId);
+      allow create: if owns(userId)
+        && !request.resource.data.keys().hasAny(serverOwnedSharedUserFields());
+      allow update: if owns(userId)
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(serverOwnedSharedUserFields());
+      allow delete: if owns(userId);
+
+      match /recipes/{recipeId} {
+        allow read, write: if owns(userId);
+
+        match /detail/{docId} {
+          allow read, write: if owns(userId);
+        }
+
+        match /versions/{versionId} {
+          allow read, write: if owns(userId);
+        }
+      }
+    }
+
+    match /app_health/{docId} {
+      allow read, write: if false;
+    }
+
+    // Write-only drop box for a failed import, and the thing a human actually
+    // reads when the parser gives up. One row per failure: the URL or the
+    // pasted text, the category, and for an image failure a pointer to the
+    // bytes in Storage (see storage.rules).
+    //
+    // Deliberately unauthenticated, for the same reason as the Storage drop
+    // box: a signed-out visitor hitting a broken importer is the failure most
+    // worth capturing, and requiring an account would blind us to exactly the
+    // people we cannot email to ask.
+    //
+    // What bounds it is not this rule. `read` is denied, so nothing written
+    // here can be read back out by a client, and `update`/`delete` are denied,
+    // so a row cannot be altered or removed once collected. The shape check
+    // below keeps it from becoming free document storage: a fixed set of
+    // fields, a capped payload, and `product` pinned to this app so a
+    // RecipePrinter row can never be mistaken for a CookPilot one. RATE is App
+    // Check enforcement on the project, which is a console setting rather than
+    // a line in this file.
+    //
+    // RETENTION is deliberately nothing at all: these rows are a to-do list,
+    // read and deleted by hand once the bug behind them is fixed, so the ones
+    // still here are the ones NOT yet dealt with and a clock would delete
+    // exactly the wrong half. See docs/failed-import-retention.md.
+    match /debugInbox/{docId} {
+      allow read, delete: if false;
+      allow create: if request.resource.data.product == "recipeprinter"
+        && request.resource.data.keys().hasOnly([
+          "product", "source", "category", "reason", "payload", "payloadTruncated",
+          "payloadLength", "imagePath", "imageCount", "user", "userAgent", "createdAt",
+          "expiresAt", "occurrenceCount", "lastFailedAt"
+        ])
+        // A URL or text failure lives at an id derived from what failed, so a
+        // retry lands on the same row and counts instead of adding one. A row
+        // starts at one. Optional, because an app already in the field writes
+        // neither field and rules deploy first.
+        && (
+          !request.resource.data.keys().hasAny(["occurrenceCount"])
+          || request.resource.data.occurrenceCount == 1
+        )
+        && (
+          !request.resource.data.keys().hasAny(["lastFailedAt"])
+          || request.resource.data.lastFailedAt == request.time
+        )
+        && request.resource.data.keys().hasAll(["product", "source", "category", "createdAt"])
+        // `expiresAt` is tolerated and, today, never sent. Rows here are a
+        // to-do list worked through by hand, so nothing puts a clock on them —
+        // see lib/failedImportCapture.ts.
+        //
+        // Allowed anyway because rules and the app deploy separately, and rules
+        // have to go first. Leaving the door open means a future backstop is a
+        // one-line app change instead of a two-stage rollout. If one is ever
+        // added it must key on this field and not on `createdAt`: CookPilot
+        // shares this collection and writes `createdAt` too, while a TTL policy
+        // ignores any document lacking its field — so `expiresAt` reaps only
+        // ours, and `createdAt` would quietly reap theirs.
+        //
+        // Typed regardless. A string here would make a row look like it had an
+        // expiry while having none, which is worse than carrying no field.
+        && (
+          !request.resource.data.keys().hasAny(["expiresAt"])
+          || request.resource.data.expiresAt is timestamp
+        )
+        && request.resource.data.source is string
+        && request.resource.data.source.size() <= 20
+        && request.resource.data.category is string
+        && request.resource.data.category.size() <= 40
+        && request.resource.data.payload is string
+        && request.resource.data.payload.size() <= 20000
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 500;
+
+      // The repeat of an existing row: one more, now, and the latest reason.
+      // Nothing else moves, so the payload that names the bug, and when it
+      // was first seen, are fixed once written. CookPilot shares this
+      // collection, and its rows are never ours to touch.
+      allow update: if resource.data.product == "recipeprinter"
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(["occurrenceCount", "lastFailedAt", "reason", "category"])
+        && request.resource.data.occurrenceCount == resource.data.occurrenceCount + 1
+        && request.resource.data.lastFailedAt == request.time
+        && request.resource.data.category is string
+        && request.resource.data.category.size() <= 40
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 500;
+    }
+
+    match /sharedRecipes/{shareId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.sharedByUserId == request.auth.uid;
+      allow delete: if signedIn()
+        && resource.data.sharedByUserId == request.auth.uid;
+
+      match /items/{slug} {
+        allow read: if shareId == "_slugs";
+        allow write: if false;
+      }
+    }
+
+    // ── Recipe Printer namespace ───────────────────────────────────────────
+    match /products/recipePrinter/users/{uid} {
+      // The document can contain server-owned roles, claims, purchases,
+      // grants, entitlements and reconciliation state. A signed-in client may
+      // create only its harmless account timestamps and subsequently refresh
+      // only lastSeenAt. All other fields remain server-owned.
+      allow read: if owns(uid);
+      allow create: if owns(uid)
+        && request.resource.data.keys().hasOnly([
+          "createdAt", "lastSeenAt", "email", "displayName", "photoURL",
+          "providerIds"
+        ])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.lastSeenAt == request.time
+        && validRecipePrinterProfile(request.resource.data);
+      allow update: if owns(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "lastSeenAt", "email", "displayName", "photoURL", "providerIds"
+        ])
+        && request.resource.data.lastSeenAt == request.time
+        && validRecipePrinterProfile(request.resource.data);
+      // The Pro dialog's "Not upgrading today?" question was asked on this
+      // account (lib/proDeclineAsked.ts). Write-once, server clock, so it is
+      // asked once per person across devices.
+      allow update: if owns(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["proDeclineAskedAt"])
+        && !("proDeclineAskedAt" in resource.data)
+        && request.resource.data.proDeclineAskedAt == request.time;
+      // The "Leave feedback / Support RecipePrinter" dialog was shown to this
+      // account (lib/postPrintDialog.ts). Write-once, server clock, so it is
+      // shown once per person across devices.
+      allow update: if owns(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["feedbackPromptSeenAt"])
+        && !("feedbackPromptSeenAt" in resource.data)
+        && request.resource.data.feedbackPromptSeenAt == request.time;
+      // Its successor, "Ready for another recipe?", the same way (a new field
+      // because the old one is write-once and everyone sees the new dialog).
+      allow update: if owns(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["anotherRecipePromptSeenAt"])
+        && !("anotherRecipePromptSeenAt" in resource.data)
+        && request.resource.data.anotherRecipePromptSeenAt == request.time;
+      allow delete: if false;
+
+      match /printProjects/{projectId} {
+        allow read: if owns(uid);
+        allow create: if owns(uid)
+          && request.resource.data.id == projectId
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.revision == 1;
+        allow update: if owns(uid)
+          && resource.data.ownerUid == uid
+          && request.resource.data.ownerUid == uid
+          && request.resource.data.id == projectId
+          && request.resource.data.revision == resource.data.revision + 1;
+        allow delete: if owns(uid);
+
+        // The recipes themselves. Split out of the parent document so the
+        // projects list and the account menu stop downloading an entire
+        // cookbook to draw a title and four thumbnails — a measured 151 kB to
+        // render 1.7 kB of card, per saved book, per page load.
+        //
+        // No revision check here: the parent still carries `revision` and is
+        // still written in the same transaction, so ordering is enforced in one
+        // place rather than two that could disagree. This document holds only
+        // the owner's own recipe text, and the owner may already read and write
+        // all of it through the parent.
+        match /content/{contentId} {
+          allow read: if owns(uid);
+          allow write: if owns(uid);
+        }
+      }
+
+      // A cookbook unlock is the $19.99 purchase record, so it is written by the
+      // server or not at all: the RevenueCat webhook grants it with the admin
+      // SDK (which bypasses rules) on the purchase event, and revokes it on
+      // refund/chargeback. Until this rule, the client wrote it and the rules
+      // only checked ownership and key shape — no proof of purchase — so any
+      // signed-in user could `setDoc` themselves the paid unlock for free.
+      //
+      // `read` stays open to the owner: the print page and the projects list
+      // both check entitlement here, including a `list` over this collection
+      // (`loadCookbookProjectUnlockIds`), which `read` covers.
+      match /cookbookUnlocks/{unlockId} {
+        allow read: if owns(uid);
+        allow write: if false;
+      }
+    }
+
+    // A RecipePrinter-authored share link. Creating one is gone — the
+    // admin-only UI and its client write path were removed along with
+    // `recipePrinterAdmin()` — but links already handed out must keep
+    // resolving, so the public read stays exactly as it was: unpublished or
+    // missing reads as not-found, `write` is closed to every client.
+    match /products/recipePrinter/sharedRecipeCards/{slug} {
+      allow read: if resource == null || resource.data.published == true;
+      allow write: if false;
+    }
+
+    match /products/recipePrinter/feedback/{feedbackId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          "type", "message", "email", "pageUrl", "pagePath", "userAgent",
+          "language", "viewport", "referrer", "status", "source", "createdAt"
+        ])
+        && request.resource.data.type in ["idea", "bug", "print_issue", "import_issue", "other"]
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 5000
+        && request.resource.data.status == "new"
+        // The footer's dialog, or the corner card that asks after repeated
+        // prints or imports (components/StrugglePrompt.tsx).
+        && request.resource.data.source in ["recipeprinter-footer", "repeat-print-prompt", "repeat-import-prompt"];
+      allow read, update, delete: if false;
+    }
+
+    // "Add yours" on the homepage gallery (see lib/gallerySubmissions.ts).
+    // Same write-only shape as feedback above — create only, never read back
+    // by a client, reviewed from the Firebase console instead.
+    match /products/recipePrinter/gallerySubmissions/{submissionId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          "email", "imagePath", "status", "source", "createdAt"
+        ])
+        && (request.resource.data.email == null
+            || (request.resource.data.email is string && request.resource.data.email.size() <= 200))
+        && request.resource.data.imagePath is string
+        && request.resource.data.imagePath.matches("recipeprinter/gallery-submissions/.*")
+        && request.resource.data.status == "new"
+        && request.resource.data.source == "fresh-off-the-printer";
+      allow read, update, delete: if false;
+    }
+  }
+}
