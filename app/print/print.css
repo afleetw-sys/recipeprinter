@@ -12094,15 +12094,21 @@ textarea.recipe-card__toc-title {
     print-color-adjust: exact;
   }
 
-  /* Says what to do about it, rather than only that something is wrong. */
+  /* Says what to do about it, rather than only that something is wrong. A
+     second line under PREVIEW, turned with it, in the middle of the page. It
+     used to sit 0.18in up from the bottom: on the same line as a cookbook
+     page's chapter name and page number, where it read as part of the footer
+     and a long chapter name ran into it (e2e/preview-watermark.spec.ts). */
   .rp-print-locked .recipe-card-page::before,
   .rp-print-locked .rp-twoup__slot--filled::before {
     content: "Unlock at recipeprinter.com";
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0.18in;
-    text-align: center;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: rotate(-32deg) translateY(0.62in);
+    white-space: nowrap;
     font-family: var(--font-manrope), system-ui, sans-serif;
     font-size: 8pt;
     font-weight: 600;
