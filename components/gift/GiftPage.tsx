@@ -522,11 +522,10 @@ export function GiftPage() {
   );
 }
 
-/** The ready dialog's title: about them, and about what they'll make (Amelia, 2026-12-02). */
+/** The ready dialog's title, the same for both gifts (Amelia, 2026-12-02). The name is required, so the fallback is only for the type. */
 function readyTitle(gift: BoughtGift): string {
   const name = gift.toName?.trim();
-  if (gift.kind === "cookbook") return name ? `A cookbook with ${name}’s name on it` : "A cookbook with their name on it";
-  return name ? `${name}’s recipe box just got an upgrade` : "Their recipe box just got an upgrade";
+  return name ? `${name}’s going to love this!` : "They’re going to love this!";
 }
 
 /**
