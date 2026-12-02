@@ -2460,7 +2460,9 @@
    case at the panel's small size, pulled up close to the slider, and its
    rows set in under it on a hairline. */
 .recipe-customize__parts {
-  margin-top: -2px;
+  /* Part of Text size, so it keeps close under the slider rather than taking
+     the gap between groups (14px, not 28). */
+  margin-top: -14px;
 }
 /* Scoped: the shared toggle rule it reuses comes later in this file. In ink,
    like the Titles and Text labels above it, not the soft grey the slider's
@@ -2519,9 +2521,17 @@
   color: var(--cp-ink);
   font-size: var(--cp-fs-small);
 }
+/* The same box as Fine-tune sizes' dropdowns below it, not the taller,
+   page-tinted dialog trigger: one size of dropdown in this panel. */
 .recipe-customize__font-row .menu-select__trigger {
+  min-height: 28px;
+  padding: 0 6px 0 9px;
+  gap: 6px;
+  border-color: var(--cp-line);
+  border-radius: 8px;
+  background: var(--cp-card);
   font-weight: 400;
-  font-size: var(--cp-fs-body);
+  font-size: var(--cp-fs-small);
 }
 .recipe-customize__part-row .recipe-text-toolbar__size {
   height: 28px;
@@ -4178,13 +4188,19 @@ textarea.recipe-page-fields__input {
 }
 
 .recipe-config-section--customize {
-  gap: 16px;
+  /* Room between unrelated settings, so Accent color, Layout, Fonts, Text
+     size and Recipe photo size each read as their own group rather than one
+     run of controls (Amelia, 2026-12-02). */
+  gap: 28px;
 }
 .recipe-customize__header {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+  /* The panel's own title, not a group of settings: Accent color sits a
+     little closer to it than the groups sit to each other. */
+  margin-bottom: -8px;
 }
 .recipe-customize__back {
   display: inline-flex;
