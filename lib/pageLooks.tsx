@@ -41,9 +41,8 @@ import type { ElementStyle as StoredElementStyle, PageLook, PageLooks } from "@/
  * How far an element's own text size can go, as a multiple of its theme's
  * Normal size. Any value between, not only the book's five steps: the cook
  * picks a printed size in points. Recipe pages fit whatever comes (they move
- * and shrink their lines); a book page that overflows says so
- * (lib/pageOverflow.ts), which is what keeps the range safe now that it isn't
- * a handful of swept steps.
+ * and shrink their lines); on a book's own pages, words that run past their
+ * box are cut off at it.
  */
 export const MIN_TEXT_SIZE = 0.5;
 export const MAX_TEXT_SIZE = 2;
