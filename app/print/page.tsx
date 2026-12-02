@@ -285,6 +285,7 @@ import type {
 } from "@/types/recipe";
 import { postPrintPrompt, purchaseGate, type PostPrintAction } from "@/lib/purchaseAccess";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
+import { hasPartnerEntitlement } from "@/lib/partner";
 import {
   markPrintPreviewStable,
   PRINT_PREVIEW_STABILITY_MS,
@@ -3745,6 +3746,7 @@ export default function PrintPage() {
     cookbookMode: Boolean(projectMeta.meta.cookbookMode),
     projectId: cookbookProjectId,
     offer: cookbookOffer,
+    isPartner: hasPartnerEntitlement(effectiveCustomerInfo.customerInfo),
     showToast,
     showErrorToast,
     clearToast,
