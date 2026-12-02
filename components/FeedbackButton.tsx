@@ -137,6 +137,18 @@ export function FeedbackDialog({ open, onClose, initialType = "idea" }: Feedback
 
         <div className="pr-cp-7">
           <h3 className="font-extrabold text-cp-dialog-title">Give feedback</h3>
+          <p className="mt-cp-1 text-cp-caption leading-relaxed text-ink-soft">
+            You can also share feedback or ideas in our Reddit community,{" "}
+            <a
+              href="https://www.reddit.com/r/recipeprinter/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-ink"
+            >
+              r/recipeprinter
+            </a>
+            .
+          </p>
         </div>
 
         {sent ? (
