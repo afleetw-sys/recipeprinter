@@ -248,7 +248,7 @@ import {
 } from "@/lib/pageLooks";
 import { DEFAULT_PHOTO_SCALE, type PhotoScale } from "@/lib/photoScale";
 import { accentRootProps, type AccentColor, type SupperUtensil } from "@/lib/themeAccent";
-import { fontRootProps, type ThemeFont } from "@/lib/themeFonts";
+import { fontRootProps, type FontRole, type ThemeFont } from "@/lib/themeFonts";
 import { ThemeArtProvider } from "@/lib/themeArt";
 import { QuietThemeProvider, coverPhotoPlacement } from "@/lib/bookTheme";
 import {
@@ -492,7 +492,21 @@ export default function PrintPage() {
   const themeLook = lookFor(themeLooks, template);
   const { fontScale, photoScale, accent, posterColor, utensil, stacked, titleFont, textFont } = themeLook;
   const accentRoot = accentRootProps(accent, template);
-  const fontRoot = fontRootProps(titleFont, textFont, template);
+  // A font under the pointer in Customize theme's Fonts lists, worn by the
+  // pages only while it's there. Drawn on the root and nowhere else: it saves
+  // nothing and doesn't re-measure, so a long title may sit a little off
+  // until the font is picked, which re-measures like any change.
+  const [fontPreview, setFontPreview] = useState<Partial<Record<FontRole, ThemeFont>>>({});
+  const previewFont = useCallback((role: FontRole, font: ThemeFont | null) => {
+    setFontPreview((current) => {
+      if ((current[role] ?? null) === font) return current;
+      const next = { ...current };
+      if (font) next[role] = font;
+      else delete next[role];
+      return next;
+    });
+  }, []);
+  const fontRoot = fontRootProps(fontPreview.title ?? titleFont, fontPreview.text ?? textFont, template);
   const themeArt = useMemo(() => ({ posterColor, utensil }), [posterColor, utensil]);
   const setFontScale = useCallback(
     (value: FontScale) => setThemeLooks((looks) => withLook(looks, template, { fontScale: value })),
@@ -8581,6 +8595,7 @@ export default function PrintPage() {
           setTitleFont={setTitleFont}
           textFont={textFont}
           setTextFont={setTextFont}
+          previewFont={previewFont}
           themeCustomized={
             isCustomized(themeLook) ||
             REPEATED_PART_ADDRESSES.some((address) => Boolean(projectMeta.meta.pageLooks?.[address]))

@@ -23,7 +23,7 @@ import {
 } from "@/lib/themeAccent";
 import { MenuSelect } from "@/components/MenuSelect";
 import { Checkbox, SelectTile } from "@/components/Controls";
-import { TEXT_FONTS, TITLE_FONTS, fontStyle, ownFonts, type ThemeFont } from "@/lib/themeFonts";
+import { TEXT_FONTS, TITLE_FONTS, fontStyle, ownFonts, type FontRole, type ThemeFont } from "@/lib/themeFonts";
 import {
   CHAPTERS_ADDRESS,
   RECIPES_ADDRESS,
@@ -65,6 +65,7 @@ export function ThemeCustomizePanel({
   setTitleFont,
   textFont,
   setTextFont,
+  previewFont,
   template,
   customized,
   onReset,
@@ -103,6 +104,9 @@ export function ThemeCustomizePanel({
   setTitleFont: (value: ThemeFont | null) => void;
   textFont: ThemeFont | null;
   setTextFont: (value: ThemeFont | null) => void;
+  /** The font under the pointer in a Fonts list, shown on the pages until it
+      leaves; null once nothing is. Saves nothing. */
+  previewFont?: (role: FontRole, font: ThemeFont | null) => void;
   /** Which theme, for its own colors and art choices. */
   template: RecipePrintTemplate;
   /** Whether this theme differs from how it ships. */
@@ -195,6 +199,7 @@ export function ThemeCustomizePanel({
         setTitleFont={setTitleFont}
         textFont={textFont}
         setTextFont={setTextFont}
+        previewFont={previewFont}
         proMarked={proMarked}
       />
 
@@ -305,6 +310,7 @@ function FontControl({
   setTitleFont,
   textFont,
   setTextFont,
+  previewFont,
   proMarked,
 }: {
   template: RecipePrintTemplate;
@@ -312,6 +318,7 @@ function FontControl({
   setTitleFont: (value: ThemeFont | null) => void;
   textFont: ThemeFont | null;
   setTextFont: (value: ThemeFont | null) => void;
+  previewFont?: (role: FontRole, font: ThemeFont | null) => void;
   proMarked: boolean;
 }) {
   const own = ownFonts(template);
@@ -323,8 +330,8 @@ function FontControl({
       .map((font) => ({ value: font.id, label: font.label, style: fontStyle(font.id), badge: crown })),
   ];
   const rows = [
-    { label: "Titles", fonts: TITLE_FONTS, own: own.title, value: titleFont, set: setTitleFont },
-    { label: "Text", fonts: TEXT_FONTS, own: own.text, value: textFont, set: setTextFont },
+    { role: "title" as const, label: "Titles", fonts: TITLE_FONTS, own: own.title, value: titleFont, set: setTitleFont },
+    { role: "text" as const, label: "Text", fonts: TEXT_FONTS, own: own.text, value: textFont, set: setTextFont },
   ];
   return (
     <div className="recipe-config-section">
@@ -340,6 +347,8 @@ function FontControl({
               value={row.value ?? row.own}
               options={optionsFor(row.fonts, row.own)}
               onChange={(value) => row.set(value === row.own ? null : value)}
+              // Hovering a font tries it on the pages; only a pick keeps it.
+              onHighlight={previewFont ? (value) => previewFont(row.role, value) : undefined}
             />
           </div>
         ))}

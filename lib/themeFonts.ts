@@ -36,6 +36,9 @@ export const THEME_FONTS = [
 
 export type ThemeFont = (typeof THEME_FONTS)[number]["id"];
 
+/** Which of a theme's two fonts: its titles' or the rest of its text's. */
+export type FontRole = "title" | "text";
+
 const BY_ID = new Map<string, (typeof THEME_FONTS)[number]>(THEME_FONTS.map((font) => [font.id, font]));
 
 export const TITLE_FONTS = THEME_FONTS;

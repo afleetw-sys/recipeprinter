@@ -14,7 +14,7 @@ import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCard
 import type { FontScale } from "@/lib/fontScale";
 import type { PhotoScale } from "@/lib/photoScale";
 import type { AccentColor, SupperUtensil } from "@/lib/themeAccent";
-import type { ThemeFont } from "@/lib/themeFonts";
+import type { FontRole, ThemeFont } from "@/lib/themeFonts";
 import type { PageLooks } from "@/lib/pageLooks";
 
 interface PrintConfigPanelProps {
@@ -51,6 +51,7 @@ interface PrintConfigPanelProps {
   setTitleFont: (value: ThemeFont | null) => void;
   textFont: ThemeFont | null;
   setTextFont: (value: ThemeFont | null) => void;
+  previewFont?: (role: FontRole, font: ThemeFont | null) => void;
   themeCustomized: boolean;
   resetThemeLook: () => void;
   /** Customize theme's Fine-tune sizes: the book's page looks, holding the
@@ -130,6 +131,7 @@ export function PrintConfigPanel({
   setTitleFont,
   textFont,
   setTextFont,
+  previewFont,
   themeCustomized,
   resetThemeLook,
   partSizes,
@@ -282,6 +284,7 @@ export function PrintConfigPanel({
             setTitleFont={setTitleFont}
             textFont={textFont}
             setTextFont={setTextFont}
+            previewFont={previewFont}
             template={template}
             customized={themeCustomized}
             onReset={resetThemeLook}
