@@ -74,6 +74,15 @@ export function imageLimitMessage(
   return `${used} You can import more ${when}, or upgrade to Pro for ${IMAGE_IMPORTS_PER_HOUR_PRO} image imports an hour.`;
 }
 
+/**
+ * What a cook filling a cookbook reads if CookPilot ever refuses a photo for
+ * the hour. A book is never held to the hourly limit (Amelia, 2026-11-29), so
+ * this names no limit and offers no Pro: only CookPilot's abuse ceiling, or a
+ * backend that ignored `forCookbook` (2026-11-30), can bring a book here.
+ */
+export const BOOK_PHOTOS_PAUSED_MESSAGE =
+  "We're reading a lot of photos right now. Give it a few minutes, then try this one again.";
+
 function parseQuota(data: unknown): ImageImportQuota | null {
   if (!data || typeof data !== "object") return null;
   const record = data as Record<string, unknown>;

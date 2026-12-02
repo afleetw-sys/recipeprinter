@@ -4095,9 +4095,11 @@ export default function PrintPage() {
     // Change recipe's import keeps which recipe it replaces with it.
     onRecipesFound: (choice) =>
       holdRecipeChoice(swapRef.current ? { ...choice, replacesId: swapRef.current.oldId } : choice),
-    // Out of free imports: the existing Pro dialog, with the allowance's own
-    // wording. Nothing the cook already has is touched.
-    onImportLimitReached: () => openProUpgradeDialog(IMPORT_LIMIT_TRIGGER),
+    // Out of free imports, or out of this hour's free photos on recipe cards:
+    // the existing Pro dialog, with that limit's own wording. Nothing the cook
+    // already has is touched.
+    onImportLimitReached: (info) =>
+      openProUpgradeDialog(info.kind === "image_hourly" ? IMAGE_IMPORT_LIMIT_TRIGGER : IMPORT_LIMIT_TRIGGER),
     bookCap: bookRoom === null ? null : FREE_COOKBOOK_RECIPES,
     onBookCapReached: handleBookCapReached,
     // Most of a batch lands off screen (the page shows one recipe, and the
