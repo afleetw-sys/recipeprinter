@@ -14,6 +14,7 @@ import { useSiteOrigin } from "@/lib/useSiteOrigin";
 import { peekGift, redeemGift, rememberPendingGift, takePendingGift, type PublicGift, type RedeemResult } from "@/lib/gift";
 import { track } from "@/lib/analytics";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 /**
  * /redeem and /redeem/<code>: the address printed on the gift card and the
@@ -57,6 +58,8 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [login, setLogin] = useState(false);
+  // The buyer's own gift, waiting on "keep it yourself?".
+  const [ownCode, setOwnCode] = useState<string | null>(null);
   const resumed = useRef(false);
 
   // Who it's from and what it is, as soon as the code is whole: from the link,
@@ -105,8 +108,9 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
     };
   }, [preview, origin]);
 
-  const redeem = useCallback(async (raw: string) => {
+  const redeem = useCallback(async (raw: string, confirmOwn = false) => {
     setError(null);
+    setOwnCode(null);
     const normalized = normalizeGiftCode(raw);
     if (!normalized) {
       setError("Gift codes are 8 letters and numbers, like ABCD-2345.");
@@ -114,8 +118,11 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
     }
     setBusy(true);
     try {
-      const result = await redeemGift(normalized);
-      if (result.ok) {
+      const result = await redeemGift(normalized, confirmOwn);
+      if (!result.ok && result.reason === "own_gift" && !confirmOwn) {
+        // The buyer can keep their own gift, once they've said so (Amelia, 2026-12-02).
+        setOwnCode(normalized);
+      } else if (result.ok) {
         track("gift_redeemed", result.kind === "pro_year" ? { kind: result.kind, fulfillment: result.fulfillment } : { kind: result.kind });
         setOutcome(result);
       } else {
@@ -225,6 +232,19 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
         )}
       </main>
       <SiteFooter />
+
+      <ConfirmDialog
+        open={ownCode !== null}
+        tone="primary"
+        title="Keep this gift for yourself?"
+        description="You bought this gift. If you redeem it, it's yours, and the code won't work for anyone else."
+        confirmLabel="Redeem it myself"
+        busy={busy}
+        onCancel={() => setOwnCode(null)}
+        onConfirm={() => {
+          if (ownCode) void redeem(ownCode, true);
+        }}
+      />
 
       {login && !user && (
         <CookPilotLoginDialog

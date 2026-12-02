@@ -75,8 +75,9 @@ export function peekGift(code: string): Promise<{ ok: true; gift: PublicGift } |
   return callGift({ op: "peek", code });
 }
 
-export function redeemGift(code: string): Promise<RedeemResult> {
-  return callGift({ op: "redeem", code });
+/** `confirmOwn`: the buyer has said they want to keep their own gift (Amelia, 2026-12-02). */
+export function redeemGift(code: string, confirmOwn = false): Promise<RedeemResult> {
+  return callGift({ op: "redeem", code, ...(confirmOwn ? { confirmOwn: true } : {}) });
 }
 
 export async function cookbookCredits(): Promise<number> {
