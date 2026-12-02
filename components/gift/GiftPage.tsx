@@ -526,7 +526,7 @@ export function GiftPage() {
 function readyTitle(gift: BoughtGift): string {
   const name = gift.toName?.trim();
   if (gift.kind === "cookbook") return name ? `${name}’s cookbook starts here` : "Their cookbook starts here";
-  return name ? `${name}’s recipes are about to look so good` : "Their recipes are about to look so good";
+  return name ? `${name}’s recipe box just got an upgrade` : "Their recipe box just got an upgrade";
 }
 
 /**
