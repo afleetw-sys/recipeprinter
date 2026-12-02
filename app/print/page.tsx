@@ -382,6 +382,7 @@ const COVER_PHOTO_PLACEMENTS = [
     the placements that page has. None hides the photos and keeps them
     (lib/photoChoices). */
 const CHAPTER_PHOTO_LAYOUTS = [
+  { id: "background", label: "Background" },
   { id: "card", label: "In page" },
   { id: "none", label: "None" },
 ];
@@ -2224,10 +2225,20 @@ export default function PrintPage() {
         // The same row as every page's: None hides the photos and keeps them.
         layoutChoice={{
           label: "Photo layout",
-          value: cardMode === "none" ? "none" : "card",
+          // Behind the words or in the page above them, as a cover's photo
+          // goes (`Section.cardPhotoPlacement`, unset is Background).
+          value: cardMode === "none" ? "none" : section.cardPhotoPlacement ?? "background",
           options: CHAPTER_PHOTO_LAYOUTS,
-          onChange: (id) =>
-            projectMeta.setCardPhoto(section.id, id === "none" ? "none" : section.cardGridImages?.length ? "grid" : "photo"),
+          onChange: (id) => {
+            if (id === "none") {
+              projectMeta.setCardPhoto(section.id, "none");
+              return;
+            }
+            if (cardMode === "none") {
+              projectMeta.setCardPhoto(section.id, section.cardGridImages?.length ? "grid" : "photo");
+            }
+            projectMeta.updateSection(section.id, { cardPhotoPlacement: id as "card" | "background" });
+          },
         }}
         current={edit.photoUrl}
         images={edit.recipeImages ?? []}

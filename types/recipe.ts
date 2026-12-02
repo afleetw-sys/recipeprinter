@@ -446,6 +446,12 @@ export interface Section {
   cardPhotoUrl?: string;
   /** Curated photos for a `grid` card (a small in-card collage). */
   cardGridImages?: string[];
+  /** Where the opener card's photo goes, as on the front cover: "card" (In
+      page), in the opener's band above the chapter's words on the theme's own
+      page; "background", the picture fills the page with the words over it.
+      Unset is "background", what every chapter photo did before there was a
+      choice. */
+  cardPhotoPlacement?: "card" | "background";
   /** The facing page's own photo (cookbook mode only) — a separate leaf that
       exists only when it has a photo, a collage, or a caption (see
       `artCaption`). Entirely independent of the opener card's `cardPhotoUrl`

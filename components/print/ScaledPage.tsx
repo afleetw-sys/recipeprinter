@@ -668,6 +668,7 @@ function ScaledPageBody({
                     cardPhotoMode={anySlot.cardPhotoMode}
                     cardPhotoUrl={anySlot.cardPhotoUrl}
                     cardGridImages={anySlot.cardGridImages}
+                    cardPhotoPlacement={anySlot.cardPhotoPlacement}
                     intro={anySlot.intro}
                     showEmptyFields={showEmptyFields}
                     sampleLines={sampleLines}

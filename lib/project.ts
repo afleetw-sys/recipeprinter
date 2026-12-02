@@ -370,6 +370,10 @@ export function normalizeProjectMeta(value: unknown): ProjectMeta {
             cardGridImages: Array.isArray(section.cardGridImages)
               ? section.cardGridImages.filter((url): url is string => typeof url === "string" && Boolean(url))
               : undefined,
+            cardPhotoPlacement:
+              section.cardPhotoPlacement === "card" || section.cardPhotoPlacement === "background"
+                ? section.cardPhotoPlacement
+                : undefined,
             artPhotoMode:
               SLOT_PHOTO_MODES.includes(section.artPhotoMode as SlotPhotoMode)
                 ? (section.artPhotoMode as SlotPhotoMode)
@@ -562,6 +566,7 @@ export function buildSections(items: QueueItem[], meta: ProjectMeta): Section[] 
         cardPhotoMode: section.cardPhotoMode,
         cardPhotoUrl: section.cardPhotoUrl,
         cardGridImages: section.cardGridImages,
+        cardPhotoPlacement: section.cardPhotoPlacement,
         artPhotoMode: section.artPhotoMode,
         artPhotoUrl: section.artPhotoUrl,
         artGridImages: section.artGridImages,
@@ -616,6 +621,7 @@ export function metaSectionsFromFull(sections: Section[]): ProjectMeta["sections
     cardPhotoMode: section.cardPhotoMode,
     cardPhotoUrl: section.cardPhotoUrl,
     cardGridImages: section.cardGridImages,
+    cardPhotoPlacement: section.cardPhotoPlacement,
     artPhotoMode: section.artPhotoMode,
     artPhotoUrl: section.artPhotoUrl,
     artGridImages: section.artGridImages,
@@ -651,6 +657,7 @@ function sectionsMetaEqual(a: ProjectMeta["sections"], b: ProjectMeta["sections"
         section.subtitle === other.subtitle &&
         section.cardPhotoMode === other.cardPhotoMode &&
         section.cardPhotoUrl === other.cardPhotoUrl &&
+        section.cardPhotoPlacement === other.cardPhotoPlacement &&
         section.artPhotoMode === other.artPhotoMode &&
         section.artPhotoUrl === other.artPhotoUrl &&
         section.artCaption === other.artCaption &&
@@ -928,6 +935,7 @@ export function useProjectMeta() {
           | "cardPhotoMode"
           | "cardPhotoUrl"
           | "cardGridImages"
+          | "cardPhotoPlacement"
           | "artPhotoMode"
           | "artPhotoUrl"
           | "artGridImages"
