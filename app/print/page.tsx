@@ -70,7 +70,9 @@ import {
   type PhotoStyle,
   sectionHasArtPage,
   resolveCardPhotoMode,
+  resolveArtPhotoMode,
 } from "@/lib/project";
+import { coverShowsPhoto, coverWithPhotoLayout } from "@/lib/photoChoices";
 import { type CookbookScaffoldPatch } from "@/lib/projectCopy";
 import { materializeProjectPhotos } from "@/lib/photoStorage";
 import {
@@ -371,6 +373,21 @@ const COVER_LOOKS: LookOption[] = [
 const COVER_PHOTO_PLACEMENTS = [
   { id: "background", label: "Background" },
   { id: "card", label: "In page" },
+  { id: "none", label: "None" },
+];
+/** The same row on a chapter's pages and a page of the cook's own, each with
+    the placements that page has. None hides the photos and keeps them
+    (lib/photoChoices). */
+const CHAPTER_PHOTO_LAYOUTS = [
+  { id: "card", label: "In page" },
+  { id: "none", label: "None" },
+];
+const CHAPTER_PAGE_LAYOUTS = [
+  { id: "full", label: "Full page" },
+  { id: "none", label: "None" },
+];
+const BOOK_PAGE_PHOTO_LAYOUTS = [
+  { id: "background", label: "Background" },
   { id: "none", label: "None" },
 ];
 const CHAPTER_LOOKS: LookOption[] = [
@@ -2172,8 +2189,18 @@ export default function PrintPage() {
     // recipes, and the cook's own upload is the point of the button, not
     // just a picker over photos already in the book.
     const edit = buildCardPhotoEdit(section);
+    const cardMode = resolveCardPhotoMode(section, photoStyle);
     return (
       <ImagePicker
+        title="Chapter photo"
+        // The same row as every page's: None hides the photos and keeps them.
+        layoutChoice={{
+          label: "Photo layout",
+          value: cardMode === "none" ? "none" : "card",
+          options: CHAPTER_PHOTO_LAYOUTS,
+          onChange: (id) =>
+            projectMeta.setCardPhoto(section.id, id === "none" ? "none" : section.cardGridImages?.length ? "grid" : "photo"),
+        }}
         current={edit.photoUrl}
         images={edit.recipeImages ?? []}
         onSelect={(url) => edit.onPhotoChange?.(url)}
@@ -2198,8 +2225,19 @@ export default function PrintPage() {
     // here there is already a page to put a photo on, whether or not one has
     // been chosen yet.
     const edit = buildArtPhotoEdit(section);
+    const artMode = resolveArtPhotoMode(section, photoStyle);
     return (
       <ImagePicker
+        title="Chapter photo page"
+        // The same row as every page's. None hides this page and keeps its
+        // photos, as turning off "Photo page beside it" does.
+        layoutChoice={{
+          label: "Photo layout",
+          value: artMode === "none" ? "none" : "full",
+          options: CHAPTER_PAGE_LAYOUTS,
+          onChange: (id) =>
+            projectMeta.setArtPhoto(section.id, id === "none" ? "none" : section.artGridImages?.length ? "grid" : "photo"),
+        }}
         current={edit.photoUrl}
         images={edit.recipeImages ?? []}
         onSelect={(url) => edit.onPhotoChange?.(url)}
@@ -6864,13 +6902,19 @@ export default function PrintPage() {
               </button>
               <ImagePicker
                 hideTrigger
+                title="Page photo"
                 current={content.imageUrl}
                 images={coverPhotoCandidates}
                 gridImages={(content.gridImages ?? []).filter(Boolean)}
-                // Reached only by the "None" tile: clears the photos outright.
-                onSelect={(url) => {
-                  if (url !== undefined) return;
-                  set({ imageUrl: undefined, gridImages: undefined, layout: "typographic" });
+                // A collage picker: photos come and go through `onGridChange`.
+                onSelect={() => {}}
+                // The same row as every page's: None hides the photos and
+                // keeps them (lib/photoChoices).
+                layoutChoice={{
+                  label: "Photo layout",
+                  value: coverShowsPhoto(content) ? "background" : "none",
+                  options: BOOK_PAGE_PHOTO_LAYOUTS,
+                  onChange: (id) => set(coverWithPhotoLayout(content, id === "none" ? "none" : "shown")),
                 }}
                 onGridChange={(urls) =>
                   set({
@@ -7247,19 +7291,13 @@ export default function PrintPage() {
     const candidates = coverPhotoCandidates;
     return (
       <ImagePicker
+        title={`${coverName(side)} photo`}
         current={cover.imageUrl}
         images={candidates}
         gridImages={gridImages}
-        // Reached only by the "None" tile now — clears the photo outright.
-        onSelect={(imageUrl) => {
-          if (imageUrl !== undefined) return;
-          setCoverForSide(side, {
-            ...cover,
-            imageUrl: undefined,
-            gridImages: undefined,
-            layout: "typographic",
-          });
-        }}
+        // A collage picker: photos come and go through `onGridChange`. The
+        // layout row's None stands in for the None tile.
+        onSelect={() => {}}
         onGridChange={(urls) =>
           setCoverForSide(side, {
             ...cover,
@@ -7269,23 +7307,28 @@ export default function PrintPage() {
           })
         }
         // The page's layout: behind the words, in the page under them
-        // (lib/bookTheme.tsx), or None, which clears the photos, so the photos
-        // below are only ever which one. The same on every cover-like page. With no photo it reads None, unless
-        // the cook has just picked a placement and is choosing the photo.
+        // (lib/bookTheme.tsx), or None. None hides the photos and keeps them,
+        // so choosing a layout again brings back exactly what was there
+        // (lib/photoChoices; Amelia, 2026-11-29). The same on every
+        // cover-like page. With no photo it reads None, unless the cook has
+        // just picked a placement and is choosing the photo.
         layoutChoice={{
           label: "Photo layout",
           value:
             cover.imageUrl || gridImages.length
-              ? coverSidePlacement(side, cover, Boolean(projectMeta.meta.quietTheme))
+              ? coverShowsPhoto(cover)
+                ? coverSidePlacement(side, cover, Boolean(projectMeta.meta.quietTheme))
+                : "none"
               : (cover.photoPlacement ?? "none"),
           options: COVER_PHOTO_PLACEMENTS,
-          onChange: (id) =>
-            setCoverForSide(
-              side,
-              id === "none"
-                ? { ...cover, imageUrl: undefined, gridImages: undefined, layout: "typographic", photoPlacement: undefined }
-                : { ...cover, photoPlacement: id as "card" | "background" },
-            ),
+          onChange: (id) => {
+            if (id === "none") {
+              setCoverForSide(side, coverWithPhotoLayout(cover, "none"));
+              return;
+            }
+            const placed = cover.imageUrl || gridImages.length ? coverWithPhotoLayout(cover, "shown") : cover;
+            setCoverForSide(side, { ...placed, photoPlacement: id as "card" | "background" });
+          },
         }}
         openSignal={photoDialogSignal(`cover:${side}`)}
         onOpenSignalConsumed={() => clearPhotoDialogSignal(`cover:${side}`)}

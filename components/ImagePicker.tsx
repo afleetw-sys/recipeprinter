@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { MobileSheet } from "@/components/print/MobileSheet";
 import { IconButton } from "@/components/Controls";
-import { CheckIcon, ICON_SIZE, ImageIcon, UploadIcon, XIcon } from "@/components/icons";
+import { AlertIcon, CheckIcon, ICON_SIZE, ImageIcon, UploadIcon, XIcon } from "@/components/icons";
+import { softPhotoMessage } from "@/components/print/PrintResolutionBadge";
 import { friendlyPhotoUploadError } from "@/lib/friendlyErrors";
 import { partitionImageFiles } from "@/lib/imageImport";
 import { storePickedPhotoFile } from "@/lib/photoStorage";
 import { useDeckMobile } from "@/lib/useDeckScroller";
+import { useMeasuredPrintResolution } from "@/lib/printResolution";
 
 /** Same breakpoint the print workspace already switches its own chrome on
     (the rail-vs-filmstrip deck, the config panel's drawer) — reused here
@@ -36,6 +38,7 @@ export function ImagePicker({
   onOpenSignalConsumed,
   onOpenChange,
   label = "Choose photo",
+  title,
   className = "",
   hideTrigger = false,
 }: {
@@ -94,6 +97,8 @@ export function ImagePicker({
       scrolls away from), so every open is matched by exactly one close. */
   onOpenChange?: (open: boolean) => void;
   label?: string;
+  /** The dialog's heading: which page's photo this is ("Front cover photo"). */
+  title?: string;
   className?: string;
   /** No button of its own: the caller draws one in its own style and opens
       the dialog with `openSignal` (the settings panel's plain buttons). */
@@ -166,7 +171,17 @@ export function ImagePicker({
      traps you: the dialog offers three placements, two of them do nothing
      visible without a photo, and the one control that would give you one is
      the control being hidden. With no photo, the upload always shows. */
-  const placementNone = recipeMode && placement === "none" && Boolean(current);
+  // The same for a page's own layout row: None there hides the page's photos
+  // too, and keeps them (lib/photoChoices).
+  const hasPhotos = Boolean(current) || (gridImages ?? []).some(Boolean);
+  const placementNone =
+    (recipeMode && placement === "none" && Boolean(current)) || (layoutChoice?.value === "none" && hasPhotos);
+  // How the recipe's photo measures where the page draws it now: In page or
+  // Full page, whichever is chosen (lib/printResolution).
+  const printCheck = useMeasuredPrintResolution(
+    recipeMode && !placementNone ? current : undefined,
+    placement === "full" ? "full-page" : "in-page",
+  );
   const layoutOffersNone = Boolean(layoutChoice?.options.some((option) => option.id === "none"));
 
   function choose(action: () => void) {
@@ -304,7 +319,7 @@ export function ImagePicker({
     };
   }, [open]);
 
-  const headingTitle = gridMode ? "Choose photos" : recipeMode ? "Recipe photo" : "Choose an image";
+  const headingTitle = title ?? (gridMode ? "Choose photos" : recipeMode ? "Recipe photo" : "Choose an image");
   // No subtitle on any picker: each section is headed, and the upload tile or
   // drop box says how to add a photo.
 
@@ -407,7 +422,12 @@ export function ImagePicker({
 
         {placementNone ? (
           <p className="image-picker__placement-note">
-            This recipe&rsquo;s photo is hidden. Pick a placement {placementBelow ? "below" : "above"} to show it.
+            {recipeMode
+              ? "This recipe’s photo is hidden."
+              : (gridImages ?? []).filter(Boolean).length > 1
+                ? "The photos are hidden."
+                : "The photo is hidden."}{" "}
+            Pick a layout {placementBelow ? "below" : "above"} to show it.
           </p>
         ) : (
         <>
@@ -523,6 +543,12 @@ export function ImagePicker({
               );
             })}
           </div>
+          )}
+          {printCheck?.soft && (
+            <p className="image-picker__soft-note">
+              <AlertIcon size={ICON_SIZE.sm} />
+              <span>{softPhotoMessage(printCheck)}</span>
+            </p>
           )}
         </section>
         </>
