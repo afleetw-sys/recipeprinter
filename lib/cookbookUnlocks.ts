@@ -253,6 +253,8 @@ export interface CookbookPurchase {
   projectId: string;
   /** When it was bought, when the record says (the webhook's server time). */
   boughtAtMs: number | null;
+  /** Unlocked with a gift someone gave this account, not bought. */
+  gift: boolean;
 }
 
 /**
@@ -272,14 +274,15 @@ export async function loadCookbookPurchases(ownerUid: string): Promise<CookbookP
   );
   const purchases: CookbookPurchase[] = [];
   snapshot.forEach((entry) => {
-    const at = (entry.data() as { unlockedAt?: unknown }).unlockedAt;
+    const data = entry.data() as { unlockedAt?: unknown; source?: unknown };
+    const at = data.unlockedAt;
     const boughtAtMs =
       typeof at === "number"
         ? at
         : at && typeof (at as { toMillis?: unknown }).toMillis === "function"
           ? (at as { toMillis: () => number }).toMillis()
           : null;
-    purchases.push({ projectId: entry.id, boughtAtMs });
+    purchases.push({ projectId: entry.id, boughtAtMs, gift: data.source === "gift" });
   });
   return purchases.sort((a, b) => (b.boughtAtMs ?? 0) - (a.boughtAtMs ?? 0));
 }

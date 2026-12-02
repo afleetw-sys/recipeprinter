@@ -89,7 +89,11 @@ export function AccountCookbookPurchases({ uid }: { uid: string }) {
                   <span className="min-w-0 truncate text-cp-small font-bold text-ink">
                     {projectListTitle(project)}
                   </span>
-                  {date && <span className="shrink-0 text-cp-caption text-ink-soft">Bought {date}</span>}
+                  {date && (
+                    <span className="shrink-0 text-cp-caption text-ink-soft">
+                      {purchase.gift ? "Gifted" : "Bought"} {date}
+                    </span>
+                  )}
                 </li>
               );
             })}

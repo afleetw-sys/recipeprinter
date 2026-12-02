@@ -84,6 +84,17 @@ export async function cookbookCredits(): Promise<number> {
   return (await callGift<{ credits: number }>({ op: "credits" })).credits ?? 0;
 }
 
+/** A cookbook gift this account redeemed and hasn't put on a book yet. */
+export interface AvailableGift {
+  fromName: string | null;
+  redeemedAtMs: number | null;
+}
+
+/** The cookbook gifts waiting to be used, for "Available gifts" in Settings. */
+export async function availableGifts(): Promise<AvailableGift[]> {
+  return (await callGift<{ gifts?: AvailableGift[] }>({ op: "credits" })).gifts ?? [];
+}
+
 export function applyCookbookCredit(
   projectId: string,
 ): Promise<{ ok: true; alreadyUnlocked: boolean } | { ok: false; reason: "no_credit" }> {
