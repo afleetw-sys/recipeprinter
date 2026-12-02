@@ -33,7 +33,7 @@ vi.mock("@/lib/cookbookUnlocks", async (importOriginal) => ({
 }));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn(), truncateReason: (e: unknown) => String(e) }));
 
-function setup(cookPilotUser: User | null, isPartner = false) {
+function setup(cookPilotUser: User | null, isPartner: boolean | null = false) {
   const onSignInRequired = vi.fn();
   const hook = renderHook(() =>
     useCookbookPurchase({
@@ -80,19 +80,21 @@ describe("useCookbookPurchase", () => {
 
   // A partner's new book sat on "Preparing…" forever: the unlock's own state
   // change re-ran its effect, which cancelled the unlock it had just started.
-  test("a partner's locked book always leaves loading: unlocked when the server unlocks, locked when it can't", async () => {
+  test("a partner's book is unlocked from the start, and a download waits for the server's answer", async () => {
     const outcomes = [
-      { server: () => Promise.resolve(true), status: "unlocked" },
-      { server: () => Promise.resolve(false), status: "locked" },
-      { server: () => Promise.reject(new Error("offline")), status: "locked" },
+      { server: () => Promise.resolve(true), ready: true },
+      { server: () => Promise.resolve(false), ready: false },
+      { server: () => Promise.reject(new Error("offline")), ready: false },
     ] as const;
     for (const outcome of outcomes) {
       window.localStorage.clear();
       unlockPartnerCookbooks.mockReset();
       unlockPartnerCookbooks.mockImplementation(outcome.server);
       const partner = setup({ uid: "partner-1", email: null } as User, true);
-      await waitFor(() => expect(unlockPartnerCookbooks).toHaveBeenCalledTimes(1));
-      await waitFor(() => expect(partner.result.current.cookbookAccessStatus).toBe(outcome.status));
+      expect(partner.result.current.cookbookAccessStatus).toBe("unlocked");
+      await waitFor(() => expect(unlockPartnerCookbooks).toHaveBeenCalled());
+      await expect(partner.result.current.cookbookAccessReady()).resolves.toBe(outcome.ready);
+      expect(partner.result.current.cookbookAccessStatus).toBe("unlocked");
       partner.unmount();
     }
   });

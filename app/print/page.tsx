@@ -3740,13 +3740,18 @@ export default function PrintPage() {
     cookbookAccessStatus,
     cookbookPurchaseBusy,
     purchaseCookbookAndContinue,
+    cookbookAccessReady,
   } = useCookbookPurchase({
     linkCustomer: linkAccountCustomer,
     cookPilotUser,
     cookbookMode: Boolean(projectMeta.meta.cookbookMode),
     projectId: cookbookProjectId,
     offer: cookbookOffer,
-    isPartner: hasPartnerEntitlement(effectiveCustomerInfo.customerInfo),
+    // Null until RevenueCat has answered for a signed-in cook, so a book settles whether they're
+    // a partner while it opens, never after they've started on it.
+    isPartner:
+      hasPartnerEntitlement(effectiveCustomerInfo.customerInfo) ||
+      (cookPilotUser && customerInfoStatus === "idle" ? null : false),
     showToast,
     showErrorToast,
     clearToast,
@@ -4386,6 +4391,9 @@ export default function PrintPage() {
     setLastCookbookExport(null);
     setCookbookCoverPending(null);
     try {
+      // A partner's book is unlocked on screen at once; the server's unlock, which the PDF
+      // renderer checks, may still be on its way.
+      if (!(await cookbookAccessReady())) throw new Error("Cookbook unlock isn't ready");
       const pages = await prepareCookbookPages(
         project,
         presetId,
