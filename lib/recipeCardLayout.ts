@@ -1,3 +1,4 @@
+import { formatOvenTemp } from "@/lib/ovenTemp";
 import { formatRecipeTime } from "@/lib/time";
 import { recipeLabel, type RecipeLabelKind } from "@/lib/recipeHeadings";
 import { printableSourceUrl } from "@/lib/sourceUrl";
@@ -275,6 +276,9 @@ export function metaBits(recipe: Recipe): string[] {
   // The cook's own label, or none at all ("4" for a removed "Serves").
   const servesLabel = recipeLabel(recipe, "servings");
   if (serves) bits.push(servesLabel ? `${servesLabel} ${serves}` : String(serves));
+  const oven = formatOvenTemp(recipe.ovenTemp);
+  const ovenLabel = recipeLabel(recipe, "oven");
+  if (oven) bits.push(ovenLabel ? `${ovenLabel} ${oven}` : oven);
   return bits;
 }
 
@@ -788,6 +792,7 @@ export type RecipeCardEditTarget =
   | { kind: "field"; field: RecipeFieldId }
   | { kind: "cookTime" }
   | { kind: "servings" }
+  | { kind: "ovenTemp" }
   | { kind: "image" }
   | { kind: "sourceUrl" }
   | { kind: "ingredient"; index: number }

@@ -70,6 +70,7 @@ export function printableRecipe(recipe: Recipe): Recipe {
     totalTime: recipe.totalTime,
     servings: recipe.servings,
     yield: recipe.yield,
+    ovenTemp: recipe.ovenTemp,
     ingredients: recipe.ingredients,
     instructions: recipe.instructions,
     ingredientsHeading: recipe.ingredientsHeading,

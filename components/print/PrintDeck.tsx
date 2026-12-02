@@ -425,6 +425,7 @@ const RECIPE_LINE_NAMES: Record<AddableRecipeLine, string> = {
   link: "Link",
   time: "Cook time",
   servings: "Servings",
+  oven: "Oven temperature",
   description: RECIPE_FIELDS.description.name,
   contributor: RECIPE_FIELDS.contributor.name,
   category: RECIPE_FIELDS.category.name,
@@ -728,7 +729,7 @@ export function PrintDeck(props: PrintDeckProps) {
             },
           };
         };
-        const line = (id: "time" | "servings" | "ingredients" | "steps", filled: boolean): Line => ({
+        const line = (id: "time" | "servings" | "oven" | "ingredients" | "steps", filled: boolean): Line => ({
           name: RECIPE_LINE_NAMES[id],
           blank: !filled,
           restore: () => addField(recipeId, id),
@@ -761,6 +762,7 @@ export function PrintDeck(props: PrintDeckProps) {
           category: () => field("category"),
           time: () => line("time", Boolean(formatRecipeTime(recipe.totalTime || recipe.cookTime || recipe.prepTime))),
           servings: () => line("servings", Boolean(recipe.servings ?? recipe.yield)),
+          oven: () => line("oven", Boolean(recipe.ovenTemp?.trim())),
           ingredients: () => line("ingredients", recipe.ingredients.length > 0),
           steps: () => line("steps", recipe.instructions.length > 0),
           note: () => field("note"),
@@ -919,6 +921,7 @@ export function PrintDeck(props: PrintDeckProps) {
                 switched("category", RECIPE_LINE_NAMES.category),
                 switched("time", RECIPE_LINE_NAMES.time),
                 switched("servings", RECIPE_LINE_NAMES.servings),
+                switched("oven", RECIPE_LINE_NAMES.oven),
                 locked(RECIPE_LINE_NAMES.ingredients),
                 locked(RECIPE_LINE_NAMES.steps),
                 switched("note", RECIPE_LINE_NAMES.note),

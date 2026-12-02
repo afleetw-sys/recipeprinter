@@ -47,13 +47,13 @@ export const RECIPE_FIELD_IDS = Object.keys(RECIPE_FIELDS) as RecipeFieldId[];
 
 /**
  * Everything "Show on recipes" can switch for itself: the optional fields, and
- * a recipe's cook time and servings. (The photo and the link have switches
+ * a recipe's cook time, servings and oven temperature. (The photo and the link have switches
  * too, but those are the book's own Photos and Recipe link settings; the
  * title, ingredients and steps always print.)
  */
-export type FieldSwitchId = RecipeFieldId | "time" | "servings";
+export type FieldSwitchId = RecipeFieldId | "time" | "servings" | "oven";
 
-export const FIELD_SWITCH_IDS: FieldSwitchId[] = [...RECIPE_FIELD_IDS, "time", "servings"];
+export const FIELD_SWITCH_IDS: FieldSwitchId[] = [...RECIPE_FIELD_IDS, "time", "servings", "oven"];
 
 /**
  * One book's switches (`ProjectMeta.fieldSwitches`): every recipe in it,
@@ -235,6 +235,7 @@ export type RecipeLineId =
   | "category"
   | "time"
   | "servings"
+  | "oven"
   | "ingredients"
   | "steps"
   | "note"
@@ -247,6 +248,7 @@ export const RECIPE_LINE_ORDER: RecipeLineId[] = [
   "category",
   "time",
   "servings",
+  "oven",
   "ingredients",
   "steps",
   "note",

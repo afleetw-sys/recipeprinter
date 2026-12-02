@@ -50,6 +50,7 @@ import { isBookPage, isRecipeEntry } from "@/lib/bookPages";
 import { coverSideOf, pageDeletionFor } from "@/lib/pageDeletion";
 import type { RecipeCardEditTarget } from "@/lib/recipeCardLayout";
 import { formatRecipeTime } from "@/lib/time";
+import { formatOvenTemp } from "@/lib/ovenTemp";
 import { composeNote } from "@/lib/recipeNote";
 import { PrintFormatToggle } from "@/components/print/PrintFormatToggle";
 import { NOT_IN_A_CHAPTER_LABEL, PageRail, type BookPageSlot, type RailSortMode } from "@/components/print/PageRail";
@@ -7136,6 +7137,7 @@ export default function PrintPage() {
           { id: "title", label: "Title", value: recipe.title, onCommit: edit({ kind: "title" }) },
           { id: "time", label: "Time", value: formatRecipeTime(recipe.totalTime || recipe.cookTime || recipe.prepTime) ?? "", onCommit: edit({ kind: "cookTime" }) },
           { id: "servings", label: "Servings", value: String(recipe.servings ?? recipe.yield ?? ""), onCommit: edit({ kind: "servings" }) },
+          { id: "oven", label: "Oven", value: formatOvenTemp(recipe.ovenTemp), onCommit: edit({ kind: "ovenTemp" }) },
           // Description and notes as one field while the theme prints them as
           // one paragraph; otherwise each its own, with Contributor and
           // Category where the theme shows them (lib/recipeFields.ts).

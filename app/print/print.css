@@ -9553,8 +9553,15 @@ textarea.recipe-card__toc-title {
 
 .recipe-card__meta--editable-targets {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.04in;
+  gap: 0 0.04in;
+}
+
+/* Time, servings and oven each stay whole: a narrow card wraps the line
+   between them ("35 MIN · SERVES 4" / "OVEN 350°F"), never inside one. */
+.recipe-card__meta > bdi {
+  white-space: nowrap;
 }
 
 /* Hugs its typed content instead of reserving a fixed-width box — a value
@@ -9687,9 +9694,12 @@ textarea.recipe-card__toc-title {
   color: var(--recipe-muted);
 }
 
+/* The cap only binds the field (the printed <strong> is inline and ignores
+   it), so it is the plain card's 2.4in backstop: at 1.15in "1 big loaf (10
+   slices)" or "425°F, then 375°F" was cut off while typing and printed whole. */
 .recipe-card__fact-value {
   width: auto;
-  max-width: 1.15in;
+  max-width: 2.4in;
   field-sizing: content;
   font-family: var(--recipe-title-font);
   font-size: calc(10.5pt * var(--recipe-font-scale, 1));
