@@ -230,6 +230,7 @@ export type RecipeLabelKind = keyof NonNullable<Recipe["labels"]>;
 export const DEFAULT_RECIPE_LABELS: Record<RecipeLabelKind, string> = {
   time: "Cook time",
   servings: "Serves",
+  oven: "Oven",
   contributor: "Source",
   category: "Category",
 };
@@ -255,6 +256,7 @@ function removedLabels(recipe: Recipe): RecipeLabelKind[] {
   const has: Record<RecipeLabelKind, boolean> = {
     time: Boolean(recipe.totalTime || recipe.cookTime || recipe.prepTime),
     servings: Boolean(recipe.servings ?? recipe.yield),
+    oven: Boolean(recipe.ovenTemp?.trim()),
     contributor: Boolean(recipe.contributor?.trim()),
     category: Boolean(recipe.category?.trim()),
   };

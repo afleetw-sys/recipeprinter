@@ -1,5 +1,6 @@
 "use client";
 
+import { formatOvenTemp } from "@/lib/ovenTemp";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { printableRecipe } from "@/lib/queue";
 import { storedRecipeHeading, withRecipeLabel } from "@/lib/recipeHeadings";
@@ -19,10 +20,11 @@ interface RecipeEditSelection {
 }
 
 /** The field each line the "+" menu can add is typed into. */
-const FIELD_TARGETS: Record<"link" | "time" | "servings", RecipeCardEditTarget> = {
+const FIELD_TARGETS: Record<"link" | "time" | "servings" | "oven", RecipeCardEditTarget> = {
   link: { kind: "sourceUrl" },
   time: { kind: "cookTime" },
   servings: { kind: "servings" },
+  oven: { kind: "ovenTemp" },
 };
 
 function stripStepPrefix(value: string): string {
@@ -238,6 +240,12 @@ export function applyRecipeTargetEdit(
     return printableRecipe({
       ...recipe,
       servings: trimmed || undefined,
+    });
+  }
+  if (target.kind === "ovenTemp") {
+    return printableRecipe({
+      ...recipe,
+      ovenTemp: formatOvenTemp(trimmed) || undefined,
     });
   }
   if (target.kind === "image") {
@@ -509,14 +517,16 @@ export function useRecipeInlineEditor({
         setEditValue(recipe.instructions[0].text);
         return;
       }
-      if (field === "time" || field === "servings" || field === "link") {
+      if (field === "time" || field === "servings" || field === "oven" || field === "link") {
         setEditingEdit({ recipeId, target: FIELD_TARGETS[field] });
         setEditValue(
           field === "time"
             ? recipe.totalTime || recipe.cookTime || recipe.prepTime || ""
             : field === "servings"
               ? recipe.servings === undefined ? "" : String(recipe.servings)
-              : recipe.sourceUrl ?? "",
+              : field === "oven"
+                ? recipe.ovenTemp ?? ""
+                : recipe.sourceUrl ?? "",
         );
         return;
       }

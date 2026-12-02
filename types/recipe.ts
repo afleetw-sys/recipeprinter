@@ -109,6 +109,7 @@ export type AddableRecipeLine =
   | "link"
   | "time"
   | "servings"
+  | "oven"
   | "note"
   | "description"
   | "contributor"
@@ -145,6 +146,11 @@ export interface Recipe {
   totalTime?: string;
   servings?: string | number;
   yield?: string;
+  /** The oven temperature, as the cook typed it ("350°F", "180°C", "Gas 4"),
+      printed as "Oven 350°F" beside the time and servings. Absent unless the
+      cook adds it or an import found one (CookPilot `ovenTemperature`); never
+      converted between units. See lib/ovenTemp.ts. */
+  ovenTemp?: string;
 
   ingredients: RecipeIngredient[];
   instructions: RecipeInstruction[];
@@ -160,7 +166,7 @@ export interface Recipe {
   /** The words before a fact's value ("Serves", "Source"...) for this recipe,
       the same three states as the headings: absent is the default, `""`
       removed, anything else the cook's own (lib/recipeHeadings.ts). */
-  labels?: Partial<Record<"time" | "servings" | "contributor" | "category", string>>;
+  labels?: Partial<Record<"time" | "servings" | "oven" | "contributor" | "category", string>>;
 
   tags?: string[];
   cuisine?: string;

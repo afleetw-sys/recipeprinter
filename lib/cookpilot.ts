@@ -1,3 +1,4 @@
+import { formatOvenTemp } from "@/lib/ovenTemp";
 import type { Recipe, RecipeIngredient, RecipeInstruction } from "@/types/recipe";
 import { cleanSourceUrl } from "@/lib/sourceUrl";
 import { asString, type AnyRecord } from "@/lib/jsonCoerce";
@@ -267,6 +268,9 @@ export function adaptCookPilotRecipe(body: unknown, sourceUrl?: string): Recipe 
     totalTime: asString(data.totalTime),
     servings:
       typeof servings === "number" || typeof servings === "string" ? servings : undefined,
+    // The temperature the steps set the oven to, when the parser found one
+    // (CookPilot `ovenTemperature`). Kept as written; see lib/ovenTemp.ts.
+    ovenTemp: formatOvenTemp(asString(data.ovenTemperature)) || undefined,
     ingredients,
     instructions,
     tags: Array.isArray(data.tags) ? (data.tags as string[]) : undefined,

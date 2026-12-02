@@ -1,5 +1,6 @@
 "use client";
 
+import { formatOvenTemp } from "@/lib/ovenTemp";
 import { cleanSourceUrl } from "@/lib/sourceUrl";
 import {
   DEFAULT_RECIPE_HEADINGS,
@@ -714,13 +715,15 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   // read as missing everywhere on the card, the cookbook facts included.
   const timeOn = fieldShown(fieldSwitches, "time", cookbookMode);
   const servesOn = fieldShown(fieldSwitches, "servings", cookbookMode);
+  const ovenOn = fieldShown(fieldSwitches, "oven", cookbookMode);
   const factsRecipe: Recipe =
-    timeOn && servesOn
+    timeOn && servesOn && ovenOn
       ? recipe
       : {
           ...recipe,
           ...(timeOn ? {} : { totalTime: undefined, cookTime: undefined, prepTime: undefined }),
           ...(servesOn ? {} : { servings: undefined, yield: undefined }),
+          ...(ovenOn ? {} : { ovenTemp: undefined }),
         };
   const meta = metaBits(factsRecipe);
   // "This text can be clicked and typed into." True for the active card at all
@@ -738,6 +741,8 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   // "+" menu instead (`addField`).
   const metaTimeShown = timeOn && (Boolean(metaTime) || editingNow({ kind: "cookTime" }));
   const metaServesShown = servesOn && (Boolean(metaServes) || editingNow({ kind: "servings" }));
+  const metaOven = formatOvenTemp(factsRecipe.ovenTemp);
+  const metaOvenShown = ovenOn && (Boolean(metaOven) || editingNow({ kind: "ovenTemp" }));
   // A recipe with no ingredients at all still gets a slot (an "Add ingredient"
   // prompt) so there is somewhere to start — otherwise an empty recipe could
   // never get past its first field.
@@ -971,7 +976,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     // open as.
     const timeOpen = timeOn && editingNow({ kind: "cookTime" });
     const servingsOpen = servesOn && editingNow({ kind: "servings" });
-    if (!time && !timeOpen && !servings && !servingsOpen) return null;
+    const oven = formatOvenTemp(factsRecipe.ovenTemp);
+    const ovenOpen = ovenOn && editingNow({ kind: "ovenTemp" });
+    if (!time && !timeOpen && !servings && !servingsOpen && !oven && !ovenOpen) return null;
 
     return (
       <div {...el("facts")} className="recipe-card__facts" aria-label="Recipe details">
@@ -1043,6 +1050,30 @@ export const RecipeCardFace = memo(function RecipeCardFace({
               />
             ) : (
               <strong className="recipe-card__fact-value">{String(servings)}</strong>
+            )}
+          </span>
+        )}
+        {(oven || ovenOpen) && (
+          <span
+            className={`recipe-card__fact ${canEdit && inlineEdit ? "recipe-card__fact--editable" : ""}`}
+            data-reveal-only={oven ? undefined : "true"}
+          >
+            {factLabel("oven", "recipe-card__fact-label")}
+            {canEdit && inlineEdit ? (
+              <input
+                ref={focusIfEditing({ kind: "ovenTemp" })}
+                className="recipe-card__inline-input recipe-card__fact-value"
+                dir="auto"
+                value={sameTarget(inlineEdit.editingTarget, { kind: "ovenTemp" }) ? inlineEdit.value : oven}
+                placeholder="Add temperature"
+                aria-label="Oven temperature"
+                onFocus={() => startEdit({ kind: "ovenTemp" }, recipe.ovenTemp ?? "")}
+                onChange={(event) => inlineEdit.onValueChange(event.target.value)}
+                onBlur={commitEdit}
+                onKeyDown={handleEditKeyDown}
+              />
+            ) : (
+              <strong className="recipe-card__fact-value">{oven}</strong>
             )}
           </span>
         )}
@@ -1702,7 +1733,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
               renderCookbookFacts()
             ) : canEdit &&
               inlineEdit &&
-              (metaTimeShown || metaServesShown) ? (
+              (metaTimeShown || metaServesShown || metaOvenShown) ? (
               <p {...el("facts")} className="recipe-card__meta recipe-card__meta--editable-targets">
                 {metaTimeShown && (
                   <input
@@ -1765,6 +1796,34 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                     />
                   </span>
                 )}
+                {(metaTimeShown || metaServesShown) && metaOvenShown && (
+                  <span
+                    aria-hidden
+                    data-reveal-only={(metaTime || metaServes) && metaOven ? undefined : "true"}
+                  >
+                    {" · "}
+                  </span>
+                )}
+                {/* "Oven" is a label like "Serves": renamed or removed on
+                    its own, while only the temperature is typed here. */}
+                {metaOvenShown && (
+                  <span className="recipe-card__meta-serves">
+                    {factLabel("oven", "recipe-card__inline-input--meta recipe-card__meta-label")}
+                    {recipeLabel(recipe, "oven") || editingNow({ kind: "label", label: "oven" }) ? " " : null}
+                    <input
+                      ref={focusIfEditing({ kind: "ovenTemp" })}
+                      className="recipe-card__inline-input recipe-card__inline-input--meta"
+                      dir="auto"
+                      value={sameTarget(inlineEdit.editingTarget, { kind: "ovenTemp" }) ? inlineEdit.value : metaOven}
+                      placeholder="Add temperature"
+                      aria-label="Oven temperature"
+                      onFocus={() => startEdit({ kind: "ovenTemp" }, recipe.ovenTemp ?? "")}
+                      onChange={(event) => inlineEdit.onValueChange(event.target.value)}
+                      onBlur={commitEdit}
+                      onKeyDown={handleEditKeyDown}
+                    />
+                  </span>
+                )}
               </p>
             ) : (
               // Each bit isolated, so "35 min" stays "35 min" on a right-to-left
@@ -1773,7 +1832,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 <p {...el("facts")} className="recipe-card__meta">
                   {meta.map((bit, index) => (
                     <Fragment key={bit}>
-                      {index > 0 && "  ·  "}
+                      {/* The dot stays with the bit before it, so a wrapped
+                          line never starts with one. */}
+                      {index > 0 && "\u00a0· "}
                       <bdi>{bit}</bdi>
                     </Fragment>
                   ))}
