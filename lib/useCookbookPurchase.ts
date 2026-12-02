@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
 import type { CookbookOffer } from "@/lib/cookbookProduct";
 import { friendlyPurchaseSetupError } from "@/lib/friendlyErrors";
@@ -142,28 +142,31 @@ export function useCookbookPurchase({
   // A partner's locked book: the server writes its unlock (and every other cookbook's in the
   // account), once per book per page. Until it answers the book reads as loading, so a partner
   // never sees the free-preview cap or a price.
-  const [partnerAttemptKey, setPartnerAttemptKey] = useState<string | null>(null);
-  const [partnerUnlocking, setPartnerUnlocking] = useState(false);
+  //
+  // The attempt lives in a ref, and the call is never cancelled by a re-render. It used to be
+  // state listed in this effect's own dependencies: recording it re-ran the effect, whose cleanup
+  // cancelled the unlock it had just started, and the book sat on "Preparing…" for good. The
+  // answer is applied only if the same book is still open.
+  const partnerAttemptKey = useRef<string | null>(null);
+  const currentUnlockKey = useRef(unlockKey);
+  currentUnlockKey.current = unlockKey;
+  const [partnerUnlockingKey, setPartnerUnlockingKey] = useState<string | null>(null);
   useEffect(() => {
     if (!cookbookMode || !isPartner || !unlockKey || projectUnlocked) return;
-    if (resolvedUnlockKey !== unlockKey || partnerAttemptKey === unlockKey) return;
-    setPartnerAttemptKey(unlockKey);
-    setPartnerUnlocking(true);
-    let cancelled = false;
+    if (resolvedUnlockKey !== unlockKey || partnerAttemptKey.current === unlockKey) return;
+    const key = unlockKey;
+    partnerAttemptKey.current = key;
+    setPartnerUnlockingKey(key);
     unlockPartnerCookbooks(projectId)
       .then((ok) => {
-        if (!ok || cancelled) return;
+        if (!ok) return;
         markCookbookProjectUnlockedLocal(projectId);
-        setProjectUnlocked(true);
+        if (currentUnlockKey.current === key) setProjectUnlocked(true);
       })
       .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) setPartnerUnlocking(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [cookbookMode, isPartner, unlockKey, projectUnlocked, resolvedUnlockKey, partnerAttemptKey, projectId]);
+      .finally(() => setPartnerUnlockingKey((current) => (current === key ? null : current)));
+  }, [cookbookMode, isPartner, unlockKey, projectUnlocked, resolvedUnlockKey, projectId]);
+  const partnerUnlocking = partnerUnlockingKey !== null && partnerUnlockingKey === unlockKey;
 
   /* The legacy account-wide bridge lived here, and it was a free-unlock hole.
      It granted access to whatever project was open whenever the RevenueCat
