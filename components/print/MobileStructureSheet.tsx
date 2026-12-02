@@ -85,7 +85,7 @@ export function MobileStructureSheet({
                   Photos
                 </span>
                 <div
-                  className="recipe-photo-style"
+                  className="recipe-photo-style recipe-photo-style--two-rows"
                   role="radiogroup"
                   aria-labelledby="sheet-photos-label"
                 >
