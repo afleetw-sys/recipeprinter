@@ -147,7 +147,7 @@ export default function PartnerPage() {
               <p className="mt-cp-4 text-cp-label font-semibold uppercase tracking-[0.08em] text-brand-ink">
                 RecipePrinter partner
               </p>
-              <h1 className="mt-cp-2 text-cp-h2 font-extrabold tracking-[-0.02em]">Your partnership is ready</h1>
+              <h1 className="mt-cp-2 text-cp-h2 font-extrabold tracking-[-0.02em]">Welcome</h1>
               <p className="mt-cp-2 max-w-md text-cp-body text-ink-soft leading-relaxed">
                 Sign in or create an account and we&apos;ll add all of this to it.
               </p>

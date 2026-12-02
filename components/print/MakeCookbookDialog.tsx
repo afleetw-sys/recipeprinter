@@ -4,6 +4,7 @@ import { cookbookPriceLabel, isSaleDiscount, type CookbookDiscount } from "@/lib
 import { SalePrice } from "@/components/SalePrice";
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
+import { PartnerCookbookPrice } from "@/components/PartnerCookbookPrice";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import type { ProDialogImage } from "@/lib/proUpgradeCopy";
 import { Checkbox } from "@/components/Controls";
@@ -48,6 +49,7 @@ export function MakeCookbookDialog({
   price,
   fullPrice,
   discount = fullPrice ? "pro_first" : null,
+  partner = false,
   onMake,
 }: {
   open: boolean;
@@ -59,6 +61,8 @@ export function MakeCookbookDialog({
   fullPrice?: string;
   /** Why the price is lower (lib/cookbookProduct.ts `cookbookOfferFor`). */
   discount?: CookbookDiscount | null;
+  /** A partner's books are free: no price. */
+  partner?: boolean;
   /** Rejects if the book could not be made; the dialog stays open then. */
   onMake: (keepInSync: boolean) => Promise<void>;
 }) {
@@ -122,6 +126,9 @@ export function MakeCookbookDialog({
 
         {/* The price in the box it has everywhere else (the cookbook welcome),
             with what a free book holds under it in the same box. */}
+        {partner ? (
+          <PartnerCookbookPrice className="cookbook-tour__price !mt-0" />
+        ) : (
         <div className="cookbook-tour__price !mt-0">
           {/* The Pro first-book price alone, no struck-through regular price
               (Amelia, 2026-11-22): "for your first cookbook with Pro" says why
@@ -143,6 +150,7 @@ export function MakeCookbookDialog({
                 : PREVIEW_RULE}
           </p>
         </div>
+        )}
 
         <div className="flex flex-col gap-cp-3">
           <Checkbox

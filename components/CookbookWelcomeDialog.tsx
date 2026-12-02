@@ -4,6 +4,7 @@ import { cookbookDiscountNote, cookbookPriceLabel, isSaleDiscount, type Cookbook
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Image from "next/image";
 import { Dialog } from "@/components/Dialog";
+import { PartnerCookbookPrice } from "@/components/PartnerCookbookPrice";
 import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import type { CoverConfig } from "@/types/recipe";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
@@ -118,6 +119,7 @@ export function CookbookWelcomeDialog({
   fullPrice,
   discount = fullPrice ? "pro_first" : null,
   hasRecipes,
+  partner = false,
   onStart,
   onLookAround,
   onClose,
@@ -135,6 +137,8 @@ export function CookbookWelcomeDialog({
       got here by importing from the homepage, so `onStart` shows them the book
       instead of asking for a first recipe, and the button says so. */
   hasRecipes: boolean;
+  /** A partner's books are free: no price on the last step. */
+  partner?: boolean;
   onStart: () => void;
   /** Close onto the empty book without opening Add recipes. */
   onLookAround: () => void;
@@ -264,7 +268,8 @@ export function CookbookWelcomeDialog({
             <h2 id="cookbook-tour-title">{current.title}</h2>
             <p className="cookbook-tour__body">{current.body}</p>
 
-            {atEnd && (
+            {atEnd && partner && <PartnerCookbookPrice />}
+            {atEnd && !partner && (
               <div className="cookbook-tour__price">
                 <p className="cookbook-tour__amount">
                   {sale && (

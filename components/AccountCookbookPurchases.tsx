@@ -20,7 +20,7 @@ function boughtOn(ms: number | null): string | null {
  * list ends in one link there (Amelia, 2026-11-30: Settings shouldn't compete
  * with Projects). A purchase whose book was since deleted still shows.
  */
-export function AccountCookbookPurchases({ uid }: { uid: string }) {
+export function AccountCookbookPurchases({ uid, onlyIfBought = false }: { uid: string; onlyIfBought?: boolean }) {
   const [rows, setRows] = useState<Array<{ purchase: CookbookPurchase; project: PrintProjectSummary | null }> | null>(
     null,
   );
@@ -46,6 +46,10 @@ export function AccountCookbookPurchases({ uid }: { uid: string }) {
       alive = false;
     };
   }, [uid]);
+
+  // A partner's cookbooks are free, so the section only appears for one they actually paid for
+  // (before the partnership); until that's known, nothing shows, so nothing appears and vanishes.
+  if (onlyIfBought && (failed || rows === null || rows.length === 0)) return null;
 
   return (
     <div className="mt-cp-5">
