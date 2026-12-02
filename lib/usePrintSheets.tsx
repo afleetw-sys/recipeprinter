@@ -206,6 +206,8 @@ export interface DividerSheetSlot {
   cardPhotoMode: SlotPhotoMode;
   cardPhotoUrl?: string;
   cardGridImages?: string[];
+  /** In page or filling the page (`Section.cardPhotoPlacement`). */
+  cardPhotoPlacement?: "card" | "background";
   intro?: string;
 }
 
@@ -1110,6 +1112,7 @@ export function usePrintSheets({
             cardPhotoMode: cardMode,
             cardPhotoUrl: cardMode === "photo" ? cardPhoto : undefined,
             cardGridImages: cardMode === "grid" ? cardGridImages : undefined,
+            cardPhotoPlacement: section.cardPhotoPlacement,
             intro: section.intro,
             recipeTitles: chapterRecipeTitles(section.items),
           }],

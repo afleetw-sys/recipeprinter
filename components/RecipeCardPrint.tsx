@@ -2246,6 +2246,7 @@ export const DividerFace = memo(function DividerFace({
   cardPhotoMode = "none",
   cardPhotoUrl,
   cardGridImages,
+  cardPhotoPlacement = "background",
   intro,
   recipeTitles,
   previewHidden = false,
@@ -2265,6 +2266,9 @@ export const DividerFace = memo(function DividerFace({
   cardPhotoMode?: SlotPhotoMode;
   cardPhotoUrl?: string;
   cardGridImages?: string[];
+  /** In page ("card") or filling the page ("background"), as the front
+      cover's photo goes (`Section.cardPhotoPlacement`). */
+  cardPhotoPlacement?: "card" | "background";
   intro?: string;
   /** Titles of the recipes filed under this chapter, in book order — what the
       default intro names when the cook hasn't written one. */
@@ -2464,12 +2468,14 @@ export const DividerFace = memo(function DividerFace({
   const hasCardPhoto =
     (cardPhotoMode === "photo" && Boolean(cardPhotoUrl)) ||
     (cardPhotoMode === "grid" && cardImages.length > 0);
-  // Any card photo fills the whole page — text (title, subtitle, intro)
-  // overlays it, the way a book cover's does. This does NOT depend on
-  // whether the title happens to be filled in: the layout never shifts
-  // between a banded and a full-bleed arrangement as the cook types or
-  // clears the title, only the gradient below does.
-  const cardPhotoFull = hasCardPhoto;
+  // Background (`cardPhotoPlacement` "background", and every chapter photo
+  // before there was a choice): the photo fills the whole page and the text
+  // (title, subtitle, intro) overlays it, the way a book cover's does. This
+  // does NOT depend on whether the title happens to be filled in: the layout
+  // never shifts between a banded and a full-bleed arrangement as the cook
+  // types or clears the title, only the gradient below does. In page keeps
+  // the photo in the opener's band, above the words, on the theme's own page.
+  const cardPhotoFull = hasCardPhoto && cardPhotoPlacement !== "card";
   // While the title's live edit buffer is open it's the one the cook is
   // actually looking at (see `DividerCardInlineEdit`'s own note on why title
   // is buffered) — react to IT for the gradient below, not to the throttled
