@@ -646,6 +646,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   previewHidden = false,
   blank = false,
   showImage = false,
+  photoAbove = false,
   photoOnFacingPage = false,
   showSourceUrl = false,
   showDescription = true,
@@ -672,6 +673,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   previewHidden?: boolean;
   blank?: boolean;
   showImage?: boolean;
+  /** A cookbook page's photo goes across the top of the page, full width,
+      instead of beside the title (`ProjectMeta.photoAbove`). */
+  photoAbove?: boolean;
   /** This recipe's photo fills its own facing page (cookbook image-spread), so
       the card must NOT offer an in-card "Add photo" — the photo (and its
       "Change photo" control) live on the image page. */
@@ -799,6 +803,36 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   const hasImage = Boolean(recipe.image);
   const showPhoto = showHeader && showImage && hasImage;
   const [photoRef, photoResolution] = usePrintResolution("in-page");
+  // The photo itself, drawn beside the title or across the top of the page
+  // (`photoAbove`): one element either way, so it is measured as it prints.
+  const photo = showPhoto ? (
+    <span className={`recipe-card__photo ${canEdit ? "recipe-card__photo--editable" : ""}`}>
+      {/* No referrer on any recipe photo: sites with hotlink protection
+          (Cloudflare/BigScoots and friends) serve the image to a request with
+          no Referer but redirect one from our origin to a blocked placeholder. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        ref={photoRef}
+        referrerPolicy="no-referrer"
+        className="recipe-card__photo-img"
+        src={recipe.image}
+        alt={recipe.title ? `Photo of ${recipe.title}` : "Recipe photo"}
+        loading="lazy"
+        decoding="async"
+        onLoad={(event) => markImageAvailable(event.currentTarget)}
+        onError={(event) => markImageUnavailable(event.currentTarget)}
+      />
+      <span className="photo-unavailable-message">Photo unavailable</span>
+      <PrintResolutionBadge resolution={photoResolution} variant="inline" />
+      {/* Diner frames the photo in a dashed sky-blue box — see
+          `.recipe-card__diner-box` in print.css. */}
+      {template === "diner" && (
+        <svg className="recipe-card__diner-box" aria-hidden focusable="false">
+          <rect />
+        </svg>
+      )}
+    </span>
+  ) : null;
   // There is no in-card photo affordance any more, in either mode. The page
   // toolbar carries ONE photo button, permanently, for every recipe and chapter
   // opener — so a photo is added, replaced and placed from the same control
@@ -1916,42 +1950,16 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       {showHeader ? (
         <header
           className={`recipe-card__header ${
-            showPhoto ? "recipe-card__header--with-photo" : ""
+            showPhoto ? (photoAbove ? "recipe-card__header--photo-above" : "recipe-card__header--with-photo") : ""
           }`}
         >
+          {showPhoto && photoAbove && photo}
           <div className="recipe-card__headline">
             {headerParts(fieldSwitches, cookbookMode).map((part) => (
               <Fragment key={part}>{renderHeaderPart(part)}</Fragment>
             ))}
           </div>
-          {showPhoto && (
-            <span className={`recipe-card__photo ${canEdit ? "recipe-card__photo--editable" : ""}`}>
-              {/* No referrer on any recipe photo: sites with hotlink protection
-                  (Cloudflare/BigScoots and friends) serve the image to a request with
-                  no Referer but redirect one from our origin to a blocked placeholder. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                ref={photoRef}
-                referrerPolicy="no-referrer"
-                className="recipe-card__photo-img"
-                src={recipe.image}
-                alt={recipe.title ? `Photo of ${recipe.title}` : "Recipe photo"}
-                loading="lazy"
-                decoding="async"
-                onLoad={(event) => markImageAvailable(event.currentTarget)}
-                onError={(event) => markImageUnavailable(event.currentTarget)}
-              />
-              <span className="photo-unavailable-message">Photo unavailable</span>
-              <PrintResolutionBadge resolution={photoResolution} variant="inline" />
-              {/* Diner frames the photo in a dashed sky-blue box — see
-                  `.recipe-card__diner-box` in print.css. */}
-              {template === "diner" && (
-                <svg className="recipe-card__diner-box" aria-hidden focusable="false">
-                  <rect />
-                </svg>
-              )}
-            </span>
-          )}
+          {showPhoto && !photoAbove && photo}
         </header>
       ) : null}
 

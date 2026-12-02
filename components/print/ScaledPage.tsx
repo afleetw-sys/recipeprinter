@@ -834,6 +834,7 @@ function ScaledPageBody({
                       titleFit={slot.front.titleFit}
                       hasBackFace={slot.hasBack}
                       showImage={slot.showPhoto}
+                      photoAbove={slot.photoAbove}
                       photoOnFacingPage={slot.hidePhoto}
                       showSourceUrl={slot.showSourceUrl || revealSourceUrl}
                       showDescription={showDescription}

@@ -187,6 +187,7 @@ describe("a saved book reopens with every part it was saved with", () => {
     frontMatter: { kind: "dedication", heading: "Dedication", body: "For Grandma Ruth", signature: "With love" },
     cookbookWelcomeCompleted: true,
     photoStyle: "full",
+    photoAbove: true,
     ownPhotosOnly: true,
     websitePhotos: true,
     pageLooks: { cover: { elements: { "cover-title": { textSize: 1.2 } } } },

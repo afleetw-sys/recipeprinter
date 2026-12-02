@@ -182,6 +182,9 @@ export interface RecipeSheetSlot {
   /** Suppress the card's own header photo — set for an `image-spread` recipe,
       whose photo already fills the facing page, so it isn't shown twice. */
   hidePhoto?: boolean;
+  /** The photo goes across the top of the page instead of beside the title
+      (see `photoAboveFor`). Measured the same way, so it can't clip. */
+  photoAbove?: boolean;
 }
 
 // Section dividers and covers are always alone on their own sheet.
@@ -497,6 +500,8 @@ interface UsePrintSheetsOptions {
       placement of their own follow it — see `resolveCardPhotoMode` /
       `resolveArtPhotoMode`. */
   photoStyle?: PhotoStyle;
+  /** The book-wide `ProjectMeta.photoAbove`. */
+  photoAbove?: boolean;
   cardSize: PrintCardSize;
   doubleSided: boolean;
   photosOn: boolean;
@@ -556,6 +561,7 @@ export function usePrintSheets({
   itemPlacements,
   defaultFullPage,
   photoStyle,
+  photoAbove = false,
   ownPhotosOnly = false,
   websitePhotos = false,
   cardSize,
@@ -628,6 +634,17 @@ export function usePrintSheets({
     [cookbookMode, itemPlacements, sourceUrlOn],
   );
 
+  // Whether a recipe's in-page photo goes across the top of its page rather
+  // than beside its title: its own choice, else the book's. A cookbook page
+  // only; a card keeps its photo beside the title. A wide photo makes a
+  // different page, so it is part of the measurement key (`stylesKeyFor`)
+  // and handed to the measurer and the slot from here alike.
+  const photoAboveFor = useCallback(
+    (id: string): boolean =>
+      cookbookLayouts && (itemPlacements?.[id]?.photoAbove ?? photoAbove),
+    [cookbookLayouts, itemPlacements, photoAbove],
+  );
+
   // ── Measured faces (real rendered heights) ───────────────────────────────
   // `getRecipeFaces` is a text-length budget guess, not a measurement of the
   // recipe's actual rendered size — occasionally it guesses a face fits when it
@@ -652,8 +669,8 @@ export function usePrintSheets({
   // arrangement on the same card, and other fonts are other line breaks.
   const stylesKeyFor = useCallback(
     (id: string) =>
-      `${pageStylesKey(pageElements(pageLooks, recipePageAddress(id)))}::${stacked ? "s" : "a"}::${fontsKey(titleFont, textFont)}`,
-    [pageLooks, stacked, titleFont, textFont],
+      `${pageStylesKey(pageElements(pageLooks, recipePageAddress(id)))}::${stacked ? "s" : "a"}::${fontsKey(titleFont, textFont)}${photoAboveFor(id) ? "::above" : ""}`,
+    [pageLooks, stacked, titleFont, textFont, photoAboveFor],
   );
   const budgetScaleFor = useCallback(
     (id: string) => recipeBudgetScale(fontScale, recipeTextSizes(pageLooks, id)),
@@ -1042,6 +1059,7 @@ export function usePrintSheets({
             // Per-page photo decision, minus the image-spread case whose photo
             // lives on the facing page (below), so the card never doubles it.
             showPhoto: photoOnFor(planSlot.itemId, entry.item.recipe) && !isImageSpread,
+            photoAbove: photoAboveFor(planSlot.itemId),
             showSourceUrl: linkOnFor(planSlot.itemId),
             // An image-spread recipe's photo fills the facing page, so its card
             // drops its own header photo (no duplicate).
@@ -1296,7 +1314,7 @@ export function usePrintSheets({
     if (cookbookLayouts) closeSpreadGaps(out);
 
     return out;
-  }, [layoutSettled, sections, allItems, cover, backCover, dedication, tableOfContents, bookTitle, cardSize, continueOnBack, photoOnFor, linkOnFor, photoStyle, template, measuredFacesFor, cookbookMode, cookbookLayouts, cookbookResolution, itemPlacements, bookPreset, ownPhotosOnly, fontScale, pageLooks, budgetScaleFor, stacked, tailFor]);
+  }, [layoutSettled, sections, allItems, cover, backCover, dedication, tableOfContents, bookTitle, cardSize, continueOnBack, photoOnFor, linkOnFor, photoStyle, template, measuredFacesFor, cookbookMode, cookbookLayouts, cookbookResolution, itemPlacements, bookPreset, ownPhotosOnly, fontScale, pageLooks, budgetScaleFor, stacked, tailFor, photoAboveFor]);
 
   // What the rail and deck actually browse: one face per item, in physical
   // sheet order, except that a recipe's own faces (front + any continuations)
@@ -1497,6 +1515,7 @@ export function usePrintSheets({
             size={size}
             template={template}
             hasPhoto={hasPhoto}
+            photoAbove={photoAboveFor(id)}
             showSourceUrl={linkOnFor(id)}
             cookbookMode={cookbookLayouts}
             cardVars={cardVars}

@@ -35,7 +35,12 @@ import { useModalFocus } from "@/lib/useModalFocus";
 import { navigateAfterOverlayHistory, useBackDismiss } from "@/lib/useBackDismiss";
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
 import { bookPhotoChoice } from "@/lib/bookPhotoChoice";
-import { PHOTO_STYLE_OPTIONS } from "@/components/print/photoStyle";
+import {
+  BOOK_PHOTO_OPTIONS,
+  PHOTO_STYLE_OPTIONS,
+  photoChoiceParts,
+  type PhotoChoice,
+} from "@/components/print/photoStyle";
 import { WebsitePhotosOption } from "@/components/print/WebsitePhotosOption";
 import { MobileStructureSheet, PHOTOS_SHEET_NOTE, type MobileBookSheet } from "@/components/print/MobileStructureSheet";
 import { MobilePagesPanel } from "@/components/print/MobilePagesPanel";
@@ -401,7 +406,8 @@ const CHAPTER_LOOKS: LookOption[] = [
 ];
 const RECIPE_LOOKS: LookOption[] = [
   { id: "none", label: "None", preview: "recipe-none" },
-  { id: "card", label: "In page", preview: "recipe-in-page" },
+  { id: "card", label: "Next to title", preview: "recipe-in-page" },
+  { id: "above", label: "Above recipe", preview: "recipe-above" },
   { id: "full", label: "Full page", preview: "recipe-full-page" },
 ];
 
@@ -1181,6 +1187,7 @@ export default function PrintPage() {
     // Chapter openers with no placement of their own follow the book's Photos
     // choice (see `resolveSectionPhotoMode`).
     photoStyle: cookbookMode ? photoStyle : undefined,
+    photoAbove: Boolean(projectMeta.meta.photoAbove),
     ownPhotosOnly,
     websitePhotos,
     cardSize,
@@ -2118,26 +2125,38 @@ export default function PrintPage() {
     [projectMeta.meta.itemPlacements, photoStyle],
   );
 
+  // A cookbook recipe's photo choice as its tiles show it: In page split by
+  // where in the page the photo goes, its own `photoAbove` or the book's.
+  const bookPhotoAbove = Boolean(projectMeta.meta.photoAbove);
+  const photoChoiceFor = useCallback(
+    (recipeId: string): PhotoChoice => {
+      const mode = photoModeFor(recipeId);
+      if (mode !== "card") return mode;
+      return (projectMeta.meta.itemPlacements?.[recipeId]?.photoAbove ?? bookPhotoAbove) ? "above" : "card";
+    },
+    [photoModeFor, projectMeta.meta.itemPlacements, bookPhotoAbove],
+  );
+
 
   // Which tile the book-wide Photos control shows as chosen: the one every
   // recipe uses, or none when they differ (lib/bookPhotoChoice.ts). A cookbook
   // counts every recipe; recipe cards count the cards with a photo, each one's
   // In card / None over the "Include recipe photo" setting.
-  const bookPhotoStyle = useMemo<PhotoStyle | null>(
+  const bookPhotoStyle = useMemo<PhotoChoice | null>(
     () =>
-      bookPhotoChoice(
+      bookPhotoChoice<PhotoChoice>(
         (items ?? []).map((item) => ({
           mode: cookbookMode
-            ? photoModeFor(item.id)
+            ? photoChoiceFor(item.id)
             : (projectMeta.meta.itemPlacements?.[item.id]?.showPhoto ?? showPhoto)
               ? "card"
               : "none",
           hasPhoto: Boolean(bookImageOf(item)),
         })),
-        cookbookMode ? photoStyle : showPhoto ? "card" : "none",
+        cookbookMode ? (photoStyle === "card" && bookPhotoAbove ? "above" : photoStyle) : showPhoto ? "card" : "none",
         cookbookMode,
       ),
-    [items, cookbookMode, photoModeFor, projectMeta.meta.itemPlacements, showPhoto, photoStyle, bookImageOf],
+    [items, cookbookMode, photoChoiceFor, projectMeta.meta.itemPlacements, showPhoto, photoStyle, bookPhotoAbove, bookImageOf],
   );
 
   // Someone setting the same photo layout recipe after recipe from each page's
@@ -2190,7 +2209,8 @@ export default function PrintPage() {
   // Picking a book-wide Photos option overrides every per-recipe choice: set the
   // default AND clear the individual placement overrides so the whole book snaps
   // to it (custom facing photos / focal points are kept).
-  function applyBookPhotoStyle(mode: PhotoStyle) {
+  function applyBookPhotoStyle(choice: PhotoChoice) {
+    const { mode, above } = photoChoiceParts(choice);
     // The tip has no button of its own: picking one of these tiles while it
     // shows is its answer.
     if (photoStyleTip) {
@@ -2198,6 +2218,9 @@ export default function PrintPage() {
       setPhotoStyleTip(null);
     }
     projectMeta.setPhotoStyle(mode);
+    // Where an in-page photo goes is remembered through None and Full page,
+    // so switching back to In page puts it where it was.
+    if (mode === "card") projectMeta.setPhotoAbove(above);
     projectMeta.clearItemPhotoOverrides();
     // Chapter openers are part of the book, not an exception to it: a placement
     // made for one opener under the old choice would otherwise pin that chapter
@@ -6712,6 +6735,17 @@ export default function PrintPage() {
     }
   }
 
+  /** A recipe's own photo choice: its layout, and for an in-page photo,
+      whether it goes across the top. That half is kept only where it differs
+      from the book's, so a later book-wide choice still moves it. */
+  function setRecipePhotoChoice(recipeId: string, choice: PhotoChoice) {
+    const { mode, above } = photoChoiceParts(choice);
+    setRecipePhotoMode(recipeId, mode);
+    if (mode === "card") {
+      projectMeta.setItemPlacement(recipeId, { photoAbove: above === bookPhotoAbove ? undefined : above });
+    }
+  }
+
   function setRecipePhotoMode(recipeId: string, mode: PhotoStyle) {
     notePhotoChoice(recipeId, mode);
     if (showEmptyFields && activeRecipeId === recipeId) keepEditingRef.current = recipeId;
@@ -7128,9 +7162,9 @@ export default function PrintPage() {
         title={recipe.title}
         look={{
           label: "Photo",
-          value: photoMode,
+          value: photoChoiceFor(recipeItem.id),
           options: RECIPE_LOOKS,
-          onChange: (id) => setRecipePhotoMode(recipeItem.id, id as PhotoStyle),
+          onChange: (id) => setRecipePhotoChoice(recipeItem.id, id as PhotoChoice),
         }}
         lookAction={photoMode === "none" ? null : photoButton(bookImageOf(recipeItem) ? "Change photo" : "Add photo")}
         fields={[
@@ -7253,23 +7287,25 @@ export default function PrintPage() {
         // shows its photo, over the "Include recipe photo" setting.
         placement={
           cookbookMode
-            ? photoModeFor(recipeId)
+            ? photoChoiceFor(recipeId)
             : (projectMeta.meta.itemPlacements?.[recipeId]?.showPhoto ?? showPhoto)
               ? "card"
               : "none"
         }
-        placementOptions={PHOTO_STYLE_OPTIONS.filter((option) => cookbookMode || option.id !== "full").map(
-          (option) => ({
-            id: option.id,
-            label: !cookbookMode && option.id === "card" ? "In card" : option.short,
-            hint: !cookbookMode && option.id === "card" ? "The photo in this card's header" : option.hint,
-          }),
-        )}
+        placementOptions={
+          cookbookMode
+            ? BOOK_PHOTO_OPTIONS.map((option) => ({ id: option.id, label: option.short, hint: option.hint }))
+            : PHOTO_STYLE_OPTIONS.filter((option) => option.id !== "full").map((option) => ({
+                id: option.id,
+                label: option.id === "card" ? "In card" : option.short,
+                hint: option.id === "card" ? "The photo in this card's header" : option.hint,
+              }))
+        }
         // A card's None / In card only means something once there is a photo,
         // so its dialog leads with the photo.
         placementBelow={!cookbookMode}
         onPlacementChange={(mode) => {
-          if (cookbookMode) return setRecipePhotoMode(recipeId, mode as PhotoStyle);
+          if (cookbookMode) return setRecipePhotoChoice(recipeId, mode as PhotoChoice);
           // The only card there is IS every card, and "Every recipe" is not
           // offered for it, so its choice is the setting itself: remembered on
           // this device, and what the next import starts with. Among several
@@ -7321,13 +7357,13 @@ export default function PrintPage() {
               ? projectMeta.setItemPhotoMode(recipeId, "full", url)
               : setRecipePhotoMode(recipeId, "none")
         }
-        placement={photoModeFor(recipeId)}
-        placementOptions={PHOTO_STYLE_OPTIONS.map((option) => ({
+        placement={photoChoiceFor(recipeId)}
+        placementOptions={BOOK_PHOTO_OPTIONS.map((option) => ({
           id: option.id,
           label: option.short,
           hint: option.hint,
         }))}
-        onPlacementChange={(mode) => setRecipePhotoMode(recipeId, mode as PhotoStyle)}
+        onPlacementChange={(mode) => setRecipePhotoChoice(recipeId, mode as PhotoChoice)}
         openSignal={photoDialogSignal(recipeId)}
         onOpenSignalConsumed={() => clearPhotoDialogSignal(recipeId)}
         label="Photo"
@@ -8409,7 +8445,7 @@ export default function PrintPage() {
           recipeHasPhoto={recipeHasPhoto}
           recipePhotos={{
             shown: cookbookMode ? photoStyle !== "none" : showPhoto,
-            set: (shown) => (cookbookMode ? applyBookPhotoStyle(shown ? "card" : "none") : setAllShowPhoto(shown)),
+            set: (shown) => (cookbookMode ? applyBookPhotoStyle(shown ? (bookPhotoAbove ? "above" : "card") : "none") : setAllShowPhoto(shown)),
           }}
           singleRecipeOnly={singleRecipeOnly}
           sheets={sheets}

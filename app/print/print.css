@@ -3732,11 +3732,13 @@ textarea.recipe-page-fields__input {
   text-transform: uppercase;
 }
 
-/* Book-wide "Photos" style (cookbook Print setup) — three visual tiles, each a
-   tiny page illustration so the choice reads at a glance. */
+/* Book-wide "Photos" style (cookbook Print setup) — one row of visual tiles,
+   however many there are, each a tiny page illustration so the choice reads
+   at a glance. */
 .recipe-photo-style {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -3907,6 +3909,30 @@ textarea.recipe-page-fields__input {
   margin: -1px -1px 2px;
   border-radius: 2px;
   background: color-mix(in srgb, var(--cp-accent) 55%, var(--cp-card));
+}
+
+/* Next to title: a title line with the photo beside it. Above recipe: the
+   photo across the top, taller than a header band. */
+.recipe-photo-preview__headline {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 2px;
+}
+
+.recipe-photo-preview__headline > .recipe-photo-preview__line {
+  flex: 1 1 auto;
+}
+
+.recipe-photo-preview__photo--beside {
+  flex: none;
+  width: 9px;
+  height: 8px;
+  margin: 0;
+}
+
+.recipe-photo-preview__photo--above {
+  height: 16px;
 }
 
 .recipe-photo-preview__line {
@@ -7978,6 +8004,11 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
+/* A cookbook recipe's four (None, Next to title, Above recipe, Full page)
+   go two by two rather than three and a straggler. */
+.image-picker__placement-row:has(> :nth-child(4)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .image-picker__placement-btn {
   display: flex;
   align-items: center;
@@ -9152,6 +9183,25 @@ textarea.recipe-card__toc-title {
    image inside the frame's corners. */
 .recipe-card__photo--editable {
   overflow: hidden;
+}
+
+/* A cookbook recipe's photo across the top of its page (Above recipe,
+   `photoAbove`): the full width of the text and a little over a third of the
+   page's height, with the title under it. Beats every theme's beside-the-title
+   size (those are `.recipe-template--x .recipe-card__photo`), keeps each
+   theme's own frame, and drops any tilt, which reads as a mistake this wide. */
+.recipe-card__header--photo-above {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(var(--recipe-card-gap) * 0.75);
+}
+
+.recipe-card .recipe-card__header--photo-above .recipe-card__photo {
+  width: 100%;
+  height: calc(var(--recipe-card-min-height) * 0.38 * var(--recipe-photo-scale, 1));
+  margin: 0;
+  transform: none;
 }
 
 /* ── Photo mats: no BLURRED shadow, on any theme ──────────────────────────

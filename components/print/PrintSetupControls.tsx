@@ -5,10 +5,9 @@ import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { CheckboxGroup, SelectTile } from "@/components/Controls";
 import { PrintFormatToggle } from "@/components/print/PrintFormatToggle";
 import type { PrintCardSize } from "@/components/RecipeCardPrint";
-import { PHOTO_STYLE_OPTIONS, PhotoStylePreview } from "@/components/print/photoStyle";
+import { BOOK_PHOTO_OPTIONS, PHOTO_STYLE_OPTIONS, PhotoStylePreview, type PhotoChoice } from "@/components/print/photoStyle";
 import { PhotoStyleTip, type PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import { hasMultiRecipeEntitlement } from "@/lib/recipePrinterPurchases";
-import type { PhotoStyle } from "@/lib/project";
 
 interface PrintSetupControlsProps {
   cookbookMode: boolean;
@@ -23,8 +22,8 @@ interface PrintSetupControlsProps {
   anyRecipeHasSourceUrl: boolean;
   /** How many recipes still carry the blurb their website came with. Zero
       hides the clear action: there is nothing left for it to take. */
-  bookPhotoStyle: PhotoStyle | null;
-  applyBookPhotoStyle: (mode: PhotoStyle) => void;
+  bookPhotoStyle: PhotoChoice | null;
+  applyBookPhotoStyle: (mode: PhotoChoice) => void;
   /** Set when the cook has been choosing the same photo layout recipe by
       recipe; see components/print/PhotoStyleTip.tsx. */
   photoStyleTip?: PhotoStyleTipState | null;
@@ -150,7 +149,7 @@ export function PrintSetupControls({
               role="radiogroup"
               aria-labelledby="recipe-photos-label"
             >
-              {PHOTO_STYLE_OPTIONS.map((option) => (
+              {BOOK_PHOTO_OPTIONS.map((option) => (
                 <SelectTile
                   key={option.id}
                   selected={bookPhotoStyle === option.id}

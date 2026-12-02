@@ -201,6 +201,7 @@ export const BOOK_SETTING_KEYS = [
   "tocKicker",
   "tocTitle",
   "photoStyle",
+  "photoAbove",
   "ownPhotosOnly",
   "websitePhotos",
   "pageLooks",

@@ -534,6 +534,7 @@ function InteriorDocument({ payload }: { payload: ExportPayload }) {
     // handed the same one the editor previewed, or a derived opener (a facing
     // collage, an in-card band) would exist on screen and not on paper.
     photoStyle: cookbookMode ? photoStyle : undefined,
+    photoAbove: Boolean(settings.photoAbove),
     ownPhotosOnly,
     websitePhotos,
     cardSize,

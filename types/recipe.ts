@@ -525,6 +525,11 @@ export interface RecipePagePlacement {
       force this recipe's header photo on/off regardless. Ignored for
       `image-spread`, whose photo IS the facing page. */
   showPhoto?: boolean;
+  /** Per-recipe override of the book-wide `photoAbove`: an in-page photo
+      across the top of this recipe's page (`true`) or beside its title
+      (`false`). `undefined` = follow the book. Means nothing unless the
+      recipe shows its photo in the page. */
+  photoAbove?: boolean;
   /** Per-recipe override of the book-wide "Recipe link" setting (cookbook mode),
       the link's counterpart to `showPhoto`. `undefined` = follow the book;
       `true`/`false` = force this recipe's source link on/off. Adding a link to
@@ -701,6 +706,8 @@ export interface PrintProjectSettings {
   tocKicker?: string;
   tocTitle?: string;
   photoStyle?: "none" | "card" | "full";
+  /** See `ProjectMeta.photoAbove`. */
+  photoAbove?: boolean;
   /** A cookbook made after recipe photos stopped being pulled in: it shows
       only photos the cook added (`RecipePagePlacement.photoUrl`), never the
       image a recipe imported with. Absent on every older book, which keep
