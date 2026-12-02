@@ -15,6 +15,7 @@ import { peekGift, redeemGift, rememberPendingGift, takePendingGift, type Public
 import { track } from "@/lib/analytics";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { announceProWelcome } from "@/lib/proWelcome";
 
 /**
  * /redeem and /redeem/<code>: the address printed on the gift card and the
@@ -133,6 +134,9 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
       } else if (result.ok) {
         track("gift_redeemed", result.kind === "pro_year" ? { kind: result.kind, fulfillment: result.fulfillment } : { kind: result.kind });
         setOutcome(result);
+        // The same "You're on Pro" as a purchase, once the year is on the
+        // account (Amelia, 2026-12-02). Not while it's still being granted.
+        if (result.kind === "pro_year" && result.fulfillment !== "pending") announceProWelcome({ gift: true });
       } else {
         setError(FAILURE[result.reason] ?? FAILURE.not_found);
       }
@@ -204,6 +208,25 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
         )}
         {outcome ? (
           <Redeemed outcome={outcome} />
+        ) : preview && !preview.gift.redeemable ? (
+          // Already redeemed (or refunded): never the form again, which read
+          // as a gift still to claim when someone came back to the link
+          // (Amelia, 2026-12-02). Test: RedeemPage.test.tsx.
+          <>
+            <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">This gift has been redeemed</h1>
+            <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
+              It&rsquo;s on the account that redeemed it. If that&rsquo;s yours, it&rsquo;s ready to use.
+            </p>
+            <div className="mt-cp-5">
+              {preview.gift.kind === "cookbook" ? (
+                <CookbookStartButton />
+              ) : (
+                <Link href="/" className="btn btn-primary">
+                  Start adding recipes
+                </Link>
+              )}
+            </div>
+          </>
         ) : (
           <>
             <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">
@@ -307,7 +330,7 @@ function Redeemed({ outcome }: { outcome: Outcome }) {
       {/* Straight to making something: the homepage opens on adding a recipe
           (Amelia, 2026-12-01). */}
       <Link href="/" className="btn btn-primary mt-cp-5">
-        Add your first recipe
+        Start adding recipes
       </Link>
     </>
   );
