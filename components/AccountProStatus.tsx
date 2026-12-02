@@ -364,7 +364,7 @@ export function AccountProStatus({ user }: { user: User }) {
         )}
         {proMessage && <p className="mt-1 text-cp-small text-ink-soft">{proMessage}</p>}
         <AccountAvailableGifts uid={uid} />
-        <AccountCookbookPurchases uid={uid} />
+        <AccountCookbookPurchases uid={uid} onlyIfBought={isPartner} />
         <AccountGiftPurchases uid={uid} />
       </div>
 

@@ -3537,6 +3537,7 @@ export default function PrintPage() {
     cookPilotUser,
     cookPilotAuthReady,
     template,
+    readWhenEmpty: Boolean(projectMeta.meta.cookbookMode),
   });
 
   // The live RevenueCat read whenever it succeeded — even confirming
@@ -3734,6 +3735,7 @@ export default function PrintPage() {
   // `onSignInRequired`, which runs before the purchase's first await, so it is
   // set just for the one call (see buyCookbookAndStay).
   const cookbookPurchaseThenRef = useRef<CookbookPurchaseThen>("download");
+  const isPartner = hasPartnerEntitlement(effectiveCustomerInfo.customerInfo);
   const {
     cookbookPrice,
     cookbookFullPrice,
@@ -3754,7 +3756,7 @@ export default function PrintPage() {
     // Null until RevenueCat has answered for a signed-in cook, so a book settles whether they're
     // a partner while it opens, never after they've started on it.
     isPartner:
-      hasPartnerEntitlement(effectiveCustomerInfo.customerInfo) ||
+      isPartner ||
       (cookPilotUser && customerInfoStatus === "idle" ? null : false),
     showToast,
     showErrorToast,
@@ -9001,6 +9003,7 @@ export default function PrintPage() {
         fullPrice={cookbookFullPrice !== cookbookPrice ? cookbookFullPrice : undefined}
         discount={cookbookOffer.discount}
         hasRecipes={recipeCount > 0}
+        partner={isPartner}
         onClose={() => {
           // The X, Escape and the backdrop only dismiss the panel. The cook
           // just watched this book get built; closing the thing sitting on top
@@ -9131,6 +9134,7 @@ export default function PrintPage() {
           price={cookbookPrice}
           fullPrice={cookbookFullPrice !== cookbookPrice ? cookbookFullPrice : undefined}
         discount={cookbookOffer.discount}
+          partner={isPartner}
           onMake={makeCookbookFromCards}
         />
       )}

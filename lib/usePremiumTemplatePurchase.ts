@@ -23,6 +23,9 @@ interface UsePremiumTemplatePurchaseOptions {
   cookPilotUser: User | null;
   cookPilotAuthReady: boolean;
   template: RecipePrintTemplate;
+  /** Read a signed-in cook's purchases even with nothing to print yet. A cookbook needs this:
+      whether its cook is a partner (lib/partner.ts) is settled as it opens, before any recipe. */
+  readWhenEmpty?: boolean;
 }
 
 /**
@@ -37,6 +40,7 @@ export function usePremiumTemplatePurchase({
   items,
   cookPilotUser,
   cookPilotAuthReady,
+  readWhenEmpty = false,
   template,
 }: UsePremiumTemplatePurchaseOptions) {
   const [revenueCatUserId, setRevenueCatUserId] = useState<string | null>(null);
@@ -114,6 +118,8 @@ export function usePremiumTemplatePurchase({
   }
 
   const hasItems = (items?.length ?? 0) > 0;
+  // A signed-in cook's account already exists, so reading it early creates nothing.
+  const readNow = hasItems || (readWhenEmpty && Boolean(cookPilotUser));
 
   useEffect(() => {
     // Gated on having something to print. This only reads (or mints locally)
@@ -121,7 +127,7 @@ export function usePremiumTemplatePurchase({
     // customer exists until there's a purchase, a claim, or a login. Wait for
     // Firebase's initial auth restore first so a signed-in browser does not
     // briefly load anonymous entitlements and mark owned templates as locked.
-    if (!hasItems || !cookPilotAuthReady) return;
+    if (!readNow || !cookPilotAuthReady) return;
 
     const requestId = identityRequestRef.current + 1;
     identityRequestRef.current = requestId;
@@ -175,7 +181,7 @@ export function usePremiumTemplatePurchase({
     // Firebase hands `onAuthStateChanged` a fresh one on every token refresh
     // (roughly hourly), so an account that hadn't changed re-ran this too.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cookPilotAuthReady, cookPilotUser?.uid, hasItems]);
+  }, [cookPilotAuthReady, cookPilotUser?.uid, readNow]);
 
   useEffect(() => {
     if (!revenueCatUserId) return;
