@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
-import { BookIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
+import { BookIcon, CheckCircleIcon, CheckIcon, CrownIcon, ICON_SIZE, SpinnerIcon, WaveIcon } from "@/components/icons";
 import { PARTNER_INVITE_COOKIE, normalizePartnerCode, redeemPartnerInvite } from "@/lib/partner";
 
 /** Set across the reload after a claim, so the page comes back saying it worked. */
@@ -22,15 +23,21 @@ function forgetInviteCode() {
 
 type View = "loading" | "sign_in" | "claiming" | "claimed" | "not_found" | "already_redeemed" | "failed" | "no_code";
 
-const COPY: Record<Exclude<View, "loading" | "claiming">, { title: string; body: string }> = {
-  sign_in: {
-    title: "Welcome, partner",
-    body: "Sign in or create an account to get RecipePrinter Pro for life, and every cookbook free.",
+/** What a partnership includes, shown before and after claiming. Tied to the partnership, not "for life". */
+const PERKS = [
+  {
+    Icon: CrownIcon,
+    title: "RecipePrinter Pro",
+    body: "Every theme, 4×6 cards, printing several recipes at once and no monthly import limit.",
   },
-  claimed: {
-    title: "You're all set",
-    body: "You have RecipePrinter Pro for life, and every cookbook you make is free to download and print.",
+  {
+    Icon: BookIcon,
+    title: "Free cookbooks",
+    body: "Download and print every cookbook you make, as many as you like.",
   },
+] as const;
+
+const COPY: Record<Exclude<View, "loading" | "claiming" | "claimed" | "sign_in">, { title: string; body: string }> = {
   not_found: {
     title: "We couldn't find this invite",
     body: "The link may be incomplete. Ask for a new one and we'll get you set up.",
@@ -98,26 +105,78 @@ export default function PartnerPage() {
     void claim(code);
   }, [ready, user]);
 
-  const copy = view === "loading" || view === "claiming" ? null : COPY[view];
+  const copy =
+    view === "loading" || view === "claiming" || view === "claimed" || view === "sign_in" ? null : COPY[view];
 
   return (
     <div className="min-h-screen bg-page text-ink">
       <SiteHeader sticky chrome="page" />
       <main className="mx-auto w-full max-w-5xl px-cp-4 py-cp-5 sm:px-cp-6 sm:py-cp-7">
-        {copy ? (
+        {view === "claimed" ? (
+          <div className="mx-auto flex max-w-xl flex-col items-center rounded-xl border border-line bg-card px-cp-4 py-cp-7 text-center sm:px-cp-7">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-100 text-brand-ink">
+              <CheckIcon size={32} />
+            </span>
+            <h1 className="mt-cp-5 text-cp-h2 font-extrabold tracking-[-0.02em]">
+              Thank you for partnering with us
+            </h1>
+            <p className="mt-cp-2 max-w-sm text-cp-body text-ink-soft leading-relaxed">
+              Here&apos;s what&apos;s yours now.
+            </p>
+            <ul className="mt-cp-5 flex flex-col gap-cp-2 text-left">
+              {PERKS.map(({ title }) => (
+                <li key={title} className="flex items-center gap-cp-2 text-cp-body text-ink">
+                  <CheckCircleIcon size={ICON_SIZE.md} className="shrink-0 text-brand-ink" />
+                  {title}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-cp-6 flex flex-wrap justify-center gap-cp-3">
+              <CookbookStartButton />
+              <Link href="/" className="btn btn-secondary">
+                Print recipes
+              </Link>
+            </div>
+          </div>
+        ) : view === "sign_in" ? (
+          <div className="mx-auto max-w-2xl rounded-xl border border-line bg-card px-cp-4 py-cp-6 sm:px-cp-7 sm:py-cp-7">
+            <div className="flex flex-col items-center text-center">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-ink">
+                <WaveIcon size={24} />
+              </span>
+              <p className="mt-cp-4 text-cp-label font-semibold uppercase tracking-[0.08em] text-brand-ink">
+                RecipePrinter partner
+              </p>
+              <h1 className="mt-cp-2 text-cp-h2 font-extrabold tracking-[-0.02em]">Your partnership is ready</h1>
+              <p className="mt-cp-2 max-w-md text-cp-body text-ink-soft leading-relaxed">
+                Sign in or create an account and we&apos;ll add all of this to it.
+              </p>
+            </div>
+            <ul className="mt-cp-6 divide-y divide-line rounded-lg border border-line">
+              {PERKS.map(({ Icon, title, body }) => (
+                <li key={title} className="flex items-start gap-cp-3 px-cp-4 py-cp-4">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-ink">
+                    <Icon size={ICON_SIZE.md} />
+                  </span>
+                  <div>
+                    <p className="text-cp-body font-semibold text-ink">{title}</p>
+                    <p className="mt-0.5 text-cp-small text-ink-soft leading-relaxed">{body}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-cp-6 flex justify-center">
+              <button type="button" className="btn btn-primary" onClick={() => setShowLogin(true)}>
+                Sign in to claim
+              </button>
+            </div>
+          </div>
+        ) : copy ? (
           <div className="flex flex-col items-center rounded-xl border border-line bg-card px-cp-4 py-cp-5 text-center sm:px-cp-6 sm:py-cp-7">
             <BookIcon size={32} className="text-ink-soft" />
             <h1 className="mt-cp-4 text-cp-h2 font-extrabold tracking-[-0.02em]">{copy.title}</h1>
             <p className="mt-cp-2 max-w-sm text-cp-body text-ink-soft leading-relaxed">{copy.body}</p>
-            {view === "sign_in" ? (
-              <button type="button" className="btn btn-primary mt-cp-5" onClick={() => setShowLogin(true)}>
-                Sign in to claim
-              </button>
-            ) : view === "claimed" ? (
-              <div className="mt-cp-5">
-                <CookbookStartButton />
-              </div>
-            ) : view === "failed" ? (
+            {view === "failed" ? (
               <button
                 type="button"
                 className="btn btn-primary mt-cp-5"
