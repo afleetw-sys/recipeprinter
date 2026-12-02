@@ -101,7 +101,12 @@
   left: calc(var(--gift-u) * 372);
   top: calc(var(--gift-u) * 180);
   width: calc(var(--gift-u) * 1034);
+  /* Clipped sideways only, for the ellipsis. A script name (Christmas's Grand
+     Hotel) is taller than the line, and clipping it top and bottom cut the
+     tails off the g and J in "Grandma June" (Amelia, 2026-12-01). */
   overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   color: var(--gift-orange);
   font-family: var(--gift-title-font);
   /* Full size until the line is full, then just small enough to fit its
@@ -132,7 +137,10 @@
   box-sizing: border-box;
   width: 100%;
   min-height: calc(var(--gift-u) * 70);
+  /* Sideways only, as the "For" line. */
   overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
   padding: 0 calc(var(--gift-u) * 4) calc(var(--gift-u) * 8);
   border-bottom: calc(var(--gift-u) * 2.5) solid var(--gift-ink);
   /* As the "For" line: full size until it fills its 584 units. */
