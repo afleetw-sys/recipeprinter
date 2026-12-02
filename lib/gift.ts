@@ -53,7 +53,7 @@ export function giftStatus(giftId: string): Promise<{ ready: false } | { ready: 
 /**
  * Waits for the webhook to record a just-bought gift. RevenueCat usually
  * delivers within seconds; past `timeoutMs` the caller says it'll appear in
- * "Your gifts" shortly.
+ * "Past gifts" shortly.
  */
 export async function waitForGift(giftId: string, timeoutMs = 45_000): Promise<BoughtGift | null> {
   const started = Date.now();

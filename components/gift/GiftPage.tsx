@@ -134,6 +134,15 @@ export function GiftPage() {
     };
   }, [user, phase.step]);
 
+  // Arriving at /gift#your-gifts (Settings' "See all"): the list only exists
+  // once it has loaded, after the browser has already looked for the anchor.
+  const hasGifts = Boolean(gifts && gifts.length > 0);
+  useEffect(() => {
+    if (hasGifts && window.location.hash === "#your-gifts") {
+      document.getElementById("your-gifts")?.scrollIntoView({ block: "start" });
+    }
+  }, [hasGifts]);
+
   useEffect(() => {
     if (!user || !buyAfterSignIn || phase.step !== "idle") return;
     const giftKind = buyAfterSignIn;
@@ -369,15 +378,28 @@ export function GiftPage() {
                   {`${choice.buy} for ${price(choice.price)}`}
                 </button>
                 {error && <p className="field-error" role="alert">{error}</p>}
-                {/* For the one who was given a card and landed here instead of
-                    /redeem, under the button (Amelia, 2026-12-01). */}
-                <p className="text-center text-cp-caption text-ink-soft sm:text-cp-small">
-                  Or{" "}
-                  <Link href="/redeem" className="font-bold text-ink underline underline-offset-2 hover:text-accent-ink">
-                    redeem your gift card
-                  </Link>{" "}
-                  here
-                </p>
+                {/* The two other reasons to be here, under the button: a card
+                    to redeem, or a gift already bought, whose list sits below
+                    the workspace where no one would find it (Amelia, 2026-12-02). */}
+                {gifts && gifts.length > 0 ? (
+                  <p className="text-center text-cp-caption text-ink-soft sm:text-cp-small">
+                    <Link href="/redeem" className="font-bold text-ink underline underline-offset-2 hover:text-accent-ink">
+                      Redeem a gift card
+                    </Link>
+                    <span aria-hidden className="mx-cp-2">·</span>
+                    <a href="#your-gifts" className="font-bold text-ink underline underline-offset-2 hover:text-accent-ink">
+                      See past gifts
+                    </a>
+                  </p>
+                ) : (
+                  <p className="text-center text-cp-caption text-ink-soft sm:text-cp-small">
+                    Or{" "}
+                    <Link href="/redeem" className="font-bold text-ink underline underline-offset-2 hover:text-accent-ink">
+                      redeem your gift card
+                    </Link>{" "}
+                    here
+                  </p>
+                )}
               </div>
               {/* Where the buy bar would sit unpinned: out of view means it is pinned. */}
               <span ref={buyBarEndRef} aria-hidden className="rp-gift-form__end block h-px" />
@@ -429,7 +451,7 @@ export function GiftPage() {
               <>
                 <h2 id="gift-ready-title" className="text-cp-dialog-title font-bold tracking-tight">Your gift is ready</h2>
                 <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
-                  Print the card or send the picture or link yourself. It stays under Your gifts, so you can download it again any time.
+                  Print the card or send the picture or link yourself. It stays in Past gifts at the bottom of this page, so you can download it again any time.
                 </p>
               </>
             }
@@ -437,7 +459,7 @@ export function GiftPage() {
         </Dialog>
       )}
 
-      {/* Paid, but the card took longer than we wait: it lands in Your gifts.
+      {/* Paid, but the card took longer than we wait: it lands in Past gifts.
           "Almost ready", not "on its way": nothing is sent (Amelia, 2026-12-01). */}
       {phase.step === "late" && (
         <Dialog
@@ -452,7 +474,7 @@ export function GiftPage() {
           </IconButton>
           <h2 id="gift-late-title" className="pr-10 text-cp-dialog-title font-bold tracking-tight">Your card is almost ready</h2>
           <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft">
-            Paid, thank you. Give it a minute and it&rsquo;ll be under Your gifts on this page.
+            Paid, thank you. Give it a minute and it&rsquo;ll be in Past gifts at the bottom of this page.
           </p>
           <div className="mt-cp-6 flex justify-end">
             <button type="button" className="btn btn-primary" onClick={startOver}>
@@ -498,7 +520,7 @@ export function GiftPage() {
 /**
  * The card with its real code, and the ways to send it: /print's split
  * button (Print, the print-ready PDF; or a picture), then Copy link as the lesser
- * option. In Your gifts the design can still be switched; the ready dialog
+ * option. In Past gifts the design can still be switched; the ready dialog
  * shows the one they picked (Amelia, 2026-12-01).
  */
 function GiftCardActions({
@@ -597,7 +619,7 @@ function YourGifts({ gifts }: { gifts: BoughtGift[] }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section id="your-gifts" className="mt-cp-8 scroll-mt-24 border-t border-line pt-cp-6" aria-labelledby="your-gifts-heading">
-      <h2 id="your-gifts-heading" className="text-cp-h3 font-extrabold">Your gifts</h2>
+      <h2 id="your-gifts-heading" className="text-cp-h3 font-extrabold">Past gifts</h2>
       <ul className="mt-cp-4 flex flex-col divide-y divide-line rounded-lg border border-line bg-card">
         {gifts.map((gift) => (
           <li key={gift.code} className="p-cp-4">
