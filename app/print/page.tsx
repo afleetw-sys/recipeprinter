@@ -3536,6 +3536,7 @@ export default function PrintPage() {
     cookPilotUser,
     cookPilotAuthReady,
     template,
+    readWhenEmpty: Boolean(projectMeta.meta.cookbookMode),
   });
 
   // The live RevenueCat read whenever it succeeded — even confirming
