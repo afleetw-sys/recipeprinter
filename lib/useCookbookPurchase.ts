@@ -22,6 +22,7 @@ import {
   markCookbookUnlockPending,
   pendingCookbookUnlock,
 } from "@/lib/cookbookUnlocks";
+import { unlockPartnerCookbooks } from "@/lib/partner";
 
 interface UseCookbookPurchaseOptions {
   cookPilotUser: User | null;
@@ -32,6 +33,9 @@ interface UseCookbookPurchaseOptions {
       caller from `effectiveCustomerInfo`/the signed-in profile, re-checked
       fresh at call time rather than cached here. */
   offer: CookbookOffer;
+  /** A partner (lib/partner.ts): every cookbook is theirs free. A locked book is unlocked by
+      the server instead of ever showing a price or opening checkout. */
+  isPartner: boolean;
   showToast: (message: string) => void;
   /** For a failure the cook needs to notice. Optional: a caller with only one
       kind of message (the account menu's inline status) falls back to `showToast`. */
@@ -75,6 +79,7 @@ export function useCookbookPurchase({
   cookbookMode,
   projectId,
   offer,
+  isPartner,
   showToast,
   showErrorToast = showToast,
   clearToast,
@@ -134,6 +139,32 @@ export function useCookbookPurchase({
     setProjectUnlocked(true);
   }, [projectId, projectUnlocked]);
 
+  // A partner's locked book: the server writes its unlock (and every other cookbook's in the
+  // account), once per book per page. Until it answers the book reads as loading, so a partner
+  // never sees the free-preview cap or a price.
+  const [partnerAttemptKey, setPartnerAttemptKey] = useState<string | null>(null);
+  const [partnerUnlocking, setPartnerUnlocking] = useState(false);
+  useEffect(() => {
+    if (!cookbookMode || !isPartner || !unlockKey || projectUnlocked) return;
+    if (resolvedUnlockKey !== unlockKey || partnerAttemptKey === unlockKey) return;
+    setPartnerAttemptKey(unlockKey);
+    setPartnerUnlocking(true);
+    let cancelled = false;
+    unlockPartnerCookbooks(projectId)
+      .then((ok) => {
+        if (!ok || cancelled) return;
+        markCookbookProjectUnlockedLocal(projectId);
+        setProjectUnlocked(true);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setPartnerUnlocking(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cookbookMode, isPartner, unlockKey, projectUnlocked, resolvedUnlockKey, partnerAttemptKey, projectId]);
+
   /* The legacy account-wide bridge lived here, and it was a free-unlock hole.
      It granted access to whatever project was open whenever the RevenueCat
      `cookbook` entitlement was present and no unlock doc was found — guarded
@@ -156,7 +187,7 @@ export function useCookbookPurchase({
   // unlocked. Doing so is what produced a book that showed as owned on this
   // page and "Not purchased" on /projects at the same time.
   const cookbookUnlockLoading = Boolean(
-    cookbookMode && cookPilotUser && resolvedUnlockKey !== unlockKey,
+    cookbookMode && cookPilotUser && (resolvedUnlockKey !== unlockKey || partnerUnlocking),
   );
   const cookbookAccessStatus: "loading" | "unlocked" | "locked" = !cookbookMode
     ? "unlocked"
@@ -196,6 +227,18 @@ export function useCookbookPurchase({
     const linkCode = prefillsDiscountCode(usingOffer.productId) ? rememberedDiscountCode() : null;
     try {
       if (isCookbookProjectUnlocked(projectId)) {
+        setProjectUnlocked(true);
+        onUnlocked(false);
+        return;
+      }
+      // Pressed before (or after a failed) automatic unlock: a partner never reaches checkout.
+      if (isPartner) {
+        const unlocked = await unlockPartnerCookbooks(projectId).catch(() => false);
+        if (!unlocked) {
+          showErrorToast("We couldn't unlock this cookbook. Try again in a moment.");
+          return;
+        }
+        markCookbookProjectUnlockedLocal(projectId);
         setProjectUnlocked(true);
         onUnlocked(false);
         return;

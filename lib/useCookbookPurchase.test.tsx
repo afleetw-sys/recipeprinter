@@ -39,6 +39,7 @@ function setup(cookPilotUser: User | null) {
       cookbookMode: true,
       projectId: "book-1",
       offer: FULL_PRICE_COOKBOOK_OFFER,
+      isPartner: false,
       showToast: vi.fn(),
       clearToast: vi.fn(),
       onFreshPurchase: vi.fn(),

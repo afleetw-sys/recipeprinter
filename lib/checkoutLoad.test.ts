@@ -193,6 +193,7 @@ const afterSignIn = {
         cookPilotUser: { uid: "uid", email: null } as never,
         cookbookMode: true,
         projectId: "p1",
+        isPartner: false,
         offer: FULL_PRICE_COOKBOOK_OFFER,
         showToast: vi.fn(),
         clearToast: vi.fn(),
