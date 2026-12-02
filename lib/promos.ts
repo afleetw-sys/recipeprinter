@@ -19,7 +19,7 @@ export type Promo = {
   slugs: string[];
   /** The whole banner sentence. `linkPhrase` must appear in it exactly. */
   text: string;
-  /** Words in `text` that start a cookbook with `?code=` on the way in. */
+  /** Words in `text` that copy the code when clicked (bold, no underline). */
   linkPhrase: string;
   /** The discount code, added to the link as `?code=` for checkout. */
   code: string;
@@ -33,7 +33,7 @@ export const PROMOS: Promo[] = [
     enabled: true,
     slugs: ["paprika-to-cookbook", "print-paprika-recipes"],
     text: "Coming from Paprika? Use code FROMPAPRIKA for 25% off your cookbook through Dec 13.",
-    linkPhrase: "Use code FROMPAPRIKA",
+    linkPhrase: "FROMPAPRIKA",
     code: "FROMPAPRIKA",
     // 2026-12-14T00:00 America/Indianapolis. Indiana is on EST (UTC-5) in
     // December, so the banner is gone from the start of Dec 14 there.
