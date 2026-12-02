@@ -59,6 +59,10 @@ describe("Customize theme's Fine-tune sizes rows", () => {
           setStacked={() => {}}
           background
           setBackground={() => {}}
+          titleFont={null}
+          setTitleFont={() => {}}
+          textFont={null}
+          setTextFont={() => {}}
           template="classic"
           customized
           onReset={() => {}}

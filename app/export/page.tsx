@@ -16,6 +16,7 @@ import { fontScaleVars, normalizeFontScale } from "@/lib/fontScale";
 import { normalizePageLooks } from "@/lib/pageLooks";
 import { normalizePhotoScale } from "@/lib/photoScale";
 import { accentRootProps } from "@/lib/themeAccent";
+import { fontRootProps } from "@/lib/themeFonts";
 import { lookFor, showsBackground, normalizeThemeLooks } from "@/lib/themeLooks";
 import { ThemeArtProvider } from "@/lib/themeArt";
 import { QuietThemeProvider } from "@/lib/bookTheme";
@@ -351,6 +352,7 @@ function CoverWrapDocument({ payload }: { payload: ExportPayload }) {
   // The cook's accent for this theme, as the interior has it.
   const look = lookFor(normalizeThemeLooks(project.settings.themeLooks, project.settings), template);
   const accentRoot = accentRootProps(look.accent, template);
+  const fontRoot = fontRootProps(look.titleFont, look.textFont, template);
   // The printer's own numbers when we have them, ours only as a fallback.
   const geometry = payload.coverSheet
     ? coverWrapGeometryFromSheet(preset, payload.coverSheet)
@@ -396,10 +398,10 @@ function CoverWrapDocument({ payload }: { payload: ExportPayload }) {
     // The front panel places its photo as the book does (lib/bookTheme.tsx).
     <QuietThemeProvider quiet={Boolean(project.settings.quietTheme)}>
     <div
-      className={`recipe-page-deck rp-exporting rp-page-cover-wrap recipe-print-preview recipe-print-preview--letter recipe-print-preview--book-preset recipe-print-preview--book-art ${accentRoot.className}${
+      className={`recipe-page-deck rp-exporting rp-page-cover-wrap recipe-print-preview recipe-print-preview--letter recipe-print-preview--book-preset recipe-print-preview--book-art ${accentRoot.className} ${fontRoot.className}${
         showsBackground(look, template, true) ? "" : " recipe-background-off"
       }`}
-      style={{ ...bookPageVars, ...wrapStyle, ...accentRoot.style }}
+      style={{ ...bookPageVars, ...wrapStyle, ...accentRoot.style, ...fontRoot.style }}
       data-export-root="true"
     >
       {/* The wrap's sheet size depends on the book's page count, so it cannot
@@ -475,6 +477,8 @@ function InteriorDocument({ payload }: { payload: ExportPayload }) {
   // Which recipe fields the book shows (lib/recipeFields.ts), as on screen.
   const fieldSwitches = useMemo(() => normalizeFieldSwitches(settings.fieldSwitches), [settings.fieldSwitches]);
   const accentRoot = accentRootProps(look.accent, template);
+  // And its fonts, on the root over the pages and the measurers alike.
+  const fontRoot = fontRootProps(look.titleFont, look.textFont, template);
   // One band color or utensil for every recipe, as on screen (lib/themeArt.tsx).
   const themeArt = useMemo(() => ({ posterColor: look.posterColor, utensil: look.utensil }), [look.posterColor, look.utensil]);
   const cookbookMode = Boolean(settings.cookbookMode);
@@ -542,6 +546,8 @@ function InteriorDocument({ payload }: { payload: ExportPayload }) {
     photoScale,
     stacked: look.stacked,
     fieldSwitches,
+    titleFont: look.titleFont,
+    textFont: look.textFont,
     pageLooks,
     // The book's real page — what every recipe is measured against, and what
     // the preview draws too, so the two cannot disagree.
@@ -587,10 +593,10 @@ function InteriorDocument({ payload }: { payload: ExportPayload }) {
     <div
       className={`recipe-page-deck rp-exporting ${preset.pageClass}${preset.coilBound ? " rp-coil" : ""} ${
         cookbookMode ? "recipe-page-deck--book" : ""
-      }${payload.brandHidden ? " recipe-print-page--pro" : ""} ${accentRoot.className}${
+      }${payload.brandHidden ? " recipe-print-page--pro" : ""} ${accentRoot.className} ${fontRoot.className}${
         showsBackground(look, template, cookbookMode) ? "" : " recipe-background-off"
       }`}
-      style={{ ...exportStyle, ...accentRoot.style }}
+      style={{ ...exportStyle, ...accentRoot.style, ...fontRoot.style }}
       data-export-root="true"
       data-photo-finish={payload.photoFinish ?? "standard"}
     >

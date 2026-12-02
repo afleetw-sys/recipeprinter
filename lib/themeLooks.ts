@@ -8,11 +8,12 @@ import {
   type AccentColor,
   type SupperUtensil,
 } from "@/lib/themeAccent";
+import { normalizeTextFont, normalizeTitleFont, ownFonts, type ThemeFont } from "@/lib/themeFonts";
 import type { RecipePrintTemplate } from "@/types/recipe";
 
 /**
  * What a cook has customized about one theme: its text size, photo size,
- * accent color, ingredients stacked or not, and for a theme whose art takes
+ * accent color, ingredients stacked or not, fonts, and for a theme whose art takes
  * turns by recipe, one piece for every recipe instead (Poster's band color, Supper's utensil).
  * Each theme keeps its own. Changing Bistro's text size leaves Garden's alone,
  * and switching back to Bistro brings Bistro's back, so trying themes never
@@ -38,6 +39,10 @@ export interface ThemeLook {
       picked. Absent: the format's default, off on recipe cards and on in a
       cookbook (Amelia, 2026-11-29). See `showsBackground`. */
   background?: boolean;
+  /** Another theme's font for titles (lib/themeFonts.ts). Absent: the theme's own. */
+  titleFont?: ThemeFont;
+  /** Another theme's font for everything else. Absent: the theme's own. */
+  textFont?: ThemeFont;
 }
 
 export type ThemeLooks = Partial<Record<RecipePrintTemplate, ThemeLook>>;
@@ -53,6 +58,9 @@ export interface ResolvedThemeLook {
   stacked: boolean;
   /** null: the format's default (`showsBackground`). */
   background: boolean | null;
+  /** null: the theme's own. */
+  titleFont: ThemeFont | null;
+  textFont: ThemeFont | null;
 }
 
 export const DEFAULT_THEME_LOOK: ResolvedThemeLook = {
@@ -63,6 +71,8 @@ export const DEFAULT_THEME_LOOK: ResolvedThemeLook = {
   utensil: null,
   stacked: false,
   background: null,
+  titleFont: null,
+  textFont: null,
 };
 
 export function lookFor(looks: ThemeLooks, template: RecipePrintTemplate): ResolvedThemeLook {
@@ -75,6 +85,8 @@ export function lookFor(looks: ThemeLooks, template: RecipePrintTemplate): Resol
     utensil: look?.utensil ?? null,
     stacked: look?.stacked === true,
     background: hasThemeBackgroundColor(template) && typeof look?.background === "boolean" ? look.background : null,
+    titleFont: look?.titleFont ?? null,
+    textFont: look?.textFont ?? null,
   };
 }
 
@@ -102,7 +114,9 @@ export function isProCustomized(look: ResolvedThemeLook): boolean {
     look.accent !== null ||
     look.posterColor !== null ||
     look.utensil !== null ||
-    look.stacked
+    look.stacked ||
+    look.titleFont !== null ||
+    look.textFont !== null
   );
 }
 
@@ -115,6 +129,10 @@ export function withLook(
 ): ThemeLooks {
   const next = { ...lookFor(looks, template), ...change };
   if (!hasThemeBackgroundColor(template)) next.background = null;
+  // Picking the theme's own font is going back to it, not a change.
+  const own = ownFonts(template);
+  if (next.titleFont === own.title) next.titleFont = null;
+  if (next.textFont === own.text) next.textFont = null;
   const rest = { ...looks };
   delete rest[template];
   if (!isCustomized(next)) return rest;
@@ -126,6 +144,8 @@ export function withLook(
   if (next.utensil !== null) look.utensil = next.utensil;
   if (next.stacked) look.stacked = true;
   if (next.background !== null) look.background = next.background;
+  if (next.titleFont !== null) look.titleFont = next.titleFont;
+  if (next.textFont !== null) look.textFont = next.textFont;
   return { ...rest, [template]: look };
 }
 
@@ -141,7 +161,7 @@ export function normalizeThemeLooks(stored: unknown, legacy: { fontScale?: unkno
     for (const option of RECIPE_PRINT_TEMPLATE_OPTIONS) {
       const raw = (stored as Record<string, unknown>)[option.id];
       if (!raw || typeof raw !== "object") continue;
-      const { fontScale, photoScale, accent, posterColor, utensil, stacked, background } = raw as Record<string, unknown>;
+      const { fontScale, photoScale, accent, posterColor, utensil, stacked, background, titleFont, textFont } = raw as Record<string, unknown>;
       looks = withLook(looks, option.id, {
         fontScale: normalizeFontScale(fontScale),
         photoScale: normalizePhotoScale(photoScale),
@@ -150,6 +170,8 @@ export function normalizeThemeLooks(stored: unknown, legacy: { fontScale?: unkno
         utensil: option.id === "supper" ? normalizeUtensil(utensil) : null,
         stacked: stacked === true,
         background: typeof background === "boolean" ? background : null,
+        titleFont: normalizeTitleFont(titleFont),
+        textFont: normalizeTextFont(textFont),
       });
     }
     return looks;

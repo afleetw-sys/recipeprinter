@@ -32,6 +32,10 @@ function renderPanel(template: RecipePrintTemplate) {
       setStacked={() => {}}
       background
       setBackground={() => {}}
+      titleFont={null}
+      setTitleFont={() => {}}
+      textFont={null}
+      setTextFont={() => {}}
       template={template}
       customized={false}
       onReset={() => {}}

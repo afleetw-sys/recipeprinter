@@ -247,6 +247,7 @@ import {
 } from "@/lib/pageLooks";
 import { DEFAULT_PHOTO_SCALE, type PhotoScale } from "@/lib/photoScale";
 import { accentRootProps, type AccentColor, type SupperUtensil } from "@/lib/themeAccent";
+import { fontRootProps, type ThemeFont } from "@/lib/themeFonts";
 import { ThemeArtProvider } from "@/lib/themeArt";
 import { QuietThemeProvider, coverPhotoPlacement } from "@/lib/bookTheme";
 import {
@@ -488,8 +489,9 @@ export default function PrintPage() {
       the current theme's. Pro on recipe cards; included in a cookbook. */
   const [themeLooks, setThemeLooks] = useState<ThemeLooks>({});
   const themeLook = lookFor(themeLooks, template);
-  const { fontScale, photoScale, accent, posterColor, utensil, stacked } = themeLook;
+  const { fontScale, photoScale, accent, posterColor, utensil, stacked, titleFont, textFont } = themeLook;
   const accentRoot = accentRootProps(accent, template);
+  const fontRoot = fontRootProps(titleFont, textFont, template);
   const themeArt = useMemo(() => ({ posterColor, utensil }), [posterColor, utensil]);
   const setFontScale = useCallback(
     (value: FontScale) => setThemeLooks((looks) => withLook(looks, template, { fontScale: value })),
@@ -517,6 +519,14 @@ export default function PrintPage() {
   );
   const setBackground = useCallback(
     (value: boolean) => setThemeLooks((looks) => withLook(looks, template, { background: value })),
+    [template],
+  );
+  const setTitleFont = useCallback(
+    (value: ThemeFont | null) => setThemeLooks((looks) => withLook(looks, template, { titleFont: value })),
+    [template],
+  );
+  const setTextFont = useCallback(
+    (value: ThemeFont | null) => setThemeLooks((looks) => withLook(looks, template, { textFont: value })),
     [template],
   );
   const resetThemeLook = useCallback(
@@ -1167,6 +1177,8 @@ export default function PrintPage() {
     photoScale,
     stacked,
     fieldSwitches,
+    titleFont,
+    textFont,
     pageLooks: projectMeta.meta.pageLooks,
     // The preview page IS the book's real sheet, and so is the card every
     // recipe is measured against (see `presetCardDims`).
@@ -3876,7 +3888,8 @@ export default function PrintPage() {
       fontScale,
       photoScale,
       accent,
-      artChanged: posterColor !== null || utensil !== null,
+      // Another theme's font is Pro on a card the same way.
+      artChanged: posterColor !== null || utensil !== null || titleFont !== null || textFont !== null,
       layoutChanged: stacked,
       elementTextSized,
     });
@@ -8076,10 +8089,11 @@ export default function PrintPage() {
         // On the page root, not the shell, because the off-screen measurers
         // (`measurers` below) must lay cards out exactly as the deck does.
         brandHidden ? "recipe-print-page--pro" : ""
-      } ${accentRoot.className}${background ? "" : " recipe-background-off"}`}
-      // The theme's accent, if the cook changed it: every page here (deck,
-      // rail, what prints) takes it from the root (lib/themeAccent.ts).
-      style={accentRoot.style}
+      } ${accentRoot.className} ${fontRoot.className}${background ? "" : " recipe-background-off"}`}
+      // The theme's accent and fonts, if the cook changed them: every page
+      // here (deck, rail, measurers, what prints) takes them from the root
+      // (lib/themeAccent.ts, lib/themeFonts.ts).
+      style={{ ...accentRoot.style, ...fontRoot.style }}
     >
       {measurers}
       {/* The header sits in its own wrapper so `.recipe-print-page` stays a
@@ -8558,6 +8572,10 @@ export default function PrintPage() {
           background={background}
           themeBackgroundShown={(id) => showsBackground(lookFor(themeLooks, id), id, cookbookMode)}
           setBackground={setBackground}
+          titleFont={titleFont}
+          setTitleFont={setTitleFont}
+          textFont={textFont}
+          setTextFont={setTextFont}
           themeCustomized={
             isCustomized(themeLook) || Boolean(projectMeta.meta.pageLooks?.[RECIPES_ADDRESS])
           }

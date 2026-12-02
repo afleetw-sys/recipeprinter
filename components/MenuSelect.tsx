@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { CheckIcon, ChevronDownIcon, ICON_SIZE } from "@/components/icons";
 
@@ -31,8 +31,9 @@ export function MenuSelect<T extends string>({
   placeholder: string;
   value: T | null;
   /** `badge` sits after an option's label, in the list and on the trigger
-      while it is the choice (a Pro crown, say). */
-  options: Array<{ value: T; label: string; badge?: ReactNode }>;
+      while it is the choice (a Pro crown, say). `style` draws its label, in
+      the list and on the trigger (a font's name in that font, say). */
+  options: Array<{ value: T; label: string; badge?: ReactNode; style?: CSSProperties }>;
   onChange: (value: T | null) => void;
   /** Adds a first row that clears the choice. Omit where there is always one. */
   clearLabel?: string;
@@ -68,7 +69,7 @@ export function MenuSelect<T extends string>({
         disabled={disabled}
         onClick={() => setOpen((isOpen) => !isOpen)}
       >
-        <span>{current ? current.label : placeholder}</span>
+        <span style={current?.style}>{current ? current.label : placeholder}</span>
         {current?.badge}
         <ChevronDownIcon size={ICON_SIZE.sm} />
       </button>
@@ -91,6 +92,7 @@ export function MenuSelect<T extends string>({
               selected={option.value === value}
               onSelect={() => choose(option.value)}
               badge={option.badge}
+              labelStyle={option.style}
             >
               {option.label}
             </MenuRow>
@@ -106,11 +108,13 @@ export function MenuRow({
   onSelect,
   children,
   badge,
+  labelStyle,
 }: {
   selected: boolean;
   onSelect: () => void;
   children: string;
   badge?: ReactNode;
+  labelStyle?: CSSProperties;
 }) {
   return (
     <button
@@ -120,7 +124,7 @@ export function MenuRow({
       className={`cp-menu__item${selected ? " is-active" : ""}`}
       onClick={onSelect}
     >
-      {children}
+      {labelStyle ? <span style={labelStyle}>{children}</span> : children}
       {badge}
       {/* On the right, in a slot that is always there, so the labels line up
           whether or not a row is the chosen one. */}

@@ -14,6 +14,7 @@ import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCard
 import type { FontScale } from "@/lib/fontScale";
 import type { PhotoScale } from "@/lib/photoScale";
 import type { AccentColor, SupperUtensil } from "@/lib/themeAccent";
+import type { ThemeFont } from "@/lib/themeFonts";
 
 interface PrintConfigPanelProps {
   configPanelRef: RefObject<HTMLElement>;
@@ -45,6 +46,10 @@ interface PrintConfigPanelProps {
   setStacked: (value: boolean) => void;
   background: boolean;
   setBackground: (value: boolean) => void;
+  titleFont: ThemeFont | null;
+  setTitleFont: (value: ThemeFont | null) => void;
+  textFont: ThemeFont | null;
+  setTextFont: (value: ThemeFont | null) => void;
   themeCustomized: boolean;
   resetThemeLook: () => void;
   /** Customize theme's Each part: the size every recipe's part has, and its
@@ -119,6 +124,10 @@ export function PrintConfigPanel({
   setStacked,
   background,
   setBackground,
+  titleFont,
+  setTitleFont,
+  textFont,
+  setTextFont,
   themeCustomized,
   resetThemeLook,
   recipePartSizes,
@@ -267,6 +276,10 @@ export function PrintConfigPanel({
             setStacked={setStacked}
             background={background}
             setBackground={setBackground}
+            titleFont={titleFont}
+            setTitleFont={setTitleFont}
+            textFont={textFont}
+            setTextFont={setTextFont}
             template={template}
             customized={themeCustomized}
             onReset={resetThemeLook}

@@ -23,6 +23,7 @@ import {
 } from "@/lib/themeAccent";
 import { MenuSelect } from "@/components/MenuSelect";
 import { Checkbox, SelectTile } from "@/components/Controls";
+import { TEXT_FONTS, TITLE_FONTS, fontStyle, ownFonts, type ThemeFont } from "@/lib/themeFonts";
 import type { RecipePrintTemplate } from "@/types/recipe";
 import { hasThemeBackgroundColor } from "@/lib/printTemplates";
 
@@ -54,6 +55,10 @@ export function ThemeCustomizePanel({
   setStacked,
   background,
   setBackground,
+  titleFont,
+  setTitleFont,
+  textFont,
+  setTextFont,
   template,
   customized,
   onReset,
@@ -86,6 +91,12 @@ export function ThemeCustomizePanel({
   /** Whether the theme's full-page background color is shown. */
   background: boolean;
   setBackground: (value: boolean) => void;
+  /** Another theme's font for titles and for text, null for the theme's own
+      (lib/themeFonts.ts). */
+  titleFont: ThemeFont | null;
+  setTitleFont: (value: ThemeFont | null) => void;
+  textFont: ThemeFont | null;
+  setTextFont: (value: ThemeFont | null) => void;
   /** Which theme, for its own colors and art choices. */
   template: RecipePrintTemplate;
   /** Whether this theme differs from how it ships. */
@@ -169,6 +180,15 @@ export function ThemeCustomizePanel({
       </div>}
 
       <LayoutControl stacked={stacked} setStacked={setStacked} proMarked={proMarked && stacked} />
+
+      <FontControl
+        template={template}
+        titleFont={titleFont}
+        setTitleFont={setTitleFont}
+        textFont={textFont}
+        setTextFont={setTextFont}
+        proMarked={proMarked}
+      />
 
       <TextSizeControl fontScale={fontScale} setFontScale={setFontScale} proMarked={proMarked} />
 
@@ -260,6 +280,60 @@ function LayoutControl({
             <LayoutPreview stacked={option.id === "stacked"} />
             <span className="recipe-photo-style__tile-label">{option.label}</span>
           </SelectTile>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The theme's fonts, or any other theme's: one for titles, one for the rest.
+ * Each list opens on the theme's own, and every name is drawn in its font.
+ * Picking the theme's own goes back to it (`withLook` stores nothing).
+ */
+function FontControl({
+  template,
+  titleFont,
+  setTitleFont,
+  textFont,
+  setTextFont,
+  proMarked,
+}: {
+  template: RecipePrintTemplate;
+  titleFont: ThemeFont | null;
+  setTitleFont: (value: ThemeFont | null) => void;
+  textFont: ThemeFont | null;
+  setTextFont: (value: ThemeFont | null) => void;
+  proMarked: boolean;
+}) {
+  const own = ownFonts(template);
+  const crown = proMarked ? <ProBadge variant="inline" label={false} tooltip="Another font is Pro" /> : undefined;
+  const optionsFor = (fonts: ReadonlyArray<{ id: ThemeFont; label: string }>, ownFont: ThemeFont) => [
+    ...fonts.filter((font) => font.id === ownFont).map((font) => ({ value: font.id, label: `${font.label} (theme)`, style: fontStyle(font.id) })),
+    ...fonts
+      .filter((font) => font.id !== ownFont)
+      .map((font) => ({ value: font.id, label: font.label, style: fontStyle(font.id), badge: crown })),
+  ];
+  const rows = [
+    { label: "Titles", fonts: TITLE_FONTS, own: own.title, value: titleFont, set: setTitleFont },
+    { label: "Text", fonts: TEXT_FONTS, own: own.text, value: textFont, set: setTextFont },
+  ];
+  return (
+    <div className="recipe-config-section">
+      <span className="recipe-config-label">Fonts</span>
+      <div className="recipe-customize__font-rows">
+        {rows.map((row) => (
+          <div key={row.label} className="recipe-customize__font-row">
+            <span className="recipe-customize__font-label">{row.label}</span>
+            <MenuSelect
+              label={`${row.label} font`}
+              labelHidden
+              placeholder=""
+              value={row.value ?? row.own}
+              options={optionsFor(row.fonts, row.own)}
+              onChange={(value) => row.set(value === row.own ? null : value)}
+            />
+          </div>
         ))}
       </div>
     </div>
