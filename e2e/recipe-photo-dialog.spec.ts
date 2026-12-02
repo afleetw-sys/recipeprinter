@@ -20,7 +20,7 @@ test.skip(({ isMobile }) => isMobile, "the Photo dialog is opened from the deskt
 
 const PHOTO = "/images/og-recipe-card.jpg";
 type Mode = "none" | "card" | "full";
-const LABEL: Record<Mode, string> = { none: "None", card: "In page", full: "Full page" };
+const LABEL: Record<Mode, string> = { none: "None", card: "Next to title", full: "Full page" };
 
 const recipe = (id: string, title: string) => ({
   id,
@@ -78,7 +78,7 @@ async function openBook(page: Page, middle: Mode) {
     },
     {
       items,
-      // The recipe after the one being changed shows its photo In page, so a
+      // The recipe after the one being changed shows its photo next to its title, so a
       // dialog that drifts onto it shows something other than the choice made.
       placements: { r1: placementFor("card"), r2: placementFor(middle), r3: placementFor("card") },
     },
