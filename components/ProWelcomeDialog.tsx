@@ -1,10 +1,16 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
 import { Dialog } from "@/components/Dialog";
 import { CrownIcon, ICON_SIZE, XIcon } from "@/components/icons";
 
-/** "You're on Pro": shown once, right after a Pro purchase. */
-export function ProWelcomeDialog({ onClose }: { onClose: () => void }) {
+/**
+ * "You're on Pro": shown once, right after a Pro purchase, or after redeeming a
+ * gifted year, when it sends them home to start (Amelia, 2026-12-02).
+ */
+export function ProWelcomeDialog({ onClose, gift = false }: { onClose: () => void; gift?: boolean }) {
+  const router = useRouter();
   return (
     <Dialog
       onClose={onClose}
@@ -25,9 +31,24 @@ export function ProWelcomeDialog({ onClose }: { onClose: () => void }) {
       <p className="text-cp-body text-ink-soft">
         Every theme, every card size, and printing several recipes at once are yours now.
       </p>
-      <button type="button" className="btn btn-primary w-full" onClick={onClose}>
-        Got it
-      </button>
+      {gift ? (
+        // Home on the far side of the dialog's own history pop, which would
+        // otherwise cancel it (see `navigateAfterOverlayHistory`).
+        <button
+          type="button"
+          className="btn btn-primary w-full"
+          onClick={() => {
+            onClose();
+            navigateAfterOverlayHistory(() => router.push("/"));
+          }}
+        >
+          Start adding recipes
+        </button>
+      ) : (
+        <button type="button" className="btn btn-primary w-full" onClick={onClose}>
+          Got it
+        </button>
+      )}
     </Dialog>
   );
 }

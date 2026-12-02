@@ -202,7 +202,10 @@ export default function PrivacyPage() {
             <strong>Purchases.</strong> When you buy a cookbook or subscribe to
             RecipePrinter Pro, we receive a record of the purchase, the renewal
             status of any subscription, and the associated email address. Card
-            details are handled by Stripe and are not received by us.
+            details are handled by Stripe and are not received by us. When you
+            buy a gift, we also store the names you put on the card (who it is
+            for and who it is from) and the card design, so the card can be
+            downloaded again and shown to whoever redeems the code.
           </li>
           <li>
             <strong>Feedback.</strong> If you use the feedback form, we store

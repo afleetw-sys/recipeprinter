@@ -1,0 +1,332 @@
+/* ---- Gift card (components/gift/GiftCardDesign.tsx) -----------------------
+   After Amelia's design, Frame 155 (1500x900), in the app's own Karla. Positions and sizes are the design's
+   pixels times --gift-u, 1/1500 of the frame's width, so the card is the same
+   at every size: a banner thumbnail, the /gift preview, a 6in printed card.
+   The frame is the size container; the card inside keeps the design's 5:3.
+   Brand colours are the logo's own, not theme tokens: the card is the same
+   for every buyer and never follows a theme.
+
+   Printed artwork, so it lives here rather than in globals.css, for the same
+   reason print.css's themes sit outside the design-system audit: physical
+   proportions and fixed colours are the point. Loaded by app/layout.tsx, so
+   /gift, the homepage banner and the /export renderer all draw it. */
+.rp-gift-card-frame {
+  container-type: inline-size;
+  width: 100%;
+}
+.rp-gift-card {
+  --gift-u: calc(100cqw / 1500);
+  --gift-ink: #1f3140;
+  --gift-blue: #3f74ad;
+  --gift-orange: #e0644a;
+  --gift-pencil: #4a5560;
+  /* What each design (below) changes. These defaults are Classic. */
+  --gift-paper: #f4f6f1;
+  --gift-dot-bg: #c3defa;
+  --gift-dot-ink: #2f6fd0;
+  /* Classic is in the app's own face (Karla); each other design takes its
+     recipe theme's faces (Amelia, 2026-12-01). Title covers "Gift Card" and
+     the "For" line; body is everything else. */
+  --gift-body-font: var(--font-karla), system-ui, sans-serif;
+  --gift-title-font: var(--font-karla), system-ui, sans-serif;
+  --gift-title-weight: 800;
+  /* Each face's width per character, as a share of its size, measured on
+     ordinary names with a little to spare: what the fitting below divides by. */
+  --gift-title-em: 0.62;
+  --gift-body-em: 0.62;
+  /* A title face that draws small for its size (a brush script) sets this up. */
+  --gift-title-scale: 1;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  overflow: hidden;
+  border-radius: calc(var(--gift-u) * 40);
+  background: var(--gift-paper);
+  background-size: cover;
+  color: var(--gift-ink);
+  font-family: var(--gift-body-font);
+  line-height: 1.15;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.rp-gift-card__stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+}
+.rp-gift-card__stage > * {
+  position: absolute;
+  margin: 0;
+}
+
+/* Layout, in design units on a 1500x900 card: a 96-unit left margin that
+   the logo, fields and steps share; the title and "For" line beside the
+   logo; the QR in the bottom-right corner. */
+.rp-gift-card__brand {
+  left: calc(var(--gift-u) * 96);
+  top: calc(var(--gift-u) * 84);
+  width: calc(var(--gift-u) * 210);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--gift-u) * 10);
+}
+.rp-gift-card__mark {
+  display: block;
+  width: calc(var(--gift-u) * 172);
+  height: auto;
+}
+.rp-gift-card__wordmark {
+  /* Black on every design (Amelia, 2026-12-01): it is the brand, not the design. */
+  color: #1a1a1a;
+  font-size: calc(var(--gift-u) * 27);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+/* "Gift card" is a small line over the name, as on a shop's gift card; the
+   name is what the card is about (Amelia, 2026-12-01). */
+.rp-gift-card__title {
+  left: calc(var(--gift-u) * 376);
+  top: calc(var(--gift-u) * 112);
+  font-family: var(--gift-title-font);
+  font-size: calc(var(--gift-u) * 52 * var(--gift-title-scale));
+  font-weight: var(--gift-title-weight);
+  font-synthesis: none;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.rp-gift-card__to {
+  left: calc(var(--gift-u) * 372);
+  top: calc(var(--gift-u) * 180);
+  width: calc(var(--gift-u) * 1034);
+  /* Clipped sideways only, for the ellipsis. A script name (Christmas's Grand
+     Hotel) is taller than the line, and clipping it top and bottom cut the
+     tails off the g and J in "Grandma June" (Amelia, 2026-12-01). */
+  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
+  color: var(--gift-orange);
+  font-family: var(--gift-title-font);
+  /* Full size until the line is full, then just small enough to fit its
+     1034 units: 84 x per-character width x characters. */
+  font-size: calc(
+    var(--gift-u) * 84 * var(--gift-title-scale) *
+      min(1, 1034 / (84 * var(--gift-title-scale) * var(--gift-title-em) * var(--gift-chars, 1)))
+  );
+  font-weight: var(--gift-title-weight);
+  font-synthesis: none;
+  line-height: calc(var(--gift-u) * 104);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rp-gift-card__field {
+  top: calc(var(--gift-u) * 420);
+  width: calc(var(--gift-u) * 600);
+  display: flex;
+  flex-direction: column;
+}
+.rp-gift-card__field--amount {
+  left: calc(var(--gift-u) * 96);
+}
+.rp-gift-card__field--from {
+  left: calc(var(--gift-u) * 804);
+}
+.rp-gift-card__value {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(var(--gift-u) * 70);
+  /* Sideways only, as the "For" line. */
+  overflow: hidden;
+  overflow-x: clip;
+  overflow-y: visible;
+  padding: 0 calc(var(--gift-u) * 4) calc(var(--gift-u) * 8);
+  border-bottom: calc(var(--gift-u) * 2.5) solid var(--gift-ink);
+  /* As the "For" line: full size until it fills its 584 units. */
+  font-size: calc(var(--gift-u) * 50 * min(1, 584 / (50 * var(--gift-body-em) * var(--gift-chars, 1))));
+  font-weight: 700;
+  line-height: calc(var(--gift-u) * 62);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rp-gift-card__label {
+  margin-top: calc(var(--gift-u) * 12);
+  color: var(--gift-pencil);
+  font-size: calc(var(--gift-u) * 24);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rp-gift-card__steps {
+  left: calc(var(--gift-u) * 96);
+  top: calc(var(--gift-u) * 622);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--gift-u) * 18);
+  padding: 0;
+  list-style: none;
+  color: var(--gift-pencil);
+  font-size: calc(var(--gift-u) * 32);
+  font-weight: 500;
+  line-height: calc(var(--gift-u) * 44);
+}
+.rp-gift-card__steps li {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--gift-u) * 20);
+  white-space: nowrap;
+}
+.rp-gift-card__step-number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--gift-u) * 44);
+  height: calc(var(--gift-u) * 44);
+  border-radius: 999px;
+  background: var(--gift-dot-bg);
+  color: var(--gift-dot-ink);
+  font-size: calc(var(--gift-u) * 24);
+  font-weight: 800;
+  line-height: 1;
+}
+.rp-gift-card__code {
+  margin-left: calc(var(--gift-u) * 6);
+  color: var(--gift-ink);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+/* Amelia's hand-drawn note and arrow (Frame 155), kept as drawn on every
+   design: the one handwritten touch. Placed as in her design relative to the
+   QR, which sits 53 units right and 12 up of where hers did. */
+.rp-gift-card__scan {
+  left: calc(var(--gift-u) * 965);
+  top: calc(var(--gift-u) * 710);
+  color: var(--gift-pencil);
+  font-family: var(--font-gochi-hand), cursive;
+  font-size: calc(var(--gift-u) * 31);
+  line-height: 1.15;
+  text-align: center;
+  transform: rotate(-14deg);
+}
+.rp-gift-card__arrow {
+  left: calc(var(--gift-u) * 1011);
+  top: calc(var(--gift-u) * 618);
+  width: calc(var(--gift-u) * 96);
+  height: calc(var(--gift-u) * 96);
+  stroke: var(--gift-pencil);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rp-gift-card__qr {
+  left: calc(var(--gift-u) * 1176);
+  top: calc(var(--gift-u) * 604);
+  width: calc(var(--gift-u) * 230);
+  height: calc(var(--gift-u) * 230);
+  display: block;
+}
+.rp-gift-card__qr--empty {
+  border: calc(var(--gift-u) * 3) dashed color-mix(in srgb, var(--gift-pencil) 40%, transparent);
+  border-radius: calc(var(--gift-u) * 12);
+  box-sizing: border-box;
+}
+
+/* ---- Designs -------------------------------------------------------------
+   Each is the same layout with its own paper, inks and one piece of the
+   recipe themes' hand-drawn art (public/images, the same files the themes
+   print) in the top-right corner, which the layout leaves free beside the
+   title. `__art` is empty on Classic. */
+.rp-gift-card__art {
+  display: none;
+  pointer-events: none;
+  background-repeat: no-repeat;
+}
+
+/* Christmas: the Christmas theme's linen stock and its Santa hats. */
+.rp-gift-card--christmas {
+  --gift-ink: #2a2321;
+  --gift-blue: #b3262d;
+  /* The "For" line in the hats' red (Amelia, 2026-12-01). */
+  --gift-orange: #b3262d;
+  --gift-dot-bg: #f4d3cf;
+  --gift-dot-ink: #b3262d;
+  /* Nunito, the rounded body Winter pairs with its title, so the two
+     seasonal cards read as a set (Amelia, 2026-12-01: Manrope looked off). */
+  --gift-body-font: var(--font-nunito), system-ui, sans-serif;
+  /* The Christmas theme's own title face, Grand Hotel (2026-12-01). */
+  --gift-title-font: var(--font-grand-hotel), "Brush Script MT", cursive;
+  --gift-title-weight: 400;
+  /* Drawn about a quarter smaller than its size, and narrow (measured 0.37). */
+  --gift-title-scale: 1.3;
+  --gift-title-em: 0.4;
+  background-image: url("/images/christmas-linen.webp");
+}
+.rp-gift-card--christmas .rp-gift-card__art {
+  display: block;
+  top: calc(var(--gift-u) * 30);
+  right: calc(var(--gift-u) * 26);
+  width: calc(var(--gift-u) * 260);
+  height: calc(var(--gift-u) * 74);
+  /* Only the hats: they fill the right 31% of the strip. */
+  background-image: url("/images/christmas-hats.png");
+  background-size: calc(var(--gift-u) * 848) auto;
+  background-position: right center;
+}
+
+/* Winter: frosty blue stock and the Winter theme's snowflakes. */
+.rp-gift-card--winter {
+  --gift-paper: #eef3f8;
+  --gift-ink: #22364c;
+  --gift-blue: #3d6c9e;
+  --gift-orange: #4f7fb4;
+  --gift-pencil: #3e4c5c;
+  --gift-dot-bg: #d6e4f2;
+  --gift-dot-ink: #3d6c9e;
+  --gift-body-font: var(--font-nunito), system-ui, sans-serif;
+  --gift-title-font: var(--font-shantell-sans), "Comic Sans MS", system-ui, sans-serif;
+  --gift-title-weight: 700;
+  --gift-title-em: 0.68;
+}
+.rp-gift-card--winter .rp-gift-card__art {
+  display: block;
+  top: calc(var(--gift-u) * 22);
+  right: calc(var(--gift-u) * 30);
+  /* Above the "For" line (top 178), so a long name never runs into it. */
+  width: calc(var(--gift-u) * 150);
+  height: calc(var(--gift-u) * 150);
+  background-image: url("/images/winter-flakes-right.svg");
+  background-size: contain;
+  background-position: right top;
+}
+
+/* Heirloom: cream stock, deep red, Fraunces over Lora, and the Heirloom
+   theme's whisk and spatula. */
+.rp-gift-card--heirloom {
+  --gift-paper: #f5ecdc;
+  --gift-ink: #3a2a22;
+  --gift-blue: #8b2c26;
+  --gift-orange: #8b2c26;
+  --gift-pencil: #4a3a30;
+  --gift-dot-bg: #ead3c6;
+  --gift-dot-ink: #8b2c26;
+  /* An old cookbook's pair: Fraunces over Lora (Amelia, 2026-12-01:
+     Manrope looked off). */
+  --gift-body-font: var(--font-lora), Georgia, serif;
+  --gift-title-font: var(--font-fraunces), Georgia, serif;
+  --gift-title-weight: 700;
+  --gift-title-em: 0.66;
+  --gift-body-em: 0.63;
+}
+.rp-gift-card--heirloom .rp-gift-card__art {
+  display: block;
+  top: calc(var(--gift-u) * 22);
+  right: calc(var(--gift-u) * 40);
+  /* Above the "For" line (top 178), so a long name never runs into it. */
+  width: calc(var(--gift-u) * 170);
+  height: calc(var(--gift-u) * 150);
+  background-image: url("/images/heirloom-whisk.svg"), url("/images/heirloom-spatula.svg");
+  background-size: auto 100%, auto 88%;
+  background-position: left top, right bottom;
+}

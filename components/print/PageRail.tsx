@@ -181,6 +181,8 @@ interface PageRailProps {
   /** An unbought cookbook's free preview is full: adding goes to checkout
       first, and the button says so. */
   bookCapReached?: boolean;
+  /** A redeemed gift will pay for the book, so the capped button unlocks rather than buys. */
+  bookUnlockIsGift?: boolean;
   /** Buys this cookbook, then runs `then` (app/print/page.tsx
       `buyBookThenAdd`, the same checkout the Add button above goes through).
       Organize's chapter Add buttons use it while `bookCapReached`. */
@@ -285,6 +287,7 @@ export function PageRail(props: PageRailProps) {
     hasRecipes,
     bookHeader,
     bookCapReached = false,
+    bookUnlockIsGift = false,
     buyBookThenAdd,
     multiRecipeAddLocked,
     railScrollRef,
@@ -752,7 +755,7 @@ export function PageRail(props: PageRailProps) {
                     whole button read as smaller than the ones in the header. */}
                 <PlusIcon size={ICON_SIZE.md} />
                 {bookCapReached
-                  ? BUY_AND_ADD_RECIPES
+                  ? bookUnlockIsGift ? "Unlock & add recipes" : BUY_AND_ADD_RECIPES
                   : projectMeta.meta.cookbookMode
                     ? "Add recipes"
                     : hasRecipes

@@ -18,8 +18,9 @@ const LAST_MODIFIED: Record<string, string> = {
   "/faq": "2026-10-10",
   "/about": "2026-09-09",
   "/pricing": "2026-10-10",
-  "/privacy": "2026-10-10",
-  "/terms": "2026-09-04",
+  "/privacy": "2026-12-01",
+  "/terms": "2026-12-01",
+  "/gift": "2026-12-02",
 };
 
 const DEFAULT_LAST_MODIFIED = "2026-07-08";
@@ -41,6 +42,9 @@ const staticRoutes: {
     priority: 0.7,
     changeFrequency: "monthly" as const,
   })),
+  // Buying a gift is a real search ("RecipePrinter gift card"), and the page
+  // was in no nav list, so it was in no sitemap (2026-12-02).
+  { path: "/gift", priority: 0.7, changeFrequency: "monthly" },
   // Indexable, but low priority and rarely changing: a policy page should be
   // findable when someone searches for it and should never outrank the product.
   ...LEGAL_LINKS.map((link) => ({

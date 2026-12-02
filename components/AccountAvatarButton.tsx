@@ -9,6 +9,7 @@ import {
   AppleIcon,
   BookIcon,
   GaugeIcon,
+  GiftIcon,
   GoogleIcon,
   ICON_SIZE,
   LogoutIcon,
@@ -35,13 +36,23 @@ import { hasLocalCookbookUnlocks } from "@/lib/cookbookUnlocks";
 import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
 import { libraryProjects } from "@/lib/projectLibrary";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
+import { track } from "@/lib/analytics";
 import type { PrintProjectSummary } from "@/types/recipe";
 import type { AuthProvider, User } from "firebase/auth";
 import type { ReactNode } from "react";
 import { IconButton } from "@/components/Controls";
 
 const ROW_CLASS =
-  "flex w-full items-center gap-2 rounded-lg px-cp-3 py-cp-2 text-left text-cp-small font-semibold text-ink hover:bg-page";
+  "flex w-full items-center gap-2 rounded-lg px-cp-2 py-1.5 text-left text-cp-small font-semibold text-ink hover:bg-page";
+/**
+ * Your initials on a soft tint of the accent, in the accent (Amelia,
+ * 2026-11-30: softer than the solid fill). The same colours on the button and
+ * at the top of the menu, where it is a size smaller (2026-12-01).
+ */
+const SIGNED_IN_AVATAR_CLASS = "border border-transparent bg-brand-100 font-bold tracking-tight text-brand";
+
+/** A hairline between groups of rows. */
+const GROUP_CLASS = "mt-cp-1 border-t border-line pt-cp-1";
 
 /**
  * The one row a signed-out press can't simply follow: there is nothing on
@@ -279,13 +290,7 @@ export default function AccountAvatarButton({
       <IconButton
         data-rp-avatar={compact === "header" ? "header" : compact ? "compact" : "full"}
         className={
-          user
-            /* --cp-on-accent, not --cp-ink. Ink on the accent is 2.66:1 —
-               your initials were the least legible text in the app. The token
-               exists precisely so this pairing is not re-decided by hand at
-               each call site; it resolves to white here, 5.08:1. */
-            ? "border border-transparent bg-[var(--cp-accent)] text-[var(--cp-on-accent)] font-bold tracking-tight"
-            : "bg-transparent text-ink"
+          user ? SIGNED_IN_AVATAR_CLASS : "bg-transparent text-ink"
         }
         // Signed out it keeps the placeholder's name (see `AccountControl`), so
         // the control is not renamed under someone as this chunk arrives.
@@ -320,10 +325,11 @@ export default function AccountAvatarButton({
         // .cp-menu in globals.css) is unambiguously above anything a page's
         // own content ever declares.
         <div
-          className={`absolute right-0 top-11 z-[var(--z-menu)] rounded-2xl border border-line bg-card p-cp-2 shadow-cp-lg ${
-            user ? "w-[min(220px,calc(100vw-2rem))]" : "w-[min(264px,calc(100vw-2rem))]"
+          className={`absolute right-0 top-11 z-[var(--z-menu)] rounded-lg border border-line bg-card p-1.5 shadow-cp-lg ${
+            user ? "w-[min(248px,calc(100vw-2rem))]" : "w-[min(264px,calc(100vw-2rem))]"
           }`}
         >
+          {user && <MenuIdentity user={user} />}
           {!user && (
             /* The real buttons, not a "Sign in" row that opens a dialog: for
                Google and Apple this is the whole of signing in, one press from
@@ -365,10 +371,16 @@ export default function AccountAvatarButton({
             </div>
           )}
           <MenuImportUsage onNavigate={closeMenu} />
+          {/* Signed out there is no Settings: nothing to set without an account.
+              Projects shows only for a cookbook bought on this device without
+              one, which is owed a way back (`listed`). */}
+          {user && (
           <Link href="/account" className={ROW_CLASS} onClick={closeMenu}>
             <SettingsIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft" />
             Settings
           </Link>
+          )}
+          {(user || listed.length > 0) && (
           <ProjectsRow
             // A cookbook bought on this device without an account is already
             // paid for, so its shelf is never behind sign-in (see `listed`).
@@ -387,8 +399,26 @@ export default function AccountAvatarButton({
               </span>
             )}
           </ProjectsRow>
+          )}
+          {/* Its own group: buying for someone else, not part of your account.
+              Straight to /gift, signed in or out: buying asks for sign-in there.
+              With no rows above it (signed out), the imports line already
+              draws the hairline. */}
+          <div className={user || listed.length > 0 ? GROUP_CLASS : undefined}>
+            <Link
+              href="/gift"
+              className={ROW_CLASS}
+              onClick={() => {
+                track("gift_entry_clicked", { from: "profile_menu" });
+                closeMenu();
+              }}
+            >
+              <GiftIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft" />
+              Gift RecipePrinter
+            </Link>
+          </div>
           {user && (
-            <div className="mt-cp-1 border-t border-line pt-cp-1">
+            <div className={GROUP_CLASS}>
               <button
                 type="button"
                 className={ROW_CLASS}
@@ -418,6 +448,31 @@ export default function AccountAvatarButton({
           intro={login.destination ? DESTINATIONS[login.destination] : undefined}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * Who is signed in, at the top of the menu: the same avatar as the header
+ * button, the name, and the email. Just the name or just the email when the
+ * account has only one.
+ */
+function MenuIdentity({ user }: { user: User }) {
+  const name = user.displayName?.trim();
+  const email = user.email?.trim();
+  const initials = accountInitials(user);
+  return (
+    <div className="mb-cp-1 flex items-center gap-cp-3 border-b border-line px-cp-2 pb-cp-2 pt-cp-1">
+      {/* The button's colours, a size smaller (Amelia, 2026-12-01). */}
+      <span aria-hidden data-rp-avatar="menu" className={`grid shrink-0 place-items-center ${SIGNED_IN_AVATAR_CLASS}`}>
+        {initials}
+      </span>
+      <div className="min-w-0">
+        {name && <p className="truncate text-cp-small font-bold text-ink">{name}</p>}
+        {email && (
+          <p className={name ? "truncate text-cp-caption text-ink-soft" : "truncate text-cp-small font-bold text-ink"}>{email}</p>
+        )}
+      </div>
     </div>
   );
 }
@@ -463,7 +518,7 @@ function MenuImportUsage({ onNavigate }: { onNavigate: () => void }) {
         plans sit side by side (Amelia, 2026-10-16). */}
     <Link
       href="/account#plan"
-      className="flex items-center gap-2 rounded-lg px-cp-3 pb-cp-2 pt-cp-2 text-cp-small hover:bg-page"
+      className="flex items-center gap-2 rounded-lg px-cp-2 py-1.5 text-cp-small hover:bg-page"
       onClick={onNavigate}
     >
       {/* Once an import is used, the same ring as the avatar's badge, so the

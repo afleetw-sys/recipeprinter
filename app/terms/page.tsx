@@ -296,7 +296,8 @@ export default function TermsPage() {
         <p>
           The Service offers two kinds of paid features. A cookbook unlock is a
           one-time purchase that does not renew. RecipePrinter Pro is a
-          subscription, billed monthly or annually until you cancel.
+          subscription, billed monthly or annually until you cancel. Either can
+          also be bought as a gift for someone else.
         </p>
         <LegalList>
           <li>
@@ -314,6 +315,20 @@ export default function TermsPage() {
             as long as the subscription is active.
             Pro does not include cookbook unlocks, which remain a separate
             one-time purchase.
+          </li>
+          <li>
+            <strong>Gifts.</strong> You can buy a cookbook or a year of
+            RecipePrinter Pro as a gift. A gift is a one-time purchase that does
+            not renew. You receive a gift card with a code, and you deliver it
+            yourself: we do not contact the person you are giving it to. They
+            redeem the code on their own RecipePrinter account. A cookbook gift
+            unlocks one cookbook of their choosing. A year of Pro starts on the
+            day it is redeemed, and if they already have Pro, it adds a year to
+            their plan. Gift codes do not expire. Each code can be redeemed
+            once, has no cash value, and cannot be exchanged for money or
+            resold. Anyone who has the code can redeem it, so keep the card safe
+            until you give it. You can download the card again from your account
+            at any time.
           </li>
           <li>
             <strong>Billing and renewal.</strong> A Pro subscription renews
@@ -374,6 +389,12 @@ export default function TermsPage() {
           file worked as described. Canceling RecipePrinter Pro stops future
           charges but does not by itself refund a billing period you have
           already paid for.
+        </p>
+        <p>
+          A gift that has not been redeemed can be refunded on request within 14
+          days of purchase, and its code stops working. Once a gift has been
+          redeemed, it belongs to the recipient&apos;s account, and a refund
+          removes the cookbook unlock or the Pro time it gave.
         </p>
         <p>
           Nothing in this section limits any refund or cancellation right you

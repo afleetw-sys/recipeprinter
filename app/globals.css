@@ -167,6 +167,7 @@
      page's own title (Projects, Settings, over h2 sections), so each ladder
      keeps a ~1.25 step on a small screen (2026-11-30). */
   --cp-fs-section-sm: 1.4rem;
+  --cp-fs-panel-title: 1.75rem; /* a page title in a workspace side panel (/gift) */
   --cp-fs-hero-sm: clamp(1.9rem, 1.5rem + 2vw, 2.5rem); /* article page H1 (features/about/faq/how-it-works) */
   --cp-fs-hero: clamp(2rem, 1.1rem + 4vw, 2.75rem); /* app/home page H1 */
   --cp-fs-hero-lg: clamp(2.15rem, 0.9rem + 6vw, 4rem); /* marketing landing page H1 */
@@ -1546,6 +1547,13 @@
     height: 32px;
     border-radius: 9px;
     font-size: var(--cp-fs-small);
+  }
+  /* The account menu's own row, a size under the button that opened it. */
+  [data-rp-avatar="menu"] {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    font-size: var(--cp-fs-caption);
   }
 
   /* The free-import ring (`ImportUsageBadge`) filling to its new count when an
@@ -3553,24 +3561,30 @@
     overflow: hidden;
     border-radius: var(--cp-radius-card);
   }
+  /* Crop around the book, not the photo's middle: the book sits a little
+     below centre in /images/cookbook.jpeg (its middle is about 56% down). */
+  .rp-cookbook-offer__peek img {
+    object-position: 50% 56%;
+  }
   @media (min-width: 768px) {
     .rp-cookbook-offer {
       min-height: 19rem;
     }
     .rp-cookbook-offer__copy {
-      max-width: 54%;
+      max-width: 62%;
       padding: 2.25rem 2.5rem;
       align-self: center;
     }
     /* Beside the copy: the panel's full height, flush with its right edge,
-       landscape so the book reads wide (the photo's top and bottom crop away).
+       38% of its width (Amelia, 2026-12-01: narrower, still full height), so
+       the photo crops to fit rather than shrinking.
        The panel clips its own corners, so the photo needs none here. */
     .rp-cookbook-offer__peek {
       position: absolute;
       inset: 0 0 0 auto;
-      width: auto;
-      max-width: 46%;
-      aspect-ratio: 4 / 3;
+      width: 38%;
+      max-width: none;
+      aspect-ratio: auto;
       margin: 0;
       border-radius: 0;
     }
@@ -3979,3 +3993,283 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
   font-size: var(--cp-fs-small);
   font-weight: 700;
 }
+
+/* /gift: which gift. Single-select, so it wears the shared `--cp-selected-*`
+   tokens; a native radio drives it, hidden but focusable. */
+/* /gift, laid out like /print: the card on the tinted canvas (the deck's
+   ground), the choices in a panel on the chrome ground with a hairline, as
+   /print's settings panel. The panel is on the LEFT and wide (Amelia,
+   2026-12-01). Stacked on a phone, card first. */
+.rp-gift-workspace {
+  display: grid;
+}
+/* On a phone it follows the form on the panel's own ground, with no line
+   between them (Amelia, 2026-12-01), under a "Preview" label. */
+.rp-gift-canvas {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  padding: 0.5rem 1.25rem 1.5rem;
+  background: var(--cp-chrome-ground);
+}
+.rp-gift-canvas__label {
+  margin: 0;
+}
+.rp-gift-panel {
+  --gift-panel-pad-x: 1.25rem;
+  /* First on every screen: on a phone the card preview follows the form
+     (Amelia, 2026-12-01); on desktop it sits to the right. */
+  order: -1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  /* No bottom padding: the buy bar meets the bottom edge. */
+  padding: 1.75rem var(--gift-panel-pad-x) 0;
+  background: var(--cp-chrome-ground);
+}
+@media (min-width: 1024px) {
+  .rp-gift-workspace {
+    grid-template-columns: clamp(30rem, 46vw, 46rem) minmax(0, 1fr);
+    /* At least the screen under the top bar, so the canvas and panel run to
+       the footer like /print's workspace. */
+    min-height: calc(100dvh - 4rem);
+  }
+  /* The left panel scrolls with the page; the card stays where it is
+     (Amelia, 2026-12-01), held under the top bar. */
+  .rp-gift-canvas {
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    background: var(--cp-page);
+    position: sticky;
+    /* SiteHeader's desktop height (sm:min-h-[55px]). */
+    top: 55px;
+    align-self: start;
+    height: calc(100dvh - 55px);
+    padding: 3rem 2.5rem;
+  }
+  .rp-gift-panel {
+    --gift-panel-pad-x: 2.5rem;
+    order: -1;
+    padding: 2.25rem var(--gift-panel-pad-x) 0;
+    border-top: 0;
+    border-right: 1px solid var(--cp-line);
+  }
+}
+/* The Gift button and its notes, pinned to the bottom of the screen while
+   the panel scrolls (like /print's panel footer): full panel width, the
+   chrome ground, a hairline above. */
+.rp-gift-buybar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-inline: calc(-1 * var(--gift-panel-pad-x));
+  padding: 1rem var(--gift-panel-pad-x) calc(1rem + env(safe-area-inset-bottom));
+  border-top: 1px solid transparent;
+  background: var(--cp-chrome-ground);
+}
+/* Only a bar while it is actually held at the bottom (the panel scrolls).
+   Only the line changes, so the layout never shifts as it sticks. */
+.rp-gift-buybar.is-stuck {
+  border-top-color: var(--cp-line);
+}
+/* On a phone the preview follows the form, so the bar is fixed to the screen
+   for the whole page, preview included (Amelia, 2026-12-01), with room left
+   under the page for it. */
+@media (max-width: 1023px) {
+  .rp-gift-buybar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    margin-inline: 0;
+    padding: 0.75rem var(--gift-panel-pad-x) calc(0.75rem + env(safe-area-inset-bottom));
+    border-top-color: var(--cp-line);
+  }
+  .rp-gift-workspace:has(.rp-gift-buybar) {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* A name the buy press found missing (its message sits under it). */
+.rp-gift-panel .field[aria-invalid="true"] {
+  border-color: var(--cp-error);
+}
+/* The form's sections (gift, names, card): a little more than cp-7 apart. */
+.rp-gift-form {
+  gap: 2.5rem;
+}
+/* The buy bar's end marker sits flush under it, not a gap below. */
+.rp-gift-form__end {
+  margin-top: -2.5rem;
+}
+/* A note on the choice above it: just an icon and text (Amelia, 2026-12-01). */
+.rp-gift-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  line-height: 1.45;
+}
+/* Both notes in one grid cell: the box takes the taller one's height. */
+.rp-gift-callout__notes {
+  display: grid;
+}
+.rp-gift-callout__notes > * {
+  grid-area: 1 / 1;
+}
+.rp-gift-callout svg {
+  margin-top: 0.1rem;
+  color: var(--cp-ink-soft);
+}
+/* The gift choices: SelectTile (/print's tile toggle), laid out as a row. */
+@media (min-width: 1024px) {
+  .rp-gift-canvas__label {
+    display: none;
+  }
+}
+.rp-gift-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  /* Compact on a phone (Amelia, 2026-12-01), roomier from tablet up. */
+  padding: 0.7rem 0.9rem;
+  font-size: var(--cp-fs-body);
+  border: 1px solid var(--cp-line);
+  border-radius: 0.75rem;
+  background: var(--cp-card);
+  color: var(--cp-ink);
+}
+.rp-gift-tile__blurb {
+  color: var(--cp-ink-soft);
+}
+@media (min-width: 640px) {
+  .rp-gift-tile {
+    gap: 0.25rem;
+    padding: 1rem 1.15rem;
+    font-size: var(--cp-fs-body-lg);
+  }
+}
+.rp-gift-tile.is-active .rp-gift-tile__blurb {
+  color: var(--cp-selected-text);
+}
+.rp-gift-tile:has(input:disabled) {
+  cursor: default;
+}
+/* Card designs: small live cards in SelectTiles, a row of five that wraps. */
+.rp-gift-designs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+@media (max-width: 479px) {
+  .rp-gift-designs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.rp-gift-design-tile {
+  display: flex;
+  padding: 0.2rem;
+  border: 1px solid var(--cp-line);
+  border-radius: 0.6rem;
+  background: var(--cp-card);
+}
+.rp-gift-design-tile__card {
+  width: 100%;
+}
+.rp-gift-design-tile__card .rp-gift-card {
+  outline: 1px solid var(--cp-line);
+}
+/* Print and its download arrow as one control: a hairline of the header
+   between two halves that share their outer corners. Alone (a cookbook has no
+   arrow) Print keeps every corner. Here, not print.css, because /gift
+   uses it too and print.css loads only on /print. */
+.recipe-print-split {
+  display: inline-flex;
+  gap: 1px;
+}
+.recipe-print-split--wide {
+  display: flex;
+  width: 100%;
+}
+.recipe-print-split > .btn:first-child:not(:only-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.recipe-print-split > .btn:last-child:not(:only-child) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  padding-inline: 7px;
+}
+/* Outlined halves (a chapter's Add new) already draw their own border, so the
+   header hairline above would show as a gap between two borders. They share
+   one border instead. */
+.recipe-print-split > .btn-secondary + .btn-secondary {
+  margin-left: -1px;
+}
+.recipe-print-split:has(> .btn-secondary + .btn-secondary) {
+  gap: 0;
+}
+
+/* The card on /gift and /redeem: a hairline so its pale paper reads against
+   the page. Capped and centred (Amelia, 2026-12-01: smaller); rem, so it
+   still grows with zoom. */
+.rp-gift-preview {
+  /* Alone on the canvas, so it can be big (Amelia, 2026-12-01). */
+  max-width: 40rem;
+  margin-inline: auto;
+}
+.rp-gift-preview .rp-gift-card {
+  outline: 1px solid var(--cp-line);
+}
+/* Classic's paper is the page's near-identical green-white, so on screen it is
+   white to read as a card (Amelia, 2026-12-01). The other designs show their
+   own paper; print keeps every design's own. */
+.rp-gift-preview .rp-gift-card--classic {
+  background: var(--cp-card);
+  outline: 1px solid var(--cp-line);
+}
+/* In the ready dialog: smaller, and on the dialog's white a firmer edge so it
+   reads as a card (Amelia, 2026-12-01). A border, not a shadow: it isn't
+   floating. */
+.rp-gift-preview--dialog {
+  max-width: 17rem;
+}
+.rp-gift-preview--dialog .rp-gift-card,
+.rp-gift-preview--dialog .rp-gift-card--classic {
+  outline: 1px solid var(--cp-line-strong);
+}
+
+/* The card's entrance (components/gift/GiftReveal.tsx): it lifts in from
+   below with a slight tilt and settles flat, once. Quiet on purpose; a gift
+   box drawn in CSS looked like clip art (Amelia, 2026-12-02). */
+.rp-gift-reveal {
+  perspective: 70rem;
+}
+.rp-gift-reveal__card {
+  transform-origin: 50% 100%;
+  animation: rp-gift-arrive 0.9s cubic-bezier(0.2, 0.85, 0.25, 1) 0.1s both;
+}
+@keyframes rp-gift-arrive {
+  0% {
+    opacity: 0;
+    transform: translateY(14%) rotateX(24deg) scale(0.94);
+  }
+  35% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(-1%) rotateX(-3deg) scale(1.005);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-gift-reveal__card {
+    animation: none;
+  }
+}
+

@@ -77,6 +77,8 @@ interface UseCookbookPurchaseOptions {
  * only to pick which of two identically-unlocking RevenueCat products to
  * check out with.
  */
+export type GiftCreditChoice = "use" | "pay" | "cancel";
+
 export function useCookbookPurchase({
   cookPilotUser,
   cookbookMode,
@@ -227,6 +229,48 @@ export function useCookbookPurchase({
         : "locked";
   const cookbookLocked = cookbookAccessStatus === "locked";
 
+  // A redeemed gift Cookbook (lib/gift.ts) waiting to be spent. Asked once the
+  // book is known to be locked, in the background, so the buy button can say
+  // so and the press never waits on it. Signed in only: credits belong to an
+  // account. Any failure reads as none, and the button buys as usual.
+  const [giftCredits, setGiftCredits] = useState(0);
+  useEffect(() => {
+    if (!cookbookLocked || !cookPilotUser) {
+      setGiftCredits(0);
+      return;
+    }
+    let cancelled = false;
+    import("@/lib/gift")
+      .then(({ cookbookCredits }) => cookbookCredits())
+      .then((count) => {
+        if (!cancelled) setGiftCredits(count);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cookbookLocked, cookPilotUser?.uid]);
+
+  // Spending a gift credit is asked first, not done on the press (Amelia,
+  // 2026-12-01): the cook may be keeping it for another book. "pay" buys this
+  // one as usual and keeps the credit; "cancel" (the X) does nothing.
+  const [giftCreditPrompt, setGiftCreditPrompt] = useState<{ credits: number } | null>(null);
+  const giftCreditAnswer = useRef<((choice: GiftCreditChoice) => void) | null>(null);
+  function askToUseGiftCredit(): Promise<GiftCreditChoice> {
+    giftCreditAnswer.current?.("cancel");
+    return new Promise((resolve) => {
+      giftCreditAnswer.current = resolve;
+      setGiftCreditPrompt({ credits: giftCredits });
+    });
+  }
+  function answerGiftCreditPrompt(choice: GiftCreditChoice) {
+    const resolve = giftCreditAnswer.current;
+    giftCreditAnswer.current = null;
+    setGiftCreditPrompt(null);
+    resolve?.(choice);
+  }
+
   /** Buys the cookbook entitlement, then hands control back to `onUnlocked`
       (typically re-running the export/print gate) rather than printing
       directly — the caller may still have a locked premium template to
@@ -239,6 +283,12 @@ export function useCookbookPurchase({
     if (!cookPilotUser) {
       onSignInRequired();
       return;
+    }
+    let useGiftCredit = false;
+    if (giftCredits > 0 && !isCookbookProjectUnlocked(projectId)) {
+      const choice = await askToUseGiftCredit();
+      if (choice === "cancel") return;
+      useGiftCredit = choice === "use";
     }
     // Bought as the account's own id, linked first, never whatever the session
     // holds: until sign-in's link lands (or for good if it failed) that is
@@ -271,6 +321,24 @@ export function useCookbookPurchase({
         setProjectUnlocked(true);
         onUnlocked(false);
         return;
+      }
+
+      if (useGiftCredit) {
+        // The gift pays for this book: the same server-written unlock a
+        // purchase makes, no checkout. "no_credit" (spent elsewhere since)
+        // falls through to buying it.
+        const { applyCookbookCredit } = await import("@/lib/gift");
+        const applied = await applyCookbookCredit(projectId);
+        if (applied.ok) {
+          setGiftCredits((count) => Math.max(0, count - 1));
+          track("gift_credit_applied", {});
+          markCookbookProjectUnlockedLocal(projectId);
+          setProjectUnlocked(true);
+          onCookbookGranted(false);
+          onUnlocked(true);
+          return;
+        }
+        setGiftCredits(0);
       }
 
       // Stripe.js downloads while the account is linked, not after: it doesn't
@@ -354,6 +422,11 @@ export function useCookbookPurchase({
     cookbookLocked,
     cookbookAccessStatus,
     cookbookPurchaseBusy,
+    /** A redeemed gift will pay for this book: the buy button says so. */
+    hasGiftCredit: giftCredits > 0,
+    /** Open while asking whether to spend a gift credit on this book. */
+    giftCreditPrompt,
+    answerGiftCreditPrompt,
     purchaseCookbookAndContinue,
     cookbookAccessReady,
   };

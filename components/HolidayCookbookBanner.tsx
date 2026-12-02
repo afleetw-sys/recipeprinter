@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { cookbookOfferFor, cookbookPriceLabel, isSaleDiscount, type CookbookOffer } from "@/lib/cookbookProduct";
-import { SalePrice } from "@/components/SalePrice";
+import { cookbookOfferFor, type CookbookOffer } from "@/lib/cookbookProduct";
 import { isBlackFridayLive } from "@/lib/blackFriday";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
-import { useVisitorPrices } from "@/lib/visitorCurrency";
+import { GiftIcon, ICON_SIZE } from "@/components/icons";
+import { track } from "@/lib/analytics";
 
 /**
  * The seasonal nudge under the front door: start the book now so it is done
@@ -20,6 +21,11 @@ import { useVisitorPrices } from "@/lib/visitorCurrency";
  * "start with nothing" path, handed in by PrinterWorkspace, so there is one way
  * a book begins and the welcome dialog on /print pitches the price over the
  * book itself, as it does from the tab.
+ *
+ * Making a book and giving one are one panel (Amelia, 2026-12-01: two
+ * holiday panels stacked competed, and a gift line under the button read as
+ * an afterthought). No price here: the welcome on /print shows it over the
+ * book before anyone pays. "Start a cookbook" stays the one filled button.
  */
 /** A photograph of a printed, spiral-bound book. */
 const COOKBOOK_PEEK_IMAGE = "/images/cookbook.jpeg";
@@ -36,8 +42,6 @@ export function HolidayCookbookBanner({
   /** Prefetches /print on first touch, same as the import panel. */
   onWarm?: () => void;
 }) {
-  const { label: price } = useVisitorPrices();
-  const offer = useCookbookOffer();
   return (
     <section
       aria-labelledby="rp-holiday-cookbook-heading"
@@ -48,29 +52,31 @@ export function HolidayCookbookBanner({
       <div className="rp-cookbook-offer__copy relative z-10 flex min-w-0 flex-col items-start gap-cp-4">
         <div>
           <h2 id="rp-holiday-cookbook-heading" className="rp-cookbook-offer__title text-ink">
-            Make your cookbook in time for the holidays
+            Make or gift a cookbook this holiday season
           </h2>
           <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
-            Build your cookbook and print it anywhere.{" "}
-            {/* The price they will pay; during the sale, the regular one struck
-                through before it. */}
-            <>
-              Preview up to 10 recipes free, then{" "}
-              <SalePrice price={price(offer.price)} was={isSaleDiscount(offer.discount) ? price(offer.fullPrice) : null} />{" "}
-              {cookbookPriceLabel(offer.discount, { withPro: true, deadline: false })} to download or add more
-              {isSaleDiscount(offer.discount) ? ". Sale price when you purchase this week." : "."}
-            </>
+            Turn your family&rsquo;s recipes into a book, or give someone the fun of making their own.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={onStart}
-          disabled={busy}
-          aria-busy={busy || undefined}
-        >
-          Start a cookbook
-        </button>
+        <div className="flex flex-wrap items-center gap-cp-2">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={onStart}
+            disabled={busy}
+            aria-busy={busy || undefined}
+          >
+            Start a cookbook
+          </button>
+          <Link
+            href="/gift"
+            className="btn btn-secondary"
+            onClick={() => track("gift_entry_clicked", { from: "home_banner" })}
+          >
+            <GiftIcon size={ICON_SIZE.md} />
+            Gift RecipePrinter
+          </Link>
+        </div>
       </div>
       {/* The book, beside the copy (above it on a phone). */}
       <div aria-hidden className="rp-cookbook-offer__peek pointer-events-none">

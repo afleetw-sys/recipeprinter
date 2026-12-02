@@ -39,6 +39,7 @@ import { isProOnlyCardSize } from "@/lib/printTemplates";
 import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 import { revenueCatIdentityTransition } from "@/lib/purchaseAccess";
 import { localCurrenciesLive, type PricedProduct, type PriceSheet } from "@/lib/priceCurrency";
+import { GIFT_PRODUCT_IDS, RECIPEPRINTER_GIFT_OFFERING_ID, type GiftKind } from "@/lib/giftProduct";
 import { setLivePriceSheet, visitorCurrency } from "@/lib/visitorCurrency";
 import { prefillsDiscountCode } from "@/lib/discountCode";
 
@@ -994,6 +995,50 @@ export async function purchaseRecipePrinterPro({
     offer: "pro",
     cycle,
     ...(cycle === "monthly" && isBlackFridayLive() ? { discount: "black_friday" } : {}),
+  });
+}
+
+/**
+ * A gift for someone else: same checkout, a gift product (attached to no
+ * entitlement, so the buyer gets nothing), tagged with this checkout's
+ * `giftId` so the buyer's page can find the code CookPilot's webhook makes.
+ * Set as attributes too, because a webhook may carry only those (same reason
+ * as `cookbook_project_id` above).
+ */
+export async function purchaseRecipePrinterGift({
+  userId,
+  email,
+  kind,
+  giftId,
+  toName,
+  fromName,
+  design,
+  message = "",
+}: {
+  userId: string;
+  email?: string | null;
+  kind: GiftKind;
+  giftId: string;
+  /** The card's "For" name. CookPilot keeps it with the gift so a card
+   *  downloaded again later still carries it. */
+  toName: string;
+  fromName: string;
+  /** The card design, kept with the gift so the recipient sees the card they were given. */
+  design: string;
+  message?: string;
+}): Promise<CheckoutResult> {
+  const purchases = await getPurchases(userId);
+  const productId = GIFT_PRODUCT_IDS[kind];
+  const rcPackage = findPackage(await offeringFor(purchases, userId, RECIPEPRINTER_GIFT_OFFERING_ID), productId, productId);
+  if (!rcPackage) throw new Error("Gifts aren't ready to buy yet.");
+  const giftFields = { gift_id: giftId, gift_to: toName, gift_from: fromName, gift_design: design, gift_message: message };
+  await purchases
+    .setAttributes({ ...giftFields, ...metaCheckoutAttributes() })
+    .catch(() => undefined);
+  return checkout(purchases, rcPackage, email, {
+    product: "recipeprinter",
+    offer: productId,
+    ...giftFields,
   });
 }
 

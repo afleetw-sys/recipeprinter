@@ -162,6 +162,7 @@ import {
 import { bookRoomLeft, waitingRecipesMayArrive } from "@/lib/cookbookFreeSize";
 import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
 import { BookCapDialog } from "@/components/print/BookCapDialog";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
   markPhotoStyleTipSeen,
   photoStyleTipSeen,
@@ -3741,6 +3742,9 @@ export default function PrintPage() {
     cookbookLocked,
     cookbookAccessStatus,
     cookbookPurchaseBusy,
+    hasGiftCredit,
+    giftCreditPrompt,
+    answerGiftCreditPrompt,
     purchaseCookbookAndContinue,
     cookbookAccessReady,
   } = useCookbookPurchase({
@@ -8182,7 +8186,7 @@ export default function PrintPage() {
                       the wrong currency and the wrong amount to anyone outside
                       the US, and would go stale the moment the product's price
                       changes. Checkout states the authoritative price. */}
-                  {cookbookLocked ? "Buy & download" : cookbookMode ? "Download" : "Print"}
+                  {cookbookLocked ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
                 </button>
                 )}
                 {/* The other ways out, whichever one the main half is not.
@@ -8271,6 +8275,7 @@ export default function PrintPage() {
           hasRecipes={recipeCount > 0}
           bookHeader={railBookHeader}
           bookCapReached={bookCapReached}
+          bookUnlockIsGift={hasGiftCredit}
           buyBookThenAdd={buyBookThenAdd}
           multiRecipeAddLocked={multiRecipeAddLocked}
           railScrollRef={railScrollRef}
@@ -8748,7 +8753,7 @@ export default function PrintPage() {
             ) : (
               <PrintIcon size={ICON_SIZE.md} />
             )}
-            {cookbookLocked ? "Buy & download" : cookbookMode ? "Download" : "Print"}
+            {cookbookLocked ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
           </button>
           )}
           {!cookbookMode && (
@@ -9045,6 +9050,24 @@ export default function PrintPage() {
           onChoose={continueProCheckout}
         />
       )}
+      {/* A redeemed gift cookbook is spent only when the cook says so. The
+          left button buys this book as usual and keeps the credit. */}
+      <ConfirmDialog
+        open={giftCreditPrompt !== null}
+        tone="primary"
+        autoFocusConfirm
+        title="Unlock this book with your gift?"
+        description={
+          (giftCreditPrompt?.credits ?? 0) > 1
+            ? `You were given ${giftCreditPrompt?.credits} cookbooks. One covers this book, so there's nothing to pay. Or pay for this one and keep them for later.`
+            : "The cookbook you were given covers this one, so there's nothing to pay. Or pay for this book and keep the gift for another."
+        }
+        confirmLabel="Use my gift"
+        cancelLabel="Pay instead"
+        onCancel={() => answerGiftCreditPrompt("pay")}
+        onClose={() => answerGiftCreditPrompt("cancel")}
+        onConfirm={() => answerGiftCreditPrompt("use")}
+      />
       <CookbookReadyDialog
         open={showCookbookPrintDialog}
         justPurchased={cookbookJustPurchased}

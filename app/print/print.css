@@ -12947,7 +12947,13 @@ textarea.recipe-card__toc-title {
   --recipe-step-bg: #f5f4f2;
   --recipe-footer: #6b625d;
   --recipe-radius: 0;
-  --recipe-title-font: var(--font-berkshire-swash), Georgia, serif;
+  /* Grand Hotel, an upright connecting script (Amelia, 2026-12-01; was
+     Berkshire Swash). */
+  --recipe-title-font: var(--font-grand-hotel), "Brush Script MT", cursive;
+  /* Grand Hotel's letters are about a quarter shorter than Berkshire Swash's
+     at the same size, and it runs narrow: 1.5 (was 1.16) keeps the title's
+     height and its width on the line. */
+  --christmas-title-scale: 1.5;
   --christmas-u: calc(var(--recipe-card-width) / 1500);
 }
 
@@ -12961,7 +12967,7 @@ textarea.recipe-card__toc-title {
 
 .recipe-template--christmas .recipe-card__title {
   color: #c92e31;
-  font-size: calc(var(--recipe-card-title-size) * 1.16 * var(--recipe-title-fit, 1));
+  font-size: calc(var(--recipe-card-title-size) * var(--christmas-title-scale) * var(--recipe-title-fit, 1));
   font-weight: 400;
   letter-spacing: 0;
   font-synthesis: none;
@@ -13778,35 +13784,6 @@ textarea.recipe-card__toc-title {
 }
 
 
-/* Print and its download arrow as one control: a hairline of the header
-   between two halves that share their outer corners. Alone (a cookbook has no
-   arrow) Print keeps every corner. */
-.recipe-print-split {
-  display: inline-flex;
-  gap: 1px;
-}
-.recipe-print-split--wide {
-  display: flex;
-  width: 100%;
-}
-.recipe-print-split > .btn:first-child:not(:only-child) {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.recipe-print-split > .btn:last-child:not(:only-child) {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  padding-inline: 7px;
-}
-/* Outlined halves (a chapter's Add new) already draw their own border, so the
-   header hairline above would show as a gap between two borders. They share
-   one border instead. */
-.recipe-print-split > .btn-secondary + .btn-secondary {
-  margin-left: -1px;
-}
-.recipe-print-split:has(> .btn-secondary + .btn-secondary) {
-  gap: 0;
-}
 
 /* ── Two 4x6 cards on a Letter sheet ───────────────────────────────────────
    components/print/TwoUpPrintPages.tsx draws the cards a second time, two to
@@ -14420,6 +14397,48 @@ textarea.recipe-card__toc-title {
 .recipe-pages-view__chapter-bar .recipe-pages-view__board-count {
   flex: none;
   white-space: nowrap;
+}
+
+/* ---- Gift card (lib/giftCard.ts) ----------------------------------------
+   The design is its own (components/gift/GiftCardDesign, styles in
+   globals.css): no theme paper, frame or art. 4.5x2.8in on the 6x4 face,
+   between a wallet card (3.375in, too small) and the 6x4 (too big) (Amelia,
+   2026-12-02). The design scales from its own width, so it's the same card at
+   any size, and the cut line and the pictures (both drawn from this box) come
+   out this shape. Not a card size anyone can pick for recipes. */
+.recipe-card.recipe-card--gift {
+  display: flex;
+  width: 4.5in;
+  height: 2.8in;
+  margin: auto;
+  padding: 0;
+  border: 0;
+}
+/* The card, and so each design's paper, fills the whole 6x4 face; its 5:3
+   layout (`__stage`) sits centred in it. Otherwise a coloured design printed
+   with plain bands above and below. */
+.recipe-card--gift .rp-gift-card-frame {
+  height: 100%;
+}
+.recipe-card--gift .rp-gift-card {
+  display: flex;
+  height: 100%;
+  aspect-ratio: auto;
+  align-items: center;
+  border-radius: 0;
+}
+@media print {
+  /* Beats the 6x4 card's own !important size further down. */
+  .recipe-print-preview--card-6x4 .recipe-card.recipe-card--gift,
+  .recipe-card.recipe-card--gift {
+    display: flex !important;
+    width: 4.5in !important;
+    min-width: 4.5in !important;
+    max-width: 4.5in !important;
+    height: 2.8in !important;
+    min-height: 2.8in !important;
+    max-height: 2.8in !important;
+  }
 }
 
 /* A photo with too few pixels for where it prints (lib/printResolution), in

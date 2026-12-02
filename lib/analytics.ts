@@ -52,7 +52,7 @@ export type ProDeclineReason =
  *  for historical event compatibility — new template purchases no longer
  *  happen (see lib/premiumTemplates.ts), but old PostHog data stays readable
  *  under that value. New purchases are "pro" or "cookbook". */
-type PurchasedProduct = "premium_template" | "cookbook" | "pro";
+type PurchasedProduct = "premium_template" | "cookbook" | "pro" | "gift_cookbook" | "gift_pro_year";
 
 /** The Pro-only capability a Free user ran into. Named narrowly enough to be
  *  useful in a funnel ("which feature drives upgrades") without carrying any
@@ -617,6 +617,17 @@ type EventProps = {
     reason: string;
     customerId?: string;
   };
+  // ---- Gifts (lib/gift.ts) ----------------------------------------------
+  /** "Gift RecipePrinter" was pressed: where from. */
+  gift_entry_clicked: { from: "home_banner" | "profile_menu" | "seo_page" | "pricing" };
+  /** A gift's link was opened (/gift/<code>), before any sign-in. */
+  gift_link_opened: { kind?: "cookbook" | "pro_year"; redeemable?: boolean };
+  /** A gift was redeemed. `fulfillment` is Pro only: promo, a moved renewal, or still settling. */
+  gift_redeemed: { kind: "cookbook" | "pro_year"; fulfillment?: "promo" | "extension" | "pending" };
+  /** A redeemed gift Cookbook paid for a book in place of checkout. */
+  gift_credit_applied: Record<string, never>;
+  /** The buyer copied, shared or printed a gift's card. */
+  gift_card_action: { action: "copy" | "share" | "print" };
   /** Claimed via a CookPilot entitlement rather than paid for. */
 
   // ---- Cookbook export format ------------------------------------------

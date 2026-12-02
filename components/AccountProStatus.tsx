@@ -10,6 +10,8 @@ import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { FreePlanCards } from "@/components/FreePlanCards";
 import { AccountCookbookPurchases } from "@/components/AccountCookbookPurchases";
+import { AccountGiftPurchases } from "@/components/AccountGiftPurchases";
+import { AccountAvailableGifts } from "@/components/AccountAvailableGifts";
 import { track } from "@/lib/analytics";
 import {
   authenticatedProManagementUrl,
@@ -361,7 +363,9 @@ export function AccountProStatus({ user }: { user: User }) {
           />
         )}
         {proMessage && <p className="mt-1 text-cp-small text-ink-soft">{proMessage}</p>}
+        <AccountAvailableGifts uid={uid} />
         <AccountCookbookPurchases uid={uid} onlyIfBought={isPartner} />
+        <AccountGiftPurchases uid={uid} />
       </div>
 
       {showProUpgradeDialog && (

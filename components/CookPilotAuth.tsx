@@ -877,9 +877,6 @@ export function CookPilotLoginForm({
                 }}
               />
               {error && <p className="field-error" role="alert">{error}</p>}
-              <p className="mt-1 text-cp-caption leading-4 text-ink-soft">
-                Already use CookPilot? Sign in with the same account.
-              </p>
             </div>
             <button type="submit" className="btn btn-primary w-full" disabled={busy}>
               {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}

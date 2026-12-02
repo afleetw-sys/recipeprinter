@@ -27,6 +27,7 @@ Each search topic belongs to one page. Other pages may mention that topic in 1-2
 | /preserve-family-recipes | Protecting the original recipes | preserve family recipes | Preserve family recipes |
 | /homemade-cookbook-gift | Making a cookbook as a gift | homemade cookbook gift, homemade recipe book gift, personalized cookbook gift, custom cookbook gift | Make a homemade cookbook gift |
 | /recipe-book-gift | Gift ideas | recipe book gift ideas | Recipe book gift ideas |
+| /gift-for-someone-who-loves-to-cook | Giving RecipePrinter itself (a gift card) to a cook | gift for someone who loves to cook, gift for mom who loves to cook, gift for grandma who loves to cook, cookbook gift card | Gift for someone who loves to cook |
 | /christmas-recipe-book | Christmas specifically | Christmas recipe book, Christmas cookbook, holiday cookbook | Make a Christmas recipe book |
 | /bridal-shower-recipe-book | Bridal showers | bridal shower recipe book | Bridal shower recipe book |
 | /createmycookbook-alternative | Only the CreateMyCookbook comparison | createmycookbook alternative | CreateMyCookbook alternative |

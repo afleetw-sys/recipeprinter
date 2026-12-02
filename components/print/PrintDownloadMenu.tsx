@@ -21,12 +21,15 @@ export function PrintDownloadMenu({
   disabled,
   onPrint,
   onDownload,
+  formats = FORMATS,
   compact = false,
 }: {
   primary: PrintPrimaryAction;
   disabled: boolean;
-  onPrint: () => void;
+  /** Omitted where there's no Print, only downloads (a gift card's ready dialog). */
+  onPrint?: () => void;
   onDownload: (output: ExportOutput) => void;
+  formats?: readonly ExportOutput[];
   /** The header's button, at `SiteHeader`'s own size; the phone's bottom bar uses the full one. */
   compact?: boolean;
 }) {
@@ -55,7 +58,7 @@ export function PrintDownloadMenu({
           // A set width: three short words would otherwise size it to a sliver.
           className="w-44"
         >
-          {primary !== "print" && (
+          {primary !== "print" && onPrint && (
             <button
               type="button"
               role="menuitem"
@@ -70,7 +73,7 @@ export function PrintDownloadMenu({
             </button>
           )}
           <p className="cp-menu__heading">Download as</p>
-          {FORMATS.filter((output) => output !== primary).map((output) => (
+          {formats.filter((output) => output !== primary).map((output) => (
             <button
               key={output}
               type="button"

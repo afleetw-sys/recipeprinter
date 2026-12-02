@@ -46,6 +46,7 @@ import {
   type RecipeFace,
   type RecipeFaces,
 } from "@/lib/recipeCardLayout";
+import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import type {
   CardSectionLayout,
   CoverConfig,
@@ -1615,6 +1616,19 @@ export const RecipeCardFace = memo(function RecipeCardFace({
         className="recipe-card recipe-card--back recipe-card--blank recipe-card--duplex-spacer"
         data-preview-hidden="true"
       />
+    );
+  }
+
+  if (recipe.giftCard) {
+    // A gift card: RecipePrinter's own design, the same on every theme, on
+    // the card's cut lines and size.
+    return (
+      <article
+        className={`recipe-card recipe-card--${side} recipe-card--gift`}
+        data-preview-hidden={previewHidden ? "true" : undefined}
+      >
+        <GiftCardDesign face={recipe.giftCard} />
+      </article>
     );
   }
 

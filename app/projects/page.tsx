@@ -521,23 +521,7 @@ export default function ProjectsPage() {
             scale — so Tailwind emitted nothing, preflight's `font-size: inherit`
             took over, and the page title rendered at the same plain body size as
             the card titles below it. */}
-        <header className="mb-cp-5 flex flex-col items-start gap-cp-3 sm:mb-cp-6 sm:gap-cp-4">
-          {/* Recipes is the account's own list, so it's there once signed in.
-              Above the title, left-aligned with it: it decides what the title
-              says. */}
-          {user && (
-            <SegmentedControl<LibraryView>
-              // Switching swaps the whole page, so the highlight just moves.
-              animate={false}
-              label="Show"
-              value={view}
-              onChange={chooseView}
-              options={[
-                { id: "recipes", label: "Recipes" },
-                { id: "projects", label: "Projects" },
-              ]}
-            />
-          )}
+        <header className="mb-cp-5 flex flex-col items-start gap-cp-3 sm:mb-cp-6 sm:flex-row sm:items-center sm:justify-between sm:gap-cp-4">
           <div className="flex items-center gap-cp-3">
             <h1 className={`${PROJECTS_TITLE_SIZE} font-extrabold tracking-[-0.04em] leading-[1.08]`}>
               {showingRecipes ? "Your recipes" : "Projects"}
@@ -549,6 +533,23 @@ export default function ProjectsPage() {
               </Badge>
             )}
           </div>
+          {/* Recipes is the account's own list, so it's there once signed in.
+              On a phone, above the title, left-aligned with it; from tablet up,
+              at the far right of the title's row (Amelia, 2026-12-01). */}
+          {user && (
+            <SegmentedControl<LibraryView>
+              className="order-first sm:order-none"
+              // Switching swaps the whole page, so the highlight just moves.
+              animate={false}
+              label="Show"
+              value={view}
+              onChange={chooseView}
+              options={[
+                { id: "recipes", label: "Recipes" },
+                { id: "projects", label: "Projects" },
+              ]}
+            />
+          )}
         </header>
 
         {showingRecipes ? (

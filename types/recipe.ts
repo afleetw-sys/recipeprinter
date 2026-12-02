@@ -179,6 +179,32 @@ export interface Recipe {
   /** The cook's own grouping ("Side Dishes"). Never filled from an imported
       `course`, which would start printing on cards that never showed one. */
   category?: string;
+  /** Not a recipe: a gift card (lib/giftCard.ts), printed through the card
+      renderer in RecipePrinter's own gift card design (components/gift/GiftCardDesign).
+      Only `giftCardRecipe` sets it. */
+  giftCard?: GiftCardFaceContent;
+}
+
+/** The gift card's look (components/gift/gift-card.css). "classic" is Amelia's own design. */
+export type GiftCardDesignId = "classic" | "christmas" | "winter" | "heirloom";
+
+export interface GiftCardFaceContent {
+  /** Which look. Missing is "classic". */
+  design?: GiftCardDesignId;
+  /** The name on the "For" line: "Matthew Winger". Empty prints "For you". */
+  to?: string;
+  /** "From the kitchen of" line. Empty leaves the line blank to write on. */
+  from?: string;
+  /** "One Year of Pro" or "One Cookbook". */
+  amount: string;
+  /** The words under the amount: "Gift". */
+  amountLabel: string;
+  /** Formatted, `7KQ3-MHXR`, or `XXXX-XXXX` on a sample. */
+  code: string;
+  /** The QR code as a `data:` URL. */
+  qr?: string;
+  /** "recipeprinter.com/redeem". */
+  url: string;
 }
 
 /**

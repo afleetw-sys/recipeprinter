@@ -76,6 +76,7 @@ export function ProUpgradeDialog({
   ctaLabel = "Get Pro and continue",
   images = GENERIC_COPY.images,
   listHeading = GENERIC_COPY.listHeading,
+  variant = "upgrade",
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
@@ -99,7 +100,13 @@ export function ProUpgradeDialog({
   images?: ProDialogImage[];
   /** Over the benefit list (`proUpgradeCopy`). */
   listHeading?: string;
+  /** "gift": what a gifted year of Pro includes, for someone choosing a gift
+      on /gift (Amelia, 2026-12-01). Information only: the benefits and a close
+      button. No pictures, no plan choice, no buy button, no "why not?" on
+      close, and not counted as a paywall view. `onChoose` is never called. */
+  variant?: "upgrade" | "gift";
 }) {
+  const gift = variant === "gift";
   const [step, setStep] = useState<"plan" | "signin" | "decline">("plan");
   // "Other" on the decline question: opens a box for the cook's own reason.
   const [otherOpen, setOtherOpen] = useState(false);
@@ -117,8 +124,8 @@ export function ProUpgradeDialog({
   const [seenBefore] = useState(proPaywallSeenBefore);
 
   useEffect(() => {
-    markProPaywallSeen();
-  }, []);
+    if (!gift) markProPaywallSeen();
+  }, [gift]);
 
   useEffect(() => {
     if (!uid) {
@@ -161,6 +168,10 @@ export function ProUpgradeDialog({
   }
 
   function handleClose() {
+    if (gift) {
+      onClose();
+      return;
+    }
     const mayAsk =
       seenBefore &&
       askedOnAccount !== null &&
@@ -302,7 +313,7 @@ export function ProUpgradeDialog({
       closeDisabled={closeDisabled}
       labelledBy="pro-upgrade-title"
       className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
-      panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[820px] max-h-[92dvh] sm:max-h-[calc(100dvh-48px)] sm:h-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-0 flex flex-col sm:flex-row relative overflow-y-auto sm:overflow-hidden"
+      panelClassName={`panel panel--modal mobile-sheet-panel w-full ${gift ? "sm:max-w-md" : "sm:max-w-[820px]"} max-h-[92dvh] sm:max-h-[calc(100dvh-48px)] sm:h-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-0 flex flex-col sm:flex-row relative overflow-y-auto sm:overflow-hidden`}
       portal
     >
       {/* Centred by auto margins on the first and last of the text (after
@@ -331,7 +342,7 @@ export function ProUpgradeDialog({
               after Canva's): the plan cards and fine print don't repeat it.
               A dialog opened by a locked feature keeps its own title, with
               the badge. */}
-          {saleLive && <span className="pro-sale-badge">Limited time offer</span>}
+          {saleLive && !gift && <span className="pro-sale-badge">Limited time offer</span>}
           <h2 id="pro-upgrade-title" className="pr-8 text-cp-dialog-title font-extrabold tracking-tight">
             {saleTitle ? (
               <>
@@ -364,6 +375,8 @@ export function ProUpgradeDialog({
               (Amelia, 2026-11-17), each with its price as a monthly figure so
               they compare like for like. The button below commits the one
               selected. */}
+          {gift ? null : (
+          <>
           <div role="radiogroup" aria-label="Billing plan" className="pro-plan-options mt-cp-3">
             {PRO_PLAN_CYCLES.map((cycle) => {
               const selected = cycle === selectedCycle;
@@ -417,6 +430,8 @@ export function ProUpgradeDialog({
               ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
               : "Cancel any time from Settings."}
           </p>
+          </>
+          )}
         </>
       ) : null}
       </div>
@@ -426,7 +441,7 @@ export function ProUpgradeDialog({
           anything, and it made the sheet scroll. After the text in the page so
           the dialog's first focus lands there, not on an arrow; `order-first`
           still draws it first. */}
-      <ProDialogArt images={images} className="hidden sm:order-first sm:block sm:w-[44%] sm:shrink-0" />
+      {!gift && <ProDialogArt images={images} className="hidden sm:order-first sm:block sm:w-[44%] sm:shrink-0" />}
     </Dialog>
   );
 }
