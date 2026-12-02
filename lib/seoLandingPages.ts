@@ -93,6 +93,17 @@ export type SeoLandingPage = {
    * other import fields do not apply.
    */
   startsCookbook?: boolean;
+  /**
+   * The page's call to action is a link elsewhere (header, hero and capture
+   * block), in place of an import box or a new cookbook. For a page that
+   * sells something other than importing: "Gift RecipePrinter" to /gift.
+   */
+  cta?: { label: string; href: string };
+  /**
+   * The hero shows RecipePrinter's own gift card (components/gift), the real
+   * product rather than a photo, filled in for `to`.
+   */
+  heroGiftCard?: { to: string; design: "classic" | "heirloom" | "winter" | "christmas" };
   statusNote?: string;
   initialImportMode?: ImportTab;
   importSubmitLabel?: string;
@@ -3753,7 +3764,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
       },
     ],
-    links: cookbookLinks("recipe-book-gift", "christmas-recipe-book", "bridal-shower-recipe-book", "family-recipe-book", "cookbook-maker", "how-to-print-a-cookbook"),
+    links: [...cookbookLinks("recipe-book-gift", "christmas-recipe-book", "bridal-shower-recipe-book", "family-recipe-book", "cookbook-maker", "how-to-print-a-cookbook"), { href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
   },
   {
     slug: "recipe-book-gift",
@@ -3876,7 +3887,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
       },
     ],
-    links: cookbookLinks("homemade-cookbook-gift", "christmas-recipe-book", "bridal-shower-recipe-book", "family-recipe-book", "cookbook-maker"),
+    links: [...cookbookLinks("homemade-cookbook-gift", "christmas-recipe-book", "bridal-shower-recipe-book", "family-recipe-book", "cookbook-maker"), { href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
   },
   {
     slug: "christmas-recipe-book",
@@ -4002,7 +4013,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
       },
     ],
-    links: cookbookLinks("homemade-cookbook-gift", "recipe-book-gift", "family-recipe-book", "cookbook-maker", "how-to-print-a-cookbook"),
+    links: [...cookbookLinks("homemade-cookbook-gift", "recipe-book-gift", "family-recipe-book", "cookbook-maker", "how-to-print-a-cookbook"), { href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
   },
   {
     slug: "bridal-shower-recipe-book",
@@ -4137,6 +4148,130 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
     ],
     links: cookbookLinks("recipe-book-gift", "homemade-cookbook-gift", "handwritten-recipes-to-cookbook", "digitize-recipe-cards", "cookbook-maker"),
+  },
+  {
+    // Giving RecipePrinter itself (a gift card), not making a cookbook as a
+    // gift (/homemade-cookbook-gift) or ideas for one (/recipe-book-gift).
+    // The head searches ("gift for mom who loves to cook") belong to big
+    // publishers' gift guides; this page wins on the angle none of them
+    // has, the cook's own recipes, and on "cookbook gift card", which almost
+    // nobody sells (Amelia, 2026-12-02).
+    slug: "gift-for-someone-who-loves-to-cook",
+    contentUpdated: "2026-12-02",
+    primaryKeyword: "gift for someone who loves to cook",
+    secondaryKeywords: [
+      "gift for mom who loves to cook",
+      "gift for grandma who loves to cook",
+      "sentimental gift for someone who loves to cook",
+      "cookbook gift card",
+      "last minute gift for someone who loves to cook",
+    ],
+    shortLabel: "A gift for a cook",
+    intent: "Preservation and Gift SEO",
+    layout: "capture-first",
+    cta: { label: "Gift RecipePrinter", href: "/gift" },
+    heroGiftCard: { to: "Mom", design: "heirloom" },
+    title: "Gift for Mom, Grandma or Anyone Who Loves to Cook | RecipePrinter",
+    description:
+      "Give the cook in your life their own recipes, printed: a cookbook of their favorites or a year of 4×6 recipe cards. The gift card is ready to print or text the moment you pay.",
+    h1: "A gift for someone who loves to cook",
+    breadcrumbLabel: "Gift for a cook",
+    lede:
+      "Give them their own recipes, beautifully printed. A RecipePrinter gift card turns the dishes they already love to make into a cookbook or a box of recipe cards.",
+    answerList: {
+      heading: "Two gifts to choose from",
+      intro: "Each costs the same as buying it for yourself.",
+      items: [
+        {
+          lead: "A cookbook.",
+          text: "Their recipes become a book with a cover, chapters and a dedication. The gift unlocks the whole book and its print-ready PDF.",
+        },
+        {
+          lead: "A year of Pro.",
+          text: "4×6 recipe cards, every premium theme and unlimited recipe imports for a year, so each favorite gets a card of its own.",
+        },
+      ],
+      outro: "The cookbook is $19.99 and a year of Pro is $39.99. Gift cards never expire, so they can redeem theirs whenever they're ready.",
+    },
+    howToHeading: "How giving RecipePrinter works",
+    howTo: [
+      {
+        name: "Pick the gift and the card",
+        text: "Choose a cookbook or a year of Pro, pick a card design and write their name on it.",
+      },
+      {
+        name: "Get the card right away",
+        text: "Pay, then print the gift card at home, or text them the picture or the link.",
+      },
+      {
+        name: "They redeem it and start",
+        text: "They scan the QR code or type the code at recipeprinter.com/redeem, then add their own recipes.",
+      },
+    ],
+    featureSections: [
+      {
+        heading: "Their own recipes, not one more gadget",
+        image: "handwritten-to-printed",
+        imageAlt: "Mom's handwritten oatmeal cookie card lying on the printed cookbook page made from it.",
+        body:
+          "Most people who love to cook already own the good pans. What they rarely have is their recipes in one place: the stained index cards, the dinner everyone requests, the cake from a page torn out of a magazine. RecipePrinter gathers those into clean printed pages, so the gift is the food they already love to make.",
+        afterBody:
+          "A photo of a handwritten card becomes a typed recipe, and the card itself can print right beside it.",
+      },
+      {
+        heading: "For the cook who'd rather read a recipe on paper",
+        image: "card-in-box",
+        body:
+          "Plenty of great cooks keep a recipe box and follow a card on the counter, not a phone that dims halfway through the gravy. A year of Pro gives them 4×6 cards in themes that look at home in that box, printed on any home printer.",
+        links: [{ phrase: "a phone that dims halfway through the gravy", href: "/screen-free-cooking" }],
+      },
+      {
+        heading: "A gift that's ready tonight",
+        body:
+          "There's nothing to ship and nothing to wait for. The card is yours the moment you pay, so it works for a birthday tomorrow, Mother's Day morning or Christmas Eve.",
+      },
+    ],
+    faqHeading: "Questions about giving RecipePrinter",
+    faqs: [
+      {
+        question: "What's a good gift for someone who loves to cook?",
+        answer:
+          "Something that's about them. Kitchen tools are easy to duplicate and easy to forget, while a cook's own recipes, printed as a cookbook or as cards they can keep, are one of a kind.",
+      },
+      {
+        question: "Is this a good gift for my mom or grandma?",
+        answer:
+          "Yes, especially if she keeps recipes on cards or in a binder. If she'd rather not set it up alone, sit down together: redeem it on her account, then photograph her favorite cards with your phone.",
+      },
+      {
+        question: "Does RecipePrinter ship a printed book?",
+        answer:
+          "No. RecipePrinter makes the cookbook and its print-ready file but doesn't print or ship books. A copy shop can print and bind it, often within a day or two, or an online printer like Lulu can make a hardcover.",
+        links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
+      },
+      {
+        question: "What if they already have Pro?",
+        answer: "A gifted year adds a year to their plan. For anyone else, it starts the day they redeem it.",
+      },
+      {
+        question: "What size is the printed gift card?",
+        answer:
+          "4.5 by 2.8 inches, a little bigger than a store gift card, on a letter-size page with a line to cut along.",
+      },
+      {
+        question: "Can I give more than one?",
+        answer: "Yes. Each gift card is its own purchase with its own code, so you can give one to everyone on your list.",
+      },
+      {
+        question: "Can I get a refund?",
+        answer: "Yes, if it hasn't been redeemed yet, within 14 days of buying it.",
+      },
+    ],
+    links: [
+      { href: "/gift", label: "Gift RecipePrinter" },
+      { href: "/redeem", label: "Redeem a gift card" },
+      ...cookbookLinks("recipe-book-gift", "homemade-cookbook-gift", "family-recipe-book"),
+    ],
   },
   {
     slug: "just-the-recipe-alternative",

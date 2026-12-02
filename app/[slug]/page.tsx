@@ -11,6 +11,8 @@ import {
 } from "@/components/seo/LandingFrame";
 import { SeoCapture } from "@/components/seo/SeoCapture";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
+import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
+import { giftCardFace, giftCardQrDataUrl } from "@/lib/giftCard";
 import { CookbookProof } from "@/components/seo/CookbookProof";
 import { Breadcrumb, type Crumb } from "@/components/seo/Breadcrumb";
 import { cookbookPitchFeature } from "@/components/seo/CookbookPitch";
@@ -109,7 +111,11 @@ function pageJsonLd(page: SeoLandingPage) {
 function CaptureBlock({ page }: { page: SeoLandingPage }) {
   return (
     <div id="rp-capture" className="scroll-mt-24">
-      {page.startsCookbook ? (
+      {page.cta ? (
+        <Link href={page.cta.href} className="btn btn-primary">
+          {page.cta.label}
+        </Link>
+      ) : page.startsCookbook ? (
         <CookbookStartButton label={page.importSubmitLabel} />
       ) : (
       <SeoCapture {...seoCaptureProps(page)} />
@@ -186,7 +192,7 @@ function withLinks(
   return <>{parts}</>;
 }
 
-export default function SeoLandingPage({ params }: PageProps) {
+export default async function SeoLandingPage({ params }: PageProps) {
   const page = SEO_LANDING_PAGE_MAP.get(params.slug);
   if (!page) notFound();
 
@@ -233,7 +239,11 @@ export default function SeoLandingPage({ params }: PageProps) {
     <LandingFrame
       headerActions={
         // A cookbook page's way in is starting a book, in the header too.
-        page.startsCookbook ? (
+        page.cta ? (
+          <Link href={page.cta.href} className="btn btn-primary btn-header">
+            {page.cta.label}
+          </Link>
+        ) : page.startsCookbook ? (
           <CookbookStartButton label={page.importSubmitLabel} compact />
         ) : (
           <LandingCta label="Go to printer" compact />
@@ -270,7 +280,11 @@ export default function SeoLandingPage({ params }: PageProps) {
             // how-to section is the next thing on the screen, with nothing
             // between it and the hero, so the link scrolled you to something
             // you could already see.
-            page.startsCookbook ? (
+            page.cta ? (
+              <Link href={page.cta.href} className="btn btn-primary">
+                {page.cta.label}
+              </Link>
+            ) : page.startsCookbook ? (
               <CookbookStartButton label={page.importSubmitLabel} />
             ) : (
               <LandingCta label={page.importSubmitLabel ?? "Start your cookbook"} />
@@ -280,6 +294,24 @@ export default function SeoLandingPage({ params }: PageProps) {
           )
         }
         aside={
+          page.heroGiftCard ? (
+            // The product itself: the card the buyer gets, filled in.
+            <GiftCardDesign
+              className="rp-gift-preview"
+              face={giftCardFace(
+                {
+                  kind: "cookbook",
+                  code: null,
+                  toName: page.heroGiftCard.to,
+                  fromName: null,
+                  design: page.heroGiftCard.design,
+                },
+                undefined,
+                // A real code that scans, to the redeem page.
+                await giftCardQrDataUrl("https://recipeprinter.com/redeem"),
+              )}
+            />
+          ) : (
           <div>
             <HeroProductPhoto
               imageKey={page.heroImage}
@@ -301,6 +333,7 @@ export default function SeoLandingPage({ params }: PageProps) {
               frame={page.heroFrame}
             />
           </div>
+          )
         }
       />
 

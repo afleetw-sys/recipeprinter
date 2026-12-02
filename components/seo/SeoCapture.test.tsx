@@ -17,7 +17,7 @@ afterEach(cleanup);
  */
 describe("SEO capture", () => {
   it("offers every import source on every page", () => {
-    const pages = SEO_LANDING_PAGES.filter((page) => !page.startsCookbook);
+    const pages = SEO_LANDING_PAGES.filter((page) => !page.startsCookbook && !page.cta);
     expect(pages.length).toBeGreaterThan(0);
     for (const page of pages) {
       render(<SeoCapture {...seoCaptureProps(page)} />);
