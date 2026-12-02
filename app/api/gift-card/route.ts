@@ -92,6 +92,8 @@ export async function POST(request: Request) {
         },
       ],
       settings: {
+        // The 6x4 page, but the gift card prints at wallet size on it
+        // (print.css, `.recipe-card--gift`). Not a size recipes can use.
         cardSize: "card-6x4",
         // Any theme: the gift face draws its own design over none of it.
         template: "classic",

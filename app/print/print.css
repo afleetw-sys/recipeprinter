@@ -14367,11 +14367,16 @@ textarea.recipe-card__toc-title {
 
 /* ---- Gift card (lib/giftCard.ts) ----------------------------------------
    The design is its own (components/gift/GiftCardDesign, styles in
-   globals.css): no theme paper, frame or art. Exactly one card tall, with the
-   5:3 design centred on the 6x4 face. */
+   globals.css): no theme paper, frame or art. Wallet size (3.375x2.125in,
+   a store gift card's size) on the 6x4 face: the design scales from its own
+   width, so it's the same card smaller, and the cut line and the pictures
+   (both drawn from this box) come out wallet-shaped. Not a card size anyone
+   can pick for recipes (Amelia, 2026-12-02). */
 .recipe-card.recipe-card--gift {
   display: flex;
-  height: var(--recipe-card-min-height);
+  width: 3.375in;
+  height: 2.125in;
+  margin: auto;
   padding: 0;
   border: 0;
 }
@@ -14389,7 +14394,15 @@ textarea.recipe-card__toc-title {
   border-radius: 0;
 }
 @media print {
+  /* Beats the 6x4 card's own !important size further down. */
+  .recipe-print-preview--card-6x4 .recipe-card.recipe-card--gift,
   .recipe-card.recipe-card--gift {
     display: flex !important;
+    width: 3.375in !important;
+    min-width: 3.375in !important;
+    max-width: 3.375in !important;
+    height: 2.125in !important;
+    min-height: 2.125in !important;
+    max-height: 2.125in !important;
   }
 }

@@ -453,10 +453,10 @@ export function GiftPage() {
               <>
                 <h2 id="gift-ready-title" className="text-cp-dialog-title font-bold tracking-tight">
                   {/* Warm, about them (Amelia, 2026-12-02). */}
-                  {phase.gift.toName ? `This is going to make ${phase.gift.toName}’s day` : "This is going to make their day"}
+                  {readyTitle(phase.gift)}
                 </h2>
                 <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
-                  Print it to tuck into a card, or send them the picture or link. It&rsquo;s saved in Past gifts below, so you can grab it again anytime.
+                  Print it to tuck into a card, or send them the picture or link. You&rsquo;ll find it in Past gifts below whenever you need it.
                 </p>
               </>
             }
@@ -520,6 +520,13 @@ export function GiftPage() {
       )}
     </div>
   );
+}
+
+/** The ready dialog's title: about them, and about what they'll make (Amelia, 2026-12-02). */
+function readyTitle(gift: BoughtGift): string {
+  const name = gift.toName?.trim();
+  if (gift.kind === "cookbook") return name ? `${name}’s cookbook starts here` : "Their cookbook starts here";
+  return name ? `${name}’s recipes are about to look so good` : "Their recipes are about to look so good";
 }
 
 /**

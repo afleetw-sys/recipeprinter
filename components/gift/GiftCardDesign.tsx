@@ -9,14 +9,14 @@ import type { GiftCardFaceContent } from "@/types/recipe";
  *
  * Every size is in design pixels times `--gift-u` (1/1500 of the card's
  * width, from the frame's container width), so it is the same card at any
- * size: 300px in a banner, 6in on paper. Styles: components/gift/gift-card.css.
+ * size: 300px in a banner, wallet size (3.375in) on paper. Styles: components/gift/gift-card.css.
  */
 export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceContent; className?: string }) {
   return (
     <div className={`rp-gift-card-frame ${className}`}>
       <div className={`rp-gift-card rp-gift-card--${face.design ?? "classic"}`}>
-        {/* The 5:3 layout. On screen it is the whole card; printed on a 6x4
-            face the card (and its paper) fills the face and this sits centred. */}
+        {/* The 5:3 layout. On screen it is the whole card; printed at wallet
+            size the card (and its paper) fills it and this sits centred. */}
         <div className="rp-gift-card__stage">
         {/* The design's own art (gift-card.css), in a corner the layout leaves free. */}
         <span className="rp-gift-card__art" aria-hidden />
