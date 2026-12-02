@@ -39,6 +39,9 @@ export interface PublicGift {
   fromName: string | null;
   message: string | null;
   redeemable: boolean;
+  /** The signed-in viewer is who redeemed it. */
+  redeemedByYou?: boolean;
+  refunded?: boolean;
 }
 
 export type RedeemResult =
@@ -53,7 +56,7 @@ export function giftStatus(giftId: string): Promise<{ ready: false } | { ready: 
 /**
  * Waits for the webhook to record a just-bought gift. RevenueCat usually
  * delivers within seconds; past `timeoutMs` the caller says it'll appear in
- * "Past gifts" shortly.
+ * "Purchased gifts" shortly.
  */
 export async function waitForGift(giftId: string, timeoutMs = 45_000): Promise<BoughtGift | null> {
   const started = Date.now();

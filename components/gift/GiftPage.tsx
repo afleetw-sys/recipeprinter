@@ -388,9 +388,10 @@ export function GiftPage() {
                       Redeem a gift card
                     </Link>
                     <span aria-hidden className="mx-cp-2">·</span>
-                    <a href="#your-gifts" className="font-bold text-ink underline underline-offset-2 hover:text-accent-ink">
-                      See past gifts
-                    </a>
+                    {/* To Settings, where purchases live (Amelia, 2026-12-02). */}
+                    <Link href="/account#purchased-gifts" className="font-bold text-ink underline underline-offset-2 hover:text-accent-ink">
+                      See purchased gifts
+                    </Link>
                   </p>
                 ) : (
                   <p className="text-center text-cp-caption text-ink-soft sm:text-cp-small">
@@ -456,7 +457,7 @@ export function GiftPage() {
                   {readyTitle(phase.gift)}
                 </h2>
                 <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
-                  Print it or send them the picture or link. You&rsquo;ll find it in Past gifts below whenever you need it.
+                  Print it or send them the picture or link. You&rsquo;ll find it in Purchased gifts below whenever you need it.
                 </p>
               </>
             }
@@ -464,7 +465,7 @@ export function GiftPage() {
         </Dialog>
       )}
 
-      {/* Paid, but the card took longer than we wait: it lands in Past gifts.
+      {/* Paid, but the card took longer than we wait: it lands in Purchased gifts.
           "Almost ready", not "on its way": nothing is sent (Amelia, 2026-12-01). */}
       {phase.step === "late" && (
         <Dialog
@@ -479,7 +480,7 @@ export function GiftPage() {
           </IconButton>
           <h2 id="gift-late-title" className="pr-10 text-cp-dialog-title font-bold tracking-tight">Your card is almost ready</h2>
           <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft">
-            Give it a minute and it&rsquo;ll be in Past gifts at the bottom of this page.
+            Give it a minute and it&rsquo;ll be in Purchased gifts at the bottom of this page.
           </p>
           <div className="mt-cp-6 flex justify-end">
             <button type="button" className="btn btn-primary" onClick={startOver}>
@@ -531,7 +532,7 @@ function readyTitle(gift: BoughtGift): string {
 /**
  * The card with its real code, and the ways to send it: /print's split
  * button (Print, the print-ready PDF; or a picture), then Copy link as the lesser
- * option. In Past gifts the design can still be switched; the ready dialog
+ * option. In Purchased gifts the design can still be switched; the ready dialog
  * shows the one they picked (Amelia, 2026-12-01).
  */
 function GiftCardActions({
@@ -638,7 +639,7 @@ function YourGifts({ gifts }: { gifts: BoughtGift[] }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section id="your-gifts" className="mt-cp-8 scroll-mt-24 border-t border-line pt-cp-6" aria-labelledby="your-gifts-heading">
-      <h2 id="your-gifts-heading" className="text-cp-h3 font-extrabold">Past gifts</h2>
+      <h2 id="your-gifts-heading" className="text-cp-h3 font-extrabold">Purchased gifts</h2>
       <ul className="mt-cp-4 flex flex-col divide-y divide-line rounded-lg border border-line bg-card">
         {gifts.map((gift) => (
           <li key={gift.code} className="p-cp-4">

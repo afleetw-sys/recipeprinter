@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRightIcon, ICON_SIZE } from "@/components/icons";
 import { myGifts, type BoughtGift } from "@/lib/gift";
+import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
+import { giftCardFace } from "@/lib/giftCard";
 
 function boughtOn(ms: number): string {
   return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(ms);
@@ -43,17 +45,20 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
   }, [uid]);
 
   return (
-    <div className="mt-cp-5">
+    // `#purchased-gifts`: /gift's "See purchased gifts" lands here.
+    <div id="purchased-gifts" className="mt-cp-5 scroll-mt-24">
       {/* The link sits beside the title, not in the table (Amelia, 2026-12-01). */}
       <div className="mb-cp-2 flex items-baseline justify-between gap-cp-3">
-        <h3 className="text-cp-body font-extrabold text-ink">Gifts</h3>
-        <Link
-          href={gifts && gifts.length > 0 ? "/gift#your-gifts" : "/gift"}
-          className="inline-flex shrink-0 items-center gap-cp-1 text-cp-small font-bold text-ink underline-offset-2 hover:underline"
-        >
-          {gifts && gifts.length > 0 ? "See all" : "Gift RecipePrinter"}
-          <ArrowRightIcon size={ICON_SIZE.sm} />
-        </Link>
+        <h3 className="text-cp-body font-extrabold text-ink">Purchased gifts</h3>
+        {gifts && gifts.length > 0 && (
+          <Link
+            href="/gift#your-gifts"
+            className="inline-flex shrink-0 items-center gap-cp-1 text-cp-small font-bold text-ink underline-offset-2 hover:underline"
+          >
+            See all
+            <ArrowRightIcon size={ICON_SIZE.sm} />
+          </Link>
+        )}
       </div>
       <div className="rounded-xl border border-line bg-card">
         {failed ? (
@@ -61,9 +66,25 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
         ) : gifts === null ? (
           <p className="p-cp-4 text-cp-small text-ink-soft sm:p-cp-5">Loading…</p>
         ) : gifts.length === 0 ? (
-          <p className="p-cp-4 text-cp-small text-ink-soft sm:p-cp-5">
-            No gifts bought yet. Each gift you buy is listed here.
-          </p>
+          // Not a bare "none yet": the gift itself, and why someone would
+          // love it (Amelia, 2026-12-02).
+          <div className="flex flex-col gap-cp-4 p-cp-4 sm:flex-row sm:items-center sm:p-cp-5">
+            <div className="w-44 shrink-0 self-center sm:self-auto">
+              <GiftCardDesign
+                className="rp-gift-preview"
+                face={giftCardFace({ kind: "cookbook", code: null, toName: "Mom", fromName: null, design: "classic" })}
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="text-cp-body font-bold text-ink">Know someone who loves to cook?</p>
+              <p className="mt-cp-1 text-cp-small text-ink-soft">
+                Give them a printed cookbook of their own recipes, or a year of Pro. You get a gift card to print or text right away.
+              </p>
+              <Link href="/gift" className="btn btn-secondary btn-compact mt-cp-3">
+                Gift RecipePrinter
+              </Link>
+            </div>
+          </div>
         ) : (
           <ul className="divide-y divide-[var(--cp-line)]">
             {gifts.map((gift) => (

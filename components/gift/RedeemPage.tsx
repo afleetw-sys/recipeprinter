@@ -52,7 +52,8 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
     return normalized ? formatGiftCode(normalized) : initialCode;
   });
   // The gift the code belongs to, looked up before sign-in.
-  const [preview, setPreview] = useState<{ code: string; gift: PublicGift } | null>(null);
+  // `uid`: who was signed in for the lookup, which says whether they redeemed it.
+  const [preview, setPreview] = useState<{ code: string; gift: PublicGift; uid: string | null } | null>(null);
   const [qr, setQr] = useState<string | undefined>();
   const origin = useSiteOrigin();
   const [busy, setBusy] = useState(false);
@@ -71,14 +72,17 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
   // Who it's from and what it is, as soon as the code is whole: from the link,
   // or typed in by hand from a printed card.
   const normalizedCode = normalizeGiftCode(code);
+  const viewerUid = user?.uid ?? null;
   useEffect(() => {
+    // After sign-in is known, so a redeemed gift can say whether it was you.
+    if (!ready) return;
     if (!normalizedCode) {
       setPreview(null);
       // A code being typed, or fixed, isn't wrong yet.
       setError((current) => (current === FAILURE.not_found ? null : current));
       return;
     }
-    if (preview?.code === normalizedCode) return;
+    if (preview?.code === normalizedCode && preview.uid === viewerUid) return;
     let alive = true;
     const fromLink = normalizedCode === normalizeGiftCode(initialCode);
     // A beat after the last keystroke, so a fix to one character looks up once.
@@ -93,7 +97,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
             return;
           }
           setError(null);
-          setPreview({ code: normalizedCode, gift: result.gift });
+          setPreview({ code: normalizedCode, gift: result.gift, uid: viewerUid });
           track("gift_link_opened", { kind: result.gift.kind, redeemable: result.gift.redeemable });
         })
         .catch(() => {
@@ -106,7 +110,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
     };
     // `preview` is read to skip a code already shown, not to look it up again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [normalizedCode, initialCode]);
+  }, [normalizedCode, initialCode, ready, viewerUid]);
 
   useEffect(() => {
     if (!preview) return;
@@ -212,20 +216,26 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
           // Already redeemed (or refunded): never the form again, which read
           // as a gift still to claim when someone came back to the link
           // (Amelia, 2026-12-02). Test: RedeemPage.test.tsx.
+          // One line, nothing else (Amelia, 2026-12-02); a way in only when it's yours.
           <>
-            <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">This gift has been redeemed</h1>
-            <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
-              It&rsquo;s on the account that redeemed it. If that&rsquo;s yours, it&rsquo;s ready to use.
-            </p>
-            <div className="mt-cp-5">
-              {preview.gift.kind === "cookbook" ? (
-                <CookbookStartButton />
-              ) : (
-                <Link href="/" className="btn btn-primary">
-                  Start adding recipes
-                </Link>
-              )}
-            </div>
+            <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">
+              {preview.gift.redeemedByYou
+                ? "You’ve already redeemed this gift card"
+                : preview.gift.refunded
+                  ? "This gift card was refunded"
+                  : "This gift card has already been redeemed"}
+            </h1>
+            {preview.gift.redeemedByYou && (
+              <div className="mt-cp-5">
+                {preview.gift.kind === "cookbook" ? (
+                  <CookbookStartButton />
+                ) : (
+                  <Link href="/" className="btn btn-primary">
+                    Start adding recipes
+                  </Link>
+                )}
+              </div>
+            )}
           </>
         ) : (
           <>
