@@ -47,6 +47,7 @@ import {
   pageAddressForSlot,
   elementProps,
   pageElements,
+  PAGE_FOOT_ADDRESS,
   type PageLooks,
 } from "@/lib/pageLooks";
 import { photoScaleVars, type PhotoScale } from "@/lib/photoScale";
@@ -187,6 +188,17 @@ function ScaledPageBody({
   /** The book starts its optional lines with sample text (lib/bookPageSamples). */
   sampleLines?: boolean;
 }) {
+  // The footer's page number and chapter name, at the size Customize theme
+  // set for every page (PAGE_FOOT_ADDRESS). Their scale is always written, 1
+  // at Default, so the book's Text size above them never reaches them (it
+  // never has) and the size dropdown reads the scale they are drawn at.
+  const pageFootProps = (name: "folio" | "runhead") => ({
+    "data-element": name,
+    "data-element-page": PAGE_FOOT_ADDRESS,
+    style: {
+      "--recipe-font-scale": pageLooks?.[PAGE_FOOT_ADDRESS]?.elements?.[name]?.textSize ?? 1,
+    } as CSSProperties,
+  });
   // A cookbook page is the preset's real sheet, on screen exactly as in the
   // file — so the preview cannot show a page shape the book does not have (see
   // `presetCardDims`). A plain card project keeps its own fixed page.
@@ -792,11 +804,11 @@ function ScaledPageBody({
                 !sheet.layoutKind && (
                   <>
                     {sheet.runningHeader && (
-                      <div className="recipe-book-runhead" aria-hidden>
+                      <div className="recipe-book-runhead" aria-hidden {...pageFootProps("runhead")}>
                         {sheet.runningHeader}
                       </div>
                     )}
-                    <div className="recipe-book-folio" aria-hidden>
+                    <div className="recipe-book-folio" aria-hidden {...pageFootProps("folio")}>
                       {sheet.pageNumber}
                     </div>
                   </>

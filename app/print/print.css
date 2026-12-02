@@ -7677,7 +7677,11 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   max-width: 4.5in;
   z-index: 6;
   text-align: left;
-  font-size: 0.095in;
+  /* Customize theme's Fine-tune sizes (`--recipe-font-scale`, set on the
+     element by ScaledPage, 1 at Default). Capped as MAX_PAGE_FOOT_SIZE is, so
+     a hand-edited size can't reach the recipe above. Bottom-anchored, so it
+     grows up into the strip the theme keeps for it. */
+  font-size: calc(0.095in * min(var(--recipe-font-scale, 1), 1.5));
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -7693,7 +7697,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   right: var(--rp-foot-inset-r);
   z-index: 6;
   text-align: right;
-  font-size: 0.115in;
+  font-size: calc(0.115in * min(var(--recipe-font-scale, 1), 1.5));
   font-weight: 700;
   color: var(--recipe-muted);
   font-variant-numeric: tabular-nums;

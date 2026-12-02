@@ -27,6 +27,8 @@ import { TEXT_FONTS, TITLE_FONTS, fontStyle, ownFonts, type FontRole, type Theme
 import {
   CHAPTERS_ADDRESS,
   RECIPES_ADDRESS,
+  PAGE_FOOT_ADDRESS,
+  MAX_PAGE_FOOT_SIZE,
   ownPageElements,
   type PageLooks,
 } from "@/lib/pageLooks";
@@ -450,11 +452,29 @@ function SwatchControl<T extends string | number>({
     recipe page, then each chapter's opener: what each is called here, where
     its one size is kept (lib/pageLooks.tsx), and the pages that draw it. A
     part on one page only (the dedication, the cover) is sized on its page
-    instead. Page numbers are not here: the room each theme keeps for them is
-    fixed, so a bigger number would run into the recipe above it. */
+    instead. Last, every page's footer: its page number and chapter name, which
+    can go only as big as the strip each theme keeps for them allows
+    (MAX_PAGE_FOOT_SIZE), and whose Default is their own size, since Text size
+    never moved them. */
 const RECIPE_PART = (element: string, label: string) => ({ address: RECIPES_ADDRESS, element, label, page: "recipe:" });
 const CHAPTER_PART = (element: string, label: string) => ({ address: CHAPTERS_ADDRESS, element, label, page: "section:" });
-const REPEATED_PARTS: Array<{ address: string; element: string; label: string; page: string }> = [
+const FOOT_PART = (element: string, label: string) => ({
+  address: PAGE_FOOT_ADDRESS,
+  element,
+  label,
+  page: PAGE_FOOT_ADDRESS,
+  ownDefault: true,
+  maxScale: MAX_PAGE_FOOT_SIZE,
+});
+const REPEATED_PARTS: Array<{
+  address: string;
+  element: string;
+  label: string;
+  page: string;
+  /** Its Default is its own Normal size, not the book's Text size. */
+  ownDefault?: boolean;
+  maxScale?: number;
+}> = [
   RECIPE_PART("title", "Titles"),
   RECIPE_PART("notes", "Notes"),
   RECIPE_PART("facts", "Time and servings"),
@@ -468,6 +488,8 @@ const REPEATED_PARTS: Array<{ address: string; element: string; label: string; p
   CHAPTER_PART("intro", "Chapter descriptions"),
   // On the page facing a chapter's opener, which shares its address.
   CHAPTER_PART("caption", "Chapter photo captions"),
+  FOOT_PART("folio", "Page numbers"),
+  FOOT_PART("runhead", "Chapter names in the footer"),
 ];
 
 /**
@@ -515,7 +537,11 @@ function EachPartSizes({
       </button>
       {open && (
         <div id="recipe-customize-part-rows" className="recipe-customize__parts-body">
-          <p className="recipe-customize__parts-hint">Text size still moves them all.</p>
+          <p className="recipe-customize__parts-hint">
+            {parts.some((part) => part.ownDefault)
+              ? "Text size still moves them all, except the footer."
+              : "Text size still moves them all."}
+          </p>
           <div className="recipe-customize__part-rows">
             {parts.map((part) => (
               <div key={`${part.address}:${part.element}`} className="recipe-customize__part-row">
@@ -524,8 +550,9 @@ function EachPartSizes({
                   partLabel={part.label}
                   partHeading={false}
                   getNode={() => drawn(part)}
-                  defaultScale={fontScale}
+                  defaultScale={part.ownDefault ? 1 : fontScale}
                   size={sizeOf(part)}
+                  maxScale={part.maxScale}
                   proMarked={proMarked}
                   onChange={(size) => setSize(part.address, part.element, size)}
                 />

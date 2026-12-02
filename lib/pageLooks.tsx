@@ -91,9 +91,19 @@ export const RECIPES_ADDRESS = "recipes";
     caption), under each chapter page's own sizes. */
 export const CHAPTERS_ADDRESS = "chapters";
 
+/** Every page's footer at once: the page number ("folio") and the chapter
+    name beside it ("runhead"), drawn by ScaledPage outside any face. Their
+    Default is the size each theme prints them at, which Text size never moved. */
+export const PAGE_FOOT_ADDRESS = "pageFoot";
+
+/** How big the footer's words can go. Each theme keeps a fixed strip under the
+    recipe for them and they grow upward into it; past this they would reach
+    the recipe's last line on the tightest theme (measured in print.css). */
+export const MAX_PAGE_FOOT_SIZE = 1.5;
+
 /** Where Customize theme's sizes for the parts that repeat are kept: no page
     of their own, so never pruned with the pages, and reset together. */
-export const REPEATED_PART_ADDRESSES = [RECIPES_ADDRESS, CHAPTERS_ADDRESS] as const;
+export const REPEATED_PART_ADDRESSES = [RECIPES_ADDRESS, CHAPTERS_ADDRESS, PAGE_FOOT_ADDRESS] as const;
 
 /** The book-wide address a page's own sizes sit over, if any. */
 function everyPageAddress(page: string): string | undefined {
