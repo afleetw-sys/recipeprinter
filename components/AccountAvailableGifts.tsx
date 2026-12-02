@@ -59,7 +59,10 @@ export function AccountAvailableGifts({ uid }: { uid: string }) {
                   {date ? `Redeemed ${date}. ` : ""}It unlocks your next cookbook, with nothing to pay.
                 </span>
               </span>
-              <CookbookStartButton variant="link" />
+              {/* At the "See all" links' size, not the body's (Amelia, 2026-12-02). */}
+              <span className="shrink-0 text-cp-small font-bold">
+                <CookbookStartButton variant="link" />
+              </span>
             </li>
           );
         })}
