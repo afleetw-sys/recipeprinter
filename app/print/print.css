@@ -9251,6 +9251,21 @@ textarea.recipe-card__toc-title {
   margin-top: 0.5in;
 }
 
+/* Counter's room for its checker band: the header drops (0.18in, and the
+   0.5in above on Letter) and a continued page pads 0.32in. A quiet cookbook's
+   recipe pages carry no band (see "A quiet book's recipe pages"), so that room
+   was empty paper above the title. There the page starts where every other
+   theme's does. The face measurer carries `data-quiet-theme` too, so it
+   measures this. Kept after the rule above: same specificity, so order
+   decides. */
+.recipe-template--counter .recipe-card[data-quiet-theme] .recipe-card__header {
+  margin-top: 3px;
+}
+
+.recipe-template--counter .recipe-card--continued[data-quiet-theme] {
+  --recipe-card-padding-top: 0.16in;
+}
+
 .recipe-card__title {
   font-family: var(--recipe-title-font);
   font-size: calc(var(--recipe-card-title-size) * var(--recipe-title-fit, 1));
