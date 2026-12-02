@@ -68,22 +68,22 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
         ) : gifts.length === 0 ? (
           // Not a bare "none yet": the gift itself, and why someone would
           // love it (Amelia, 2026-12-02).
-          <div className="flex flex-col gap-cp-4 p-cp-4 sm:flex-row sm:items-center sm:p-cp-5">
-            <div className="w-44 shrink-0 self-center sm:self-auto">
+          // Card on top, then the words, centred: an empty state, not a row.
+          <div className="flex flex-col items-center px-cp-4 py-cp-6 text-center sm:px-cp-5">
+            <div className="w-48">
               <GiftCardDesign
                 className="rp-gift-preview"
-                face={giftCardFace({ kind: "cookbook", code: null, toName: "Mom", fromName: null, design: "classic" })}
+                face={giftCardFace({ kind: "cookbook", code: null, toName: "Mom", fromName: null, design: "heirloom" })}
               />
             </div>
-            <div className="min-w-0">
-              <p className="text-cp-body font-bold text-ink">Know someone who loves to cook?</p>
-              <p className="mt-cp-1 text-cp-small text-ink-soft">
-                Give them a printed cookbook of their own recipes, or a year of Pro. You get a gift card to print or text right away.
-              </p>
-              <Link href="/gift" className="btn btn-secondary btn-compact mt-cp-3">
-                Gift RecipePrinter
-              </Link>
-            </div>
+            <p className="mt-cp-4 text-cp-body font-bold text-ink">Know someone who loves to cook?</p>
+            {/* They make the book; the gift is what lets them (Amelia, 2026-12-02). */}
+            <p className="mt-cp-1 max-w-[28rem] text-cp-small text-ink-soft">
+              Give them a cookbook to fill with their own recipes, or a year of Pro to print them as recipe cards. You get a gift card to print or text right away.
+            </p>
+            <Link href="/gift" className="btn btn-secondary btn-compact mt-cp-4">
+              Gift RecipePrinter
+            </Link>
           </div>
         ) : (
           <ul className="divide-y divide-[var(--cp-line)]">

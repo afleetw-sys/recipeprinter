@@ -4173,22 +4173,22 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroGiftCard: { to: "Mom", design: "heirloom" },
     title: "Gift for Mom, Grandma or Anyone Who Loves to Cook | RecipePrinter",
     description:
-      "Give the cook in your life their own recipes, printed: a cookbook of their favorites or a year of 4×6 recipe cards. The gift card is ready to print or text the moment you pay.",
+      "Give the cook in your life a cookbook to fill with their own favorite recipes, or a year of 4×6 recipe cards. The gift card is ready to print or text the moment you pay.",
     h1: "A gift for someone who loves to cook",
     breadcrumbLabel: "Gift for a cook",
     lede:
-      "Give them their own recipes, beautifully printed. A RecipePrinter gift card turns the dishes they already love to make into a cookbook or a box of recipe cards.",
+      "Give them a beautiful home for their own recipes. With a RecipePrinter gift card, they turn the dishes they already love to make into a cookbook of their own or a box of printed recipe cards.",
     answerList: {
       heading: "Two gifts to choose from",
       intro: "Each costs the same as buying it for yourself.",
       items: [
         {
           lead: "A cookbook.",
-          text: "Their recipes become a book with a cover, chapters and a dedication. The gift unlocks the whole book and its print-ready PDF.",
+          text: "They gather their recipes into a book with a cover, chapters and a dedication, and the gift unlocks the whole book and its print-ready PDF.",
         },
         {
           lead: "A year of Pro.",
-          text: "4×6 recipe cards, every premium theme and unlimited recipe imports for a year, so each favorite gets a card of its own.",
+          text: "4×6 recipe cards, every premium theme and unlimited recipe imports, so they can give each favorite a card of its own.",
         },
       ],
       outro: "The cookbook is $19.99 and a year of Pro is $39.99. Gift cards never expire, so they can redeem theirs whenever they're ready.",
@@ -4214,9 +4214,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "handwritten-to-printed",
         imageAlt: "Mom's handwritten oatmeal cookie card lying on the printed cookbook page made from it.",
         body:
-          "Most people who love to cook already own the good pans. What they rarely have is their recipes in one place: the stained index cards, the dinner everyone requests, the cake from a page torn out of a magazine. RecipePrinter gathers those into clean printed pages, so the gift is the food they already love to make.",
+          "Most people who love to cook already own the good pans. What they rarely have is their recipes in one place: the stained index cards, the dinner everyone requests, the cake from a page torn out of a magazine. With RecipePrinter they can bring those together on clean printed pages, so the gift is built around the food they already love to make.",
         afterBody:
-          "A photo of a handwritten card becomes a typed recipe, and the card itself can print right beside it.",
+          "They take a photo of a handwritten card and get it back typed, with the card itself printed right beside it if they like.",
       },
       {
         heading: "For the cook who'd rather read a recipe on paper",
@@ -4236,7 +4236,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What's a good gift for someone who loves to cook?",
         answer:
-          "Something that's about them. Kitchen tools are easy to duplicate and easy to forget, while a cook's own recipes, printed as a cookbook or as cards they can keep, are one of a kind.",
+          "Something that's about them. Kitchen tools are easy to duplicate and easy to forget, while a cookbook or a set of cards made from a cook's own recipes is one of a kind.",
       },
       {
         question: "Is this a good gift for my mom or grandma?",
