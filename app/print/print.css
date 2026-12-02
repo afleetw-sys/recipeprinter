@@ -2460,18 +2460,25 @@
    case at the panel's small size, pulled up close to the slider, and its
    rows set in under it on a hairline. */
 .recipe-customize__parts {
-  margin-top: -8px;
+  margin-top: -2px;
 }
-/* Scoped: the shared toggle rule it reuses comes later in this file. */
+/* Scoped: the shared toggle rule it reuses comes later in this file. In ink,
+   like the Titles and Text labels above it, not the soft grey the slider's
+   ticks and captions use: grey, right under the ticks, it read as part of the
+   slider rather than something to open (Amelia, 2026-12-02). */
 .recipe-customize__parts .recipe-customize__parts-toggle {
   width: auto;
   align-self: flex-start;
   margin: 0;
   padding: 2px 0;
+  color: var(--cp-ink);
   font-size: var(--cp-fs-small);
   font-weight: 600;
   letter-spacing: normal;
   text-transform: none;
+}
+.recipe-customize__parts .recipe-customize__parts-toggle:hover {
+  color: var(--cp-accent);
 }
 .recipe-customize__parts-body {
   margin-top: 4px;
