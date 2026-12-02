@@ -61,6 +61,11 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
   // The buyer's own gift, waiting on "keep it yourself?".
   const [ownCode, setOwnCode] = useState<string | null>(null);
   const resumed = useRef(false);
+  // A code in the link: the page waits for its card, name and account, then
+  // shows them at once, rather than drawing a plain form that the card then
+  // pushes down (Amelia, 2026-12-02).
+  const linkCode = normalizeGiftCode(initialCode);
+  const [linkLooked, setLinkLooked] = useState(!linkCode);
 
   // Who it's from and what it is, as soon as the code is whole: from the link,
   // or typed in by hand from a printed card.
@@ -80,6 +85,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
       peekGift(normalizedCode)
         .then((result) => {
           if (!alive) return;
+          if (fromLink) setLinkLooked(true);
           if (!result.ok) {
             setPreview(null);
             if (!fromLink) setError(FAILURE.not_found);
@@ -89,7 +95,9 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
           setPreview({ code: normalizedCode, gift: result.gift });
           track("gift_link_opened", { kind: result.gift.kind, redeemable: result.gift.redeemable });
         })
-        .catch(() => undefined);
+        .catch(() => {
+          if (alive && fromLink) setLinkLooked(true);
+        });
     }, fromLink ? 0 : 300);
     return () => {
       alive = false;
@@ -157,10 +165,19 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
     void redeem(code);
   }
 
+  const waitingForLink =
+    Boolean(linkCode) && (!linkLooked || !ready || (preview?.code === linkCode && !qr));
+
   return (
     <div className="min-h-screen bg-page text-ink">
       <SiteHeader sticky chrome="page" />
       <main className="mx-auto w-full max-w-xl px-cp-4 py-cp-6 sm:px-cp-6 sm:py-cp-8">
+        {waitingForLink ? (
+          <div className="flex min-h-[60vh] items-center justify-center text-ink-soft" role="status" aria-label="Loading your gift">
+            <SpinnerIcon size={ICON_SIZE.lg} />
+          </div>
+        ) : (
+        <>
         {preview ? (
           // Their own card, opened out of a gift box once as it appears
           // (Amelia, 2026-12-02): the one they're holding, or the one in the link.
@@ -229,6 +246,8 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
               </button>
             </form>
           </>
+        )}
+        </>
         )}
       </main>
       <SiteFooter />
