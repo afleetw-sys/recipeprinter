@@ -61,13 +61,13 @@ export const GOVERNING_LAW = {
  * change on the same day forever.
  */
 export const PRIVACY_LAST_UPDATED = {
-  iso: "2026-11-09",
-  display: "November 9, 2026",
+  iso: "2026-12-01",
+  display: "December 1, 2026",
 } as const;
 
 export const TERMS_LAST_UPDATED = {
-  iso: "2026-11-03",
-  display: "November 3, 2026",
+  iso: "2026-12-01",
+  display: "December 1, 2026",
 } as const;
 
 /**
