@@ -1012,6 +1012,7 @@ export async function purchaseRecipePrinterGift({
   giftId,
   toName,
   fromName,
+  design,
   message = "",
 }: {
   userId: string;
@@ -1022,13 +1023,15 @@ export async function purchaseRecipePrinterGift({
    *  downloaded again later still carries it. */
   toName: string;
   fromName: string;
+  /** The card design, kept with the gift so the recipient sees the card they were given. */
+  design: string;
   message?: string;
 }): Promise<CheckoutResult> {
   const purchases = await getPurchases(userId);
   const productId = GIFT_PRODUCT_IDS[kind];
   const rcPackage = findPackage(await offeringFor(purchases, userId, RECIPEPRINTER_GIFT_OFFERING_ID), productId, productId);
   if (!rcPackage) throw new Error("Gifts aren't ready to buy yet.");
-  const giftFields = { gift_id: giftId, gift_to: toName, gift_from: fromName, gift_message: message };
+  const giftFields = { gift_id: giftId, gift_to: toName, gift_from: fromName, gift_design: design, gift_message: message };
   await purchases
     .setAttributes({ ...giftFields, ...metaCheckoutAttributes() })
     .catch(() => undefined);

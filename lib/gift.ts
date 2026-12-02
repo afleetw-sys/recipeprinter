@@ -22,8 +22,9 @@ export type GiftStatus = "unredeemed" | "redeemed" | "void";
 export interface BoughtGift {
   code: string;
   kind: GiftKind;
-  /** Not stored by CookPilot yet (it reads `gift_to` once it does). */
   toName?: string | null;
+  /** The design picked at checkout. Missing on gifts bought before it was kept. */
+  design?: GiftCardDesignId | null;
   fromName: string | null;
   message: string | null;
   purchasedAtMs: number;
@@ -32,6 +33,9 @@ export interface BoughtGift {
 
 export interface PublicGift {
   kind: GiftKind;
+  /** The card's own "For" name and design, so the recipient sees the card they were given. */
+  toName?: string | null;
+  design?: GiftCardDesignId | null;
   fromName: string | null;
   message: string | null;
   redeemable: boolean;

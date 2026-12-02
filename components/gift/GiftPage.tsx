@@ -194,6 +194,7 @@ export function GiftPage() {
         giftId,
         toName: toName.trim(),
         fromName: fromName.trim(),
+        design,
       });
       if (result.cancelled) {
         track("purchase_cancelled", { product, customerId: user.uid });
@@ -513,9 +514,9 @@ function GiftCardActions({
   compact?: boolean;
 }) {
   const [qr, setQr] = useState<string | undefined>();
-  // The design it was bought in on this browser, else Classic. Switchable:
+  // The design last chosen on this browser, else the one bought, else Classic. Switchable:
   // the card is drawn from the gift's fields, so any design prints the same gift.
-  const [design, setDesign] = useState<GiftCardDesignId>(() => giftDesignFor(gift.code) ?? "classic");
+  const [design, setDesign] = useState<GiftCardDesignId>(() => giftDesignFor(gift.code) ?? gift.design ?? "classic");
   function chooseDesign(next: GiftCardDesignId) {
     setDesign(next);
     rememberGiftDesign(gift.code, next);

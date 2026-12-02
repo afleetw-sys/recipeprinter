@@ -6,7 +6,10 @@ import { SiteFooter } from "@/components/SiteFooter";
 import Link from "next/link";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { GiftIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
-import { formatGiftCode, normalizeGiftCode } from "@/lib/giftProduct";
+import { formatGiftCode, giftUrl, normalizeGiftCode } from "@/lib/giftProduct";
+import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
+import { giftCardFace, giftCardQrDataUrl, normalizeGiftCardDesign } from "@/lib/giftCard";
+import { useSiteOrigin } from "@/lib/useSiteOrigin";
 import { peekGift, redeemGift, rememberPendingGift, takePendingGift, type PublicGift, type RedeemResult } from "@/lib/gift";
 import { track } from "@/lib/analytics";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
@@ -17,6 +20,11 @@ import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
  *
  * Signing in on a phone is a redirect that reloads the page, so the code is
  * kept with `rememberPendingGift` and redeemed on the way back.
+ *
+ * Most people here have never used RecipePrinter, so the gift comes first:
+ * once the code is known (in the link, or typed in full) the page shows their
+ * own card and who it's from, before asking them to sign in (Amelia,
+ * 2026-12-01).
  */
 
 const FAILURE: Record<Extract<RedeemResult, { ok: false }>["reason"], string> = {
@@ -40,29 +48,61 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
     const normalized = normalizeGiftCode(initialCode);
     return normalized ? formatGiftCode(normalized) : initialCode;
   });
-  const [preview, setPreview] = useState<PublicGift | null>(null);
+  // The gift the code belongs to, looked up before sign-in.
+  const [preview, setPreview] = useState<{ code: string; gift: PublicGift } | null>(null);
+  const [qr, setQr] = useState<string | undefined>();
+  const origin = useSiteOrigin();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [login, setLogin] = useState(false);
   const resumed = useRef(false);
 
-  // Who it's from and what it is, when the code came in the link.
+  // Who it's from and what it is, as soon as the code is whole: from the link,
+  // or typed in by hand from a printed card.
+  const normalizedCode = normalizeGiftCode(code);
   useEffect(() => {
-    const normalized = normalizeGiftCode(initialCode);
-    if (!normalized) return;
+    if (!normalizedCode) {
+      setPreview(null);
+      // A code being typed, or fixed, isn't wrong yet.
+      setError((current) => (current === FAILURE.not_found ? null : current));
+      return;
+    }
+    if (preview?.code === normalizedCode) return;
     let alive = true;
-    peekGift(normalized)
-      .then((result) => {
-        if (!alive || !result.ok) return;
-        setPreview(result.gift);
-        track("gift_link_opened", { kind: result.gift.kind, redeemable: result.gift.redeemable });
-      })
-      .catch(() => undefined);
+    const fromLink = normalizedCode === normalizeGiftCode(initialCode);
+    // A beat after the last keystroke, so a fix to one character looks up once.
+    const timer = window.setTimeout(() => {
+      peekGift(normalizedCode)
+        .then((result) => {
+          if (!alive) return;
+          if (!result.ok) {
+            setPreview(null);
+            if (!fromLink) setError(FAILURE.not_found);
+            return;
+          }
+          setError(null);
+          setPreview({ code: normalizedCode, gift: result.gift });
+          track("gift_link_opened", { kind: result.gift.kind, redeemable: result.gift.redeemable });
+        })
+        .catch(() => undefined);
+    }, fromLink ? 0 : 300);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+    // `preview` is read to skip a code already shown, not to look it up again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [normalizedCode, initialCode]);
+
+  useEffect(() => {
+    if (!preview) return;
+    let alive = true;
+    void giftCardQrDataUrl(giftUrl(preview.code, origin)).then((url) => alive && setQr(url));
     return () => {
       alive = false;
     };
-  }, [initialCode]);
+  }, [preview, origin]);
 
   const redeem = useCallback(async (raw: string) => {
     setError(null);
@@ -113,17 +153,41 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
     <div className="min-h-screen bg-page text-ink">
       <SiteHeader sticky chrome="page" />
       <main className="mx-auto w-full max-w-xl px-cp-4 py-cp-6 sm:px-cp-6 sm:py-cp-8">
-        <span className="mb-cp-4 inline-flex h-12 w-12 items-center justify-center rounded-full border border-line bg-card text-ink">
-          <GiftIcon size={22} />
-        </span>
+        {preview ? (
+          // Their own card: the one they're holding, or the one that came in the link.
+          <GiftCardDesign
+            className="rp-gift-preview mb-cp-6"
+            face={giftCardFace(
+              {
+                kind: preview.gift.kind,
+                code: preview.code,
+                toName: preview.gift.toName ?? null,
+                fromName: preview.gift.fromName,
+                design: normalizeGiftCardDesign(preview.gift.design),
+              },
+              origin,
+              qr,
+            )}
+          />
+        ) : (
+          <span className="mb-cp-4 inline-flex h-12 w-12 items-center justify-center rounded-full border border-line bg-card text-ink">
+            <GiftIcon size={22} />
+          </span>
+        )}
         {outcome ? (
           <Redeemed outcome={outcome} />
         ) : (
           <>
-            <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">Redeem a gift</h1>
+            <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">
+              {preview
+                ? `${preview.gift.fromName ? `${preview.gift.fromName} gave you` : "You've been given"} ${preview.gift.kind === "cookbook" ? "a cookbook" : "a year of Pro"}`
+                : "Redeem a gift"}
+            </h1>
             <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
               {preview
-                ? `${preview.fromName ? `${preview.fromName} sent you` : "You've been sent"} ${preview.kind === "cookbook" ? "a cookbook" : "a year of RecipePrinter Pro"}.`
+                ? preview.gift.kind === "cookbook"
+                  ? "Turn your favorite recipes into a printed cookbook. Start whenever you're ready, and there's nothing to pay."
+                  : "A year of every RecipePrinter theme, 4x6 cards and unlimited recipe imports. There's nothing to pay."
                 : "Enter the code from your gift card."}{" "}
               {user ? "It goes on the account you're signed in to." : "You'll sign in or create an account to keep it."}
             </p>
@@ -197,8 +261,10 @@ function Redeemed({ outcome }: { outcome: Outcome }) {
             ? `Every theme, 4x6 cards and unlimited imports, until ${until}.`
             : "Every theme, 4x6 cards and unlimited imports. It can take a minute to show on your account."}
       </p>
+      {/* Straight to making something: the homepage opens on adding a recipe
+          (Amelia, 2026-12-01). */}
       <Link href="/" className="btn btn-primary mt-cp-5">
-        Start printing
+        Add your first recipe
       </Link>
     </>
   );
