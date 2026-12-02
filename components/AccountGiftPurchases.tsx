@@ -1,9 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { ArrowRightIcon, GiftIcon, ICON_SIZE } from "@/components/icons";
+import { IconButton } from "@/components/Controls";
+import { Dialog } from "@/components/Dialog";
+import { ArrowRightIcon, GiftIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { myGifts, type BoughtGift } from "@/lib/gift";
+
+// The card and its Print / Copy link, as on /gift; loaded only when a card is opened.
+const GiftCardActions = dynamic(() => import("@/components/gift/GiftPage").then((module) => module.GiftCardActions), {
+  ssr: false,
+});
 
 function boughtOn(ms: number): string {
   return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(ms);
@@ -25,6 +33,10 @@ const STATUS: Record<BoughtGift["status"], string> = {
 export function AccountGiftPurchases({ uid }: { uid: string }) {
   const [gifts, setGifts] = useState<BoughtGift[] | null>(null);
   const [failed, setFailed] = useState(false);
+  // The gift whose card is open. Every bought card stays printable and
+  // sendable from here (Amelia, 2026-12-02: Show card went missing when
+  // Purchased gifts moved to Settings).
+  const [showing, setShowing] = useState<BoughtGift | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -95,12 +107,46 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
                   </span>
                   <span className="block text-cp-caption text-ink-soft">{STATUS[gift.status]}</span>
                 </span>
-                <span className="shrink-0 text-cp-caption text-ink-soft">Bought {boughtOn(gift.purchasedAtMs)}</span>
+                <span className="flex shrink-0 items-baseline gap-cp-3">
+                  <span className="text-cp-caption text-ink-soft">Bought {boughtOn(gift.purchasedAtMs)}</span>
+                  {gift.status !== "void" && (
+                    <button
+                      type="button"
+                      className="text-cp-small font-bold text-ink underline-offset-2 hover:underline"
+                      onClick={() => setShowing(gift)}
+                    >
+                      Show card
+                    </button>
+                  )}
+                </span>
               </li>
             ))}
           </ul>
         )}
       </div>
+      {showing && (
+        <Dialog
+          onClose={() => setShowing(null)}
+          labelledBy="purchased-gift-title"
+          className="fixed inset-0 z-[var(--z-dialog)] grid place-items-center overflow-y-auto dialog-scrim p-cp-4"
+          panelClassName="relative w-full max-w-lg rounded-2xl border border-line bg-card px-cp-5 pb-cp-5 pt-14 shadow-cp-lg sm:px-cp-6 sm:pb-cp-6"
+          portal
+        >
+          <IconButton className="absolute right-3 top-3" aria-label="Close" onClick={() => setShowing(null)}>
+            <XIcon size={ICON_SIZE.md} />
+          </IconButton>
+          <GiftCardActions
+            gift={showing}
+            compact
+            heading={
+              <h2 id="purchased-gift-title" className="text-cp-dialog-title font-bold tracking-tight">
+                {showing.kind === "cookbook" ? "A cookbook" : "A year of Pro"}
+                {showing.toName ? ` for ${showing.toName}` : ""}
+              </h2>
+            }
+          />
+        </Dialog>
+      )}
     </div>
   );
 }

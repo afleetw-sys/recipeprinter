@@ -457,7 +457,7 @@ export function GiftPage() {
                   {readyTitle(phase.gift)}
                 </h2>
                 <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
-                  Print it or send them the picture or link. You&rsquo;ll find it in Purchased gifts below whenever you need it.
+                  Print it or send them the picture or link. You&rsquo;ll find it in Purchased gifts whenever you need it.
                 </p>
               </>
             }
@@ -535,7 +535,7 @@ function readyTitle(gift: BoughtGift): string {
  * option. In Purchased gifts the design can still be switched; the ready dialog
  * shows the one they picked (Amelia, 2026-12-01).
  */
-function GiftCardActions({
+export function GiftCardActions({
   gift,
   heading,
   pickDesign = false,
