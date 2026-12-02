@@ -5605,6 +5605,46 @@ textarea.recipe-page-fields__input {
   background: var(--cp-surface-soft);
 }
 
+/* A photo with too few pixels for the size it prints at (PrintResolutionBadge).
+   Inside the scaled page, so its sizes are divided by the page's scale, like
+   the placeholder's. Over the photo's own corner; clicks pass through to the
+   photo, which opens its dialog. */
+.print-res-badge {
+  --badge-px: calc(1px / var(--page-scale, 1));
+  position: absolute;
+  z-index: 2;
+  left: calc(6 * var(--badge-px));
+  bottom: calc(6 * var(--badge-px));
+  display: inline-flex;
+  align-items: center;
+  gap: calc(5 * var(--badge-px));
+  border-radius: 999px;
+  background: var(--cp-ink);
+  color: var(--cp-card);
+  font-family: var(--font-karla), system-ui, sans-serif;
+  font-size: calc(var(--cp-fs-caption) / var(--page-scale, 1));
+  font-weight: var(--cp-fw-bold);
+  line-height: 1;
+  pointer-events: auto;
+}
+.print-res-badge svg {
+  width: calc(14 * var(--badge-px));
+  height: calc(14 * var(--badge-px));
+  flex: none;
+}
+.print-res-badge--inline {
+  left: calc(3 * var(--badge-px));
+  bottom: calc(3 * var(--badge-px));
+  padding: calc(4 * var(--badge-px));
+}
+/* Top corner: the bottom of a full-page photo holds its zoom control. */
+.print-res-badge--page {
+  top: calc(12 * var(--badge-px));
+  bottom: auto;
+  left: calc(12 * var(--badge-px));
+  padding: calc(6 * var(--badge-px)) calc(10 * var(--badge-px)) calc(6 * var(--badge-px)) calc(8 * var(--badge-px));
+}
+
 .photo-placeholder__icon {
   display: grid;
   place-items: center;
@@ -14365,4 +14405,20 @@ textarea.recipe-card__toc-title {
 .recipe-pages-view__chapter-bar .recipe-pages-view__board-count {
   flex: none;
   white-space: nowrap;
+}
+
+/* A photo with too few pixels for where it prints (lib/printResolution), in
+   the photo dialog under the photos. */
+.image-picker__soft-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  line-height: 1.4;
+}
+.image-picker__soft-note svg {
+  flex: none;
+  margin-top: 1px;
 }

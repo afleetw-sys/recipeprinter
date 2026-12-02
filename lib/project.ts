@@ -16,6 +16,7 @@ import type {
   StashedCookbook,
 } from "@/types/recipe";
 import { uid } from "@/lib/ids";
+import { placementWithPhotoMode, sectionWithSlotPhoto } from "@/lib/photoChoices";
 import { normalizePageLooks, withElementStyle, type ElementStyle, type PageLooks } from "@/lib/pageLooks";
 import {
   normalizeFieldSwitches,
@@ -859,31 +860,9 @@ export function useProjectMeta() {
     ) => {
       update((current) => ({
         ...current,
-        sections: current.sections.map((section) => {
-          if (section.id !== sectionId) return section;
-          if (mode === "none") {
-            return {
-              ...section,
-              cardPhotoMode: "none",
-              cardPhotoUrl: undefined,
-              cardGridImages: undefined,
-            };
-          }
-          if (mode === "grid") {
-            return {
-              ...section,
-              cardPhotoMode: "grid",
-              cardGridImages: (opts?.gridImages ?? section.cardGridImages ?? []).filter(Boolean),
-            };
-          }
-          return {
-            ...section,
-            cardPhotoMode: "photo",
-            cardPhotoUrl:
-              opts?.photoUrl !== undefined ? opts.photoUrl || undefined : section.cardPhotoUrl,
-            cardGridImages: undefined,
-          };
-        }),
+        sections: current.sections.map((section) =>
+          section.id === sectionId ? sectionWithSlotPhoto(section, "card", mode, opts) : section,
+        ),
       }));
     },
     [update],
@@ -899,31 +878,9 @@ export function useProjectMeta() {
     ) => {
       update((current) => ({
         ...current,
-        sections: current.sections.map((section) => {
-          if (section.id !== sectionId) return section;
-          if (mode === "none") {
-            return {
-              ...section,
-              artPhotoMode: "none",
-              artPhotoUrl: undefined,
-              artGridImages: undefined,
-            };
-          }
-          if (mode === "grid") {
-            return {
-              ...section,
-              artPhotoMode: "grid",
-              artGridImages: (opts?.gridImages ?? section.artGridImages ?? []).filter(Boolean),
-            };
-          }
-          return {
-            ...section,
-            artPhotoMode: "photo",
-            artPhotoUrl:
-              opts?.photoUrl !== undefined ? opts.photoUrl || undefined : section.artPhotoUrl,
-            artGridImages: undefined,
-          };
-        }),
+        sections: current.sections.map((section) =>
+          section.id === sectionId ? sectionWithSlotPhoto(section, "art", mode, opts) : section,
+        ),
       }));
     },
     [update],
@@ -1461,23 +1418,13 @@ export function useProjectMeta() {
       placement (setItemPlacement with `undefined`) to fall back to the book. */
   const setItemPhotoMode = useCallback(
     (itemId: string, mode: PhotoStyle, heroImageUrl?: string) => {
-      update((current) => {
-        const map = { ...(current.itemPlacements ?? {}) };
-        // Rewrites the photo half of the placement; the link override is not part
-        // of it and has to ride along.
-        const showSourceUrl = map[itemId]?.showSourceUrl;
-        const link = showSourceUrl !== undefined ? { showSourceUrl } : {};
-        // So is the photo a book of the cook's own photos shows, and the ones
-        // the recipe wore before it: a placement change is not a photo change.
-        const { photoUrl, photoHistory } = map[itemId] ?? {};
-        Object.assign(link, photoUrl ? { photoUrl } : {}, photoHistory?.length ? { photoHistory } : {});
-        if (mode === "full") {
-          map[itemId] = { pageLayout: "image-spread", ...(heroImageUrl ? { heroImageUrl } : {}), ...link };
-        } else {
-          map[itemId] = { pageLayout: "full", showPhoto: mode === "card", ...link };
-        }
-        return { ...current, itemPlacements: map };
-      });
+      update((current) => ({
+        ...current,
+        itemPlacements: {
+          ...(current.itemPlacements ?? {}),
+          [itemId]: placementWithPhotoMode(current.itemPlacements?.[itemId], mode, heroImageUrl),
+        },
+      }));
     },
     [update],
   );

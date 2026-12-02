@@ -58,6 +58,8 @@ import { markImageAvailable, markImageUnavailable } from "@/lib/imageFailure";
 import { chapterIntroFromRecipes } from "@/lib/chapterIntro";
 import { SUPPER_UTENSILS } from "@/lib/themeAccent";
 import { useThemeArt } from "@/lib/themeArt";
+import { usePrintResolution } from "@/lib/printResolution";
+import { PrintResolutionBadge } from "@/components/print/PrintResolutionBadge";
 import { coverPhotoPlacement, useQuietTheme } from "@/lib/bookTheme";
 import {
   FIRST_NOTE_PIECE,
@@ -790,6 +792,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   // broken-image box.
   const hasImage = Boolean(recipe.image);
   const showPhoto = showHeader && showImage && hasImage;
+  const [photoRef, photoResolution] = usePrintResolution("in-page");
   // There is no in-card photo affordance any more, in either mode. The page
   // toolbar carries ONE photo button, permanently, for every recipe and chapter
   // opener — so a photo is added, replaced and placed from the same control
@@ -1853,6 +1856,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                   no Referer but redirect one from our origin to a blocked placeholder. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
+                ref={photoRef}
                 referrerPolicy="no-referrer"
                 className="recipe-card__photo-img"
                 src={recipe.image}
@@ -1863,6 +1867,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 onError={(event) => markImageUnavailable(event.currentTarget)}
               />
               <span className="photo-unavailable-message">Photo unavailable</span>
+              <PrintResolutionBadge resolution={photoResolution} variant="inline" />
               {/* Diner frames the photo in a dashed sky-blue box — see
                   `.recipe-card__diner-box` in print.css. */}
               {template === "diner" && (
