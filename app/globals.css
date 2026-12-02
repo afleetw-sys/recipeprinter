@@ -4181,6 +4181,37 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 .rp-gift-design-tile__card .rp-gift-card {
   outline: 1px solid var(--cp-line);
 }
+/* Print and its download arrow as one control: a hairline of the header
+   between two halves that share their outer corners. Alone (a cookbook has no
+   arrow) Print keeps every corner. Here, not print.css, because /gift
+   uses it too and print.css loads only on /print. */
+.recipe-print-split {
+  display: inline-flex;
+  gap: 1px;
+}
+.recipe-print-split--wide {
+  display: flex;
+  width: 100%;
+}
+.recipe-print-split > .btn:first-child:not(:only-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.recipe-print-split > .btn:last-child:not(:only-child) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  padding-inline: 7px;
+}
+/* Outlined halves (a chapter's Add new) already draw their own border, so the
+   header hairline above would show as a gap between two borders. They share
+   one border instead. */
+.recipe-print-split > .btn-secondary + .btn-secondary {
+  margin-left: -1px;
+}
+.recipe-print-split:has(> .btn-secondary + .btn-secondary) {
+  gap: 0;
+}
+
 /* The card on /gift and /redeem: a hairline so its pale paper reads against
    the page. Capped and centred (Amelia, 2026-12-01: smaller); rem, so it
    still grows with zoom. */
@@ -4198,5 +4229,15 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 .rp-gift-preview .rp-gift-card--classic {
   background: var(--cp-card);
   outline: 1px solid var(--cp-line);
+}
+/* In the ready dialog: smaller, and on the dialog's white a firmer edge so it
+   reads as a card (Amelia, 2026-12-01). A border, not a shadow: it isn't
+   floating. */
+.rp-gift-preview--dialog {
+  max-width: 21rem;
+}
+.rp-gift-preview--dialog .rp-gift-card,
+.rp-gift-preview--dialog .rp-gift-card--classic {
+  outline: 1px solid var(--cp-line-strong);
 }
 

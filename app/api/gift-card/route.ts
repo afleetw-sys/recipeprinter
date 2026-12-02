@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 export const maxDuration = 120;
 
 /**
- * A gift's card as a file: a PDF to print at home, or a PNG to text.
+ * A gift's card as a file: a PDF to print at home, or a PNG or JPG to text.
  *
  * The same renderer as `/api/card-export`, but nothing of the card comes from
  * the browser except the gift's own fields: the design is RecipePrinter's
@@ -21,7 +21,7 @@ export const maxDuration = 120;
 
 const LIMIT = 12;
 const WINDOW_MS = 10 * 60 * 1000;
-const OUTPUTS = ["pdf", "png"] as const;
+const OUTPUTS = ["pdf", "png", "jpg"] as const;
 const KINDS: readonly GiftKind[] = ["cookbook", "pro_year"];
 
 function origin(request: Request): string {

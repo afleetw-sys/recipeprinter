@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { SiteHeader } from "@/components/SiteHeader";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
-import { SelectTile } from "@/components/Controls";
-import { BookIcon, CheckIcon, CrownIcon, DownloadIcon, ICON_SIZE, InfoIcon, LinkIcon, SpinnerIcon } from "@/components/icons";
+import { IconButton, SelectTile } from "@/components/Controls";
+import { Dialog } from "@/components/Dialog";
+import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
+import { BookIcon, CheckIcon, CrownIcon, ICON_SIZE, InfoIcon, LinkIcon, PrintIcon, SpinnerIcon, XIcon } from "@/components/icons";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { COOKBOOK_GIFT_NOTE, GIFT_CARD_DESIGNS, giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS } from "@/lib/giftCard";
 import type { GiftCardDesignId } from "@/types/recipe";
@@ -142,6 +144,17 @@ export function GiftPage() {
   }, [user, buyAfterSignIn, phase.step]);
 
   const busy = phase.step === "paying" || phase.step === "waiting";
+
+  /** Closing the ready (or still-on-its-way) dialog: a fresh form for the next gift. */
+  function startOver() {
+    setPhase({ step: "idle" });
+    setKind("cookbook");
+    setToName("");
+    setFromName("");
+    setDesign("classic");
+    setFieldErrors({});
+    setError(null);
+  }
   const choice = CHOICES.find((option) => option.kind === kind)!;
 
   async function buy(giftKind: GiftKind = kind) {
@@ -209,15 +222,11 @@ export function GiftPage() {
         <section aria-label="Card preview" className="rp-gift-canvas">
           {/* On a phone the preview follows the form on the same ground, so it
               is named; on desktop it is the canvas beside it and needs no label. */}
-          <p className="field-label rp-gift-canvas__label">{phase.step === "ready" ? "Your card" : "Preview"}</p>
-          {phase.step === "ready" ? (
-            <GiftCardActions gift={phase.gift} />
-          ) : (
-            <GiftCardDesign
-              className="rp-gift-preview"
-              face={giftCardFace({ kind, code: null, toName, fromName, design }, origin, sampleQr)}
-            />
-          )}
+          <p className="field-label rp-gift-canvas__label">Preview</p>
+          <GiftCardDesign
+            className="rp-gift-preview"
+            face={giftCardFace({ kind, code: null, toName, fromName, design }, origin, sampleQr)}
+          />
         </section>
 
         <aside className="rp-gift-panel">
@@ -228,17 +237,6 @@ export function GiftPage() {
             </p>
           </header>
 
-          {phase.step === "ready" ? (
-            <section className="flex flex-col items-start gap-cp-4 pb-cp-7" aria-labelledby="gift-ready-heading">
-              <h2 id="gift-ready-heading" className="text-cp-h3 font-extrabold">Your gift is ready</h2>
-              <p className="text-cp-body leading-relaxed text-ink-soft">
-                Print the card or send the picture or link yourself. It stays under Your gifts, so you can download it again any time.
-              </p>
-              <button type="button" className="btn btn-secondary" onClick={() => setPhase({ step: "idle" })}>
-                Give another gift
-              </button>
-            </section>
-          ) : (
             <form
               className="rp-gift-form flex flex-col"
               // Our own messages, never the browser's (Amelia, 2026-12-01).
@@ -367,13 +365,8 @@ export function GiftPage() {
               <div className={`rp-gift-buybar flex flex-col gap-cp-3${buyBarStuck ? " is-stuck" : ""}`}>
                 <button type="submit" className="btn btn-primary w-full justify-center" disabled={busy} aria-busy={busy || undefined}>
                   {busy && <SpinnerIcon size={ICON_SIZE.md} />}
-                  {phase.step === "waiting" ? "Getting your card ready…" : `${choice.buy} for ${price(choice.price)}`}
+                  {`${choice.buy} for ${price(choice.price)}`}
                 </button>
-                {phase.step === "late" && (
-                  <p className="text-cp-small text-ink" role="status">
-                    Paid, thank you. Your card is still on its way and will show under Your gifts below in a minute.
-                  </p>
-                )}
                 {error && <p className="field-error" role="alert">{error}</p>}
                 {/* For the one who was given a card and landed here instead of
                     /redeem, under the button (Amelia, 2026-12-01). */}
@@ -388,7 +381,6 @@ export function GiftPage() {
               {/* Where the buy bar would sit unpinned: out of view means it is pinned. */}
               <span ref={buyBarEndRef} aria-hidden className="rp-gift-form__end block h-px" />
             </form>
-          )}
         </aside>
       </main>
 
@@ -396,6 +388,76 @@ export function GiftPage() {
         <div className="mx-auto w-full max-w-6xl px-cp-4 pb-cp-7 sm:px-cp-6">
           <YourGifts gifts={gifts} />
         </div>
+      )}
+
+      {/* Paid; the card is being made. A dialog, not a button label, so it is
+          plain that something is happening (Amelia, 2026-12-01). Not shown
+          while paying: RevenueCat's checkout is on screen then, and a second
+          modal under it would take its keyboard focus. */}
+      {phase.step === "waiting" && (
+        <Dialog
+          onClose={() => undefined}
+          closeDisabled
+          labelledBy="gift-making-title"
+          className="fixed inset-0 z-[var(--z-dialog)] grid place-items-center dialog-scrim p-cp-4"
+          panelClassName="relative flex w-full max-w-sm flex-col items-center gap-cp-3 rounded-2xl border border-line bg-card p-cp-6 text-center shadow-cp-lg"
+          portal
+        >
+          <SpinnerIcon size={ICON_SIZE.lg} />
+          <h2 id="gift-making-title" className="text-cp-dialog-title font-bold tracking-tight">Making your gift card</h2>
+          <p className="text-cp-body leading-relaxed text-ink-soft">Paid, thank you. This takes a few seconds.</p>
+        </Dialog>
+      )}
+
+      {/* The card, ready to print or send. Closing it leaves a fresh form. */}
+      {phase.step === "ready" && (
+        <Dialog
+          onClose={startOver}
+          labelledBy="gift-ready-title"
+          className="fixed inset-0 z-[var(--z-dialog)] grid place-items-center overflow-y-auto dialog-scrim p-cp-4"
+          panelClassName="relative w-full max-w-lg rounded-2xl border border-line bg-card px-cp-5 pb-cp-5 pt-14 shadow-cp-lg sm:px-cp-6 sm:pb-cp-6"
+          portal
+        >
+          <IconButton className="absolute right-3 top-3" aria-label="Close" onClick={startOver}>
+            <XIcon size={ICON_SIZE.md} />
+          </IconButton>
+          <GiftCardActions
+            gift={phase.gift}
+            compact
+            heading={
+              <>
+                <h2 id="gift-ready-title" className="text-cp-dialog-title font-bold tracking-tight">Your gift is ready</h2>
+                <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
+                  Print the card or send the picture or link yourself. It stays under Your gifts, so you can download it again any time.
+                </p>
+              </>
+            }
+          />
+        </Dialog>
+      )}
+
+      {/* Paid, but the card took longer than we wait: it lands in Your gifts. */}
+      {phase.step === "late" && (
+        <Dialog
+          onClose={startOver}
+          labelledBy="gift-late-title"
+          className="fixed inset-0 z-[var(--z-dialog)] grid place-items-center dialog-scrim p-cp-4"
+          panelClassName="relative w-full max-w-md rounded-2xl border border-line bg-card p-cp-6 shadow-cp-lg"
+          portal
+        >
+          <IconButton className="absolute right-3 top-3" aria-label="Close" onClick={startOver}>
+            <XIcon size={ICON_SIZE.md} />
+          </IconButton>
+          <h2 id="gift-late-title" className="pr-10 text-cp-dialog-title font-bold tracking-tight">Your card is on its way</h2>
+          <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft">
+            Paid, thank you. It&rsquo;ll show under Your gifts on this page in a minute.
+          </p>
+          <div className="mt-cp-6 flex justify-end">
+            <button type="button" className="btn btn-primary" onClick={startOver}>
+              Done
+            </button>
+          </div>
+        </Dialog>
       )}
 
       {/* What a year of Pro includes: information only, closed with the X. */}
@@ -431,8 +493,24 @@ export function GiftPage() {
   );
 }
 
-/** The card with its real code, and the ways to send it. */
-function GiftCardActions({ gift }: { gift: BoughtGift }) {
+/**
+ * The card with its real code, and the ways to send it: /print's split
+ * button (Print, the print-ready PDF; or a picture), then Copy link as the lesser
+ * option. In Your gifts the design can still be switched; the ready dialog
+ * shows the one they picked (Amelia, 2026-12-01).
+ */
+function GiftCardActions({
+  gift,
+  heading,
+  pickDesign = false,
+  compact = false,
+}: {
+  gift: BoughtGift;
+  heading?: ReactNode;
+  pickDesign?: boolean;
+  /** The ready dialog's smaller card. */
+  compact?: boolean;
+}) {
   const [qr, setQr] = useState<string | undefined>();
   // The design it was bought in on this browser, else Classic. Switchable:
   // the card is drawn from the gift's fields, so any design prints the same gift.
@@ -441,7 +519,7 @@ function GiftCardActions({ gift }: { gift: BoughtGift }) {
     setDesign(next);
     rememberGiftDesign(gift.code, next);
   }
-  const [busy, setBusy] = useState<"pdf" | "png" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const origin = useSiteOrigin();
@@ -455,42 +533,44 @@ function GiftCardActions({ gift }: { gift: BoughtGift }) {
     };
   }, [link]);
 
-  async function download(output: "pdf" | "png") {
+  async function download(output: "pdf" | "png" | "jpg") {
     setError(null);
-    setBusy(output);
+    setBusy(true);
     track("gift_card_action", { action: "print" });
     try {
       await downloadGiftCard({ kind: gift.kind, code: gift.code, toName: gift.toName, fromName: gift.fromName, design, output });
     } catch (downloadError) {
       setError(downloadError instanceof Error ? downloadError.message : "The card couldn't be made. Try again in a moment.");
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   }
 
   return (
     <div className="flex flex-col gap-cp-4">
       <GiftCardDesign
-        className="rp-gift-preview"
+        className={compact ? "rp-gift-preview rp-gift-preview--dialog" : "rp-gift-preview"}
         face={giftCardFace({ kind: gift.kind, code: gift.code, toName: gift.toName, fromName: gift.fromName, design }, origin, qr)}
       />
-      <GiftDesignPicker
-        value={design}
-        onChange={chooseDesign}
-        kind={gift.kind}
-        toName={gift.toName ?? ""}
-        fromName={gift.fromName ?? ""}
-        disabled={busy !== null}
-      />
+      {pickDesign && (
+        <GiftDesignPicker
+          value={design}
+          onChange={chooseDesign}
+          kind={gift.kind}
+          toName={gift.toName ?? ""}
+          fromName={gift.fromName ?? ""}
+          disabled={busy}
+        />
+      )}
+      {heading && <div>{heading}</div>}
       <div className="flex flex-wrap gap-cp-2">
-        <button type="button" className="btn btn-primary" disabled={busy !== null} onClick={() => void download("pdf")}>
-          {busy === "pdf" ? <SpinnerIcon size={ICON_SIZE.md} /> : <DownloadIcon size={ICON_SIZE.md} />}
-          Download to print
-        </button>
-        <button type="button" className="btn btn-secondary" disabled={busy !== null} onClick={() => void download("png")}>
-          {busy === "png" ? <SpinnerIcon size={ICON_SIZE.md} /> : <DownloadIcon size={ICON_SIZE.md} />}
-          Download picture
-        </button>
+        <span className="recipe-print-split">
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void download("pdf")}>
+            {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : <PrintIcon size={ICON_SIZE.md} />}
+            Print
+          </button>
+          <PrintDownloadMenu primary="pdf" formats={["pdf", "png", "jpg"]} disabled={busy} onDownload={(output) => void download(output)} />
+        </span>
         <button
           type="button"
           className="btn btn-secondary"
@@ -538,7 +618,7 @@ function YourGifts({ gifts }: { gifts: BoughtGift[] }) {
             </div>
             {open === gift.code && (
               <div className="mt-cp-4 max-w-2xl">
-                <GiftCardActions gift={gift} />
+                <GiftCardActions gift={gift} pickDesign />
               </div>
             )}
           </li>

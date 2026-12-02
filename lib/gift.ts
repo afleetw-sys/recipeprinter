@@ -138,7 +138,7 @@ export async function downloadGiftCard(input: {
   toName?: string | null;
   fromName?: string | null;
   design?: GiftCardDesignId;
-  output: "pdf" | "png";
+  output: "pdf" | "png" | "jpg";
 }): Promise<void> {
   const response = await fetch("/api/gift-card", {
     method: "POST",

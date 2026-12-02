@@ -13750,35 +13750,6 @@ textarea.recipe-card__toc-title {
 }
 
 
-/* Print and its download arrow as one control: a hairline of the header
-   between two halves that share their outer corners. Alone (a cookbook has no
-   arrow) Print keeps every corner. */
-.recipe-print-split {
-  display: inline-flex;
-  gap: 1px;
-}
-.recipe-print-split--wide {
-  display: flex;
-  width: 100%;
-}
-.recipe-print-split > .btn:first-child:not(:only-child) {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.recipe-print-split > .btn:last-child:not(:only-child) {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  padding-inline: 7px;
-}
-/* Outlined halves (a chapter's Add new) already draw their own border, so the
-   header hairline above would show as a gap between two borders. They share
-   one border instead. */
-.recipe-print-split > .btn-secondary + .btn-secondary {
-  margin-left: -1px;
-}
-.recipe-print-split:has(> .btn-secondary + .btn-secondary) {
-  gap: 0;
-}
 
 /* ── Two 4x6 cards on a Letter sheet ───────────────────────────────────────
    components/print/TwoUpPrintPages.tsx draws the cards a second time, two to
