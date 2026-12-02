@@ -1068,9 +1068,7 @@ export default function PrintPage() {
   // (`showPhoto`). Default "card" = a header photo in each recipe card.
   const photoStyle: PhotoStyle = projectMeta.meta.photoStyle ?? "card";
   const headerPhotosOn = cookbookMode ? photoStyle === "card" : showPhoto;
-  // A book of the cook's own photos shows "In page" before any photo exists,
-  // as placeholders where the photos go (see `photoOnFor` in usePrintSheets).
-  const photosOn = headerPhotosOn && (anyRecipeHasImage || ownPhotosOnly);
+  const photosOn = headerPhotosOn && anyRecipeHasImage;
   // "Full page" style defaults every photo recipe to a full-bleed image spread;
   // the per-page picker overrides individual recipes on top of it.
   const defaultFullPage = cookbookMode && photoStyle === "full";
@@ -4325,17 +4323,17 @@ export default function PrintPage() {
   ) {
     projectMeta.setCookbookPreset(presetId);
     track("cookbook_preset_selected", { preset: presetId });
-    // A photo page still waiting for its photo (a book of the cook's own
-    // photos) is set to None rather than holding up the download: printed,
-    // it would be a placeholder, and the cook asked for the book. The book
-    // changes to match, so the screen shows what was printed.
+    // A chapter photo page still waiting for its photo (a book of the cook's
+    // own photos) is set to None rather than holding up the download:
+    // printed, it would be a placeholder, and the cook asked for the book. The
+    // book changes to match, so the screen shows what was printed. A recipe
+    // never waits like this: one with no photo already shows none.
     const cleared = withoutEmptyPhotos(projectMeta.meta, sheets);
-    if (cleared.recipeIds.length > 0 || cleared.sectionIds.length > 0) {
+    if (cleared.sectionIds.length > 0) {
       track("cookbook_export_cleared_empty_photos", {
         preset: presetId,
-        count: cleared.recipeIds.length + cleared.sectionIds.length,
+        count: cleared.sectionIds.length,
       });
-      for (const id of cleared.recipeIds) projectMeta.setItemPhotoMode(id, "none");
       for (const id of cleared.sectionIds) projectMeta.updateSection(id, { artPhotoMode: "none" });
     }
     const project = currentExportProject(cleared.meta);
@@ -6627,10 +6625,9 @@ export default function PrintPage() {
     setPendingFocusRecipeId(recipeId);
     const item = items?.find((candidate) => candidate.id === recipeId);
     const image = item ? bookImageOf(item) : undefined;
-    // With no photo yet, go and get one. Except Full page in a book of the
-    // cook's own photos: that page appears as a placeholder, and the
-    // placeholder is where the photo is added.
-    if (mode !== "none" && !image && !(ownPhotosOnly && mode === "full")) {
+    // With no photo yet, go and get one: a recipe without one shows none,
+    // whatever its layout (see `photoOnFor` in usePrintSheets).
+    if (mode !== "none" && !image) {
       openPhotoDialog(recipeId);
     }
     // Clearing the override lets the page follow the book — but only when the
@@ -6639,10 +6636,10 @@ export default function PrintPage() {
     // `cookbookResolution`), so clearing here snapped the choice straight back
     // to None: the one placement you might pick in order to add a photo was
     // the one placement you could not pick until you had one.
-    // In a book of the cook's own photos that fallback does not happen (the
-    // page holds a placeholder instead), so it can always follow the book.
-    // Clearing the whole placement would also drop the photo they added,
-    // which lives on it, so only the layout half is cleared there.
+    // In a book of the cook's own photos it can always follow the book: the
+    // photo the cook adds lives on the placement, and `showNewPhoto` puts the
+    // book's layout back once it lands. Clearing the whole placement would
+    // also drop that photo, so only the layout half is cleared there.
     if (mode === photoStyle && (mode !== "full" || image || ownPhotosOnly)) {
       if (ownPhotosOnly) {
         projectMeta.setItemPlacement(recipeId, { pageLayout: undefined, showPhoto: undefined });

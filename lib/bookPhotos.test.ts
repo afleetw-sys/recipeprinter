@@ -82,48 +82,35 @@ describe("photoModeForNewPhoto", () => {
 });
 
 // A book of the cook's own photos used to refuse to export while any photo
-// page was still a placeholder. The export sets those to None itself.
+// page was still a placeholder. The export sets a chapter's to None itself; a
+// recipe with no photo never holds one.
 describe("withoutEmptyPhotos", () => {
-  const recipe = (recipeId: string, image?: string): SheetSlot =>
-    ({ kind: "recipe", recipeId, recipe: { title: recipeId, image }, label: recipeId, showPhoto: true, isContinuation: false }) as unknown as SheetSlot;
   const sheet = (slot: SheetSlot): PageSheet => ({ id: Math.random().toString(), slots: [slot], backGroupNeeded: false });
   const meta: ProjectMeta = {
     sections: [
-      { id: "s1", title: "Soups", itemIds: ["a", "b", "c", "d"], artPhotoMode: "photo" },
+      { id: "s1", title: "Soups", itemIds: [], artPhotoMode: "photo" },
       { id: "s2", title: "Sides", itemIds: [], artPhotoMode: "photo", artPhotoUrl: "kept.jpg" },
+      { id: "s3", title: "Mains", itemIds: [], artPhotoMode: "photo", artCaption: "Sunday" },
     ],
     ownPhotosOnly: true,
     photoStyle: "full",
-    itemPlacements: { b: { photoUrl: "", showSourceUrl: true } },
   };
   const sheets = [
     sheet({ kind: "section-photo", sectionId: "s1", title: "Soups", mode: "photo" }),
     sheet({ kind: "section-photo", sectionId: "s2", title: "Sides", mode: "photo", photoUrl: "kept.jpg" }),
-    sheet({ kind: "image", recipeId: "a", label: "a", imageUrl: "", queueIndex: 0 }),
-    sheet(recipe("a")),
-    sheet(recipe("b")), // an in-page photo still waiting
-    sheet(recipe("c", "c.jpg")),
-    sheet({ kind: "image", recipeId: "d", label: "d", imageUrl: "d.jpg", queueIndex: 3 }),
+    sheet({ kind: "section-photo", sectionId: "s3", title: "Mains", mode: "photo", caption: "Sunday" }),
   ];
 
-  it("sets every waiting photo, full page, in page or chapter, to None and nothing else", () => {
+  it("sets every chapter photo page still waiting to None and nothing else", () => {
     const result = withoutEmptyPhotos(meta, sheets);
-    expect(result.recipeIds.sort()).toEqual(["a", "b"]);
     expect(result.sectionIds).toEqual(["s1"]);
-    for (const id of ["a", "b"]) {
-      expect(result.meta.itemPlacements?.[id]).toMatchObject({ pageLayout: "full", showPhoto: false });
-    }
-    // What the cook set on the recipe stays.
-    expect(result.meta.itemPlacements?.b).toMatchObject({ photoUrl: "", showSourceUrl: true });
-    expect(result.meta.itemPlacements?.c).toBeUndefined();
-    expect(result.meta.itemPlacements?.d).toBeUndefined();
-    expect(result.meta.sections.map((section) => section.artPhotoMode)).toEqual(["none", "photo"]);
+    expect(result.meta.sections.map((section) => section.artPhotoMode)).toEqual(["none", "photo", "photo"]);
   });
 
   it("leaves a book that isn't only the cook's own photos alone", () => {
     const plain = { ...meta, ownPhotosOnly: false };
     const result = withoutEmptyPhotos(plain, sheets);
     expect(result.meta).toBe(plain);
-    expect(result.recipeIds).toEqual([]);
+    expect(result.sectionIds).toEqual([]);
   });
 });

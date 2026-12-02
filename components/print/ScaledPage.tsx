@@ -282,44 +282,6 @@ function ScaledPageBody({
       (slot): slot is ImageSheetSlot => slot?.kind === "image",
     );
     if (!imageSlot) return null;
-    // A full page the cook chose before adding its photo: an empty page
-    // holding the photo's place. Screen only; the export sets one to None
-    // before printing (see `withoutEmptyPhotos` in lib/bookPhotos). Clicking it opens the
-    // photo picker like clicking any photo does (PHOTO_SURFACES in PrintDeck).
-    if (!imageSlot.imageUrl) {
-      return (
-        <div
-          className="recipe-page-scaler"
-          style={
-            {
-              "--page-scale": scale,
-              "--page-w": `${dims.w}px`,
-              "--page-h": `${dims.h}px`,
-            } as CSSProperties
-          }
-        >
-          <div className="recipe-page-scaler__inner">
-            <div
-              className={`recipe-print-preview recipe-print-preview--letter ${presetBaseClass} ${presetArtClass}`}
-              style={bookPageVars}
-              data-double-sided="false"
-            >
-              <div
-                className={`recipe-card-set recipe-card-set--letter recipe-template--${template}`}
-              >
-                <div
-                  className={`recipe-card-page recipe-card-page--front recipe-card-page--image ${
-                    isLastSheet ? "recipe-card-page--no-break" : ""
-                  }`}
-                >
-                  <PhotoPlaceholder variant="page" />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      );
-    }
     // The live zoom: the cook's while editing, otherwise whatever the slot
     // carries — so preview, print and export all crop identically.
     const zoom = clampImageZoom(imageEdit?.zoom ?? imageSlot.zoom ?? 1);
@@ -568,7 +530,7 @@ function ScaledPageBody({
                   // An image page added before its photo: hold the place, as a
                   // recipe's full page does. Screen only; clicking it opens the
                   // page's photo picker (PHOTO_SURFACES in PrintDeck).
-                  <PhotoPlaceholder variant="page" />
+                  <PhotoPlaceholder />
                 ) : null}
                 {anySlot.caption?.trim() && (
                   <p
@@ -859,7 +821,6 @@ function ScaledPageBody({
                       titleFit={slot.front.titleFit}
                       hasBackFace={slot.hasBack}
                       showImage={slot.showPhoto}
-                      photoPlaceholder
                       photoOnFacingPage={slot.hidePhoto}
                       showSourceUrl={slot.showSourceUrl || revealSourceUrl}
                       showDescription={showDescription}

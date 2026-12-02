@@ -88,7 +88,6 @@ export const TwoUpPrintPages = memo(function TwoUpPrintPages({
                       titleFit={card.slot.front.titleFit}
                       hasBackFace={card.slot.hasBack}
                       showImage={card.slot.showPhoto}
-                      photoPlaceholder
                       photoOnFacingPage={card.slot.hidePhoto}
                       showSourceUrl={card.slot.showSourceUrl}
                       showDescription={showDescription}
