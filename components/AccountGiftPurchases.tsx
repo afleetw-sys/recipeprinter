@@ -51,7 +51,7 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
           href={gifts && gifts.length > 0 ? "/gift#your-gifts" : "/gift"}
           className="inline-flex shrink-0 items-center gap-cp-1 text-cp-small font-bold text-ink underline-offset-2 hover:underline"
         >
-          {gifts && gifts.length > 0 ? "See your gift cards" : "Gift RecipePrinter"}
+          {gifts && gifts.length > 0 ? "See all" : "Gift RecipePrinter"}
           <ArrowRightIcon size={ICON_SIZE.sm} />
         </Link>
       </div>

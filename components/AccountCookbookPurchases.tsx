@@ -63,7 +63,7 @@ export function AccountCookbookPurchases({ uid }: { uid: string }) {
             href="/projects?view=projects"
             className="inline-flex shrink-0 items-center gap-cp-1 text-cp-small font-bold text-ink underline-offset-2 hover:underline"
           >
-            See your cookbooks
+            See all
             <ArrowRightIcon size={ICON_SIZE.sm} />
           </Link>
         )}
