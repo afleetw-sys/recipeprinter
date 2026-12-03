@@ -607,24 +607,6 @@ export function usePrintSheets({
   // `cardSize`" — i.e. byte-for-byte the plain recipe-card behavior.
   const cookbookLayouts = Boolean(cookbookMode) && cardSize === "letter";
 
-  // The effective "show this recipe's header photo" decision, per recipe. A
-  // per-recipe override wins over the book-wide `photosOn` default, in a
-  // cookbook and on recipe cards alike (turning photos off for everything and
-  // then back on for one recipe is the same wish in both); either way there has
-  // to actually be a photo. Single source of truth
-  // for BOTH measurement (a header photo changes card height) and what the slot
-  // renders, so the two can never disagree and clip.
-  //
-  // A recipe with no photo shows none, in every book: no empty space held for
-  // one, as a missing note holds none (Amelia, 2026-11-29). The screen is the
-  // page as it prints. The page toolbar's Add photo is where one is added.
-  const photoOnFor = useCallback(
-    (id: string, recipe: Recipe): boolean => {
-      if (!recipe.image) return false;
-      return itemPlacements?.[id]?.showPhoto ?? photosOn;
-    },
-    [itemPlacements, photosOn],
-  );
 
   // The same decision for the source link. A link line changes a card's height
   // just as a photo does, so this feeds measurement (the face key, the
@@ -734,6 +716,29 @@ export function usePrintSheets({
     }
     return { layoutOf };
   }, [cookbookLayouts, allItems, itemPlacements, defaultFullPage, ownPhotosOnly]);
+
+  // The effective "show this recipe's header photo" decision, per recipe. A
+  // per-recipe override wins over the book-wide `photosOn` default, in a
+  // cookbook and on recipe cards alike (turning photos off for everything and
+  // then back on for one recipe is the same wish in both); either way there has
+  // to actually be a photo. Single source of truth
+  // for BOTH measurement (a header photo changes card height) and what the slot
+  // renders, so the two can never disagree and clip.
+  //
+  // A recipe with no photo shows none, in every book: no empty space held for
+  // one, as a missing note holds none (Amelia, 2026-11-29). The screen is the
+  // page as it prints. The page toolbar's Add photo is where one is added.
+  const photoOnFor = useCallback(
+    (id: string, recipe: Recipe): boolean => {
+      if (!recipe.image) return false;
+      // A full-page photo is the facing page; its recipe page has no header
+      // photo, and measuring it with one broke the text onto the next page
+      // early (Amelia, 2026-12-03; lib/usePrintSheets.test.tsx).
+      if (cookbookResolution.layoutOf.get(id) === "image-spread") return false;
+      return itemPlacements?.[id]?.showPhoto ?? photosOn;
+    },
+    [itemPlacements, photosOn, cookbookResolution],
+  );
 
   const measuredRecipeItems = useMemo(
     () =>
@@ -1056,9 +1061,9 @@ export function usePrintSheets({
             isContinuation: planSlot.frontFace > 0,
             queueIndex: entry.queueIndex,
             styleIndex,
-            // Per-page photo decision, minus the image-spread case whose photo
-            // lives on the facing page (below), so the card never doubles it.
-            showPhoto: photoOnFor(planSlot.itemId, entry.item.recipe) && !isImageSpread,
+            // Per-page photo decision; an image-spread recipe has none here
+            // (photoOnFor), its photo is the facing page.
+            showPhoto: photoOnFor(planSlot.itemId, entry.item.recipe),
             photoAbove: photoAboveFor(planSlot.itemId),
             showSourceUrl: linkOnFor(planSlot.itemId),
             // An image-spread recipe's photo fills the facing page, so its card
