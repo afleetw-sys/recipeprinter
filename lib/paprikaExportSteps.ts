@@ -17,6 +17,6 @@ export const PAPRIKA_EXPORT_STEPS = [
   "Choose Export Recipes, then Export.",
 ] as const;
 
-/** The same steps as one sentence, for an answer block's first line. */
+/** The same steps as one sentence, for a how-to step's text. */
 export const PAPRIKA_EXPORT_SENTENCE =
   "In Paprika, open the menu in the top left, go to Settings, and choose Export Recipes, then Export.";

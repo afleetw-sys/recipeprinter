@@ -229,10 +229,6 @@ export default async function SeoLandingPage({ params }: PageProps) {
       : []),
   ];
 
-  // Steps that answer the page's question in the hero instead of in their own
-  // section further down (see `howToPlacement`).
-  const heroSteps = page.howToPlacement === "hero" && page.howTo && page.howTo.length > 0 ? page.howTo : null;
-
   const promo = activePromoFor(page.slug);
 
   const hubRow = page.hub && (
@@ -244,6 +240,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
 
   return (
     <LandingFrame
+      hideUpgrade={page.startsCookbook}
       headerActions={
         // A cookbook page's way in is starting a book, in the header too.
         page.cta ? (
@@ -266,17 +263,6 @@ export default async function SeoLandingPage({ params }: PageProps) {
         h1={page.h1}
         lede={ledeWithCookbookLink(page.lede, page.ledeCookbookLink, page.ledeLinks)}
         ledeAfter={page.ledeAfter}
-        answer={
-          heroSteps && (
-            <ol
-              className="flex max-w-[40rem] list-decimal flex-col gap-cp-1 pl-[1.25em] text-cp-body leading-relaxed text-ink marker:font-bold marker:text-ink-soft"
-            >
-              {heroSteps.map((step) => (
-                <li key={step.name}>{withLinks(step.text, step.links)}</li>
-              ))}
-            </ol>
-          )
-        }
         banner={promo && <PromoBanner promo={promo} />}
         above={<Breadcrumb trail={breadcrumbTrail(page)} />}
         note={page.statusNote}
@@ -445,7 +431,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         />
       )}
 
-      {page.howTo && page.howTo.length > 0 && !heroSteps && (
+      {page.howTo && page.howTo.length > 0 && (
         <section aria-labelledby="howto-heading">
           <div id="howto-heading">
             <SectionHeading>{page.howToHeading ?? "How it works"}</SectionHeading>

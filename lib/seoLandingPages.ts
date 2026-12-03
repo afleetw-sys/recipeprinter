@@ -254,16 +254,6 @@ export type SeoLandingPage = {
   /** Heading over the how-to section. Defaults to "How it works". */
   howToHeading?: string;
   /**
-   * `hero` prints the how-to as a short numbered list straight under the h1
-   * and lede, each step's `text` and nothing else, and drops the how-to
-   * section further down so the steps are not said twice. For a page whose
-   * search is itself a "how to" question: the answer is the first thing on
-   * the page, as a plain server-rendered <ol> Google can lift as a featured
-   * snippet. Write each `text` as one short line when using this. The HowTo
-   * JSON-LD is unchanged either way.
-   */
-  howToPlacement?: "section" | "hero";
-  /**
    * "Other ways to …" section: the ways to get the same result without
    * RecipePrinter. Sits after the feature rows and before the FAQ. Neutral
    * and accurate, never a dig at the other route: a visitor who searched the
@@ -1365,27 +1355,24 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     anchor: "Print recipes from Facebook",
     lede:
       "Paste a Facebook post or Reel link and RecipePrinter turns the recipe into a clean page, or a 4×6 card with Pro. It can read from the post, a linked recipe, or the image itself.",
-    howToHeading: "How to print a recipe from Facebook",
-    // The answer to the search is the page's first content: these four lines
-    // render as the <ol> under the h1, and the how-to section below is
-    // dropped rather than repeating them.
-    howToPlacement: "hero",
+    // Not the h1 again: the page title already asks the question.
+    howToHeading: "From Facebook post to printed page",
     howTo: [
       {
         name: "Copy the post or Reel link",
-        text: "Open the post or Reel, tap Share, then Copy link.",
+        text: "Open the post or Reel, tap Share, then Copy link. That's all you need to get started.",
       },
       {
         name: "Paste it into RecipePrinter",
-        text: "Paste the link into RecipePrinter.",
+        text: "Paste the Facebook link into RecipePrinter. It looks in the post and any recipe link attached to it.",
       },
       {
         name: "RecipePrinter finds the recipe",
-        text: "It finds the recipe in the caption, the linked recipe page, or the image in the post.",
+        text: "It pulls out the ingredients and steps. If the recipe is only in a photo, it can read that too.",
       },
       {
-        name: "Print it",
-        text: "Print it as a full page or save it as a PDF.",
+        name: "Print it your way",
+        text: "Print a full page free or save it as a PDF. RecipePrinter Pro adds 4×6 cards and printing several at once.",
       },
     ],
     featureSections: [
@@ -1625,14 +1612,19 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "Open your Paprika export and print any recipe free as a clean, ready-to-cook page. Want your whole library in one book? Make a cookbook from your Paprika recipes.",
     ledeLinks: [{ phrase: "Make a cookbook from your Paprika recipes", href: "/paprika-to-cookbook" }],
     howToHeading: "How to print recipes from Paprika",
-    howToPlacement: "hero",
     howTo: [
       {
         name: "Export from Paprika",
         text: PAPRIKA_EXPORT_SENTENCE,
       },
-      { name: "Open the export in RecipePrinter", text: "Open the .paprikarecipes file in RecipePrinter." },
-      { name: "Choose recipes", text: "Pick the recipes you want to print." },
+      {
+        name: "Open the export in RecipePrinter",
+        text: "Drop the .paprikarecipes file into RecipePrinter. It's read in your browser, never uploaded.",
+      },
+      {
+        name: "Choose recipes",
+        text: "Browse the recipes in the export and pick the ones you want. You don't have to print the whole library.",
+      },
       {
         name: "Print pages or cards",
         text: "Print each recipe free as a full page or PDF. 4×6 cards and printing several at once are part of RecipePrinter Pro.",
@@ -3260,12 +3252,23 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     lede:
       "Build a cookbook from your recipes in RecipePrinter and download it as a PDF. The file is yours to keep, so you can print it wherever you like, as often as you like.",
     howToHeading: "How to make a printable cookbook PDF",
-    howToPlacement: "hero",
     howTo: [
-      { name: "Add your recipes", text: "Add your recipes from links, photos, text or apps like Paprika." },
-      { name: "Arrange the cookbook", text: "Arrange them into a cookbook." },
-      { name: "Download the PDF", text: "Download the finished PDF." },
-      { name: "Print it", text: "Print it at home or take the file to any print shop." },
+      {
+        name: "Add your recipes",
+        text: "Paste links, upload photos or screenshots, type them in, or bring them over from apps like Paprika.",
+      },
+      {
+        name: "Arrange the cookbook",
+        text: "Sort the recipes into chapters, pick a theme, and add a cover and a dedication if you like.",
+      },
+      {
+        name: "Download the PDF",
+        text: "Look over every page free, then download the finished cookbook as one PDF.",
+      },
+      {
+        name: "Print it",
+        text: "Print it at home or take the file to any print shop, as many times as you like.",
+      },
     ],
     featureSections: [
       {
@@ -3524,25 +3527,27 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ledeLinks: [{ phrase: "Print Paprika recipes one at a time", href: "/print-paprika-recipes" }],
     ledeAfter: "Recipes you saved to Paprika from a dozen different websites end up looking like one book.",
     howToHeading: "How to turn Paprika recipes into a cookbook",
-    // The four lines are the answer block under the h1 (see `howToPlacement`).
-    // The export detail is in `guideSteps` straight after it, and the in-app
-    // path (Add recipes → Recipe apps → Paprika) in the first FAQ.
-    howToPlacement: "hero",
+    // The in-app path (Add recipes → Recipe apps → Paprika) is also in the
+    // first FAQ.
     howTo: [
-      // The menu path is in the export section this links to.
-      {
-        name: "Export from Paprika",
-        text: "Export your recipes from Paprika.",
-        links: [{ phrase: "Export your recipes from Paprika", href: "#export-from-paprika" }],
-      },
+      { name: "Export from Paprika", text: PAPRIKA_EXPORT_SENTENCE },
       // Not "upload": the file is read in the browser and never sent to a
       // server (see lib/paprikaImport.ts and /print-paprika-recipes' FAQ).
-      { name: "Open the file in RecipePrinter", text: "Open the file in RecipePrinter." },
-      { name: "Arrange the cookbook", text: "Arrange the recipes into chapters and add a cover." },
-      { name: "Download the PDF", text: "Download the cookbook PDF." },
+      {
+        name: "Open the file in your cookbook",
+        text: "Start a cookbook, choose Add recipes, then Recipe apps and Paprika, and pick the .paprikarecipes file. It's read in your browser.",
+      },
+      {
+        name: "Build the chapters",
+        text: "Tick the recipes you want, then name your chapters, put them in order, and move recipes between them.",
+      },
+      {
+        name: "Add a cover and download the PDF",
+        text: "Pick a theme, set the cover title and photo, look over every page, then download the cookbook.",
+      },
     ],
     // The steps are shared with the app's own "How to export" help and the
-    // /print-paprika-recipes answer block (lib/paprikaExportSteps.ts).
+    // both Paprika pages' how-to steps (lib/paprikaExportSteps.ts).
     // TODO(paprika-export): one card for every device until Amelia confirms
     // the menu names on iPhone and Mac; split by device then if they differ.
     guideSteps: {
