@@ -552,6 +552,7 @@ export function SizeDropdown({
   getNode,
   defaultScale,
   size,
+  maxScale = MAX_TEXT_SIZE,
   proMarked,
   onChange,
 }: {
@@ -567,6 +568,9 @@ export function SizeDropdown({
       the book's Text size, for Customize theme's own rows). */
   defaultScale?: number;
   size: number | undefined;
+  /** The biggest it can go, as a multiple of its Normal size, where a part
+      has less room than MAX_TEXT_SIZE (the page footer's). */
+  maxScale?: number;
   proMarked: boolean;
   onChange: (size: number | undefined) => void;
 }) {
@@ -585,7 +589,7 @@ export function SizeDropdown({
   const shownPoints = roundHalf(normalPoints * (size ?? defaultScale ?? drawnScale));
   const defaultPoints = roundHalf(normalPoints * bookScale);
   const minPoints = roundHalf(normalPoints * MIN_TEXT_SIZE);
-  const maxPoints = roundHalf(normalPoints * MAX_TEXT_SIZE);
+  const maxPoints = roundHalf(normalPoints * maxScale);
 
   const [draft, setDraft] = useState<string | null>(null);
   const [openAt, setOpenAt] = useState<MenuAnchor | null>(null);
@@ -598,7 +602,7 @@ export function SizeDropdown({
       onChange(undefined);
       return;
     }
-    const scale = Math.min(MAX_TEXT_SIZE, Math.max(MIN_TEXT_SIZE, points / normalPoints));
+    const scale = Math.min(maxScale, Math.max(MIN_TEXT_SIZE, points / normalPoints));
     onChange(Math.round(scale * 1000) / 1000);
   };
   const commitDraft = () => {

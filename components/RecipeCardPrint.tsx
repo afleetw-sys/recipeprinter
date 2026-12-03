@@ -2545,6 +2545,11 @@ export const DividerFace = memo(function DividerFace({
   // types or clears the title, only the gradient below does. In page keeps
   // the photo in the opener's band, above the words, on the theme's own page.
   const cardPhotoFull = hasCardPhoto && cardPhotoPlacement !== "card";
+  // "In page" is the cover's "In page" (`.recipe-card__cover-inset`): the
+  // theme's own opener, its art kept, with the photo the cover's size under the
+  // words. It used to be a full-width band across the top, so the same choice
+  // made a different kind of page on the cover and on the chapter opener.
+  const cardPhotoInset = hasCardPhoto && !cardPhotoFull;
   // While the title's live edit buffer is open it's the one the cook is
   // actually looking at (see `DividerCardInlineEdit`'s own note on why title
   // is buffered) — react to IT for the gradient below, not to the throttled
@@ -2567,9 +2572,37 @@ export const DividerFace = memo(function DividerFace({
     // An untouched subtitle's prompt is on the page being edited.
     (canEdit && (inlineEdit?.subtitle ?? subtitle) === undefined);
 
+  const chapterPhoto = (
+    <>
+      {cardPhotoMode === "photo" && cardPhotoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img referrerPolicy="no-referrer" src={cardPhotoUrl} alt="" className="recipe-card__chapter-image" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+      ) : cardPhotoMode === "grid" && cardGridLayout ? (
+        <div
+          className="recipe-card__cover-photo recipe-card__cover-photo--grid recipe-card__chapter-photo--grid"
+          style={{ "--cover-grid-cols": cardGridLayout.columns } as CSSProperties}
+        >
+          {cardImages.map((url, index) => (
+            <span
+              key={`${url}-${index}`}
+              className={`recipe-card__cover-grid-cell ${
+                cardGridLayout.firstSpans && index === 0 ? "recipe-card__cover-grid-img--wide" : ""
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img referrerPolicy="no-referrer" src={url} alt="" className="recipe-card__cover-grid-img" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+              <span className="photo-unavailable-message">Photo unavailable</span>
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <span className="photo-unavailable-message">Photo unavailable</span>
+    </>
+  );
+
   return (
     <article
-      className={`recipe-card recipe-card--divider recipe-card--chapter${hasCardPhoto ? " recipe-card--chapter-with-photo" : ""}${cardPhotoFull ? " recipe-card--chapter-photo-full" : ""}`}
+      className={`recipe-card recipe-card--divider recipe-card--chapter${hasCardPhoto ? " recipe-card--chapter-with-photo" : ""}${cardPhotoFull ? " recipe-card--chapter-photo-full" : ""}${cardPhotoInset ? " recipe-card--chapter-photo-inset" : ""}`}
       data-chapter-text={cardPhotoFull && !cardBodyHasText ? "none" : undefined}
       data-preview-hidden={previewHidden ? "true" : undefined}
       data-quiet-theme={quietTheme ? "true" : undefined}
@@ -2580,31 +2613,11 @@ export const DividerFace = memo(function DividerFace({
           : undefined
       }
     >
-      <div className="recipe-card__chapter-photo" aria-hidden>
-        {cardPhotoMode === "photo" && cardPhotoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img referrerPolicy="no-referrer" src={cardPhotoUrl} alt="" className="recipe-card__chapter-image" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
-        ) : cardPhotoMode === "grid" && cardGridLayout ? (
-          <div
-            className="recipe-card__cover-photo recipe-card__cover-photo--grid recipe-card__chapter-photo--grid"
-            style={{ "--cover-grid-cols": cardGridLayout.columns } as CSSProperties}
-          >
-            {cardImages.map((url, index) => (
-              <span
-                key={`${url}-${index}`}
-                className={`recipe-card__cover-grid-cell ${
-                  cardGridLayout.firstSpans && index === 0 ? "recipe-card__cover-grid-img--wide" : ""
-                }`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img referrerPolicy="no-referrer" src={url} alt="" className="recipe-card__cover-grid-img" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
-                <span className="photo-unavailable-message">Photo unavailable</span>
-              </span>
-            ))}
-          </div>
-        ) : null}
-        <span className="photo-unavailable-message">Photo unavailable</span>
-      </div>
+      {!cardPhotoInset && (
+        <div className="recipe-card__chapter-photo" aria-hidden>
+          {chapterPhoto}
+        </div>
+      )}
       {/* The chapter opener's photo is changed from the page toolbar, like
           every other page's. */}
       <div className="recipe-card__chapter-frame" aria-hidden />
@@ -2703,6 +2716,14 @@ export const DividerFace = memo(function DividerFace({
           fallback: introRemoved ? undefined : derivedIntro,
           onChange: (value) => inlineEdit?.onIntroChange?.(value),
         })}
+        {cardPhotoInset && (
+          // Inside the words' block, as the cover's sits inside its lockup, so
+          // the two move as one and the themes' clearances for their foot art
+          // keep it clear too.
+          <div className="recipe-card__chapter-photo recipe-card__chapter-photo--inset" aria-hidden>
+            {chapterPhoto}
+          </div>
+        )}
       </div>
     </article>
   );
