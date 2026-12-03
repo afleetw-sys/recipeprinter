@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BookIcon, CheckIcon, ChevronLeftIcon, GripIcon, ICON_SIZE, MoreHorizontalIcon, PagePlusIcon, PlusIcon, TrashIcon, XIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, MoveToSectionIcon, ChevronLeftIcon, GripIcon, ICON_SIZE, MoreHorizontalIcon, PagePlusIcon, PlusIcon, TrashIcon, XIcon } from "@/components/icons";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import { holdKeyboard } from "@/lib/keyboardHandoff";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
@@ -13,16 +13,21 @@ import { BOOK_PAGE_ADD_LABEL, type BookPageSlot } from "@/components/print/PageR
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
 import { coverSideOf } from "@/lib/pageDeletion";
 import { PAGE_DIMS } from "@/lib/printGeometry";
+import { getCookbookPreset, presetCardDims } from "@/lib/cookbookPresets";
 import type { FontScale } from "@/lib/fontScale";
 import { NOT_IN_A_CHAPTER, NOT_IN_A_CHAPTER_LABEL, recipeMoveDestinations } from "@/lib/recipeMoveDestinations";
 import { useLongPress } from "@/lib/useLongPress";
 import type { NavItem, PageSheet } from "@/lib/usePrintSheets";
-import type { Section } from "@/types/recipe";
+import type { CookbookPresetId, Section } from "@/types/recipe";
 
 /** The smallest a thumbnail gets before a row loses a column. Three to a row
     on a phone (Amelia, 2026-11-10); more on a tablet's wider screen. */
 const MIN_TILE = 96;
 const GAP = 12;
+/** A page tile's and a chapter mosaic's border (print.css), and the mosaic's
+    gap: the page is drawn to fit inside them, never under them. */
+const FRAME_BORDER = 1;
+const MOSAIC_GAP = 2;
 /** How long a finger rests on a recipe, in Organize, before it's a drag. */
 /** How long the sheet takes to open out of the tab, and to shrink back into it (print.css). */
 const OPEN_MS = 320;
@@ -105,6 +110,7 @@ export function MobilePagesPanel({
   onGoToPage,
   cardSize,
   previewCardSize,
+  preset,
   template,
   fontScale,
   pageLooks,
@@ -140,6 +146,8 @@ export function MobilePagesPanel({
   onGoToPage: (navIndex: number) => void;
   cardSize: PrintCardSize;
   previewCardSize: PrintCardSize;
+  /** The book's print format: a cookbook page is drawn as its sheet. */
+  preset?: CookbookPresetId;
   template: RecipePrintTemplate;
   fontScale: FontScale;
   /** The book's own sizes for single parts (a dedication made smaller), its
@@ -181,6 +189,11 @@ export function MobilePagesPanel({
   // Recipe cards have no chapters to organize, so theirs is only the list.
   const [organizeOn, setOrganizeOn] = useState(false);
   const organizing = cookbookMode && organizeOn;
+  // The page as the deck draws it (app/print/page.tsx `previewDims`): a
+  // cookbook's is its format's sheet, not the letter card, which is a
+  // different size. Scaled from the card, a book's pages overflowed their
+  // tiles and lost their right edge (Amelia, 2026-12-03).
+  const pageDims = cookbookMode ? presetCardDims(getCookbookPreset(preset)) : PAGE_DIMS[previewCardSize];
   const viewRef = useRef<HTMLElement | null>(null);
   const scrimRef = useRef<HTMLButtonElement | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
@@ -632,8 +645,11 @@ export function MobilePagesPanel({
     missing.forEach((page) => last.tiles.push({ add: page }));
   }
 
-  const scale = tileW / PAGE_DIMS[cardSize].w;
-  const tileH = Math.round(tileW * (PAGE_DIMS[cardSize].h / PAGE_DIMS[cardSize].w));
+  // Inside the tile's border: scaled to the tile's outside, a page ran under
+  // its right and bottom edges.
+  const pageW = tileW - 2 * FRAME_BORDER;
+  const scale = pageW / pageDims.w;
+  const tileH = Math.round(pageW * (pageDims.h / pageDims.w)) + 2 * FRAME_BORDER;
   const toggle = (id: string) =>
     setSelected((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
   const destinations = moveAt
@@ -677,9 +693,9 @@ export function MobilePagesPanel({
   // A chapter card is the size of a page tile, in the same columns as the
   // pages (Amelia, 2026-11-30: "basically the size of the pages"); its mosaic
   // is a 2×2 of page thumbnails inside that.
-  const cellW = Math.max(0, Math.floor((tileW - 2) / 2));
-  const cellH = Math.round(cellW * (PAGE_DIMS[cardSize].h / PAGE_DIMS[cardSize].w));
-  const cellScale = cellW / PAGE_DIMS[cardSize].w;
+  const cellW = Math.max(0, (tileW - 2 * FRAME_BORDER - MOSAIC_GAP) / 2);
+  const cellH = Math.round(cellW * (pageDims.h / pageDims.w));
+  const cellScale = cellW / pageDims.w;
   const thumbFor = (nav: NavItem, pageScale: number) => (
     <ScaledPage
       sheet={sheets[nav.sheetIndex]}
@@ -688,6 +704,7 @@ export function MobilePagesPanel({
       activeSide="front"
       scale={pageScale}
       size={previewCardSize}
+      preset={preset}
       template={template}
       fontScale={fontScale}
       pageLooks={pageLooks}
@@ -748,7 +765,7 @@ export function MobilePagesPanel({
                     {picked && <CheckIcon size={ICON_SIZE.sm} />}
                   </span>
                 )}
-                <span className="recipe-pages-view__mosaic" style={{ height: cellH * 2 + 2 }}>
+                <span className="recipe-pages-view__mosaic" style={{ height: cellH * 2 + MOSAIC_GAP + 2 * FRAME_BORDER }}>
                   {[0, 1, 2, 3].map((slot) => (
                     <span key={slot} className="recipe-pages-view__mosaic-cell">
                       {shown[slot] && (
@@ -869,6 +886,7 @@ export function MobilePagesPanel({
                               activeSide="front"
                               scale={scale}
                               size={previewCardSize}
+                              preset={preset}
                               template={template}
                               fontScale={fontScale}
                               pageLooks={pageLooks}
@@ -1069,8 +1087,26 @@ export function MobilePagesPanel({
                 }}
               >
                 <PlusIcon size={ICON_SIZE.sm} />
-                Recipe
+                {openGroup?.sectionId ? "New recipe" : "Recipe"}
               </button>
+              {/* In a chapter, one the book already has, as its own item rather
+                  than a switch inside the add dialog (Amelia, 2026-12-03). Only
+                  when there's one outside this chapter to bring in. */}
+              {openGroup?.sectionId &&
+                navItems.some((nav) => nav.kind === "recipe" && sectionOfNav(nav) !== openGroup.sectionId) && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="cp-menu__item"
+                    onClick={() => {
+                      setAddMenuOpen(false);
+                      onAddToChapter(openGroup.sectionId!, "book");
+                    }}
+                  >
+                    <MoveToSectionIcon size={ICON_SIZE.sm} />
+                    Existing recipe
+                  </button>
+                )}
               <button
                 type="button"
                 role="menuitem"

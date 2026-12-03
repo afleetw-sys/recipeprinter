@@ -1666,7 +1666,8 @@ export function PageRail(props: PageRailProps) {
                                 size={previewCardSize}
                                 template={previewTemplate}
                                 fontScale={previewFontScale}
-                                pageLooks={projectMeta.meta.pageLooks}
+                                preset={projectMeta.meta.cookbookPreset}
+                        pageLooks={projectMeta.meta.pageLooks}
                                 sampleLines={projectMeta.meta.sampleLines}
                                 photoScale={previewPhotoScale}
                                 doubleSided={continueOnBack}
@@ -1799,6 +1800,7 @@ export function PageRail(props: PageRailProps) {
                         size={previewCardSize}
                         template={previewTemplate}
                         fontScale={previewFontScale}
+                        preset={projectMeta.meta.cookbookPreset}
                         pageLooks={projectMeta.meta.pageLooks}
                         sampleLines={projectMeta.meta.sampleLines}
                         photoScale={previewPhotoScale}

@@ -6138,6 +6138,13 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   display: block;
   pointer-events: none;
 }
+/* The tile is the page's edge here: the deck page's own outline, shadow and
+   rounding inside it pushed the page in and off its right and bottom edges. */
+.recipe-pages-view__thumb .recipe-page-scaler {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
 .recipe-pages-view__page[aria-current="page"] .recipe-pages-view__frame,
 .recipe-pages-view__page.is-selected .recipe-pages-view__frame {
   border-color: var(--cp-selected-border);
@@ -11465,16 +11472,6 @@ textarea.recipe-card__toc-title {
   padding: 20px;
   overflow-y: auto;
 }
-/* New recipe | From this book, above whichever one is showing. A hairline
-   under it, so it reads as the question before the import tabs rather than
-   two more of them. */
-.recipe-add-dialog__source {
-  grid-template-columns: 1fr 1fr;
-  margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--cp-line);
-}
-
 /* The library pickers end in a button pinned to the bottom of this scroller
    (`.import-source-commit`), and a sticky `bottom: 0` rests against the content
    box — so this padding held it 20px up and left a sliver of recipe row showing
