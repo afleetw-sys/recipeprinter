@@ -150,7 +150,7 @@ export function partitionImportFiles(list: FileList | null): { images: File[]; r
 }
 
 export function imageLabel(files: File[]): string {
-  if (files.length === 0) return "Choose or drop photos or a PDF";
+  if (files.length === 0) return "Choose photos or a PDF";
   if (files.length === 1) return files[0].name;
   return `${files.length} photos selected`;
 }
