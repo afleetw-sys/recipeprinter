@@ -4138,9 +4138,8 @@ html[data-gift-banner] .rp-gift-banner {
     line-height: 1.45;
   }
   .rp-gift-banner__text strong {
-    /* 8% above the offer line, the most that still fits one line beside the ×
-       on a 375px phone (the phone's body-lg is only 2% above body). */
-    font-size: 1.08em;
+    /* 3% above the offer line (Amelia, 2026-12-03: 8% was too big). */
+    font-size: 1.03em;
     margin-bottom: 2px;
     /* Clear of the ×, which sits beside this line. */
     padding-right: 26px;
