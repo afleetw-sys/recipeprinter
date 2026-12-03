@@ -216,6 +216,8 @@ export function MobilePagesPanel({
   // Organize on the board ticks one chapter at a time (its Delete asks about
   // that chapter's recipes); recipes tick in any number.
   const [selectedChapter, setSelectedChapter] = useState<string | null>(null);
+  /** Something is ticked in Organize, so the floating bar carries its actions. */
+  const ticked = organizing && (selected.length > 0 || selectedChapter !== null);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const fabRef = useRef<HTMLDivElement | null>(null);
   // A chapter about to be made (Add's "Chapter", or Move to's "New
@@ -907,22 +909,9 @@ export function MobilePagesPanel({
     >
       <div className="recipe-pages-view__head" style={{ minHeight: barHeight || undefined }}>
         <h2 className="recipe-pages-view__title">{organizing ? "Organize" : "Pages"}</h2>
-        {organizing ? (
-          // Where the X was: a tick that finishes organizing and goes back to
-          // the pages, rather than closing everything.
-          <button
-            type="button"
-            className="recipe-pages-view__done"
-            aria-label="Done organizing"
-            onClick={() => setOrganizeOn(false)}
-          >
-            <CheckIcon size={ICON_SIZE.md} />
-          </button>
-        ) : (
-          <button type="button" className="icon-close-btn" aria-label="Close pages" onClick={requestClose}>
-            <XIcon size={ICON_SIZE.md} />
-          </button>
-        )}
+        <button type="button" className="icon-close-btn" aria-label="Close pages" onClick={requestClose}>
+          <XIcon size={ICON_SIZE.md} />
+        </button>
       </div>
       {organizing && (
         <p className="recipe-pages-view__hint">
@@ -964,74 +953,83 @@ export function MobilePagesPanel({
           renderBlock(block)
         ))}
       </div>
-      {/* Ticked things: what can be done to them, in place of the floating bar. */}
-      {organizing && (selected.length > 0 || selectedChapter) && (
-        <div className="recipe-pages-view__bar">
-          {selectedChapter ? (
+      {/* The floating bar (Amelia, 2026-11-30, reworked 2026-12-03): Add
+          stays in it in Organize too, Organize's tick (Done) takes
+          Organize's place, and anything ticked brings its actions into the
+          same bar instead of a second one. */}
+      {cookbookMode && (
+        <div className="recipe-pages-view__fab" ref={fabRef}>
+          {/* Always there, Organize included; just its + while something is
+              ticked, so the ticked things' actions fit beside it. */}
+          <button
+            type="button"
+            className={`recipe-pages-view__fab-button${ticked ? " recipe-pages-view__fab-button--icon" : ""}`}
+            aria-label={ticked ? "Add" : undefined}
+            aria-haspopup="menu"
+            aria-expanded={addMenuOpen}
+            onClick={() => setAddMenuOpen((value) => !value)}
+          >
+            <PlusIcon size={ICON_SIZE.md} />
+            {!ticked && "Add"}
+          </button>
+          {organizing && selectedChapter ? (
             <>
-              <span className="recipe-pages-view__count">1 chapter selected</span>
+              <span className="recipe-pages-view__fab-count">1 chapter</span>
               <button
                 type="button"
-                className="btn btn-ghost btn-ghost--danger"
+                className="recipe-pages-view__fab-button recipe-pages-view__fab-button--danger"
+                aria-label="Delete chapter"
                 onClick={() => {
                   onDeleteChapter(selectedChapter);
                   setSelectedChapter(null);
                 }}
               >
-                <TrashIcon size={ICON_SIZE.sm} />
-                Delete
+                <TrashIcon size={ICON_SIZE.md} />
               </button>
             </>
-          ) : (
+          ) : organizing && selected.length > 0 ? (
             <>
-              <span className="recipe-pages-view__count">{selected.length} selected</span>
+              <span className="recipe-pages-view__fab-count">{selected.length} selected</span>
               <button
                 type="button"
-                className="btn btn-ghost btn-ghost--danger"
+                className="recipe-pages-view__fab-button recipe-pages-view__fab-button--danger"
+                aria-label="Delete"
                 // The selection stays until they're gone: cancelling the
                 // confirm keeps what was ticked.
                 onClick={() => onDeleteRecipes(selected)}
               >
-                <TrashIcon size={ICON_SIZE.sm} />
-                Delete
+                <TrashIcon size={ICON_SIZE.md} />
               </button>
-              {/* The main thing a selection is for, so the primary, last. */}
+              {/* The main thing a selection is for, so the primary. */}
               <button
                 type="button"
-                className="btn btn-primary"
+                className="recipe-pages-view__fab-button recipe-pages-view__fab-button--primary"
                 onClick={(event) => {
                   const box = event.currentTarget.getBoundingClientRect();
                   // Opens upward from the bar, so it never covers the bar.
-                  const bar = event.currentTarget.parentElement?.getBoundingClientRect() ?? box;
+                  const bar = fabRef.current?.getBoundingClientRect() ?? box;
                   setMoveAt({ x: box.right, y: box.top, above: bar.top - 8 });
                 }}
               >
                 Move to
               </button>
             </>
+          ) : null}
+          {organizing ? (
+            <button
+              type="button"
+              className="recipe-pages-view__done"
+              aria-label="Done organizing"
+              onClick={() => setOrganizeOn(false)}
+            >
+              <CheckIcon size={ICON_SIZE.md} />
+            </button>
+          ) : (
+            <button type="button" className="recipe-pages-view__fab-button" onClick={() => setOrganizeOn(true)}>
+              <GripIcon size={ICON_SIZE.md} />
+              Organize
+            </button>
           )}
-        </div>
-      )}
-      {/* The floating action bar (Amelia, 2026-11-30): Add (a recipe, a
-          chapter or a blank page) and Organize, which on the board reorders
-          chapters and inside a chapter reorders its recipes. Organize ends
-          from the tick in the head, so the bar steps aside while it's on. */}
-      {cookbookMode && !organizing && (
-        <div className="recipe-pages-view__fab" ref={fabRef}>
-          <button
-            type="button"
-            className="recipe-pages-view__fab-button"
-            aria-haspopup="menu"
-            aria-expanded={addMenuOpen}
-            onClick={() => setAddMenuOpen((value) => !value)}
-          >
-            <PlusIcon size={ICON_SIZE.md} />
-            Add
-          </button>
-          <button type="button" className="recipe-pages-view__fab-button" onClick={() => setOrganizeOn(true)}>
-            <GripIcon size={ICON_SIZE.md} />
-            Organize
-          </button>
           {addMenuOpen && (
             <AnchoredMenu
               anchorRef={fabRef}
