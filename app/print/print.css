@@ -5807,9 +5807,8 @@ textarea.recipe-page-fields__input {
    out three pages to a row under chapter headings. Organize happens in it. */
 .recipe-pages-view {
   position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  /* The whole screen, over the gift banner too (Amelia, 2026-12-03). */
+  inset: 0;
   /* Over the page and the scrim, under the top bar (whose page count is
      the sheet's tab), menus and dialogs. */
   z-index: 70;
@@ -5827,30 +5826,51 @@ html[data-pages-organizing] {
 html[data-pages-organizing] .recipe-pages-view__title {
   color: var(--cp-selected-text);
 }
-/* Organize's tick, at the end of the floating bar where Organize was: the
-   way out of the mode. */
-.recipe-pages-view__done {
-  display: inline-flex;
+.recipe-pages-view__head {
+  display: grid;
   flex: none;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  margin-left: 4px;
-  padding: 0 14px 0 10px;
-  border: 0;
-  border-radius: 999px;
-  /* The primary button's colours (.btn-primary), not the selection accent. */
-  background: var(--cp-ink);
-  color: var(--cp-card);
-  font-size: 15px;
-  font-weight: 700;
+  padding: 10px 8px 6px 16px;
+  /* Clips the rows as they slide past each other in and out of Organize. */
+  overflow: hidden;
 }
-.recipe-pages-view__head {
+/* Pages + X, and Organize + Done, in the same place: one is in, the other
+   just out of sight (Organize above, Pages below), so tapping Organize brings
+   its row down from the top and Done sends it back up (Amelia, 2026-12-03). */
+.recipe-pages-view__head-row {
   display: flex;
-  flex: none;
+  grid-area: 1 / 1;
   align-items: center;
   gap: 8px;
-  padding: 10px 8px 6px 16px;
+  transition:
+    transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 200ms ease-out,
+    visibility 0s linear 0s;
+}
+.recipe-pages-view__head-row.is-out-up,
+.recipe-pages-view__head-row.is-out-down {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 160ms ease-in,
+    visibility 0s linear 260ms;
+}
+.recipe-pages-view__head-row.is-out-up {
+  transform: translateY(-100%);
+}
+.recipe-pages-view__head-row.is-out-down {
+  transform: translateY(100%);
+}
+/* Organize's tick, the X's size and place: the way out of the mode. The
+   primary button's colours (.btn-primary), not the selection accent, so it
+   reads as finishing rather than another close. */
+.recipe-pages-view__done,
+.recipe-pages-view__done:hover:not(:disabled) {
+  border-color: var(--cp-ink);
+  background: var(--cp-ink);
+  color: var(--cp-card);
 }
 /* While the Pages view is open the bottom tools and Buy & Print step aside:
    under the scrim, so they dim with the page and the sheet grows down over
@@ -5915,6 +5935,23 @@ html[data-pages-view] .recipe-mobile-topbar__count {
   bottom: -2px;
   align-items: stretch;
 }
+/* Something sits above the top bar (the gift banner), and the sheet covers
+   it, so the count rises to the top of the screen with the sheet and stays
+   its tab (Amelia, 2026-12-03). Fixed, at the place MobilePagesPanel measured
+   it, because the bar's own boxes clip anything moved above them; then slid
+   up by --rp-pages-lift, and back down in step with the close. */
+html[data-pages-lift] .recipe-mobile-topbar__count {
+  position: fixed;
+  top: var(--rp-pages-count-top);
+  bottom: auto;
+  height: var(--rp-pages-count-h);
+  transform: translate(-50%, calc(-1 * var(--rp-pages-lift)));
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+html[data-pages-lift][data-pages-view="closing"] .recipe-mobile-topbar__count {
+  transform: translateX(-50%);
+  transition: transform 200ms cubic-bezier(0.4, 0, 1, 1);
+}
 html[data-pages-view] .recipe-deck-page-count__button {
   position: relative;
   padding: 0 14px 12px;
@@ -5942,8 +5979,9 @@ html[data-pages-view] .recipe-deck-page-count__button::after {
   background: radial-gradient(circle at 100% 0, transparent 14px, var(--rp-pages-sheet, var(--cp-page)) 14.5px);
 }
 .recipe-pages-view {
-  border-radius: 20px 20px 0 0;
-  box-shadow: var(--cp-shadow-sheet);
+  /* The whole screen, square-cornered (Amelia, 2026-12-03): no rounded top
+     and no shadow, since nothing shows around it once it's open. */
+  border-radius: 0;
   /* Unfolds down and out from under the tab: it starts the count's width
      (--rp-tab-scale and --rp-tab-shift, measured by MobilePagesPanel) and
      almost no height, and opens to the whole sheet on an iOS-sheet curve.
@@ -6023,8 +6061,10 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   .recipe-pages-view,
   .recipe-pages-view > *,
   .recipe-pages-view__thumb > *,
+  .recipe-pages-view__head-row,
   .recipe-pages-view__scrim,
   .recipe-mobile-topbar,
+  .recipe-mobile-topbar__count,
   .recipe-mobile-topbar__start,
   .recipe-mobile-topbar__actions,
   .recipe-deck-page-count__button,
@@ -6564,6 +6604,8 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 .recipe-card__divider-title {
   max-width: 100%;
   font-family: var(--recipe-title-font);
+  /* One weight, no italic in faces like Caprasimo: never fake them. */
+  font-synthesis: none;
   font-size: calc(var(--recipe-card-title-size) * 1.38);
   line-height: 1.04;
   font-weight: 800;
@@ -6701,6 +6743,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   margin: 0.04in 0 0;
   max-width: 4.6in;
   font-family: var(--recipe-title-font);
+  font-synthesis: none;
   font-size: calc(var(--recipe-card-title-size) * 0.62);
   line-height: 1.5;
   font-style: italic;
@@ -6920,6 +6963,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 
 .recipe-card__spine-title {
   font-family: var(--recipe-title-font, inherit);
+  font-synthesis: none;
   font-size: calc(var(--rp-spine-w) * 0.42);
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -7072,6 +7116,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   max-width: 100%;
   margin: 0;
   font-family: var(--recipe-title-font);
+  font-synthesis: none;
   font-size: calc(var(--recipe-card-title-size) * 1.72);
   line-height: 0.98;
   font-weight: 800;
@@ -7150,6 +7195,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   max-width: 4.4in;
   margin: 0;
   font-family: var(--recipe-title-font);
+  font-synthesis: none;
   font-size: calc(var(--recipe-card-title-size) * 0.92);
   line-height: 1.5;
   font-style: italic;
@@ -7634,6 +7680,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 }
 .recipe-card__toc-title {
   font-family: var(--recipe-title-font);
+  font-synthesis: none;
   font-size: calc(var(--recipe-card-title-size) * 1.5);
   line-height: 1;
   margin: 0 0 0.46in;
@@ -7663,6 +7710,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 }
 .recipe-card__toc-chapter-name {
   font-family: var(--recipe-title-font);
+  font-synthesis: none;
   font-size: calc(0.2in * var(--recipe-font-scale, 1));
   font-weight: 800;
   letter-spacing: 0.03em;
@@ -9479,6 +9527,7 @@ textarea.recipe-card__toc-title {
 
 .recipe-card__title {
   font-family: var(--recipe-title-font);
+  font-synthesis: none;
   font-size: calc(var(--recipe-card-title-size) * var(--recipe-title-fit, 1));
   line-height: 1.08;
   font-weight: 700;
@@ -9873,6 +9922,7 @@ textarea.recipe-card__toc-title {
   max-width: 2.4in;
   field-sizing: content;
   font-family: var(--recipe-title-font);
+  font-synthesis: none;
   font-size: calc(10.5pt * var(--recipe-font-scale, 1));
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -14502,8 +14552,8 @@ textarea.recipe-card__toc-title {
 }
 
 /* The Pages sheet's floating action bar (MobilePagesPanel): Add and Organize
-   in one pill over the pages, at the thumb; in Organize, Add and Done, and
-   what's ticked with its actions. It
+   in one pill over the pages, at the thumb; in Organize, Add, and what's
+   ticked with its actions (Done is in the header). It
    floats, so it takes a shadow; the pages scroll clear of it. */
 .recipe-pages-view__fab {
   position: absolute;
@@ -14520,35 +14570,46 @@ textarea.recipe-card__toc-title {
   transform: translateX(-50%);
   white-space: nowrap;
 }
+/* Icon over label, the way the phone's bottom toolbar tiles are
+   (Amelia, 2026-12-03). */
 .recipe-pages-view__fab-button {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 18px;
+  justify-content: center;
+  gap: 3px;
+  min-height: 52px;
+  min-width: 84px;
+  padding: 6px 16px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--cp-ink);
-  font-size: 15px;
+  font-size: var(--cp-fs-caption);
   font-weight: 700;
+  line-height: 1;
 }
 .recipe-pages-view__fab-button:active,
 .recipe-pages-view__fab-button[aria-expanded="true"] {
   background: var(--cp-surface-strong);
 }
+/* Icon alone, or a label alone: no stack, so no tile width to hold. */
 .recipe-pages-view__fab-button--icon {
+  min-width: 0;
   padding: 0 12px;
 }
 .recipe-pages-view__fab-button--danger {
+  min-width: 0;
   padding: 0 12px;
   color: var(--cp-error);
 }
 .recipe-pages-view__fab-button--outline {
   min-height: 40px;
+  min-width: 0;
   margin: 0 4px;
   padding: 0 14px;
   border: 1px solid var(--cp-line-strong);
+  font-size: 15px;
 }
 .recipe-pages-view__done:active {
   background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));

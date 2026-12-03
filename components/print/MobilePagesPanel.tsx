@@ -20,6 +20,15 @@ import { useLongPress } from "@/lib/useLongPress";
 import type { NavItem, PageSheet } from "@/lib/usePrintSheets";
 import type { CookbookPresetId, Section } from "@/types/recipe";
 
+/** Puts the page count back in the top bar once the sheet has gone. */
+function clearPagesLift() {
+  const root = document.documentElement;
+  root.removeAttribute("data-pages-lift");
+  root.style.removeProperty("--rp-pages-lift");
+  root.style.removeProperty("--rp-pages-count-top");
+  root.style.removeProperty("--rp-pages-count-h");
+}
+
 /** The smallest a thumbnail gets before a row loses a column. Three to a row
     on a phone (Amelia, 2026-11-10); more on a tablet's wider screen. */
 const MIN_TILE = 96;
@@ -199,7 +208,6 @@ export function MobilePagesPanel({
   const viewRef = useRef<HTMLElement | null>(null);
   const scrimRef = useRef<HTMLButtonElement | null>(null);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
-  const [top, setTop] = useState(0);
   // The top bar's height: the sheet's first row is that row, so "Pages" sits
   // left of the page count and the X right of it (Amelia, 2026-11-30).
   const [barHeight, setBarHeight] = useState(0);
@@ -250,11 +258,12 @@ export function MobilePagesPanel({
     awaitingNewChapter.current = { before: new Set(sections.map((section) => section.id)), keyboard: holdKeyboard() };
   };
 
-  // Starts at the top of the top bar, whose own buttons step aside while it's
-  // open, so the sheet's first row is the bar's row: "Pages" left of the page
-  // count, which stays where it is, and the X on the right. It still grows out
-  // of the count (print.css, `html[data-pages-view]`) and runs to the bottom
-  // of the screen; the bottom tools step aside too.
+  // Covers the whole screen, the gift banner above the top bar included
+  // (Amelia, 2026-12-03). The sheet's first row is the top bar's height, and
+  // the page count rises from the bar to the top of the screen with it
+  // (`html[data-pages-lift]`), so "Pages" sits left of the count and the X
+  // on the right. It still grows out of the count (print.css,
+  // `html[data-pages-view]`); the bottom tools step aside too.
   useLayoutEffect(() => {
     if (!open) return;
     // The count is measured in its tab shape (wider than the closed pill),
@@ -263,7 +272,6 @@ export function MobilePagesPanel({
     const bar = document.querySelector<HTMLElement>(".recipe-mobile-topbar");
     if (bar) {
       const box = bar.getBoundingClientRect();
-      setTop(box.top);
       setBarHeight(box.height);
     }
     const count = bar?.querySelector<HTMLElement>(".recipe-deck-page-count__button");
@@ -274,6 +282,15 @@ export function MobilePagesPanel({
         scale: Math.min(1, Math.max(0.05, box.width / width)),
         shift: box.left + box.width / 2 - width / 2,
       });
+    }
+    const lift = bar ? Math.round(bar.getBoundingClientRect().top) : 0;
+    const countBox = bar?.querySelector<HTMLElement>(".recipe-mobile-topbar__count")?.getBoundingClientRect();
+    if (lift > 0 && countBox) {
+      const root = document.documentElement;
+      root.style.setProperty("--rp-pages-lift", `${lift}px`);
+      root.style.setProperty("--rp-pages-count-top", `${countBox.top}px`);
+      root.style.setProperty("--rp-pages-count-h", `${countBox.height}px`);
+      root.setAttribute("data-pages-lift", "");
     }
   }, [open]);
 
@@ -319,11 +336,18 @@ export function MobilePagesPanel({
     const root = document.documentElement;
     if (!shown) {
       root.removeAttribute("data-pages-view");
+      clearPagesLift();
       return;
     }
     root.setAttribute("data-pages-view", open ? "" : "closing");
   }, [open, shown]);
-  useEffect(() => () => document.documentElement.removeAttribute("data-pages-view"), []);
+  useEffect(
+    () => () => {
+      document.documentElement.removeAttribute("data-pages-view");
+      clearPagesLift();
+    },
+    [],
+  );
   // Organize is a different mode, so it looks like one (Amelia, 2026-12-03):
   // the sheet and the tab it grows from both take its tint (print.css).
   useEffect(() => {
@@ -1001,18 +1025,36 @@ export function MobilePagesPanel({
       className={`recipe-pages-view no-print ${open ? "" : "is-closing"}`}
       style={
         {
-          top,
           "--rp-tab-scale": tab.scale,
           "--rp-tab-shift": `${tab.shift}px`,
         } as CSSProperties
       }
       aria-label="Pages"
     >
+      {/* Organize takes over the header (Amelia, 2026-12-03): its title and
+          Done come down from the top in place of Pages and the X, and go
+          back up when Done is tapped. Both rows stay mounted so either way
+          animates; the one not in use is hidden from taps and screen readers. */}
       <div className="recipe-pages-view__head" style={{ minHeight: barHeight || undefined }}>
-        <h2 className="recipe-pages-view__title">{organizing ? "Organize" : "Pages"}</h2>
-        <button type="button" className="icon-close-btn" aria-label="Close pages" onClick={requestClose}>
-          <XIcon size={ICON_SIZE.md} />
-        </button>
+        <div className={`recipe-pages-view__head-row ${organizing ? "is-out-down" : ""}`} aria-hidden={organizing || undefined}>
+          <h2 className="recipe-pages-view__title">Pages</h2>
+          <button type="button" className="icon-close-btn" aria-label="Close pages" onClick={requestClose}>
+            <XIcon size={ICON_SIZE.md} />
+          </button>
+        </div>
+        {cookbookMode && (
+          <div className={`recipe-pages-view__head-row ${organizing ? "" : "is-out-up"}`} aria-hidden={!organizing || undefined}>
+            <h2 className="recipe-pages-view__title">Organize</h2>
+            <button
+              type="button"
+              className="icon-close-btn recipe-pages-view__done"
+              aria-label="Done organizing"
+              onClick={() => setOrganizeOn(false)}
+            >
+              <CheckIcon size={ICON_SIZE.md} />
+            </button>
+          </div>
+        )}
       </div>
       {organizing && (
         <p className="recipe-pages-view__hint">
@@ -1056,9 +1098,9 @@ export function MobilePagesPanel({
         ))}
       </div>
       {/* The floating bar (Amelia, 2026-11-30, reworked 2026-12-03): Add
-          stays in it in Organize too, Organize's tick (Done) takes
-          Organize's place, and anything ticked brings its actions into the
-          same bar instead of a second one. */}
+          stays in it in Organize too, and anything ticked brings its actions
+          into the same bar instead of a second one. Organize's Done is in
+          the header, in place of the X (Amelia, 2026-12-03). */}
       {cookbookMode && (
         <div className="recipe-pages-view__fab" ref={fabRef}>
           {/* Always there, Organize included; just its + while something is
@@ -1100,9 +1142,8 @@ export function MobilePagesPanel({
               >
                 <TrashIcon size={ICON_SIZE.md} />
               </button>
-              {/* Outlined, so Done stays the one filled button in the bar
-                  (Amelia, 2026-12-03). The tiles' own ticks say what's
-                  picked, so the bar doesn't count them. */}
+              {/* Outlined (Amelia, 2026-12-03). The tiles' own ticks say
+                  what's picked, so the bar doesn't count them. */}
               <button
                 type="button"
                 className="recipe-pages-view__fab-button recipe-pages-view__fab-button--outline"
@@ -1117,16 +1158,7 @@ export function MobilePagesPanel({
               </button>
             </>
           ) : null}
-          {organizing ? (
-            <button
-              type="button"
-              className="recipe-pages-view__done"
-              onClick={() => setOrganizeOn(false)}
-            >
-              <CheckIcon size={ICON_SIZE.md} />
-              Done
-            </button>
-          ) : (
+          {!organizing && (
             <button type="button" className="recipe-pages-view__fab-button" onClick={() => setOrganizeOn(true)}>
               <GripIcon size={ICON_SIZE.md} />
               Organize
