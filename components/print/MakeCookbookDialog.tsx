@@ -9,7 +9,7 @@ import { ProDialogArt } from "@/components/ProDialogArt";
 import type { ProDialogImage } from "@/lib/proUpgradeCopy";
 import { Checkbox } from "@/components/Controls";
 import { CheckIcon, ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
-import { PREVIEW_RULE } from "@/components/CookbookWelcomeDialog";
+import { PREVIEW_RULE, PRO_PREVIEW_RULE } from "@/components/CookbookWelcomeDialog";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
 
@@ -50,6 +50,7 @@ export function MakeCookbookDialog({
   fullPrice,
   discount = fullPrice ? "pro_first" : null,
   partner = false,
+  pro = false,
   onMake,
 }: {
   open: boolean;
@@ -63,6 +64,8 @@ export function MakeCookbookDialog({
   discount?: CookbookDiscount | null;
   /** A partner's books are free: no price. */
   partner?: boolean;
+  /** A Pro member: every recipe comes in now, with no preview cap. */
+  pro?: boolean;
   /** Rejects if the book could not be made; the dialog stays open then. */
   onMake: (keepInSync: boolean) => Promise<void>;
 }) {
@@ -80,7 +83,7 @@ export function MakeCookbookDialog({
   // Nothing to draw while closed, and the price may not have loaded yet.
   if (!open || !price) return null;
   const discounted = Boolean(fullPrice && fullPrice !== price);
-  const waiting = IMPORT_ALLOWANCE_LIVE ? Math.max(0, recipeCount - FREE_COOKBOOK_RECIPES) : 0;
+  const waiting = IMPORT_ALLOWANCE_LIVE && !pro ? Math.max(0, recipeCount - FREE_COOKBOOK_RECIPES) : 0;
 
   return (
     <Dialog
@@ -145,9 +148,11 @@ export function MakeCookbookDialog({
           <p>
             {waiting > 0
               ? `Preview ${FREE_COOKBOOK_RECIPES} free. ${waiting === 1 ? "The last one comes" : `The other ${waiting} come`} in when you buy.`
-              : IMPORT_ALLOWANCE_LIVE
-                ? `Preview up to ${FREE_COOKBOOK_RECIPES} recipes free.`
-                : PREVIEW_RULE}
+              : pro
+                ? PRO_PREVIEW_RULE
+                : IMPORT_ALLOWANCE_LIVE
+                  ? `Preview up to ${FREE_COOKBOOK_RECIPES} recipes free.`
+                  : PREVIEW_RULE}
           </p>
         </div>
         )}

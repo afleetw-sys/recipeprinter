@@ -18,6 +18,10 @@ export const PREVIEW_RULE = IMPORT_ALLOWANCE_LIVE
   ? `Free to build and preview with up to ${FREE_COOKBOOK_RECIPES} recipes.`
   : "Pay when you download.";
 
+/** The same rule for a Pro member, whose book has no preview cap
+    (lib/cookbookFreeSize.ts): what they pay for is the finished book. */
+export const PRO_PREVIEW_RULE = "Build with as many recipes as you like. Pay when you download.";
+
 interface TourStep {
   title: string;
   body: string;
@@ -120,6 +124,7 @@ export function CookbookWelcomeDialog({
   discount = fullPrice ? "pro_first" : null,
   hasRecipes,
   partner = false,
+  pro = false,
   onStart,
   onLookAround,
   onClose,
@@ -139,6 +144,8 @@ export function CookbookWelcomeDialog({
   hasRecipes: boolean;
   /** A partner's books are free: no price on the last step. */
   partner?: boolean;
+  /** A Pro member: their book has no preview cap, so the rule says so. */
+  pro?: boolean;
   onStart: () => void;
   /** Close onto the empty book without opening Add recipes. */
   onLookAround: () => void;
@@ -283,7 +290,7 @@ export function CookbookWelcomeDialog({
                   )}
                   {local(price)} <span className="cookbook-tour__per">{cookbookPriceLabel(discounted ? discount : null, { withPro: true })}</span>
                 </p>
-                <p>{[sale && discount ? cookbookDiscountNote(discount) : "", PREVIEW_RULE].filter(Boolean).join(" ")}</p>
+                <p>{[sale && discount ? cookbookDiscountNote(discount) : "", pro ? PRO_PREVIEW_RULE : PREVIEW_RULE].filter(Boolean).join(" ")}</p>
               </div>
             )}
           </div>

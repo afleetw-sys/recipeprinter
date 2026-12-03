@@ -77,6 +77,7 @@ export function ProUpgradeDialog({
   images = GENERIC_COPY.images,
   listHeading = GENERIC_COPY.listHeading,
   variant = "upgrade",
+  onMakeCookbook,
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
@@ -105,6 +106,13 @@ export function ProUpgradeDialog({
       button. No pictures, no plan choice, no buy button, no "why not?" on
       close, and not counted as a paywall view. `onChoose` is never called. */
   variant?: "upgrade" | "gift";
+  /** The cookbook, for someone who came here on the way to one. Cookbooks are
+      their own purchase and need no Pro, but people building a book kept
+      meeting this dialog first ("Room for more recipes", the header's
+      Upgrade) and buying Pro, then paying for the book as well (Amelia,
+      2026-12-03). One line under the fine print, not another section: the
+      dialog says enough already. Closes this dialog, then runs. */
+  onMakeCookbook?: () => void;
 }) {
   const gift = variant === "gift";
   const [step, setStep] = useState<"plan" | "signin" | "decline">("plan");
@@ -430,6 +438,22 @@ export function ProUpgradeDialog({
               ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
               : "Cancel any time from Settings."}
           </p>
+          {onMakeCookbook && (
+            <p className="text-center text-cp-label text-ink-soft">
+              Making a cookbook?{" "}
+              <button
+                type="button"
+                className="bg-transparent border-0 p-0 font-semibold text-ink underline underline-offset-2"
+                disabled={busy}
+                onClick={() => {
+                  onClose();
+                  onMakeCookbook();
+                }}
+              >
+                Start one without Pro
+              </button>
+            </p>
+          )}
           </>
           )}
         </>

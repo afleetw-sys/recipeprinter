@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
@@ -14,6 +15,7 @@ import {
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { loadRecipePrinterCustomerInfo } from "@/lib/recipePrinterPurchases";
 import { useProPurchase } from "@/lib/useProPurchase";
+import { useStartCookbook } from "@/components/seo/CookbookStartButton";
 
 /**
  * The Pro upgrade dialog for a page that has no editor of its own — the home
@@ -54,6 +56,11 @@ export function useStandaloneProUpgrade(
 } {
   const { user } = useCookPilotAuth();
   const uid = user?.uid ?? null;
+  // The dialog's cookbook line starts a new book. Not on /print, where a new
+  // book would put away the job that's open (the Recipe apps panel can open
+  // this there); /print's own dialog makes the book from that job instead.
+  const onPrint = usePathname() === "/print";
+  const { start: startCookbook } = useStartCookbook();
   const [open, setOpen] = useState(false);
   const [customerInfo, setCustomerInfo] = useState<CustomerInfo | null>(null);
   /** Whose customer info `customerInfo` is, so a purchase never starts against
@@ -147,6 +154,14 @@ export function useStandaloneProUpgrade(
         // the effect above spends it when it does.
         if (uid) setPendingCycle(cycle);
       }}
+      onMakeCookbook={
+        onPrint
+          ? undefined
+          : () => {
+              track("pro_dialog_cookbook_clicked", { trigger });
+              startCookbook();
+            }
+      }
     />
   ) : null;
 
