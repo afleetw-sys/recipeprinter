@@ -171,6 +171,15 @@ export function DataTable<T>({
           })}
         </tbody>
       </table>
+      {/* On a phone the buttons float at the foot of the screen instead, and
+          the header row keeps only the count (Amelia, 2026-12-03). Outside the
+          table, so the frozen column's stacking never draws over it. CSS shows
+          one copy or the other, never both. */}
+      {bulk && selectionActions && (
+        <div className="data-table__float" role="toolbar" aria-label={`${selectedCount} selected`}>
+          {selectionActions}
+        </div>
+      )}
     </div>
   );
 }

@@ -275,11 +275,13 @@ export function RecipeLibrary({
             <>
               <button type="button" className="btn btn-primary btn-compact" onClick={() => onStart(chosen, true)}>
                 <BookIcon size={ICON_SIZE.md} />
-                Make a cookbook
+                <span className="data-table__label-long">Make a cookbook</span>
+                <span className="data-table__label-short">Cookbook</span>
               </button>
               <button type="button" className="btn btn-secondary btn-compact" onClick={() => onStart(chosen, false)}>
                 <PrintIcon size={ICON_SIZE.md} />
-                Print as recipe cards
+                <span className="data-table__label-long">Print as recipe cards</span>
+                <span className="data-table__label-short">Recipe cards</span>
               </button>
               <SelectionOverflow onDelete={() => setPendingDelete(chosen)} />
             </>
