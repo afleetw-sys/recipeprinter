@@ -119,7 +119,6 @@ export function LandingHero({
   lede,
   ledeAfter,
   actions,
-  answer,
   banner,
   note,
   aside,
@@ -135,9 +134,6 @@ export function LandingHero({
   /** A second, shorter paragraph under `lede`, set the same. */
   ledeAfter?: ReactNode;
   actions?: ReactNode;
-  /** A short answer between the lede and `actions` (a numbered how-to, say),
-      for a page whose search is a question the hero should answer first. */
-  answer?: ReactNode;
   /** A one-line notice above the hero, under the breadcrumb, at the full
       content width (a promo banner). Inline, not pinned: it scrolls away
       with the page. */
@@ -242,7 +238,6 @@ export function LandingHero({
           {ledeAfter}
         </p>
       )}
-      {answer && <div className="mt-cp-4">{answer}</div>}
       {actions && <div className="mt-cp-5">{actions}</div>}
       {note && (
         <p
@@ -318,9 +313,13 @@ export function LandingHero({
  */
 export function LandingFrame({
   headerActions,
+  hideUpgrade = false,
   children,
 }: {
   headerActions?: ReactNode;
+  /** Drop the header's "Upgrade to Pro". A cookbook page sells a cookbook,
+      which never needs Pro, so the offer is only a distraction there. */
+  hideUpgrade?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -341,6 +340,7 @@ export function LandingFrame({
         actions={headerActions ? <HeaderActionsFit>{headerActions}</HeaderActionsFit> : undefined}
         sticky
         chrome="page"
+        lead={hideUpgrade ? null : undefined}
       />
       <main className="flex-1 px-cp-6 sm:px-cp-7 lg:px-[40px]">
         <div className="max-w-content mx-auto flex flex-col gap-[84px] lg:gap-[112px] pt-cp-5 pb-[80px]">
