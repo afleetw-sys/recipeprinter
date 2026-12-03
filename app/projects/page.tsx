@@ -524,7 +524,16 @@ export default function ProjectsPage() {
         <header className="mb-cp-5 flex flex-col items-start gap-cp-3 sm:mb-cp-6 sm:flex-row sm:items-center sm:justify-between sm:gap-cp-4">
           <div className="flex items-center gap-cp-3">
             <h1 className={`${PROJECTS_TITLE_SIZE} font-extrabold tracking-[-0.04em] leading-[1.08]`}>
-              {showingRecipes ? "Your recipes" : "Projects"}
+              {/* Just "Recipes" on a phone, beside the switch that says the
+                  same (Amelia, 2026-12-03). */}
+              {showingRecipes ? (
+                <>
+                  <span className="hidden sm:inline">Your recipes</span>
+                  <span className="sm:hidden">Recipes</span>
+                </>
+              ) : (
+                "Projects"
+              )}
             </h1>
             {/* How many there are, beside the title, once they've loaded. */}
             {showingRecipes && library && libraryRows.length > 0 && (
