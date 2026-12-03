@@ -3963,10 +3963,12 @@ export default function PrintPage() {
   // An unbought cookbook's free preview size (lib/cookbookFreeSize): how many
   // more recipes this book can take, or null when nothing caps it (a bought
   // book, a card project, or the allowance not live yet).
+  const proBookMember = hasProEntitlement(effectiveCustomerInfo.customerInfo);
   const bookRoom = bookRoomLeft({
     cookbookMode,
     locked: cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId),
     recipeCount,
+    pro: proBookMember,
   });
   const bookCapReached = bookRoom === 0;
   const openBookUnbought = cookbookMode && cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId);
@@ -5356,7 +5358,7 @@ export default function PrintPage() {
       (item): item is QueueItem & { recipe: Recipe } => Boolean(item.recipe) && item.status === "ready" && !isBookPage(item),
     );
     if (recipes.length === 0) return;
-    const first = IMPORT_ALLOWANCE_LIVE ? recipes.slice(0, FREE_COOKBOOK_RECIPES) : recipes;
+    const first = IMPORT_ALLOWANCE_LIVE && !proBookMember ? recipes.slice(0, FREE_COOKBOOK_RECIPES) : recipes;
     const waitingIds = recipes.slice(first.length).map((item) => item.id);
     const waiting = waitingIds.length;
     const copies = await copiesForNewJob(first, keepInSync);
@@ -5441,7 +5443,7 @@ export default function PrintPage() {
     const owner = cookPilotUser?.uid;
     const bookBought = cookbookAccessStatus === "unlocked" || isCookbookProjectUnlocked(cookbookProjectId);
     if (fillingFromCardsRef.current) return;
-    if (!waitingRecipesMayArrive({ waitingIn: sourceId, signedIn: Boolean(owner), cookbookMode, bookBought })) return;
+    if (!waitingRecipesMayArrive({ waitingIn: sourceId, signedIn: Boolean(owner), cookbookMode, bookBought, pro: proBookMember })) return;
     if (!sourceId || !owner) return;
     fillingFromCardsRef.current = true;
     void (async () => {
@@ -5514,7 +5516,7 @@ export default function PrintPage() {
     })();
     // The queue and meta setters are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectMeta.meta.fillFromProjectId, cookPilotUser, cookbookMode, cookbookAccessStatus, cookbookProjectId]);
+  }, [projectMeta.meta.fillFromProjectId, cookPilotUser, cookbookMode, cookbookAccessStatus, cookbookProjectId, proBookMember]);
 
 
   /**
@@ -9103,6 +9105,7 @@ export default function PrintPage() {
         discount={cookbookOffer.discount}
         hasRecipes={recipeCount > 0}
         partner={isPartner}
+        pro={proBookMember}
         onClose={() => {
           // The X, Escape and the backdrop only dismiss the panel. The cook
           // just watched this book get built; closing the thing sitting on top
@@ -9247,6 +9250,7 @@ export default function PrintPage() {
           fullPrice={cookbookFullPrice !== cookbookPrice ? cookbookFullPrice : undefined}
         discount={cookbookOffer.discount}
           partner={isPartner}
+          pro={proBookMember}
           onMake={makeCookbookFromCards}
         />
       )}

@@ -81,10 +81,16 @@ export const PRO_BENEFITS = [
  * 2026-11-17). A benefit the title or body already says is left out, rather
  * than said twice.
  */
+// The cookbook discount is still Pro's (PRO_BENEFITS, /account, /pricing),
+// but the dialog doesn't list it: it was the one line in Pro's pitch about
+// books, and people building a book read the dialog as the way to one. Pro
+// members find it on the book's own price instead (Amelia, 2026-12-03).
+const NOT_IN_DIALOG = new Set([COOKBOOK_BENEFIT]);
+
 function splitBenefits(lead: string[], alreadySaid?: string): Pick<ProUpgradeCopy, "highlights"> {
-  const highlights = lead.filter((benefit) => benefit !== alreadySaid);
+  const highlights = lead.filter((benefit) => benefit !== alreadySaid && !NOT_IN_DIALOG.has(benefit));
   for (const benefit of PRO_BENEFITS) {
-    if (benefit !== alreadySaid && !highlights.includes(benefit)) highlights.push(benefit);
+    if (benefit !== alreadySaid && !NOT_IN_DIALOG.has(benefit) && !highlights.includes(benefit)) highlights.push(benefit);
   }
   return { highlights };
 }
