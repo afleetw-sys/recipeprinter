@@ -3,6 +3,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ComponentProps } from "react";
 import type { NavItem, PageSheet } from "@/lib/usePrintSheets";
+import { COOKBOOK_PRESETS, presetCardDims } from "@/lib/cookbookPresets";
 
 // Each thumbnail's props, as the page renderer receives them.
 const drawn: Array<Record<string, unknown>> = [];
@@ -18,8 +19,13 @@ import { MobilePagesPanel } from "@/components/print/MobilePagesPanel";
 beforeEach(() => {
   drawn.length = 0;
   vi.useFakeTimers();
-  window.matchMedia ??= ((query: string) =>
-    ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
+  window.matchMedia ??= (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }) as unknown as MediaQueryList;
   globalThis.ResizeObserver ??= class {
     observe() {}
     unobserve() {}
@@ -39,47 +45,13 @@ describe("phone Pages thumbnails", () => {
   // has to reach the thumbnail too, not only the one that was reported.
   it("draws each page with the same looks the deck uses", () => {
     const looks = {
-      pageLooks: { "cover:dedication": { elements: { body: { textSize: 0.7 } } } },
+      pageLooks: {
+        "cover:dedication": { elements: { body: { textSize: 0.7 } } },
+      },
       sampleLines: true,
       photoScale: 0.8,
     };
-    const sheet = { id: "s1", slots: [{ kind: "recipe" }], backGroupNeeded: false } as unknown as PageSheet;
-    const nav = { kind: "recipe", recipeId: "r1", sheetIndex: 0, slotIndex: 0, label: "Soup" } as unknown as NavItem;
-    const noop = () => {};
-    const props = {
-      open: true,
-      onClose: noop,
-      navItems: [nav],
-      sheets: [sheet],
-      sections: [],
-      currentNavIndex: 0,
-      onGoToPage: noop,
-      cardSize: "letter",
-      previewCardSize: "letter",
-      template: "classic",
-      fontScale: 1,
-      doubleSided: false,
-      showDescription: true,
-      cookbookMode: false,
-      missingBookPages: [],
-      onAddBookPage: noop,
-      sectionOfNav: () => null,
-      itemIdsForSection: () => [],
-      onRenameChapter: noop,
-      onMoveRecipes: noop,
-      onNewChapterFrom: noop,
-      onDeleteRecipes: noop,
-      onReorderRecipe: noop,
-      onAddChapter: noop,
-      onAddBlankPage: noop,
-      onAddToChapter: noop,
-      onAddRecipe: noop,
-      onReorderChapter: noop,
-      onDeleteChapter: noop,
-      ...looks,
-    } as unknown as ComponentProps<typeof MobilePagesPanel>;
-
-    render(<MobilePagesPanel {...props} />);
+    render(<MobilePagesPanel {...panelProps(looks)} />);
     // Thumbnails draw once the sheet has finished opening.
     act(() => {
       vi.advanceTimersByTime(1000);
@@ -92,4 +64,92 @@ describe("phone Pages thumbnails", () => {
       }
     }
   });
+
+  // A cookbook's previews sat off to one side and lost their right edge: each
+  // was drawn at the default book's size but scaled for a letter CARD, which
+  // is a different size. Every format has to come out the format the book
+  // is, filling its tile exactly, the way the deck draws it.
+  it("draws a cookbook page in its own format, scaled to its tile", () => {
+    // A phone's width: jsdom lays nothing out, so the grid would measure 0.
+    const width = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(375);
+    for (const preset of COOKBOOK_PRESETS) {
+      drawn.length = 0;
+      const { container, unmount } = render(
+        <MobilePagesPanel
+          {...panelProps({ cookbookMode: true, preset: preset.id })}
+        />,
+      );
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      const frame = container.querySelector<HTMLElement>(
+        ".recipe-pages-view__frame",
+      );
+      const page = presetCardDims(preset);
+      expect(drawn.length, preset.id).toBeGreaterThan(0);
+      // The last draw: earlier ones came before the tile's width was measured.
+      for (const thumb of drawn.slice(-1)) {
+        expect(thumb.preset, preset.id).toBe(preset.id);
+        // Drawn at this scale, the page exactly fills the tile inside its
+        // 1px border, never running under it.
+        expect(
+          Math.abs(
+            (thumb.scale as number) * page.h + 2 - parseFloat(frame!.style.height),
+          ),
+          preset.id,
+        ).toBeLessThan(1);
+      }
+      unmount();
+    }
+    width.mockRestore();
+  });
 });
+
+function panelProps(extra: Record<string, unknown>) {
+  const sheet = {
+    id: "s1",
+    slots: [{ kind: "recipe" }],
+    backGroupNeeded: false,
+  } as unknown as PageSheet;
+  const nav = {
+    kind: "recipe",
+    recipeId: "r1",
+    sheetIndex: 0,
+    slotIndex: 0,
+    label: "Soup",
+  } as unknown as NavItem;
+  const noop = () => {};
+  const props = {
+    open: true,
+    onClose: noop,
+    navItems: [nav],
+    sheets: [sheet],
+    sections: [],
+    currentNavIndex: 0,
+    onGoToPage: noop,
+    cardSize: "letter",
+    previewCardSize: "letter",
+    template: "classic",
+    fontScale: 1,
+    doubleSided: false,
+    showDescription: true,
+    cookbookMode: false,
+    missingBookPages: [],
+    onAddBookPage: noop,
+    sectionOfNav: () => null,
+    itemIdsForSection: () => [],
+    onRenameChapter: noop,
+    onMoveRecipes: noop,
+    onNewChapterFrom: noop,
+    onDeleteRecipes: noop,
+    onReorderRecipe: noop,
+    onAddChapter: noop,
+    onAddBlankPage: noop,
+    onAddToChapter: noop,
+    onAddRecipe: noop,
+    onReorderChapter: noop,
+    onDeleteChapter: noop,
+    ...extra,
+  } as unknown as ComponentProps<typeof MobilePagesPanel>;
+  return props;
+}

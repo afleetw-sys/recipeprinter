@@ -6138,6 +6138,13 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   display: block;
   pointer-events: none;
 }
+/* The tile is the page's edge here: the deck page's own outline, shadow and
+   rounding inside it pushed the page in and off its right and bottom edges. */
+.recipe-pages-view__thumb .recipe-page-scaler {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
 .recipe-pages-view__page[aria-current="page"] .recipe-pages-view__frame,
 .recipe-pages-view__page.is-selected .recipe-pages-view__frame {
   border-color: var(--cp-selected-border);

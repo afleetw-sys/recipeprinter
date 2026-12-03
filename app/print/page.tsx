@@ -8507,6 +8507,7 @@ export default function PrintPage() {
               }}
               cardSize={cardSize}
               previewCardSize={previewCardSize}
+              preset={projectMeta.meta.cookbookPreset}
               template={previewTemplate}
               fontScale={previewFontScale}
               pageLooks={projectMeta.meta.pageLooks}
