@@ -4057,6 +4057,8 @@ html[data-gift-banner] .rp-gift-banner {
 /* The question on its own line, the offer under it. */
 .rp-gift-banner__text strong {
   display: block;
+  /* A step above the offer, so it reads as the title (Amelia, 2026-12-03). */
+  font-size: var(--cp-fs-body-lg);
   font-weight: 800;
 }
 /* Buttons change colour on hover, never position. */
@@ -4124,7 +4126,7 @@ html[data-gift-banner] .rp-gift-banner {
 @media (max-width: 639px) {
   .rp-gift-banner {
     justify-content: flex-start;
-    padding: 16px 16px 14px 20px;
+    padding: 16px 16px 14px 16px;
   }
   .rp-gift-banner__inner {
     flex: 1;
@@ -4136,9 +4138,12 @@ html[data-gift-banner] .rp-gift-banner {
     line-height: 1.45;
   }
   .rp-gift-banner__text strong {
-    margin-bottom: 1px;
+    /* 8% above the offer line, the most that still fits one line beside the ×
+       on a 375px phone (the phone's body-lg is only 2% above body). */
+    font-size: 1.08em;
+    margin-bottom: 2px;
     /* Clear of the ×, which sits beside this line. */
-    padding-right: 36px;
+    padding-right: 26px;
   }
   .rp-gift-banner__btn {
     align-self: flex-end;
