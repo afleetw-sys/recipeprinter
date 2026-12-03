@@ -1068,7 +1068,6 @@ export function MobilePagesPanel({
           </button>
           {organizing && selectedChapter ? (
             <>
-              <span className="recipe-pages-view__fab-count">1 chapter</span>
               <button
                 type="button"
                 className="recipe-pages-view__fab-button recipe-pages-view__fab-button--danger"
@@ -1083,7 +1082,6 @@ export function MobilePagesPanel({
             </>
           ) : organizing && selected.length > 0 ? (
             <>
-              <span className="recipe-pages-view__fab-count">{selected.length} selected</span>
               <button
                 type="button"
                 className="recipe-pages-view__fab-button recipe-pages-view__fab-button--danger"
@@ -1094,10 +1092,12 @@ export function MobilePagesPanel({
               >
                 <TrashIcon size={ICON_SIZE.md} />
               </button>
-              {/* The main thing a selection is for, so the primary. */}
+              {/* Outlined, so Done stays the one filled button in the bar
+                  (Amelia, 2026-12-03). The tiles' own ticks say what's
+                  picked, so the bar doesn't count them. */}
               <button
                 type="button"
-                className="recipe-pages-view__fab-button recipe-pages-view__fab-button--primary"
+                className="recipe-pages-view__fab-button recipe-pages-view__fab-button--outline"
                 onClick={(event) => {
                   const box = event.currentTarget.getBoundingClientRect();
                   // Opens upward from the bar, so it never covers the bar.

@@ -14523,13 +14523,6 @@ textarea.recipe-card__toc-title {
 .recipe-pages-view__fab-button[aria-expanded="true"] {
   background: var(--cp-surface-strong);
 }
-/* What's ticked, then what can be done to it, in the same pill. */
-.recipe-pages-view__fab-count {
-  padding: 0 6px 0 8px;
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-small);
-  font-weight: 700;
-}
 .recipe-pages-view__fab-button--icon {
   padding: 0 12px;
 }
@@ -14537,12 +14530,12 @@ textarea.recipe-card__toc-title {
   padding: 0 12px;
   color: var(--cp-error);
 }
-.recipe-pages-view__fab-button--primary {
+.recipe-pages-view__fab-button--outline {
+  min-height: 40px;
+  margin: 0 4px;
   padding: 0 14px;
-  background: var(--cp-ink);
-  color: var(--cp-card);
+  border: 1px solid var(--cp-line-strong);
 }
-.recipe-pages-view__fab-button--primary:active,
 .recipe-pages-view__done:active {
   background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
 }
