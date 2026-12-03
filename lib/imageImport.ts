@@ -25,6 +25,7 @@ const MAX_IMAGE_DATA_URL_TOTAL_CHARS = 8_500_000;
 // (see `loadImageWithHeicFallback`), so every image that reaches the canvas is
 // drawable.
 import { heicToJpegBlob, isHeic, loadImageWithHeicFallback } from "@/lib/heicTranscode";
+import { isPdf, MAX_PDF_FILE_BYTES } from "@/lib/pdfImport";
 
 export { isHeic };
 
@@ -136,6 +137,18 @@ export function partitionImageFiles(list: FileList | null): { images: File[]; re
   return { images, rejected: all.length - images.length };
 }
 
+/**
+ * The import boxes' sort: photos as `partitionImageFiles` keeps them, and PDFs
+ * too (lib/pdfImport reads them). Only the importers use this; a recipe's own
+ * photo picker still takes photos alone.
+ */
+export function partitionImportFiles(list: FileList | null): { images: File[]; rejected: number } {
+  const all = Array.from(list ?? []);
+  const { images } = partitionImageFiles(list);
+  const kept = all.filter((f) => images.includes(f) || isPdf(f));
+  return { images: kept, rejected: all.length - kept.length };
+}
+
 export function imageLabel(files: File[]): string {
   if (files.length === 0) return "Choose or drop photos";
   if (files.length === 1) return files[0].name;
@@ -145,6 +158,24 @@ export function imageLabel(files: File[]): string {
 export type ImageValidationError = { message: string; category: ImportFailureCode };
 
 export function validateImageFiles(files: File[]): ImageValidationError | null {
+  // A PDF is read on its own: its pages are the recipe, so there is nothing to
+  // add photos to, and two PDFs are two imports.
+  const pdf = files.find(isPdf);
+  if (pdf) {
+    if (files.length > 1) {
+      return { message: "Choose one PDF on its own, without other files.", category: "too_large" };
+    }
+    if (pdf.size === 0) {
+      return {
+        message: "That PDF hasn't finished downloading to this device yet. Save it locally, then choose it again.",
+        category: "decode_failed",
+      };
+    }
+    if (pdf.size > MAX_PDF_FILE_BYTES) {
+      return { message: `${pdf.name} is too large. Choose a PDF under 50 MB.`, category: "too_large" };
+    }
+    return null;
+  }
   if (files.length > MAX_IMAGE_FILES) {
     return { message: `Choose up to ${MAX_IMAGE_FILES} photos at a time.`, category: "too_large" };
   }

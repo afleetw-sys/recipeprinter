@@ -596,6 +596,9 @@ function photoRecipeNodes(data: unknown): unknown[] {
   return [data];
 }
 
+const NO_RECIPE_IN_PDF =
+  "We couldn't find a recipe in that PDF. A screenshot of the recipe might read better.";
+
 /**
  * Image import, CookPilot's `parseRecipeFromImages` (expects data-URL strings).
  * Returns one or more recipes: photos of one recipe yield exactly one, and a
@@ -603,8 +606,18 @@ function photoRecipeNodes(data: unknown): unknown[] {
  * with a roundup link, the queue decides how many the cook keeps: all of them
  * in a cookbook (up to its free size) or for Pro, the first otherwise.
  */
-export async function parseImages(images: string[], opts?: { forCookbook?: boolean }): Promise<Recipe[]> {
+export async function parseImages(
+  images: string[],
+  opts?: {
+    forCookbook?: boolean;
+    /** A PDF's own text (lib/pdfImport), read instead of photos: CookPilot skips OCR for it. */
+    ocrText?: string;
+    /** The cook chose a PDF, so failures talk about a PDF rather than photos. */
+    fromPdf?: boolean;
+  },
+): Promise<Recipe[]> {
   const forCookbook = opts?.forCookbook === true;
+  const fromPdf = opts?.fromPdf === true;
   try {
     // `multiRecipe`, as `parseUrlAll` sends it: without it CookPilot reads
     // several recipes on a photo as one. `forCookbook` tells CookPilot the
@@ -612,6 +625,7 @@ export async function parseImages(images: string[], opts?: { forCookbook?: boole
     // than Pro, so the hourly photo limit can treat it that way.
     const data = await callCookPilotParser("parseRecipeFromImages", {
       images,
+      ...(opts?.ocrText ? { ocrText: opts.ocrText } : {}),
       multiRecipe: true,
       ...(forCookbook ? { forCookbook: true } : {}),
     });
@@ -623,6 +637,7 @@ export async function parseImages(images: string[], opts?: { forCookbook?: boole
       return [notes ? { ...recipe, note: notes } : recipe];
     });
     if (recipes.length === 0) {
+      if (fromPdf) throw new ImportError(NO_RECIPE_IN_PDF, "no_recipe");
       throw new ImportError(
         "We couldn't find a recipe in those photos. Make sure the whole recipe — title, ingredients, and steps — is in the shot and in focus.",
         "no_recipe",
@@ -632,8 +647,12 @@ export async function parseImages(images: string[], opts?: { forCookbook?: boole
   } catch (err) {
     const friendly = friendlyError(
       err,
-      "We couldn't read a complete recipe from those photos. Make sure the title, ingredients, and steps are visible.",
+      fromPdf
+        ? "We couldn't read a recipe from that PDF. Please try again, or use a screenshot of the recipe."
+        : "We couldn't read a complete recipe from those photos. Make sure the title, ingredients, and steps are visible.",
     );
+    // CookPilot's own no-recipe reply talks about photos.
+    if (fromPdf && friendly.code === "no_recipe") throw new ImportError(NO_RECIPE_IN_PDF, "no_recipe", friendly.meta);
     // A book is never held to the hourly photo limit (Amelia, 2026-11-29), so
     // inside one a refusal names no limit and offers no Pro. On 2026-11-30 a
     // deploy that ignored `forCookbook` showed a cook filling a book "You've

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ImportTab } from "@/types/recipe";
-import { IMAGE_SUBMIT_LABEL, ImportPanel } from "@/components/ImportPanel";
+import { IMAGE_SUBMIT_LABEL, ImportPanel, PDF_SUBMIT_LABEL } from "@/components/ImportPanel";
 import { MenuSelect } from "@/components/MenuSelect";
 import { BookRecipePicker, type BookRecipe } from "@/components/BookRecipePicker";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
@@ -113,6 +113,7 @@ export function AddRecipeDialog({
   const [finishing, setFinishing] = useState(false);
   /** A URL field needs one line; a paste box and a dropzone need a dialog. */
   const [mode, setMode] = useState<ImportTab>(openingSource);
+  const [pdfAttached, setPdfAttached] = useState(false);
   /** "Add existing recipes" pressed with nothing ticked says so. */
   const [bookError, setBookError] = useState<string | null>(null);
   /**
@@ -222,6 +223,7 @@ export function AddRecipeDialog({
           initialMode={openingSource}
           primarySource={primarySource}
           onModeChange={setMode}
+          onPdfAttachedChange={setPdfAttached}
           items={items}
           onAddUrl={handleAddUrl}
           onAddImageFiles={handleAddImageFiles}
@@ -298,7 +300,9 @@ export function AddRecipeDialog({
           {fromBook
             ? "Add to chapter"
             : mode === "image"
-              ? IMAGE_SUBMIT_LABEL
+              ? pdfAttached
+                ? PDF_SUBMIT_LABEL
+                : IMAGE_SUBMIT_LABEL
               : replacing
                 ? "Replace"
                 : "Add"}
