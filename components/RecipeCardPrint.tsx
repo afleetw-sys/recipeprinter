@@ -59,6 +59,7 @@ import type {
 import { markImageAvailable, markImageUnavailable } from "@/lib/imageFailure";
 import { chapterIntroFromRecipes } from "@/lib/chapterIntro";
 import { SUPPER_UTENSILS } from "@/lib/themeAccent";
+import { SUPPER_UTENSIL_PATHS, SUPPER_UTENSIL_VIEWBOX } from "@/components/print/supperUtensilPaths";
 import { useThemeArt } from "@/lib/themeArt";
 import { usePrintResolution } from "@/lib/printResolution";
 import { PrintResolutionBadge } from "@/components/print/PrintResolutionBadge";
@@ -476,8 +477,8 @@ function WinterArt() {
 // The utensil takes turns down the list (fork, spoon, knife) by the recipe's
 // place in it, so every face of one recipe carries the same one. Each one is
 // the bottom strip of the artist's frame: a patch of the card's paper that
-// opens the gap in the line, and the utensil as a shape
-// (public/images/utensil-*-mark.svg) filled with the theme's accent. Both
+// opens the gap in the line, and the utensil as an inline SVG path
+// (components/print/supperUtensilPaths.ts) filled with the theme's accent. Both
 // colours come from the card in print.css, so a white background whitens the
 // patch and a picked accent (lib/themeAccent.ts) recolours the utensil. The
 // frame itself is CSS, drawn at the artwork's proportions so it fits any card
@@ -491,10 +492,14 @@ function SupperFrame({ index = 0 }: { index?: number }) {
       <div className="recipe-card__supper-frame" aria-hidden />
       <span className="recipe-card__supper-utensil" data-utensil={utensil} aria-hidden>
         <span className="recipe-card__supper-utensil-patch" />
-        <span
+        <svg
           className="recipe-card__supper-utensil-mark"
-          style={{ "--utensil-mark": `url("/images/utensil-${utensil}-mark.svg")` } as CSSProperties}
-        />
+          viewBox={SUPPER_UTENSIL_VIEWBOX}
+          preserveAspectRatio="none"
+          aria-hidden
+        >
+          <path fillRule="evenodd" clipRule="evenodd" d={SUPPER_UTENSIL_PATHS[utensil]} />
+        </svg>
       </span>
     </>
   );
