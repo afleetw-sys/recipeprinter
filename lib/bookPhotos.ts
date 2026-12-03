@@ -124,6 +124,23 @@ export function photoArrivedWith(history: readonly string[] | undefined): string
 }
 
 /**
+ * The photos a recipe's photo picker (in page or full page) offers as tiles,
+ * beside Upload/Change: the photo on the page, and nothing it replaced.
+ * "Change" changes it (Amelia, 2026-12-03); the import's photo and the
+ * in-page photo under a changed full-page one used to stay as tiles.
+ */
+export function recipePhotoChoices(photos: {
+  /** The photo the page shows now. */
+  shown?: string;
+  /** The recipe's own photo the book allows (lib/bookPhotos). */
+  offered?: string;
+}): string[] {
+  const { shown, offered } = photos;
+  const photo = shown || offered;
+  return photo ? [photo] : [];
+}
+
+/**
  * The history to keep after `previous` (the photo being replaced) gives way to
  * a new one: the import's photo, either `previous` itself when the cook had
  * not chosen it, or the one already kept.

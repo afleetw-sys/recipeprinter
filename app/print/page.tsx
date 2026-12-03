@@ -323,7 +323,7 @@ import {
   bookRecipeImage,
   hasWebsitePhoto,
   historyAfterReplacing,
-  photoArrivedWith,
+  recipePhotoChoices,
   photoModeForNewPhoto,
   withoutEmptyPhotos,
 } from "@/lib/bookPhotos";
@@ -6817,7 +6817,8 @@ export default function PrintPage() {
     const previous = bookImageOf(item);
     if (url === previous && recipe.imageChosen) return;
     queue.updateRecipe(recipeId, { ...recipe, image: url ?? "", imageChosen: true });
-    // Only the photo the recipe arrived with stays pickable; one the cook
+    // The import's photo is still recorded (photoHistory), though the picker
+    // no longer offers it (recipePhotoChoices); one the cook
     // picked or uploaded and is now replacing is changed, not kept.
     const kept = placement?.photoHistory ?? [];
     const history = historyAfterReplacing(recipe, kept) ?? [];
@@ -7283,17 +7284,14 @@ export default function PrintPage() {
     // toolbar looking as though the control had been taken out.
     if (!recipe) return null;
     const own = recipe.image;
-    const arrived = photoArrivedWith(projectMeta.meta.itemPlacements?.[recipeId]?.photoHistory);
     const recipeItem = items?.find((item) => item.id === recipeId);
     const shown = recipePhotoShown(recipeId);
     const offered = ownPhotosOnly ? importedBookPhotoOf(recipeItem) : own;
     return (
       <ImagePicker
         current={shown}
-        // The photo on the page and the one the recipe was imported with.
-        // A photo the cook uploaded and then replaced isn't offered again: a
-        // recipe has one photo, so a new one changes it.
-        images={Array.from(new Set([offered, shown, arrived].filter((url): url is string => Boolean(url))))}
+        // Only the photo on the page: Change changes it (recipePhotoChoices).
+        images={recipePhotoChoices({ shown, offered })}
         onSelect={(url) =>
           ownPhotosOnly
             ? chooseBookPhoto(recipeId, url)
@@ -7348,7 +7346,6 @@ export default function PrintPage() {
   const renderImagePagePhotoControl = (recipeId: string) => {
     const own = items?.find((item) => item.id === recipeId)?.recipe?.image;
     const placement = projectMeta.meta.itemPlacements?.[recipeId];
-    const arrived = photoArrivedWith(placement?.photoHistory);
     // A book of the cook's own photos keeps one photo per recipe, the same one
     // the recipe page's picker sets; the full page shows it (or a placeholder).
     const pageItem = items?.find((item) => item.id === recipeId);
@@ -7364,7 +7361,7 @@ export default function PrintPage() {
         current={shown}
         // Only this recipe's own photo (plus upload) — never a grid of OTHER
         // recipes' images, which isn't what "change this photo" means.
-        images={Array.from(new Set([offered, shown, arrived].filter((url): url is string => Boolean(url))))}
+        images={recipePhotoChoices({ shown, offered })}
         onSelect={(url) =>
           ownPhotosOnly
             ? url
