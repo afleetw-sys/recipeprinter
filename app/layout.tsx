@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { SaleBanner } from "@/components/SaleBanner";
 import { saleInlineScript } from "@/lib/blackFriday";
+import { GiftBanner } from "@/components/GiftBanner";
+import { giftBannerInlineScript } from "@/lib/giftBanner";
 import localFont from "next/font/local";
 import "./globals.css";
 import "@/components/gift/gift-card.css";
@@ -356,10 +358,14 @@ export default function RootLayout({
         {/* The sale (lib/blackFriday.ts): marks <html> before paint, so the
             banner and "Claim offer" never flash in or out. */}
         <script id="rp-sale" dangerouslySetInnerHTML={{ __html: saleInlineScript() }} />
+        {/* The gift strip (lib/giftBanner.ts): the same, so it never flashes. */}
+        <script id="rp-gift-banner" dangerouslySetInnerHTML={{ __html: giftBannerInlineScript() }} />
       </head>
       <body>
         {/* The sale bar (lib/blackFriday.ts), on every page until dismissed. */}
         <SaleBanner />
+        {/* The gift strip, for returning visitors until Christmas. */}
+        <GiftBanner />
         <TranslatedPageGuard />
         <KeyboardInsetWatcher />
         <NoFocusZoom />

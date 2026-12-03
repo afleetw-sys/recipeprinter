@@ -619,7 +619,9 @@ type EventProps = {
   };
   // ---- Gifts (lib/gift.ts) ----------------------------------------------
   /** "Gift RecipePrinter" was pressed: where from. */
-  gift_entry_clicked: { from: "home_banner" | "profile_menu" | "seo_page" | "pricing" };
+  gift_entry_clicked: { from: "home_banner" | "profile_menu" | "seo_page" | "pricing" | "top_banner" };
+  gift_banner_shown: Record<string, never>;
+  gift_banner_dismissed: Record<string, never>;
   /** A gift's link was opened (/gift/<code>), before any sign-in. */
   gift_link_opened: { kind?: "cookbook" | "pro_year"; redeemable?: boolean };
   /** A gift was redeemed. `fulfillment` is Pro only: promo, a moved renewal, or still settling. */

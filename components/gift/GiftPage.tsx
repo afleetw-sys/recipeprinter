@@ -28,6 +28,8 @@ import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
 import { PRO_ANNUAL_PRICE_FALLBACK } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { track } from "@/lib/analytics";
+import { GIFT_BOUGHT_KEY } from "@/lib/giftBanner";
+import { localStore } from "@/lib/storage";
 import { useSiteOrigin } from "@/lib/useSiteOrigin";
 
 /**
@@ -125,7 +127,12 @@ export function GiftPage() {
     }
     let alive = true;
     myGifts()
-      .then((list) => alive && setGifts(list))
+      .then((list) => {
+        if (!alive) return;
+        setGifts(list);
+        // A gift buyer has seen the gift strip's offer through (lib/giftBanner.ts).
+        if (list.length > 0) localStore.set(GIFT_BOUGHT_KEY, "1");
+      })
       .catch((loadError) => {
         console.warn("RecipePrinter: could not load your gifts", loadError);
         if (alive) setGifts([]);
@@ -212,6 +219,7 @@ export function GiftPage() {
         return;
       }
       track("purchase_completed", { product, customerId: user.uid });
+      localStore.set(GIFT_BOUGHT_KEY, "1");
       setPhase({ step: "waiting" });
       const gift = await waitForGift(giftId);
       if (gift) rememberGiftDesign(gift.code, design);

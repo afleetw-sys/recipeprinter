@@ -65,6 +65,7 @@
   /* The sale banner's height while it shows, set by components/SaleBanner.tsx
      so /print, which fills one screen, can leave room for it. */
   --rp-sale-banner-h: 0px;
+  --rp-gift-banner-h: 0px;
   /* A brighter variant of the same semantic, for the Pro sparkle/crown mark
      (components/ProBadge.tsx) — --cp-premium itself is tuned for ink-sized
      TEXT on its own soft tint, which read as too muted for a small icon,
@@ -3310,7 +3311,7 @@
   .dropzone:hover,
   .dropzone.is-dragging {
     border-color: color-mix(in srgb, var(--cp-accent) 58%, var(--cp-line));
-    background: color-mix(in srgb, var(--cp-accent) 9%, var(--cp-card));
+    background: color-mix(in srgb, var(--cp-accent) 13%, var(--cp-card));
   }
   .dropzone.is-dragging {
     transform: translateY(-1px);
@@ -4010,11 +4011,156 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
    gives up the banner's measured height (components/SaleBanner.tsx). */
 @media screen {
   .rp-print-frame {
-    height: calc(100dvh - var(--rp-sale-banner-h, 0px));
+    height: calc(100dvh - var(--rp-sale-banner-h, 0px) - var(--rp-gift-banner-h, 0px));
   }
 }
 @media print {
   .rp-sale-banner {
+    display: none !important;
+  }
+}
+
+/* The gift strip (components/GiftBanner.tsx), Christmas 2026. Not the sale's
+   dark bar: pale blue with a hairline and the Winter card's snowflakes. On a
+   computer, the question over the offer at the left and the button at the
+   right by the × (Amelia, 2026-12-03: one long centred line read as a
+   run-on). Flat, it grows with zoom. */
+.rp-gift-banner {
+  display: none;
+  position: relative;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  /* Room on the left for the snowflakes, on the right for the ×. */
+  padding: 12px 64px 12px 84px;
+  /* A pale blue, the Winter gift card's paper (Amelia, 2026-12-03). Not a
+     red tint: a pink-red strip read like our error boxes. */
+  border-bottom: 1px solid color-mix(in srgb, var(--cp-accent) 30%, var(--cp-card));
+  background: color-mix(in srgb, var(--cp-accent) 13%, var(--cp-card));
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  line-height: 1.4;
+}
+html[data-gift-banner] .rp-gift-banner {
+  display: flex;
+}
+.rp-gift-banner__inner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+}
+.rp-gift-banner__text {
+  min-width: 0;
+  margin: 0;
+}
+/* The question on its own line, the offer under it. */
+.rp-gift-banner__text strong {
+  display: block;
+  font-weight: 800;
+}
+/* Buttons change colour on hover, never position. */
+.rp-gift-banner__btn {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--cp-ink);
+  color: var(--cp-card);
+  font-size: var(--cp-fs-small);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.rp-gift-banner__btn:hover {
+  background: color-mix(in srgb, var(--cp-ink) 85%, var(--cp-card));
+}
+.rp-gift-banner__btn:focus-visible,
+.rp-gift-banner__close:focus-visible {
+  outline: var(--cp-focus-ring, 2px solid var(--cp-accent));
+  outline-offset: 2px;
+}
+.rp-gift-banner__close {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--cp-ink-soft);
+  cursor: pointer;
+}
+.rp-gift-banner__close:hover {
+  background: color-mix(in srgb, var(--cp-ink) 8%, transparent);
+  color: var(--cp-ink);
+}
+/* The Winter gift card's snowflakes, tipped as if falling and running off
+   the left and bottom edges (Amelia, 2026-12-03, in place of a little gift
+   card). Softer than on the card, at her ask: this is the banner's
+   decoration, not a theme's art on a recipe. */
+.rp-gift-banner::before {
+  content: "";
+  position: absolute;
+  left: -10px;
+  bottom: -34px;
+  width: 80px;
+  height: 92px;
+  background: url("/images/winter-flakes-right.svg") left bottom / contain no-repeat;
+  transform: rotate(-24deg);
+  opacity: 0.6;
+  pointer-events: none;
+}
+/* A phone: the words left-aligned beside the ×, the button under them on the
+   right (Amelia, 2026-12-03: centred and stacked looked off). */
+@media (max-width: 639px) {
+  .rp-gift-banner {
+    justify-content: flex-start;
+    padding: 16px 16px 14px 20px;
+  }
+  .rp-gift-banner__inner {
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .rp-gift-banner__text {
+    line-height: 1.45;
+  }
+  .rp-gift-banner__text strong {
+    margin-bottom: 1px;
+    /* Clear of the ×, which sits beside this line. */
+    padding-right: 36px;
+  }
+  .rp-gift-banner__btn {
+    align-self: flex-end;
+    min-height: 30px;
+    padding: 0 12px;
+    border-radius: 7px;
+  }
+  /* In the empty corner beside the button. */
+  .rp-gift-banner::before {
+    left: -18px;
+    bottom: -36px;
+    width: 72px;
+    height: 84px;
+  }
+  .rp-gift-banner__close {
+    top: 10px;
+    right: 10px;
+    transform: none;
+  }
+}
+@media print {
+  .rp-gift-banner {
     display: none !important;
   }
 }
