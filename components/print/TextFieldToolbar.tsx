@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { CheckIcon, ChevronDownIcon, ICON_SIZE, PlusIcon } from "@/components/icons";
+import { CheckIcon, ChevronDownIcon, ICON_SIZE, PlusIcon, TrashIcon } from "@/components/icons";
 import { TextStyleControl } from "@/components/print/TextStyleControl";
 import { textBarScale } from "@/lib/deckZoom";
 import { readLineSelection } from "@/lib/lineSelection";
@@ -10,6 +10,7 @@ import { readFocusedRichField } from "@/lib/richTextField";
 import { isAllCaps, isTitleCase, toAllCaps, toTitleCase } from "@/lib/titleCase";
 import { useFloatingBarPlacement } from "@/lib/useFloatingBarPlacement";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
+import { isDeckMobile } from "@/lib/useDeckScroller";
 import type { RecipeCardInlineEdit } from "@/lib/recipeCardLayout";
 import { ProBadge } from "@/components/ProBadge";
 import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
@@ -253,6 +254,34 @@ export function TextFieldToolbar({
       </div>
     ) : null;
 
+  // On a phone, wherever the bar offers a size it offers a trash can too:
+  // selecting a whole line to delete it is fiddly with a thumb (Amelia,
+  // 2026-12-03). It empties the field and closes it, and an emptied line is
+  // a deleted one everywhere (a row goes, a book page's line comes back from
+  // its "+" menu). Not on a recipe's title, which keeps its name when emptied,
+  // nor on words with no field of their own (contents entries, captions).
+  const deleteGroup =
+    sizeGroup &&
+    isDeckMobile() &&
+    field.isConnected &&
+    (field.isContentEditable || field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) &&
+    inlineEdit?.editingTarget?.kind !== "title" ? (
+      <div className="recipe-page-toolbar__group" role="group" aria-label="Delete">
+        <button
+          type="button"
+          className="recipe-page-toolbar__btn recipe-page-toolbar__btn--icon"
+          aria-label={ELEMENT_LABELS[elementName ?? ""] ? `Delete ${ELEMENT_LABELS[elementName ?? ""].toLowerCase()}` : "Delete"}
+          title="Delete"
+          onMouseDown={(event) => {
+            event.preventDefault();
+            deleteFieldText(field);
+          }}
+        >
+          <TrashIcon size={ICON_SIZE.sm} />
+        </button>
+      </div>
+    ) : null;
+
   // A chapter's description is a plain textarea with no formatting to offer, so
   // the bar it gets holds the one thing that is specific to it.
   if (field.classList.contains("recipe-card__chapter-intro")) {
@@ -284,6 +313,7 @@ export function TextFieldToolbar({
         </div>
         )}
         {sizeGroup}
+        {deleteGroup}
       </div>,
       document.body,
     );
@@ -434,6 +464,7 @@ export function TextFieldToolbar({
           </button>
         </div>
       )}
+      {deleteGroup}
     </div>,
     document.body,
   );
@@ -452,6 +483,17 @@ export interface ElementSizeWiring {
 function keepFieldFocus(event: ReactMouseEvent) {
   if ((event.target as HTMLElement).closest("input")) return;
   event.preventDefault();
+}
+
+/** Empties the field being edited and closes it, which commits it empty.
+    Through the browser's own editing (select all, delete), so a rich field
+    and a controlled textarea both see a real input event; the commit is an
+    ordinary edit, so the page's Undo brings the words back. */
+function deleteFieldText(field: HTMLElement) {
+  if (field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) field.select();
+  else document.execCommand("selectAll");
+  document.execCommand("delete");
+  field.blur();
 }
 
 /** Text that labels or prompts rather than being the element's words: a

@@ -43,8 +43,10 @@ export function MoveToSectionMenu({
   onPrintAsCards,
   onClose,
 }: {
-  /** Viewport coordinates to open at: the pointer, or a trigger's corner. */
-  anchor: { x: number; y: number };
+  /** Viewport coordinates to open at: the pointer, or a trigger's corner.
+      With `above`, it opens upward with its bottom there instead (a button
+      in a bar along the bottom of the screen, which it mustn't cover). */
+  anchor: { x: number; y: number; above?: number };
   /** Names what the menu acts on, e.g. `Move “Guacamole” to`. */
   heading: string;
   /** Already filtered by the caller — a chapter with nowhere to move to is
@@ -66,7 +68,8 @@ export function MoveToSectionMenu({
     if (!node) return;
     const rect = node.getBoundingClientRect();
     node.style.left = `${Math.max(8, Math.min(anchor.x, window.innerWidth - rect.width - 8))}px`;
-    node.style.top = `${Math.max(8, Math.min(anchor.y, window.innerHeight - rect.height - 8))}px`;
+    const top = anchor.above !== undefined ? anchor.above - rect.height : anchor.y;
+    node.style.top = `${Math.max(8, Math.min(top, window.innerHeight - rect.height - 8))}px`;
   }, [anchor]);
 
   useMenuDismiss(ref, onClose);

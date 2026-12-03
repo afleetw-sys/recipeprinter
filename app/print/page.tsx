@@ -6671,12 +6671,22 @@ export default function PrintPage() {
     setShowAddRecipeDialog(true);
   }
   // ── Rail multi-select (cookbook) ─────────────────────────────────────────
-  function makeSectionFromSelection(selection: ReadonlySet<string> = effectiveRailSelection) {
+  function makeSectionFromSelection(
+    selection: ReadonlySet<string> = effectiveRailSelection,
+    /** Open the new chapter's title on the page. Off from the phone's pages
+        sheet, which opens the chapter and its name itself: the page's title
+        field, behind the sheet, took the focus from it. */
+    { editOnPage = true }: { editOnPage?: boolean } = {},
+  ) {
     const ids = orderedRailSelection(selection);
     if (ids.length === 0) return;
     const sectionId = projectMeta.addSection("New chapter");
     ids.forEach((id, index) => moveProjectItem(id, sectionId, index));
     clearRailSelection();
+    if (!editOnPage) {
+      track("cookbook_section_created_from_selection", { count: ids.length });
+      return;
+    }
     setEditingSectionId(sectionId);
     setEditingSectionTitle("New chapter");
     setNewSectionTitleId(sectionId);
@@ -8499,6 +8509,9 @@ export default function PrintPage() {
               previewCardSize={previewCardSize}
               template={previewTemplate}
               fontScale={previewFontScale}
+              pageLooks={projectMeta.meta.pageLooks}
+              sampleLines={projectMeta.meta.sampleLines}
+              photoScale={previewPhotoScale}
               doubleSided={continueOnBack}
               showDescription={showDescription}
               cookbookMode={cookbookMode}
@@ -8545,7 +8558,7 @@ export default function PrintPage() {
               onMoveRecipes={(ids, sectionId) =>
                 sectionId === NOT_IN_A_CHAPTER ? removeRecipesFromChapter(ids) : moveRecipesToSection(ids, sectionId)
               }
-              onNewChapterFrom={(ids) => makeSectionFromSelection(new Set(ids))}
+              onNewChapterFrom={(ids) => makeSectionFromSelection(new Set(ids), { editOnPage: false })}
               onDeleteRecipes={(ids) =>
                 setPendingDelete({
                   kind: "recipes",

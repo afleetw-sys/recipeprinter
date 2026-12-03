@@ -2557,6 +2557,11 @@
   padding-top: 0;
   max-height: min(22rem, calc(100vh - 32px));
   overflow-y: auto;
+  /* A swipe that reaches the end of the list stops there. On a phone with
+     the keyboard up the page behind can scroll, and iOS handed the rest of
+     the swipe to it; that scroll closed the list (useMenuDismiss) before a
+     size was picked, so sizing while typing did nothing. */
+  overscroll-behavior: contain;
   /* It still scrolls (wheel, trackpad, touch); it just draws no bar, which
      in a list this narrow took a third of its width. */
   scrollbar-width: none;
@@ -5811,7 +5816,29 @@ textarea.recipe-page-fields__input {
   padding-bottom: env(safe-area-inset-bottom);
   display: flex;
   flex-direction: column;
-  background: var(--cp-page);
+  background: var(--rp-pages-sheet, var(--cp-page));
+}
+/* The sheet's colour (--rp-pages-sheet, the page colour unless set), shared
+   with the page-count tab it grows from. Organize tints both, so it plainly
+   reads as a different mode (Amelia, 2026-12-03). */
+html[data-pages-organizing] {
+  --rp-pages-sheet: color-mix(in srgb, var(--cp-accent) 9%, var(--cp-page));
+}
+html[data-pages-organizing] .recipe-pages-view__title {
+  color: var(--cp-accent);
+}
+/* Organize's tick, where Pages has its X: the way out of the mode. */
+.recipe-pages-view__done {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cp-accent);
+  color: var(--cp-on-accent);
 }
 .recipe-pages-view__head {
   display: flex;
@@ -5887,7 +5914,7 @@ html[data-pages-view] .recipe-deck-page-count__button {
   position: relative;
   padding: 0 14px 12px;
   border-radius: 14px 14px 0 0;
-  background: var(--cp-page);
+  background: var(--rp-pages-sheet, var(--cp-page));
   color: var(--cp-ink);
 }
 html[data-pages-view] .recipe-deck-page-count__button::before,
@@ -5903,11 +5930,11 @@ html[data-pages-view] .recipe-deck-page-count__button::after {
 }
 html[data-pages-view] .recipe-deck-page-count__button::before {
   right: calc(100% - 1px);
-  background: radial-gradient(circle at 0 0, transparent 14px, var(--cp-page) 14.5px);
+  background: radial-gradient(circle at 0 0, transparent 14px, var(--rp-pages-sheet, var(--cp-page)) 14.5px);
 }
 html[data-pages-view] .recipe-deck-page-count__button::after {
   left: calc(100% - 1px);
-  background: radial-gradient(circle at 100% 0, transparent 14px, var(--cp-page) 14.5px);
+  background: radial-gradient(circle at 100% 0, transparent 14px, var(--rp-pages-sheet, var(--cp-page)) 14.5px);
 }
 .recipe-pages-view {
   border-radius: 20px 20px 0 0;
@@ -6219,7 +6246,9 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 10px 16px;
+  /* Full-size buttons a thumb can hit, clear of the home indicator (Amelia,
+     2026-12-03: the compact bar read as an afterthought). */
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--cp-line);
   background: var(--cp-card);
 }
@@ -11449,6 +11478,15 @@ textarea.recipe-card__toc-title {
   padding: 20px;
   overflow-y: auto;
 }
+/* New recipe | From this book, above whichever one is showing. A hairline
+   under it, so it reads as the question before the import tabs rather than
+   two more of them. */
+.recipe-add-dialog__source {
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--cp-line);
+}
 
 /* The library pickers end in a button pinned to the bottom of this scroller
    (`.import-source-commit`), and a sticky `bottom: 0` rests against the content
@@ -14503,11 +14541,6 @@ textarea.recipe-card__toc-title {
   gap: 12px;
   padding: 10px 14px;
   font-size: var(--cp-fs-body);
-}
-.recipe-pages-view__fab-done {
-  min-height: 44px;
-  padding: 0 28px;
-  border-radius: 999px;
 }
 .recipe-pages-view:has(.recipe-pages-view__fab) .recipe-pages-view__scroll {
   padding-bottom: 96px;
