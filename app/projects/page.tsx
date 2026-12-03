@@ -698,39 +698,18 @@ export default function ProjectsPage() {
                   />
                   <ProjectCover project={project} />
                   <div className="flex min-w-0 flex-1 flex-col px-cp-3 py-cp-2 sm:p-cp-4">
-                    <div className="flex items-start justify-between gap-cp-3">
-                      <div className="min-w-0">
-                        {/* The section heading already says which kind, so a
-                            phone leaves the label off. */}
-                        <span className="hidden text-cp-label font-bold uppercase tracking-wide text-ink-soft sm:inline">
-                          {project.kind === "printProject" ? "Recipe cards" : "Cookbook"}
-                        </span>
-                        {/* A card title sits UNDER the section heading in the
-                            hierarchy, so it takes --cp-fs-body, not the section
-                            heading's size. */}
-                        <h3 className="line-clamp-2 text-cp-body font-bold leading-snug sm:mt-cp-1">
-                          {projectListTitle(project)}
-                        </h3>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-cp-1">
-                        <IconButton
-                          className="relative z-20 h-8 w-8 sm:h-10 sm:w-10"
-                          aria-label={`Rename ${projectListTitle(project)}`}
-                          title="Rename"
-                          onClick={() => {
-                            setRenameError(null);
-                            setPendingRename(project);
-                          }}
-                        >
-                          <PencilIcon size={ICON_SIZE.md} />
-                        </IconButton>
-                        {/* No delete on a book someone paid for (projectDeletable). */}
-                        {projectDeletable(project, projectPurchased(project)) && (
-                          <IconButton className="relative z-20 h-8 w-8 sm:h-10 sm:w-10" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
-                            <TrashIcon size={ICON_SIZE.md} />
-                          </IconButton>
-                        )}
-                      </div>
+                    <div className="min-w-0">
+                      {/* The section heading already says which kind, so a
+                          phone leaves the label off. */}
+                      <span className="hidden text-cp-label font-bold uppercase tracking-wide text-ink-soft sm:inline">
+                        {project.kind === "printProject" ? "Recipe cards" : "Cookbook"}
+                      </span>
+                      {/* A card title sits UNDER the section heading in the
+                          hierarchy, so it takes --cp-fs-body, not the section
+                          heading's size. */}
+                      <h3 className="line-clamp-2 text-cp-body font-bold leading-snug sm:mt-cp-1">
+                        {projectListTitle(project)}
+                      </h3>
                     </div>
                     <div className="mt-cp-1 flex flex-wrap items-center gap-cp-2 text-cp-caption text-ink-soft sm:mt-cp-3">
                       <span>{project.recipeCount} recipe{project.recipeCount === 1 ? "" : "s"}</span>
@@ -781,6 +760,27 @@ export default function ProjectsPage() {
                         to keep this on your other devices.
                       </p>
                     )}
+                    {/* Under the text, not beside it (Amelia, 2026-12-03). The
+                        negative margin lines the first glyph up with the text. */}
+                    <div className="-ml-cp-2 mt-auto flex items-center gap-cp-1 pt-cp-1 sm:pt-cp-2">
+                      <IconButton
+                        className="relative z-20 h-8 w-8 sm:h-10 sm:w-10"
+                        aria-label={`Rename ${projectListTitle(project)}`}
+                        title="Rename"
+                        onClick={() => {
+                          setRenameError(null);
+                          setPendingRename(project);
+                        }}
+                      >
+                        <PencilIcon size={ICON_SIZE.md} />
+                      </IconButton>
+                      {/* No delete on a book someone paid for (projectDeletable). */}
+                      {projectDeletable(project, projectPurchased(project)) && (
+                        <IconButton className="relative z-20 h-8 w-8 sm:h-10 sm:w-10" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
+                          <TrashIcon size={ICON_SIZE.md} />
+                        </IconButton>
+                      )}
+                    </div>
                   </div>
                   {/* On a phone the row is a list item, so a chevron at its
                       far right says it opens. The whole card is the link. */}
