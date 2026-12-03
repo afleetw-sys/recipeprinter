@@ -13181,6 +13181,7 @@ textarea.recipe-card__toc-title {
      height and its width on the line. */
   --christmas-title-scale: 1.5;
   --christmas-u: calc(var(--recipe-card-width) / 1500);
+  --christmas-foot-line: var(--recipe-card-padding-bottom);
 }
 
 .recipe-template--christmas .recipe-card {
@@ -13201,6 +13202,17 @@ textarea.recipe-card__toc-title {
 
 .recipe-template--christmas .recipe-card__step-number {
   color: #c92e31;
+}
+
+/* The link sits on the card's own bottom line, as on Winter, not above the
+   hats' band: only the right of the band is drawn (from 2076 of the art's
+   3000 columns, 1038 units in), so the link stops 24 units short of the
+   first hat (Amelia, 2026-12-03). The text above still clears the band.
+   `--christmas-foot-line` is the size's bottom padding, taken on the theme's
+   wrapper before the card raises its own above the hats. */
+.recipe-template--christmas .recipe-card__footer {
+  bottom: var(--christmas-foot-line);
+  right: calc(486 * var(--christmas-u));
 }
 
 .recipe-template--christmas .recipe-card__photo-img {
