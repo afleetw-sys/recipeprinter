@@ -5816,7 +5816,29 @@ textarea.recipe-page-fields__input {
   padding-bottom: env(safe-area-inset-bottom);
   display: flex;
   flex-direction: column;
-  background: var(--cp-page);
+  background: var(--rp-pages-sheet, var(--cp-page));
+}
+/* The sheet's colour (--rp-pages-sheet, the page colour unless set), shared
+   with the page-count tab it grows from. Organize tints both, so it plainly
+   reads as a different mode (Amelia, 2026-12-03). */
+html[data-pages-organizing] {
+  --rp-pages-sheet: color-mix(in srgb, var(--cp-accent) 9%, var(--cp-page));
+}
+html[data-pages-organizing] .recipe-pages-view__title {
+  color: var(--cp-accent);
+}
+/* Organize's tick, where Pages has its X: the way out of the mode. */
+.recipe-pages-view__done {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-right: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cp-accent);
+  color: var(--cp-on-accent);
 }
 .recipe-pages-view__head {
   display: flex;
@@ -5892,7 +5914,7 @@ html[data-pages-view] .recipe-deck-page-count__button {
   position: relative;
   padding: 0 14px 12px;
   border-radius: 14px 14px 0 0;
-  background: var(--cp-page);
+  background: var(--rp-pages-sheet, var(--cp-page));
   color: var(--cp-ink);
 }
 html[data-pages-view] .recipe-deck-page-count__button::before,
@@ -5908,11 +5930,11 @@ html[data-pages-view] .recipe-deck-page-count__button::after {
 }
 html[data-pages-view] .recipe-deck-page-count__button::before {
   right: calc(100% - 1px);
-  background: radial-gradient(circle at 0 0, transparent 14px, var(--cp-page) 14.5px);
+  background: radial-gradient(circle at 0 0, transparent 14px, var(--rp-pages-sheet, var(--cp-page)) 14.5px);
 }
 html[data-pages-view] .recipe-deck-page-count__button::after {
   left: calc(100% - 1px);
-  background: radial-gradient(circle at 100% 0, transparent 14px, var(--cp-page) 14.5px);
+  background: radial-gradient(circle at 100% 0, transparent 14px, var(--rp-pages-sheet, var(--cp-page)) 14.5px);
 }
 .recipe-pages-view {
   border-radius: 20px 20px 0 0;
@@ -14519,11 +14541,6 @@ textarea.recipe-card__toc-title {
   gap: 12px;
   padding: 10px 14px;
   font-size: var(--cp-fs-body);
-}
-.recipe-pages-view__fab-done {
-  min-height: 44px;
-  padding: 0 28px;
-  border-radius: 999px;
 }
 .recipe-pages-view:has(.recipe-pages-view__fab) .recipe-pages-view__scroll {
   padding-bottom: 96px;

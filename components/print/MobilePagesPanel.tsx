@@ -7,6 +7,8 @@ import { holdKeyboard } from "@/lib/keyboardHandoff";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
 import { ScaledPage } from "@/components/print/ScaledPage";
+import type { PageLooks } from "@/lib/pageLooks";
+import type { PhotoScale } from "@/lib/photoScale";
 import { BOOK_PAGE_ADD_LABEL, type BookPageSlot } from "@/components/print/PageRail";
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
 import { coverSideOf } from "@/lib/pageDeletion";
@@ -105,6 +107,9 @@ export function MobilePagesPanel({
   previewCardSize,
   template,
   fontScale,
+  pageLooks,
+  sampleLines,
+  photoScale,
   doubleSided,
   showDescription,
   cookbookMode,
@@ -137,6 +142,12 @@ export function MobilePagesPanel({
   previewCardSize: PrintCardSize;
   template: RecipePrintTemplate;
   fontScale: FontScale;
+  /** The book's own sizes for single parts (a dedication made smaller), its
+      sample lines and its photo size: drawn here as on the pages, or the
+      thumbnails don't look like them. */
+  pageLooks?: PageLooks;
+  sampleLines?: boolean;
+  photoScale: PhotoScale;
   doubleSided: boolean;
   showDescription: boolean;
   cookbookMode: boolean;
@@ -289,6 +300,14 @@ export function MobilePagesPanel({
     root.setAttribute("data-pages-view", open ? "" : "closing");
   }, [open, shown]);
   useEffect(() => () => document.documentElement.removeAttribute("data-pages-view"), []);
+  // Organize is a different mode, so it looks like one (Amelia, 2026-12-03):
+  // the sheet and the tab it grows from both take its tint (print.css).
+  useEffect(() => {
+    const root = document.documentElement;
+    if (organizing) root.setAttribute("data-pages-organizing", "");
+    else root.removeAttribute("data-pages-organizing");
+    return () => root.removeAttribute("data-pages-organizing");
+  }, [organizing]);
 
   // Columns from the width: three on a phone, more on a tablet. Measured
   // before the first paint: measured after it, the grid painted at a guessed
@@ -648,6 +667,9 @@ export function MobilePagesPanel({
       size={previewCardSize}
       template={template}
       fontScale={fontScale}
+      pageLooks={pageLooks}
+      sampleLines={sampleLines}
+      photoScale={photoScale}
       doubleSided={doubleSided}
       showDescription={showDescription}
       showCutLines={false}
@@ -826,6 +848,9 @@ export function MobilePagesPanel({
                               size={previewCardSize}
                               template={template}
                               fontScale={fontScale}
+                              pageLooks={pageLooks}
+                              sampleLines={sampleLines}
+                              photoScale={photoScale}
                               doubleSided={doubleSided}
                               showDescription={showDescription}
                               showCutLines={false}
@@ -882,9 +907,22 @@ export function MobilePagesPanel({
     >
       <div className="recipe-pages-view__head" style={{ minHeight: barHeight || undefined }}>
         <h2 className="recipe-pages-view__title">{organizing ? "Organize" : "Pages"}</h2>
-        <button type="button" className="icon-close-btn" aria-label="Close pages" onClick={requestClose}>
-          <XIcon size={ICON_SIZE.md} />
-        </button>
+        {organizing ? (
+          // Where the X was: a tick that finishes organizing and goes back to
+          // the pages, rather than closing everything.
+          <button
+            type="button"
+            className="recipe-pages-view__done"
+            aria-label="Done organizing"
+            onClick={() => setOrganizeOn(false)}
+          >
+            <CheckIcon size={ICON_SIZE.md} />
+          </button>
+        ) : (
+          <button type="button" className="icon-close-btn" aria-label="Close pages" onClick={requestClose}>
+            <XIcon size={ICON_SIZE.md} />
+          </button>
+        )}
       </div>
       {organizing && (
         <p className="recipe-pages-view__hint">
@@ -976,31 +1014,24 @@ export function MobilePagesPanel({
       )}
       {/* The floating action bar (Amelia, 2026-11-30): Add (a recipe, a
           chapter or a blank page) and Organize, which on the board reorders
-          chapters and inside a chapter reorders its recipes. */}
-      {cookbookMode && !(organizing && (selected.length > 0 || selectedChapter)) && (
+          chapters and inside a chapter reorders its recipes. Organize ends
+          from the tick in the head, so the bar steps aside while it's on. */}
+      {cookbookMode && !organizing && (
         <div className="recipe-pages-view__fab" ref={fabRef}>
-          {organizing ? (
-            <button type="button" className="btn btn-primary recipe-pages-view__fab-done" onClick={() => setOrganizeOn(false)}>
-              Done
-            </button>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="recipe-pages-view__fab-button"
-                aria-haspopup="menu"
-                aria-expanded={addMenuOpen}
-                onClick={() => setAddMenuOpen((value) => !value)}
-              >
-                <PlusIcon size={ICON_SIZE.md} />
-                Add
-              </button>
-              <button type="button" className="recipe-pages-view__fab-button" onClick={() => setOrganizeOn(true)}>
-                <GripIcon size={ICON_SIZE.md} />
-                Organize
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            className="recipe-pages-view__fab-button"
+            aria-haspopup="menu"
+            aria-expanded={addMenuOpen}
+            onClick={() => setAddMenuOpen((value) => !value)}
+          >
+            <PlusIcon size={ICON_SIZE.md} />
+            Add
+          </button>
+          <button type="button" className="recipe-pages-view__fab-button" onClick={() => setOrganizeOn(true)}>
+            <GripIcon size={ICON_SIZE.md} />
+            Organize
+          </button>
           {addMenuOpen && (
             <AnchoredMenu
               anchorRef={fabRef}

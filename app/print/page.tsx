@@ -8507,6 +8507,9 @@ export default function PrintPage() {
               previewCardSize={previewCardSize}
               template={previewTemplate}
               fontScale={previewFontScale}
+              pageLooks={projectMeta.meta.pageLooks}
+              sampleLines={projectMeta.meta.sampleLines}
+              photoScale={previewPhotoScale}
               doubleSided={continueOnBack}
               showDescription={showDescription}
               cookbookMode={cookbookMode}
