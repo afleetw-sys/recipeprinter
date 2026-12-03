@@ -14480,6 +14480,12 @@ textarea.recipe-card__toc-title {
   gap: 4px;
   margin: 0 0 2px -8px;
 }
+/* A recipe dragged onto the way back: rest there and it's on the board. */
+.recipe-pages-view__chapter-bar .is-drop-target {
+  border-radius: 999px;
+  background: var(--cp-selected-fill);
+  box-shadow: inset 0 0 0 1px var(--cp-selected-border);
+}
 
 /* The Pages sheet's floating action bar (MobilePagesPanel): Add and Organize
    in one pill over the pages, at the thumb; in Organize, Add and Done, and
@@ -14582,7 +14588,9 @@ textarea.recipe-card__toc-title {
   border-color: var(--cp-accent);
   background: var(--cp-accent);
 }
-.recipe-pages-view__board.is-selected .recipe-pages-view__mosaic {
+.recipe-pages-view__board.is-selected .recipe-pages-view__mosaic,
+/* A recipe held over it: let go and it goes in. */
+.recipe-pages-view__board.is-drop-target .recipe-pages-view__mosaic {
   border-color: var(--cp-selected-border);
   box-shadow: var(--cp-selected-ring);
 }
