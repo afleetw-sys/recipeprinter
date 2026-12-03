@@ -69,9 +69,12 @@ export const test = base.extend<{ guard: void }>({
       // it is dismissed for every test: a suite that changes behaviour at 5pm
       // on a given day with no code change is how CI went red on 2026-11-24.
       // It takes 52px off the window, which every layout here is measured in.
+      // The gift banner (lib/giftBanner.ts) likewise: tests that seed our
+      // storage before loading read as returning visitors, who see it.
       await page.addInitScript(() => {
         try {
           localStorage.setItem("rp.blackFriday2026Dismissed", "1");
+          localStorage.setItem("rp.giftBanner.dismissed", "1");
         } catch {
           // A page with no storage (about:blank) has no banner either.
         }
