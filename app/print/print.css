@@ -5825,7 +5825,7 @@ html[data-pages-organizing] {
   --rp-pages-sheet: color-mix(in srgb, var(--cp-accent) 9%, var(--cp-page));
 }
 html[data-pages-organizing] .recipe-pages-view__title {
-  color: var(--cp-accent);
+  color: var(--cp-selected-text);
 }
 /* Organize's tick, at the end of the floating bar where Organize was: the
    way out of the mode. */
@@ -5839,8 +5839,9 @@ html[data-pages-organizing] .recipe-pages-view__title {
   padding: 0 14px 0 10px;
   border: 0;
   border-radius: 999px;
-  background: var(--cp-accent);
-  color: var(--cp-on-accent);
+  /* The primary button's colours (.btn-primary), not the selection accent. */
+  background: var(--cp-ink);
+  color: var(--cp-card);
   font-size: 15px;
   font-weight: 700;
 }
@@ -14535,11 +14536,12 @@ textarea.recipe-card__toc-title {
 }
 .recipe-pages-view__fab-button--primary {
   padding: 0 14px;
-  background: var(--cp-accent);
-  color: var(--cp-on-accent);
+  background: var(--cp-ink);
+  color: var(--cp-card);
 }
-.recipe-pages-view__fab-button--primary:active {
-  background: color-mix(in srgb, var(--cp-accent) 85%, var(--cp-ink));
+.recipe-pages-view__fab-button--primary:active,
+.recipe-pages-view__done:active {
+  background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
 }
 /* The Add menu over the pill: phone-sized rows, read at a glance. */
 .recipe-pages-view__add-menu {
