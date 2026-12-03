@@ -5827,14 +5827,15 @@ html[data-pages-organizing] {
 html[data-pages-organizing] .recipe-pages-view__title {
   color: var(--cp-accent);
 }
-/* Organize's tick, where Pages has its X: the way out of the mode. */
+/* Organize's tick, at the end of the floating bar where Organize was: the
+   way out of the mode. */
 .recipe-pages-view__done {
   display: grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  margin-right: 4px;
+  width: 44px;
+  height: 44px;
+  margin-left: 4px;
   border: 0;
   border-radius: 999px;
   background: var(--cp-accent);
@@ -6239,24 +6240,6 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
-}
-.recipe-pages-view__bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  /* Full-size buttons a thumb can hit, clear of the home indicator (Amelia,
-     2026-12-03: the compact bar read as an afterthought). */
-  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--cp-line);
-  background: var(--cp-card);
-}
-.recipe-pages-view__count {
-  flex: 1 1 auto;
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-small);
-  font-weight: 600;
 }
 
 .recipe-spread__page.is-focused .photo-placeholder:hover {
@@ -14498,7 +14481,8 @@ textarea.recipe-card__toc-title {
 }
 
 /* The Pages sheet's floating action bar (MobilePagesPanel): Add and Organize
-   in one pill over the pages, at the thumb, and Done while organizing. It
+   in one pill over the pages, at the thumb; in Organize, Add and Done, and
+   what's ticked with its actions. It
    floats, so it takes a shadow; the pages scroll clear of it. */
 .recipe-pages-view__fab {
   position: absolute;
@@ -14531,6 +14515,27 @@ textarea.recipe-card__toc-title {
 .recipe-pages-view__fab-button:active,
 .recipe-pages-view__fab-button[aria-expanded="true"] {
   background: var(--cp-surface-strong);
+}
+/* What's ticked, then what can be done to it, in the same pill. */
+.recipe-pages-view__fab-count {
+  padding: 0 10px 0 14px;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  font-weight: 700;
+}
+.recipe-pages-view__fab-button--icon {
+  padding: 0 12px;
+}
+.recipe-pages-view__fab-button--danger {
+  padding: 0 12px;
+  color: var(--cp-error);
+}
+.recipe-pages-view__fab-button--primary {
+  background: var(--cp-accent);
+  color: var(--cp-on-accent);
+}
+.recipe-pages-view__fab-button--primary:active {
+  background: color-mix(in srgb, var(--cp-accent) 85%, var(--cp-ink));
 }
 /* The Add menu over the pill: phone-sized rows, read at a glance. */
 .recipe-pages-view__add-menu {
