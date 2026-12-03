@@ -314,6 +314,16 @@
 .project-cover__img--wide {
   grid-column: 1 / -1;
 }
+/* A tile's rename and delete are drawn at the compact 30px; on a touch screen
+   their target reaches past the box to 40px tall, so a finger that lands just
+   off one presses it rather than opening the tile underneath. */
+@media (pointer: coarse) {
+  .project-card__action::after {
+    content: "";
+    position: absolute;
+    inset: -5px -2px;
+  }
+}
 /* On a phone a saved project is a row, not a tall card: a small cover on
    the left, its name and details beside it. The text sets the row's height;
    the cover fills it and its photos crop to fit. `contain: size` stops the
@@ -4161,6 +4171,25 @@ html[data-gift-banner] .rp-gift-banner {
     top: 10px;
     right: 10px;
     transform: none;
+  }
+}
+/* A computer: every line a step smaller than the phone's (Amelia, 2026-12-03:
+   "a touch small overall", desktop only). Still from the type ramp, so it
+   grows with zoom. */
+@media (min-width: 640px) {
+  .rp-gift-banner {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    font-size: var(--cp-fs-small);
+  }
+  .rp-gift-banner__text strong {
+    font-size: var(--cp-fs-body);
+  }
+  /* The header's own button size (.btn-header), which it sits just above. */
+  .rp-gift-banner__btn {
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 9px;
   }
 }
 @media print {

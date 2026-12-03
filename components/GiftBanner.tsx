@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { XIcon, ICON_SIZE } from "@/components/icons";
-import { GIFT_BANNER_ATTR, GIFT_BANNER_DISMISSED_KEY, GIFT_BANNER_SEEN_KEY, isGiftPath } from "@/lib/giftBanner";
+import { GIFT_BANNER_ATTR, GIFT_BANNER_DISMISSED_KEY, GIFT_BANNER_SEEN_KEY, giftBannerOffPath } from "@/lib/giftBanner";
 import { track } from "@/lib/analytics";
 import { localStore } from "@/lib/storage";
 
@@ -21,14 +21,17 @@ function dismiss() {
 
 /**
  * The gift strip above the header (lib/giftBanner.ts), on every page for a
- * returning visitor until Christmas. Always in the server HTML and shown only
- * by CSS, from the attribute the layout's inline script sets before paint.
- * One button, to /gift (Amelia, 2026-12-03).
+ * returning visitor until Christmas. Mounted once, in the root layout, and in
+ * the server HTML of every page but the few that stay bare
+ * (`giftBannerOffPath`); shown only by CSS, from the attribute the layout's
+ * inline script sets before paint. One button, to /gift (Amelia, 2026-12-03).
  */
 export function GiftBanner() {
   const pathname = usePathname() ?? "";
+  const off = giftBannerOffPath(pathname);
   const bannerRef = useRef<HTMLDivElement>(null);
 
+  // Again whenever it comes or goes: a visit can start on a page without it.
   useEffect(() => {
     const banner = bannerRef.current;
     if (!banner || typeof ResizeObserver === "undefined") return;
@@ -53,18 +56,17 @@ export function GiftBanner() {
       observer.disconnect();
       root.style.removeProperty(GIFT_BANNER_HEIGHT_VAR);
     };
-  }, []);
+  }, [off]);
 
   // Seen: once per browser, so clicks and closes have something to be a share of.
   useEffect(() => {
-    if (!document.documentElement.hasAttribute(GIFT_BANNER_ATTR)) return;
+    if (off || !document.documentElement.hasAttribute(GIFT_BANNER_ATTR)) return;
     if (localStore.get(GIFT_BANNER_SEEN_KEY)) return;
     localStore.set(GIFT_BANNER_SEEN_KEY, "1");
     track("gift_banner_shown", {});
-  }, []);
+  }, [off]);
 
-  // Arriving on a gift page from another page: the inline script only ran on the first.
-  if (isGiftPath(pathname)) return null;
+  if (off) return null;
 
   return (
     <div ref={bannerRef} role="region" aria-label="Gift RecipePrinter" className="rp-gift-banner no-print">
