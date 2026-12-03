@@ -819,12 +819,20 @@ export function MobilePagesPanel({
                     {picked && <CheckIcon size={ICON_SIZE.sm} />}
                   </span>
                 )}
-                <span className="recipe-pages-view__mosaic" style={{ height: cellH * 2 + MOSAIC_GAP + 2 * FRAME_BORDER }}>
-                  {[0, 1, 2, 3].map((slot) => (
+                {/* As many cells as it has pages, up to four, never an empty
+                    one (Amelia, 2026-12-03): one page fills the card, two sit
+                    side by side, three are one tall and two stacked. A tall
+                    cell draws its page at full size, its left side showing. */}
+                <span
+                  className="recipe-pages-view__mosaic"
+                  data-count={Math.max(shown.length, 1)}
+                  style={{ height: cellH * 2 + MOSAIC_GAP + 2 * FRAME_BORDER }}
+                >
+                  {(shown.length > 0 ? shown : [null]).map((nav, slot) => (
                     <span key={slot} className="recipe-pages-view__mosaic-cell">
-                      {shown[slot] && (
+                      {nav && (
                         <LazyThumb root={scroller} ready={settled}>
-                          {thumbFor(shown[slot]!, cellScale)}
+                          {thumbFor(nav, shown.length === 4 || (shown.length === 3 && slot > 0) ? cellScale : scale)}
                         </LazyThumb>
                       )}
                     </span>
