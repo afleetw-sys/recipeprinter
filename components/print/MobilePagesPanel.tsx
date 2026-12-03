@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BookIcon, CheckIcon, ChevronLeftIcon, GripIcon, ICON_SIZE, MoreHorizontalIcon, PagePlusIcon, PlusIcon, TrashIcon, XIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, MoveToSectionIcon, ChevronLeftIcon, GripIcon, ICON_SIZE, MoreHorizontalIcon, PagePlusIcon, PlusIcon, TrashIcon, XIcon } from "@/components/icons";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
 import { holdKeyboard } from "@/lib/keyboardHandoff";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
@@ -1087,8 +1087,26 @@ export function MobilePagesPanel({
                 }}
               >
                 <PlusIcon size={ICON_SIZE.sm} />
-                Recipe
+                {openGroup?.sectionId ? "New recipe" : "Recipe"}
               </button>
+              {/* In a chapter, one the book already has, as its own item rather
+                  than a switch inside the add dialog (Amelia, 2026-12-03). Only
+                  when there's one outside this chapter to bring in. */}
+              {openGroup?.sectionId &&
+                navItems.some((nav) => nav.kind === "recipe" && sectionOfNav(nav) !== openGroup.sectionId) && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="cp-menu__item"
+                    onClick={() => {
+                      setAddMenuOpen(false);
+                      onAddToChapter(openGroup.sectionId!, "book");
+                    }}
+                  >
+                    <MoveToSectionIcon size={ICON_SIZE.sm} />
+                    Existing recipe
+                  </button>
+                )}
               <button
                 type="button"
                 role="menuitem"

@@ -5,7 +5,6 @@ import type { ImportTab } from "@/types/recipe";
 import { IMAGE_SUBMIT_LABEL, ImportPanel } from "@/components/ImportPanel";
 import { MenuSelect } from "@/components/MenuSelect";
 import { BookRecipePicker, type BookRecipe } from "@/components/BookRecipePicker";
-import { ButtonToggle } from "@/components/ButtonToggle";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
 import { Dialog } from "@/components/Dialog";
@@ -99,16 +98,11 @@ export function AddRecipeDialog({
     ? (bookRecipes?.recipes ?? []).filter((recipe) => recipe.sectionId !== targetSectionId)
     : [];
   const offersBook = Boolean(chapterTarget && targetSectionId && movableRecipes.length > 0);
-  // New or existing, asked at the top whenever the recipe is going into a
-  // chapter and the book has recipes outside it (Amelia, 2026-12-03). The
-  // phone's chapter Add only ever opened on "new", so moving a recipe the
-  // book already held into a chapter meant leaving for Organize. `from`
-  // (the desktop rail's "Add new" / "Add existing") picks where it opens.
-  const [source, setSource] = useState<"new" | "book">(from ?? "new");
-  useEffect(() => {
-    if (open) setSource(from ?? "new");
-  }, [open, from]);
-  const fromBook = offersBook && source === "book";
+  // New or existing is chosen before the dialog opens, from its own menu
+  // item (the desktop rail's "Add new" / "Add existing", the phone's "New
+  // recipe" / "Existing recipe"), never as a switch inside it (Amelia,
+  // 2026-12-03).
+  const fromBook = offersBook && from === "book";
   useEffect(() => {
     if (!open) setBookSelection(new Set());
     setBookError(null);
@@ -205,21 +199,6 @@ export function AddRecipeDialog({
         </button>
       </div>
       <div className="recipe-add-dialog__body">
-        {offersBook && (
-          <ButtonToggle
-            label="New or existing recipe"
-            className="recipe-add-dialog__source"
-            options={[
-              { id: "new", label: "New recipe" },
-              { id: "book", label: "From this book" },
-            ]}
-            value={source}
-            onChange={(next) => {
-              setSource(next);
-              setBookError(null);
-            }}
-          />
-        )}
         {fromBook ? (
           <>
             <BookRecipePicker
