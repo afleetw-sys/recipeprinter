@@ -14413,8 +14413,8 @@ textarea.recipe-card__toc-title {
 }
 
 /* Chapters as board cards in the phone's page list (MobilePagesPanel), the
-   way a Pinterest board shows its sections: a 2×2 mosaic of the chapter's
-   first pages, its name and its recipe count. A card opens the chapter. */
+   way a Pinterest board shows its sections: a mosaic of up to four of the
+   chapter's first pages, its name and its recipe count. A card opens the chapter. */
 /* Laid out like the pages grid: same columns (set inline), same gaps. */
 .recipe-pages-view__boards {
   display: grid;
@@ -14446,6 +14446,12 @@ textarea.recipe-card__toc-title {
   /* A page tile's corner, not a card's. */
   border-radius: 6px;
   background: var(--cp-line);
+}
+.recipe-pages-view__mosaic[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.recipe-pages-view__mosaic[data-count="3"] > :first-child {
+  grid-row: span 2;
 }
 .recipe-pages-view__mosaic-cell {
   position: relative;
