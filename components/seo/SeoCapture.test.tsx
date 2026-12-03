@@ -24,7 +24,7 @@ describe("SEO capture", () => {
       // A page that leads with one app's export (Paprika) offers the other
       // sources as text buttons under it instead of a tab row.
       if (page.importPrimarySource) {
-        for (const name of ["Link", "Image", "Text"]) {
+        for (const name of ["Link", "Photo", "Text"]) {
           expect(screen.queryByRole("button", { name }), `${page.slug}: ${name}`).not.toBeNull();
         }
         cleanup();
@@ -32,7 +32,7 @@ describe("SEO capture", () => {
       }
       const toggle = screen.queryByRole("group", { name: "Import source" });
       const tabs = toggle ? within(toggle).getAllByRole("button").map((tab) => tab.textContent?.trim()) : [];
-      expect(tabs.sort(), page.slug).toEqual(["Image", "Link", "Recipe apps", "Text"]);
+      expect(tabs.sort(), page.slug).toEqual(["Link", "Photo", "Recipe apps", "Text"]);
       cleanup();
     }
   });

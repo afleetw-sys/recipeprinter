@@ -27,8 +27,8 @@ import { isPdf } from "@/lib/pdfImport";
 
 /** The Image tab's submit, on every surface. Exported for the add dialog,
     whose own footer button stands in for this one. */
-export const IMAGE_SUBMIT_LABEL = "Read my photo";
-export const PDF_SUBMIT_LABEL = "Read my PDF";
+export const IMAGE_SUBMIT_LABEL = "Scan my photo";
+export const PDF_SUBMIT_LABEL = "Scan my PDF";
 import {
   AppsIcon,
   ArrowRightIcon,
@@ -71,7 +71,7 @@ const MODES: {
 }[] = [
   { id: "url", label: "Link", hint: "Import a recipe from a link", icon: LinkIcon },
   { id: "apps", label: "Recipe apps", hint: "Import recipes from a recipe app", icon: AppsIcon },
-  { id: "image", label: "Image", hint: "Read a recipe from a photo, screenshot or PDF", icon: ImageIcon },
+  { id: "image", label: "Photo", hint: "Read a recipe from a photo, screenshot or PDF", icon: ImageIcon },
   // "Text", not "Paste Text": every other option in this row names the thing
   // you have, and one verb among three nouns read as the odd one out.
   { id: "text", label: "Text", hint: "Paste recipe text to import", icon: TextIcon },
@@ -417,7 +417,7 @@ export function ImportPanel({
       // other image failure the queue never gets to report them. Emit the
       // started+failed pair ourselves so they don't vanish from the funnel
       // (this is where "Choose at least one photo" was hiding).
-      // No empty start from here: a button that says "Read my photo" asks for
+      // No empty start from here: a button that says "Scan my photo" asks for
       // one. A cookbook can still start empty from its other tabs and its own
       // start-empty link.
       if (imageFiles.length === 0) {
@@ -732,7 +732,7 @@ export function ImportPanel({
 
         {mode === "image" && (
           <div>
-            <label className="field-label">{copy?.label ?? "Recipe photos"}</label>
+            <label className="field-label">{copy?.label ?? "Recipe photos or PDF"}</label>
             {/* One box to start. Once a photo is attached the box shrinks into
                 a small tile beside it (an animated width, see `.dropzone`), so
                 another page can be added without the screen asking for one.
