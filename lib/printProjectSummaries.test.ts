@@ -59,7 +59,7 @@ class MemoryStorage {
 }
 const memory = new MemoryStorage();
 
-import { loadPrintProject, loadPrintProjectSummaries } from "@/lib/printProjects";
+import { loadPrintProject, loadPrintProjectHead, loadPrintProjectSummaries } from "@/lib/printProjects";
 import { loadCookbookProjectUnlock, loadCookbookProjectUnlockIds } from "@/lib/cookbookUnlocks";
 
 const BOOK = { id: "book-a", data: { id: "book-a", title: "Nana's Kitchen", updatedAt: 2 } };
@@ -121,6 +121,8 @@ describe("reading the saved-projects list", () => {
         ["saved projects", () => loadPrintProjectSummaries("user-1"), 1],
         ["cookbook unlocks", () => loadCookbookProjectUnlockIds("user-1"), 1],
         ["one saved project", () => loadPrintProject("user-1", "book-a"), 2],
+        // The print page holds every save, and autosave, until this answers.
+        ["one saved project's identity", () => loadPrintProjectHead("user-1", "book-a"), 1],
         ["one cookbook's unlock", () => loadCookbookProjectUnlock("user-1", "book-a"), 1],
       ];
       for (const [name, load, readCount] of loads) {

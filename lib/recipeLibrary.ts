@@ -62,8 +62,10 @@ export interface LibraryRow {
   item: QueueItem;
   /** Where `recipe` came from when it is a project's copy. */
   project?: PrintProject;
-  /** The kept import behind this row, when there is one (what Delete removes). */
-  libraryDocId?: string;
+  /** The kept imports behind this row (what Delete removes). */
+  libraryDocIds: string[];
+  /** The links (a book and its cards) any copy in this row shares through. */
+  linkIds: string[];
 }
 
 export type LibrarySort = "newest" | "oldest" | "edited" | "az";
@@ -225,9 +227,9 @@ export async function removeLibraryRows(
     deletedIds.length = 0;
     hidden.length = 0;
     for (const row of rows) {
-      if (row.libraryDocId) {
-        transaction.delete(doc(db, ...libraryPath(uid), row.libraryDocId));
-        deletedIds.push(row.libraryDocId);
+      for (const id of row.libraryDocIds) {
+        transaction.delete(doc(db, ...libraryPath(uid), id));
+        deletedIds.push(id);
       }
       if (row.projects.length > 0) {
         const marker = {
@@ -260,18 +262,81 @@ function searchTextOf(recipe: Recipe, ...extra: Array<string | undefined>): stri
   );
 }
 
+/** A title as a cook would read it: case, spacing, punctuation and accents
+    aside ("Lemon  Chicken!" is "lemon chicken"). */
+function looseTitleKey(title: string | undefined): string {
+  return (title ?? "")
+    .replace(/&amp;/gi, "&")
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\s!-/:-@[-`{-~\u00a0-\u00bf\u2000-\u206f\u3000-\u303f]+/g, " ")
+    .trim();
+}
+
+/** The words of a recipe, for telling copies apart when there is no page to go
+    by (a photo or pasted recipe). Nothing to compare when it has no
+    ingredients or steps. */
+function contentKey(recipe: Recipe): string | undefined {
+  const lines = [
+    ...(recipe.ingredients ?? []).map(ingredientText),
+    ...(recipe.instructions ?? []).map((step) => step?.text ?? ""),
+  ]
+    .map(looseTitleKey)
+    .filter(Boolean);
+  if (lines.length === 0) return undefined;
+  const text = [looseTitleKey(recipe.title), ...lines].join("|");
+  return `c_${fnv1a(text)}_${fnv1a(text.split("").reverse().join(""))}`;
+}
+
 /**
- * One row per recipe, from the kept imports and the saved projects. A project
- * copy wins over the import it started as (it may have been edited), and the
- * most recently saved project wins among projects.
+ * Every name one copy of a recipe goes by. Two copies sharing any of them are
+ * the same recipe. Picks from Your recipes make separate copies with nothing
+ * tying them to where they came from, so a recipe is known by its link (a
+ * book and its cards), its page (each address it was read from, with its
+ * title, as a roundup page holds several) and its words (a photo or pasted
+ * recipe, or a copy that lost its page).
+ */
+function matchKeysOf(recipe: Recipe, urls: Array<string | undefined>, linkId?: string): string[] {
+  const keys: string[] = [];
+  if (linkId) keys.push(`link_${linkId}`);
+  for (const url of urls) {
+    const page = normalizeSourceUrl(url);
+    if (page) keys.push(`m_${page}#${looseTitleKey(recipe.title)}`);
+  }
+  const words = contentKey(recipe);
+  if (words) keys.push(words);
+  return keys;
+}
+
+interface LibraryCopy {
+  /** The row's key when this copy is the one shown: kept as it always was,
+      since removed rows are remembered by it. */
+  key: string;
+  /** Every other key this copy's row was ever given, for removed rows. */
+  aliases: string[];
+  match: string[];
+  project?: PrintProject;
+  ref?: LibraryProjectRef;
+  item: QueueItem;
+  recipe: Recipe;
+  doc?: LibraryRecipeDoc & { id: string };
+}
+
+/**
+ * One row per recipe, from the kept imports and the saved projects, and the
+ * one rule both "Your recipes" lists use (/projects, and the Add recipes
+ * picker, which passes no imports). A project copy wins over the import it
+ * started as (it may have been edited), and the most recently saved project
+ * wins among projects.
  */
 export function buildLibraryRows(
   docs: Array<LibraryRecipeDoc & { id: string }>,
   projects: PrintProject[],
 ): LibraryRow[] {
-  const rows = new Map<string, LibraryRow>();
   const hiddenKeys = new Set(docs.flatMap((entry) => (entry.hidden && entry.rowKey ? [entry.rowKey] : [])));
   const newestFirst = [...projects].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const copies: LibraryCopy[] = [];
 
   for (const project of newestFirst) {
     const ref: LibraryProjectRef = {
@@ -283,81 +348,110 @@ export function buildLibraryRows(
       for (const item of section.items ?? []) {
         if (!item.recipe || item.status !== "ready" || isBookPage(item)) continue;
         const recipe = item.recipe;
-        const key =
-          (item.link?.id && `link_${item.link.id}`) ||
-          sameRecipeKey(sourceUrlOf(item, recipe), recipe.title) ||
-          `p_${project.id}_${item.id}`;
-        const existing = rows.get(key);
-        if (existing) {
-          if (!existing.projects.some((entry) => entry.id === ref.id)) existing.projects.push(ref);
-          existing.addedAt = Math.min(existing.addedAt, item.addedAt || existing.addedAt);
-          continue;
-        }
-        const editedAt = project.updatedAt || item.addedAt || 0;
-        rows.set(key, {
-          key,
-          title: recipe.title || item.title || "Untitled recipe",
-          image: recipe.image || undefined,
-          sourceHost: hostOf(sourceUrlOf(item, recipe)),
-          addedAt: item.addedAt || project.createdAt || editedAt,
-          editedAt,
-          projects: [ref],
-          searchText: "",
-          recipe,
-          item,
+        const linkKey = item.link?.id ? `link_${item.link.id}` : undefined;
+        const pageKey = sameRecipeKey(sourceUrlOf(item, recipe), recipe.title);
+        const ownKey = `p_${project.id}_${item.id}`;
+        copies.push({
+          key: linkKey || pageKey || ownKey,
+          aliases: [linkKey, pageKey, ownKey].filter((key): key is string => Boolean(key)),
+          match: matchKeysOf(recipe, [recipe.sourceUrl, item.originalUrl], item.link?.id),
           project,
+          ref,
+          item,
+          recipe,
         });
       }
     }
   }
 
-  // Project rows are keyed by link id first; index them by page too, so an
-  // import of the same page finds the project copy.
-  const byPage = new Map<string, LibraryRow>();
-  rows.forEach((row) => {
-    const page = sameRecipeKey(sourceUrlOf(row.item, row.recipe), row.recipe.title);
-    if (page && !byPage.has(page)) byPage.set(page, row);
-  });
-
   for (const entry of docs) {
     if (!entry.recipe || entry.hidden) continue;
-    const page = sameRecipeKey(entry.sourceUrl, entry.recipe.title);
-    const match = page ? byPage.get(page) : undefined;
-    if (match) {
-      match.libraryDocId = entry.id;
-      match.addedAt = Math.min(match.addedAt, entry.importedAt || match.addedAt);
-      continue;
-    }
-    if (page && rows.has(page)) continue;
-    const item: QueueItem = {
-      id: entry.id,
-      method: entry.method as QueueItem["method"],
-      source: entry.source,
-      originalUrl: entry.sourceUrl,
-      status: "ready",
-      title: entry.title,
+    const pageKey = sameRecipeKey(entry.sourceUrl, entry.recipe.title);
+    const ownKey = `d_${entry.id}`;
+    copies.push({
+      key: pageKey ?? ownKey,
+      aliases: pageKey ? [pageKey, ownKey] : [ownKey],
+      match: matchKeysOf(entry.recipe, [entry.sourceUrl, entry.recipe.sourceUrl]),
+      item: {
+        id: entry.id,
+        method: entry.method as QueueItem["method"],
+        source: entry.source,
+        originalUrl: entry.sourceUrl,
+        status: "ready",
+        title: entry.title,
+        recipe: entry.recipe,
+        addedAt: entry.importedAt,
+      },
       recipe: entry.recipe,
-      addedAt: entry.importedAt,
-    };
-    rows.set(page ?? `d_${entry.id}`, {
-      key: page ?? `d_${entry.id}`,
-      title: entry.title,
-      image: entry.recipe.image || undefined,
-      sourceHost: hostOf(entry.sourceUrl),
-      addedAt: entry.importedAt,
-      editedAt: entry.importedAt,
-      projects: [],
-      searchText: "",
-      recipe: entry.recipe,
-      item,
-      libraryDocId: entry.id,
+      doc: entry,
     });
   }
 
-  return Array.from(rows.values()).filter((row) => !hiddenKeys.has(row.key)).map((row) => ({
-    ...row,
-    searchText: searchTextOf(row.recipe, row.sourceHost, ...row.projects.map((ref) => ref.title)),
-  }));
+  // Copies that share any key are one recipe, even through a third copy (a
+  // picked copy with the page, and another of it without).
+  const parent = copies.map((_, index) => index);
+  const find = (index: number): number => {
+    while (parent[index] !== index) {
+      parent[index] = parent[parent[index]];
+      index = parent[index];
+    }
+    return index;
+  };
+  const firstWithKey = new Map<string, number>();
+  copies.forEach((copy, index) => {
+    for (const key of copy.match) {
+      const other = firstWithKey.get(key);
+      if (other === undefined) firstWithKey.set(key, index);
+      else {
+        const [a, b] = [find(other), find(index)];
+        // The earlier copy leads: projects come first, newest first.
+        if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
+      }
+    }
+  });
+
+  const groups = new Map<number, LibraryCopy[]>();
+  copies.forEach((copy, index) => {
+    const root = find(index);
+    const group = groups.get(root);
+    if (group) group.push(copy);
+    else groups.set(root, [copy]);
+  });
+
+  const rows: LibraryRow[] = [];
+  groups.forEach((group) => {
+    if (group.some((copy) => copy.aliases.some((key) => hiddenKeys.has(key)))) return;
+    const shown = group[0];
+    const projectRefs: LibraryProjectRef[] = [];
+    const libraryDocIds: string[] = [];
+    let addedAt = Infinity;
+    for (const copy of group) {
+      if (copy.ref && !projectRefs.some((ref) => ref.id === copy.ref!.id)) projectRefs.push(copy.ref);
+      if (copy.doc && !libraryDocIds.includes(copy.doc.id)) libraryDocIds.push(copy.doc.id);
+      const added = copy.doc ? copy.doc.importedAt : copy.item.addedAt || copy.project?.createdAt;
+      if (added) addedAt = Math.min(addedAt, added);
+    }
+    const editedAt = shown.project
+      ? shown.project.updatedAt || shown.item.addedAt || 0
+      : shown.doc?.importedAt || 0;
+    const sourceHost = hostOf(shown.doc ? shown.doc.sourceUrl : sourceUrlOf(shown.item, shown.recipe));
+    rows.push({
+      key: shown.key,
+      title: shown.doc ? shown.doc.title : shown.recipe.title || shown.item.title || "Untitled recipe",
+      image: shown.recipe.image || undefined,
+      sourceHost,
+      addedAt: Number.isFinite(addedAt) ? addedAt : editedAt,
+      editedAt,
+      projects: projectRefs,
+      searchText: searchTextOf(shown.recipe, sourceHost, ...projectRefs.map((ref) => ref.title)),
+      recipe: shown.recipe,
+      item: shown.item,
+      project: shown.project,
+      libraryDocIds,
+      linkIds: Array.from(new Set(group.flatMap((copy) => (copy.item.link?.id ? [copy.item.link.id] : [])))),
+    });
+  });
+  return rows;
 }
 
 export function visibleLibraryRows(

@@ -524,7 +524,16 @@ export default function ProjectsPage() {
         <header className="mb-cp-5 flex flex-col items-start gap-cp-3 sm:mb-cp-6 sm:flex-row sm:items-center sm:justify-between sm:gap-cp-4">
           <div className="flex items-center gap-cp-3">
             <h1 className={`${PROJECTS_TITLE_SIZE} font-extrabold tracking-[-0.04em] leading-[1.08]`}>
-              {showingRecipes ? "Your recipes" : "Projects"}
+              {/* Just "Recipes" on a phone, beside the switch that says the
+                  same (Amelia, 2026-12-03). */}
+              {showingRecipes ? (
+                <>
+                  <span className="hidden sm:inline">Your recipes</span>
+                  <span className="sm:hidden">Recipes</span>
+                </>
+              ) : (
+                "Projects"
+              )}
             </h1>
             {/* How many there are, beside the title, once they've loaded. */}
             {showingRecipes && library && libraryRows.length > 0 && (
@@ -534,11 +543,11 @@ export default function ProjectsPage() {
             )}
           </div>
           {/* Recipes is the account's own list, so it's there once signed in.
-              On a phone, above the title, left-aligned with it; from tablet up,
-              at the far right of the title's row (Amelia, 2026-12-01). */}
+              On a phone, above the title at the right edge (Amelia,
+              2026-12-03); from tablet up, at the far right of the title's row. */}
           {user && (
             <SegmentedControl<LibraryView>
-              className="order-first sm:order-none"
+              className="order-first self-end sm:order-none sm:self-auto"
               // Switching swaps the whole page, so the highlight just moves.
               animate={false}
               label="Show"

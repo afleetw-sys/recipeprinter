@@ -747,12 +747,20 @@ export async function loadPrintProjectHead(
   ownerUid: string,
   projectId: string,
 ): Promise<{ id: string; revision: number; createdAt?: number; updatedAt?: number } | null> {
-  const [{ doc, getDoc }, { getDb }] = await Promise.all([
+  const [{ doc, getDoc }, { getDb, restartFirestoreNetwork }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
   ]);
   const db = getDb();
-  const found = await getDoc(doc(db, ...recipePrinterProjectPath(ownerUid, projectId))).catch(() => null);
+  // With a deadline: the print page holds every save, autosave included, until
+  // this answers, so a connection that hangs without dropping left a Save press
+  // on "Saving…" for good (lib/serverReadDeadline). No answer in time is
+  // treated like any other failed read here, as no saved copy found; adoption
+  // checks that belief before it writes (lib/anonymousProjectAdoption).
+  const found = await withServerReadDeadline(
+    getDoc(doc(db, ...recipePrinterProjectPath(ownerUid, projectId))),
+    restartFirestoreNetwork,
+  ).catch(() => null);
   if (!found?.exists()) return null;
   const data = found.data() as Partial<PrintProject>;
   return {

@@ -13,7 +13,7 @@ import { BLOCKED_REMEDY, joinedLinksMessage, searchPageMessage, unwrapRedirectUr
 import { errorParts } from "@/lib/friendlyErrors";
 import { anonymousOwnerId } from "@/lib/anonymousOwner";
 import type { ImportFailureCode } from "@/lib/analytics";
-import { imageLimitDetails, imageLimitMessage } from "@/lib/imageImportQuota";
+import { BOOK_PHOTOS_PAUSED_MESSAGE, imageLimitDetails, imageLimitMessage } from "@/lib/imageImportQuota";
 import { noteImportTiming, routeTimingFrom } from "@/lib/importTiming";
 import type { BotWallVendor, ParseResponse, Recipe } from "@/types/recipe";
 
@@ -634,9 +634,16 @@ export async function parseImages(images: string[], opts?: { forCookbook?: boole
       err,
       "We couldn't read a complete recipe from those photos. Make sure the title, ingredients, and steps are visible.",
     );
-    // The hourly photo limit is the one failure Pro gets past. A free cook
-    // building a cookbook was sent to buy Pro by it (2026-11-24), and Pro
-    // doesn't unlock a book, so inside one it only says when photos come back.
+    // A book is never held to the hourly photo limit (Amelia, 2026-11-29), so
+    // inside one a refusal names no limit and offers no Pro. On 2026-11-30 a
+    // deploy that ignored `forCookbook` showed a cook filling a book "You've
+    // already done 10 image imports this hour"; this holds whatever the
+    // backend does.
+    if (forCookbook && friendly.code === "rate_limited") {
+      throw new ImportError(BOOK_PHOTOS_PAUSED_MESSAGE, "rate_limited", friendly.meta, { offersPro: false });
+    }
+    // The hourly photo limit is the one failure Pro gets past. Outside a book
+    // the queue turns `offersPro` into the Pro offer alone, not a failed import.
     const imageLimit = friendly.code === "rate_limited" ? imageLimitDetails(err) : null;
     if (!imageLimit) throw friendly;
     const offersPro = !imageLimit.pro && !forCookbook;

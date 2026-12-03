@@ -109,7 +109,7 @@ const SOURCES: OverviewItem[] = [
   {
     icon: AppsIcon,
     title: "Another app",
-    body: "Sign in to CookPilot, or open a Paprika export file.",
+    body: "Open a Paprika export file, or sign in to CookPilot.",
   },
 ];
 

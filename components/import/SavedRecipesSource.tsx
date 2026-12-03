@@ -2,17 +2,14 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import type { PrintProject, QueueItem } from "@/types/recipe";
-import { filterImportSummaries, importSearchText, type ImportSummary } from "@/lib/importSummary";
-import { ingredientText } from "@/lib/recipeCardLayout";
+import { filterImportSummaries, type ImportSummary } from "@/lib/importSummary";
 import {
   allSelectableSelected as allSelectableSelectedIn,
   selectableQueueIds,
   toggleSelection,
   toggleSingleSelection,
 } from "@/lib/importSelection";
-import { isBookPage } from "@/lib/bookPages";
-import { copiesOfPickedRecipes } from "@/lib/savedRecipeCopies";
-import { projectListTitle } from "@/lib/projectLibrary";
+import { buildLibraryRows, copiesOfLibraryRows, type LibraryRow } from "@/lib/recipeLibrary";
 import {
   RecipeSourceList,
   type LibraryCommitRef,
@@ -48,13 +45,7 @@ export function useSavedRecipesSource(): SavedRecipesSourceConfig | null {
 }
 
 interface Row extends ImportSummary {
-  project: PrintProject;
-  item: QueueItem;
-}
-
-/** The record a recipe in another project shares through, or would. */
-function recordIdOf(project: PrintProject, item: QueueItem): string {
-  return item.link?.id ?? `${project.id}_${item.id}`.replace(/\//g, "_");
+  row: LibraryRow;
 }
 
 /** A few projects at a time: a cook with many books isn't one burst of reads. */
@@ -118,46 +109,26 @@ export function SavedRecipesSource({
     };
   }, [uid, currentProjectId]);
 
-  // One row per recipe, however many projects it is in: a recipe linked into
-  // a book and its cards is one recipe, listed once.
-  const rows = useMemo<Row[]>(() => {
-    const seen = new Set<string>();
-    const out: Row[] = [];
-    for (const project of projects ?? []) {
-      const projectName = projectListTitle(project);
-      for (const section of project.sections ?? []) {
-        for (const item of section.items ?? []) {
-          if (!item.recipe || item.status !== "ready" || isBookPage(item)) continue;
-          const recordId = recordIdOf(project, item);
-          if (seen.has(recordId)) continue;
-          seen.add(recordId);
-          const recipe = item.recipe;
-          out.push({
-            id: recordId,
-            queueId: recordId,
-            title: recipe.title || item.title || "Untitled recipe",
-            imageURL: recipe.image || undefined,
-            searchText: importSearchText(
-              recipe.title || item.title,
-              projectName,
-              recipe.sourceName,
-              ...(recipe.tags ?? []),
-              ...(recipe.ingredients ?? []).map(ingredientText),
-            ),
-            project,
-            item,
-          });
-        }
-      }
-    }
-    return out;
-  }, [projects]);
+  // One row per recipe, however many projects or copies it is in, by the same
+  // rule as Your recipes on /projects (lib/recipeLibrary).
+  const rows = useMemo<Row[]>(
+    () =>
+      buildLibraryRows([], projects ?? []).map((row) => ({
+        id: row.key,
+        queueId: row.key,
+        title: row.title,
+        imageURL: row.image,
+        searchText: row.searchText,
+        row,
+      })),
+    [projects],
+  );
 
   // A recipe already linked into this project is in, and can't be added twice.
-  const addedIds = useMemo(
-    () => new Set(items.flatMap((item) => (item.link ? [item.link.id] : []))),
-    [items],
-  );
+  const addedIds = useMemo(() => {
+    const linked = new Set(items.flatMap((item) => (item.link ? [item.link.id] : [])));
+    return new Set(rows.flatMap((entry) => (entry.row.linkIds.some((id) => linked.has(id)) ? [entry.queueId] : [])));
+  }, [items, rows]);
   const visibleRows = useMemo(() => filterImportSummaries(rows, queryText), [rows, queryText]);
   const allVisibleSelected = allSelectableSelectedIn(visibleRows, addedIds, selectedIds);
 
@@ -168,7 +139,7 @@ export function SavedRecipesSource({
     setCommitting(true);
     setError(null);
     try {
-      const copies = copiesOfPickedRecipes(chosen);
+      const copies = copiesOfLibraryRows(chosen.map((entry) => entry.row));
       onAdd(copies);
       setSelectedIds(new Set());
       return true;

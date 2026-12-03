@@ -2814,10 +2814,10 @@
       max-width: calc(100vw - 58px);
       gap: 6px 10px;
     }
-    /* The buttons wrap beside the count rather than dropping below it as a
-       block: two lines, not three. */
+    /* On a phone the header row keeps only the count; the buttons float at
+       the foot of the screen (`.data-table__float`), where a thumb is. */
     .data-table .data-table__bulk-actions {
-      display: contents;
+      display: none;
     }
   }
   .data-table {
@@ -2903,6 +2903,57 @@
   }
   .data-table__bulk-count {
     font-weight: 700;
+  }
+  /* The selection's buttons on a phone (DataTable): a pill floating at the foot
+     of the screen, only while something is ticked (Amelia, 2026-12-03). It
+     floats, so it takes a shadow (flat everywhere else). */
+  .data-table__float {
+    display: none;
+  }
+  @media (max-width: 639px) {
+    .data-table__float {
+      position: fixed;
+      left: 50%;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      z-index: var(--z-sticky);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100vw - 24px);
+      padding: 8px;
+      border: 1px solid var(--cp-line);
+      border-radius: 999px;
+      background: var(--cp-card);
+      box-shadow: var(--cp-shadow-lg);
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    .data-table__float .btn {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+    }
+    .data-table__float .icon-button {
+      flex: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+    }    /* Room at the foot of the page so the bar never covers the last of it. */
+    body:has(.data-table__float) {
+      padding-bottom: 80px;
+    }
+  }
+  /* The narrowest phones (320px) fit the labels, not their icons too. */
+  @media (max-width: 359px) {
+    .data-table__float .btn > svg {
+      display: none;
+    }
+  }
+  /* A selection button's label: the long one in the header row, the short one
+     in the phone's floating bar. */
+  .data-table__float .data-table__label-long,
+  .data-table__bulk-actions .data-table__label-short {
+    display: none;
   }
   .data-table__bulk-actions {
     display: flex;

@@ -537,11 +537,15 @@ export interface BookCapInfo {
   withheld?: QueueItem[];
 }
 
-/** An import that didn't start because the free allowance is used up. */
+/** An import that didn't start because the free allowance is used up, or
+    (`kind: "image_hourly"`) a free photo import outside a cookbook that
+    CookPilot refused for the hour. Either way the cook sees the Pro offer
+    and no failed import. */
 export interface ImportLimitInfo {
   source: ImportMethod;
   /** The server's count, when it answered; absent if it couldn't be reached. */
   usage?: ImportUsage;
+  kind?: "image_hourly";
 }
 
 export function useQueue() {
@@ -1094,7 +1098,15 @@ export function useQueue() {
         const placeholder = origin.hostname ? placeholderHostMessage(origin.hostname) : null;
         const reason = truncateReason(err);
         const category = err instanceof ImportError ? err.code : "unknown";
-        patch(id, {
+        // The free hourly photo limit outside a cookbook: a limit, not a failed
+        // import, so the cook gets the Pro offer alone, as for the used-up
+        // allowance above (Amelia, 2026-12-01). The event below still counts
+        // it, as `rate_limited`. A page that wired no offer keeps the card.
+        const upgradeInstead = err instanceof ImportError && err.offersPro && onImportLimitReachedRef.current;
+        if (upgradeInstead) {
+          commit(itemsRef.current.filter((it) => it.id !== id));
+          upgradeInstead({ source: origin.source, kind: "image_hourly" });
+        } else patch(id, {
           status: "error",
           error:
             placeholder ??
