@@ -6224,7 +6224,9 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 10px 16px;
+  /* Full-size buttons a thumb can hit, clear of the home indicator (Amelia,
+     2026-12-03: the compact bar read as an afterthought). */
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--cp-line);
   background: var(--cp-card);
 }
@@ -11453,6 +11455,15 @@ textarea.recipe-card__toc-title {
   min-height: 0;
   padding: 20px;
   overflow-y: auto;
+}
+/* New recipe | From this book, above whichever one is showing. A hairline
+   under it, so it reads as the question before the import tabs rather than
+   two more of them. */
+.recipe-add-dialog__source {
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--cp-line);
 }
 
 /* The library pickers end in a button pinned to the bottom of this scroller

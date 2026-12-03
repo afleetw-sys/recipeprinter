@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BookIcon, CheckIcon, ChevronLeftIcon, GripIcon, ICON_SIZE, MoreHorizontalIcon, PagePlusIcon, PlusIcon, TrashIcon, XIcon } from "@/components/icons";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
+import { holdKeyboard } from "@/lib/keyboardHandoff";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
 import { ScaledPage } from "@/components/print/ScaledPage";
@@ -188,7 +189,7 @@ export function MobilePagesPanel({
   const [cols, setCols] = useState(3);
   const [tileW, setTileW] = useState(MIN_TILE);
   const [selected, setSelected] = useState<string[]>([]);
-  const [moveAt, setMoveAt] = useState<{ x: number; y: number } | null>(null);
+  const [moveAt, setMoveAt] = useState<{ x: number; y: number; above?: number } | null>(null);
   const [drop, setDrop] = useState<{
     recipeId?: string;
     chapterId?: string;
@@ -206,8 +207,13 @@ export function MobilePagesPanel({
   const [selectedChapter, setSelectedChapter] = useState<string | null>(null);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const fabRef = useRef<HTMLDivElement | null>(null);
-  // Add's "Chapter": the ids before it, so the one it makes can be opened.
-  const awaitingNewChapter = useRef<Set<string> | null>(null);
+  // A chapter about to be made (Add's "Chapter", or Move to's "New
+  // chapter"): the ids before it, so the one it makes can be opened, and the
+  // keyboard already up for its name (lib/keyboardHandoff.ts).
+  const awaitingNewChapter = useRef<{ before: Set<string>; keyboard: ReturnType<typeof holdKeyboard> } | null>(null);
+  const expectNewChapter = () => {
+    awaitingNewChapter.current = { before: new Set(sections.map((section) => section.id)), keyboard: holdKeyboard() };
+  };
 
   // Starts at the top of the top bar, whose own buttons step aside while it's
   // open, so the sheet's first row is the bar's row: "Pages" left of the page
@@ -324,6 +330,7 @@ export function MobilePagesPanel({
       setOrganizeOn(false);
       setOpenChapter(null);
       setAddMenuOpen(false);
+      awaitingNewChapter.current?.keyboard.handTo(null);
       awaitingNewChapter.current = null;
     }
   }, [open]);
@@ -337,15 +344,21 @@ export function MobilePagesPanel({
 
   // The chapter Add just made opens, with its name ready to type over.
   useEffect(() => {
-    const before = awaitingNewChapter.current;
-    if (!before) return;
-    const made = sections.find((section) => !before.has(section.id));
+    const awaiting = awaitingNewChapter.current;
+    if (!awaiting) return;
+    const made = sections.find((section) => !awaiting.before.has(section.id));
     if (!made) return;
     awaitingNewChapter.current = null;
     setOpenChapter(made.id);
-    requestAnimationFrame(() =>
-      document.querySelector<HTMLInputElement>(`[data-chapter-name-input="${made.id}"]`)?.select(),
-    );
+    // The opened chapter, and its name field, are drawn a render or two
+    // later; waiting one frame found nothing, so the name never opened.
+    let frames = 0;
+    const handOver = () => {
+      const field = document.querySelector<HTMLInputElement>(`.recipe-pages-view__chapter-title[data-chapter-name-input="${made.id}"]`);
+      if (field || frames++ > 30) awaiting.keyboard.handTo(field);
+      else requestAnimationFrame(handOver);
+    };
+    requestAnimationFrame(handOver);
   }, [sections]);
 
   // A recipe that's been deleted leaves the selection with it.
@@ -876,8 +889,8 @@ export function MobilePagesPanel({
       {organizing && (
         <p className="recipe-pages-view__hint">
           {boards && !openGroup
-            ? "Hold a chapter to drag it into place. Tick one to delete it."
-            : "Hold a recipe to drag it. Tick recipes to move or delete them."}
+            ? "Drag to reorder, or select one to delete it."
+            : "Drag to reorder, or select to move into a chapter."}
         </p>
       )}
       <div ref={setScroller} className="recipe-pages-view__scroll">
@@ -921,7 +934,7 @@ export function MobilePagesPanel({
               <span className="recipe-pages-view__count">1 chapter selected</span>
               <button
                 type="button"
-                className="btn btn-ghost btn-ghost--danger btn-compact"
+                className="btn btn-ghost btn-ghost--danger"
                 onClick={() => {
                   onDeleteChapter(selectedChapter);
                   setSelectedChapter(null);
@@ -936,23 +949,26 @@ export function MobilePagesPanel({
               <span className="recipe-pages-view__count">{selected.length} selected</span>
               <button
                 type="button"
-                className="btn btn-secondary btn-compact"
-                onClick={(event) => {
-                  const box = event.currentTarget.getBoundingClientRect();
-                  setMoveAt({ x: box.left, y: box.top - 8 });
-                }}
-              >
-                Move to
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost btn-ghost--danger btn-compact"
+                className="btn btn-ghost btn-ghost--danger"
                 // The selection stays until they're gone: cancelling the
                 // confirm keeps what was ticked.
                 onClick={() => onDeleteRecipes(selected)}
               >
                 <TrashIcon size={ICON_SIZE.sm} />
                 Delete
+              </button>
+              {/* The main thing a selection is for, so the primary, last. */}
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={(event) => {
+                  const box = event.currentTarget.getBoundingClientRect();
+                  // Opens upward from the bar, so it never covers the bar.
+                  const bar = event.currentTarget.parentElement?.getBoundingClientRect() ?? box;
+                  setMoveAt({ x: box.right, y: box.top, above: bar.top - 8 });
+                }}
+              >
+                Move to
               </button>
             </>
           )}
@@ -1012,7 +1028,7 @@ export function MobilePagesPanel({
                 onClick={() => {
                   setAddMenuOpen(false);
                   // The new chapter opens, its name ready to type.
-                  awaitingNewChapter.current = new Set(sections.map((section) => section.id));
+                  expectNewChapter();
                   onAddChapter();
                 }}
               >
@@ -1045,6 +1061,9 @@ export function MobilePagesPanel({
             setSelected([]);
           }}
           onNewSection={() => {
+            // Opens on the chapter it made, its name ready to type, as Add's
+            // "Chapter" does.
+            expectNewChapter();
             onNewChapterFrom(selected);
             setSelected([]);
           }}
