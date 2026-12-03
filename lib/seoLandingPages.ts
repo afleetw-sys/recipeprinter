@@ -4223,7 +4223,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // has, the cook's own recipes, and on "cookbook gift card", which almost
     // nobody sells (Amelia, 2026-12-02).
     slug: "gift-for-someone-who-loves-to-cook",
-    contentUpdated: "2026-12-02",
+    contentUpdated: "2026-12-03",
     primaryKeyword: "gift for someone who loves to cook",
     secondaryKeywords: [
       "gift for mom who loves to cook",
@@ -4243,7 +4243,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     h1: "A gift for someone who loves to cook",
     breadcrumbLabel: "Gift for a cook",
     lede:
-      "Give them a beautiful home for their own recipes. With a RecipePrinter gift card, they turn the dishes they already love to make into a cookbook of their own or a box of printed recipe cards.",
+      "Give them the cookbook they've always meant to make. A RecipePrinter gift card lets them gather their favorite recipes from wherever they keep them (recipe sites, apps, photos, handwritten cards) into a cookbook to print and keep, or into recipe cards for the box by the stove. It's a gift that's all about them, and one the family will hold on to.",
     answerList: {
       heading: "Two gifts to choose from",
       intro: "Each costs the same as buying it for yourself.",
@@ -4293,6 +4293,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "A gift that's ready tonight",
+        image: "print-cookbook",
         body:
           "There's nothing to ship and nothing to wait for. The card is yours the moment you pay, so it works for a birthday tomorrow, Mother's Day morning or Christmas Eve.",
       },
