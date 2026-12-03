@@ -2557,6 +2557,11 @@
   padding-top: 0;
   max-height: min(22rem, calc(100vh - 32px));
   overflow-y: auto;
+  /* A swipe that reaches the end of the list stops there. On a phone with
+     the keyboard up the page behind can scroll, and iOS handed the rest of
+     the swipe to it; that scroll closed the list (useMenuDismiss) before a
+     size was picked, so sizing while typing did nothing. */
+  overscroll-behavior: contain;
   /* It still scrolls (wheel, trackpad, touch); it just draws no bar, which
      in a list this narrow took a third of its width. */
   scrollbar-width: none;
