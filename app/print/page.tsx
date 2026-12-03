@@ -9147,6 +9147,19 @@ export default function PrintPage() {
           }}
           onSignInRequired={handleProSignInRequired}
           onChoose={continueProCheckout}
+          // Building a book instead: this job's recipes into a new cookbook
+          // (the ⋯ menu's "Make a cookbook"), or, with nothing to carry over
+          // or no account to save the cards in, this job becomes the book,
+          // as the homepage's Cookbook tab makes one.
+          onMakeCookbook={
+            cookbookMode
+              ? undefined
+              : () => {
+                  track("pro_dialog_cookbook_clicked", { trigger: proUpgradeTrigger });
+                  if (makeCookbookOffered) setMakeCookbookOpen(true);
+                  else beginCookbookBuild({ offerAfter: true });
+                }
+          }
         />
       )}
       {/* A redeemed gift cookbook is spent only when the cook says so. The
