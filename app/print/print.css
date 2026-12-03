@@ -7486,6 +7486,53 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   background: none;
 }
 
+/* ── A chapter photo "In page" ────────────────────────────────────────────
+   The cover's In page (`.recipe-card__cover-inset`), on the chapter opener:
+   the theme's own opener with its art, the words centered, and the photo under
+   them at the cover's size. It used to be a full-width band across the top on
+   the band themes and a small frame ABOVE the title on the framed ones, so the
+   one choice made three different pages. The photo sits inside the words'
+   block (RecipeCardPrint), so the themes' clearances for their foot art
+   (`[data-quiet-theme] .recipe-card__chapter-body` below) apply to it too.
+   Named with the card set so it outranks every theme's opener rules. */
+.recipe-card-set .recipe-card.recipe-card--chapter-photo-inset {
+  grid-template-rows: 1fr;
+}
+.recipe-card-set .recipe-card.recipe-card--chapter-photo-inset .recipe-card__chapter-body {
+  position: relative;
+  inset: auto;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1in 0.85in;
+}
+.recipe-card-set .recipe-card.recipe-card--chapter-photo-inset .recipe-card__chapter-eyebrow,
+.recipe-card-set .recipe-card.recipe-card--chapter-photo-inset .recipe-card__divider-title,
+.recipe-card-set .recipe-card.recipe-card--chapter-photo-inset .recipe-card__chapter-subtitle,
+.recipe-card-set .recipe-card.recipe-card--chapter-photo-inset .recipe-card__chapter-intro {
+  text-align: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+.recipe-card-set .recipe-card.recipe-card--chapter-photo-inset .recipe-card__chapter-photo--inset {
+  display: block;
+  position: relative;
+  flex: none;
+  width: var(--rp-inset-photo-width);
+  height: var(--rp-inset-photo-height);
+  margin-top: var(--rp-inset-photo-gap);
+  border-radius: 0.06in;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--recipe-bg) 88%, var(--recipe-muted));
+}
+/* Heirloom and Keepsake already center their opener in a padded column; the
+   words' block keeps their geometry, so it adds no padding of its own. */
+.recipe-card-set.recipe-template--heirloom .recipe-card.recipe-card--chapter-photo-inset .recipe-card__chapter-body,
+.recipe-card-set.recipe-template--keepsake .recipe-card.recipe-card--chapter-photo-inset .recipe-card__chapter-body {
+  padding: 0;
+  width: 100%;
+}
+
 /* ── A page the cook made themselves ──────────────────────────────────────
    Their own image edge to edge, or a blank: plain paper, none of the theme's
    framing, padding or decoration, whatever the theme does to its covers. The
@@ -8399,12 +8446,20 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
    The gap above it is at least the one between a theme's rule and its author
    line (Heirloom's is 0.58in): any less and the byline and edition drift
    down onto the photo instead of reading with the title. */
+/* The In page photo's shape, shared with a chapter opener's In page photo
+   (`.recipe-card__chapter-photo--inset`), so the two stay one design. */
+.recipe-card {
+  --rp-inset-photo-width: 82%;
+  --rp-inset-photo-height: calc(var(--recipe-card-min-height, 11in) * 0.3);
+  --rp-inset-photo-gap: 0.56in;
+}
+
 .recipe-card__cover-inset {
   position: relative;
   flex: none;
-  width: 82%;
-  height: calc(var(--recipe-card-min-height, 11in) * 0.3);
-  margin-top: 0.56in;
+  width: var(--rp-inset-photo-width);
+  height: var(--rp-inset-photo-height);
+  margin-top: var(--rp-inset-photo-gap);
   overflow: hidden;
   border-radius: 0.06in;
   background: color-mix(in srgb, var(--recipe-bg) 88%, var(--recipe-muted));
@@ -13802,7 +13857,8 @@ textarea.recipe-card__toc-title {
 /* ── A photo replaces the theme's decoration ──────────────────────────────
    On a cookbook's decorative pages, a photo IS the decoration: a cover, back
    cover, or dedication with a photo or collage (`data-cover-mode`), and a
-   chapter opener with a photo. The theme's own motif (Counter's band,
+   chapter opener with a Full page photo. An In page photo keeps the theme's
+   design around it, on a chapter as on a cover. The theme's own motif (Counter's band,
    Garden's cityscape, Christmas's hats, Poster's frame…) laid over or around
    a photo just crowds it, so on those pages it goes. Pages without a photo
    keep it, and so does every recipe page. Bistro is not listed: its covers
@@ -13829,7 +13885,7 @@ textarea.recipe-card__toc-title {
     .recipe-card__winter-flakes-right,
     .recipe-card__winter-snowman
   ),
-.recipe-card.recipe-card--chapter-with-photo
+.recipe-card.recipe-card--chapter-with-photo:not(.recipe-card--chapter-photo-inset)
   :is(
     .recipe-card__counter-band,
     .recipe-card__pantry-rules,
