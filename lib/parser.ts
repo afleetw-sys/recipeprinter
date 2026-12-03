@@ -47,6 +47,9 @@ export interface ImportErrorMeta {
       ImportError's own message is copy for the cook, so without this an event
       can't say whether the connection dropped or the function crashed. */
   errorDetail?: string;
+  /** The cause CookPilot named, when it named one: what a caller can act on
+      (a `pdf-not-supported` link is read as a PDF instead). */
+  cookPilotReason?: string;
 }
 
 /**
@@ -252,6 +255,7 @@ function friendlyError(
   if (explained) {
     return new ImportError(explained.message, explained.failure, {
       errorDetail: `${code || "no-code"} ${explained.reason}`.slice(0, 160),
+      cookPilotReason: explained.reason,
     });
   }
   const friendly = classifyError(err, fallback, noRecipeCopy, unavailableCopy);
@@ -416,7 +420,13 @@ async function parseUrlLocally(
       parserExhausted: data.parserExhausted,
       rateLimited: data.rateLimited,
       failure: data.failure,
-      meta: data.botWall ? { botVendor: data.botWall.vendor } : undefined,
+      meta:
+        data.botWall || data.reason
+          ? {
+              ...(data.botWall ? { botVendor: data.botWall.vendor } : {}),
+              ...(data.reason ? { cookPilotReason: data.reason } : {}),
+            }
+          : undefined,
     };
   } catch {
     /* Fall back to CookPilot's callable parser below. */

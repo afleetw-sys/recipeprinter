@@ -1,9 +1,7 @@
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 import { adaptCookPilotRecipes, normalizeImportURL } from "@/lib/cookpilot";
 import { BLOCKED_REMEDY, joinedLinksMessage, searchPageMessage, unwrapRedirectUrl } from "@/lib/importUrl";
-import { isBlockedAddress } from "@/lib/server/publicAddress";
+import { publicHttpUrlProblem } from "@/lib/server/publicUrl";
 import { callerKey, rateLimit } from "@/lib/server/rateLimit";
 import { isFromAnotherSite } from "@/lib/server/requestOrigin";
 import { requestDeadline, type Deadline } from "@/lib/server/requestDeadline";
@@ -124,17 +122,20 @@ interface ErrorOptions {
       unset where we genuinely do not know: the client's status mapping is the
       right answer then, and asserting a guess would be worse than it. */
   failure?: ImportFailureCode;
+  /** CookPilot's named cause, so the client can act on it (a PDF link is read as a PDF). */
+  reason?: string;
   botWall?: { vendor: BotWallVendor };
 }
 
 function errorResponse(error: string, opts: ErrorOptions = {}) {
-  const { status = 400, parserExhausted = false, failure, botWall } = opts;
+  const { status = 400, parserExhausted = false, failure, reason, botWall } = opts;
   return NextResponse.json(
     {
       success: false,
       error,
       ...(parserExhausted ? { parserExhausted: true as const } : {}),
       ...(failure ? { failure } : {}),
+      ...(reason ? { reason } : {}),
       ...(botWall ? { botWall } : {}),
     } satisfies ParseResponse,
     { status },
@@ -142,28 +143,11 @@ function errorResponse(error: string, opts: ErrorOptions = {}) {
 }
 
 async function validatePublicHttpUrl(url: URL) {
-  if (url.protocol !== "http:" && url.protocol !== "https:") {
+  const problem = await publicHttpUrlProblem(url);
+  if (problem === "scheme") {
     throw new ParseHttpError("Use a regular website link that starts with http:// or https://.");
   }
-
-  const hostname = url.hostname.toLowerCase();
-  if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local")) {
-    throw new ParseHttpError("That URL doesn't look like a public recipe page.");
-  }
-
-  // `URL` keeps the brackets on an IPv6 literal (`[::1]`), and `isIP` rejects
-  // them, so a literal used to skip this branch, fail the DNS lookup below, and
-  // surface as a generic 500 instead of being named for what it is.
-  const literal = hostname.startsWith("[") && hostname.endsWith("]") ? hostname.slice(1, -1) : hostname;
-  if (isIP(literal)) {
-    if (isBlockedAddress(literal)) {
-      throw new ParseHttpError("That URL doesn't look like a public recipe page.");
-    }
-    return;
-  }
-
-  const addresses = await lookup(hostname, { all: true, verbatim: true });
-  if (addresses.length === 0 || addresses.some((address) => isBlockedAddress(address.address))) {
+  if (problem === "private") {
     throw new ParseHttpError("That URL doesn't look like a public recipe page.");
   }
 }
@@ -705,7 +689,12 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
   // the second try. Every failure of ours after that answers with it.
   let explainedByCookPilot: ReasonedFailure | null = null;
   const explainedResponse = (explained: ReasonedFailure, status: number) =>
-    errorResponse(explained.message, { status, parserExhausted, failure: explained.failure });
+    errorResponse(explained.message, {
+      status,
+      parserExhausted,
+      failure: explained.failure,
+      reason: explained.reason,
+    });
 
   try {
     // Validate BEFORE the parser call, not just inside `fetchPublicHtml`.
@@ -749,6 +738,7 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
         // place for the same answer.
         parserExhausted: true,
         failure: cookPilot.explained?.failure ?? "blocked",
+        reason,
         ...(isBotWall ? { botWall: { vendor: "generic" as const } } : {}),
       });
     }
@@ -761,6 +751,7 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
         status: 422,
         parserExhausted: true,
         failure: cookPilot.explained?.failure ?? "no_recipe",
+        reason: cookPilot.explained?.reason,
       });
     }
 

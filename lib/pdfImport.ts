@@ -21,13 +21,15 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { ImportError } from "@/lib/parser";
+import type { ImportFailureCode } from "@/types/recipe";
 
 type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 type PdfLoadingTask = ReturnType<PdfJs["getDocument"]>;
 type PdfDocument = Awaited<PdfLoadingTask["promise"]>;
 type PdfPage = Awaited<ReturnType<PdfDocument["getPage"]>>;
 
-export const MAX_PDF_FILE_BYTES = 50 * 1024 * 1024;
+/** Shared with /api/pdf-link, so a linked PDF and a chosen one have one size cap. */
+export { MAX_PDF_FILE_BYTES } from "@/lib/pdfLink";
 /** CookPilot refuses `ocrText` over 40,000 characters. */
 const MAX_PDF_TEXT_CHARS = 40_000;
 /** A recipe saved from a site runs a few pages, comments included. Past this it's a book. */
@@ -43,6 +45,38 @@ const JPEG_QUALITY = 0.82;
 
 export function isPdf(file: File): boolean {
   return file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+}
+
+/**
+ * The PDF behind a link, fetched by /api/pdf-link (the browser can't fetch
+ * another site's file). Read from there exactly as a chosen PDF is.
+ */
+export async function fetchLinkedPdf(url: string): Promise<File> {
+  let response: Response;
+  try {
+    response = await fetch("/api/pdf-link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
+  } catch {
+    throw new ImportError(
+      "The connection dropped before we got the PDF. Check your signal and try again.",
+      "network",
+    );
+  }
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: unknown; failure?: unknown } | null;
+    throw new ImportError(
+      typeof body?.error === "string"
+        ? body.error
+        : "We couldn't open the PDF from that link. Download it, then choose it in the Photo tab.",
+      typeof body?.failure === "string" ? (body.failure as ImportFailureCode) : "unknown",
+      { errorDetail: `pdf-link ${response.status}` },
+    );
+  }
+  const blob = await response.blob();
+  return new File([blob], "linked.pdf", { type: "application/pdf" });
 }
 
 export type PdfImportInput =
