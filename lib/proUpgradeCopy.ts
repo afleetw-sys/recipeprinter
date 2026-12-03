@@ -296,7 +296,10 @@ export interface ProUpgradeCopy {
 
 export const GENERIC_COPY: ProUpgradeCopy = {
   title: "Upgrade to RecipePrinter Pro",
-  body: "Import, theme and print your whole recipe collection.",
+  // Names recipe cards, the homepage's other tab from Cookbook: "your whole
+  // recipe collection" read as a cookbook to people building one (Amelia,
+  // 2026-12-03).
+  body: "Print a whole stack of recipe cards at once, in any theme or size.",
   benefits: PRO_BENEFITS,
   ...splitBenefits([]),
   ctaLabel: "Get Pro",
