@@ -28,6 +28,8 @@ const GAP = 12;
     gap: the page is drawn to fit inside them, never under them. */
 const FRAME_BORDER = 1;
 const MOSAIC_GAP = 2;
+/** How long a dragged recipe rests on a chapter's back arrow before backing out. */
+const BACK_HOLD_MS = 450;
 /** How long a finger rests on a recipe, in Organize, before it's a drag. */
 /** How long the sheet takes to open out of the tab, and to shrink back into it (print.css). */
 const OPEN_MS = 320;
@@ -219,6 +221,10 @@ export function MobilePagesPanel({
     chapterId?: string;
     after?: boolean;
     sectionId?: string;
+    /** A recipe held over a chapter's board card: it goes in, last. */
+    intoChapter?: string;
+    /** Held over an open chapter's back arrow: back out to the board. */
+    back?: boolean;
   } | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   // A chapter opened from its board card (Amelia, 2026-11-30): its pages
@@ -431,6 +437,13 @@ export function MobilePagesPanel({
     raf: number;
     x: number;
     y: number;
+    /** What the finger first touched. Its touches keep coming to it even
+     * once it has left the page, so the drag listens there. */
+    source: EventTarget;
+    /** Counting down to back out of the chapter. */
+    backTimer: number | null;
+    /** The tile is a copy carried over the board: its own left with its chapter. */
+    ghost: boolean;
   } | null>(null);
   const dropRef = useRef(drop);
   dropRef.current = drop;
@@ -446,6 +459,10 @@ export function MobilePagesPanel({
         const box = card.getBoundingClientRect();
         return { chapterId: card.dataset.dragChapter!, after: x > box.left + box.width / 2 };
       }
+      if (hit?.closest("[data-drag-back]")) return { back: true };
+      // A chapter's card on the board takes a recipe in, at its end.
+      const into = hit?.closest<HTMLElement>("[data-drag-chapter]");
+      if (into) return { intoChapter: into.dataset.dragChapter! };
       const tile = hit?.closest<HTMLElement>("[data-drop-recipe]");
       if (tile) {
         const box = tile.getBoundingClientRect();
@@ -467,6 +484,28 @@ export function MobilePagesPanel({
       else if (state.y > box.bottom - edge) scroller.scrollTop += 8;
       state.raf = requestAnimationFrame(autoScroll);
     };
+    // Held over the back arrow, a recipe leaves its chapter for the board,
+    // where every chapter's card takes it in. The chapter's grid goes, and
+    // the tile with it, so a copy of the tile carries on under the finger.
+    const springBack = (state: NonNullable<typeof dragState.current>) => {
+      state.backTimer = null;
+      if (dragState.current !== state || state.ghost) return;
+      const box = state.tile.getBoundingClientRect();
+      const dx = state.x - state.startX;
+      const dy = state.y - state.startY;
+      const ghost = state.tile.cloneNode(true) as HTMLElement;
+      ghost.removeAttribute("data-drop-recipe");
+      ghost.style.cssText = `position:fixed;left:${box.left - dx}px;top:${box.top - dy}px;width:${box.width}px;margin:0;z-index:1000;pointer-events:none;transform:translate(${dx}px, ${dy}px);`;
+      state.tile.style.transform = "";
+      state.tile.classList.remove("is-dragging");
+      document.body.appendChild(ghost);
+      state.tile = ghost;
+      state.ghost = true;
+      setDrop(null);
+      setSelected([]);
+      setOpenChapter(null);
+      scroller.scrollTop = 0;
+    };
     const onStart = (event: TouchEvent) => {
       const touch = event.touches[0];
       const card = (event.target as Element | null)?.closest<HTMLElement>("[data-drag-chapter]");
@@ -483,7 +522,13 @@ export function MobilePagesPanel({
         raf: 0,
         x: touch.clientX,
         y: touch.clientY,
+        source: event.target ?? scroller,
+        backTimer: null as number | null,
+        ghost: false,
       };
+      state.source.addEventListener("touchmove", onMove as EventListener, { passive: false });
+      state.source.addEventListener("touchend", onEnd as EventListener, { passive: false });
+      state.source.addEventListener("touchcancel", onCancel);
       state.timer = window.setTimeout(() => {
         state.live = true;
         tile.classList.add("is-dragging");
@@ -518,15 +563,18 @@ export function MobilePagesPanel({
       state.y = touch.clientY;
       if (!state.live) {
         // Moved before the hold: it's a scroll.
-        if (Math.hypot(touch.clientX - state.startX, touch.clientY - state.startY) > 10) {
-          if (state.timer) window.clearTimeout(state.timer);
-          dragState.current = null;
-        }
+        if (Math.hypot(touch.clientX - state.startX, touch.clientY - state.startY) > 10) finish(false);
         return;
       }
       event.preventDefault();
       state.tile.style.transform = `translate(${touch.clientX - state.startX}px, ${touch.clientY - state.startY}px)`;
       const target = targetAt(touch.clientX, touch.clientY, state.kind);
+      if (target?.back) {
+        state.backTimer ??= window.setTimeout(() => springBack(state), BACK_HOLD_MS);
+      } else if (state.backTimer) {
+        window.clearTimeout(state.backTimer);
+        state.backTimer = null;
+      }
       setDrop(target && target.recipeId !== state.id && target.chapterId !== state.id ? target : null);
     };
     const finish = (commit: boolean) => {
@@ -534,9 +582,14 @@ export function MobilePagesPanel({
       dragState.current = null;
       if (!state) return;
       if (state.timer) window.clearTimeout(state.timer);
+      if (state.backTimer) window.clearTimeout(state.backTimer);
+      state.source.removeEventListener("touchmove", onMove as EventListener);
+      state.source.removeEventListener("touchend", onEnd as EventListener);
+      state.source.removeEventListener("touchcancel", onCancel);
       cancelAnimationFrame(state.raf);
       state.tile.style.transform = "";
       state.tile.classList.remove("is-dragging");
+      if (state.ghost) state.tile.remove();
       setDragging(null);
       const target = dropRef.current;
       setDrop(null);
@@ -558,6 +611,11 @@ export function MobilePagesPanel({
         reorderChapter(state.id, order[at + (target.after ? 1 : 0)] ?? null);
         return;
       }
+      if (target.intoChapter) {
+        const ids = idsOf(target.intoChapter).filter((id) => id !== state.id);
+        reorder(state.id, target.intoChapter, ids.length);
+        return;
+      }
       if (target.sectionId) {
         reorder(state.id, target.sectionId, 0);
         return;
@@ -576,14 +634,8 @@ export function MobilePagesPanel({
     };
     const onCancel = () => finish(false);
     scroller.addEventListener("touchstart", onStart, { passive: true });
-    scroller.addEventListener("touchmove", onMove, { passive: false });
-    scroller.addEventListener("touchend", onEnd, { passive: false });
-    scroller.addEventListener("touchcancel", onCancel);
     return () => {
       scroller.removeEventListener("touchstart", onStart);
-      scroller.removeEventListener("touchmove", onMove);
-      scroller.removeEventListener("touchend", onEnd);
-      scroller.removeEventListener("touchcancel", onCancel);
       finish(false);
     };
   }, [open, arranging, scroller]);
@@ -746,7 +798,9 @@ export function MobilePagesPanel({
             >
               <button
                 type="button"
-                className={`recipe-pages-view__board rp-long-press ${picked ? "is-selected" : ""}`}
+                className={`recipe-pages-view__board rp-long-press ${picked ? "is-selected" : ""} ${
+                  drop?.intoChapter === group.key ? "is-drop-target" : ""
+                }`}
                 // Organize: hold to drag the chapter into place, tap to tick it.
                 data-drag-chapter={cookbookMode ? group.key : undefined}
                 aria-pressed={organizing ? picked : undefined}
@@ -965,8 +1019,9 @@ export function MobilePagesPanel({
             <div className="recipe-pages-view__chapter-bar">
               <button
                 type="button"
-                className="icon-button icon-button--bare"
+                className={`icon-button icon-button--bare ${drop?.back ? "is-drop-target" : ""}`}
                 aria-label="Back to all pages"
+                data-drag-back
                 onClick={() => {
                   setOpenChapter(null);
                   setSelected([]);
@@ -1013,7 +1068,6 @@ export function MobilePagesPanel({
           </button>
           {organizing && selectedChapter ? (
             <>
-              <span className="recipe-pages-view__fab-count">1 chapter</span>
               <button
                 type="button"
                 className="recipe-pages-view__fab-button recipe-pages-view__fab-button--danger"
@@ -1028,7 +1082,6 @@ export function MobilePagesPanel({
             </>
           ) : organizing && selected.length > 0 ? (
             <>
-              <span className="recipe-pages-view__fab-count">{selected.length} selected</span>
               <button
                 type="button"
                 className="recipe-pages-view__fab-button recipe-pages-view__fab-button--danger"
@@ -1039,10 +1092,12 @@ export function MobilePagesPanel({
               >
                 <TrashIcon size={ICON_SIZE.md} />
               </button>
-              {/* The main thing a selection is for, so the primary. */}
+              {/* Outlined, so Done stays the one filled button in the bar
+                  (Amelia, 2026-12-03). The tiles' own ticks say what's
+                  picked, so the bar doesn't count them. */}
               <button
                 type="button"
-                className="recipe-pages-view__fab-button recipe-pages-view__fab-button--primary"
+                className="recipe-pages-view__fab-button recipe-pages-view__fab-button--outline"
                 onClick={(event) => {
                   const box = event.currentTarget.getBoundingClientRect();
                   // Opens upward from the bar, so it never covers the bar.

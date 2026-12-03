@@ -14480,6 +14480,12 @@ textarea.recipe-card__toc-title {
   gap: 4px;
   margin: 0 0 2px -8px;
 }
+/* A recipe dragged onto the way back: rest there and it's on the board. */
+.recipe-pages-view__chapter-bar .is-drop-target {
+  border-radius: 999px;
+  background: var(--cp-selected-fill);
+  box-shadow: inset 0 0 0 1px var(--cp-selected-border);
+}
 
 /* The Pages sheet's floating action bar (MobilePagesPanel): Add and Organize
    in one pill over the pages, at the thumb; in Organize, Add and Done, and
@@ -14517,13 +14523,6 @@ textarea.recipe-card__toc-title {
 .recipe-pages-view__fab-button[aria-expanded="true"] {
   background: var(--cp-surface-strong);
 }
-/* What's ticked, then what can be done to it, in the same pill. */
-.recipe-pages-view__fab-count {
-  padding: 0 6px 0 8px;
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-small);
-  font-weight: 700;
-}
 .recipe-pages-view__fab-button--icon {
   padding: 0 12px;
 }
@@ -14531,12 +14530,12 @@ textarea.recipe-card__toc-title {
   padding: 0 12px;
   color: var(--cp-error);
 }
-.recipe-pages-view__fab-button--primary {
+.recipe-pages-view__fab-button--outline {
+  min-height: 40px;
+  margin: 0 4px;
   padding: 0 14px;
-  background: var(--cp-ink);
-  color: var(--cp-card);
+  border: 1px solid var(--cp-line-strong);
 }
-.recipe-pages-view__fab-button--primary:active,
 .recipe-pages-view__done:active {
   background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
 }
@@ -14582,7 +14581,9 @@ textarea.recipe-card__toc-title {
   border-color: var(--cp-accent);
   background: var(--cp-accent);
 }
-.recipe-pages-view__board.is-selected .recipe-pages-view__mosaic {
+.recipe-pages-view__board.is-selected .recipe-pages-view__mosaic,
+/* A recipe held over it: let go and it goes in. */
+.recipe-pages-view__board.is-drop-target .recipe-pages-view__mosaic {
   border-color: var(--cp-selected-border);
   box-shadow: var(--cp-selected-ring);
 }
