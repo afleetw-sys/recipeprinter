@@ -282,6 +282,10 @@ export const metadata: Metadata = {
   creator: SITE_NAME,
   publisher: SITE_NAME,
   category: "food",
+  // Safari turns any email it sees into a mailto link, the signed-in email at
+  // the top of the account menu included. Amelia, 2026-12-03: it shouldn't be
+  // a link. Our real mailto links are written out, so they're unaffected.
+  formatDetection: { email: false },
   alternates: {
     canonical: "/",
   },
