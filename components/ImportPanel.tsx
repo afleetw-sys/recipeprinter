@@ -22,11 +22,13 @@ import { warmImportMeter } from "@/lib/importMeter";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { warmImportParsers } from "@/lib/wakeFunctions";
 import { isPastedRecipeText, linkInCaption } from "@/lib/importUrl";
-import { imageLabel, MAX_IMAGE_FILES, partitionImageFiles, validateImageFiles } from "@/lib/imageImport";
+import { imageLabel, MAX_IMAGE_FILES, partitionImportFiles, validateImageFiles } from "@/lib/imageImport";
+import { isPdf } from "@/lib/pdfImport";
 
 /** The Image tab's submit, on every surface. Exported for the add dialog,
     whose own footer button stands in for this one. */
-export const IMAGE_SUBMIT_LABEL = "Read my photo";
+export const IMAGE_SUBMIT_LABEL = "Scan my photo";
+export const PDF_SUBMIT_LABEL = "Scan my PDF";
 import {
   AppsIcon,
   ArrowRightIcon,
@@ -69,7 +71,7 @@ const MODES: {
 }[] = [
   { id: "url", label: "Link", hint: "Import a recipe from a link", icon: LinkIcon },
   { id: "apps", label: "Recipe apps", hint: "Import recipes from a recipe app", icon: AppsIcon },
-  { id: "image", label: "Image", hint: "Read a recipe from a photo or screenshot", icon: ImageIcon },
+  { id: "image", label: "Photo", hint: "Read a recipe from a photo, screenshot or PDF", icon: ImageIcon },
   // "Text", not "Paste Text": every other option in this row names the thing
   // you have, and one verb among three nouns read as the odd one out.
   { id: "text", label: "Text", hint: "Paste recipe text to import", icon: TextIcon },
@@ -103,6 +105,7 @@ export function ImportPanel({
   modes,
   fieldCopy,
   onModeChange,
+  onPdfAttachedChange,
   autoFocusUrl = true,
   onAddUrl,
   onAddImageFiles,
@@ -147,6 +150,8 @@ export function ImportPanel({
   /** Which source is showing. The add dialog sizes itself to it: a paste box
       wants far more room than a URL field. */
   onModeChange?: (mode: ImportTab) => void;
+  /** Whether the photo box holds a PDF, so a parent's own button can say "Read my PDF". */
+  onPdfAttachedChange?: (attached: boolean) => void;
   /** Autofocus the URL input on mount. Off on SEO capture blocks, where the panel
       can sit below the fold and stealing focus would scroll the page on load. */
   autoFocusUrl?: boolean;
@@ -322,7 +327,11 @@ export function ImportPanel({
   // The Image tab's button always says what it does, on every surface (a
   // cookbook's "Start a cookbook" included), and does not change with the
   // number of photos.
-  const faceLabel = mode === "image" ? IMAGE_SUBMIT_LABEL : submitLabel;
+  const pdfAttached = imageFiles.some(isPdf);
+  useEffect(() => {
+    onPdfAttachedChange?.(pdfAttached);
+  }, [onPdfAttachedChange, pdfAttached]);
+  const faceLabel = mode === "image" ? (pdfAttached ? PDF_SUBMIT_LABEL : IMAGE_SUBMIT_LABEL) : submitLabel;
   const submitFace = workspace ? (
     <>
       {faceLabel}
@@ -408,7 +417,7 @@ export function ImportPanel({
       // other image failure the queue never gets to report them. Emit the
       // started+failed pair ourselves so they don't vanish from the funnel
       // (this is where "Choose at least one photo" was hiding).
-      // No empty start from here: a button that says "Read my photo" asks for
+      // No empty start from here: a button that says "Scan my photo" asks for
       // one. A cookbook can still start empty from its other tabs and its own
       // start-empty link.
       if (imageFiles.length === 0) {
@@ -464,9 +473,9 @@ export function ImportPanel({
    * turned away without touching what is already attached.
    */
   function selectImageFiles(list: FileList | null) {
-    const { images, rejected } = partitionImageFiles(list);
+    const { images, rejected } = partitionImportFiles(list);
     if (images.length === 0) {
-      if (rejected > 0) setError("Those files aren't photos we can read. Choose JPG or PNG images.");
+      if (rejected > 0) setError("Those files aren't photos we can read. Choose JPG or PNG images, or a PDF.");
       return;
     }
     const next = [...imageFiles, ...images];
@@ -723,7 +732,7 @@ export function ImportPanel({
 
         {mode === "image" && (
           <div>
-            <label className="field-label">{copy?.label ?? "Recipe photos"}</label>
+            <label className="field-label">{copy?.label ?? "Recipe photos or PDF"}</label>
             {/* One box to start. Once a photo is attached the box shrinks into
                 a small tile beside it (an animated width, see `.dropzone`), so
                 another page can be added without the screen asking for one.
@@ -767,7 +776,7 @@ export function ImportPanel({
                   </button>
                 </span>
               ))}
-              {imageFiles.length < MAX_IMAGE_FILES && (
+              {imageFiles.length < MAX_IMAGE_FILES && !pdfAttached && (
                 <label
                   className={`dropzone ${dragging ? "is-dragging" : ""} ${
                     imageFiles.length > 0 ? "dropzone--compact" : ""
@@ -776,9 +785,9 @@ export function ImportPanel({
                 >
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/*,application/pdf,.pdf"
                     multiple
-                    aria-label={imageFiles.length > 0 ? "Add another photo" : "Choose recipe photos"}
+                    aria-label={imageFiles.length > 0 ? "Add another photo" : "Choose recipe photos or a PDF"}
                     className="sr-only absolute h-px w-px overflow-hidden"
                     onChange={(e) => {
                       selectImageFiles(e.target.files);
@@ -793,7 +802,7 @@ export function ImportPanel({
                     <>
                       <span className="text-cp-body">{copy?.uploadTitle ?? imageLabel(imageFiles)}</span>
                       <span className="text-cp-caption font-medium text-ink-soft">
-                        {copy?.placeholder ?? "Snap a cookbook page or screenshot, or drop multiple for one recipe"}
+                        {copy?.placeholder ?? "Snap a cookbook page or screenshot, drop several for one recipe, or choose a PDF"}
                       </span>
                     </>
                   )}

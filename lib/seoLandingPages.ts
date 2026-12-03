@@ -5027,8 +5027,8 @@ export function seoCaptureProps(page: SeoLandingPage) {
     initialMode,
     // The capture shows every source, so its button label is on every tab.
     // A photo or Paprika page's label ("Read the photo", "Open a Paprika file")
-    // names its own source and would be wrong under Link or Text; the Image
-    // tab says "Read my photo" whatever it is given.
+    // names its own source and would be wrong under Link or Text; the Photo
+    // tab says "Scan my photo" (or "Scan my PDF") whatever it is given.
     submitLabel:
       (initialMode === "url" || initialMode === "text" ? page.importSubmitLabel : undefined) ??
       "Make it printable",

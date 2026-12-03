@@ -32,13 +32,13 @@ test("three HEIC photos picked together are all sent to the parser, as JPEGs", a
   // Clicked again until the page has hydrated and the photo picker shows.
   const picker = page.getByLabel("Choose recipe photos");
   await expect(async () => {
-    await page.getByRole("button", { name: "Image", exact: true }).click();
+    await page.getByRole("button", { name: "Photo", exact: true }).click();
     await expect(picker).toBeAttached({ timeout: 1_000 });
   }).toPass();
   await picker.setInputFiles(
     ["IMG_0001", "IMG_0002", "IMG_0003"].map((name) => ({ name: `${name}.HEIC`, mimeType: "image/heic", buffer: photo })),
   );
-  await page.getByRole("button", { name: /Read my photo/ }).click();
+  await page.getByRole("button", { name: /Scan my photo/ }).click();
 
   await expect.poll(() => sent.length, { timeout: 90_000 }).toBe(1);
   expect(sent[0]).toHaveLength(3);

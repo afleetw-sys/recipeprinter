@@ -10,6 +10,7 @@ import { noteImported, noteRecipeEdited } from "@/lib/importCorrections";
 import { placeholderHostMessage } from "@/lib/friendlyErrors";
 import { canonicalUrl, unwrapRedirectUrl } from "@/lib/importUrl";
 import { prepareImageDataUrls } from "@/lib/imageImport";
+import { isPdf } from "@/lib/pdfImport";
 import { normalizeImportURL, withoutWebsiteDescription } from "@/lib/cookpilot";
 import { hostnameOf as rawHostnameOf } from "@/lib/url";
 import { uid } from "@/lib/ids";
@@ -1242,6 +1243,42 @@ export function useQueue() {
   );
 
   /**
+   * A PDF, picked where photos are (it is imported alone: the pickers never
+   * mix one with photos). Read in the browser into its text, or its pages as
+   * photos when it is a scan (lib/pdfImport), then parsed exactly as photos
+   * are, several recipes and all.
+   */
+  const addPdfFile = useCallback(
+    (id: string, file: File, opts?: AddImportOptions) => {
+      // Failure captures are images (their storage path is .jpg), so a PDF
+      // that can't be opened leaves none, and a read one leaves its pages.
+      const failedImages: Array<Blob | string> = [];
+      void runParse(
+        id,
+        { source: "image" },
+        async () => {
+          const { readPdfForImport } = await import("@/lib/pdfImport");
+          const input = await readPdfForImport(file, (preview) => setImportPreview(id, preview));
+          const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
+          if (input.kind === "text") {
+            if (input.preview) failedImages.push(input.preview);
+            return parseImages([], { forCookbook, ocrText: input.ocrText, fromPdf: true });
+          }
+          failedImages.splice(0, failedImages.length, ...input.images);
+          // A scanned page is the cook's own card or page, so in a cookbook it
+          // becomes the recipe's photo the way a photo import's does. A typed
+          // PDF's page is just text, so it doesn't.
+          const storedPhoto =
+            importContextRef.current?.context === "cookbook" ? storeImportedPhoto(input.images[0]) : undefined;
+          return withImportedPhoto(await parseImages(input.images, { forCookbook, fromPdf: true }), storedPhoto);
+        },
+        { failedImages, meterExempt: opts?.meterExempt },
+      ).finally(() => releaseImportPreview(id));
+    },
+    [runParse],
+  );
+
+  /**
    * Adds photos straight from the picker — the path every importer takes.
    *
    * Decoding and downscaling them (HEIC transcode included) is part of the
@@ -1257,6 +1294,10 @@ export function useQueue() {
     (files: File[], label: string, opts?: AddImportOptions) => {
       if (files.length === 0) return;
       const id = queueImageItem(label);
+      if (isPdf(files[0])) {
+        addPdfFile(id, files[0], opts);
+        return;
+      }
       // The placeholder shows the photo being read (see lib/importPreviews).
       setImportPreview(id, files[0]);
       // Live array: the originals until they compress, then what the parser was
@@ -1279,7 +1320,7 @@ export function useQueue() {
         { failedImages, meterExempt: opts?.meterExempt },
       ).finally(() => releaseImportPreview(id));
     },
-    [queueImageItem, runParse],
+    [addPdfFile, queueImageItem, runParse],
   );
 
   /** Photos that were already decoded elsewhere — the SEO capture block reads
