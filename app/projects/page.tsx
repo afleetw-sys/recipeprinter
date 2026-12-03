@@ -680,7 +680,7 @@ export default function ProjectsPage() {
                 </div>
                 )}
                 {groupedProjects.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-line-strong px-cp-5 py-cp-5 text-cp-small text-ink-soft">
+                  <p className="rounded-md border border-dashed border-line-strong px-cp-5 py-cp-5 text-cp-small text-ink-soft">
                     {projectQuery.trim()
                       ? `No ${heading === null ? "projects" : isCookbook ? "cookbooks" : "recipe cards"} match.`
                       : isCookbook
@@ -690,10 +690,10 @@ export default function ProjectsPage() {
                 ) : (
                 <ul className="grid gap-cp-3 sm:grid-cols-2 sm:gap-cp-4 lg:grid-cols-3">
               {groupedProjects.map((project) => (
-                <li key={project.id} className="project-card group relative flex overflow-hidden rounded-xl border border-line bg-card transition-colors hover:border-line-strong sm:min-h-44 sm:flex-col">
+                <li key={project.id} className="project-card group relative flex overflow-hidden rounded-md border border-line bg-card transition-colors hover:border-line-strong sm:min-h-44 sm:flex-col">
                   <Link
                     href={`/print?project=${encodeURIComponent(project.id)}`}
-                    className="absolute inset-0 z-10 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-accent)]"
+                    className="absolute inset-0 z-10 rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-accent)]"
                     aria-label={`Open ${projectListTitle(project)}`}
                   />
                   <ProjectCover project={project} />
