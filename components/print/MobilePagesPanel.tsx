@@ -1040,10 +1040,10 @@ export function MobilePagesPanel({
             <button
               type="button"
               className="recipe-pages-view__done"
-              aria-label="Done organizing"
               onClick={() => setOrganizeOn(false)}
             >
               <CheckIcon size={ICON_SIZE.md} />
+              Done
             </button>
           ) : (
             <button type="button" className="recipe-pages-view__fab-button" onClick={() => setOrganizeOn(true)}>

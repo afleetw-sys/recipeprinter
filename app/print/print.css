@@ -5830,16 +5830,19 @@ html[data-pages-organizing] .recipe-pages-view__title {
 /* Organize's tick, at the end of the floating bar where Organize was: the
    way out of the mode. */
 .recipe-pages-view__done {
-  display: grid;
+  display: inline-flex;
   flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
   margin-left: 4px;
+  padding: 0 14px 0 10px;
   border: 0;
   border-radius: 999px;
   background: var(--cp-accent);
   color: var(--cp-on-accent);
+  font-size: 15px;
+  font-weight: 700;
 }
 .recipe-pages-view__head {
   display: flex;
@@ -14518,7 +14521,7 @@ textarea.recipe-card__toc-title {
 }
 /* What's ticked, then what can be done to it, in the same pill. */
 .recipe-pages-view__fab-count {
-  padding: 0 10px 0 14px;
+  padding: 0 6px 0 8px;
   color: var(--cp-ink);
   font-size: var(--cp-fs-small);
   font-weight: 700;
@@ -14531,6 +14534,7 @@ textarea.recipe-card__toc-title {
   color: var(--cp-error);
 }
 .recipe-pages-view__fab-button--primary {
+  padding: 0 14px;
   background: var(--cp-accent);
   color: var(--cp-on-accent);
 }
