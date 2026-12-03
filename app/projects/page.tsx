@@ -534,11 +534,11 @@ export default function ProjectsPage() {
             )}
           </div>
           {/* Recipes is the account's own list, so it's there once signed in.
-              On a phone, above the title, left-aligned with it; from tablet up,
-              at the far right of the title's row (Amelia, 2026-12-01). */}
+              On a phone, above the title at the right edge (Amelia,
+              2026-12-03); from tablet up, at the far right of the title's row. */}
           {user && (
             <SegmentedControl<LibraryView>
-              className="order-first sm:order-none"
+              className="order-first self-end sm:order-none sm:self-auto"
               // Switching swaps the whole page, so the highlight just moves.
               animate={false}
               label="Show"
