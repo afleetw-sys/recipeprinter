@@ -211,8 +211,11 @@ export function MobilePagesPanel({
   // A chapter opened from its board card (Amelia, 2026-11-30): its pages
   // alone, to look through and arrange. null = the whole book.
   const [openChapter, setOpenChapter] = useState<string | null>(null);
-  // Holding a page drags it in Organize and inside an opened chapter.
-  const arranging = organizing;
+  // Holding a page drags it, in Organize and out of it: a hold in Pages
+  // turns Organize on and carries on as that drag (Amelia, 2026-12-03).
+  const arranging = cookbookMode;
+  const organizingRef = useRef(organizing);
+  organizingRef.current = organizing;
   // Organize on the board ticks one chapter at a time (its Delete asks about
   // that chapter's recipes); recipes tick in any number.
   const [selectedChapter, setSelectedChapter] = useState<string | null>(null);
@@ -401,7 +404,7 @@ export function MobilePagesPanel({
 
   const pressChapter = useLongPress<string>((point, sectionId) => onChapterMenu?.(point, sectionId));
 
-  // Press and hold a recipe in Organize to drag it. Its own touch listeners,
+  // Press and hold a recipe (or a chapter's card) to drag it. Its own touch listeners,
   // not React's, so the scroll can be held still once a drag has begun.
   const dragState = useRef<{
     id: string;
@@ -473,6 +476,24 @@ export function MobilePagesPanel({
         tile.classList.add("is-dragging");
         setDragging(state.id);
         state.raf = requestAnimationFrame(autoScroll);
+        if (organizingRef.current) return;
+        // Held in Pages: into Organize, where dragging lives. Its hint comes
+        // in and the "Add cover" tiles go, so the page shifts; move where the
+        // drag counts from by the same amount, so it stays under the finger.
+        const before = tile.getBoundingClientRect();
+        setOrganizeOn(true);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (dragState.current !== state) return;
+            const shifted = tile.style.transform;
+            tile.style.transform = "";
+            const after = tile.getBoundingClientRect();
+            tile.style.transform = shifted;
+            state.startX += after.left - before.left;
+            state.startY += after.top - before.top;
+            tile.style.transform = `translate(${state.x - state.startX}px, ${state.y - state.startY}px)`;
+          }),
+        );
       }, DRAG_HOLD_MS);
       dragState.current = state;
     };
@@ -710,7 +731,7 @@ export function MobilePagesPanel({
                 type="button"
                 className={`recipe-pages-view__board rp-long-press ${picked ? "is-selected" : ""}`}
                 // Organize: hold to drag the chapter into place, tap to tick it.
-                data-drag-chapter={organizing ? group.key : undefined}
+                data-drag-chapter={cookbookMode ? group.key : undefined}
                 aria-pressed={organizing ? picked : undefined}
                 onClick={() => {
                   if (organizing) {
