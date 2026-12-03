@@ -761,10 +761,13 @@ export default function ProjectsPage() {
                       </p>
                     )}
                     {/* Under the text, not beside it (Amelia, 2026-12-03). The
-                        negative margin lines the first glyph up with the text. */}
+                        negative margin lines the first glyph up with the text.
+                        The compact 30px size, no bigger than the "New" button
+                        over them: at 40px they outweighed the tile's own text
+                        (e2e/projects-tile-actions.spec.ts). */}
                     <div className="-ml-cp-2 mt-auto flex items-center gap-cp-1 pt-cp-1 sm:pt-cp-2">
                       <IconButton
-                        className="relative z-20 h-8 w-8 sm:h-10 sm:w-10"
+                        className="project-card__action icon-button--compact relative z-20"
                         aria-label={`Rename ${projectListTitle(project)}`}
                         title="Rename"
                         onClick={() => {
@@ -772,12 +775,12 @@ export default function ProjectsPage() {
                           setPendingRename(project);
                         }}
                       >
-                        <PencilIcon size={ICON_SIZE.md} />
+                        <PencilIcon size={ICON_SIZE.sm} />
                       </IconButton>
                       {/* No delete on a book someone paid for (projectDeletable). */}
                       {projectDeletable(project, projectPurchased(project)) && (
-                        <IconButton className="relative z-20 h-8 w-8 sm:h-10 sm:w-10" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
-                          <TrashIcon size={ICON_SIZE.md} />
+                        <IconButton className="project-card__action icon-button--compact relative z-20" tone="danger" aria-label={`Delete ${project.title || "project"}`} onClick={() => setPendingDelete(project)}>
+                          <TrashIcon size={ICON_SIZE.sm} />
                         </IconButton>
                       )}
                     </div>
