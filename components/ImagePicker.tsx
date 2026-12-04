@@ -169,6 +169,8 @@ export function ImagePicker({
       photo leaving the page that isn't one of the passed candidates (an
       upload from before the book kept them). */
   function keepUploads(urls: Array<string | undefined>) {
+    // A recipe has one photo: a new one replaces the old, which is not kept.
+    if (recipeMode) return;
     const fresh = urls.filter(
       (url): url is string => Boolean(url) && !images.includes(url!) && !uploads.photos.includes(url!),
     );
@@ -193,7 +195,7 @@ export function ImagePicker({
         // into the grid is not one of the passed candidates either, and with no
         // tile of its own it could be added and then never taken back out.
         ...(gridMode ? selectedGrid : []),
-        ...uploads.photos,
+        ...(recipeMode ? [] : uploads.photos),
         ...images,
       ].filter(Boolean),
     ),
@@ -497,7 +499,7 @@ export function ImagePicker({
             >
               <UploadIcon size={20} />
               <span className="image-picker__tile-label">
-                {uploading ? "Adding…" : !gridMode && current ? "Change" : "Upload"}
+                {uploading ? "Adding…" : !gridMode && current ? "Replace" : "Upload"}
               </span>
               {uploadInput}
             </label>
@@ -572,6 +574,29 @@ export function ImagePicker({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img referrerPolicy="no-referrer" src={image} alt="" onError={() => markImageFailed(image)} />
                     {inGrid && <span className="image-picker__order">{order + 1}</span>}
+                  </button>
+                );
+              }
+              // A recipe has one photo, so there is nothing to tick: its photo
+              // is shown as it is, and Replace swaps it for a new one (Amelia,
+              // 2026-12-03). Only an imported photo the page isn't showing yet
+              // is a button, to put it on.
+              if (recipeMode) {
+                return current === image ? (
+                  <span key={image} className="image-picker__photo image-picker__photo--current">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img referrerPolicy="no-referrer" src={image} alt="This recipe's photo" onError={() => markImageFailed(image)} />
+                  </span>
+                ) : (
+                  <button
+                    key={image}
+                    type="button"
+                    className="image-picker__photo"
+                    onClick={() => choose(() => onSelect(image))}
+                    aria-label="Use this photo"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img referrerPolicy="no-referrer" src={image} alt="" onError={() => markImageFailed(image)} />
                   </button>
                 );
               }

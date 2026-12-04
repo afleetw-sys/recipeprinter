@@ -7338,13 +7338,16 @@ export default function PrintPage() {
       />
     );
   };
-  // A full-page photo's own control. The page it sits on is the recipe's hero
-  // image, so this changes `heroImageUrl` rather than the recipe's photo, and
-  // offers the same None / In page / Full page placement as the recipe page
-  // facing it. Repositioning and zoom stay ON the artwork — those are direct
-  // manipulation of the picture, not a dialog.
+  // A full-page photo's own control, offering the same None / In page / Full
+  // page placement as the recipe page facing it. A recipe has one photo, so a
+  // photo chosen here replaces THE recipe's photo, everywhere it shows (its
+  // page, the cards and books it is linked into), as the recipe page's picker
+  // does (Amelia, 2026-12-03). It used to set a full-page-only copy
+  // (`heroImageUrl`), which is cleared as this replaces it. Repositioning and
+  // zoom stay ON the artwork: direct manipulation, not a dialog.
   const renderImagePagePhotoControl = (recipeId: string) => {
-    const own = items?.find((item) => item.id === recipeId)?.recipe?.image;
+    const pageRecipe = items?.find((item) => item.id === recipeId)?.recipe;
+    const own = pageRecipe?.image;
     const placement = projectMeta.meta.itemPlacements?.[recipeId];
     // A book of the cook's own photos keeps one photo per recipe, the same one
     // the recipe page's picker sets; the full page shows it (or a placeholder).
@@ -7362,15 +7365,13 @@ export default function PrintPage() {
         // Only this recipe's own photo (plus upload) — never a grid of OTHER
         // recipes' images, which isn't what "change this photo" means.
         images={recipePhotoChoices({ shown, offered })}
-        onSelect={(url) =>
-          ownPhotosOnly
-            ? url
-              ? chooseBookPhoto(recipeId, url)
-              : setRecipePhotoMode(recipeId, "none")
-            : url
-              ? projectMeta.setItemPhotoMode(recipeId, "full", url)
-              : setRecipePhotoMode(recipeId, "none")
-        }
+        onSelect={(url) => {
+          if (!url) return setRecipePhotoMode(recipeId, "none");
+          if (ownPhotosOnly) return chooseBookPhoto(recipeId, url);
+          if (!pageRecipe) return;
+          updateRecipeAndRevealPhoto(recipeId, { ...pageRecipe, image: url, imageChosen: true });
+          projectMeta.setItemPlacement(recipeId, { heroImageUrl: undefined });
+        }}
         placement={photoChoiceFor(recipeId)}
         placementOptions={BOOK_PHOTO_OPTIONS.map((option) => ({
           id: option.id,

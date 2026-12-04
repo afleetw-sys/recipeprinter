@@ -8346,6 +8346,16 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   border-color: var(--cp-selected-border);
   box-shadow: var(--cp-selected-ring);
 }
+/* A recipe's one photo, shown as it is: nothing to pick, so no hover, ring
+   or pointer. Replace beside it swaps it. */
+.image-picker__photo.image-picker__photo--current {
+  display: block;
+  border-color: var(--cp-line);
+  cursor: default;
+}
+.image-picker__photo.image-picker__photo--current:hover {
+  border-color: var(--cp-line);
+}
 .image-picker__photo img {
   width: 100%;
   height: 100%;
