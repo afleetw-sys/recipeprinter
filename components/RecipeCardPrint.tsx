@@ -28,7 +28,7 @@ import { RichText } from "@/components/RichText";
 import { ICON_SIZE, XIcon } from "@/components/icons";
 import { composeNote } from "@/lib/recipeNote";
 import { SAMPLE_LINES } from "@/lib/bookPageSamples";
-import { useElements } from "@/lib/pageLooks";
+import { useElements, usePhotoFocus } from "@/lib/pageLooks";
 import { InlineRichField, type CaretRange } from "@/components/InlineRichField";
 import { photoGridLayout } from "@/lib/photoGrid";
 import { useWideColumns } from "@/lib/measureHeights";
@@ -708,6 +708,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   showEmptyFields?: boolean;
 }) {
   const el = useElements();
+  const photoFocus = usePhotoFocus();
   const themeArt = useThemeArt();
   const fieldSwitches = useFieldSwitches();
   // A quiet book's recipe pages wear only the theme's edge, softened, on every
@@ -819,8 +820,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
         alt={recipe.title ? `Photo of ${recipe.title}` : "Recipe photo"}
         loading="lazy"
         decoding="async"
-        onLoad={(event) => markImageAvailable(event.currentTarget)}
-        onError={(event) => markImageUnavailable(event.currentTarget)}
+        {...photoFocus("photo", recipe.image)}
       />
       <span className="photo-unavailable-message">Photo unavailable</span>
       <PrintResolutionBadge resolution={photoResolution} variant="inline" />
@@ -2350,6 +2350,7 @@ export const DividerFace = memo(function DividerFace({
   sampleLines?: boolean;
 }) {
   const el = useElements();
+  const photoFocus = usePhotoFocus();
   const themeArt = useThemeArt();
   // A quiet book shows its theme's full art here, where a chapter starts, in
   // place of on every recipe page (lib/bookTheme). An older book's openers
@@ -2576,7 +2577,7 @@ export const DividerFace = memo(function DividerFace({
     <>
       {cardPhotoMode === "photo" && cardPhotoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img referrerPolicy="no-referrer" src={cardPhotoUrl} alt="" className="recipe-card__chapter-image" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+        <img referrerPolicy="no-referrer" src={cardPhotoUrl} alt="" className="recipe-card__chapter-image" {...photoFocus("photo", cardPhotoUrl)} />
       ) : cardPhotoMode === "grid" && cardGridLayout ? (
         <div
           className="recipe-card__cover-photo recipe-card__cover-photo--grid recipe-card__chapter-photo--grid"
@@ -2824,6 +2825,7 @@ export const CoverFace = memo(function CoverFace({
   inlineEdit?: CoverCardInlineEdit;
 }) {
   const el = useElements();
+  const photoFocus = usePhotoFocus();
   const quietTheme = useQuietTheme();
   // Where the click that opens a line landed in it (`placeOpenedCaret`).
   const coverCaret = useRef<CaretRange | null>(null);
@@ -2865,7 +2867,7 @@ export const CoverFace = memo(function CoverFace({
         {own ? (
           <div className="recipe-card__cover-photo" aria-hidden>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img referrerPolicy="no-referrer" src={own} alt="" className="recipe-card__cover-image" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+            <img referrerPolicy="no-referrer" src={own} alt="" className="recipe-card__cover-image" {...photoFocus("photo", own)} />
             <span className="photo-unavailable-message">Photo unavailable</span>
           </div>
         ) : draft.pageType === "image" ? (
@@ -3021,7 +3023,7 @@ export const CoverFace = memo(function CoverFace({
         ) : (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img referrerPolicy="no-referrer" src={imageUrl} alt="" className="recipe-card__cover-inset-image" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+            <img referrerPolicy="no-referrer" src={imageUrl} alt="" className="recipe-card__cover-inset-image" {...photoFocus("photo", imageUrl)} />
             <span className="photo-unavailable-message">Photo unavailable</span>
           </>
         )}
@@ -3100,7 +3102,7 @@ export const CoverFace = memo(function CoverFace({
               ))}
             {dedicationMode === "photo" && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+              <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl)} />
             )}
             {dedicationMode === "photo" && <span className="photo-unavailable-message">Photo unavailable</span>}
           </div>
@@ -3214,7 +3216,7 @@ export const CoverFace = memo(function CoverFace({
             ))}
           {backCoverMode === "photo" && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+            <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl)} />
           )}
           {backCoverMode === "photo" && <span className="photo-unavailable-message">Photo unavailable</span>}
         </div>
@@ -3323,7 +3325,7 @@ export const CoverFace = memo(function CoverFace({
           ))}
         {coverMode === "photo" && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+          <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl)} />
         )}
         {coverMode === "photo" && <span className="photo-unavailable-message">Photo unavailable</span>}
       </div>

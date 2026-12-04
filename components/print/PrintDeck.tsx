@@ -1319,6 +1319,7 @@ export function PrintDeck(props: PrintDeckProps) {
       pageLooks={projectMeta.meta.pageLooks}
       sampleLines={projectMeta.meta.sampleLines}
       elementTargets={focused}
+      setElementStyle={projectMeta.setElementStyle}
       photoScale={previewPhotoScale}
       doubleSided={continueOnBack}
       gutterSide={gutterSideForRole(role)}
@@ -1405,9 +1406,12 @@ export function PrintDeck(props: PrintDeckProps) {
    * a thing you have to be told about, and nothing else on these pages asks for
    * it any more.
    *
-   * Guarded against drags. A full-page photo can be dragged to reposition it,
-   * and a drag ends in a `click` — so a pointer that travelled more than a few
-   * pixels was aiming the picture, not asking to replace it.
+   * Guarded against drags. Every photo can be dragged to reposition it, and
+   * a drag ends in a `click` — so a pointer that travelled more than a few
+   * pixels was aiming the picture, not asking to replace it. The press is
+   * noted on `pointerdown`: the drag cancels the press's default, which also
+   * cancels the `mousedown` that follows it, so a note taken there never came
+   * and a plain click on a draggable photo opened nothing.
    */
   const photoPointerStart = useRef<PhotoPress | null>(null);
   const notePhotoPointer = (event: ReactMouseEvent) => {
@@ -2175,7 +2179,7 @@ export function PrintDeck(props: PrintDeckProps) {
                           // spread: the page facing it was already there.
                           pageNav?.recipeId && settlingIds?.has(pageNav.recipeId) ? "is-settling" : ""
                         }`}
-                        onMouseDown={notePhotoPointer}
+                        onPointerDown={notePhotoPointer}
                         onClick={(event) => {
                           event.stopPropagation();
                           openPhotoOnClick(pageNav, isFocused)(event);
@@ -2337,7 +2341,7 @@ export function PrintDeck(props: PrintDeckProps) {
                     isFirstOnSheet ? "" : "no-print"
                   }`}
                   data-first={index === 0 ? "true" : undefined}
-                  onMouseDown={notePhotoPointer}
+                  onPointerDown={notePhotoPointer}
                   onClick={(event) => {
                     if (!isActive) {
                       goToSlide(index);

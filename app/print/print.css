@@ -6680,10 +6680,8 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 /* Any card photo goes edge-to-edge, text (if any) overlaid on top, rather
    than sitting in a band above a separate text block — the layout never
    shifts between the two as the cook types or clears the title (see
-   `cardPhotoFull` in RecipeCardPrint.tsx, which is just `hasCardPhoto` now).
-   Only the band themes (classic/pantry/bistro/counter) apply this;
-   heirloom/keepsake already show the card photo as a small centered frame by
-   design. */
+   `cardPhotoFull` in RecipeCardPrint.tsx). Every theme, the framed ones
+   included (e2e/chapter-background-photo.spec.ts). */
 .recipe-card--chapter-photo-full {
   grid-template-rows: 1fr;
 }
@@ -6714,14 +6712,9 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   background: none;
   color: var(--recipe-ink);
 }
-/* Heirloom/keepsake keep their own centered-frame photo (see the per-theme
-   chapter-opener rules further down) — the full-bleed treatment above is for
-   the band themes only, so undo it here rather than fight its specificity. */
-.recipe-template--heirloom .recipe-card--chapter-photo-full .recipe-card__chapter-body,
-.recipe-template--keepsake .recipe-card--chapter-photo-full .recipe-card__chapter-body {
-  background: none;
-  color: var(--recipe-ink);
-}
+/* Heirloom and Keepsake get the same full page; their framed openers need
+   their own restatement of it ("A chapter photo as Background on the framed
+   themes", further down). */
 
 .recipe-card__chapter-eyebrow {
   margin: 0;
@@ -7561,6 +7554,42 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   border-radius: 0.06in;
   overflow: hidden;
   background: none;
+}
+
+/* ── A chapter photo as Background on the framed themes ───────────────────
+   Background fills the page behind the words in every theme. Heirloom and
+   Keepsake drew it as the small frame above, the same as In page, so the one
+   choice made a different page on these two (Amelia, 2026-12-03;
+   e2e/chapter-background-photo.spec.ts). Named with the card set so it
+   outranks the framed rules above and the themes' `.recipe-card > *`. */
+.recipe-card-set.recipe-template--heirloom .recipe-card.recipe-card--chapter-photo-full .recipe-card__chapter-photo,
+.recipe-card-set.recipe-template--keepsake .recipe-card.recipe-card--chapter-photo-full .recipe-card__chapter-photo {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+}
+.recipe-card-set.recipe-template--heirloom .recipe-card.recipe-card--chapter-photo-full .recipe-card__chapter-body,
+.recipe-card-set.recipe-template--keepsake .recipe-card.recipe-card--chapter-photo-full .recipe-card__chapter-body {
+  position: absolute;
+  inset: 0;
+  justify-content: flex-end;
+  padding: 0.7in 0.72in 0.6in;
+  background: linear-gradient(to top, rgba(17, 24, 39, 0.6), rgba(17, 24, 39, 0) 60%);
+  color: #fff;
+}
+.recipe-card-set.recipe-template--heirloom .recipe-card.recipe-card--chapter-photo-full .recipe-card__divider-title,
+.recipe-card-set.recipe-template--keepsake .recipe-card.recipe-card--chapter-photo-full .recipe-card__divider-title,
+.recipe-card-set.recipe-template--heirloom .recipe-card.recipe-card--chapter-photo-full .recipe-card__chapter-ornament,
+.recipe-card-set.recipe-template--keepsake .recipe-card.recipe-card--chapter-photo-full .recipe-card__chapter-ornament {
+  color: inherit;
+}
+.recipe-card-set.recipe-template--heirloom .recipe-card.recipe-card--chapter-photo-full[data-chapter-text="none"] .recipe-card__chapter-body,
+.recipe-card-set.recipe-template--keepsake .recipe-card.recipe-card--chapter-photo-full[data-chapter-text="none"] .recipe-card__chapter-body {
+  background: none;
+  color: var(--recipe-ink);
 }
 
 /* ── A chapter photo "In page" ────────────────────────────────────────────
@@ -10525,6 +10554,32 @@ textarea.recipe-card__toc-title {
 .recipe-spread__page.is-focused .recipe-image-spread__photo:hover {
   outline: 1px solid color-mix(in srgb, var(--cp-accent) 40%, transparent);
   outline-offset: 2px;
+}
+
+/* Drag to reposition, on every page's photo (lib/pageLooks.tsx
+   `usePhotoFocus`, which marks the focused page's photos `data-photo-drag`).
+   A grab hand on a mouse only: on a phone a press scrolls the deck. */
+@media (pointer: fine) {
+  .recipe-page-slide.is-active img[data-photo-drag],
+  .recipe-spread__page.is-focused img[data-photo-drag] {
+    cursor: grab;
+  }
+  .recipe-page-slide.is-active img[data-photo-drag]:active,
+  .recipe-spread__page.is-focused img[data-photo-drag]:active {
+    cursor: grabbing;
+  }
+}
+/* What lies over a Background photo lets a press through to it, except the
+   words themselves: the cover photo's darkening, and a chapter's words block,
+   which covers the whole page so its words can sit at the foot. */
+.recipe-card__cover-photo::after {
+  pointer-events: none;
+}
+.recipe-card--chapter-photo-full .recipe-card__chapter-body {
+  pointer-events: none;
+}
+.recipe-card--chapter-photo-full .recipe-card__chapter-body > * {
+  pointer-events: auto;
 }
 
 /* And says what a click does (PhotoHoverHint): a light tint over the photo

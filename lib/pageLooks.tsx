@@ -1,6 +1,15 @@
 "use client";
 
-import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type SyntheticEvent,
+} from "react";
+import { startFocalDrag } from "@/lib/focalDrag";
+import { markImageAvailable, markImageUnavailable } from "@/lib/imageFailure";
 import type { SheetSlot } from "@/lib/usePrintSheets";
 
 /**
@@ -68,12 +77,25 @@ export function cleanTextSize(value: unknown): number | undefined {
   return Math.round(clamped * 1000) / 1000;
 }
 
+/** A stored focal point the app can draw: a whole percent from 0 to 100. */
+function cleanFocus(value: unknown): number | undefined {
+  if (typeof value !== "number" || !Number.isFinite(value)) return undefined;
+  return Math.round(Math.min(100, Math.max(0, value)));
+}
+
 function cleanStyle(value: unknown): ElementStyle | undefined {
   if (!value || typeof value !== "object") return undefined;
   const raw = value as Record<string, unknown>;
   const style: ElementStyle = {};
   const textSize = cleanTextSize(raw.textSize);
   if (textSize !== undefined) style.textSize = textSize;
+  const focusX = cleanFocus(raw.focusX);
+  const focusY = cleanFocus(raw.focusY);
+  if (focusX !== undefined && focusY !== undefined) {
+    style.focusX = focusX;
+    style.focusY = focusY;
+    if (typeof raw.focusFor === "string" && raw.focusFor) style.focusFor = raw.focusFor;
+  }
   return Object.keys(style).length > 0 ? style : undefined;
 }
 
@@ -313,9 +335,19 @@ export function pageStylesKey(elements: PageElementStyles | undefined): string {
     .join(",");
 }
 
+/** Writes one element's style on one page (the project's `setElementStyle`). */
+export type SetElementStyle = (
+  page: string,
+  element: string,
+  patch: { [K in keyof ElementStyle]?: ElementStyle[K] | undefined },
+) => void;
+
 interface ElementPageValue {
   page?: string;
   elements?: PageElementStyles;
+  /** Present on the page being edited in the deck: lets a photo on it be
+      dragged to a new crop (`usePhotoFocus`). Never in the export or the rail. */
+  setStyle?: SetElementStyle;
   /** The page is the one being edited in the deck, so words that have no
       field of their own (an added page's lines, a caption, the contents
       entries) can be clicked to bring up the text bar. Never in the export
@@ -330,15 +362,17 @@ export function ElementPageProvider({
   page,
   looks,
   targets = false,
+  setStyle,
   children,
 }: {
   page: string | undefined;
   looks: PageLooks | undefined;
   targets?: boolean;
+  setStyle?: SetElementStyle;
   children: ReactNode;
 }) {
   return (
-    <ElementPageContext.Provider value={{ page, elements: pageElements(looks, page), targets }}>
+    <ElementPageContext.Provider value={{ page, elements: pageElements(looks, page), targets, setStyle: targets ? setStyle : undefined }}>
       {children}
     </ElementPageContext.Provider>
   );
@@ -383,5 +417,70 @@ export function elementProps(
     ...(page ? { "data-element-page": page } : {}),
     ...(merged ? { style: merged } : {}),
     ...(target ? { tabIndex: -1 } : {}),
+  };
+}
+
+/** What a photo `<img>` carries for its crop (`usePhotoFocus`). */
+export interface PhotoFocusProps {
+  style: CSSProperties;
+  draggable: false;
+  "data-photo-drag"?: "true";
+  onLoad: (event: SyntheticEvent<HTMLImageElement>) => void;
+  onError: (event: SyntheticEvent<HTMLImageElement>) => void;
+  onPointerDown?: (event: ReactPointerEvent<HTMLImageElement>) => void;
+}
+
+/** How far a cover-fit photo's picture overhangs its box on screen, on each
+    axis, or null when it fits exactly and a drag has nothing to move. */
+function photoOverhang(image: HTMLImageElement): { x: number; y: number } | null {
+  const box = image.getBoundingClientRect();
+  if (!image.naturalWidth || !image.naturalHeight || !box.width || !box.height) return null;
+  const ratio = image.naturalWidth / image.naturalHeight / (box.width / box.height);
+  if (Math.abs(Math.log(ratio)) <= 0.015) return null;
+  return ratio > 1 ? { x: box.width * (ratio - 1), y: 0 } : { x: 0, y: box.height * (1 / ratio - 1) };
+}
+
+/**
+ * Drag to reposition, for every photo on every page: covers, the dedication,
+ * the back cover, a chapter's photo and its full page, a recipe's photo. The
+ * crop is the element's own style (`focusX`/`focusY`), so it prints, exports
+ * and saves with the page's other choices, and is only read back for the photo
+ * it was made on (`focusFor`).
+ *
+ * The drag is on the page being edited only, and only with a mouse or pen: on
+ * a phone a press on the page scrolls the deck (Amelia, 2026-12-03: desktop).
+ * A press that moves is a drag, not a click, so it never opens the photo
+ * dialog (PrintDeck's PHOTO_CLICK_SLOP); one that doesn't still does. A photo
+ * that fits its box exactly has nowhere to move, so a press on it is left
+ * alone. `data-photo-drag` gives the grab cursor on a mouse (print.css).
+ */
+export function usePhotoFocus(): (name: string, url: string | undefined) => PhotoFocusProps {
+  const { page, elements, setStyle } = useContext(ElementPageContext);
+  return (name, url) => {
+    const style = elements?.[name];
+    const own = style?.focusX !== undefined && style.focusY !== undefined && (!style.focusFor || style.focusFor === url);
+    const x = own ? style!.focusX! : 50;
+    const y = own ? style!.focusY! : 50;
+    const editable = Boolean(setStyle && page && url);
+    return {
+      style: x === 50 && y === 50 ? {} : { objectPosition: `${x}% ${y}%` },
+      draggable: false,
+      ...(editable ? { "data-photo-drag": "true" as const } : {}),
+      onLoad: (event) => markImageAvailable(event.currentTarget),
+      onError: (event) => markImageUnavailable(event.currentTarget),
+      onPointerDown: editable
+        ? (event) => {
+            if (event.pointerType === "touch" || event.button !== 0) return;
+            const overhang = photoOverhang(event.currentTarget);
+            if (!overhang) return;
+            startFocalDrag(
+              event,
+              { x, y },
+              (point) => setStyle!(page!, name, { focusX: Math.round(point.x), focusY: Math.round(point.y), focusFor: url }),
+              overhang,
+            );
+          }
+        : undefined,
+    };
   };
 }
