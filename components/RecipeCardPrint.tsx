@@ -28,7 +28,7 @@ import { RichText } from "@/components/RichText";
 import { ICON_SIZE, XIcon } from "@/components/icons";
 import { composeNote } from "@/lib/recipeNote";
 import { SAMPLE_LINES } from "@/lib/bookPageSamples";
-import { useElements, usePhotoFocus } from "@/lib/pageLooks";
+import { collagePhotoElement, useElements, usePhotoFocus } from "@/lib/pageLooks";
 import { InlineRichField, type CaretRange } from "@/components/InlineRichField";
 import { photoGridLayout } from "@/lib/photoGrid";
 import { useWideColumns } from "@/lib/measureHeights";
@@ -2591,7 +2591,7 @@ export const DividerFace = memo(function DividerFace({
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img referrerPolicy="no-referrer" src={url} alt="" className="recipe-card__cover-grid-img" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+              <img referrerPolicy="no-referrer" src={url} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), url)} />
               <span className="photo-unavailable-message">Photo unavailable</span>
             </span>
           ))}
@@ -3016,7 +3016,7 @@ export const CoverFace = memo(function CoverFace({
               className={`recipe-card__cover-grid-cell ${firstSpans && index === 0 ? "recipe-card__cover-grid-img--wide" : ""}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image)} />
               <span className="photo-unavailable-message">Photo unavailable</span>
             </span>
           ))
@@ -3096,7 +3096,7 @@ export const CoverFace = memo(function CoverFace({
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+                  <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image)} />
                   <span className="photo-unavailable-message">Photo unavailable</span>
                 </span>
               ))}
@@ -3210,7 +3210,7 @@ export const CoverFace = memo(function CoverFace({
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+                <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image)} />
                 <span className="photo-unavailable-message">Photo unavailable</span>
               </span>
             ))}
@@ -3319,7 +3319,7 @@ export const CoverFace = memo(function CoverFace({
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" onLoad={(event) => markImageAvailable(event.currentTarget)} onError={(event) => markImageUnavailable(event.currentTarget)} />
+              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image)} />
               <span className="photo-unavailable-message">Photo unavailable</span>
             </span>
           ))}

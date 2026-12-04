@@ -420,6 +420,17 @@ export function elementProps(
   };
 }
 
+/**
+ * The element a collage's photo crops as: the first is the page's `base`
+ * element (a single photo and a collage of one are the same photo, and the
+ * photo picker saves every pick as a collage), the rest `base2`, `base3`...
+ * Each crop is kept with its own picture (`focusFor`), so reordering the
+ * collage starts a moved photo centred rather than wearing another's crop.
+ */
+export function collagePhotoElement(base: string, index: number): string {
+  return index === 0 ? base : `${base}${index + 1}`;
+}
+
 /** What a photo `<img>` carries for its crop (`usePhotoFocus`). */
 export interface PhotoFocusProps {
   style: CSSProperties;
