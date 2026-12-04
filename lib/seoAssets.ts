@@ -72,7 +72,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     objectPosition: "50% 100%",
   },
   "multi-themes": {
-    src: "/images/themes-grid.jpg",
+    src: "/images/themes-grid-flat.jpg",
     width: 2400,
     height: 1520,
     // Authored wider than the 3:2 slot, so about 5% comes off each side. The
@@ -291,11 +291,11 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
       "An Instagram post with the recipe written out in its caption, beside the printed recipe card it becomes.",
   },
   "before-after": {
-    src: "/images/print-to-one.png",
+    src: "/images/recipe-cut-from-page.jpg",
     width: 2400,
     height: 1520,
     alt:
-      "The same recipe two ways: a 26-page stack printed from the browser, beside one card printed from RecipePrinter.",
+      "A long recipe blog page full of ads with just the recipe cut out of it, printed as one clean card.",
   },
   // A RecipePrinter cookbook printed at home on US Letter and filed in a
   // 3-ring binder, in sheet protectors. The originals are portrait phone
