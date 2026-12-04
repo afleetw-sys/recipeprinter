@@ -4329,10 +4329,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         question: "Can I give more than one?",
         answer: "Yes. Each gift card is its own purchase with its own code, so you can give one to everyone on your list.",
       },
-      {
-        question: "Can I get a refund?",
-        answer: "Yes, if it hasn't been redeemed yet, within 14 days of buying it.",
-      },
     ],
     links: [
       { href: "/gift", label: "Gift RecipePrinter" },
