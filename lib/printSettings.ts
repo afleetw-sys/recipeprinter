@@ -15,6 +15,7 @@ import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 import { localStore } from "@/lib/storage";
+import { readMeta } from "@/lib/project";
 
 /*
  * The storage half lived in lib/printSettingsStore from 2026-08 until
@@ -35,7 +36,14 @@ export const PRINT_SETTINGS_STORAGE_KEY = "recipeprinter:print-settings:v1";
 
 export interface StoredPrintSettings {
   cardSize?: string;
+  /** The recipe cards' theme. Before 2026-12-04 this was the one theme for
+      cards and books alike, so it may still hold a book's. */
   template?: string;
+  /** The cookbook's theme, kept apart from the cards' so picking one never
+      changes the other (Amelia, 2026-12-04). Only reopens a book in this tab
+      that was never saved: a saved book carries its own theme, and a new book
+      always starts on the default book theme. */
+  cookbookTemplate?: string;
   doubleSided?: boolean;
   showCutLines?: boolean;
   /** 4x6 cards print two to a Letter sheet. Kept on the device, not in a
@@ -73,17 +81,26 @@ export function readPrintSettings(): StoredPrintSettings | null {
 }
 
 export function writePrintSettings(
-  settings: Required<Omit<StoredPrintSettings, "fontScale" | "twoPerSheet">> &
-    Pick<StoredPrintSettings, "twoPerSheet">,
+  settings: Required<Omit<StoredPrintSettings, "fontScale" | "twoPerSheet" | "cookbookTemplate">> &
+    Pick<StoredPrintSettings, "twoPerSheet"> & {
+      /** `template` is the open cookbook's theme, not the cards'. Each is
+          stored in its own field and the other is left as it was. */
+      cookbook?: boolean;
+    },
 ) {
-  const { showSourceUrl, ...rest } = settings;
+  const { showSourceUrl, cookbook, template, ...rest } = settings;
+  const stored = readPrintSettings();
   // A writer that does not know about two-per-sheet (a shared card link
   // seeding its own look) leaves this device's paper choice as it was.
-  const twoPerSheet = settings.twoPerSheet ?? readPrintSettings()?.twoPerSheet;
+  const twoPerSheet = settings.twoPerSheet ?? stored?.twoPerSheet;
+  const cardTemplate = cookbook ? stored?.template : template;
+  const cookbookTemplate = cookbook ? template : stored?.cookbookTemplate;
   // Survivable if it fails: settings stay correct for this session, they just
   // won't carry over to the next visit.
   const onDisk: StoredOnDisk = {
     ...rest,
+    ...(cardTemplate === undefined ? {} : { template: cardTemplate }),
+    ...(cookbookTemplate === undefined ? {} : { cookbookTemplate }),
     ...(twoPerSheet === undefined ? {} : { twoPerSheet }),
     showRecipeLink: showSourceUrl,
   };
@@ -107,6 +124,9 @@ export function initialRecipePrintTemplate(value: string | null): RecipePrintTem
 }
 
 interface PrintSettingsState {
+  /** Whether the open work is a cookbook, or null before the working copy
+      has been read. */
+  cookbookMode: boolean | null;
   cardSize: PrintCardSize;
   setCardSize: (value: PrintCardSize) => void;
   template: RecipePrintTemplate;
@@ -136,6 +156,7 @@ export function usePrintSettingsPersistence(
 ) {
   const didMountRef = useRef(false);
   const {
+    cookbookMode,
     cardSize,
     setCardSize,
     template,
@@ -164,8 +185,12 @@ export function usePrintSettingsPersistence(
     if (!params.get("size") && stored.cardSize && isPrintCardSize(stored.cardSize)) {
       setCardSize(stored.cardSize);
     }
-    if (!params.get("template") && stored.template && isRecipePrintTemplate(stored.template)) {
-      setTemplate(stored.template);
+    // The theme of whichever this tab holds: a book never opens on the cards'
+    // theme, nor cards on a book's. A book from before the two were split
+    // kept its theme in `template`, so that still answers for it.
+    const theme = readMeta().cookbookMode ? stored.cookbookTemplate ?? stored.template : stored.template;
+    if (!params.get("template") && theme && isRecipePrintTemplate(theme)) {
+      setTemplate(theme);
     }
     if (typeof stored.doubleSided === "boolean") setDoubleSided(stored.doubleSided);
     if (typeof stored.showCutLines === "boolean") setShowCutLines(stored.showCutLines);
@@ -187,7 +212,9 @@ export function usePrintSettingsPersistence(
       didMountRef.current = true;
       return;
     }
+    if (cookbookMode === null) return;
     writePrintSettings({
+      cookbook: cookbookMode,
       cardSize,
       template,
       doubleSided,
@@ -197,5 +224,5 @@ export function usePrintSettingsPersistence(
       showSourceUrl,
       themeLooks,
     });
-  }, [cardSize, template, doubleSided, showCutLines, twoPerSheet, showPhoto, showSourceUrl, themeLooks]);
+  }, [cookbookMode, cardSize, template, doubleSided, showCutLines, twoPerSheet, showPhoto, showSourceUrl, themeLooks]);
 }

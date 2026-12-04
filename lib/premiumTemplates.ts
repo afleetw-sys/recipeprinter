@@ -38,15 +38,11 @@ export function isPremiumTemplate(
 
 // A fresh cookbook opens on a premium theme (unlocked inside the book, so no
 // paywall) so the first view looks designed rather than the plain Document
-// default. Always the same one: it used to rotate through the four per device,
-// which made a cook's first book depend on what they had made before.
+// default. Always the same one, whatever came before it: it used to rotate
+// through the four per device, and later took a premium theme the cook had
+// picked for recipe cards. Cards and books keep separate themes (Amelia,
+// 2026-12-04), so a cook's first book never depends on what they made before.
 export const DEFAULT_COOKBOOK_TEMPLATE: PremiumRecipePrintTemplate = "bistro";
-
-/** The theme a new cookbook opens on: a premium theme the cook already chose is
-    respected, anything else (the free Document default) becomes the default book theme. */
-export function cookbookTemplateFor(current: RecipePrintTemplate): PremiumRecipePrintTemplate {
-  return isPremiumTemplate(current) ? current : DEFAULT_COOKBOOK_TEMPLATE;
-}
 
 /** The legacy single-theme entitlement, or null for a Pro-only theme that never had one. */
 export function entitlementForTemplate(template: PremiumRecipePrintTemplate): string | null {
