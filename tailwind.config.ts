@@ -81,6 +81,7 @@ const config: Config = {
         "cp-prose": "var(--cp-fs-prose)",
         "cp-h2": "var(--cp-fs-h2)",
         "cp-dialog-title": "var(--cp-fs-dialog-title)",
+        "cp-offer-title": "var(--cp-fs-offer-title)",
         "cp-h2-lg": "var(--cp-fs-h2-lg)",
         "cp-section-sm": "var(--cp-fs-section-sm)",
         "cp-panel-title": "var(--cp-fs-panel-title)",

@@ -13,11 +13,13 @@ export { FEATURE_IMAGES };
 export type { ProofImage };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SEO landing-page visual system, clean, modern, and built only from real
-// assets: real printed-card photographs and the real product UI. No fabricated
-// graphics, no placeholder boxes. The look is restrained and crisp (hairline
-// borders, generous whitespace, one teal accent used sparingly, subtle depth),
-// so the pages read as intentionally designed rather than auto-generated.
+// SEO landing-page visual system, clean and modern. Feature images are
+// stylised product mockups (Amelia, 2026-12-03): a pale tinted canvas, one
+// large simplified UI piece and a small accent or two, in the manner of
+// Frame.io or Amie. The examples gallery stays real printed-card photos. The
+// look is restrained and crisp (hairline borders, generous whitespace, one
+// teal accent used sparingly, subtle depth), so the pages read as
+// intentionally designed rather than auto-generated.
 // ─────────────────────────────────────────────────────────────────────────────
 
 /* Clay in the EDGE, not behind the digit. Clay is 3.72:1, which clears the

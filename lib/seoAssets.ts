@@ -72,14 +72,14 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     objectPosition: "50% 100%",
   },
   "multi-themes": {
-    src: "/images/multi-themes.png",
+    src: "/images/themes-grid.jpg",
     width: 2400,
     height: 1520,
     // Authored wider than the 3:2 slot, so about 5% comes off each side. The
-    // composition already runs cards off both edges, so the crop takes more of
-    // an edge that was cut on purpose rather than breaking a whole card.
+    // grid already runs cards off every edge, so the crop takes more of an
+    // edge that was cut on purpose rather than breaking a whole card.
     alt:
-      "One recipe printed as six cards in six different print themes, each with its own typeface, border and color.",
+      "One recipe printed as 4×6 cards in a grid of RecipePrinter's print themes, each with its own typeface, border, colors and art.",
   },
   "counter-card": {
     src: "/images/crowded-counter.jpeg",

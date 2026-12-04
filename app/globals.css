@@ -161,6 +161,10 @@
   --cp-fs-prose: 1.1rem; /* long-form reading copy, /about only so far */
   --cp-fs-h2: 1.1rem; /* section headings, dialog/card titles */
   --cp-fs-dialog-title: 1.24rem; /* functional modal and drawer titles */
+  /* The Pro upgrade dialog's title: a sales moment, not a functional dialog, so
+     it leads the copy column instead of sitting under the price
+     (Amelia, 2026-12-03). Steps down on a phone, where it wraps sooner. */
+  --cp-fs-offer-title: clamp(1.35rem, 1.1rem + 0.8vw, 1.5rem);
   --cp-fs-price: 1.6rem; /* standalone purchase price */
   --cp-fs-h2-lg: clamp(1.2rem, 1rem + 1vw, 1.4rem); /* step numbers, emphasis headings */
   /* One step above a card or section title (h2) on a phone: a reference

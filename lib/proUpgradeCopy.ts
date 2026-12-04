@@ -223,9 +223,6 @@ export interface ProDialogImage {
   backdrop?: string;
 }
 
-/** The flat blue behind the product mockups. */
-const MOCKUP_BLUE = "#3c71af";
-
 export const PRO_DIALOG_IMAGES = {
   cards: {
     src: "/images/recipe-card-in-box.jpg",
@@ -234,18 +231,22 @@ export const PRO_DIALOG_IMAGES = {
     height: 1086,
   },
   themes: {
-    src: "/images/multi-themes.png",
-    alt: "One recipe printed in several different themes",
-    width: 2400,
-    height: 1520,
-    backdrop: MOCKUP_BLUE,
+    src: "/images/dialog-themes.jpg",
+    alt: "One recipe printed as 4×6 cards in a grid of different themes",
+    width: 1600,
+    height: 2400,
   },
   several: {
-    src: "/images/multi-recipes.png",
-    alt: "Several recipes printed together, one to a page",
-    width: 2400,
-    height: 1641,
-    backdrop: MOCKUP_BLUE,
+    src: "/images/dialog-several-recipes.jpg",
+    alt: "A list of recipes in one print, each with its photo, under an Add more recipes button",
+    width: 1600,
+    height: 2400,
+  },
+  imports: {
+    src: "/images/dialog-imports.jpg",
+    alt: "A recipe link pasted into RecipePrinter above the recipe it imported",
+    width: 1600,
+    height: 2400,
   },
   collection: {
     src: "/images/cards-on-counter.jpeg",
@@ -254,11 +255,10 @@ export const PRO_DIALOG_IMAGES = {
     height: 1200,
   },
   photo: {
-    src: "/images/screenshot-to-card.png",
-    alt: "A phone screenshot of a recipe turned into a printed recipe card",
-    width: 2400,
-    height: 1627,
-    backdrop: MOCKUP_BLUE,
+    src: "/images/dialog-photo-import.jpg",
+    alt: "A photo of a handwritten recipe card above the typed recipe RecipePrinter read from it",
+    width: 1600,
+    height: 2400,
   },
 } satisfies Record<string, ProDialogImage>;
 
@@ -360,7 +360,7 @@ export function proUpgradeCopy(
       ...splitBenefits([], UNLIMITED_IMPORTS_BENEFIT),
       ctaLabel: "Get Pro",
       listHeading: ALSO_GET,
-      images: [PRO_DIALOG_IMAGES.collection],
+      images: [PRO_DIALOG_IMAGES.imports],
     };
   }
   if (trigger === IMAGE_IMPORT_LIMIT_TRIGGER) {
