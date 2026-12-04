@@ -15,10 +15,10 @@ import { nodesToRichText, richTextToHtml } from "@/lib/richText";
  * is committed. Typing costs one browser input event and no render at all, so
  * this is strictly less work per keystroke than what it replaces.
  *
- * That is also why the seeded HTML is frozen in a ref. `dangerouslySetInnerHTML`
- * only rewrites when its string changes, so a parent re-render leaves the
- * user's DOM and caret alone — but only as long as the string it is handed
- * never changes underneath them.
+ * That is also why the seeded HTML is frozen in a ref, as one object.
+ * `dangerouslySetInnerHTML` rewrites the field when it's handed a different
+ * object, so a parent re-render leaves the user's DOM and caret alone only as
+ * long as the very same object comes back every time.
  *
  * Selection, caret and undo are the browser's own (`execCommand`). It is a
  * deprecated API that every engine still implements and nothing has replaced;
@@ -56,7 +56,12 @@ export function InlineRichField({
   elementProps?: ElementProps;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const initialHtml = useRef(richTextToHtml(value));
+  // The object itself, not just its string, is kept: the app's React
+  // re-applies `dangerouslySetInnerHTML` whenever it gets a new object, so a
+  // fresh `{ __html }` on each render put the field back to where the edit
+  // began whenever the card redrew around it, losing what was typed
+  // (e2e/open-field-keeps-typing.spec.ts).
+  const initialHtml = useRef({ __html: richTextToHtml(value) });
   // Escape must not let the blur that follows it commit the abandoned text.
   const cancelled = useRef(false);
   // The mount-only listener below has to call the CURRENT `onSplit`, and a
@@ -149,7 +154,7 @@ export function InlineRichField({
       contentEditable
       suppressContentEditableWarning
       className={className}
-      dangerouslySetInnerHTML={{ __html: initialHtml.current }}
+      dangerouslySetInnerHTML={initialHtml.current}
       onKeyDown={handleKeyDown}
       onKeyUp={(event) => {
         shiftDown.current = event.shiftKey;
