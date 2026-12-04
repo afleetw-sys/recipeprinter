@@ -521,8 +521,12 @@ export default function ProjectsPage() {
             scale — so Tailwind emitted nothing, preflight's `font-size: inherit`
             took over, and the page title rendered at the same plain body size as
             the card titles below it. */}
-        <header className="mb-cp-5 flex flex-col items-start gap-cp-3 sm:mb-cp-6 sm:flex-row sm:items-center sm:justify-between sm:gap-cp-4">
-          <div className="flex items-center gap-cp-3">
+        {/* One wrapping row: the switch sits at the far right of the title's
+            row whenever both fit, on a phone too, and drops onto its own line
+            under the title only when they don't (a narrow phone, or larger
+            text). It used to stack on every phone, even with room to spare. */}
+        <header className="mb-cp-5 flex flex-wrap items-center justify-between gap-x-cp-4 gap-y-cp-3 sm:mb-cp-6">
+          <div className="flex min-w-0 items-center gap-cp-3">
             <h1 className={`${PROJECTS_TITLE_SIZE} font-extrabold tracking-[-0.04em] leading-[1.08]`}>
               {/* Just "Recipes" on a phone, beside the switch that says the
                   same (Amelia, 2026-12-03). */}
@@ -542,12 +546,9 @@ export default function ProjectsPage() {
               </Badge>
             )}
           </div>
-          {/* Recipes is the account's own list, so it's there once signed in.
-              On a phone, above the title at the right edge (Amelia,
-              2026-12-03); from tablet up, at the far right of the title's row. */}
+          {/* Recipes is the account's own list, so it's there once signed in. */}
           {user && (
             <SegmentedControl<LibraryView>
-              className="order-first self-end sm:order-none sm:self-auto"
               // Switching swaps the whole page, so the highlight just moves.
               animate={false}
               label="Show"
