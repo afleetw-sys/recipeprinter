@@ -9469,17 +9469,16 @@ textarea.recipe-card__toc-title {
 /* When a recipe photo is shown, the title/meta share the header row with a
    square thumbnail tucked into the otherwise-empty top-right corner.
 
-   The headline sits vertically CENTRED against that photo, every template and
-   every size. This used to be `flex-start` here with five separate overrides
-   restating the centred version — 6x4 for all templates, letter for four of
-   them, then Keepsake and Bistro again at every size — which left Classic and
-   Counter top-aligned at letter while their neighbours were centred. Title and
-   meta are one block of type beside one square of image; there is no template
-   where hanging that block off the top of the square is the right answer, so
-   it belongs here rather than being opted into five times. */
+   The title starts at the photo's top edge, every template and every size,
+   and whatever prints under it (description, time and servings, a book's
+   source link) hangs below. It used to be centred against the photo, which
+   moved the title by half a line for every line a recipe had or didn't: two
+   photo recipes in one book started their titles at different heights, and
+   turning the pages the title jumped (a customer, 2026-12-04;
+   e2e/photo-title-alignment.spec.ts). */
 .recipe-card__header--with-photo {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: var(--recipe-card-gap);
 }
@@ -9489,15 +9488,9 @@ textarea.recipe-card__toc-title {
   min-width: 0;
 }
 
-/* `stretch` + centre rather than relying on the parent's align-items alone:
-   the headline is a column (title, optional description, meta) and has to
-   centre its OWN contents inside the full header height, otherwise a short
-   title centres but a two-line one pushes the meta off the photo's midline. */
 .recipe-card__header--with-photo .recipe-card__headline {
-  align-self: stretch;
   display: flex;
   flex-direction: column;
-  justify-content: center;
 }
 
 /* The photo wrapper is a positioned frame so each template can dress the image
@@ -13311,19 +13304,9 @@ img[data-photo-zoom] {
 }
 
 /* The tab hangs from the card's top edge, so the header keeps no top margin
-   of its own, and the title can't be centred against a photo the way other
-   themes do it. */
+   of its own. */
 .recipe-template--poster .recipe-card__header {
   margin-top: 0;
-}
-
-.recipe-template--poster .recipe-card__header--with-photo {
-  align-items: flex-start;
-}
-
-.recipe-template--poster .recipe-card__header--with-photo .recipe-card__headline {
-  align-self: flex-start;
-  justify-content: flex-start;
 }
 
 /* The tab: the headline block (title, then cook time and servings), pulled
