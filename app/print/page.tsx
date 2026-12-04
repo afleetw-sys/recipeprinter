@@ -251,6 +251,7 @@ import { DEFAULT_FONT_SCALE, type FontScale } from "@/lib/fontScale";
 import {
   collagePhotoElement,
   hasNonNormalTextSize,
+  ownPageAddress,
   ownPageElements,
   prunePageLooks,
   REPEATED_PART_ADDRESSES,
@@ -7075,6 +7076,9 @@ export default function PrintPage() {
                     layout: urls.length ? "collage" : "typographic",
                   })
                 }
+                gridCrop={(url, index) =>
+                  elementPhotoCrop(ownPageAddress(ownPage.id), collagePhotoElement("photo", index), url, 1)
+                }
                 openSignal={photoDialogSignal(photosKey)}
                 onOpenSignalConsumed={() => clearPhotoDialogSignal(photosKey)}
               />
@@ -7544,6 +7548,14 @@ export default function PrintPage() {
             setCoverForSide(side, { ...placed, photoPlacement: id as "card" | "background" });
           },
         }}
+        gridCrop={(url, index) =>
+          elementPhotoCrop(
+            side === "front" ? "cover" : side === "back" ? "backCover" : "dedication",
+            collagePhotoElement("photo", index),
+            url,
+            1,
+          )
+        }
         openSignal={photoDialogSignal(`cover:${side}`)}
         onOpenSignalConsumed={() => clearPhotoDialogSignal(`cover:${side}`)}
         label={cover.imageUrl || gridImages.length ? "Photo" : "Add photo"}
