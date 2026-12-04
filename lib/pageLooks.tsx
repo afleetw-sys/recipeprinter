@@ -9,6 +9,7 @@ import {
   type SyntheticEvent,
 } from "react";
 import { startFocalDrag } from "@/lib/focalDrag";
+import { clampImageZoom } from "@/lib/imageZoom";
 import { markImageAvailable, markImageUnavailable } from "@/lib/imageFailure";
 import type { SheetSlot } from "@/lib/usePrintSheets";
 
@@ -95,6 +96,10 @@ function cleanStyle(value: unknown): ElementStyle | undefined {
     style.focusX = focusX;
     style.focusY = focusY;
     if (typeof raw.focusFor === "string" && raw.focusFor) style.focusFor = raw.focusFor;
+  }
+  if (typeof raw.zoom === "number" && Number.isFinite(raw.zoom) && raw.zoom > 1) {
+    style.zoom = Math.round(clampImageZoom(raw.zoom) * 100) / 100;
+    if (style.focusFor === undefined && typeof raw.focusFor === "string" && raw.focusFor) style.focusFor = raw.focusFor;
   }
   return Object.keys(style).length > 0 ? style : undefined;
 }
@@ -431,24 +436,63 @@ export function collagePhotoElement(base: string, index: number): string {
   return index === 0 ? base : `${base}${index + 1}`;
 }
 
+/**
+ * A photo zoomed `zoom` times about its focal point (x%, y%): the scale, and
+ * the insets that clip it back to its own box (print.css, `[data-photo-zoom]`).
+ * A point p of the unscaled box lands at o + zoom·(p − o), so what stays
+ * inside the box is o·(1 − 1/zoom) in from the left and (W − o)·(1 − 1/zoom)
+ * in from the right, and the same down the other axis.
+ */
+export function zoomStyle(x: number, y: number, zoom: number): CSSProperties {
+  const cut = 1 - 1 / zoom;
+  const pct = (value: number) => `${Math.round(value * cut * 1000) / 1000}%`;
+  return {
+    transform: `scale(${zoom})`,
+    transformOrigin: `${x}% ${y}%`,
+    ["--photo-zoom" as string]: String(zoom),
+    ["--photo-zoom-left" as string]: pct(x),
+    ["--photo-zoom-right" as string]: pct(100 - x),
+    ["--photo-zoom-top" as string]: pct(y),
+    ["--photo-zoom-bottom" as string]: pct(100 - y),
+  };
+}
+
 /** What a photo `<img>` carries for its crop (`usePhotoFocus`). */
 export interface PhotoFocusProps {
   style: CSSProperties;
   draggable: false;
   "data-photo-drag"?: "true";
+  "data-photo-zoom"?: "true";
+  /** Where the crop is kept, so the photo dialog can find this photo on the
+      deck and edit its crop in the same shape (app/print/page.tsx). */
+  "data-photo-page"?: string;
+  "data-photo-element"?: string;
   onLoad: (event: SyntheticEvent<HTMLImageElement>) => void;
   onError: (event: SyntheticEvent<HTMLImageElement>) => void;
   onPointerDown?: (event: ReactPointerEvent<HTMLImageElement>) => void;
 }
 
-/** How far a cover-fit photo's picture overhangs its box on screen, on each
-    axis, or null when it fits exactly and a drag has nothing to move. */
-function photoOverhang(image: HTMLImageElement): { x: number; y: number } | null {
-  const box = image.getBoundingClientRect();
-  if (!image.naturalWidth || !image.naturalHeight || !box.width || !box.height) return null;
-  const ratio = image.naturalWidth / image.naturalHeight / (box.width / box.height);
-  if (Math.abs(Math.log(ratio)) <= 0.015) return null;
-  return ratio > 1 ? { x: box.width * (ratio - 1), y: 0 } : { x: 0, y: box.height * (1 / ratio - 1) };
+/**
+ * How far the picture moves on screen across the whole 0-100 focal range, on
+ * each axis, for a cover-fit photo zoomed `zoom` times about its focal point;
+ * or null when it has nowhere to move. With box width W and overhang O (both
+ * unzoomed), the picture's left edge sits at x·W − zoom·x·(O + W), so the
+ * span is zoom·(O + W) − W: just O at zoom 1. Read on screen, so the deck's
+ * own page scale is already in it.
+ */
+export function photoTravel(image: HTMLImageElement, zoom: number): { x: number; y: number } | null {
+  const rect = image.getBoundingClientRect();
+  const z = zoom > 1 ? zoom : 1;
+  const w = rect.width / z;
+  const h = rect.height / z;
+  if (!image.naturalWidth || !image.naturalHeight || !w || !h) return null;
+  const ratio = image.naturalWidth / image.naturalHeight / (w / h);
+  const fits = Math.abs(Math.log(ratio)) <= 0.015;
+  const overX = fits || ratio < 1 ? 0 : w * (ratio - 1);
+  const overY = fits || ratio > 1 ? 0 : h * (1 / ratio - 1);
+  const x = z * (overX + w) - w;
+  const y = z * (overY + h) - h;
+  return x < 1 && y < 1 ? null : { x, y };
 }
 
 /**
@@ -472,23 +516,31 @@ export function usePhotoFocus(): (name: string, url: string | undefined) => Phot
     const own = style?.focusX !== undefined && style.focusY !== undefined && (!style.focusFor || style.focusFor === url);
     const x = own ? style!.focusX! : 50;
     const y = own ? style!.focusY! : 50;
+    const zoom = style?.zoom && (!style.focusFor || style.focusFor === url) ? style.zoom : 1;
     const editable = Boolean(setStyle && page && url);
     return {
-      style: x === 50 && y === 50 ? {} : { objectPosition: `${x}% ${y}%` },
+      style: {
+        ...(x === 50 && y === 50 ? {} : { objectPosition: `${x}% ${y}%` }),
+        // Zoom magnifies about the point the cook framed; the box clips it
+        // (print.css, `[data-photo-zoom]`).
+        ...(zoom > 1 ? zoomStyle(x, y, zoom) : {}),
+      },
       draggable: false,
+      ...(zoom > 1 ? { "data-photo-zoom": "true" as const } : {}),
+      ...(page ? { "data-photo-page": page, "data-photo-element": name } : {}),
       ...(editable ? { "data-photo-drag": "true" as const } : {}),
       onLoad: (event) => markImageAvailable(event.currentTarget),
       onError: (event) => markImageUnavailable(event.currentTarget),
       onPointerDown: editable
         ? (event) => {
             if (event.pointerType === "touch" || event.button !== 0) return;
-            const overhang = photoOverhang(event.currentTarget);
-            if (!overhang) return;
+            const travel = photoTravel(event.currentTarget, zoom);
+            if (!travel) return;
             startFocalDrag(
               event,
               { x, y },
               (point) => setStyle!(page!, name, { focusX: Math.round(point.x), focusY: Math.round(point.y), focusFor: url }),
-              overhang,
+              travel,
             );
           }
         : undefined,

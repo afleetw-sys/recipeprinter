@@ -4,7 +4,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { Dialog } from "@/components/Dialog";
 import { MobileSheet } from "@/components/print/MobileSheet";
 import { IconButton } from "@/components/Controls";
-import { AlertIcon, CheckIcon, ICON_SIZE, ImageIcon, UploadIcon, XIcon } from "@/components/icons";
+import { AlertIcon, CheckIcon, CropIcon, ICON_SIZE, ImageIcon, PencilIcon, UploadIcon, XIcon } from "@/components/icons";
+import { PhotoCropEditor, type PhotoCropTarget } from "@/components/PhotoCropEditor";
 import { softPhotoMessage } from "@/components/print/PrintResolutionBadge";
 import { friendlyPhotoUploadError } from "@/lib/friendlyErrors";
 import { partitionImageFiles } from "@/lib/imageImport";
@@ -60,6 +61,8 @@ export function ImagePicker({
   title,
   className = "",
   hideTrigger = false,
+  crop,
+  gridCrop,
 }: {
   current?: string;
   images: string[];
@@ -122,8 +125,22 @@ export function ImagePicker({
   /** No button of its own: the caller draws one in its own style and opens
       the dialog with `openSignal` (the settings panel's plain buttons). */
   hideTrigger?: boolean;
+  /** Recipe-photo mode: the current photo's crop on the page and the shape
+      of the place it prints. Given, the photo shows larger with Replace photo
+      and Edit photo beside it, and Edit photo turns the dialog into the crop
+      editor until Done. */
+  crop?: PhotoCropTarget;
+  /** Collage mode: each picked photo's crop on the page, by the photo and its
+      place in the collage. Given, every photo on the page has a pencil that
+      opens the crop editor for it. */
+  gridCrop?: (url: string, index: number) => PhotoCropTarget | undefined;
 }) {
   const [open, setOpen] = useState(false);
+  // The photo the crop editor is open on, or null for the picker itself.
+  const [editing, setEditing] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) setEditing(null);
+  }, [open]);
   const onOpenChangeRef = useRef(onOpenChange);
   onOpenChangeRef.current = onOpenChange;
   useEffect(() => {
@@ -217,6 +234,10 @@ export function ImagePicker({
     placement === "full" ? "full-page" : "in-page",
   );
   const layoutOffersNone = Boolean(layoutChoice?.options.some((option) => option.id === "none"));
+  // A recipe's photo with a crop to edit shows larger, its buttons beside it.
+  // A photo that failed to load falls back to the grid's Unavailable tile.
+  const showCurrentRow = Boolean(recipeMode && crop && current && !failedImages.has(current));
+  const otherImages = showCurrentRow ? uniqueImages.filter((image) => image !== current && !failedImages.has(image)) : [];
 
   function choose(action: () => void) {
     action();
@@ -360,7 +381,22 @@ export function ImagePicker({
     };
   }, [open]);
 
-  const headingTitle = title ?? (gridMode ? "Choose photos" : recipeMode ? "Recipe photo" : "Choose an image");
+  const editTarget = !editing
+    ? undefined
+    : gridMode
+      ? selectedGrid.includes(editing)
+        ? gridCrop?.(editing, selectedGrid.indexOf(editing))
+        : undefined
+      : editing === current
+        ? crop
+        : undefined;
+  const editorContent =
+    editing && editTarget ? (
+      <PhotoCropEditor url={editing} aspect={editTarget.aspect} crop={editTarget.value} onChange={editTarget.onChange} />
+    ) : null;
+  const headingTitle = editorContent
+    ? "Edit photo"
+    : title ?? (gridMode ? "Choose photos" : recipeMode ? "Recipe photo" : "Choose an image");
   // No subtitle on any picker: each section is headed, and the upload tile or
   // drop box says how to add a photo.
 
@@ -477,7 +513,60 @@ export function ImagePicker({
             <h3>{gridMode ? "Tap to add or remove" : recipeMode ? "This recipe's photo" : "Your photos"}</h3>
           </div>
 
-          {recipeMode && uniqueImages.length === 0 ? (
+          {showCurrentRow && current && crop ? (
+            <>
+              <div className="image-picker__current-row">
+                <span className="image-picker__current" style={{ aspectRatio: String(crop.aspect) }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    referrerPolicy="no-referrer"
+                    src={current}
+                    alt="This recipe's photo"
+                    onError={() => markImageFailed(current)}
+                    style={{
+                      objectPosition: `${crop.value.focusX}% ${crop.value.focusY}%`,
+                      ...(crop.value.zoom > 1
+                        ? {
+                            transform: `scale(${crop.value.zoom})`,
+                            transformOrigin: `${crop.value.focusX}% ${crop.value.focusY}%`,
+                          }
+                        : {}),
+                    }}
+                  />
+                </span>
+                <div className="image-picker__current-actions">
+                  <label className={`btn btn-secondary btn-compact image-picker__replace ${uploading ? "is-busy" : ""}`}>
+                    <UploadIcon size={ICON_SIZE.md} />
+                    <span>{uploading ? "Adding…" : "Replace photo"}</span>
+                    {uploadInput}
+                  </label>
+                  <button type="button" className="btn btn-secondary btn-compact" onClick={() => setEditing(current)}>
+                    <CropIcon size={ICON_SIZE.md} />
+                    <span>Edit photo</span>
+                  </button>
+                </div>
+              </div>
+              {otherImages.length > 0 && (
+                <>
+                  <h3 className="image-picker__others-head">Other photos</h3>
+                  <div className="image-picker__grid">
+                    {otherImages.map((image) => (
+                      <button
+                        key={image}
+                        type="button"
+                        className="image-picker__photo"
+                        onClick={() => choose(() => onSelect(image))}
+                        aria-label="Use this photo"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img referrerPolicy="no-referrer" src={image} alt="" onError={() => markImageFailed(image)} />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
+          ) : recipeMode && uniqueImages.length === 0 ? (
             // Nothing to choose from yet, so the whole section is the way in:
             // one big box to click or drop on, not a lone tile.
             <label className={`dropzone image-picker__dropzone ${dragging ? "is-dragging" : ""} ${uploading ? "is-busy" : ""}`}>
@@ -553,7 +642,7 @@ export function ImagePicker({
                 const order = selectedGrid.indexOf(image);
                 const inGrid = order !== -1;
                 const atMax = !inGrid && selectedGrid.length >= gridMax;
-                return (
+                const tile = (
                   <button
                     key={image}
                     type="button"
@@ -575,6 +664,21 @@ export function ImagePicker({
                     <img referrerPolicy="no-referrer" src={image} alt="" onError={() => markImageFailed(image)} />
                     {inGrid && <span className="image-picker__order">{order + 1}</span>}
                   </button>
+                );
+                if (!inGrid || !gridCrop) return tile;
+                // Beside the tile, not in it: a button can't hold a button.
+                return (
+                  <div key={image} className="image-picker__tile">
+                    {tile}
+                    <button
+                      type="button"
+                      className="image-picker__edit"
+                      onClick={() => setEditing(image)}
+                      aria-label={`Edit photo ${order + 1}`}
+                    >
+                      <PencilIcon size={ICON_SIZE.sm} />
+                    </button>
+                  </div>
                 );
               }
               // A recipe has one photo, so there is nothing to tick: its photo
@@ -639,6 +743,22 @@ export function ImagePicker({
   );
 
 
+  const editFooter = editorContent && editTarget ? (
+    <div className="image-picker__footer">
+      <button
+        type="button"
+        className="btn btn-ghost btn-compact"
+        disabled={editTarget.value.zoom === 1 && editTarget.value.focusX === 50 && editTarget.value.focusY === 50}
+        onClick={() => editTarget.onChange({ focusX: 50, focusY: 50, zoom: 1 })}
+      >
+        Reset
+      </button>
+      <button type="button" className="btn btn-primary btn-compact" onClick={() => setEditing(null)}>
+        Done
+      </button>
+    </div>
+  ) : null;
+
   const gridFooter = gridMode ? (
     <div className="image-picker__footer">
       <span className="image-picker__count">
@@ -679,7 +799,7 @@ export function ImagePicker({
           open={open}
           onClose={closeSheet}
           title={headingTitle}
-          footer={gridFooter}
+          footer={editFooter ?? gridFooter}
           className="image-picker-sheet"
           // Every call site (a recipe card, a cover, a chapter opener) sits
           // deep inside the scaled/transformed print deck — see the portal
@@ -687,7 +807,7 @@ export function ImagePicker({
           // plain `position: fixed` sheet.
           portal
         >
-          {pickerContent}
+          {editorContent ?? pickerContent}
         </MobileSheet>
       ) : (
         <Dialog
@@ -713,9 +833,9 @@ export function ImagePicker({
                 <XIcon size={ICON_SIZE.md} />
               </IconButton>
             </div>
-            {pickerContent}
+            {editorContent ?? pickerContent}
           </div>
-          {gridFooter}
+          {editFooter ?? gridFooter}
         </Dialog>
       )}
     </>

@@ -8356,6 +8356,122 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 .image-picker__photo.image-picker__photo--current:hover {
   border-color: var(--cp-line);
 }
+/* A recipe's photo with a crop to edit: larger, in the shape it prints, with
+   Replace photo and Edit photo beside it (components/ImagePicker.tsx). */
+.image-picker__current-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.image-picker__current {
+  position: relative;
+  display: block;
+  flex: 0 1 auto;
+  width: 220px;
+  max-width: 55%;
+  max-height: 200px;
+  overflow: hidden;
+  border: 1px solid var(--cp-line);
+  border-radius: 10px;
+  background: var(--cp-page);
+}
+.image-picker__current img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.image-picker__current-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.image-picker__replace {
+  cursor: pointer;
+}
+.image-picker__replace.is-busy {
+  opacity: 0.65;
+  cursor: wait;
+}
+.image-picker__existing h3.image-picker__others-head {
+  margin: 18px 0 10px;
+}
+/* A collage photo on the page, with its pencil for Edit photo in the corner
+   opposite its order badge. */
+.image-picker__tile {
+  position: relative;
+}
+.image-picker__tile > .image-picker__photo {
+  width: 100%;
+}
+.image-picker__edit {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--cp-line);
+  border-radius: 50%;
+  background: var(--cp-card);
+  color: var(--cp-ink);
+  cursor: pointer;
+}
+.image-picker__edit:hover {
+  border-color: var(--cp-line-strong);
+  background: var(--cp-page);
+}
+.image-picker__edit:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+}
+/* Edit photo: the frame drags (a finger too, so it never scrolls the sheet),
+   and the zoom slider sits under it. */
+.photo-crop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.photo-crop__frame {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--cp-line);
+  border-radius: 10px;
+  background: var(--cp-page);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.photo-crop__frame:active {
+  cursor: grabbing;
+}
+.photo-crop__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.photo-crop__hint {
+  margin: 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+}
+.photo-crop__zoom {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 360px);
+}
+.photo-crop__zoom .recipe-text-size__slider {
+  flex: 1 1 auto;
+  padding: 0;
+}
 .image-picker__photo img {
   width: 100%;
   height: 100%;
@@ -9444,6 +9560,7 @@ textarea.recipe-card__toc-title {
 }
 .recipe-template--classic .recipe-card__photo-img {
   border-radius: 7px;
+  --photo-radius: 7px;
 }
 
 /* ── Heirloom: a sepia keepsake snapshot tipped into the page, Polaroid mat ── */
@@ -9453,6 +9570,7 @@ textarea.recipe-card__toc-title {
 .recipe-template--heirloom .recipe-card__photo-img {
   /* Just softened: with its mat gone, a hard corner read as a raw paste-in. */
   border-radius: 3px;
+  --photo-radius: 3px;
 }
 
 /* ── Keepsake: a small inset photo window built into the recipe card ─────── */
@@ -9472,6 +9590,7 @@ textarea.recipe-card__toc-title {
 }
 .recipe-template--keepsake .recipe-card__photo-img {
   border-radius: 6px;
+  --photo-radius: 6px;
 }
 
 /* ── Bistro: a bold blue-framed menu snapshot with a playful offset & tilt ─── */
@@ -9487,6 +9606,7 @@ textarea.recipe-card__toc-title {
 }
 .recipe-template--bistro .recipe-card__photo-img {
   border-radius: 2px;
+  --photo-radius: 2px;
 }
 
 /* ── Pantry: a square print taped onto the ruled notebook page ────────────── */
@@ -9497,6 +9617,7 @@ textarea.recipe-card__toc-title {
 .recipe-template--pantry .recipe-card__photo-img {
   border: 1px solid rgba(91, 104, 115, 0.28);
   border-radius: 0;
+  --photo-radius: 0;
 }
 /* Subtle translucent drafting tape pinning the top-right corner to the page. */
 .recipe-template--pantry .recipe-card__photo::after {
@@ -9524,6 +9645,7 @@ textarea.recipe-card__toc-title {
 }
 .recipe-template--counter .recipe-card__photo-img {
   border-radius: 0;
+  --photo-radius: 0;
 }
 
 /* ── One photo treatment, every template ──────────────────────────────────
@@ -10578,6 +10700,17 @@ textarea.recipe-card__toc-title {
   .recipe-spread__page.is-focused img[data-photo-drag]:active {
     cursor: grabbing;
   }
+}
+/* A zoomed photo (`usePhotoFocus`, `data-photo-zoom`) is scaled about its
+   focal point; the inline `--photo-zoom-*` insets clip it back to its own box,
+   in its unscaled coordinates, so it never spills onto a theme's mat. Its
+   corners keep the theme's rounding (`--photo-radius`, beside each theme's
+   `border-radius`), shrunk by the zoom it is about to be scaled up by. */
+img[data-photo-zoom] {
+  clip-path: inset(
+    var(--photo-zoom-top) var(--photo-zoom-right) var(--photo-zoom-bottom) var(--photo-zoom-left)
+      round calc(var(--photo-radius, 0px) / var(--photo-zoom))
+  );
 }
 /* What lies over a Background photo lets a press through to it, except the
    words themselves: the cover photo's darkening, and a chapter's words block,
@@ -12538,6 +12671,7 @@ textarea.recipe-card__toc-title {
 /* Softened corners, like everything else the art draws. */
 .recipe-template--garden .recipe-card__photo-img {
   border-radius: 6px;
+  --photo-radius: 6px;
 }
 
 .recipe-print-preview--card-6x4 .recipe-template--garden .recipe-card {
@@ -12786,6 +12920,7 @@ textarea.recipe-card__toc-title {
 
 .recipe-template--market .recipe-card__photo-img {
   border-radius: 6px;
+  --photo-radius: 6px;
 }
 
 /* Hidden unless the card is Market, like every template decoration (see
@@ -13023,6 +13158,7 @@ textarea.recipe-card__toc-title {
 
 .recipe-template--diner .recipe-card__photo-img {
   border-radius: calc(14 * var(--diner-u));
+  --photo-radius: calc(14 * var(--diner-u));
 }
 
 /* The dashed outline. Stroke centred on a rect inset by half its width, so
@@ -13332,6 +13468,7 @@ textarea.recipe-card__toc-title {
 
 .recipe-template--christmas .recipe-card__photo-img {
   border-radius: 4px;
+  --photo-radius: 4px;
 }
 
 /* Hidden unless the card is Christmas, like every template decoration (see
@@ -13437,6 +13574,7 @@ textarea.recipe-card__toc-title {
 
 .recipe-template--fall .recipe-card__photo-img {
   border-radius: 4px;
+  --photo-radius: 4px;
 }
 
 /* The source link sits on the bottom padding line, so it stops short of the
@@ -13673,6 +13811,7 @@ textarea.recipe-card__toc-title {
 
 .recipe-template--winter .recipe-card__photo-img {
   border-radius: 4px;
+  --photo-radius: 4px;
 }
 
 .recipe-template--winter .recipe-card__footer {
@@ -13817,6 +13956,7 @@ textarea.recipe-card__toc-title {
   box-sizing: border-box;
   border: 0.75pt solid #1f1b16;
   border-radius: 2px;
+  --photo-radius: 2px;
 }
 
 .recipe-template--halloween .recipe-card__footer {

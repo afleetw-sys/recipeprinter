@@ -247,12 +247,16 @@ import {
 import { useFreeThemeOnOpen } from "@/lib/useFreeThemeOnOpen";
 import { DEFAULT_FONT_SCALE, type FontScale } from "@/lib/fontScale";
 import {
+  collagePhotoElement,
   hasNonNormalTextSize,
+  ownPageElements,
   prunePageLooks,
   REPEATED_PART_ADDRESSES,
   recipePageAddress,
+  sectionPageAddress,
 } from "@/lib/pageLooks";
 import { DEFAULT_PHOTO_SCALE, type PhotoScale } from "@/lib/photoScale";
+import type { PhotoCrop } from "@/components/PhotoCropEditor";
 import { accentRootProps, type AccentColor, type SupperUtensil } from "@/lib/themeAccent";
 import { fontRootProps, type FontRole, type ThemeFont } from "@/lib/themeFonts";
 import { ThemeArtProvider } from "@/lib/themeArt";
@@ -322,6 +326,7 @@ import { RailResizer } from "@/components/print/RailResizer";
 import {
   bookRecipeImage,
   hasWebsitePhoto,
+  heroCrop,
   historyAfterReplacing,
   recipePhotoChoices,
   photoModeForNewPhoto,
@@ -2273,6 +2278,9 @@ export default function PrintPage() {
         gridImages={edit.gridImages}
         onGridChange={edit.onGridChange}
         gridMax={edit.gridMax}
+        gridCrop={(url, index) =>
+          elementPhotoCrop(sectionPageAddress(section.id), collagePhotoElement("photo", index), url, 1)
+        }
         openSignal={photoDialogSignal(`card:${sectionId}`)}
         onOpenSignalConsumed={() => clearPhotoDialogSignal(`card:${sectionId}`)}
         label={section.cardPhotoUrl || section.cardGridImages?.length ? "Photo" : "Add photo"}
@@ -2310,6 +2318,9 @@ export default function PrintPage() {
         gridImages={edit.gridImages}
         onGridChange={edit.onGridChange}
         gridMax={edit.gridMax}
+        gridCrop={(url, index) =>
+          elementPhotoCrop(sectionPageAddress(section.id), collagePhotoElement("artPhoto", index), url, 1)
+        }
         openSignal={photoDialogSignal(`art:${sectionId}`)}
         onOpenSignalConsumed={() => clearPhotoDialogSignal(`art:${sectionId}`)}
         label={section.artPhotoUrl || section.artGridImages?.length ? "Photo" : "Add photo"}
@@ -7276,6 +7287,66 @@ export default function PrintPage() {
     const recipeItem = items?.find((item) => item.id === recipeId);
     return ownPhotosOnly ? (recipeItem ? bookImageOf(recipeItem) : undefined) : recipeItem?.recipe?.image;
   };
+  /**
+   * A photo element's crop on a page (lib/pageLooks.tsx `usePhotoFocus`), for
+   * the photo dialog's Edit photo: read back only for the photo it was made
+   * on, written with that photo. The frame takes the photo's box as the deck
+   * draws it now, or `fallbackAspect` when the page isn't drawn.
+   */
+  const elementPhotoCrop = (page: string, element: string, url: string, fallbackAspect: number) => {
+    const style = ownPageElements(projectMeta.meta.pageLooks, page)?.[element];
+    const own = !style?.focusFor || style.focusFor === url;
+    const box =
+      typeof document === "undefined"
+        ? null
+        : document.querySelector<HTMLElement>(
+            `img[data-photo-page="${CSS.escape(page)}"][data-photo-element="${CSS.escape(element)}"]`,
+          );
+    const measured = box && box.clientWidth > 0 && box.clientHeight > 0 ? box.clientWidth / box.clientHeight : 0;
+    return {
+      aspect: measured || fallbackAspect,
+      value: {
+        focusX: own ? (style?.focusX ?? 50) : 50,
+        focusY: own ? (style?.focusY ?? 50) : 50,
+        zoom: own ? (style?.zoom ?? 1) : 1,
+      },
+      onChange: (next: PhotoCrop) =>
+        projectMeta.setElementStyle(page, element, {
+          focusX: next.focusX,
+          focusY: next.focusY,
+          zoom: next.zoom > 1 ? next.zoom : undefined,
+          focusFor: url,
+        }),
+    };
+  };
+  /**
+   * The crop the photo dialog's Edit photo changes, for the place the recipe's
+   * photo prints now: the full page's own crop (`heroCrop`, the same one a drag
+   * on the full page makes) when it's Full page, otherwise the recipe page's
+   * photo element (lib/pageLooks.tsx `usePhotoFocus`). Each is kept with the
+   * photo it was made on, so a replaced photo starts centred. The frame takes
+   * the shape the photo prints in: the page for Full page, else the photo's
+   * box as the deck draws it now.
+   */
+  const recipePhotoCrop = (recipeId: string, url: string | undefined) => {
+    if (!url) return undefined;
+    if (cookbookMode && photoChoiceFor(recipeId) === "full") {
+      const placement = projectMeta.meta.itemPlacements?.[recipeId];
+      const crop = heroCrop(placement, url);
+      return {
+        aspect: previewDims.w / previewDims.h,
+        value: { focusX: crop.focusX ?? 50, focusY: crop.focusY ?? 50, zoom: crop.zoom ?? 1 },
+        onChange: (next: PhotoCrop) =>
+          projectMeta.setItemPlacement(recipeId, {
+            heroFocusX: next.focusX,
+            heroFocusY: next.focusY,
+            heroZoom: next.zoom > 1 ? next.zoom : undefined,
+            heroCropFor: url,
+          }),
+      };
+    }
+    return elementPhotoCrop(recipePageAddress(recipeId), "photo", url, 4 / 3);
+  };
   const renderPagePhotoControl = (recipeId: string) => {
     const recipe = items?.find((item) => item.id === recipeId && item.recipe)?.recipe;
     // Every recipe page, photo or not. This used to bail on `!recipe.image`,
@@ -7292,6 +7363,7 @@ export default function PrintPage() {
         current={shown}
         // Only the photo on the page: Change changes it (recipePhotoChoices).
         images={recipePhotoChoices({ shown, offered })}
+        crop={recipePhotoCrop(recipeId, shown)}
         onSelect={(url) =>
           ownPhotosOnly
             ? chooseBookPhoto(recipeId, url)
@@ -7365,6 +7437,7 @@ export default function PrintPage() {
         // Only this recipe's own photo (plus upload) — never a grid of OTHER
         // recipes' images, which isn't what "change this photo" means.
         images={recipePhotoChoices({ shown, offered })}
+        crop={recipePhotoCrop(recipeId, shown)}
         onSelect={(url) => {
           if (!url) return setRecipePhotoMode(recipeId, "none");
           if (ownPhotosOnly) return chooseBookPhoto(recipeId, url);

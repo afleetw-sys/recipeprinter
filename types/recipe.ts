@@ -35,6 +35,9 @@ export interface ElementStyle {
   /** The photo that crop was made on. A different photo in the same place
       starts centred rather than inheriting a crop framed for another picture. */
   focusFor?: string;
+  /** A photo element's zoom about its focal point, from 1 (the cover fit) up
+      to IMAGE_ZOOM_MAX (lib/imageZoom.ts). Kept with the same `focusFor`. */
+  zoom?: number;
 }
 
 /**
