@@ -351,7 +351,7 @@ export function ProUpgradeDialog({
               A dialog opened by a locked feature keeps its own title, with
               the badge. */}
           {saleLive && !gift && <span className="pro-sale-badge">Limited time offer</span>}
-          <h2 id="pro-upgrade-title" className="pr-8 text-cp-dialog-title font-extrabold tracking-tight">
+          <h2 id="pro-upgrade-title" className="pr-10 text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:balance]">
             {saleTitle ? (
               <>
                 Get <span className="text-[var(--cp-accent-warm)]">50% off</span> your first{" "}
