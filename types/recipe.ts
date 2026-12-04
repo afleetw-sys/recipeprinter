@@ -28,6 +28,13 @@ export type PrintCardSize = "letter" | "card-6x4";
  */
 export interface ElementStyle {
   textSize?: number;
+  /** A photo element's crop: the object-position focal point the cook dragged
+      it to, in percent on each axis (50/50 is centred). */
+  focusX?: number;
+  focusY?: number;
+  /** The photo that crop was made on. A different photo in the same place
+      starts centred rather than inheriting a crop framed for another picture. */
+  focusFor?: string;
 }
 
 /**

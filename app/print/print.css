@@ -10556,6 +10556,32 @@ textarea.recipe-card__toc-title {
   outline-offset: 2px;
 }
 
+/* Drag to reposition, on every page's photo (lib/pageLooks.tsx
+   `usePhotoFocus`, which marks the focused page's photos `data-photo-drag`).
+   A grab hand on a mouse only: on a phone a press scrolls the deck. */
+@media (pointer: fine) {
+  .recipe-page-slide.is-active img[data-photo-drag],
+  .recipe-spread__page.is-focused img[data-photo-drag] {
+    cursor: grab;
+  }
+  .recipe-page-slide.is-active img[data-photo-drag]:active,
+  .recipe-spread__page.is-focused img[data-photo-drag]:active {
+    cursor: grabbing;
+  }
+}
+/* What lies over a Background photo lets a press through to it, except the
+   words themselves: the cover photo's darkening, and a chapter's words block,
+   which covers the whole page so its words can sit at the foot. */
+.recipe-card__cover-photo::after {
+  pointer-events: none;
+}
+.recipe-card--chapter-photo-full .recipe-card__chapter-body {
+  pointer-events: none;
+}
+.recipe-card--chapter-photo-full .recipe-card__chapter-body > * {
+  pointer-events: auto;
+}
+
 /* And says what a click does (PhotoHoverHint): a light tint over the photo
    with "Change photo" in its middle. Laid over the photo from outside the
    page, so it doesn't scale with it. Under the workspace's sticky chrome,

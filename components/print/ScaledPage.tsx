@@ -48,7 +48,9 @@ import {
   elementProps,
   pageElements,
   PAGE_FOOT_ADDRESS,
+  usePhotoFocus,
   type PageLooks,
+  type SetElementStyle,
 } from "@/lib/pageLooks";
 import { photoScaleVars, type PhotoScale } from "@/lib/photoScale";
 import { useQuietTheme } from "@/lib/bookTheme";
@@ -97,6 +99,7 @@ function ScaledPageBody({
   photoScale,
   pageLooks,
   elementTargets = false,
+  setElementStyle,
   sampleLines = false,
 }: {
   sheet: PageSheet;
@@ -185,6 +188,9 @@ function ScaledPageBody({
   /** This is the deck's page being edited: words with no field of their own
       can be clicked for the text bar's Size. Never the export or the rail. */
   elementTargets?: boolean;
+  /** Writes a part's own style, for the photos dragged to a new crop on the
+      page being edited (`usePhotoFocus`). Only with `elementTargets`. */
+  setElementStyle?: SetElementStyle;
   /** The book starts its optional lines with sample text (lib/bookPageSamples). */
   sampleLines?: boolean;
 }) {
@@ -204,6 +210,7 @@ function ScaledPageBody({
   // `presetCardDims`). A plain card project keeps its own fixed page.
   const bookPreset = getCookbookPreset(preset);
   const quietTheme = useQuietTheme();
+  const photoFocus = usePhotoFocus();
   const dims = cookbookMode ? presetCardDims(bookPreset) : PAGE_DIMS[size];
   const cardVars = cookbookMode
     ? (presetCardVars(bookPreset) as CSSProperties)
@@ -457,8 +464,8 @@ function ScaledPageBody({
   // A full-page photo (or curated collage) alone on a letter page, facing its
   // chapter opener — the section-level counterpart to an image-spread. Reuses
   // the image-spread photo frame and the cover collage grid so section art and
-  // cover art share one styling system. No focal-drag here (the opener owns the
-  // section's edit controls on the facing divider page).
+  // cover art share one styling system. Its photo drags to a new crop like
+  // every other page's (`usePhotoFocus`, the chapter's "artPhoto").
   if (anySlot.kind === "section-photo") {
     const gridLayout =
       anySlot.mode === "grid"
@@ -497,15 +504,9 @@ function ScaledPageBody({
                       className="recipe-image-spread__photo"
                       src={anySlot.photoUrl}
                       alt=""
-                      draggable={false}
                       loading="lazy"
                       decoding="async"
-                      onLoad={(event) =>
-                        markImageAvailable(event.currentTarget)
-                      }
-                      onError={(event) =>
-                        markImageUnavailable(event.currentTarget)
-                      }
+                      {...photoFocus("artPhoto", anySlot.photoUrl)}
                     />
                     <span className="photo-unavailable-message">
                       Photo unavailable
@@ -833,6 +834,7 @@ function ScaledPageBody({
                     page={pageAddressForSlot(slot)}
                     looks={pageLooks}
                     targets={elementTargets}
+                    setStyle={setElementStyle}
                   >
                     <RecipeCardFace
                       recipe={slot.recipe}
@@ -889,6 +891,7 @@ function ScaledPageBody({
                       page={pageAddressForSlot(slot)}
                       looks={pageLooks}
                       targets={elementTargets}
+                    setStyle={setElementStyle}
                     >
                       <RecipeCardFace
                         recipe={slot.recipe}
@@ -954,6 +957,7 @@ export const ScaledPage = memo(function ScaledPage(props: ScaledPageProps) {
       page={pageAddressForSlot(first)}
       looks={props.pageLooks}
       targets={props.elementTargets}
+      setStyle={props.setElementStyle}
     >
       <PhotoWarningsProvider value={Boolean(props.photoWarnings)}>
         <ScaledPageBody {...props} />

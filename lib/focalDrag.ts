@@ -21,10 +21,17 @@ export function startFocalDrag(
   event: ReactPointerEvent<HTMLElement>,
   start: FocalPoint,
   onChange: (point: FocalPoint) => void,
+  /** How far, in screen pixels, the picture overhangs its box on each axis:
+      given, the photo moves exactly with the pointer (a small photo with a
+      wide picture in it no longer swings end to end in a few pixels).
+      Left out, the box's own size is the full range. */
+  travel?: { x: number; y: number },
 ): void {
   const target = event.currentTarget;
   const rect = target.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return;
+  const spanX = travel && travel.x > 0 ? travel.x : rect.width;
+  const spanY = travel && travel.y > 0 ? travel.y : rect.height;
 
   event.preventDefault();
   const startClientX = event.clientX;
@@ -34,8 +41,8 @@ export function startFocalDrag(
   const clamp = (value: number) => Math.max(0, Math.min(100, value));
 
   function handleMove(moveEvent: globalThis.PointerEvent) {
-    const dx = ((moveEvent.clientX - startClientX) / rect.width) * 100;
-    const dy = ((moveEvent.clientY - startClientY) / rect.height) * 100;
+    const dx = ((moveEvent.clientX - startClientX) / spanX) * 100;
+    const dy = ((moveEvent.clientY - startClientY) / spanY) * 100;
     onChange({ x: clamp(startX - dx), y: clamp(startY - dy) });
   }
 
