@@ -34,6 +34,7 @@ const RECIPE_EDIT: RecipeCardInlineEdit = {
   onValueChange: noop,
   onCommit: noop,
   onSetLineKind: noop,
+  onSetNoteList: noop,
   onCancel: noop,
   onInsertIngredient: noop,
   onInsertStep: noop,

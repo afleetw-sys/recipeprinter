@@ -71,6 +71,7 @@ import {
   fieldShown,
   fieldValue,
   notePieces,
+  noteListStyle,
   headerParts,
   type HeaderPart,
 } from "@/lib/recipeFields";
@@ -1244,6 +1245,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       if (last && last[0].paragraph === piece.paragraph) last.push(piece);
       else paragraphs.push([piece]);
     }
+    // Listed, each line of the note is an item. Its marker goes with its
+    // first piece, so the rest of an item carried on to the next face sits
+    // under it unmarked, and an item's number is its line in the whole note,
+    // so numbering carries on there instead of starting again.
+    const list = noteListStyle(recipe);
     return (
       <div className="recipe-card__tail">
         {label}
@@ -1251,9 +1257,14 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           <p
             key={paragraph[0].key}
             {...el("note")}
-            className={`recipe-card__tail-text ${canEdit ? "recipe-card__headnote--editable" : ""}`}
+            className={`recipe-card__tail-text${list ? ` recipe-card__tail-text--list recipe-card__tail-text--${list}` : ""} ${canEdit ? "recipe-card__headnote--editable" : ""}`}
             onClick={canEdit ? (event) => startEdit(target, note, event) : undefined}
           >
+            {list && paragraph[0].index === 0 && (
+              <span className="recipe-card__tail-marker" aria-hidden>
+                {list === "number" ? `${paragraph[0].paragraph + 1}.` : "\u2022"}
+              </span>
+            )}
             {paragraph.map((piece) => (
               <span key={piece.key} className="recipe-card__tail-item">
                 <RichText text={piece.text} />

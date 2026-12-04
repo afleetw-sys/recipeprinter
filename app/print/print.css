@@ -2618,6 +2618,25 @@
   min-width: 7.5em;
 }
 
+/* The note's list button and its arrow (NoteListControl): one control in two
+   presses, the arrow narrow and tucked against the button it belongs to. */
+.recipe-text-toolbar .recipe-text-toolbar__list-kind.recipe-text-toolbar__list-kind {
+  width: 16px;
+  margin-left: -2px;
+  padding: 0;
+}
+.recipe-text-toolbar__list-kind svg {
+  flex: none;
+}
+.note-list-menu.note-list-menu {
+  min-width: 10em;
+}
+.note-list-menu .note-list-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* A worded button in this bar ("Delete 3 lines"): the page toolbar's 10px
    sides made it twice the width of the glyphs it sits with, so it takes a
    slightly tighter padding and the label size. */
@@ -10201,6 +10220,34 @@ textarea.recipe-card__toc-title {
   line-height: 1.4;
   color: var(--recipe-ink);
   white-space: pre-wrap;
+}
+
+/* A listed note (`Recipe.noteList`): each line an item, its marker hung in
+   the margin so wrapped lines align with the text. Drawn as a span, not a
+   list marker, so no theme's own list styling can reach it, and an item
+   carried on to the next face sits in the same indent without one. */
+.recipe-card__tail-text--list {
+  position: relative;
+  padding-left: 1.1em;
+}
+
+.recipe-card__tail-text--number {
+  padding-left: 1.9em;
+}
+
+.recipe-card__tail-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Numbers end at the same place, so "9." and "10." both sit just clear of
+   their text. */
+.recipe-card__tail-text--number .recipe-card__tail-marker {
+  width: 1.5em;
+  text-align: right;
 }
 
 .recipe-card__label {

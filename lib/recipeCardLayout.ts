@@ -10,6 +10,7 @@ import type {
   Recipe,
   RecipePageLayout,
   RecipePrintTemplate,
+  NoteListStyle,
 } from "@/types/recipe";
 
 // How much ingredient/instruction text fits on the front before it must
@@ -823,6 +824,12 @@ export interface RecipeCardInlineEdit {
     kind: "body" | "heading",
     liveValue?: string,
   ) => void;
+  /** How the recipe being edited lists its notes (`Recipe.noteList`). */
+  noteList?: NoteListStyle;
+  /** Notes as bullets, numbers or paragraphs (`undefined`). Saves the note
+      being typed with it (`liveValue`, as `onSetLineKind`) and closes the
+      field, so the list shows at once. */
+  onSetNoteList: (style: NoteListStyle | undefined, liveValue?: string) => void;
   onCancel: () => void;
   /** A heading supplies its own section when inserting before its first row. */
   onInsertIngredient: (index: number, section?: string) => void;

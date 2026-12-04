@@ -175,6 +175,22 @@ export const ChevronDownIcon = (p: IconProps) => (
   </Base>
 );
 
+// A bulleted and a numbered list, as a document editor's list buttons draw them.
+export const BulletListIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M10 6h10M10 12h10M10 18h10" />
+    <circle cx="5" cy="6" r="1.2" fill="currentColor" stroke="none" />
+    <circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+    <circle cx="5" cy="18" r="1.2" fill="currentColor" stroke="none" />
+  </Base>
+);
+export const NumberListIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M10 6h10M10 12h10M10 18h10" />
+    <path d="M4 4.5l1.3-.8V8M3.6 8h3.2" strokeWidth="1.3" />
+    <path d="M3.7 11.2a1.3 1.3 0 0 1 2.5.5c0 .9-2.5 2.2-2.5 3h2.7" strokeWidth="1.3" />
+  </Base>
+);
 export const MoreVerticalIcon = (p: IconProps) => (
   <Base {...p}>
     <circle cx="12" cy="5" r="1.4" fill="currentColor" stroke="none" />

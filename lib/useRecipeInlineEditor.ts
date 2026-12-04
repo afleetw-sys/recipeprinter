@@ -12,7 +12,7 @@ import type {
   RecipeCardInlineEdit,
   RecipeCardLineTarget,
 } from "@/lib/recipeCardLayout";
-import type { AddableRecipeLine, QueueItem, Recipe } from "@/types/recipe";
+import type { AddableRecipeLine, NoteListStyle, QueueItem, Recipe } from "@/types/recipe";
 
 interface RecipeEditSelection {
   recipeId: string;
@@ -483,8 +483,14 @@ export function useRecipeInlineEditor({
     [updateRecipe],
   );
 
+  // Set for the turn in which the note's list style closed its field: that
+  // already saved the note, and a blur from the closing field would save it
+  // again over the recipe as it stood before, list style and all.
+  const closedByListRef = useRef(false);
+
   const commitEditTarget = useCallback(
     (value = editValue) => {
+      if (closedByListRef.current) return;
       if (!editingEdit || !editingRecipeItem?.recipe) return;
       const target = editingEdit.target;
       const nextRecipe = applyRecipeTargetEdit(editingRecipeItem.recipe, target, value, includeDescription);
@@ -674,6 +680,24 @@ export function useRecipeInlineEditor({
     [activeRecipeItem, editingEdit, editValue, applyRecipeUpdate, includeDescription],
   );
 
+  const setNoteList = useCallback(
+    (style: NoteListStyle | undefined, liveValue?: string) => {
+      if (!activeRecipeItem?.recipe) return;
+      const recipe =
+        editingEdit?.recipeId === activeRecipeItem.id
+          ? applyRecipeTargetEdit(activeRecipeItem.recipe, editingEdit.target, liveValue ?? editValue, includeDescription)
+          : activeRecipeItem.recipe;
+      applyRecipeUpdate(activeRecipeItem.id, printableRecipe({ ...recipe, noteList: style }));
+      closedByListRef.current = true;
+      window.setTimeout(() => {
+        closedByListRef.current = false;
+      }, 0);
+      setEditingEdit(null);
+      setEditValue("");
+    },
+    [activeRecipeItem, editingEdit, editValue, applyRecipeUpdate, includeDescription],
+  );
+
   const insertIngredientAt = useCallback(
     (index: number, sectionOverride?: string) => {
       if (!activeRecipeItem?.recipe) return;
@@ -825,6 +849,8 @@ export function useRecipeInlineEditor({
       onValueChange: setEditValue,
       onCommit: commitEditTarget,
       onSetLineKind: setLineKind,
+      noteList: activeRecipeItem.recipe?.noteList,
+      onSetNoteList: setNoteList,
       onCancel: cancelEditTarget,
       onInsertIngredient: insertIngredientAt,
       onInsertStep: insertStepAt,
@@ -839,6 +865,7 @@ export function useRecipeInlineEditor({
     startEditTarget,
     commitEditTarget,
     setLineKind,
+    setNoteList,
     cancelEditTarget,
     insertIngredientAt,
     insertStepAt,
