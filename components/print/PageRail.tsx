@@ -551,14 +551,20 @@ export function PageRail(props: PageRailProps) {
     setPendingAddAfterRecipeId(itemIdsForSection(sectionId).at(-1) ?? sectionId);
     setShowAddRecipeDialog(true);
   };
-  /** A search or filter opens every chapter: a match inside a folded one
-      would otherwise be found and still not shown. */
-  const sectionFolded = (sectionId: string | null) =>
-    Boolean(organizeMode && sectionId && collapsedSections.has(sectionId) && !organizeFiltering);
   const recipeShownInOrganizer = (recipeId: string) => {
     if (!organizeFiltering) return true;
     const context = organizeContexts.get(recipeId);
     return context ? matchesOrganizeView(organizeView, context) : false;
+  };
+  /** While searching or filtering, the cook's own folding steps aside: a
+      chapter with a match opens on just its matches, and one without folds to
+      its heading. It stays in the list, so a recipe found by searching can
+      still be dragged into it. */
+  const sectionFolded = (sectionId: string | null) => {
+    if (!organizeMode || !sectionId) return false;
+    if (!organizeFiltering) return collapsedSections.has(sectionId);
+    const section = sections.find((entry) => entry.id === sectionId);
+    return !section?.items.some((item) => !item.pageKind && recipeShownInOrganizer(item.id));
   };
   const filterCount = (filter: OrganizeFilter) =>
     Array.from(organizeContexts.values()).filter((context) => matchesFilter(filter, context)).length;
@@ -1225,9 +1231,7 @@ export function PageRail(props: PageRailProps) {
                   units.push({ ...unit });
                 });
                 const groups: Array<{ key: string; sectionId: string | null; units: RailUnit[] }> = [];
-                units
-                  .filter((unit) => unit.nav?.kind !== "recipe" || recipeShownInOrganizer(unit.nav.recipeId))
-                  .forEach((unit) => {
+                units.forEach((unit) => {
                   const previous = groups[groups.length - 1];
                   if (previous && unit.sectionId && previous.sectionId === unit.sectionId) {
                     previous.units.push(unit);
@@ -1239,11 +1243,27 @@ export function PageRail(props: PageRailProps) {
                     });
                   }
                 });
-                // While searching or filtering, a chapter with nothing to show
-                // is noise between the ones that do.
+                // While searching or filtering, only the matching recipes show.
+                // Every chapter stays, folded when nothing in it matches (see
+                // `sectionFolded`), so a match can be dragged into any of
+                // them. Grouped before filtering, so a chapter with no match
+                // still has a group. Front pages, in no chapter, drop out.
                 const shownGroups = organizeFiltering
-                  ? groups.filter((group) => group.units.some((unit) => unit.nav?.kind === "recipe"))
+                  ? groups
+                      .map((group) => ({
+                        ...group,
+                        units: group.units.filter(
+                          (unit) => unit.nav?.kind !== "recipe" || recipeShownInOrganizer(unit.nav.recipeId),
+                        ),
+                      }))
+                      .filter(
+                        (group) =>
+                          group.sectionId || group.units.some((unit) => unit.nav?.kind === "recipe"),
+                      )
                   : groups;
+                const anyMatch = shownGroups.some((group) =>
+                  group.units.some((unit) => unit.nav?.kind === "recipe"),
+                );
                 // Where each deleted front page's "Add …" button goes: after the
                 // group holding the last front page before it that is still
                 // there, or at the top of the rail when none is.
@@ -1266,7 +1286,7 @@ export function PageRail(props: PageRailProps) {
                 return (
                   <>
                   {renderAddPages(addsAtTop)}
-                  {organizeFiltering && shownGroups.length === 0 && (
+                  {organizeFiltering && !anyMatch && (
                     <p className="recipe-organize-empty">No recipes match.</p>
                   )}
                   {/* Nothing to organize yet (no recipes and no chapters):
