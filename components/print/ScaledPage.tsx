@@ -49,6 +49,7 @@ import {
   pageElements,
   PAGE_FOOT_ADDRESS,
   usePhotoFocus,
+  collagePhotoElement,
   type PageLooks,
   type SetElementStyle,
 } from "@/lib/pageLooks";
@@ -536,14 +537,8 @@ function ScaledPageBody({
                           referrerPolicy="no-referrer"
                           src={url}
                           alt=""
-                          draggable={false}
                           className="recipe-card__cover-grid-img"
-                          onLoad={(event) =>
-                            markImageAvailable(event.currentTarget)
-                          }
-                          onError={(event) =>
-                            markImageUnavailable(event.currentTarget)
-                          }
+                          {...photoFocus(collagePhotoElement("artPhoto", index), url)}
                         />
                         <span className="photo-unavailable-message">
                           Photo unavailable

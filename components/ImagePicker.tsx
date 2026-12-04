@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "@/components/Dialog";
 import { MobileSheet } from "@/components/print/MobileSheet";
 import { IconButton } from "@/components/Controls";
-import { AlertIcon, CheckIcon, ICON_SIZE, ImageIcon, UploadIcon, XIcon } from "@/components/icons";
+import { AlertIcon, CheckIcon, CropIcon, ICON_SIZE, ImageIcon, PencilIcon, UploadIcon, XIcon } from "@/components/icons";
+import { PhotoCropEditor, type PhotoCropTarget } from "@/components/PhotoCropEditor";
 import { softPhotoMessage } from "@/components/print/PrintResolutionBadge";
 import { friendlyPhotoUploadError } from "@/lib/friendlyErrors";
 import { partitionImageFiles } from "@/lib/imageImport";
@@ -20,6 +21,25 @@ import { useMeasuredPrintResolution } from "@/lib/printResolution";
     CSS class to toggle. */
 function useIsMobileSheet(): boolean {
   return useDeckMobile();
+}
+
+/**
+ * Every photo the cook has uploaded into this book, kept by the book
+ * (`ProjectMeta.uploadedPhotos`) so a picker can always offer them.
+ */
+interface BookUploads {
+  photos: readonly string[];
+  onAdd: (urls: string[]) => void;
+}
+const BookUploadsContext = createContext<BookUploads>({ photos: [], onAdd: () => {} });
+
+export function BookUploadsProvider({
+  photos,
+  onAdd,
+  children,
+}: BookUploads & { children: ReactNode }) {
+  const value = useMemo(() => ({ photos, onAdd }), [photos, onAdd]);
+  return <BookUploadsContext.Provider value={value}>{children}</BookUploadsContext.Provider>;
 }
 
 export function ImagePicker({
@@ -41,6 +61,8 @@ export function ImagePicker({
   title,
   className = "",
   hideTrigger = false,
+  crop,
+  gridCrop,
 }: {
   current?: string;
   images: string[];
@@ -103,8 +125,22 @@ export function ImagePicker({
   /** No button of its own: the caller draws one in its own style and opens
       the dialog with `openSignal` (the settings panel's plain buttons). */
   hideTrigger?: boolean;
+  /** Recipe-photo mode: the current photo's crop on the page and the shape
+      of the place it prints. Given, the photo shows larger with Replace photo
+      and Edit photo beside it, and Edit photo turns the dialog into the crop
+      editor until Done. */
+  crop?: PhotoCropTarget;
+  /** Collage mode: each picked photo's crop on the page, by the photo and its
+      place in the collage. Given, every photo on the page has a pencil that
+      opens the crop editor for it. */
+  gridCrop?: (url: string, index: number) => PhotoCropTarget | undefined;
 }) {
   const [open, setOpen] = useState(false);
+  // The photo the crop editor is open on, or null for the picker itself.
+  const [editing, setEditing] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) setEditing(null);
+  }, [open]);
   const onOpenChangeRef = useRef(onOpenChange);
   onOpenChangeRef.current = onOpenChange;
   useEffect(() => {
@@ -143,6 +179,20 @@ export function ImagePicker({
   // grid IS the picker for anything collage-capable, whether the cook ends up
   // tapping one tile or several.
   const gridMode = Boolean(onGridChange);
+  // The cook's own uploads: offered in every picker, on the page or not, so
+  // picking one again never takes it away (`BookUploadsProvider`).
+  const uploads = useContext(BookUploadsContext);
+  /** Keeps photos the book would otherwise lose track of: an upload, or a
+      photo leaving the page that isn't one of the passed candidates (an
+      upload from before the book kept them). */
+  function keepUploads(urls: Array<string | undefined>) {
+    // A recipe has one photo: a new one replaces the old, which is not kept.
+    if (recipeMode) return;
+    const fresh = urls.filter(
+      (url): url is string => Boolean(url) && !images.includes(url!) && !uploads.photos.includes(url!),
+    );
+    if (fresh.length > 0) uploads.onAdd(Array.from(new Set(fresh)));
+  }
   // A photo stored the OLD way — `current`, from before every collage-capable
   // slot went through `gridImages` — reads as one ticked tile here, same as
   // any other. Without this, opening the picker on a cover/chapter that still
@@ -162,6 +212,7 @@ export function ImagePicker({
         // into the grid is not one of the passed candidates either, and with no
         // tile of its own it could be added and then never taken back out.
         ...(gridMode ? selectedGrid : []),
+        ...(recipeMode ? [] : uploads.photos),
         ...images,
       ].filter(Boolean),
     ),
@@ -183,6 +234,10 @@ export function ImagePicker({
     placement === "full" ? "full-page" : "in-page",
   );
   const layoutOffersNone = Boolean(layoutChoice?.options.some((option) => option.id === "none"));
+  // A recipe's photo with a crop to edit shows larger, its buttons beside it.
+  // A photo that failed to load falls back to the grid's Unavailable tile.
+  const showCurrentRow = Boolean(recipeMode && crop && current && !failedImages.has(current));
+  const otherImages = showCurrentRow ? uniqueImages.filter((image) => image !== current && !failedImages.has(image)) : [];
 
   function choose(action: () => void) {
     action();
@@ -193,6 +248,10 @@ export function ImagePicker({
   function toggleInGrid(image: string) {
     if (!onGridChange) return;
     if (selectedGrid.includes(image)) {
+      // The page's only photo, picked again: it stays. Taking the photo off
+      // the page is the None tile's job, not a second tap on the photo.
+      if (selectedGrid.length === 1) return;
+      keepUploads([image]);
       onGridChange(selectedGrid.filter((url) => url !== image));
     } else if (selectedGrid.length < gridMax) {
       onGridChange([...selectedGrid, image]);
@@ -248,9 +307,12 @@ export function ImagePicker({
         }
         const added: string[] = [];
         for (const file of files.slice(0, room)) added.push(await storePickedPhotoFile(file));
+        keepUploads(added);
         onGridChange([...selectedGrid, ...added]);
       } else {
-        onSelect(await storePickedPhotoFile(files[0]));
+        const url = await storePickedPhotoFile(files[0]);
+        keepUploads([url, current]);
+        onSelect(url);
         setOpen(false);
       }
     } catch (uploadError) {
@@ -319,7 +381,22 @@ export function ImagePicker({
     };
   }, [open]);
 
-  const headingTitle = title ?? (gridMode ? "Choose photos" : recipeMode ? "Recipe photo" : "Choose an image");
+  const editTarget = !editing
+    ? undefined
+    : gridMode
+      ? selectedGrid.includes(editing)
+        ? gridCrop?.(editing, selectedGrid.indexOf(editing))
+        : undefined
+      : editing === current
+        ? crop
+        : undefined;
+  const editorContent =
+    editing && editTarget ? (
+      <PhotoCropEditor url={editing} aspect={editTarget.aspect} crop={editTarget.value} onChange={editTarget.onChange} />
+    ) : null;
+  const headingTitle = editorContent
+    ? "Edit photo"
+    : title ?? (gridMode ? "Choose photos" : recipeMode ? "Recipe photo" : "Choose an image");
   // No subtitle on any picker: each section is headed, and the upload tile or
   // drop box says how to add a photo.
 
@@ -436,7 +513,60 @@ export function ImagePicker({
             <h3>{gridMode ? "Tap to add or remove" : recipeMode ? "This recipe's photo" : "Your photos"}</h3>
           </div>
 
-          {recipeMode && uniqueImages.length === 0 ? (
+          {showCurrentRow && current && crop ? (
+            <>
+              <div className="image-picker__current-row">
+                <span className="image-picker__current" style={{ aspectRatio: String(crop.aspect) }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    referrerPolicy="no-referrer"
+                    src={current}
+                    alt="This recipe's photo"
+                    onError={() => markImageFailed(current)}
+                    style={{
+                      objectPosition: `${crop.value.focusX}% ${crop.value.focusY}%`,
+                      ...(crop.value.zoom > 1
+                        ? {
+                            transform: `scale(${crop.value.zoom})`,
+                            transformOrigin: `${crop.value.focusX}% ${crop.value.focusY}%`,
+                          }
+                        : {}),
+                    }}
+                  />
+                </span>
+                <div className="image-picker__current-actions">
+                  <label className={`btn btn-secondary btn-compact image-picker__replace ${uploading ? "is-busy" : ""}`}>
+                    <UploadIcon size={ICON_SIZE.md} />
+                    <span>{uploading ? "Adding…" : "Replace photo"}</span>
+                    {uploadInput}
+                  </label>
+                  <button type="button" className="btn btn-secondary btn-compact" onClick={() => setEditing(current)}>
+                    <CropIcon size={ICON_SIZE.md} />
+                    <span>Edit photo</span>
+                  </button>
+                </div>
+              </div>
+              {otherImages.length > 0 && (
+                <>
+                  <h3 className="image-picker__others-head">Other photos</h3>
+                  <div className="image-picker__grid">
+                    {otherImages.map((image) => (
+                      <button
+                        key={image}
+                        type="button"
+                        className="image-picker__photo"
+                        onClick={() => choose(() => onSelect(image))}
+                        aria-label="Use this photo"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img referrerPolicy="no-referrer" src={image} alt="" onError={() => markImageFailed(image)} />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
+          ) : recipeMode && uniqueImages.length === 0 ? (
             // Nothing to choose from yet, so the whole section is the way in:
             // one big box to click or drop on, not a lone tile.
             <label className={`dropzone image-picker__dropzone ${dragging ? "is-dragging" : ""} ${uploading ? "is-busy" : ""}`}>
@@ -458,7 +588,7 @@ export function ImagePicker({
             >
               <UploadIcon size={20} />
               <span className="image-picker__tile-label">
-                {uploading ? "Adding…" : !gridMode && current ? "Change" : "Upload"}
+                {uploading ? "Adding…" : !gridMode && current ? "Replace" : "Upload"}
               </span>
               {uploadInput}
             </label>
@@ -472,7 +602,12 @@ export function ImagePicker({
                 className={`image-picker__photo image-picker__photo--action ${
                   !current && selectedGrid.length === 0 ? "is-active" : ""
                 }`}
-                onClick={() => choose(() => onSelect(undefined))}
+                onClick={() =>
+                  choose(() => {
+                    keepUploads([current, ...selectedGrid]);
+                    onSelect(undefined);
+                  })
+                }
                 aria-label="No photo"
                 aria-pressed={!current && selectedGrid.length === 0}
               >
@@ -507,7 +642,7 @@ export function ImagePicker({
                 const order = selectedGrid.indexOf(image);
                 const inGrid = order !== -1;
                 const atMax = !inGrid && selectedGrid.length >= gridMax;
-                return (
+                const tile = (
                   <button
                     key={image}
                     type="button"
@@ -516,12 +651,56 @@ export function ImagePicker({
                     }`}
                     onClick={() => toggleInGrid(image)}
                     disabled={atMax}
-                    aria-label={inGrid ? `Remove photo ${index + 1} from collage` : `Add photo ${index + 1} to collage`}
+                    aria-label={
+                      inGrid
+                        ? selectedGrid.length === 1
+                          ? `Photo ${index + 1}, on the page`
+                          : `Remove photo ${index + 1} from collage`
+                        : `Add photo ${index + 1} to collage`
+                    }
                     aria-pressed={inGrid}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img referrerPolicy="no-referrer" src={image} alt="" onError={() => markImageFailed(image)} />
                     {inGrid && <span className="image-picker__order">{order + 1}</span>}
+                  </button>
+                );
+                if (!inGrid || !gridCrop) return tile;
+                // Beside the tile, not in it: a button can't hold a button.
+                return (
+                  <div key={image} className="image-picker__tile">
+                    {tile}
+                    <button
+                      type="button"
+                      className="image-picker__edit"
+                      onClick={() => setEditing(image)}
+                      aria-label={`Edit photo ${order + 1}`}
+                    >
+                      <PencilIcon size={ICON_SIZE.sm} />
+                    </button>
+                  </div>
+                );
+              }
+              // A recipe has one photo, so there is nothing to tick: its photo
+              // is shown as it is, and Replace swaps it for a new one (Amelia,
+              // 2026-12-03). Only an imported photo the page isn't showing yet
+              // is a button, to put it on.
+              if (recipeMode) {
+                return current === image ? (
+                  <span key={image} className="image-picker__photo image-picker__photo--current">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img referrerPolicy="no-referrer" src={image} alt="This recipe's photo" onError={() => markImageFailed(image)} />
+                  </span>
+                ) : (
+                  <button
+                    key={image}
+                    type="button"
+                    className="image-picker__photo"
+                    onClick={() => choose(() => onSelect(image))}
+                    aria-label="Use this photo"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img referrerPolicy="no-referrer" src={image} alt="" onError={() => markImageFailed(image)} />
                   </button>
                 );
               }
@@ -530,7 +709,12 @@ export function ImagePicker({
                   key={image}
                   type="button"
                   className={`image-picker__photo ${current === image ? "is-active" : ""}`}
-                  onClick={() => choose(() => onSelect(image))}
+                  onClick={() =>
+                    choose(() => {
+                      if (current !== image) keepUploads([current]);
+                      onSelect(image);
+                    })
+                  }
                   aria-label={`Use existing photo ${index + 1}`}
                   aria-pressed={current === image}
                 >
@@ -558,6 +742,22 @@ export function ImagePicker({
     </>
   );
 
+
+  const editFooter = editorContent && editTarget ? (
+    <div className="image-picker__footer">
+      <button
+        type="button"
+        className="btn btn-ghost btn-compact"
+        disabled={editTarget.value.zoom === 1 && editTarget.value.focusX === 50 && editTarget.value.focusY === 50}
+        onClick={() => editTarget.onChange({ focusX: 50, focusY: 50, zoom: 1 })}
+      >
+        Reset
+      </button>
+      <button type="button" className="btn btn-primary btn-compact" onClick={() => setEditing(null)}>
+        Done
+      </button>
+    </div>
+  ) : null;
 
   const gridFooter = gridMode ? (
     <div className="image-picker__footer">
@@ -599,7 +799,7 @@ export function ImagePicker({
           open={open}
           onClose={closeSheet}
           title={headingTitle}
-          footer={gridFooter}
+          footer={editFooter ?? gridFooter}
           className="image-picker-sheet"
           // Every call site (a recipe card, a cover, a chapter opener) sits
           // deep inside the scaled/transformed print deck — see the portal
@@ -607,7 +807,7 @@ export function ImagePicker({
           // plain `position: fixed` sheet.
           portal
         >
-          {pickerContent}
+          {editorContent ?? pickerContent}
         </MobileSheet>
       ) : (
         <Dialog
@@ -633,9 +833,9 @@ export function ImagePicker({
                 <XIcon size={ICON_SIZE.md} />
               </IconButton>
             </div>
-            {pickerContent}
+            {editorContent ?? pickerContent}
           </div>
-          {gridFooter}
+          {editFooter ?? gridFooter}
         </Dialog>
       )}
     </>

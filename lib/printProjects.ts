@@ -204,6 +204,7 @@ export const BOOK_SETTING_KEYS = [
   "photoAbove",
   "ownPhotosOnly",
   "websitePhotos",
+  "uploadedPhotos",
   "pageLooks",
   "fieldSwitches",
   "sampleLines",

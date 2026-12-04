@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ImportMethod } from "@/types/recipe";
-import { bookRecipeImage, hasWebsitePhoto, heroCrop, photoModeForNewPhoto, withoutEmptyPhotos } from "@/lib/bookPhotos";
+import { bookRecipeImage, hasWebsitePhoto, heroCrop, photoModeForNewPhoto, recipePhotoChoices, withoutEmptyPhotos } from "@/lib/bookPhotos";
 import type { ProjectMeta } from "@/lib/project";
 import type { PageSheet, SheetSlot } from "@/lib/usePrintSheets";
 
@@ -112,5 +112,25 @@ describe("withoutEmptyPhotos", () => {
     const result = withoutEmptyPhotos(plain, sheets);
     expect(result.meta).toBe(plain);
     expect(result.sectionIds).toEqual([]);
+  });
+});
+
+/**
+ * "Change" changes the photo (Amelia, 2026-12-03): once a recipe's photo is
+ * replaced, its picker no longer offers the old one, in page or full page.
+ */
+describe("recipePhotoChoices", () => {
+  const NEW = "https://example.test/new.jpg";
+  const OLD = "https://example.test/old.jpg";
+  it.each([
+    ["the recipe's in-page photo, under a changed full-page photo", { shown: NEW, offered: OLD }],
+  ])("offers only the photo on the page, not %s", (_name, photos) => {
+    expect(recipePhotoChoices(photos)).toEqual([NEW]);
+  });
+  it("offers the recipe's own photo while the page shows none", () => {
+    expect(recipePhotoChoices({ offered: OLD })).toEqual([OLD]);
+  });
+  it("offers nothing with no photo at all", () => {
+    expect(recipePhotoChoices({})).toEqual([]);
   });
 });

@@ -35,6 +35,9 @@ export interface ElementStyle {
   /** The photo that crop was made on. A different photo in the same place
       starts centred rather than inheriting a crop framed for another picture. */
   focusFor?: string;
+  /** A photo element's zoom about its focal point, from 1 (the cover fit) up
+      to IMAGE_ZOOM_MAX (lib/imageZoom.ts). Kept with the same `focusFor`. */
+  zoom?: number;
 }
 
 /**
@@ -725,6 +728,11 @@ export interface PrintProjectSettings {
   /** In a book with `ownPhotosOnly`: the cook chose to use the photos recipes
       imported with from websites too (see lib/bookPhotos.ts). Absent = off. */
   websitePhotos?: boolean;
+  /** Every photo the cook uploaded into this book, newest last, so each photo
+      picker can offer them whether or not they are on a page: picking one
+      again, or picking another, never loses an upload (components/ImagePicker
+      `BookUploadsProvider`). */
+  uploadedPhotos?: string[];
   /** How the cook chose to order recipes within each section. A property of the
       BOOK, not of the browser looking at it: "A-Z" is a standing instruction
       that keeps sorting as recipes are added and retitled, so it has to come

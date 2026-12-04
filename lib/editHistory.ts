@@ -80,6 +80,8 @@ const UNTRACKED_META_KEYS = new Set([
   "sourceProjectId",
   "cookbookWelcomeCompleted",
   "ownPhotosOnly",
+  // Undoing a photo choice puts the photo back; it never forgets an upload.
+  "uploadedPhotos",
   "lastImportSource",
   "cookbookIntent",
   "cookbookBornFresh",

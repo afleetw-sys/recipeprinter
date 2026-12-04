@@ -240,7 +240,10 @@ vi.mock("@/components/CookbookWelcomeDialog", () => ({
   },
 }));
 vi.mock("@/components/CookbookReadyDialog", () => ({ CookbookReadyDialog: nullComponent }));
-vi.mock("@/components/ImagePicker", () => ({ ImagePicker: nullComponent }));
+vi.mock("@/components/ImagePicker", () => ({
+  ImagePicker: nullComponent,
+  BookUploadsProvider: ({ children }: { children: React.ReactNode }) => children,
+}));
 vi.mock("@/components/RecipeLoadingState", () => ({ RecipeLoadingState: nullComponent }));
 vi.mock("@/components/ProUpgradeDialog", () => ({ ProUpgradeDialog: nullComponent }));
 vi.mock("@/components/print/MobileStructureSheet", () => ({ MobileStructureSheet: nullComponent }));

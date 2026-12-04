@@ -28,7 +28,7 @@ import {
   prepareCookbookPages,
 } from "@/lib/cookbookPdfExport";
 import type { CoverSheetSpec } from "@/types/export";
-import { ImagePicker } from "@/components/ImagePicker";
+import { BookUploadsProvider, ImagePicker } from "@/components/ImagePicker";
 import { Checkbox } from "@/components/Controls";
 import { RecipeLoadingState } from "@/components/RecipeLoadingState";
 import { useModalFocus } from "@/lib/useModalFocus";
@@ -247,12 +247,16 @@ import {
 import { useFreeThemeOnOpen } from "@/lib/useFreeThemeOnOpen";
 import { DEFAULT_FONT_SCALE, type FontScale } from "@/lib/fontScale";
 import {
+  collagePhotoElement,
   hasNonNormalTextSize,
+  ownPageElements,
   prunePageLooks,
   REPEATED_PART_ADDRESSES,
   recipePageAddress,
+  sectionPageAddress,
 } from "@/lib/pageLooks";
 import { DEFAULT_PHOTO_SCALE, type PhotoScale } from "@/lib/photoScale";
+import type { PhotoCrop } from "@/components/PhotoCropEditor";
 import { accentRootProps, type AccentColor, type SupperUtensil } from "@/lib/themeAccent";
 import { fontRootProps, type FontRole, type ThemeFont } from "@/lib/themeFonts";
 import { ThemeArtProvider } from "@/lib/themeArt";
@@ -322,8 +326,9 @@ import { RailResizer } from "@/components/print/RailResizer";
 import {
   bookRecipeImage,
   hasWebsitePhoto,
+  heroCrop,
   historyAfterReplacing,
-  photoArrivedWith,
+  recipePhotoChoices,
   photoModeForNewPhoto,
   withoutEmptyPhotos,
 } from "@/lib/bookPhotos";
@@ -452,6 +457,9 @@ function removeLabelFor(page: NavItem): string {
 
 /** A signed-out cookbook with more recipes than this gets the sign-in pointer. */
 const SIGN_IN_HINT_AFTER_RECIPES = 3;
+
+/** A book with no uploads yet: one stable empty list for the pickers. */
+const NO_UPLOADS: string[] = [];
 
 export default function PrintPage() {
   useEffect(() => {
@@ -2270,6 +2278,9 @@ export default function PrintPage() {
         gridImages={edit.gridImages}
         onGridChange={edit.onGridChange}
         gridMax={edit.gridMax}
+        gridCrop={(url, index) =>
+          elementPhotoCrop(sectionPageAddress(section.id), collagePhotoElement("photo", index), url, 1)
+        }
         openSignal={photoDialogSignal(`card:${sectionId}`)}
         onOpenSignalConsumed={() => clearPhotoDialogSignal(`card:${sectionId}`)}
         label={section.cardPhotoUrl || section.cardGridImages?.length ? "Photo" : "Add photo"}
@@ -2307,6 +2318,9 @@ export default function PrintPage() {
         gridImages={edit.gridImages}
         onGridChange={edit.onGridChange}
         gridMax={edit.gridMax}
+        gridCrop={(url, index) =>
+          elementPhotoCrop(sectionPageAddress(section.id), collagePhotoElement("artPhoto", index), url, 1)
+        }
         openSignal={photoDialogSignal(`art:${sectionId}`)}
         onOpenSignalConsumed={() => clearPhotoDialogSignal(`art:${sectionId}`)}
         label={section.artPhotoUrl || section.artGridImages?.length ? "Photo" : "Add photo"}
@@ -6814,7 +6828,8 @@ export default function PrintPage() {
     const previous = bookImageOf(item);
     if (url === previous && recipe.imageChosen) return;
     queue.updateRecipe(recipeId, { ...recipe, image: url ?? "", imageChosen: true });
-    // Only the photo the recipe arrived with stays pickable; one the cook
+    // The import's photo is still recorded (photoHistory), though the picker
+    // no longer offers it (recipePhotoChoices); one the cook
     // picked or uploaded and is now replacing is changed, not kept.
     const kept = placement?.photoHistory ?? [];
     const history = historyAfterReplacing(recipe, kept) ?? [];
@@ -7272,6 +7287,66 @@ export default function PrintPage() {
     const recipeItem = items?.find((item) => item.id === recipeId);
     return ownPhotosOnly ? (recipeItem ? bookImageOf(recipeItem) : undefined) : recipeItem?.recipe?.image;
   };
+  /**
+   * A photo element's crop on a page (lib/pageLooks.tsx `usePhotoFocus`), for
+   * the photo dialog's Edit photo: read back only for the photo it was made
+   * on, written with that photo. The frame takes the photo's box as the deck
+   * draws it now, or `fallbackAspect` when the page isn't drawn.
+   */
+  const elementPhotoCrop = (page: string, element: string, url: string, fallbackAspect: number) => {
+    const style = ownPageElements(projectMeta.meta.pageLooks, page)?.[element];
+    const own = !style?.focusFor || style.focusFor === url;
+    const box =
+      typeof document === "undefined"
+        ? null
+        : document.querySelector<HTMLElement>(
+            `img[data-photo-page="${CSS.escape(page)}"][data-photo-element="${CSS.escape(element)}"]`,
+          );
+    const measured = box && box.clientWidth > 0 && box.clientHeight > 0 ? box.clientWidth / box.clientHeight : 0;
+    return {
+      aspect: measured || fallbackAspect,
+      value: {
+        focusX: own ? (style?.focusX ?? 50) : 50,
+        focusY: own ? (style?.focusY ?? 50) : 50,
+        zoom: own ? (style?.zoom ?? 1) : 1,
+      },
+      onChange: (next: PhotoCrop) =>
+        projectMeta.setElementStyle(page, element, {
+          focusX: next.focusX,
+          focusY: next.focusY,
+          zoom: next.zoom > 1 ? next.zoom : undefined,
+          focusFor: url,
+        }),
+    };
+  };
+  /**
+   * The crop the photo dialog's Edit photo changes, for the place the recipe's
+   * photo prints now: the full page's own crop (`heroCrop`, the same one a drag
+   * on the full page makes) when it's Full page, otherwise the recipe page's
+   * photo element (lib/pageLooks.tsx `usePhotoFocus`). Each is kept with the
+   * photo it was made on, so a replaced photo starts centred. The frame takes
+   * the shape the photo prints in: the page for Full page, else the photo's
+   * box as the deck draws it now.
+   */
+  const recipePhotoCrop = (recipeId: string, url: string | undefined) => {
+    if (!url) return undefined;
+    if (cookbookMode && photoChoiceFor(recipeId) === "full") {
+      const placement = projectMeta.meta.itemPlacements?.[recipeId];
+      const crop = heroCrop(placement, url);
+      return {
+        aspect: previewDims.w / previewDims.h,
+        value: { focusX: crop.focusX ?? 50, focusY: crop.focusY ?? 50, zoom: crop.zoom ?? 1 },
+        onChange: (next: PhotoCrop) =>
+          projectMeta.setItemPlacement(recipeId, {
+            heroFocusX: next.focusX,
+            heroFocusY: next.focusY,
+            heroZoom: next.zoom > 1 ? next.zoom : undefined,
+            heroCropFor: url,
+          }),
+      };
+    }
+    return elementPhotoCrop(recipePageAddress(recipeId), "photo", url, 4 / 3);
+  };
   const renderPagePhotoControl = (recipeId: string) => {
     const recipe = items?.find((item) => item.id === recipeId && item.recipe)?.recipe;
     // Every recipe page, photo or not. This used to bail on `!recipe.image`,
@@ -7280,17 +7355,15 @@ export default function PrintPage() {
     // toolbar looking as though the control had been taken out.
     if (!recipe) return null;
     const own = recipe.image;
-    const arrived = photoArrivedWith(projectMeta.meta.itemPlacements?.[recipeId]?.photoHistory);
     const recipeItem = items?.find((item) => item.id === recipeId);
     const shown = recipePhotoShown(recipeId);
     const offered = ownPhotosOnly ? importedBookPhotoOf(recipeItem) : own;
     return (
       <ImagePicker
         current={shown}
-        // The photo on the page and the one the recipe was imported with.
-        // A photo the cook uploaded and then replaced isn't offered again: a
-        // recipe has one photo, so a new one changes it.
-        images={Array.from(new Set([offered, shown, arrived].filter((url): url is string => Boolean(url))))}
+        // Only the photo on the page: Change changes it (recipePhotoChoices).
+        images={recipePhotoChoices({ shown, offered })}
+        crop={recipePhotoCrop(recipeId, shown)}
         onSelect={(url) =>
           ownPhotosOnly
             ? chooseBookPhoto(recipeId, url)
@@ -7337,15 +7410,17 @@ export default function PrintPage() {
       />
     );
   };
-  // A full-page photo's own control. The page it sits on is the recipe's hero
-  // image, so this changes `heroImageUrl` rather than the recipe's photo, and
-  // offers the same None / In page / Full page placement as the recipe page
-  // facing it. Repositioning and zoom stay ON the artwork — those are direct
-  // manipulation of the picture, not a dialog.
+  // A full-page photo's own control, offering the same None / In page / Full
+  // page placement as the recipe page facing it. A recipe has one photo, so a
+  // photo chosen here replaces THE recipe's photo, everywhere it shows (its
+  // page, the cards and books it is linked into), as the recipe page's picker
+  // does (Amelia, 2026-12-03). It used to set a full-page-only copy
+  // (`heroImageUrl`), which is cleared as this replaces it. Repositioning and
+  // zoom stay ON the artwork: direct manipulation, not a dialog.
   const renderImagePagePhotoControl = (recipeId: string) => {
-    const own = items?.find((item) => item.id === recipeId)?.recipe?.image;
+    const pageRecipe = items?.find((item) => item.id === recipeId)?.recipe;
+    const own = pageRecipe?.image;
     const placement = projectMeta.meta.itemPlacements?.[recipeId];
-    const arrived = photoArrivedWith(placement?.photoHistory);
     // A book of the cook's own photos keeps one photo per recipe, the same one
     // the recipe page's picker sets; the full page shows it (or a placeholder).
     const pageItem = items?.find((item) => item.id === recipeId);
@@ -7361,16 +7436,15 @@ export default function PrintPage() {
         current={shown}
         // Only this recipe's own photo (plus upload) — never a grid of OTHER
         // recipes' images, which isn't what "change this photo" means.
-        images={Array.from(new Set([offered, shown, arrived].filter((url): url is string => Boolean(url))))}
-        onSelect={(url) =>
-          ownPhotosOnly
-            ? url
-              ? chooseBookPhoto(recipeId, url)
-              : setRecipePhotoMode(recipeId, "none")
-            : url
-              ? projectMeta.setItemPhotoMode(recipeId, "full", url)
-              : setRecipePhotoMode(recipeId, "none")
-        }
+        images={recipePhotoChoices({ shown, offered })}
+        crop={recipePhotoCrop(recipeId, shown)}
+        onSelect={(url) => {
+          if (!url) return setRecipePhotoMode(recipeId, "none");
+          if (ownPhotosOnly) return chooseBookPhoto(recipeId, url);
+          if (!pageRecipe) return;
+          updateRecipeAndRevealPhoto(recipeId, { ...pageRecipe, image: url, imageChosen: true });
+          projectMeta.setItemPlacement(recipeId, { heroImageUrl: undefined });
+        }}
         placement={photoChoiceFor(recipeId)}
         placementOptions={BOOK_PHOTO_OPTIONS.map((option) => ({
           id: option.id,
@@ -8164,6 +8238,7 @@ export default function PrintPage() {
     <ThemeArtProvider value={themeArt}>
     <RecipeFieldsProvider value={fieldSwitches}>
     <QuietThemeProvider quiet={cookbookMode && Boolean(projectMeta.meta.quietTheme)}>
+    <BookUploadsProvider photos={projectMeta.meta.uploadedPhotos ?? NO_UPLOADS} onAdd={projectMeta.addUploadedPhotos}>
     <div
       className={`h-dvh rp-print-frame recipe-print-page ${printWatermarked ? "rp-print-locked" : ""} ${
         // A Pro benefit: no "Printed with RecipePrinter" line, on any theme.
@@ -9414,6 +9489,7 @@ export default function PrintPage() {
         </div>
       )}
     </div>
+    </BookUploadsProvider>
     </QuietThemeProvider>
     </RecipeFieldsProvider>
     </ThemeArtProvider>

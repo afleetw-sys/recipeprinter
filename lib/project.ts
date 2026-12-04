@@ -185,6 +185,8 @@ export interface ProjectMeta {
   ownPhotosOnly?: boolean;
   /** See `PrintProjectSettings.websitePhotos`. */
   websitePhotos?: boolean;
+  /** See `PrintProjectSettings.uploadedPhotos`. */
+  uploadedPhotos?: string[];
   /** See `PrintProjectSettings.pageLooks` and lib/pageLooks.tsx. */
   pageLooks?: PageLooks;
   /** See `PrintProjectSettings.fieldSwitches` and lib/recipeFields.ts. */
@@ -295,6 +297,15 @@ interface LegacySectionPhotoFields {
   gridImages?: unknown;
 }
 const LEGACY_SECTION_PHOTO_MODES = ["none", "band", "full", "grid"] as const;
+
+/** The book's uploads as the pickers offer them: strings, once each, and the
+    newest `MAX_UPLOADED_PHOTOS` so a document can't grow without end. */
+const MAX_UPLOADED_PHOTOS = 200;
+function cleanUploadedPhotos(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const urls = Array.from(new Set(value.filter((url): url is string => typeof url === "string" && url.length > 0)));
+  return urls.length > 0 ? urls.slice(-MAX_UPLOADED_PHOTOS) : undefined;
+}
 
 export function normalizeProjectMeta(value: unknown): ProjectMeta {
   if (!value || typeof value !== "object") {
@@ -442,6 +453,7 @@ export function normalizeProjectMeta(value: unknown): ProjectMeta {
     projectTitle: cleanText(raw.projectTitle),
     pageLooks: normalizePageLooks(raw.pageLooks),
     fieldSwitches: normalizeFieldSwitches(raw.fieldSwitches),
+    uploadedPhotos: cleanUploadedPhotos(raw.uploadedPhotos),
     sections: settled
       ? sections
       : sections.map((section) => ({ ...section, subtitle: removed(section.subtitle) })),
@@ -1221,6 +1233,18 @@ export function useProjectMeta() {
     update((current) => (current.quietTheme ? current : { ...current, quietTheme: true }));
   }, [update]);
 
+  /** Remembers photos the cook uploaded (`PrintProjectSettings.uploadedPhotos`). */
+  const addUploadedPhotos = useCallback(
+    (urls: string[]) => {
+      update((current) => {
+        const known = current.uploadedPhotos ?? [];
+        const fresh = urls.filter((url) => url && !known.includes(url));
+        return fresh.length > 0 ? { ...current, uploadedPhotos: cleanUploadedPhotos([...known, ...fresh]) } : current;
+      });
+    },
+    [update],
+  );
+
   /** See `PrintProjectSettings.websitePhotos`. */
   const setWebsitePhotos = useCallback(
     (value: boolean) => {
@@ -1495,6 +1519,7 @@ export function useProjectMeta() {
     setPhotoAbove,
     setWebsitePhotos,
     setOwnPhotosOnly,
+    addUploadedPhotos,
     setQuietTheme,
     startNewProject,
     clearCookbookIntent,

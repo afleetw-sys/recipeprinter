@@ -270,6 +270,13 @@ export const PrintIcon = (p: IconProps) => (
   </Base>
 );
 
+export const CropIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M6 2v14a2 2 0 0 0 2 2h14" />
+    <path d="M18 22V8a2 2 0 0 0-2-2H2" />
+  </Base>
+);
+
 export const PencilIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
