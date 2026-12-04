@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Dialog } from "@/components/Dialog";
 import { MobileSheet } from "@/components/print/MobileSheet";
 import { IconButton } from "@/components/Controls";
@@ -20,6 +20,25 @@ import { useMeasuredPrintResolution } from "@/lib/printResolution";
     CSS class to toggle. */
 function useIsMobileSheet(): boolean {
   return useDeckMobile();
+}
+
+/**
+ * Every photo the cook has uploaded into this book, kept by the book
+ * (`ProjectMeta.uploadedPhotos`) so a picker can always offer them.
+ */
+interface BookUploads {
+  photos: readonly string[];
+  onAdd: (urls: string[]) => void;
+}
+const BookUploadsContext = createContext<BookUploads>({ photos: [], onAdd: () => {} });
+
+export function BookUploadsProvider({
+  photos,
+  onAdd,
+  children,
+}: BookUploads & { children: ReactNode }) {
+  const value = useMemo(() => ({ photos, onAdd }), [photos, onAdd]);
+  return <BookUploadsContext.Provider value={value}>{children}</BookUploadsContext.Provider>;
 }
 
 export function ImagePicker({
@@ -143,6 +162,18 @@ export function ImagePicker({
   // grid IS the picker for anything collage-capable, whether the cook ends up
   // tapping one tile or several.
   const gridMode = Boolean(onGridChange);
+  // The cook's own uploads: offered in every picker, on the page or not, so
+  // picking one again never takes it away (`BookUploadsProvider`).
+  const uploads = useContext(BookUploadsContext);
+  /** Keeps photos the book would otherwise lose track of: an upload, or a
+      photo leaving the page that isn't one of the passed candidates (an
+      upload from before the book kept them). */
+  function keepUploads(urls: Array<string | undefined>) {
+    const fresh = urls.filter(
+      (url): url is string => Boolean(url) && !images.includes(url!) && !uploads.photos.includes(url!),
+    );
+    if (fresh.length > 0) uploads.onAdd(Array.from(new Set(fresh)));
+  }
   // A photo stored the OLD way — `current`, from before every collage-capable
   // slot went through `gridImages` — reads as one ticked tile here, same as
   // any other. Without this, opening the picker on a cover/chapter that still
@@ -162,6 +193,7 @@ export function ImagePicker({
         // into the grid is not one of the passed candidates either, and with no
         // tile of its own it could be added and then never taken back out.
         ...(gridMode ? selectedGrid : []),
+        ...uploads.photos,
         ...images,
       ].filter(Boolean),
     ),
@@ -193,6 +225,10 @@ export function ImagePicker({
   function toggleInGrid(image: string) {
     if (!onGridChange) return;
     if (selectedGrid.includes(image)) {
+      // The page's only photo, picked again: it stays. Taking the photo off
+      // the page is the None tile's job, not a second tap on the photo.
+      if (selectedGrid.length === 1) return;
+      keepUploads([image]);
       onGridChange(selectedGrid.filter((url) => url !== image));
     } else if (selectedGrid.length < gridMax) {
       onGridChange([...selectedGrid, image]);
@@ -248,9 +284,12 @@ export function ImagePicker({
         }
         const added: string[] = [];
         for (const file of files.slice(0, room)) added.push(await storePickedPhotoFile(file));
+        keepUploads(added);
         onGridChange([...selectedGrid, ...added]);
       } else {
-        onSelect(await storePickedPhotoFile(files[0]));
+        const url = await storePickedPhotoFile(files[0]);
+        keepUploads([url, current]);
+        onSelect(url);
         setOpen(false);
       }
     } catch (uploadError) {
@@ -472,7 +511,12 @@ export function ImagePicker({
                 className={`image-picker__photo image-picker__photo--action ${
                   !current && selectedGrid.length === 0 ? "is-active" : ""
                 }`}
-                onClick={() => choose(() => onSelect(undefined))}
+                onClick={() =>
+                  choose(() => {
+                    keepUploads([current, ...selectedGrid]);
+                    onSelect(undefined);
+                  })
+                }
                 aria-label="No photo"
                 aria-pressed={!current && selectedGrid.length === 0}
               >
@@ -516,7 +560,13 @@ export function ImagePicker({
                     }`}
                     onClick={() => toggleInGrid(image)}
                     disabled={atMax}
-                    aria-label={inGrid ? `Remove photo ${index + 1} from collage` : `Add photo ${index + 1} to collage`}
+                    aria-label={
+                      inGrid
+                        ? selectedGrid.length === 1
+                          ? `Photo ${index + 1}, on the page`
+                          : `Remove photo ${index + 1} from collage`
+                        : `Add photo ${index + 1} to collage`
+                    }
                     aria-pressed={inGrid}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -530,7 +580,12 @@ export function ImagePicker({
                   key={image}
                   type="button"
                   className={`image-picker__photo ${current === image ? "is-active" : ""}`}
-                  onClick={() => choose(() => onSelect(image))}
+                  onClick={() =>
+                    choose(() => {
+                      if (current !== image) keepUploads([current]);
+                      onSelect(image);
+                    })
+                  }
                   aria-label={`Use existing photo ${index + 1}`}
                   aria-pressed={current === image}
                 >

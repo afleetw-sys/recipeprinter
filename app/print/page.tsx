@@ -28,7 +28,7 @@ import {
   prepareCookbookPages,
 } from "@/lib/cookbookPdfExport";
 import type { CoverSheetSpec } from "@/types/export";
-import { ImagePicker } from "@/components/ImagePicker";
+import { BookUploadsProvider, ImagePicker } from "@/components/ImagePicker";
 import { Checkbox } from "@/components/Controls";
 import { RecipeLoadingState } from "@/components/RecipeLoadingState";
 import { useModalFocus } from "@/lib/useModalFocus";
@@ -452,6 +452,9 @@ function removeLabelFor(page: NavItem): string {
 
 /** A signed-out cookbook with more recipes than this gets the sign-in pointer. */
 const SIGN_IN_HINT_AFTER_RECIPES = 3;
+
+/** A book with no uploads yet: one stable empty list for the pickers. */
+const NO_UPLOADS: string[] = [];
 
 export default function PrintPage() {
   useEffect(() => {
@@ -8164,6 +8167,7 @@ export default function PrintPage() {
     <ThemeArtProvider value={themeArt}>
     <RecipeFieldsProvider value={fieldSwitches}>
     <QuietThemeProvider quiet={cookbookMode && Boolean(projectMeta.meta.quietTheme)}>
+    <BookUploadsProvider photos={projectMeta.meta.uploadedPhotos ?? NO_UPLOADS} onAdd={projectMeta.addUploadedPhotos}>
     <div
       className={`h-dvh rp-print-frame recipe-print-page ${printWatermarked ? "rp-print-locked" : ""} ${
         // A Pro benefit: no "Printed with RecipePrinter" line, on any theme.
@@ -9414,6 +9418,7 @@ export default function PrintPage() {
         </div>
       )}
     </div>
+    </BookUploadsProvider>
     </QuietThemeProvider>
     </RecipeFieldsProvider>
     </ThemeArtProvider>

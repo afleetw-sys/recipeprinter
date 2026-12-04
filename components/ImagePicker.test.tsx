@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { ImagePicker } from "@/components/ImagePicker";
+import { BookUploadsProvider, ImagePicker } from "@/components/ImagePicker";
 
 // ImagePicker checks the deck's mobile breakpoint on mount (`useIsMobileSheet`),
 // which jsdom doesn't implement.
@@ -94,7 +94,7 @@ describe("ImagePicker grid selection", () => {
         onOpenSignalConsumed={() => {}}
       />,
     );
-    const tile = screen.getByLabelText("Remove photo 1 from collage");
+    const tile = screen.getByLabelText("Photo 1, on the page");
     expect(tile.getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -115,7 +115,7 @@ describe("ImagePicker grid selection", () => {
     expect(onGridChange).toHaveBeenCalledWith(["a.jpg", "b.jpg"]);
   });
 
-  it("tapping the already-selected legacy photo removes it, same as any other tile", () => {
+  it("tapping the already-selected legacy photo keeps it, as the page's only photo", () => {
     const onGridChange = vi.fn();
     render(
       <ImagePicker
@@ -128,8 +128,8 @@ describe("ImagePicker grid selection", () => {
         onOpenSignalConsumed={() => {}}
       />,
     );
-    fireEvent.click(screen.getByLabelText("Remove photo 1 from collage"));
-    expect(onGridChange).toHaveBeenCalledWith([]);
+    fireEvent.click(screen.getByLabelText("Photo 1, on the page"));
+    expect(onGridChange).not.toHaveBeenCalled();
   });
 });
 
@@ -189,5 +189,70 @@ describe("ImagePicker placement without a photo", () => {
       />,
     );
     expect(screen.queryByRole("group")).not.toBe(null);
+  });
+});
+
+/**
+ * A photo the cook uploaded is never taken away by picking it again (Amelia,
+ * 2026-12-03). It only had a tile while it was selected, so tapping it in a
+ * cover's or chapter's picker took it off the page AND out of the picker, and
+ * in a recipe's picker choosing another photo lost it for good. The book keeps
+ * every upload (`BookUploadsProvider`), and each picker offers them whether or
+ * not they are on the page.
+ */
+describe("ImagePicker keeps the cook's uploads", () => {
+  function Book({ grid }: { grid: boolean }) {
+    const [uploads, setUploads] = useState<string[]>([]);
+    const [current, setCurrent] = useState<string | undefined>("upload.jpg");
+    const [gridImages, setGridImages] = useState<string[]>(["upload.jpg"]);
+    const [signal, setSignal] = useState(1);
+    return (
+      <BookUploadsProvider photos={uploads} onAdd={(urls) => setUploads((prev) => [...prev, ...urls])}>
+        <button type="button" onClick={() => setSignal((tick) => tick + 1)}>
+          reopen
+        </button>
+        {grid ? (
+          <ImagePicker
+            images={["recipe.jpg"]}
+            onSelect={() => {}}
+            gridImages={gridImages}
+            onGridChange={setGridImages}
+            openSignal={signal}
+            onOpenSignalConsumed={() => {}}
+          />
+        ) : (
+          <ImagePicker
+            current={current}
+            images={["recipe.jpg"]}
+            onSelect={setCurrent}
+            openSignal={signal}
+            onOpenSignalConsumed={() => {}}
+          />
+        )}
+      </BookUploadsProvider>
+    );
+  }
+  const tile = (url: string) =>
+    Array.from(document.querySelectorAll<HTMLButtonElement>(".image-picker__photo")).find(
+      (button) => button.querySelector("img")?.getAttribute("src") === url,
+    );
+
+  it("an uploaded photo stays offered, and on the page, when it is picked again", () => {
+    // A collage (cover, chapter): tapping the one photo on the page keeps it.
+    render(<Book grid />);
+    fireEvent.click(tile("upload.jpg")!);
+    expect(tile("upload.jpg")?.getAttribute("aria-pressed")).toBe("true");
+    // Taken out of a collage that has another photo, its tile stays to put back.
+    fireEvent.click(tile("recipe.jpg")!);
+    fireEvent.click(tile("upload.jpg")!);
+    expect(tile("upload.jpg")).toBeDefined();
+    expect(tile("upload.jpg")?.getAttribute("aria-pressed")).toBe("false");
+    cleanup();
+
+    // One photo (a recipe): choosing another, then reopening, still offers it.
+    render(<Book grid={false} />);
+    fireEvent.click(tile("recipe.jpg")!);
+    fireEvent.click(screen.getByText("reopen"));
+    expect(tile("upload.jpg")).toBeDefined();
   });
 });
