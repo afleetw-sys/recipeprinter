@@ -273,6 +273,8 @@ export interface ParseError {
    * `categoryForRouteStatus` in lib/parser.ts.
    */
   failure?: ImportFailureCode;
+  /** The cause CookPilot named (`pdf-not-supported`, `paywall`), when it named one. */
+  reason?: string;
   /** Only when `failure === "blocked"` and we actually fingerprinted a wall. */
   botWall?: { vendor: BotWallVendor };
 }

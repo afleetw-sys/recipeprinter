@@ -35,6 +35,7 @@ export function reasonedFailure(code: unknown, reason: unknown, message: unknown
 function bucketFor(code: string, reason: string): ImportFailureCode {
   if (MISSING_PAGE.has(reason)) return "not_found";
   if (reason === "site-refused") return "blocked";
+  if (reason === "text-too-long") return "too_large";
   if (code.includes("failed-precondition")) return "blocked";
   if (code.includes("not-found")) return "no_recipe";
   if (code.includes("deadline-exceeded")) return "timeout";

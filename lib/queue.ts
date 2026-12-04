@@ -10,7 +10,8 @@ import { noteImported, noteRecipeEdited } from "@/lib/importCorrections";
 import { placeholderHostMessage } from "@/lib/friendlyErrors";
 import { canonicalUrl, unwrapRedirectUrl } from "@/lib/importUrl";
 import { prepareImageDataUrls } from "@/lib/imageImport";
-import { isPdf } from "@/lib/pdfImport";
+import { fetchLinkedPdf, isPdf } from "@/lib/pdfImport";
+import { looksLikePdfLink, PDF_LINK_REASON } from "@/lib/pdfLink";
 import { normalizeImportURL, withoutWebsiteDescription } from "@/lib/cookpilot";
 import { hostnameOf as rawHostnameOf } from "@/lib/url";
 import { uid } from "@/lib/ids";
@@ -1173,6 +1174,32 @@ export function useQueue() {
     [patch, commit],
   );
 
+  /**
+   * A PDF read in the browser into its text, or its pages as photos when it is
+   * a scan (lib/pdfImport), then parsed exactly as photos are, several recipes
+   * and all. Shared by a PDF chosen in the Photo tab and one behind a link.
+   * `failedImages` is filled with what was sent, for the failure capture.
+   */
+  const readPdfRecipes = useCallback(
+    async (id: string, file: File, opts: AddImportOptions | undefined, failedImages: Array<Blob | string>) => {
+      const { readPdfForImport } = await import("@/lib/pdfImport");
+      const input = await readPdfForImport(file, (preview) => setImportPreview(id, preview));
+      const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
+      if (input.kind === "text") {
+        if (input.preview) failedImages.push(input.preview);
+        return parseImages([], { forCookbook, ocrText: input.ocrText, fromPdf: true });
+      }
+      failedImages.splice(0, failedImages.length, ...input.images);
+      // A scanned page is the cook's own card or page, so in a cookbook it
+      // becomes the recipe's photo the way a photo import's does. A typed
+      // PDF's page is just text, so it doesn't.
+      const storedPhoto =
+        importContextRef.current?.context === "cookbook" ? storeImportedPhoto(input.images[0]) : undefined;
+      return withImportedPhoto(await parseImages(input.images, { forCookbook, fromPdf: true }), storedPhoto);
+    },
+    [],
+  );
+
   const addUrl = useCallback(
     (rawUrl: string, opts?: AddImportOptions) => {
       const url = rawUrl.trim();
@@ -1209,19 +1236,41 @@ export function useQueue() {
         key ? withoutSupersededImports(itemsRef.current, key) : itemsRef.current,
       );
       commit([...rest, item]);
+      // A link to a PDF is read as a PDF, the way a recipe pasted into this box
+      // is read as text (lib/pdfLink). An address that says it's a file skips
+      // the parser, which can't read one; any other link goes to the parser,
+      // and comes back here if CookPilot finds a PDF behind it.
+      const failedImages: Array<Blob | string> = [];
+      const readLinkedPdf = async () =>
+        readPdfRecipes(id, await fetchLinkedPdf(normalizedUrl), opts, failedImages);
+      const work = looksLikePdfLink(normalizedUrl)
+        ? readLinkedPdf
+        : async () => {
+            try {
+              return await parseUrlAll(normalizedUrl, { importId: id });
+            } catch (err) {
+              if (err instanceof ImportError && err.meta?.cookPilotReason === PDF_LINK_REASON) return readLinkedPdf();
+              throw err;
+            }
+          };
       void runParse(
         id,
-        // `normalizedUrl`, the same string handed to the parser on the next
-        // line — not `rawUrl`. A link recorded in a form the parser was never
-        // given is a link that reproduces something else, which is the one job
-        // this property has. Normalizing only adds a missing scheme and unwraps
-        // a redirect doorway; the query string is untouched.
+        // `normalizedUrl`, the same string handed to the parser — not `rawUrl`.
+        // A link recorded in a form the parser was never given is a link that
+        // reproduces something else, which is the one job this property has.
+        // Normalizing only adds a missing scheme and unwraps a redirect
+        // doorway; the query string is untouched.
         { source: "url", hostname: host, url: normalizedUrl },
-        () => parseUrlAll(normalizedUrl, { importId: id }),
-        { failedText: normalizedUrl, meterExempt: opts?.meterExempt, dedupeInput: meterDedupeInput({ kind: "url", url }) },
-      );
+        work,
+        {
+          failedText: normalizedUrl,
+          failedImages,
+          meterExempt: opts?.meterExempt,
+          dedupeInput: meterDedupeInput({ kind: "url", url }),
+        },
+      ).finally(() => releaseImportPreview(id));
     },
-    [commit, focusItem, runParse],
+    [commit, focusItem, readPdfRecipes, runParse],
   );
 
   /** The queue item every photo import starts as, before anything is read. */
@@ -1253,29 +1302,12 @@ export function useQueue() {
       // Failure captures are images (their storage path is .jpg), so a PDF
       // that can't be opened leaves none, and a read one leaves its pages.
       const failedImages: Array<Blob | string> = [];
-      void runParse(
-        id,
-        { source: "image" },
-        async () => {
-          const { readPdfForImport } = await import("@/lib/pdfImport");
-          const input = await readPdfForImport(file, (preview) => setImportPreview(id, preview));
-          const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
-          if (input.kind === "text") {
-            if (input.preview) failedImages.push(input.preview);
-            return parseImages([], { forCookbook, ocrText: input.ocrText, fromPdf: true });
-          }
-          failedImages.splice(0, failedImages.length, ...input.images);
-          // A scanned page is the cook's own card or page, so in a cookbook it
-          // becomes the recipe's photo the way a photo import's does. A typed
-          // PDF's page is just text, so it doesn't.
-          const storedPhoto =
-            importContextRef.current?.context === "cookbook" ? storeImportedPhoto(input.images[0]) : undefined;
-          return withImportedPhoto(await parseImages(input.images, { forCookbook, fromPdf: true }), storedPhoto);
-        },
-        { failedImages, meterExempt: opts?.meterExempt },
-      ).finally(() => releaseImportPreview(id));
+      void runParse(id, { source: "image" }, () => readPdfRecipes(id, file, opts, failedImages), {
+        failedImages,
+        meterExempt: opts?.meterExempt,
+      }).finally(() => releaseImportPreview(id));
     },
-    [runParse],
+    [readPdfRecipes, runParse],
   );
 
   /**
