@@ -100,6 +100,7 @@ function ScaledPageBody({
   photoScale,
   pageLooks,
   elementTargets = false,
+  photoDrag = false,
   setElementStyle,
   sampleLines = false,
 }: {
@@ -189,6 +190,9 @@ function ScaledPageBody({
   /** This is the deck's page being edited: words with no field of their own
       can be clicked for the text bar's Size. Never the export or the rail. */
   elementTargets?: boolean;
+  /** Photos drag without `elementTargets`: a page of the spread in front of
+      the cook that isn't the focused half (`ElementPageProvider`). */
+  photoDrag?: boolean;
   /** Writes a part's own style, for the photos dragged to a new crop on the
       page being edited (`usePhotoFocus`). Only with `elementTargets`. */
   setElementStyle?: SetElementStyle;
@@ -829,6 +833,7 @@ function ScaledPageBody({
                     page={pageAddressForSlot(slot)}
                     looks={pageLooks}
                     targets={elementTargets}
+                    photoDrag={photoDrag}
                     setStyle={setElementStyle}
                   >
                     <RecipeCardFace
@@ -886,6 +891,7 @@ function ScaledPageBody({
                       page={pageAddressForSlot(slot)}
                       looks={pageLooks}
                       targets={elementTargets}
+                    photoDrag={photoDrag}
                     setStyle={setElementStyle}
                     >
                       <RecipeCardFace
@@ -952,6 +958,7 @@ export const ScaledPage = memo(function ScaledPage(props: ScaledPageProps) {
       page={pageAddressForSlot(first)}
       looks={props.pageLooks}
       targets={props.elementTargets}
+      photoDrag={props.photoDrag}
       setStyle={props.setElementStyle}
     >
       <PhotoWarningsProvider value={Boolean(props.photoWarnings)}>
