@@ -1,4 +1,4 @@
-import type { NoteListStyle, Recipe } from "@/types/recipe";
+import type { Recipe } from "@/types/recipe";
 
 /**
  * A recipe is made of fields. The book decides which of them show, and the
@@ -185,15 +185,6 @@ export function notePieces(note: string): TailPiece[] {
       merged.forEach((text, i) => pieces.push({ key: `note:${p}.${i}`, paragraph: p, index: i, text }));
     });
   return pieces;
-}
-
-/**
- * How this recipe lists its notes at the foot, or null for paragraphs. Each
- * line of the note is one item, numbered by its place in the whole note, so a
- * note that runs on to the next page keeps counting there.
- */
-export function noteListStyle(recipe: Recipe): NoteListStyle | null {
-  return recipe.noteList === "bullet" || recipe.noteList === "number" ? recipe.noteList : null;
 }
 
 /** The first piece of the note, which carries its "Notes" label. */

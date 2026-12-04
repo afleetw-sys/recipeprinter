@@ -127,8 +127,11 @@ export type AddableRecipeLine =
   | "ingredients"
   | "steps";
 
-/** How notes at the foot are listed (`Recipe.noteList`). */
-export type NoteListStyle = "bullet" | "number";
+/** How a recipe's list is marked: bullets or numbers (lib/recipeLists.ts). */
+export type ListStyle = "bullet" | "number";
+/** A list's stored style where it is marked unless switched off: "none" is
+    off. */
+export type ListChoice = ListStyle | "none";
 
 export interface Recipe {
   title: string;
@@ -176,11 +179,12 @@ export interface Recipe {
   /** The "Notes" heading over notes printed at the foot, the same three
       states (lib/recipeHeadings.ts). */
   notesHeading?: string;
-  /** Notes at the foot as a list, one item per line: bullets or numbers.
-      Absent is how notes have always printed, as paragraphs. Set from the
-      list button on the text bar while the note is open (lib/recipeFields.ts
-      `noteListStyle`). */
-  noteList?: NoteListStyle;
+  /** How the recipe's lists are marked, set from the list button on the
+      text bar (lib/recipeLists.ts). Absent is how each has always printed:
+      ingredients bulleted, steps numbered, notes as paragraphs. */
+  ingredientList?: ListChoice;
+  stepList?: ListChoice;
+  noteList?: ListStyle;
   /** The words before a fact's value ("Serves", "Source"...) for this recipe,
       the same three states as the headings: absent is the default, `""`
       removed, anything else the cook's own (lib/recipeHeadings.ts). */

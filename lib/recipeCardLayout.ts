@@ -10,8 +10,9 @@ import type {
   Recipe,
   RecipePageLayout,
   RecipePrintTemplate,
-  NoteListStyle,
+  ListStyle,
 } from "@/types/recipe";
+import type { RecipeList } from "@/lib/recipeLists";
 
 // How much ingredient/instruction text fits on the front before it must
 // continue on the back, in `textCost` units. Photo and no-photo fronts have
@@ -824,12 +825,13 @@ export interface RecipeCardInlineEdit {
     kind: "body" | "heading",
     liveValue?: string,
   ) => void;
-  /** How the recipe being edited lists its notes (`Recipe.noteList`). */
-  noteList?: NoteListStyle;
-  /** Notes as bullets, numbers or paragraphs (`undefined`). Saves the note
-      being typed with it (`liveValue`, as `onSetLineKind`) and closes the
-      field, so the list shows at once. */
-  onSetNoteList: (style: NoteListStyle | undefined, liveValue?: string) => void;
+  /** How the recipe being edited marks each of its lists (lib/recipeLists.ts). */
+  lists?: Record<RecipeList, ListStyle | null>;
+  /** One list as bullets, numbers or unmarked (null). For the note, saves
+      what's being typed with it (`liveValue`, as `onSetLineKind`) and closes
+      the field, so the list shows at once: a note being typed shows as plain
+      lines. An ingredient or step stays open, its marker beside it. */
+  onSetList: (list: RecipeList, style: ListStyle | null, liveValue?: string) => void;
   onCancel: () => void;
   /** A heading supplies its own section when inserting before its first row. */
   onInsertIngredient: (index: number, section?: string) => void;

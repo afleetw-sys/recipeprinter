@@ -12,7 +12,8 @@ import { useFloatingBarPlacement } from "@/lib/useFloatingBarPlacement";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
 import { isDeckMobile } from "@/lib/useDeckScroller";
 import type { RecipeCardInlineEdit } from "@/lib/recipeCardLayout";
-import type { NoteListStyle } from "@/types/recipe";
+import type { ListStyle } from "@/types/recipe";
+import type { RecipeList } from "@/lib/recipeLists";
 import { ProBadge } from "@/components/ProBadge";
 import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
 import {
@@ -361,14 +362,32 @@ export function TextFieldToolbar({
    */
   const styleGroup = richText ? <TextStyleControl /> : null;
 
-  // Notes at the foot can be a list. Only there: a cookbook page's notes
-  // still under the title are one paragraph with the description.
-  const noteListGroup =
-    inlineEdit && target?.kind === "field" && target.field === "note" && field.classList.contains("recipe-card__tail-text") ? (
+  // The list the field is part of, whose markers the list button sets: an
+  // ingredient or step line, a section heading in one, or the notes at the
+  // foot. Not a cookbook page's notes still under the title: they're one
+  // paragraph with the description.
+  const list: RecipeList | null = (() => {
+    switch (target?.kind) {
+      case "ingredient":
+      case "ingredientSection":
+        return "ingredients";
+      case "step":
+      case "instructionSection":
+        return "steps";
+      case "field":
+        return target.field === "note" && field.classList.contains("recipe-card__tail-text") ? "note" : null;
+      default:
+        return null;
+    }
+  })();
+  const listGroup =
+    inlineEdit && list ? (
       <div className="recipe-page-toolbar__group" role="group" aria-label="List">
-        <NoteListControl
-          style={inlineEdit.noteList}
-          onPick={(style) => inlineEdit.onSetNoteList(style, readFocusedRichField() ?? undefined)}
+        <ListControl
+          key={list}
+          style={inlineEdit.lists?.[list] ?? null}
+          fallback={list === "steps" ? "number" : "bullet"}
+          onPick={(style) => inlineEdit.onSetList(list, style, readFocusedRichField() ?? undefined)}
         />
       </div>
     ) : null;
@@ -462,7 +481,7 @@ export function TextFieldToolbar({
         </div>
       )}
       {styleGroup}
-      {noteListGroup}
+      {listGroup}
       {addBelow && (
         <div className="recipe-page-toolbar__group recipe-text-toolbar__add-below">
           <button
@@ -993,30 +1012,32 @@ function LineKindMenu({
   );
 }
 
-const NOTE_LIST_NAMES: Record<NoteListStyle, string> = { bullet: "Bulleted list", number: "Numbered list" };
+const LIST_NAMES: Record<ListStyle, string> = { bullet: "Bulleted list", number: "Numbered list" };
 
-function NoteListGlyph({ style }: { style: NoteListStyle }) {
+function ListGlyph({ style }: { style: ListStyle }) {
   return style === "number" ? <NumberListIcon size={ICON_SIZE.md} /> : <BulletListIcon size={ICON_SIZE.md} />;
 }
 
 /**
- * The note as a list, the way a document editor's list button works: the
- * button turns the list on and off, and its arrow picks bullets or numbers.
- * Off is paragraphs, which is how notes have always printed. Turned back on,
- * it's the last kind picked here, else bullets.
+ * A list's markers, the way a document editor's list button works: the
+ * button turns them on and off, and its arrow picks bullets or numbers.
+ * Turned back on, it's the last kind picked here, else the list's own
+ * (`fallback`: numbers for steps, bullets otherwise).
  */
-function NoteListControl({
+function ListControl({
   style,
+  fallback,
   onPick,
 }: {
-  style: NoteListStyle | undefined;
-  onPick: (style: NoteListStyle | undefined) => void;
+  style: ListStyle | null;
+  fallback: ListStyle;
+  onPick: (style: ListStyle | null) => void;
 }) {
   const [openAt, setOpenAt] = useState<MenuAnchor | null>(null);
-  const [last, setLast] = useState<NoteListStyle>(style ?? "bullet");
+  const [last, setLast] = useState<ListStyle>(style ?? fallback);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const shown = style ?? last;
-  const pick = (next: NoteListStyle | undefined) => {
+  const pick = (next: ListStyle | null) => {
     if (next) setLast(next);
     onPick(next);
   };
@@ -1025,15 +1046,15 @@ function NoteListControl({
       <button
         type="button"
         className={`recipe-page-toolbar__btn recipe-page-toolbar__btn--icon ${style ? "is-active" : ""}`}
-        aria-label={NOTE_LIST_NAMES[shown]}
+        aria-label={LIST_NAMES[shown]}
         aria-pressed={Boolean(style)}
-        title={NOTE_LIST_NAMES[shown]}
+        title={LIST_NAMES[shown]}
         onMouseDown={(event) => {
           event.preventDefault();
-          pick(style ? undefined : last);
+          pick(style ? null : last);
         }}
       >
-        <NoteListGlyph style={shown} />
+        <ListGlyph style={shown} />
       </button>
       <button
         ref={triggerRef}
@@ -1056,7 +1077,7 @@ function NoteListControl({
         <ChevronDownIcon size={ICON_SIZE.xs} aria-hidden />
       </button>
       {openAt && (
-        <NoteListMenu
+        <ListMenu
           anchor={openAt}
           triggerRef={triggerRef}
           style={style}
@@ -1071,7 +1092,7 @@ function NoteListControl({
   );
 }
 
-function NoteListMenu({
+function ListMenu({
   anchor,
   triggerRef,
   style,
@@ -1080,8 +1101,8 @@ function NoteListMenu({
 }: {
   anchor: MenuAnchor;
   triggerRef: RefObject<HTMLButtonElement | null>;
-  style: NoteListStyle | undefined;
-  onPick: (style: NoteListStyle) => void;
+  style: ListStyle | null;
+  onPick: (style: ListStyle) => void;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -1096,7 +1117,7 @@ function NoteListMenu({
   return createPortal(
     <div
       ref={ref}
-      className="cp-menu rail-tile-menu add-line-menu note-list-menu no-print"
+      className="cp-menu rail-tile-menu add-line-menu list-style-menu no-print"
       role="menu"
       aria-label="List style"
       style={{ top: anchor.y, left: anchor.x }}
@@ -1108,14 +1129,14 @@ function NoteListMenu({
           type="button"
           role="menuitemradio"
           aria-checked={style === kind}
-          className={`cp-menu__item note-list-menu__item ${style === kind ? "is-active" : ""}`}
+          className={`cp-menu__item list-style-menu__item ${style === kind ? "is-active" : ""}`}
           onMouseDown={(event) => {
             event.preventDefault();
             onPick(kind);
           }}
         >
-          <NoteListGlyph style={kind} />
-          {NOTE_LIST_NAMES[kind]}
+          <ListGlyph style={kind} />
+          {LIST_NAMES[kind]}
         </button>
       ))}
     </div>,

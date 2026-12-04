@@ -78,6 +78,8 @@ export function printableRecipe(recipe: Recipe): Recipe {
     ingredientsHeading: recipe.ingredientsHeading,
     stepsHeading: recipe.stepsHeading,
     notesHeading: recipe.notesHeading,
+    ingredientList: recipe.ingredientList,
+    stepList: recipe.stepList,
     noteList: recipe.noteList,
     labels: recipe.labels,
     contributor: recipe.contributor,
