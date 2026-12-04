@@ -163,16 +163,16 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
       "RecipePrinter's add-recipe panel with its four sources circled: a recipe link, a recipe app, an image, or pasted text.",
   },
   "tiktok-import": {
-    src: "/images/tiktok.png",
+    src: "/images/tiktok-import-flat.jpg",
     width: 2400,
     height: 1436,
-    alt: "A TikTok recipe brought into RecipePrinter for editing and printing.",
+    alt: "A TikTok video with the recipe written out in its caption, beside the Creamy Cajun Chicken Pasta recipe RecipePrinter made from it.",
   },
   "youtube-import": {
-    src: "/images/youtube.png",
+    src: "/images/youtube-import-flat.jpg",
     width: 2400,
     height: 1436,
-    alt: "A YouTube recipe brought into RecipePrinter for editing and printing.",
+    alt: "A YouTube video description with the recipe in it, beside the Lemon Pepper Chicken recipe RecipePrinter made from it.",
   },
   "handwritten-card": {
     src: "/images/jackie-card.jpeg",
@@ -277,21 +277,21 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
       "A recipe pasted as plain lines into RecipePrinter's Text box, ready to add.",
   },
   "screenshot-to-card": {
-    src: "/images/screenshot-to-card.png",
-    width: 2400,
-    height: 1627,
-    alt:
-      "A phone screenshot of a recipe posted in a caption, beside the printed recipe card it becomes.",
-  },
-  instagram: {
-    src: "/images/instagram.png",
+    src: "/images/screenshot-to-card-flat.jpg",
     width: 2400,
     height: 1436,
     alt:
-      "An Instagram post with the recipe written out in its caption, beside the printed recipe card it becomes.",
+      "A phone screenshot of a recipe posted in a caption, beside the Bruschetta Chicken recipe RecipePrinter read from it.",
+  },
+  instagram: {
+    src: "/images/instagram-import-flat.jpg",
+    width: 2400,
+    height: 1436,
+    alt:
+      "An Instagram post with the recipe written out in its caption, beside the Bruschetta Chicken recipe RecipePrinter made from it.",
   },
   "before-after": {
-    src: "/images/recipe-cut-from-page.jpg",
+    src: "/images/recipe-cut-out.jpg",
     width: 2400,
     height: 1520,
     alt:

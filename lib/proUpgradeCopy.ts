@@ -255,7 +255,7 @@ export const PRO_DIALOG_IMAGES = {
     height: 2400,
   },
   photo: {
-    src: "/images/dialog-photo-import-flat.jpg",
+    src: "/images/dialog-photo-import-arrow.jpg",
     alt: "A photo of a handwritten peanut butter cookie card and the recipe RecipePrinter read from it, 8 ingredients found",
     width: 1600,
     height: 2400,
