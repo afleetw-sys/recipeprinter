@@ -49,6 +49,16 @@ export function sectionWithSlotPhoto<S extends SectionMeta>(
   };
 }
 
+/** The one photo a chapter slot's picker treats as already chosen, beside
+    its collage. A slot keeps its single photo when it becomes a collage, so
+    choosing the one-photo layout again brings it back; but while the collage
+    is what shows, that kept photo is not on the page, and the picker offering
+    it as chosen made the collage's first photo impossible to untick (Amelia,
+    2026-12-04). So only a slot not showing its collage hands it over. */
+export function slotPickerPhoto(section: Pick<SectionMeta, "cardPhotoUrl" | "artPhotoUrl">, slot: "card" | "art", mode: SlotPhotoMode): string | undefined {
+  return mode === "grid" ? undefined : section[SLOT_KEYS[slot].url];
+}
+
 /** A recipe's placement with its photo layout set. Only the layout half is
     rewritten: the photo, the photos it wore before, its full-page photo and
     that photo's crop and zoom all stay. `heroImageUrl` replaces the

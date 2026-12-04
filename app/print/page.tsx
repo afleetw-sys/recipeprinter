@@ -78,7 +78,7 @@ import {
   resolveCardPhotoMode,
   resolveArtPhotoMode,
 } from "@/lib/project";
-import { coverShowsPhoto, coverWithPhotoLayout } from "@/lib/photoChoices";
+import { coverShowsPhoto, coverWithPhotoLayout, slotPickerPhoto } from "@/lib/photoChoices";
 import { type CookbookScaffoldPatch } from "@/lib/projectCopy";
 import { materializeProjectPhotos } from "@/lib/photoStorage";
 import {
@@ -6466,7 +6466,7 @@ export default function PrintPage() {
     // ImagePicker's own note on why there's no separate single/multi switch.
     const gridImages = section?.cardGridImages ?? [];
     return {
-      photoUrl: section?.cardPhotoUrl,
+      photoUrl: section ? slotPickerPhoto(section, "card", resolveCardPhotoMode(section, photoStyle)) : undefined,
       recipeImages: ownImages,
       // Reached only by the "None" tile now — clears the photo outright.
       onPhotoChange: (url: string | undefined) => {
@@ -6489,7 +6489,7 @@ export default function PrintPage() {
     // See buildCardPhotoEdit: nothing ticked until the cook taps a tile.
     const gridImages = section?.artGridImages ?? [];
     return {
-      photoUrl: section?.artPhotoUrl,
+      photoUrl: section ? slotPickerPhoto(section, "art", resolveArtPhotoMode(section, photoStyle)) : undefined,
       recipeImages: ownImages,
       onPhotoChange: (url: string | undefined) => {
         if (!section || url !== undefined) return;
