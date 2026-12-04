@@ -30,7 +30,8 @@ const firebaseAuthProxy = firebaseProjectId
     ]
   : [];
 
-// Short links for social profile bios (e.g. recipeprinter.com/ig). A bio shows
+// Short links for social profile bios (e.g. recipeprinter.com/ig, or
+// /cookbook-maker/tt and /gift-for-someone-who-loves-to-cook/tt for a page). A bio shows
 // the URL, and a UTM string reads as spam there. Temporary (307), not
 // permanent, so a destination can change without browsers having cached the
 // old one. lib/attribution.ts reads the UTMs on the page they land on.
@@ -47,6 +48,12 @@ const socialBioRedirects = SOCIAL_BIO_SOURCES.flatMap(({ path, utmSource }) => {
     {
       source: `/cookbook-maker/${path}`,
       destination: `/cookbook-maker?${utm("cookbook")}`,
+      permanent: false,
+    },
+    // The gift page you read about, not /gift where it's bought (2026-12-04).
+    {
+      source: `/gift-for-someone-who-loves-to-cook/${path}`,
+      destination: `/gift-for-someone-who-loves-to-cook?${utm("gift")}`,
       permanent: false,
     },
   ];
