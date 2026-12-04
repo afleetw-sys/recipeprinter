@@ -199,7 +199,9 @@ export function accentRootProps(
   const color = accentOption(template, accent);
   if (!color) return { className: "", style: undefined };
   return {
-    className: "recipe-accent-custom",
+    // The id too, for art that cannot take the colour from a variable
+    // (Heirloom's utensil band in print.css).
+    className: `recipe-accent-custom recipe-accent--${color.id}`,
     style: { "--recipe-accent-custom": color.hex } as CSSProperties,
   };
 }
