@@ -23,6 +23,15 @@ export const GIFT_PRODUCT_IDS: Record<GiftKind, string> = {
   pro_year: "gift_pro_year",
 };
 
+/** How a gift's checkout is logged: as a sale of the product it gives, flagged
+    `gift`, so a chart of cookbook (or Pro) purchases counts gifts too and
+    `gift = true` still picks them out. As "gift_cookbook" it read as a lost
+    cookbook sale (2026-12-04). */
+export const GIFT_PURCHASE_EVENT = {
+  cookbook: { product: "cookbook", gift: true },
+  pro_year: { product: "pro", cycle: "annual", gift: true },
+} as const satisfies Record<GiftKind, { product: "cookbook" | "pro"; cycle?: "annual"; gift: true }>;
+
 /** The everyday product whose price a gift shares. */
 export const GIFT_PRICED_AS: Record<GiftKind, PricedProduct> = {
   cookbook: "cookbook",

@@ -13,7 +13,7 @@ import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { GiftReveal } from "@/components/gift/GiftReveal";
 import { COOKBOOK_GIFT_NOTE, GIFT_CARD_DESIGNS, giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS } from "@/lib/giftCard";
 import type { GiftCardDesignId } from "@/types/recipe";
-import { GIFT_FROM_MAX, GIFT_TO_MAX, giftUrl, type GiftKind } from "@/lib/giftProduct";
+import { GIFT_FROM_MAX, GIFT_PURCHASE_EVENT, GIFT_TO_MAX, giftUrl, type GiftKind } from "@/lib/giftProduct";
 import {
   downloadGiftCard,
   myGifts,
@@ -197,13 +197,13 @@ export function GiftPage() {
       setLogin(true);
       return;
     }
-    const product = giftKind === "cookbook" ? "gift_cookbook" : "gift_pro_year";
+    const product = GIFT_PURCHASE_EVENT[giftKind];
     setPhase({ step: "paying" });
     try {
       const { identifyRecipePrinterCustomer, purchaseRecipePrinterGift } = await import("@/lib/recipePrinterPurchases");
       await identifyRecipePrinterCustomer(user.uid);
       const giftId = crypto.randomUUID();
-      track("purchase_started", { product, customerId: user.uid });
+      track("purchase_started", { ...product, customerId: user.uid });
       const result = await purchaseRecipePrinterGift({
         userId: user.uid,
         email: user.email,
@@ -214,11 +214,11 @@ export function GiftPage() {
         design,
       });
       if (result.cancelled) {
-        track("purchase_cancelled", { product, customerId: user.uid });
+        track("purchase_cancelled", { ...product, customerId: user.uid });
         setPhase({ step: "idle" });
         return;
       }
-      track("purchase_completed", { product, customerId: user.uid });
+      track("purchase_completed", { ...product, customerId: user.uid });
       localStore.set(GIFT_BOUGHT_KEY, "1");
       setPhase({ step: "waiting" });
       const gift = await waitForGift(giftId);
@@ -226,7 +226,7 @@ export function GiftPage() {
       setPhase(gift ? { step: "ready", gift: { ...gift, toName: gift.toName ?? toName.trim() } } : { step: "late" });
     } catch (buyError) {
       console.warn("RecipePrinter: gift purchase failed", buyError);
-      track("purchase_failed", { product, customerId: user.uid, reason: String(buyError).slice(0, 200) });
+      track("purchase_failed", { ...product, customerId: user.uid, reason: String(buyError).slice(0, 200) });
       setError(buyError instanceof Error && buyError.message ? buyError.message : "The payment didn't go through. Try again in a moment.");
       setPhase({ step: "idle" });
     }

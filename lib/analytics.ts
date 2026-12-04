@@ -51,8 +51,9 @@ export type ProDeclineReason =
 /** What product a paywall or purchase refers to. "premium_template" is kept
  *  for historical event compatibility — new template purchases no longer
  *  happen (see lib/premiumTemplates.ts), but old PostHog data stays readable
- *  under that value. New purchases are "pro" or "cookbook". */
-type PurchasedProduct = "premium_template" | "cookbook" | "pro" | "gift_cookbook" | "gift_pro_year";
+ *  under that value. New purchases are "pro" or "cookbook". A gift bought for
+ *  someone else is the product it gives, flagged `gift` (lib/giftProduct.ts). */
+type PurchasedProduct = "premium_template" | "cookbook" | "pro";
 
 /** The Pro-only capability a Free user ran into. Named narrowly enough to be
  *  useful in a funnel ("which feature drives upgrades") without carrying any
@@ -584,6 +585,8 @@ type EventProps = {
      *  (lib/discountCode). A code typed into checkout shows up only on
      *  `purchase_completed`, since it is typed after this fires. */
     discount_code?: string;
+    /** Bought as a gift for someone else (lib/giftProduct.ts). */
+    gift?: true;
     customerId?: string;
   };
   purchase_completed: {
@@ -594,6 +597,8 @@ type EventProps = {
     /** Cookbook only: the discount code applied when the purchase went
      *  through, whether it came from a link or was typed into checkout. */
     discount_code?: string;
+    /** Bought as a gift for someone else (lib/giftProduct.ts). */
+    gift?: true;
     customerId?: string;
   };
   purchase_cancelled: {
@@ -601,6 +606,8 @@ type EventProps = {
     template?: RecipePrintTemplate;
     cycle?: "monthly" | "annual";
     discount?: "pro_first" | "black_friday" | "black_friday_pro";
+    /** Bought as a gift for someone else (lib/giftProduct.ts). */
+    gift?: true;
     customerId?: string;
   };
   /**
@@ -618,11 +625,18 @@ type EventProps = {
     cycle?: "monthly" | "annual";
     discount?: "pro_first" | "black_friday" | "black_friday_pro";
     reason: string;
+    /** Bought as a gift for someone else (lib/giftProduct.ts). */
+    gift?: true;
     customerId?: string;
   };
   // ---- Gifts (lib/gift.ts) ----------------------------------------------
   /** "Gift RecipePrinter" was pressed: where from. */
-  gift_entry_clicked: { from: "home_banner" | "profile_menu" | "seo_page" | "pricing" | "top_banner" };
+  gift_entry_clicked: {
+    from: "home_banner" | "profile_menu" | "seo_page" | "pricing" | "top_banner";
+    /** seo_page only: the page's slug, and the gift path the link opens. */
+    page?: string;
+    to?: string;
+  };
   gift_banner_shown: Record<string, never>;
   gift_banner_dismissed: Record<string, never>;
   /** A gift's link was opened (/gift/<code>), before any sign-in. */

@@ -57,6 +57,7 @@ vi.mock("@/lib/gift", async (importOriginal) => ({
 
 import { GiftPage } from "@/components/gift/GiftPage";
 import { rememberPendingGift } from "@/lib/gift";
+import { track } from "@/lib/analytics";
 
 const alice = { uid: "alice", email: "alice@example.com", displayName: "Alice", isAnonymous: false };
 
@@ -64,6 +65,7 @@ afterEach(() => {
   cleanup();
   authStore.set({ user: null });
   purchases.purchaseRecipePrinterGift.mockClear();
+  vi.mocked(track).mockClear();
   window.sessionStorage.clear();
 });
 
@@ -91,5 +93,29 @@ describe("a gift chosen signed out", () => {
     expect(purchases.purchaseRecipePrinterGift).toHaveBeenCalledWith(
       expect.objectContaining({ userId: "alice", kind: "cookbook", toName: "Grandma June", fromName: "Amelia" }),
     );
+  });
+});
+
+/* A gift sale is a sale of the product it gives. It was logged as
+   "gift_cookbook" / "gift_pro_year", so every chart of cookbook (or Pro)
+   purchases read a gift as a lost sale (2026-12-04). Each gift kind's checkout
+   events carry its everyday product, flagged `gift`. */
+describe("a gift's purchase events", () => {
+  it.each([
+    ["cookbook", { product: "cookbook" }],
+    ["pro_year", { product: "pro", cycle: "annual" }],
+  ] as const)("count a %s gift under its everyday product", async (kind, expected) => {
+    purchases.purchaseRecipePrinterGift.mockResolvedValueOnce({ cancelled: false } as never);
+    authStore.set({ user: alice });
+    const { container } = render(createElement(GiftPage));
+    fireEvent.click(container.querySelector(`input[name="gift-kind"][value="${kind}"]`)!);
+    fireEvent.change(screen.getByPlaceholderText("Their name"), { target: { value: "Grandma June" } });
+    fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Amelia" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Gift a (cookbook|year of Pro) for/ }));
+
+    await waitFor(() => expect(vi.mocked(track)).toHaveBeenCalledWith("purchase_completed", expect.anything()));
+    for (const name of ["purchase_started", "purchase_completed"] as const) {
+      expect(vi.mocked(track)).toHaveBeenCalledWith(name, { ...expected, gift: true, customerId: "alice" });
+    }
   });
 });

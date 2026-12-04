@@ -11,6 +11,7 @@ import {
 } from "@/components/seo/LandingFrame";
 import { SeoCapture } from "@/components/seo/SeoCapture";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
+import { GiftLinkTracker } from "@/components/seo/GiftLinkTracker";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { giftCardFace, giftCardQrDataUrl } from "@/lib/giftCard";
 import { CookbookProof } from "@/components/seo/CookbookProof";
@@ -239,6 +240,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
   );
 
   return (
+    <GiftLinkTracker page={page.slug}>
     <LandingFrame
       hideUpgrade={page.startsCookbook}
       headerActions={
@@ -615,5 +617,6 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </div>
       </section>
     </LandingFrame>
+    </GiftLinkTracker>
   );
 }
