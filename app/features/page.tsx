@@ -15,9 +15,9 @@ import { SEO_LANDING_PAGES } from "@/lib/seoLandingPages";
 import { IMPORT_CARDS, PRINT_CARDS, YOURS_CARDS } from "@/lib/seoFeatureCards";
 
 export const metadata: Metadata = pageMetadata({
-  title: "Recipe Printing Tool for Recipes Worth Keeping",
+  title: "Turn Any Recipe Into a Card, a Page or a Cookbook",
   description:
-    "A recipe printing tool for turning links, photos, screenshots, and text into printable recipe cards, pages, PDFs, and collections.",
+    "Gather recipes from links, screenshots and Grandma's handwritten cards in one place. Print a page free, make 4×6 cards with Pro, or turn them into a cookbook.",
   path: "/features",
 });
 
@@ -37,7 +37,7 @@ const JSON_LD = {
       url: absoluteUrl("/features"),
       name: "Recipe Printing Tool for Recipes Worth Keeping",
       description:
-        "A recipe printing tool for turning links, photos, screenshots, and text into printable recipe cards, pages, PDFs, and collections.",
+        "Gather recipes from links, screenshots and Grandma's handwritten cards in one place. Print a page free, make 4×6 cards with Pro, or turn them into a cookbook.",
       inLanguage: "en",
     },
     breadcrumbNode(

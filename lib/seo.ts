@@ -33,8 +33,8 @@ export const SITE_TAGLINE = "Print recipes worth keeping";
  * no ads.
  */
 export const SITE_DESCRIPTION =
-  "Paste recipes from websites, social links, photos, or text and turn them " +
-  "into printable recipe cards, pages, PDFs, and bound cookbooks worth keeping.";
+  "Paste a recipe link, screenshot or photo and print a clean copy free, with " +
+  "no ads and no account. Or gather your favorites into a cookbook of your own.";
 
 /**
  * The team behind RecipePrinter, used as publisher/provider in JSON-LD.
