@@ -115,11 +115,11 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
       "A Honey Garlic Salmon Stir Fry Noodles recipe saved as a PDF file.",
   },
   "paprika-import": {
-    src: "/images/paprika.png",
-    width: 6350,
-    height: 3800,
+    src: "/images/paprika-import-flat.jpg",
+    width: 2400,
+    height: 1436,
     alt:
-      "A Paprika recipe export opened in RecipePrinter, showing two imported recipes ready to select and print.",
+      "A Paprika export file opened in RecipePrinter, with its 37 recipes listed with their photos, ready to pick and print.",
   },
   "multi-recipes": {
     src: "/images/multi-recipes.png",
@@ -129,25 +129,25 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
       "One saved PDF holding several printed recipes, a page each, open in a document viewer with the page thumbnails down the side.",
   },
   "addrecipes-cookbook": {
-    src: "/images/addrecipes-cookbook.png",
+    src: "/images/cookbook-add-flat.jpg",
     width: 2400,
     height: 1436,
     alt:
-      "The Add recipes dialog in a cookbook, with its four sources circled: a recipe link, a recipe app, an image, or pasted text.",
+      "A family cookbook's recipes, each from a different place: a website, a photo of a handwritten card, TikTok, and a just-added recipe from Instagram.",
   },
   "print-cookbook": {
-    src: "/images/print-cookbook.png",
+    src: "/images/cookbook-print-flat.jpg",
     width: 2400,
     height: 1436,
     alt:
-      "The Print your cookbook dialog set up for Lulu: two files, the pages and the cover, with a choice of hardcover or spiral binding and standard or edge-to-edge photos.",
+      "A printed spiral-bound cookbook open to a recipe, with the two files it was printed from: the pages and the cover.",
   },
   "organize-cookbook": {
-    src: "/images/organize-cookbook.png",
+    src: "/images/cookbook-organize-flat.jpg",
     width: 2400,
     height: 1436,
     alt:
-      "Organizing a cookbook into chapters by person, such as Aunt Wendy's Recipes and Grandma's Recipes, with a chapter opener page beside the list.",
+      "A cookbook's chapter opener page for Grandma's Recipes, with a photo of four of its dishes, and the chapter list it belongs to.",
   },
   "dedication-page": {
     src: "/images/dedication.jpeg",
@@ -156,11 +156,11 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     alt: "A printed, spiral-bound cookbook open to its dedication page: \"For the ones who taught us to cook, and who made every table feel like home.\"",
   },
   sources: {
-    src: "/images/sources.png",
+    src: "/images/sources-flat.jpg",
     width: 2400,
     height: 1436,
     alt:
-      "RecipePrinter's add-recipe panel with its four sources circled: a recipe link, a recipe app, an image, or pasted text.",
+      "RecipePrinter takes recipes from four places: a link from TikTok, Instagram or any site, a recipe app like CookPilot or Paprika, a photo of even a handwritten card, or pasted text.",
   },
   "tiktok-import": {
     src: "/images/tiktok-import-flat.jpg",
@@ -224,11 +224,11 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     objectPosition: "50% 50%",
   },
   "cookpilot-export": {
-    src: "/images/cookpilot-export.png",
-    width: 1600,
-    height: 957,
+    src: "/images/cookpilot-export-flat.jpg",
+    width: 2400,
+    height: 1436,
     alt:
-      "A CookPilot library of 64 recipes open in RecipePrinter, with recipes being added to the pages alongside.",
+      "A CookPilot library of 64 recipes open in RecipePrinter, with two recipes added to print.",
   },
   "inline-editing": {
     src: "/images/inline-editing.png",
@@ -263,18 +263,18 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
       "Five printed recipe cards in different designs fanned across a counter beside an open recipe box.",
   },
   steps: {
-    src: "/images/seo-pasted-text.png",
-    width: 2400,
-    height: 1600,
-    alt:
-      "A recipe pasted in as one unbroken run of text, beside the finished card it becomes.",
-  },
-  "paste-in-app": {
-    src: "/images/recipes-fight-back.png",
+    src: "/images/pasted-text-flat.jpg",
     width: 2400,
     height: 1436,
     alt:
-      "A recipe pasted as plain lines into RecipePrinter's Text box, ready to add.",
+      "A recipe pasted in as one unbroken run of text, and the finished Teriyaki Salmon Bowls card it becomes, with ingredients and steps sorted.",
+  },
+  "paste-in-app": {
+    src: "/images/paste-in-app-flat.jpg",
+    width: 2400,
+    height: 1436,
+    alt:
+      "A hot honey chicken recipe kept as plain lines in a note, and the recipe RecipePrinter makes from it.",
   },
   "screenshot-to-card": {
     src: "/images/screenshot-to-card-flat.jpg",
