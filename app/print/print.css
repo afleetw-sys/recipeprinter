@@ -361,6 +361,108 @@
   /* Takes most of the toolbar row; the filter icon and Add chapter sit at
      its end. */
   flex: 1 1 auto;
+  min-width: 0;
+}
+/* A touch taller than the 32px buttons beside it (Amelia, 2026-12-04): the
+   field is the toolbar's main thing, and Replace sits under it at the same
+   height. */
+.recipe-organize-bar .search-field--compact {
+  height: 36px;
+}
+
+/* Find and replace: the second line under Find, the same field, then where
+   to look and the button that does it. */
+.recipe-organize-bar__replace {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.recipe-organize-bar__replace-field {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.recipe-organize-bar__replace-scope {
+  gap: 4px;
+  white-space: nowrap;
+}
+.recipe-organize-bar__replace-run {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.recipe-organize-bar__replace-note {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  line-height: 1.35;
+}
+.recipe-organize-bar__replace-note:empty {
+  display: none;
+}
+
+/* A matching recipe while replacing: a tick box ahead of the card's own
+   content, and room under the title for the change it would get. */
+.recipe-print-shell--organizing .recipe-page-rail__item--replacing {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.recipe-print-shell--organizing .recipe-page-rail__item--replacing .recipe-page-rail__item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: auto;
+  min-height: 56px;
+  padding-block: 8px;
+}
+.recipe-page-rail__replace-check {
+  flex: 0 0 auto;
+}
+/* Unticked: left as it is, so its change reads as not happening. The
+   recipe's own photo stays as it is. */
+.recipe-page-rail__item.is-skipped .recipe-page-rail__replace-preview del,
+.recipe-page-rail__item.is-skipped .recipe-page-rail__replace-preview ins {
+  background: none;
+  color: inherit;
+  text-decoration: none;
+}
+.recipe-page-rail__item.is-skipped .recipe-page-rail__replace-preview ins {
+  display: none;
+}
+.recipe-page-rail__replace-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-label);
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.recipe-page-rail__replace-preview del {
+  color: var(--cp-error);
+  text-decoration: line-through;
+}
+.recipe-page-rail__replace-preview ins {
+  margin-left: 3px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--cp-selected-fill);
+  color: var(--cp-selected-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.recipe-page-rail__replace-more {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-label);
+  line-height: 1.2;
+}
+.recipe-page-rail__replace-warn {
+  color: var(--cp-error);
+  font-size: var(--cp-fs-label);
+  font-weight: 600;
+  line-height: 1.2;
 }
 /* How many filters are on, on the button itself, so a narrowed organizer
    never passes for the whole book. */
@@ -776,6 +878,10 @@
     border: 1px solid color-mix(in srgb, var(--cp-line) 70%, transparent);
     border-radius: 12px;
     background: var(--cp-card);
+  }
+  /* Replacing: at most three, so each card has room for its before and after. */
+  .recipe-print-shell--organizing .recipe-page-rail__section-group--replacing {
+    grid-template-columns: repeat(auto-fill, minmax(max(min(320px, 100%), calc((100% - 2 * 10px) / 3)), 1fr));
   }
   /* Recipes in no chapter have no heading to frame. */
   .recipe-print-shell--organizing .recipe-page-rail__section-group--ungrouped {
