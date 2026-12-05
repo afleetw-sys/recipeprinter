@@ -31,6 +31,7 @@ import {
   PlusIcon,
   ReplaceIcon,
   SlidersIcon,
+  SortIcon,
   TrashIcon,
   XIcon,
 } from "@/components/icons";
@@ -461,6 +462,9 @@ export function PageRail(props: PageRailProps) {
       before, so a tile can say when longer words pushed it onto a second. */
   const [replacedPageCounts, setReplacedPageCounts] = useState<ReadonlyMap<string, number>>(new Map());
   const closeFilterMenu = useCallback(() => setFilterMenuOpen(false), []);
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const sortMenuRef = useRef<HTMLDivElement | null>(null);
+  const closeSortMenu = useCallback(() => setSortMenuOpen(false), []);
   const [utilityMenuOpen, setUtilityMenuOpen] = useState(false);
   const utilityMenuRef = useRef<HTMLDivElement | null>(null);
   const closeUtilityMenu = useCallback(() => setUtilityMenuOpen(false), []);
@@ -530,6 +534,7 @@ export function PageRail(props: PageRailProps) {
     setSearchQuery("");
     setOrganizeFilters([]);
     setFilterMenuOpen(false);
+    setSortMenuOpen(false);
     setReplaceOpen(false);
     setReplaceText("");
     setReplaceOptions(DEFAULT_REPLACE_OPTIONS);
@@ -1095,35 +1100,25 @@ export function PageRail(props: PageRailProps) {
                     }
                   />
                 </div>
-                {/* Sort and filter share one button and one menu: both are about
-                    how the list is shown, and the toolbar had run out of room
-                    for a button each. The badge counts filters only; an A-Z
-                    sort shows in the button's active state. */}
-                <div className="recipe-organize-bar__sort" ref={filterMenuRef}>
+                {/* Sort and filter, a button each (Amelia, 2026-12-04): one
+                    reorders the book, the other only hides recipes from view,
+                    and sharing a button hid which of the two was on. */}
+                <div className="recipe-organize-bar__sort" ref={sortMenuRef}>
                   <IconButton
-                    aria-label={
-                      organizeFilters.length > 0
-                        ? `Sort and filter recipes, ${organizeFilters.length} filters applied`
-                        : "Sort and filter recipes"
-                    }
-                    title="Sort and filter"
+                    aria-label={railSortMode !== "custom" ? "Sort recipes, sorted A to Z" : "Sort recipes"}
+                    title="Sort"
                     aria-haspopup="menu"
-                    aria-expanded={filterMenuOpen}
-                    selected={filterMenuOpen || organizeFilters.length > 0 || railSortMode !== "custom"}
-                    onClick={() => setFilterMenuOpen((open) => !open)}
+                    aria-expanded={sortMenuOpen}
+                    selected={sortMenuOpen || railSortMode !== "custom"}
+                    onClick={() => setSortMenuOpen((open) => !open)}
                   >
-                    <FilterIcon size={ICON_SIZE.md} />
+                    <SortIcon size={ICON_SIZE.md} />
                   </IconButton>
-                  {organizeFilters.length > 0 && (
-                    <span className="recipe-organize-bar__filter-badge" aria-hidden>
-                      {organizeFilters.length}
-                    </span>
-                  )}
-                  {filterMenuOpen && (
+                  {sortMenuOpen && (
                     <AnchoredMenu
-                      anchorRef={filterMenuRef}
-                      onClose={closeFilterMenu}
-                      label="Sort and filter recipes"
+                      anchorRef={sortMenuRef}
+                      onClose={closeSortMenu}
+                      label="Sort recipes"
                       className="recipe-organize-bar__sort-menu"
                     >
                       {/* Sort reorders the book itself, so "Custom order"
@@ -1148,7 +1143,39 @@ export function PageRail(props: PageRailProps) {
                       <p className="recipe-organize-bar__sort-note">
                         Within each chapter. Your chapters stay in the order you put them.
                       </p>
-                      <div className="recipe-organize-bar__menu-group">
+                    </AnchoredMenu>
+                  )}
+                </div>
+                {/* The badge counts the filters that are on, so a narrowed
+                    organizer never passes for the whole book. */}
+                <div className="recipe-organize-bar__sort" ref={filterMenuRef}>
+                  <IconButton
+                    aria-label={
+                      organizeFilters.length > 0
+                        ? `Filter recipes, ${organizeFilters.length} filters applied`
+                        : "Filter recipes"
+                    }
+                    title="Filter"
+                    aria-haspopup="menu"
+                    aria-expanded={filterMenuOpen}
+                    selected={filterMenuOpen || organizeFilters.length > 0}
+                    onClick={() => setFilterMenuOpen((open) => !open)}
+                  >
+                    <FilterIcon size={ICON_SIZE.md} />
+                  </IconButton>
+                  {organizeFilters.length > 0 && (
+                    <span className="recipe-organize-bar__filter-badge" aria-hidden>
+                      {organizeFilters.length}
+                    </span>
+                  )}
+                  {filterMenuOpen && (
+                    <AnchoredMenu
+                      anchorRef={filterMenuRef}
+                      onClose={closeFilterMenu}
+                      label="Filter recipes"
+                      className="recipe-organize-bar__sort-menu"
+                    >
+                      <div className="recipe-organize-bar__menu-head">
                         <p className="cp-menu__heading">Show recipes</p>
                         {organizeFilters.length > 0 && (
                           <button

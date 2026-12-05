@@ -511,8 +511,8 @@
   line-height: 1;
   pointer-events: none;
 }
-/* The filter half of the shared Sort and filter menu starts below a rule,
-   its heading sharing a line with Clear. */
+/* A later group in an organizer menu (the search options' Look in and
+   match options) starts below a rule. */
 .recipe-organize-bar__menu-group {
   display: flex;
   align-items: center;
@@ -521,6 +521,14 @@
   margin-top: 4px;
   padding-top: 4px;
   border-top: 1px solid var(--cp-line);
+}
+/* The filter menu's own heading line, sharing it with Clear: no rule above,
+   it is the first thing in its menu. */
+.recipe-organize-bar__menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .recipe-organize-bar__filter-clear {
   padding: 2px 9px;
