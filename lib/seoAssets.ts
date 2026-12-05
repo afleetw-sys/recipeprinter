@@ -235,7 +235,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     width: 2400,
     height: 1436,
     alt:
-      "An ingredient line being edited directly on a Margherita Pizza recipe card, with the formatting bar open above it.",
+      "The title of a Margherita Pizza recipe card being edited right on the card, with its text size bar open above it.",
   },
   "show-photo": {
     src: "/images/show-photo.png",
