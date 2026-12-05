@@ -1161,6 +1161,11 @@ export function track<K extends AnalyticsEventName>(
   enqueue((client) => client.capture(name, props));
 }
 
+/** Sets person properties that are never overwritten once set (`$set_once`). Queues like `track`. */
+export function setPersonPropertiesOnce(props: Record<string, string>): void {
+  enqueue((client) => client.setPersonProperties(undefined, props));
+}
+
 /**
  * Keeps PostHog's person in step with who is signed in. Called from the one
  * auth listener with the signed-in uid, or null when nobody is.

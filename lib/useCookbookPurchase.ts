@@ -23,6 +23,7 @@ import {
   pendingCookbookUnlock,
 } from "@/lib/cookbookUnlocks";
 import { unlockPartnerCookbooks } from "@/lib/partner";
+import { claimAffiliateIfPending } from "@/lib/affiliate";
 
 /** How long a book waits on RevenueCat to learn whether this is a partner, when the page opens. */
 const PARTNER_WAIT_MS = 4000;
@@ -382,6 +383,9 @@ export function useCookbookPurchase({
         ...discountProps,
         ...(result.discountCode ? { discount_code: result.discountCode } : {}),
       });
+      // A code typed into checkout is only known now. If it's a partner's, they're credited
+      // (lib/affiliate.ts; the server allows a purchase this recent). Background, never awaited.
+      if (result.discountCode) void claimAffiliateIfPending(cookPilotUser.uid, result.discountCode);
       // Used, so the next cookbook doesn't open with it applied again.
       if (result.discountCode) forgetDiscountCode();
       if (result.paid) reportCookbookPurchase(result.paid);

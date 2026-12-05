@@ -46,7 +46,8 @@ export type PartnerPerks = {
 };
 
 export type PartnerRedeemResult =
-  | { ok: true; perks: PartnerPerks }
+  /** `referralLink`: the code in their recipeprinter.com/p/{CODE} link, when the invite gives one. */
+  | { ok: true; perks: PartnerPerks; referralLink?: string | null }
   | { ok: false; reason: "not_found" | "already_redeemed" };
 
 /** What an invite gives, without claiming it. Works signed out. */
