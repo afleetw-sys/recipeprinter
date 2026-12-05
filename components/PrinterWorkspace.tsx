@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ImportPanel } from "@/components/ImportPanel";
 import { HolidayCookbookBanner } from "@/components/HolidayCookbookBanner";
 import { CookbookIntro } from "@/components/CookbookIntro";
-import { HomeKindTabs, useHomeKind, type ImportKind } from "@/components/HomeKind";
+import { useHomeKind, type ImportKind } from "@/components/HomeKind";
 import { useQueue } from "@/lib/queue";
 import { useProjectMeta } from "@/lib/project";
 import { fileProjectLocally } from "@/lib/localProjects";
@@ -305,10 +305,6 @@ export function PrinterWorkspace({
 
   return (
     <div className="rp-printer-workspace rp-printer-workspace--landing">
-      {/* What kind of project this starts, centred under the subtitle and
-          outside the card: it chooses what the whole panel below makes, so it
-          reads as a header to the card rather than a row inside it. */}
-      <HomeKindTabs />
       {/* The Cookbook tab is not an import box: it says what a book is and
           opens an empty one, and recipes go in from inside the book. */}
       {importKind === "cookbook" ? (

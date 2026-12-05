@@ -252,6 +252,7 @@
 
 .recipe-organize-bar__add-section {
   flex: 0 0 auto;
+  margin-left: auto;
   white-space: nowrap;
 }
 
@@ -358,9 +359,10 @@
 }
 /* The search field itself is the shared .search-field (components/SearchField). */
 .recipe-organize-bar__search {
-  /* Takes most of the toolbar row; the filter icon and Add chapter sit at
-     its end. */
-  flex: 1 1 auto;
+  /* A fixed width on the left, not the whole row (Amelia, 2026-12-04): the
+     filter and ••• sit right beside it, Add chapter at the row's end. Shrinks
+     on a narrow organizer rather than pushing the buttons off. */
+  flex: 0 1 340px;
   min-width: 0;
 }
 /* A touch taller than the 32px buttons beside it (Amelia, 2026-12-04): the
@@ -397,7 +399,8 @@
   gap: 8px;
 }
 .recipe-organize-bar__replace-field {
-  flex: 1 1 200px;
+  /* Under Find, at Find's width. */
+  flex: 0 1 340px;
   min-width: 0;
 }
 .recipe-organize-bar__replace-scope {
