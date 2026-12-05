@@ -5277,6 +5277,36 @@ export default function PrintPage() {
       setToastMessage(message);
     },
   });
+  /**
+   * The organizer's Replace (lib/organizeReplace): every changed recipe in one
+   * synchronous burst, so the edit history takes it as ONE step and a linked
+   * recipe syncs out like any edit. The toast carries the only way back from
+   * across the book at once, which is what earns it a toast (lib/useToast).
+   */
+  const replaceInRecipes = useCallback(
+    (changes: Array<{ id: string; recipe: Recipe }>, count: number) => {
+      const before = changes
+        .map(({ id }) => queue.getItems().find((item) => item.id === id))
+        .filter((item): item is QueueItem & { recipe: Recipe } => Boolean(item?.recipe))
+        .map((item) => ({ id: item.id, recipe: item.recipe }));
+      for (const { id, recipe } of changes) queue.updateRecipe(id, recipe);
+      const step = latestHistoryStep();
+      const recipes = changes.length === 1 ? "1 recipe" : `${changes.length} recipes`;
+      const message = count === 1 ? `Replaced 1 match in ${recipes}` : `Replaced ${count} matches in ${recipes}`;
+      setLinkedToast({
+        message,
+        undo: () => {
+          if (step !== null && latestHistoryStep() === step) undoEdit();
+          else for (const { id, recipe } of before) queue.updateRecipe(id, recipe);
+        },
+      });
+      setToastTone("info");
+      setToastMessage(message);
+    },
+    // `queue.updateRecipe` and `getItems` are stable; the toast setters are state setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [queue.updateRecipe, queue.getItems],
+  );
   /** The rail's quiet line under a linked recipe: where else it is. */
   const linkedNote = useCallback(
     (itemId: string): string | null => {
@@ -8505,6 +8535,7 @@ export default function PrintPage() {
           addMenuRef={addMenuRef}
           linkedNote={linkedNote}
           printAsCards={cookbookMode ? (ids) => openPrintAsCards(ids) : undefined}
+          replaceInRecipes={cookbookMode ? replaceInRecipes : undefined}
         />
 
         {/* Center: large preview of the selected page */}

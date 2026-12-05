@@ -252,6 +252,7 @@
 
 .recipe-organize-bar__add-section {
   flex: 0 0 auto;
+  margin-left: auto;
   white-space: nowrap;
 }
 
@@ -358,9 +359,138 @@
 }
 /* The search field itself is the shared .search-field (components/SearchField). */
 .recipe-organize-bar__search {
-  /* Takes most of the toolbar row; the filter icon and Add chapter sit at
-     its end. */
+  /* A fixed width on the left, not the whole row (Amelia, 2026-12-04): the
+     filter and ••• sit right beside it, Add chapter at the row's end. Shrinks
+     on a narrow organizer rather than pushing the buttons off. */
+  flex: 0 1 340px;
+  min-width: 0;
+}
+/* A touch taller than the 32px buttons beside it (Amelia, 2026-12-04): the
+   field is the toolbar's main thing, and Replace sits under it at the same
+   height. */
+.recipe-organize-bar .search-field--compact {
+  height: 36px;
+}
+/* The search's options button sits inside the field, at its end, the same
+   size as the clear button beside it. */
+.recipe-print-shell--organizing .search-field .icon-button {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+.recipe-organize-bar__search-options.is-active {
+  box-shadow: none;
+}
+/* The shortcut beside Replace in the search options menu. */
+.recipe-organize-bar__kbd {
+  color: var(--cp-ink-soft);
+  font-family: inherit;
+  font-size: var(--cp-fs-label);
+  font-weight: 600;
+}
+
+/* Find and replace: the second line under Find, the same field, then where
+   to look and the button that does it. */
+.recipe-organize-bar__replace {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.recipe-organize-bar__replace-field {
+  /* Under Find, at Find's width. */
+  flex: 0 1 340px;
+  min-width: 0;
+}
+.recipe-organize-bar__replace-scope {
+  gap: 4px;
+  white-space: nowrap;
+}
+.recipe-organize-bar__replace-run {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.recipe-organize-bar__replace-note {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  line-height: 1.35;
+}
+.recipe-organize-bar__replace-note:empty {
+  display: none;
+}
+
+/* A matching recipe while replacing: a tick box ahead of the card's own
+   content, and room under the title for the change it would get. */
+.recipe-print-shell--organizing .recipe-page-rail__item--replacing {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.recipe-print-shell--organizing .recipe-page-rail__item--found .recipe-page-rail__item-main,
+.recipe-print-shell--organizing .recipe-page-rail__item--replacing .recipe-page-rail__item-main {
   flex: 1 1 auto;
+  min-width: 0;
+  height: auto;
+  min-height: 56px;
+  padding-block: 8px;
+}
+.recipe-page-rail__replace-check {
+  flex: 0 0 auto;
+}
+/* Unticked: left as it is, so its change reads as not happening. The
+   recipe's own photo stays as it is. */
+.recipe-page-rail__item.is-skipped .recipe-page-rail__replace-preview del,
+.recipe-page-rail__item.is-skipped .recipe-page-rail__replace-preview ins {
+  background: none;
+  color: inherit;
+  text-decoration: none;
+}
+.recipe-page-rail__item.is-skipped .recipe-page-rail__replace-preview ins {
+  display: none;
+}
+.recipe-page-rail__replace-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-label);
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.recipe-page-rail__replace-preview mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--cp-selected-fill);
+  color: var(--cp-selected-text);
+  font-weight: 700;
+}
+.recipe-page-rail__replace-preview del {
+  color: var(--cp-error);
+  text-decoration: line-through;
+}
+.recipe-page-rail__replace-preview ins {
+  margin-left: 3px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--cp-selected-fill);
+  color: var(--cp-selected-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+.recipe-page-rail__replace-more {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-label);
+  line-height: 1.2;
+}
+.recipe-page-rail__replace-warn {
+  color: var(--cp-error);
+  font-size: var(--cp-fs-label);
+  font-weight: 600;
+  line-height: 1.2;
 }
 /* How many filters are on, on the button itself, so a narrowed organizer
    never passes for the whole book. */
@@ -381,8 +511,8 @@
   line-height: 1;
   pointer-events: none;
 }
-/* The filter half of the shared Sort and filter menu starts below a rule,
-   its heading sharing a line with Clear. */
+/* A later group in an organizer menu (the search options' Look in and
+   match options) starts below a rule. */
 .recipe-organize-bar__menu-group {
   display: flex;
   align-items: center;
@@ -391,6 +521,14 @@
   margin-top: 4px;
   padding-top: 4px;
   border-top: 1px solid var(--cp-line);
+}
+/* The filter menu's own heading line, sharing it with Clear: no rule above,
+   it is the first thing in its menu. */
+.recipe-organize-bar__menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .recipe-organize-bar__filter-clear {
   padding: 2px 9px;
@@ -776,6 +914,10 @@
     border: 1px solid color-mix(in srgb, var(--cp-line) 70%, transparent);
     border-radius: 12px;
     background: var(--cp-card);
+  }
+  /* Replacing: at most three, so each card has room for its before and after. */
+  .recipe-print-shell--organizing .recipe-page-rail__section-group--replacing {
+    grid-template-columns: repeat(auto-fill, minmax(max(min(320px, 100%), calc((100% - 2 * 10px) / 3)), 1fr));
   }
   /* Recipes in no chapter have no heading to frame. */
   .recipe-print-shell--organizing .recipe-page-rail__section-group--ungrouped {

@@ -407,6 +407,30 @@ export const PagesIcon = (p: IconProps) => (
   </Base>
 );
 
+/** Two sliders, each with its knob: options for the thing beside it. The
+    organizer search's Find / Replace and where-to-look menu (after Figma's
+    find). Not FilterIcon, the funnel that narrows which recipes show. */
+export const SlidersIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M8 4v16" />
+    <path d="M16 4v16" />
+    <circle cx="8" cy="9" r="2.2" fill="var(--cp-card, #fff)" />
+    <circle cx="16" cy="15" r="2.2" fill="var(--cp-card, #fff)" />
+  </Base>
+);
+
+/** A magnifier with an arrow curling out of it: find, then put something in
+    its place. The organizer's Find and replace. Not SwapIcon, which already
+    means moving a recipe to another chapter. */
+export const ReplaceIcon = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="9" cy="8.5" r="5" />
+    <path d="M12.6 12.1L15 14.5" />
+    <path d="M5 16.5c0 2 1.3 3.5 3.5 3.5H19" />
+    <path d="M16.5 17.5L19 20l-2.5 2.5" />
+  </Base>
+);
+
 /** Two arrows passing each other: one thing swapped for another. Print a
     different recipe in place of the one on the page. */
 export const SwapIcon = (p: IconProps) => (

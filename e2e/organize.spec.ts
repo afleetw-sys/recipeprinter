@@ -67,28 +67,32 @@ async function openOrganizer(
 
 test("an active toolbar button looks active", async ({ page }) => {
   await openOrganizer(page);
-  const view = page.getByRole("button", { name: /^Sort and filter recipes/ });
-  const look = (locator: typeof view) =>
+  const filter = page.getByRole("button", { name: /^Filter recipes/ });
+  const sort = page.getByRole("button", { name: /^Sort recipes/ });
+  const look = (locator: typeof filter) =>
     locator.evaluate((el) => {
       const style = getComputedStyle(el);
       return `${style.borderColor} ${style.backgroundColor}`;
     });
   await page.mouse.move(0, 0);
-  const idle = await look(view);
+  const idleFilter = await look(filter);
+  const idleSort = await look(sort);
 
-  // A filter on its own, then an A-Z sort on its own: either has to show.
-  await view.click();
+  // A filter on its own, then an A-Z sort on its own: each shows on its button.
+  await filter.click();
   await page.getByRole("menuitemcheckbox", { name: /No photo/ }).click();
   await page.keyboard.press("Escape");
   await page.mouse.move(0, 0);
-  expect(await look(view)).not.toBe(idle);
+  expect(await look(filter)).not.toBe(idleFilter);
 
-  await view.click();
+  await filter.click();
   await page.getByRole("button", { name: "Clear" }).click();
+  await page.keyboard.press("Escape");
+  await sort.click();
   await page.getByRole("menuitemradio", { name: /A–Z/ }).click();
   await page.keyboard.press("Escape");
   await page.mouse.move(0, 0);
-  expect(await look(view)).not.toBe(idle);
+  expect(await look(sort)).not.toBe(idleSort);
 });
 
 /**

@@ -1,7 +1,7 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PrinterWorkspace } from "@/components/PrinterWorkspace";
-import { HomeGallery, HomeKindProvider, HomeSubhead } from "@/components/HomeKind";
+import { HomeGallery, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
 import { homeJsonLd } from "@/lib/seo";
 
 // The homepage is a focused utility: understand what RecipePrinter does and
@@ -51,6 +51,12 @@ export default function Home() {
               empty space to the right of each one and the block read as
               unfinished beside the full-width card underneath. */}
           <div className="rp-landing-hero w-full text-center">
+            {/* What kind of project this starts, first on the page (Amelia,
+                2026-12-04): it changes the headline's subhead, the panel and
+                the photos below, so it is chosen before any of them is read. */}
+            <div className="mb-cp-5">
+              <HomeKindTabs />
+            </div>
             {/* No max-width of its own: the column above is the measure, so a
                 headline long enough to wrap does it on the same edges the card
                 below ends on. */}
