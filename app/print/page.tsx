@@ -3821,6 +3821,7 @@ export default function PrintPage() {
     answerGiftCreditPrompt,
     purchaseCookbookAndContinue,
     cookbookAccessReady,
+    partnerAllowanceUsed,
   } = useCookbookPurchase({
     linkCustomer: linkAccountCustomer,
     cookPilotUser,
@@ -9212,7 +9213,7 @@ export default function PrintPage() {
         fullPrice={cookbookFullPrice !== cookbookPrice ? cookbookFullPrice : undefined}
         discount={cookbookOffer.discount}
         hasRecipes={recipeCount > 0}
-        partner={isPartner}
+        partner={isPartner && !partnerAllowanceUsed}
         pro={proBookMember}
         onClose={() => {
           // The X, Escape and the backdrop only dismiss the panel. The cook

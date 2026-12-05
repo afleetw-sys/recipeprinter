@@ -257,7 +257,7 @@ export function AccountProStatus({ user }: { user: User }) {
                 </div>
                 {isPartner && (
                   <p className="mt-1 text-cp-small font-bold text-ink">
-                    Included with your partnership, along with free cookbooks.
+                    Your partnership includes free cookbooks.
                   </p>
                 )}
                 {/* What they pay, not today's price list. When RevenueCat

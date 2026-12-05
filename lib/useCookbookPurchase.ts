@@ -155,8 +155,11 @@ export function useCookbookPurchase({
     const timer = window.setTimeout(() => setPartnerWaitOver(true), PARTNER_WAIT_MS);
     return () => window.clearTimeout(timer);
   }, [isPartner]);
+  // A deal with a count of books (lib/partner.ts) can run out while RevenueCat still says partner:
+  // the server then refuses, and this account buys books as usual for the rest of the page.
+  const [partnerAllowanceUsed, setPartnerAllowanceUsed] = useState(false);
   const partnerUnknown = Boolean(cookbookMode && cookPilotUser && isPartner === null && !partnerWaitOver);
-  const partnerAccess = Boolean(cookbookMode && cookPilotUser && isPartner === true);
+  const partnerAccess = Boolean(cookbookMode && cookPilotUser && isPartner === true && !partnerAllowanceUsed);
   const partnerUnlocks = useRef(new Map<string, Promise<boolean>>());
   const currentUnlockKey = useRef(unlockKey);
   currentUnlockKey.current = unlockKey;
@@ -166,6 +169,10 @@ export function useCookbookPurchase({
     const existing = partnerUnlocks.current.get(key);
     if (existing) return existing;
     const pending = unlockPartnerCookbooks(projectId)
+      .then((result) => {
+        if (!result.ok && result.reason === "allowance_used") setPartnerAllowanceUsed(true);
+        return result.ok;
+      })
       .catch(() => false)
       .then((ok) => {
         if (ok) {
@@ -429,5 +436,7 @@ export function useCookbookPurchase({
     answerGiftCreditPrompt,
     purchaseCookbookAndContinue,
     cookbookAccessReady,
+    /** A partner whose count of free books has run out: they see prices again. */
+    partnerAllowanceUsed,
   };
 }

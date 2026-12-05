@@ -1,12 +1,15 @@
 import type { CustomerInfo } from "@revenuecat/purchases-js";
 
 /**
- * RecipePrinter partners: lifetime Pro plus every cookbook free.
+ * RecipePrinter partners. Each has their own deal (CookPilot's recipePrinterPartnerPerks.ts):
+ * Pro for life, for some months or not at all, and every cookbook, a number of them or none.
  *
- * A partner holds a lifetime promotional `partner` entitlement in RevenueCat (next to a lifetime
- * `pro`). The server (CookPilot's `recipePrinterPartner`) writes the same unlock doc a purchase
- * does for each of their cookbooks, so nothing else in the app checks for partners: the
- * 10-recipe cap, the PDF, the library's "Purchased" and duplicate cleanup all read that doc.
+ * The RevenueCat `partner` entitlement means "this account has free cookbooks right now", and is
+ * all the app checks: it skips the price. The server (CookPilot's `recipePrinterPartner`) decides
+ * how many, takes the entitlement away once a count is used up, and writes the same unlock doc a
+ * purchase does, so nothing else in the app checks for partners: the 10-recipe cap, the PDF, the
+ * library's "Purchased" and duplicate cleanup all read that doc. Pro from a deal is plain
+ * promotional `pro`.
  */
 export const PARTNER_ENTITLEMENT_ID = "partner";
 
@@ -25,13 +28,31 @@ async function call<T>(data: Record<string, unknown>): Promise<T> {
   return (await httpsCallable(getFns(), "recipePrinterPartner")(data)).data as T;
 }
 
-/** Unlocks this book (saved or not) and every cookbook already in the partner's account. */
-export async function unlockPartnerCookbooks(projectId: string): Promise<boolean> {
-  const result = await call<{ ok: boolean }>({ op: "unlock", projectId });
-  return result.ok;
+export type PartnerUnlockResult = { ok: true } | { ok: false; reason: "not_partner" | "allowance_used" };
+
+/**
+ * Unlocks this book (saved or not); with an unlimited deal, every cookbook in the account too.
+ * `allowance_used`: the deal's count of books has run out, so this one is bought as usual.
+ */
+export function unlockPartnerCookbooks(projectId: string): Promise<PartnerUnlockResult> {
+  return call<PartnerUnlockResult>({ op: "unlock", projectId });
 }
 
-export type PartnerRedeemResult = { ok: true } | { ok: false; reason: "not_found" | "already_redeemed" };
+/** A partner's deal, as CookPilot's `PartnerPerks`. */
+export type PartnerPerks = {
+  pro: "lifetime" | { months: number } | null;
+  cookbooks: "unlimited" | { count: number } | null;
+  untilMs: number | null;
+};
+
+export type PartnerRedeemResult =
+  | { ok: true; perks: PartnerPerks }
+  | { ok: false; reason: "not_found" | "already_redeemed" };
+
+/** What an invite gives, without claiming it. Works signed out. */
+export function peekPartnerInvite(code: string): Promise<PartnerRedeemResult> {
+  return call<PartnerRedeemResult>({ op: "peek", code });
+}
 
 export function redeemPartnerInvite(code: string): Promise<PartnerRedeemResult> {
   return call<PartnerRedeemResult>({ op: "redeem", code });
