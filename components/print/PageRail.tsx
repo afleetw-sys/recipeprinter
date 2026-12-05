@@ -30,6 +30,7 @@ import {
   PagePlusIcon,
   PlusIcon,
   ReplaceIcon,
+  SlidersIcon,
   TrashIcon,
   XIcon,
 } from "@/components/icons";
@@ -50,6 +51,7 @@ import type { useRailSelection } from "@/lib/useRailSelection";
 import type { QueueItem, Recipe, Section, RailSortMode } from "@/types/recipe";
 import {
   DEFAULT_REPLACE_OPTIONS,
+  isNarrowedSearch,
   planRecipeReplace,
   REPLACE_SCOPE_OPTIONS,
   type RecipeReplacePlan,
@@ -584,11 +586,19 @@ export function PageRail(props: PageRailProps) {
     setPendingAddAfterRecipeId(itemIdsForSection(sectionId).at(-1) ?? sectionId);
     setShowAddRecipeDialog(true);
   };
-  /** Replacing: the search box is an exact phrase, and each matching recipe
-      has a plan of what the replace would do to it. */
-  const replacing = organizeMode && cookbookView && replaceOpen && searchQuery.trim() !== "";
+  /** The search options menu (Figma's find): choosing Replace, or narrowing
+      where to look or how to match, makes the search an exact phrase in the
+      printed text, and each matching recipe has a plan showing the match (and
+      what a replace would do to it). Untouched, the search stays the loose
+      every-word-anywhere one that finds a recipe by its source or tags too. */
+  const phraseSearch =
+    organizeMode &&
+    cookbookView &&
+    searchQuery.trim() !== "" &&
+    (replaceOpen || isNarrowedSearch(replaceOptions));
+  const replacing = phraseSearch && replaceOpen;
   const replacePlans = new Map<string, RecipeReplacePlan>();
-  if (replacing) {
+  if (phraseSearch) {
     organizeContexts.forEach((context, id) => {
       if (context.item.status !== "ready" || context.item.pageKind) return;
       if (!matchesOrganizeView({ query: "", filters: organizeFilters }, context)) return;
@@ -596,9 +606,9 @@ export function PageRail(props: PageRailProps) {
       if (plan) replacePlans.set(id, plan);
     });
   }
-  const replaceTargets = Array.from(replacePlans.entries()).filter(
-    ([id, plan]) => !replaceSkipped.has(id) && !plan.wouldEmpty,
-  );
+  const replaceTargets = replacing
+    ? Array.from(replacePlans.entries()).filter(([id, plan]) => !replaceSkipped.has(id) && !plan.wouldEmpty)
+    : [];
   const replaceTargetCount = replaceTargets.reduce((sum, [, plan]) => sum + plan.count, 0);
   const runReplace = () => {
     if (!replaceInRecipes || replaceTargets.length === 0) return;
@@ -614,10 +624,11 @@ export function PageRail(props: PageRailProps) {
     // the cook ticks one. Clearing the replacement instead would have turned
     // the next press into deleting the word from those recipes.
   };
-  const toggleReplace = () => {
-    const opening = !replaceOpen;
-    setReplaceOpen(opening);
+  const setSearchMode = (replace: boolean) => {
+    const opening = replace;
     setReplaceMenuOpen(false);
+    if (opening === replaceOpen) return;
+    setReplaceOpen(opening);
     setReplaceSkipped(new Set());
     if (!opening) setReplaceText("");
     requestAnimationFrame(() => {
@@ -632,7 +643,7 @@ export function PageRail(props: PageRailProps) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== "KeyF" || !event.altKey || !(event.metaKey || event.ctrlKey)) return;
       event.preventDefault();
-      if (!replaceOpen) toggleReplace();
+      if (!replaceOpen) setSearchMode(true);
       else
         searchInputRef.current
           ?.closest(".recipe-organize-bar")
@@ -644,7 +655,7 @@ export function PageRail(props: PageRailProps) {
   });
   const recipeShownInOrganizer = (recipeId: string) => {
     if (!organizeFiltering) return true;
-    if (replacing) return replacePlans.has(recipeId);
+    if (phraseSearch) return replacePlans.has(recipeId);
     const context = organizeContexts.get(recipeId);
     return context ? matchesOrganizeView(organizeView, context) : false;
   };
@@ -989,19 +1000,101 @@ export function PageRail(props: PageRailProps) {
                       setSearchQuery(value);
                       setReplaceSkipped(new Set());
                     }}
+                    trailing={
+                      replaceInRecipes && (
+                        // The search's own options, Figma's find menu: Find or
+                        // Replace, where to look, how to match. Inside the
+                        // field, so it reads as the search's and not as a
+                        // second filter beside the funnel.
+                        <span className="recipe-organize-bar__sort" ref={replaceMenuRef}>
+                          <IconButton
+                            className="icon-button--bare recipe-organize-bar__search-options"
+                            aria-label="Search options"
+                            title="Find, replace and where to look"
+                            aria-haspopup="menu"
+                            aria-expanded={replaceMenuOpen}
+                            selected={replaceMenuOpen || replaceOpen || isNarrowedSearch(replaceOptions)}
+                            onClick={() => setReplaceMenuOpen((open) => !open)}
+                          >
+                            <SlidersIcon size={ICON_SIZE.md} />
+                          </IconButton>
+                          {replaceMenuOpen && (
+                            <AnchoredMenu
+                              anchorRef={replaceMenuRef}
+                              onClose={closeReplaceMenu}
+                              label="Search options"
+                              className="recipe-organize-bar__sort-menu"
+                              align="end"
+                            >
+                        <p className="cp-menu__heading">Search</p>
+                        {(
+                          [
+                            [false, "Find"],
+                            [true, "Replace"],
+                          ] as const
+                        ).map(([replace, label]) => (
+                          <button
+                            key={label}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={replaceOpen === replace}
+                            aria-label={label}
+                            className={`cp-menu__item ${replaceOpen === replace ? "is-active" : ""}`}
+                            onClick={() => setSearchMode(replace)}
+                          >
+                            <span className="recipe-organize-bar__sort-check">
+                              {replaceOpen === replace && <CheckIcon size={ICON_SIZE.sm} />}
+                            </span>
+                            <span className="recipe-organize-bar__filter-label">{label}</span>
+                            {replace && <kbd className="recipe-organize-bar__kbd">⌘⌥F</kbd>}
+                          </button>
+                        ))}
+                        <div className="recipe-organize-bar__menu-group">
+                          <p className="cp-menu__heading">Look in</p>
+                        </div>
+                        {REPLACE_SCOPE_OPTIONS.map((option) => (
+                          <button
+                            key={option.value}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={replaceOptions.scope === option.value}
+                            className={`cp-menu__item ${replaceOptions.scope === option.value ? "is-active" : ""}`}
+                            onClick={() => setReplaceOptions((current) => ({ ...current, scope: option.value }))}
+                          >
+                            <span className="recipe-organize-bar__sort-check">
+                              {replaceOptions.scope === option.value && <CheckIcon size={ICON_SIZE.sm} />}
+                            </span>
+                            {option.label}
+                          </button>
+                        ))}
+                        <div className="recipe-organize-bar__menu-group" />
+                        {(
+                          [
+                            ["matchCase", "Match case"],
+                            ["wholeWord", "Whole words"],
+                          ] as const
+                        ).map(([key, label]) => (
+                          <button
+                            key={key}
+                            type="button"
+                            role="menuitemcheckbox"
+                            aria-checked={replaceOptions[key]}
+                            className={`cp-menu__item ${replaceOptions[key] ? "is-active" : ""}`}
+                            onClick={() => setReplaceOptions((current) => ({ ...current, [key]: !current[key] }))}
+                          >
+                            <span className="recipe-organize-bar__sort-check">
+                              {replaceOptions[key] && <CheckIcon size={ICON_SIZE.sm} />}
+                            </span>
+                            {label}
+                          </button>
+                        ))}
+                            </AnchoredMenu>
+                          )}
+                        </span>
+                      )
+                    }
                   />
                 </div>
-                {replaceInRecipes && (
-                  <IconButton
-                    aria-label="Find and replace"
-                    title="Find and replace (⌘⌥F)"
-                    aria-expanded={replaceOpen}
-                    selected={replaceOpen}
-                    onClick={toggleReplace}
-                  >
-                    <ReplaceIcon size={ICON_SIZE.md} />
-                  </IconButton>
-                )}
                 {/* Sort and filter share one button and one menu: both are about
                     how the list is shown, and the toolbar had run out of room
                     for a button each. The badge counts filters only; an A-Z
@@ -1184,72 +1277,6 @@ export function PageRail(props: PageRailProps) {
                       >
                         <XIcon size={ICON_SIZE.sm} />
                       </IconButton>
-                    )}
-                  </div>
-                  <div className="recipe-organize-bar__sort" ref={replaceMenuRef}>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-header recipe-organize-bar__replace-scope"
-                      aria-haspopup="menu"
-                      aria-expanded={replaceMenuOpen}
-                      onClick={() => setReplaceMenuOpen((open) => !open)}
-                    >
-                      <span>
-                        {REPLACE_SCOPE_OPTIONS.find((option) => option.value === replaceOptions.scope)?.label}
-                      </span>
-                      <ChevronDownIcon size={ICON_SIZE.sm} />
-                    </button>
-                    {replaceMenuOpen && (
-                      <AnchoredMenu
-                        anchorRef={replaceMenuRef}
-                        onClose={closeReplaceMenu}
-                        label="Where to replace"
-                        className="recipe-organize-bar__sort-menu"
-                        align="end"
-                      >
-                        <p className="cp-menu__heading">Look in</p>
-                        {REPLACE_SCOPE_OPTIONS.map((option) => (
-                          <button
-                            key={option.value}
-                            type="button"
-                            role="menuitemradio"
-                            aria-checked={replaceOptions.scope === option.value}
-                            className={`cp-menu__item ${replaceOptions.scope === option.value ? "is-active" : ""}`}
-                            onClick={() => {
-                              setReplaceOptions((current) => ({ ...current, scope: option.value }));
-                              setReplaceMenuOpen(false);
-                            }}
-                          >
-                            <span className="recipe-organize-bar__sort-check">
-                              {replaceOptions.scope === option.value && <CheckIcon size={ICON_SIZE.sm} />}
-                            </span>
-                            {option.label}
-                          </button>
-                        ))}
-                        <div className="recipe-organize-bar__menu-group">
-                          <p className="cp-menu__heading">Match</p>
-                        </div>
-                        {(
-                          [
-                            ["wholeWord", "Whole words only"],
-                            ["matchCase", "Match case"],
-                          ] as const
-                        ).map(([key, label]) => (
-                          <button
-                            key={key}
-                            type="button"
-                            role="menuitemcheckbox"
-                            aria-checked={replaceOptions[key]}
-                            className={`cp-menu__item ${replaceOptions[key] ? "is-active" : ""}`}
-                            onClick={() => setReplaceOptions((current) => ({ ...current, [key]: !current[key] }))}
-                          >
-                            <span className="recipe-organize-bar__sort-check">
-                              {replaceOptions[key] && <CheckIcon size={ICON_SIZE.sm} />}
-                            </span>
-                            {label}
-                          </button>
-                        ))}
-                      </AnchoredMenu>
                     )}
                   </div>
                   <button
@@ -1560,7 +1587,7 @@ export function PageRail(props: PageRailProps) {
                       ? "recipe-page-rail__section-group--ungrouped"
                       : ""} ${railDrag.draggingKind === "section" && railDrag.draggingId === group.sectionId ? "is-dragging" : ""} ${
                       sectionFolded(group.sectionId) ? "recipe-page-rail__section-group--collapsed" : ""
-                    } ${replacing ? "recipe-page-rail__section-group--replacing" : ""}`}
+                    } ${phraseSearch ? "recipe-page-rail__section-group--replacing" : ""}`}
                   >
                   {/* The recipes in no chapter get a heading like a chapter's:
                       what they are, how many, and Add recipe at the right.
@@ -1826,7 +1853,9 @@ export function PageRail(props: PageRailProps) {
                       } ${(recipeNav || dividerSection) ? "recipe-page-rail__item--draggable" : ""} ${
                         recipeNav && railShake?.recipeId === recipeNav.recipeId ? "is-shaking" : ""
                       } ${recipeNav && effectiveRailSelection.has(recipeNav.recipeId) ? "is-selected" : ""} ${
-                        recipeNav && replacePlans.has(recipeNav.recipeId) ? "recipe-page-rail__item--replacing" : ""
+                        recipeNav && replacing && replacePlans.has(recipeNav.recipeId) ? "recipe-page-rail__item--replacing" : ""
+                      } ${
+                        recipeNav && phraseSearch && replacePlans.has(recipeNav.recipeId) ? "recipe-page-rail__item--found" : ""
                       } ${recipeNav && replaceSkipped.has(recipeNav.recipeId) ? "is-skipped" : ""}`}
                       /* Right-click moves a recipe to a section in the page
                          rail as well as in the organizer. It was gated on
@@ -1843,7 +1872,7 @@ export function PageRail(props: PageRailProps) {
                       {/* Ticked recipes are the ones Replace changes. A sibling
                           of the tile's button, not inside it: a control inside a
                           button is neither valid nor reliably clickable. */}
-                      {recipeNav && replacePlans.has(recipeNav.recipeId) && (
+                      {recipeNav && replacing && replacePlans.has(recipeNav.recipeId) && (
                         <input
                           type="checkbox"
                           className="table-check recipe-page-rail__replace-check"
@@ -1958,7 +1987,14 @@ export function PageRail(props: PageRailProps) {
                           <span className="recipe-page-rail__title">{unit.label}</span>
                           {recipeNav && organizeMode && (() => {
                             const plan = replacePlans.get(recipeNav.recipeId);
-                            if (plan) return <ReplacePreview plan={plan} linked={linkedNote?.(recipeNav.recipeId) ?? null} />;
+                            if (plan)
+                              return (
+                                <ReplacePreview
+                                  plan={plan}
+                                  replacing={replacing}
+                                  linked={linkedNote?.(recipeNav.recipeId) ?? null}
+                                />
+                              );
                             const before = replacedPageCounts.get(recipeNav.recipeId);
                             const now = organizeContexts.get(recipeNav.recipeId)?.pageCount;
                             return before !== undefined && now !== undefined && now > before ? (
@@ -2161,9 +2197,30 @@ export function PageRail(props: PageRailProps) {
  * touches with the old words struck and the new ones beside them, and how many
  * more. Seeing the change is what makes "Replace in 14 recipes" safe to press.
  */
-function ReplacePreview({ plan, linked }: { plan: RecipeReplacePlan; linked: string | null }) {
+function ReplacePreview({
+  plan,
+  replacing,
+  linked,
+}: {
+  plan: RecipeReplacePlan;
+  /** Finding only: the match is highlighted, with nothing struck or added. */
+  replacing: boolean;
+  linked: string | null;
+}) {
   const first = plan.changes[0];
   if (!first) return null;
+  if (!replacing) {
+    return (
+      <>
+        <span className="recipe-page-rail__replace-preview">
+          {first.before.slice(0, first.start)}
+          <mark>{first.before.slice(first.start, first.end)}</mark>
+          {first.before.slice(first.end)}
+        </span>
+        {plan.count > 1 && <span className="recipe-page-rail__replace-more">{plan.count - 1} more</span>}
+      </>
+    );
+  }
   return (
     <>
       <span className="recipe-page-rail__replace-preview">

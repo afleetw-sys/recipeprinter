@@ -369,6 +369,23 @@
 .recipe-organize-bar .search-field--compact {
   height: 36px;
 }
+/* The search's options button sits inside the field, at its end, the same
+   size as the clear button beside it. */
+.recipe-print-shell--organizing .search-field .icon-button {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+.recipe-organize-bar__search-options.is-active {
+  box-shadow: none;
+}
+/* The shortcut beside Replace in the search options menu. */
+.recipe-organize-bar__kbd {
+  color: var(--cp-ink-soft);
+  font-family: inherit;
+  font-size: var(--cp-fs-label);
+  font-weight: 600;
+}
 
 /* Find and replace: the second line under Find, the same field, then where
    to look and the button that does it. */
@@ -409,6 +426,7 @@
   align-items: center;
   gap: 10px;
 }
+.recipe-print-shell--organizing .recipe-page-rail__item--found .recipe-page-rail__item-main,
 .recipe-print-shell--organizing .recipe-page-rail__item--replacing .recipe-page-rail__item-main {
   flex: 1 1 auto;
   min-width: 0;
@@ -439,6 +457,13 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
+}
+.recipe-page-rail__replace-preview mark {
+  padding: 0 2px;
+  border-radius: 3px;
+  background: var(--cp-selected-fill);
+  color: var(--cp-selected-text);
+  font-weight: 700;
 }
 .recipe-page-rail__replace-preview del {
   color: var(--cp-error);

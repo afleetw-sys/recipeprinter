@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { IconButton } from "@/components/Controls";
 import { ICON_SIZE, SearchIcon, XIcon } from "@/components/icons";
 
@@ -14,6 +15,7 @@ export function SearchField({
   label,
   size = "default",
   className = "",
+  trailing,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -24,6 +26,9 @@ export function SearchField({
       level with an icon button. */
   size?: "default" | "compact";
   className?: string;
+  /** A control that belongs to this search, after the clear button: the
+      organizer's search options. */
+  trailing?: ReactNode;
 }) {
   return (
     <div className={`search-field ${size === "compact" ? "search-field--compact" : ""} ${className}`.trim()}>
@@ -47,6 +52,7 @@ export function SearchField({
           <XIcon size={ICON_SIZE.sm} />
         </IconButton>
       )}
+      {trailing}
     </div>
   );
 }

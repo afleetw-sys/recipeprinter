@@ -26,13 +26,22 @@ export const REPLACE_SCOPE_OPTIONS: Array<{ value: ReplaceScope; label: string }
 
 export interface ReplaceOptions {
   scope: ReplaceScope;
-  /** "butter" leaves "buttermilk" alone. On unless the cook turns it off. */
+  /** "butter" leaves "buttermilk" alone. */
   wholeWord: boolean;
   /** Off: "butter" finds "Butter", and the replacement takes its capital. */
   matchCase: boolean;
 }
 
-export const DEFAULT_REPLACE_OPTIONS: ReplaceOptions = { scope: "all", wholeWord: true, matchCase: false };
+/** Everything, any case, part words: the same as Figma's find. A replace
+    that would hit "buttermilk" shows it on that recipe's tile before anything
+    changes, with Whole words one tick away. */
+export const DEFAULT_REPLACE_OPTIONS: ReplaceOptions = { scope: "all", wholeWord: false, matchCase: false };
+
+/** Whether the cook has narrowed the search from its defaults, which turns
+    the organizer's loose search into this exact-phrase one. */
+export function isNarrowedSearch(options: ReplaceOptions): boolean {
+  return options.scope !== "all" || options.wholeWord || options.matchCase;
+}
 
 /** One line the replace changes, for the tile's before and after. */
 export interface ReplaceChange {
