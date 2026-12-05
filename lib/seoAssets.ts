@@ -231,11 +231,11 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
       "A CookPilot library of 64 recipes open in RecipePrinter, with two recipes added to print.",
   },
   "inline-editing": {
-    src: "/images/inline-editing.png",
-    width: 1600,
-    height: 957,
+    src: "/images/inline-editing-flat.jpg",
+    width: 2400,
+    height: 1436,
     alt:
-      "An ingredient line being edited directly on a recipe card, with the formatting bar open above it and print setup down the side.",
+      "An ingredient line being edited directly on a Margherita Pizza recipe card, with the formatting bar open above it.",
   },
   "show-photo": {
     src: "/images/show-photo.png",
