@@ -29,7 +29,7 @@ import {
   ICON_SIZE,
   PagePlusIcon,
   PlusIcon,
-  SwapIcon,
+  ReplaceIcon,
   TrashIcon,
   XIcon,
 } from "@/components/icons";
@@ -999,7 +999,7 @@ export function PageRail(props: PageRailProps) {
                     selected={replaceOpen}
                     onClick={toggleReplace}
                   >
-                    <SwapIcon size={ICON_SIZE.md} />
+                    <ReplaceIcon size={ICON_SIZE.md} />
                   </IconButton>
                 )}
                 {/* Sort and filter share one button and one menu: both are about
@@ -1157,7 +1157,7 @@ export function PageRail(props: PageRailProps) {
               {replaceOpen && replaceInRecipes && (
                 <div className="recipe-organize-bar__replace">
                   <div className="search-field search-field--compact recipe-organize-bar__replace-field">
-                    <SwapIcon size={ICON_SIZE.sm} />
+                    <ReplaceIcon size={ICON_SIZE.sm} />
                     <input
                       type="text"
                       className="search-field__input recipe-organize-bar__replace-input"
@@ -1259,9 +1259,7 @@ export function PageRail(props: PageRailProps) {
                     onClick={runReplace}
                   >
                     {replaceTargets.length === 0
-                      ? replaceText
-                        ? "Replace"
-                        : "Remove"
+                      ? "Replace"
                       : `${replaceText ? "Replace in" : "Remove from"} ${replaceTargets.length} ${
                           replaceTargets.length === 1 ? "recipe" : "recipes"
                         }`}
