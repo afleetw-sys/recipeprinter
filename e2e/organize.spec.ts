@@ -156,3 +156,48 @@ test("a book's only recipe can be dragged into a chapter", async ({ page }) => {
     await expect(chapter.locator('[data-rail-recipe="r1"]'), `dragged from ${where}`).toHaveCount(1);
   }
 });
+
+/**
+ * A search kept only the chapters with a match, so a recipe found by searching
+ * couldn't be dragged into the chapter it belonged in (Amelia, 2026-12-04).
+ * Every chapter stays while searching: those with matches open on just the
+ * matches, the rest fold to their heading and still take a drop.
+ */
+test("a recipe found by search can be dragged into a chapter with no match", async ({ page }) => {
+  await openOrganizer(page, [
+    { id: "s0", title: "", itemIds: ["r4"] },
+    { id: "s1", title: "Dinners", itemIds: ["r1", "r2"] },
+    { id: "s2", title: "Breakfast", itemIds: ["r3"] },
+    { id: "s3", title: "Sweets", itemIds: [] },
+  ]);
+  const search = page.getByLabel("Search recipes").first();
+  await search.fill("banana");
+
+  await expect(page.locator('[data-rail-recipe="r2"]')).toBeVisible();
+  await expect(page.locator('[data-rail-recipe="r1"]')).toHaveCount(0);
+  // Every chapter, named or not, is still there; only the one with a match is open.
+  for (const id of ["s0", "s2", "s3"]) {
+    const chapter = page.locator(`[data-rail-section="${id}"]`);
+    await expect(chapter, `${id} kept`).toBeVisible();
+    await expect(chapter, `${id} folded`).toHaveClass(/section-group--collapsed/);
+  }
+  await expect(page.locator('[data-rail-section="s1"]')).not.toHaveClass(/section-group--collapsed/);
+
+  for (const id of ["s2", "s3", "s0"]) {
+    const from = await page.locator('[data-rail-recipe="r2"]').boundingBox();
+    const head = await page.locator(`[data-rail-section-head="${id}"]`).boundingBox();
+    const target = { x: head!.x + head!.width / 2, y: head!.y + head!.height / 2 };
+    await page.mouse.move(from!.x + from!.width / 2, from!.y + from!.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x, target.y, { steps: 12 });
+    await page.mouse.move(target.x, target.y + 1, { steps: 2 });
+    await page.mouse.up();
+    await expect(page.locator(`[data-rail-section="${id}"] [data-rail-recipe="r2"]`), `dropped on ${id}`).toHaveCount(1);
+  }
+
+  // Clearing the search gives back the whole book, nothing folded.
+  await search.fill("");
+  await expect(page.locator('[data-rail-recipe="r1"]')).toBeVisible();
+  await expect(page.locator('[data-rail-recipe="r3"]')).toBeVisible();
+  await expect(page.locator(".recipe-page-rail__section-group--collapsed")).toHaveCount(0);
+});

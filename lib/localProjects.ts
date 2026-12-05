@@ -363,7 +363,10 @@ function assembleWorkingCopy(printable: QueueItem[], meta: ProjectMeta, id: stri
   // book. This used to be a second copy of that mapping, and it had quietly
   // stopped carrying `railSortMode`: a book filed on the way out and reopened
   // later came back having forgotten it was sorted A-Z.
-  const template = (stored.template as RecipePrintTemplate) ?? "classic";
+  // A book's theme and the cards' are kept apart (see `cookbookTemplate`).
+  const isBook = Boolean(meta.cookbookMode || meta.stashedCookbook);
+  const template =
+    ((isBook ? stored.cookbookTemplate ?? stored.template : stored.template) as RecipePrintTemplate) ?? "classic";
   const themeLooks = normalizeThemeLooks(stored.themeLooks, stored);
   const fromMeta = projectContentFromMeta(meta, {
     cardSize: (stored.cardSize as PrintCardSize) ?? "letter",

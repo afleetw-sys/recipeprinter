@@ -224,7 +224,7 @@ import {
   TemplateIcon,
   XIcon,
 } from "@/components/icons";
-import { cookbookTemplateFor } from "@/lib/premiumTemplates";
+import { DEFAULT_COOKBOOK_TEMPLATE } from "@/lib/premiumTemplates";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import {
   loadRecipePrinterUserProfile,
@@ -1926,7 +1926,7 @@ export default function PrintPage() {
   /**
    * The defaults that turn a stack of recipes into a book: a cover, a table
    * of contents, and chapters when there's enough to group. Pure — reads
-   * `meta`/`scaffoldItems`/`currentTemplate`, returns a patch rather than
+   * `meta`/`scaffoldItems`, returns a patch rather than
    * committing one — which is what lets `scaffoldCookbook` below apply it in
    * place for a legacy document. Anything already set up (a cover, named
    * sections) is respected, not overwritten — each field is only returned
@@ -1935,13 +1935,12 @@ export default function PrintPage() {
   function buildCookbookScaffoldPatch(
     meta: ProjectMeta,
     scaffoldItems: QueueItem[],
-    currentTemplate: RecipePrintTemplate,
   ): CookbookScaffoldPatch {
     const joinedSections = buildSections(scaffoldItems, meta);
-    // Open a fresh book on a premium theme so the first view looks designed. A
-    // premium theme the cook already chose is respected; anything else (the plain
-    // Classic default) opens on Bistro.
-    const bookTemplate = cookbookTemplateFor(currentTemplate);
+    // Open a fresh book on a premium theme so the first view looks designed.
+    // Never the recipe cards' theme: cards and books keep their own (Amelia,
+    // 2026-12-04), so a theme picked for cards stays with cards.
+    const bookTemplate = DEFAULT_COOKBOOK_TEMPLATE;
     // Lead with a confident, giftable title instead of exposing an empty-state
     // implementation detail such as "Untitled Cookbook". The cover starts
     // typographic: a new book never borrows the recipes' imported photos (see
@@ -2011,7 +2010,7 @@ export default function PrintPage() {
     // A book made from here on keeps its theme quiet on recipe pages, even
     // one made from older recipe cards (lib/bookTheme.tsx).
     projectMeta.setQuietTheme();
-    const patch = buildCookbookScaffoldPatch(projectMeta.meta, items ?? [], template);
+    const patch = buildCookbookScaffoldPatch(projectMeta.meta, items ?? []);
     if (patch.template !== template) setTemplate(patch.template);
     // The recipe link is on by default here, the same as on cards:
     // the book prints someone else's recipe, so it says where it came from.
@@ -6245,6 +6244,9 @@ export default function PrintPage() {
   }, [projectMeta.meta.cookbookIntent, projectMeta.meta.cookbookMode, items === null, projectLoading]);
 
   usePrintSettingsPersistence(params, {
+    // Unknown until the working copy is read: until then nothing is written,
+    // so a book's theme can't be stored as the cards' one (or the reverse).
+    cookbookMode: projectMeta.hydrated ? Boolean(projectMeta.meta.cookbookMode) : null,
     cardSize,
     setCardSize,
     template,

@@ -151,6 +151,8 @@ export function bylineFields(switches: FieldSwitches | undefined, cookbook: bool
 export interface TailPiece {
   key: string;
   paragraph: number;
+  /** Its place in the paragraph: 0 starts it (and a listed note's item). */
+  index: number;
   text: string;
 }
 
@@ -180,7 +182,7 @@ export function notePieces(note: string): TailPiece[] {
         bold += sentence.match(/\*\*/g)?.length ?? 0;
         italic += sentence.replace(/\*\*/g, "").match(/\*/g)?.length ?? 0;
       }
-      merged.forEach((text, i) => pieces.push({ key: `note:${p}.${i}`, paragraph: p, text }));
+      merged.forEach((text, i) => pieces.push({ key: `note:${p}.${i}`, paragraph: p, index: i, text }));
     });
   return pieces;
 }

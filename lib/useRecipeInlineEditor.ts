@@ -12,7 +12,8 @@ import type {
   RecipeCardInlineEdit,
   RecipeCardLineTarget,
 } from "@/lib/recipeCardLayout";
-import type { AddableRecipeLine, QueueItem, Recipe } from "@/types/recipe";
+import type { AddableRecipeLine, ListStyle, QueueItem, Recipe } from "@/types/recipe";
+import { listStyle, withListStyle, type RecipeList } from "@/lib/recipeLists";
 
 interface RecipeEditSelection {
   recipeId: string;
@@ -483,8 +484,14 @@ export function useRecipeInlineEditor({
     [updateRecipe],
   );
 
+  // Set for the turn in which a list style saved the field being typed: a
+  // blur from that field as it's redrawn or closed would save it again over
+  // the recipe as it stood before, list style and all.
+  const closedByListRef = useRef(false);
+
   const commitEditTarget = useCallback(
     (value = editValue) => {
+      if (closedByListRef.current) return;
       if (!editingEdit || !editingRecipeItem?.recipe) return;
       const target = editingEdit.target;
       const nextRecipe = applyRecipeTargetEdit(editingRecipeItem.recipe, target, value, includeDescription);
@@ -674,6 +681,35 @@ export function useRecipeInlineEditor({
     [activeRecipeItem, editingEdit, editValue, applyRecipeUpdate, includeDescription],
   );
 
+  const setList = useCallback(
+    (list: RecipeList, style: ListStyle | null, liveValue?: string) => {
+      if (!activeRecipeItem?.recipe) return;
+      // What's being typed is saved with the new markers: the card lays out
+      // again around them, which can redraw the field being typed in, and a
+      // redrawn field starts from the editor's copy of its text.
+      const inProgress = liveValue ?? editValue;
+      const editing = editingEdit?.recipeId === activeRecipeItem.id ? editingEdit : null;
+      const recipe = editing
+        ? applyRecipeTargetEdit(activeRecipeItem.recipe, editing.target, inProgress, includeDescription)
+        : activeRecipeItem.recipe;
+      // An ingredient or step stays open, its marker beside it. A note closes,
+      // so its list shows: a note being typed is plain lines. Set before the
+      // recipe, whose update can redraw the field at once.
+      if (list !== "note") {
+        if (editing) setEditValue(inProgress);
+      } else {
+        setEditingEdit(null);
+        setEditValue("");
+      }
+      closedByListRef.current = true;
+      window.setTimeout(() => {
+        closedByListRef.current = false;
+      }, 0);
+      applyRecipeUpdate(activeRecipeItem.id, printableRecipe(withListStyle(recipe, list, style)));
+    },
+    [activeRecipeItem, editingEdit, editValue, applyRecipeUpdate, includeDescription],
+  );
+
   const insertIngredientAt = useCallback(
     (index: number, sectionOverride?: string) => {
       if (!activeRecipeItem?.recipe) return;
@@ -825,6 +861,14 @@ export function useRecipeInlineEditor({
       onValueChange: setEditValue,
       onCommit: commitEditTarget,
       onSetLineKind: setLineKind,
+      lists: activeRecipeItem.recipe
+        ? {
+            ingredients: listStyle(activeRecipeItem.recipe, "ingredients"),
+            steps: listStyle(activeRecipeItem.recipe, "steps"),
+            note: listStyle(activeRecipeItem.recipe, "note"),
+          }
+        : undefined,
+      onSetList: setList,
       onCancel: cancelEditTarget,
       onInsertIngredient: insertIngredientAt,
       onInsertStep: insertStepAt,
@@ -839,6 +883,7 @@ export function useRecipeInlineEditor({
     startEditTarget,
     commitEditTarget,
     setLineKind,
+    setList,
     cancelEditTarget,
     insertIngredientAt,
     insertStepAt,

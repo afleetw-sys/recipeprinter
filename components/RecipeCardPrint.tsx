@@ -75,6 +75,7 @@ import {
   type HeaderPart,
 } from "@/lib/recipeFields";
 import { useFieldSwitches } from "@/lib/recipeFieldsContext";
+import { listStyle } from "@/lib/recipeLists";
 
 // Layout-budget engine (the character-cost heuristics that decide what fits on
 // a front/back face) lives in lib/recipeCardLayout.ts — this file re-exports
@@ -1244,6 +1245,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       if (last && last[0].paragraph === piece.paragraph) last.push(piece);
       else paragraphs.push([piece]);
     }
+    // Listed, each line of the note is an item. Its marker goes with its
+    // first piece, so the rest of an item carried on to the next face sits
+    // under it unmarked, and an item's number is its line in the whole note,
+    // so numbering carries on there instead of starting again.
+    const list = listStyle(recipe, "note");
     return (
       <div className="recipe-card__tail">
         {label}
@@ -1251,9 +1257,14 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           <p
             key={paragraph[0].key}
             {...el("note")}
-            className={`recipe-card__tail-text ${canEdit ? "recipe-card__headnote--editable" : ""}`}
+            className={`recipe-card__tail-text${list ? ` recipe-card__tail-text--list recipe-card__tail-text--${list}` : ""} ${canEdit ? "recipe-card__headnote--editable" : ""}`}
             onClick={canEdit ? (event) => startEdit(target, note, event) : undefined}
           >
+            {list && paragraph[0].index === 0 && (
+              <span className="recipe-card__tail-marker" aria-hidden>
+                {list === "number" ? `${paragraph[0].paragraph + 1}.` : "\u2022"}
+              </span>
+            )}
             {paragraph.map((piece) => (
               <span key={piece.key} className="recipe-card__tail-item">
                 <RichText text={piece.text} />
@@ -1378,6 +1389,27 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   // language, or ours with `lang="en"` when lib/recipeHeadings doesn't have
   // it.
   const cardWords = recipeCardWords(recipe.language);
+
+  // How the ingredients and steps are marked (lib/recipeLists.ts). Their
+  // default is each list's own look in every theme, drawn as ever. Numbered
+  // ingredients wear the theme's step number, and bulleted steps a dot in
+  // that same place, so either stays the theme's. A list's number is its row
+  // in the whole list, blank section rows not counted, so it keeps counting
+  // on the next card or page.
+  const ingredientStyle = listStyle(recipe, "ingredients");
+  const stepStyle = listStyle(recipe, "steps");
+  const ingredientNumber = (index: number) =>
+    recipe.ingredients.slice(0, index + 1).filter((each) => !isEmptyRow(ingredientText(each))).length;
+  const ingredientMarker = (index: number) =>
+    ingredientStyle === "number" ? (
+      <span className="recipe-card__step-number recipe-card__ingredient-number">{ingredientNumber(index)}</span>
+    ) : null;
+  const stepMarker = (number: number) =>
+    stepStyle === "number" ? (
+      <span className="recipe-card__step-number">{number}</span>
+    ) : stepStyle === "bullet" ? (
+      <span className="recipe-card__step-number recipe-card__step-number--bullet" aria-hidden />
+    ) : null;
 
   /** A list's headings, its own "Ingredients" and the section headings in
       it, are an element of their own: sized apart from the lines, following
@@ -1541,6 +1573,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
         data-line-index={canEdit ? index : undefined}
         onClick={canEdit && !isEditingThis ? (event) => startEdit(target, text, event) : undefined}
       >
+        {ingredientMarker(index)}
         {canEdit && inlineEdit && isEditingThis ? (
           <InlineRichField
             className="recipe-card__inline-textarea recipe-card__inline-textarea--line recipe-card__inline-rich"
@@ -1571,6 +1604,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     // than body, and that width is exactly what this is measuring.
     return (
       <li className="recipe-card__editable-line">
+        {ingredientMarker(recipe.ingredients.indexOf(ing))}
         <span className="recipe-card__line-text">
           <RichText text={ingredientText(ing)} />
         </span>
@@ -1594,7 +1628,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
         data-line-index={canEdit ? index : undefined}
         onClick={canEdit && !isEditingThis ? (event) => startEdit(target, step.text, event) : undefined}
       >
-        <span className="recipe-card__step-number">{step.step - emptyBefore}</span>
+        {stepMarker(step.step - emptyBefore)}
         {canEdit && inlineEdit && isEditingThis ? (
           <InlineRichField
             className="recipe-card__inline-textarea recipe-card__inline-textarea--line recipe-card__inline-rich"
@@ -1620,7 +1654,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     if (isEmptyRow(step.text)) return null;
     return (
       <li className="recipe-card__editable-line">
-        <span className="recipe-card__step-number">{step.step}</span>
+        {stepMarker(step.step)}
         <span>
           <RichText text={step.text} />
         </span>
@@ -1980,7 +2014,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           <section
             {...el("ingredients")}
             data-reveal-only={ingredientGroups.length === 0 ? "true" : undefined}
-            className={`recipe-card__ingredients ${ingredientsWide ? "recipe-card__ingredients--wide" : ""}`}
+            className={`recipe-card__ingredients ${ingredientsWide ? "recipe-card__ingredients--wide" : ""}${
+              ingredientStyle === "bullet" ? "" : ` recipe-card__ingredients--list-${ingredientStyle ?? "none"}`
+            }`}
             ref={ingredientsWide ? ingredientColumns.sectionRef : undefined}
           >
             {sectionLabel("ingredientsHeading", null, ingredientGroups.length > 0 && addLine("ingredient", 0))}
@@ -2056,7 +2092,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           <section
             {...el("steps")}
             data-reveal-only={instructionGroups.length === 0 ? "true" : undefined}
-            className={`recipe-card__method ${methodWide ? "recipe-card__method--wide" : ""}`}
+            className={`recipe-card__method ${methodWide ? "recipe-card__method--wide" : ""}${
+              stepStyle === "number" ? "" : ` recipe-card__method--list-${stepStyle ?? "none"}`
+            }`}
             ref={methodWide ? methodColumns.sectionRef : undefined}
           >
             {sectionLabel(
