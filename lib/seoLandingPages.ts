@@ -438,9 +438,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // the "26 pages" caption off its left edge.
     heroFrame: "none",
     initialImportMode: "url",
-    title: "Print a Recipe from Any Website",
+    title: "Print Just the Recipe From Any Website, Free",
     description:
-      "Paste a recipe website or food blog link and turn it into a clean printable recipe card, page, or PDF.",
+      "Skip the ads, pop-ups and life story. Paste the link and get a clean page with only the ingredients and steps. It's free, with nothing to install.",
     h1: "Print a recipe from a website",
     lede:
       "Paste a link from a food blog or recipe site. RecipePrinter pulls out the recipe and sets it as a clean printable card, full page, or PDF.",
@@ -1346,9 +1346,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "source",
     intent: "Utility SEO",
     initialImportMode: "url",
-    title: "How to Print a Recipe from Facebook | RecipePrinter",
+    title: "How to Print a Facebook Recipe Without the Comments",
     description:
-      "Facebook has no print button for posts. Here's how to print just the recipe from a post or Reel, without the comments or the rest of your feed.",
+      "Facebook prints the whole feed, comments and all. Paste the post or Reel link instead and you get just the recipe on a clean page, free.",
     h1: "How to print a recipe from Facebook",
     // Other pages link here as "Print Facebook recipes" (their own `links`),
     // so the long h1 does not become anchor text by default.
@@ -2946,9 +2946,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     layout: "capture-first",
     heroImage: "bound-cookbook",
     importSubmitLabel: "Start a cookbook",
-    title: "Online Cookbook Maker | Turn Any Recipes Into a Book | RecipePrinter",
+    title: "Online Cookbook Maker That Skips the Retyping",
     description:
-      "Create a cookbook online from recipes you find anywhere: links, screenshots, apps, or handwritten cards. Organize chapters, add a cover, and export a print-ready PDF.",
+      "Paste links, screenshots or photos of handwritten cards and they're laid out as your own cookbook. Try it free; $19.99 covers every recipe, copy and edit.",
     h1: "Online cookbook maker",
     lede:
       "Bring recipes in from websites, screenshots, apps, or handwritten cards without retyping them, organize them into chapters, design the cover, and export a print-ready PDF of your cookbook.",
@@ -3840,9 +3840,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImage: "dedication-page",
     heroImageAlt: "A printed recipe book open to its dedication page, made as a gift.",
     importSubmitLabel: "Start a cookbook",
-    title: "Recipe Book Gift Ideas: What to Include and How to Make One | RecipePrinter",
+    title: "Recipe Book Gift Ideas, and How to Make One Yourself",
     description:
-      "Ideas for a personalized recipe book gift: what to put in it, how to gather recipes from family, and how to print it or give it as a PDF.",
+      "What to put in a homemade recipe book, from Grandma's cards to the dish everyone asks for, and how to gather the recipes and print the finished book.",
     h1: "Recipe book gift ideas",
     anchor: "Personalized recipe book gift",
     lede:
@@ -4359,9 +4359,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "comparison",
     intent: "Utility SEO",
     initialImportMode: "url",
-    title: "Just the Recipe Alternative for Printing",
+    title: "A Just the Recipe Alternative Built for Printing",
     description:
-      "Comparing RecipePrinter and Just the Recipe: both clean up a recipe page, and they differ on printing, what you can bring in, and what the free tier does.",
+      "Both strip a recipe page down to the ingredients and steps. RecipePrinter is built for paper: print it free as a full page, from a link, photo or social post.",
     h1: "A Just the Recipe alternative built for printing",
     anchor: "Just the Recipe alternative",
     lede:
@@ -4855,7 +4855,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     captureReassurance: `Try it with 10 recipes free. ${COOKBOOK_PRICE_FALLBACK} once to download the finished book.`,
     title: "CreateMyCookbook Alternative for Family Cookbooks | RecipePrinter",
     description:
-      "Compare RecipePrinter with CreateMyCookbook: what each costs, how recipes get in, and who prints the book. RecipePrinter reads recipes from links and handwritten cards, so nobody retypes them.",
+      "CreateMyCookbook charges for each printed copy. RecipePrinter is $19.99 once per cookbook, with unlimited recipes and copies, and nobody retypes a thing.",
     h1: "A CreateMyCookbook alternative that does the typing for you",
     anchor: "CreateMyCookbook alternative",
     lede:
