@@ -3,7 +3,8 @@
 Status: planned 2026-12-02. Decisions made 2026-12-04 (below). Phase 0 (configurable perks) built
 2026-12-04: CookPilot 3046e44 on main, RecipePrinter 58f16c7f. Phase 1 (referral tracking) built
 2026-12-05: CookPilot 97e6457, RecipePrinter 8de1c7cc. Both phases live 2026-12-06 (CookPilot functions
-deployed, RecipePrinter #459). Builds on the partner
+deployed, RecipePrinter #459). Partner page and menu row live 2026-12-06 (#463). Phase 2
+(commissions) built 2026-12-06: CookPilot 55bfdc2, RecipePrinter 3c3d09ca; not deployed. Builds on the partner
 setup (PR #420, CookPilot `recipePrinterPartner`) and the RevenueCat webhook.
 
 ## Goal
@@ -159,6 +160,23 @@ a per-partner setting.
 - Pay by PayPal or Wise by hand each month. Build an earnings page only if partners ask for one.
 - Clicks and sign-ups come from PostHog, which already records pageviews and attribution. There's no
   click log in Firestore.
+
+### As built (phase 2)
+
+- `recipePrinterCommissionRules.ts` (pure) and `recipePrinterCommission.ts` (webhook record,
+  `recipePrinterAffiliateEvent` trigger, refunds, claim catch-up).
+- The webhook keeps an event only for payments and real refunds; auto-renew cancellations are never
+  stored. If keeping one fails, the webhook finishes everything else and answers 500, so
+  RevenueCat redelivers (every other step is safe to repeat).
+- Sandbox events are kept only when `RECIPEPRINTER_ACCEPT_SANDBOX_EVENTS` is on, the same switch as
+  the rest of the webhook.
+- Amounts are whole cents. `affiliateAttribution.proStartMs` holds the first paid Pro charge, where
+  the 12-month renewal window starts. A paused partner earns nothing while paused.
+- A referral claimed after its purchase (a typed code) credits that purchase: the claim re-runs the
+  account's events from the last two hours. Both orders are idempotent.
+- Each event doc keeps an `outcome` (commission, not_referred, renewal_window_over, refund_voided...)
+  for looking back.
+- `/partner` shows cooks sent, on hold, ready to pay and paid so far.
 
 ## What the audit changed, and why
 
