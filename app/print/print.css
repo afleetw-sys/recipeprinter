@@ -9529,7 +9529,7 @@ textarea.recipe-card__toc-title {
   letter-spacing: 0.12em;
 }
 
-.recipe-template--keepsake .recipe-card__ingredients li::before {
+.recipe-template--keepsake :is(.recipe-card__ingredients li, .recipe-card__tail-marker--bullet)::before {
   top: 4.2pt;
   width: 2.8pt;
   height: 2.8pt;
@@ -10364,32 +10364,44 @@ textarea.recipe-card__toc-title {
   white-space: pre-wrap;
 }
 
-/* A listed note (`Recipe.noteList`): each line an item, its marker hung in
-   the margin so wrapped lines align with the text. Drawn as a span, not a
-   list marker, so no theme's own list styling can reach it, and an item
-   carried on to the next face sits in the same indent without one. */
-.recipe-card__tail-text--list {
-  position: relative;
-  padding-left: 1.1em;
-}
-
+/* A listed note (`Recipe.noteList`): each line an item, in the theme's own
+   list design. Numbered, the steps' number badge sits beside the text the
+   way a step's does; bulleted, the ingredients' bullet hangs in their indent
+   (the bullet rules below draw both). An item carried on to the next face
+   keeps the indent: its badge held unseen, its bullet left out. */
 .recipe-card__tail-text--number {
-  padding-left: 1.9em;
+  display: flex;
+  align-items: flex-start;
+  gap: 5pt;
 }
 
-.recipe-card__tail-marker {
+.recipe-card__tail-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.recipe-card__tail-marker--held {
+  visibility: hidden;
+}
+
+.recipe-card__tail-text--bullet {
+  position: relative;
+  padding-inline-start: 9pt;
+}
+
+/* A zero-size anchor at the item's corner, so the ingredients' ::before
+   bullet lands where it does on an ingredient line. A note's lines are
+   spaced wider (1.4) than an ingredient's (1.22), so the anchor drops by half
+   the difference to keep the bullet centred on the first line. Typewriter's
+   dash is typed on the line itself and needs no drop. */
+.recipe-card__tail-marker--bullet {
   position: absolute;
-  left: 0;
-  top: 0;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  inset-inline-start: 0;
+  top: calc((1.4em - 1.22em) / 2);
 }
 
-/* Numbers end at the same place, so "9." and "10." both sit just clear of
-   their text. */
-.recipe-card__tail-text--number .recipe-card__tail-marker {
-  width: 1.5em;
-  text-align: right;
+.recipe-template--typewriter .recipe-card__tail-marker--bullet {
+  top: 0;
 }
 
 .recipe-card__label {
@@ -11028,7 +11040,7 @@ img[data-photo-zoom] {
   line-height: 1.22;
 }
 
-.recipe-card__ingredients li::before {
+:is(.recipe-card__ingredients li, .recipe-card__tail-marker--bullet)::before {
   content: "";
   position: absolute;
   inset-inline-start: 0;
@@ -12743,7 +12755,7 @@ img[data-photo-zoom] {
   content: ":";
 }
 
-.recipe-template--typewriter .recipe-card__ingredients li::before {
+.recipe-template--typewriter :is(.recipe-card__ingredients li, .recipe-card__tail-marker--bullet)::before {
   content: "-";
   top: 0;
   width: auto;

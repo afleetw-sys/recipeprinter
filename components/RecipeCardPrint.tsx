@@ -1248,7 +1248,10 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     // Listed, each line of the note is an item. Its marker goes with its
     // first piece, so the rest of an item carried on to the next face sits
     // under it unmarked, and an item's number is its line in the whole note,
-    // so numbering carries on there instead of starting again.
+    // so numbering carries on there instead of starting again. The markers
+    // are the theme's own: a number is the steps' number badge, beside the
+    // text the way a step's is, and a bullet is the ingredients' bullet
+    // (print.css), so a card has one list design.
     const list = listStyle(recipe, "note");
     return (
       <div className="recipe-card__tail">
@@ -1260,16 +1263,34 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             className={`recipe-card__tail-text${list ? ` recipe-card__tail-text--list recipe-card__tail-text--${list}` : ""} ${canEdit ? "recipe-card__headnote--editable" : ""}`}
             onClick={canEdit ? (event) => startEdit(target, note, event) : undefined}
           >
-            {list && paragraph[0].index === 0 && (
-              <span className="recipe-card__tail-marker" aria-hidden>
-                {list === "number" ? `${paragraph[0].paragraph + 1}.` : "\u2022"}
+            {list === "number" && (
+              // Carried over from the last face, the badge holds its place
+              // unseen, so the text sits where the first face's does.
+              <span
+                className={`recipe-card__step-number recipe-card__tail-marker${paragraph[0].index === 0 ? "" : " recipe-card__tail-marker--held"}`}
+                aria-hidden
+              >
+                {paragraph[0].paragraph + 1}
               </span>
             )}
-            {paragraph.map((piece) => (
-              <span key={piece.key} className="recipe-card__tail-item">
-                <RichText text={piece.text} />
+            {list === "bullet" && paragraph[0].index === 0 && (
+              <span className="recipe-card__tail-marker recipe-card__tail-marker--bullet" aria-hidden />
+            )}
+            {list === "number" ? (
+              <span className="recipe-card__tail-body">
+                {paragraph.map((piece) => (
+                  <span key={piece.key} className="recipe-card__tail-item">
+                    <RichText text={piece.text} />
+                  </span>
+                ))}
               </span>
-            ))}
+            ) : (
+              paragraph.map((piece) => (
+                <span key={piece.key} className="recipe-card__tail-item">
+                  <RichText text={piece.text} />
+                </span>
+              ))
+            )}
           </p>
         ))}
       </div>
