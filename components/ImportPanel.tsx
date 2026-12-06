@@ -147,6 +147,7 @@ export function ImportPanel({
   fieldCopy,
   onModeChange,
   onPdfAttachedChange,
+  onLibraryError,
   autoFocusUrl = true,
   onAddUrl,
   onAddImageFiles,
@@ -184,6 +185,11 @@ export function ImportPanel({
   /** Drop the panel's own submit button: the surface around it owns the action
       (the add dialog puts one Add at the bottom instead of two buttons). */
   hideSubmit?: boolean;
+  /** The recipe-app tab's refusal ("Tick the recipes you want to add."), for
+      the surface that owns the button to show beside it. Given, the panel
+      doesn't show it itself: under a library it sat at the foot of the whole
+      list, out of sight of anyone scrolled up it (2026-12-06). */
+  onLibraryError?: (message: string | null) => void;
   /** Show every source, whatever is already in the queue. The overflow exists to
       keep the workspace rail quiet; a dialog whose only job is adding has no
       rail to keep quiet. */
@@ -575,6 +581,10 @@ export function ImportPanel({
    * had gone in (2026-11-29). The dialog's X is the way to leave with nothing.
    */
   const appsCommitRef: LibraryCommitRef = useRef(null);
+  const libraryError = mode === "apps" ? error : null;
+  useEffect(() => {
+    onLibraryError?.(libraryError);
+  }, [libraryError, onLibraryError]);
   useEffect(() => {
     if (!commitRef) return;
     commitRef.current = () => {
@@ -696,7 +706,7 @@ export function ImportPanel({
             onLockedTap={onLibraryLockedTap}
             primarySource={primarySource}
           />
-          {error && <p className="field-error mt-cp-3" role="alert">{error}</p>}
+          {error && !onLibraryError && <p className="field-error mt-cp-3" role="alert">{error}</p>}
         </div>
       ) : (
       <form
