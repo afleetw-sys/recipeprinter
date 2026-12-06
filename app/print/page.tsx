@@ -7249,11 +7249,11 @@ export default function PrintPage() {
           { id: "servings", label: "Servings", value: String(recipe.servings ?? recipe.yield ?? ""), onCommit: edit({ kind: "servings" }) },
           { id: "oven", label: "Oven", value: formatOvenTemp(recipe.ovenTemp), onCommit: edit({ kind: "ovenTemp" }) },
           // Description and notes as one field while the theme prints them as
-          // one paragraph; otherwise each its own, with Contributor and
+          // one paragraph; otherwise each its own, with Contributor, Source and
           // Category where the theme shows them (lib/recipeFields.ts).
           ...(usesHeadnote(fieldSwitches, cookbookMode)
             ? [{ id: "note", label: "Note", value: composeNote(recipe.description, recipe.note, showDescription), multiline: true, onCommit: edit({ kind: "description" }) }]
-            : (["description", "contributor", "category", "note"] as const)
+            : (["description", "contributedBy", "contributor", "category", "note"] as const)
                 .filter((field) => fieldShown(fieldSwitches, field, cookbookMode))
                 .map((field) => ({
                   id: field,

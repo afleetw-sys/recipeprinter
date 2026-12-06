@@ -218,7 +218,7 @@ export function applyRecipeTargetEdit(
   }
   if (target.kind === "field") {
     // One field on its own (lib/recipeFields.ts). The description and the
-    // note keep their lines and formatting; a contributor or category is one
+    // note keep their lines and formatting; Contributor, Source or Category is one
     // line. Emptied, the field is gone from the recipe and so from the card.
     const multiline = target.field === "description" || target.field === "note";
     const stored = multiline ? (value.trim() ? value : undefined) : trimmed || undefined;
@@ -546,7 +546,13 @@ export function useRecipeInlineEditor({
           printableRecipe({ ...recipe, instructions: [{ step: 1, text: "" }, ...recipe.instructions] }),
         );
         setEditingEdit({ recipeId, target: { kind: "step", index: 0 } });
-      } else if (field === "description" || field === "contributor" || field === "category" || field === "note") {
+      } else if (
+        field === "description" ||
+        field === "contributedBy" ||
+        field === "contributor" ||
+        field === "category" ||
+        field === "note"
+      ) {
         // A field of its own (lib/recipeFields.ts). It may already hold
         // words the theme was hiding, so it opens with them.
         setEditingEdit({ recipeId, target: { kind: "field", field } });

@@ -231,6 +231,7 @@ export const DEFAULT_RECIPE_LABELS: Record<RecipeLabelKind, string> = {
   time: "Cook time",
   servings: "Serves",
   oven: "Oven",
+  contributedBy: "Contributor",
   contributor: "Source",
   category: "Category",
 };
@@ -257,6 +258,7 @@ function removedLabels(recipe: Recipe): RecipeLabelKind[] {
     time: Boolean(recipe.totalTime || recipe.cookTime || recipe.prepTime),
     servings: Boolean(recipe.servings ?? recipe.yield),
     oven: Boolean(recipe.ovenTemp?.trim()),
+    contributedBy: Boolean(recipe.contributedBy?.trim()),
     contributor: Boolean(recipe.contributor?.trim()),
     category: Boolean(recipe.category?.trim()),
   };

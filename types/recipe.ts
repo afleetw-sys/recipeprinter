@@ -122,6 +122,7 @@ export type AddableRecipeLine =
   | "oven"
   | "note"
   | "description"
+  | "contributedBy"
   | "contributor"
   | "category"
   | "ingredients"
@@ -192,7 +193,7 @@ export interface Recipe {
   /** The words before a fact's value ("Serves", "Source"...) for this recipe,
       the same three states as the headings: absent is the default, `""`
       removed, anything else the cook's own (lib/recipeHeadings.ts). */
-  labels?: Partial<Record<"time" | "servings" | "oven" | "contributor" | "category", string>>;
+  labels?: Partial<Record<"time" | "servings" | "oven" | "contributedBy" | "contributor" | "category", string>>;
 
   tags?: string[];
   cuisine?: string;
@@ -206,9 +207,14 @@ export interface Recipe {
 
   /** Who in the family this recipe came from ("Aunt Carroll"). The cook's own:
       a website import never fills it; a Paprika file fills it from the
-      Source the cook typed there (lib/paprikaImport.ts). Printed where the
-      theme shows Contributor (lib/recipeFields.ts). */
+      Source the cook typed there (lib/paprikaImport.ts). Printed as "Source"
+      (lib/recipeFields.ts): the name is older than the label. */
   contributor?: string;
+  /** Who shared the recipe, when that isn't where it came from: Aunt Ruth
+      sent it, a magazine printed it (`contributor`, shown as Source). The
+      cook's own, typed on the page; no import fills it. Printed as
+      "Contributor" (lib/recipeFields.ts). */
+  contributedBy?: string;
   /** The cook's own grouping ("Side Dishes"). Never filled from an imported
       `course`, which would start printing on cards that never showed one; a
       Paprika file's categories fill it, being the cook's own. */

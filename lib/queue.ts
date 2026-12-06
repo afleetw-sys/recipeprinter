@@ -83,6 +83,7 @@ export function printableRecipe(recipe: Recipe): Recipe {
     noteList: recipe.noteList,
     labels: recipe.labels,
     contributor: recipe.contributor,
+    contributedBy: recipe.contributedBy,
     category: recipe.category,
   };
 }
