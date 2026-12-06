@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { useSaleLive } from "@/lib/useSaleLive";
+import { saleInPageHtml } from "@/lib/blackFriday";
 import {
   importsKnownUnlimited,
   rememberedImportUsage,
@@ -103,7 +104,7 @@ export function FrontDoorUpgradeButton() {
             in the HTML; the layout's inline script picks one before paint. */}
         <span className="rp-upgrade-collapsible__label">
           <span className="rp-sale-hide">Upgrade to Pro</span>
-          <span className="rp-sale-only">Claim offer</span>
+          {saleInPageHtml() && <span className="rp-sale-only">Claim offer</span>}
         </span>
       </button>
       {upgradeDialog}

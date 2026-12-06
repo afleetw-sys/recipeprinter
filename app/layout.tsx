@@ -347,6 +347,8 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // Empty once the sale is over, like the bar itself.
+  const saleScript = saleInlineScript();
   return (
     <html
       lang="en"
@@ -361,12 +363,12 @@ export default function RootLayout({
         <script id="google-tag" dangerouslySetInnerHTML={{ __html: adTagsInlineScript() }} />
         {/* The sale (lib/blackFriday.ts): marks <html> before paint, so the
             banner and "Claim offer" never flash in or out. */}
-        <script id="rp-sale" dangerouslySetInnerHTML={{ __html: saleInlineScript() }} />
+        {saleScript && <script id="rp-sale" dangerouslySetInnerHTML={{ __html: saleScript }} />}
         {/* The gift strip (lib/giftBanner.ts): the same, so it never flashes. */}
         <script id="rp-gift-banner" dangerouslySetInnerHTML={{ __html: giftBannerInlineScript() }} />
       </head>
       <body>
-        {/* The sale bar (lib/blackFriday.ts), on every page until dismissed. */}
+        {/* The sale bar (lib/blackFriday.ts), on every page until dismissed; gone from the HTML once the sale ends. */}
         <SaleBanner />
         {/* The gift strip, for returning visitors until Christmas. */}
         <GiftBanner />
