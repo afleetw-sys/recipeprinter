@@ -50,6 +50,22 @@ export type PartnerRedeemResult =
   | { ok: true; perks: PartnerPerks; referralLink?: string | null }
   | { ok: false; reason: "not_found" | "already_redeemed" };
 
+/** A signed-in account's partner page (/partner), as CookPilot's `partnerMe`. */
+export type PartnerMe =
+  | { partner: false }
+  | {
+      partner: true;
+      perks: PartnerPerks;
+      cookbooksUsed: number;
+      referralLink: string | null;
+      discountCodes: string[];
+      earning: "active" | "paused" | null;
+    };
+
+export function loadPartnerMe(): Promise<PartnerMe> {
+  return call<PartnerMe>({ op: "me" });
+}
+
 /** What an invite gives, without claiming it. Works signed out. */
 export function peekPartnerInvite(code: string): Promise<PartnerRedeemResult> {
   return call<PartnerRedeemResult>({ op: "peek", code });
