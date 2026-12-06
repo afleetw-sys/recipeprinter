@@ -21,6 +21,7 @@
 import type { ImportFailureCode } from "@/lib/analytics";
 import { asString, type AnyRecord } from "@/lib/jsonCoerce";
 import { normalizeFractions } from "@/lib/parser";
+import { bestRecipeImageFrom } from "@/lib/recipeImages";
 import { hostnameOf } from "@/lib/url";
 import type { QueueItem, Recipe, RecipeIngredient, RecipeInstruction } from "@/types/recipe";
 
@@ -226,9 +227,39 @@ export async function readPaprikaFile(file: File): Promise<PaprikaLibrary> {
  * instruction that happens to end in a colon from swallowing the steps under it.
  */
 function headingOf(line: string): string | undefined {
+  // Paprika 4's own heading, what its Heading button writes: "# Sauce", with
+  // "##" to "######" for smaller ones (paprikaapp.com/help, Editing Recipes).
+  const marked = /^#{1,6}\s+(.+)$/.exec(line);
+  if (marked) {
+    const label = marked[1].replace(/\s*#+\s*$/, "").replace(/:\s*$/, "").trim();
+    return label.length > 0 ? label : undefined;
+  }
   if (!line.endsWith(":") || line.length > 60) return undefined;
   const label = line.slice(0, -1).trim();
   return label.length > 0 ? label : undefined;
+}
+
+/**
+ * Paprika's "modified Markdown" (paprikaapp.com/help, Editing Recipes) read
+ * into what a card prints, so none of it prints as typed:
+ * - `[title](https://…)`, a link: "only the title is displayed", as Paprika does.
+ * - `[recipe:Name]`, a link to another recipe: its name.
+ * - `[photo:Name]`, a photo placed in the text: dropped. A line can't hold a
+ *   picture; the recipe's photos are its photo (see `toEntry`).
+ * - `__bold__` and `_italic_`: the `**` and `*` the card's bold and italic
+ *   read. An underscore inside a word (snake_case) is left alone.
+ */
+function readFormatting(line: string): string {
+  return line
+    .replace(/\[photo:[^\]]*\]/gi, "")
+    .replace(/\[recipe:\s*([^\]]+?)\s*\]/gi, "$1")
+    .replace(/\[([^\]]+)\]\((?:[^()\s]|\([^()\s]*\))+\)/g, "$1")
+    // No lookbehind: Safari before 16.4 can't parse it (lib/browserSupport.test.ts).
+    .replace(/(^|[^\w_])__(\S(?:.*?\S)?)__(?![\w_])/g, "$1**$2**")
+    .replace(/(^|[^\w_*])_([^\s_](?:.*?[^\s_])?)_(?![\w_])/g, "$1*$2*")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\s+([.,;:!?])/g, "$1")
+    .trim();
 }
 
 /** Strips a hand-written step number so the card doesn't print "1. 1. Heat…". */
@@ -247,8 +278,24 @@ function textLines(value: unknown): string[] {
   const text = typeof value === "string" ? value : "";
   return text
     .split(/\r\n|\r|\n/)
-    .map((line) => stripBullet(line.trim()).trim())
+    .map((line) => readFormatting(stripBullet(line.trim()).trim()))
     .filter(Boolean);
+}
+
+/** The description and notes: Paprika's formatting read the same way, its
+    headings kept as a bold line (a paragraph has no sections), and a line left
+    empty by a dropped photo dropped with it. */
+function paragraphText(value: unknown): string | undefined {
+  const text = asString(value);
+  if (!text) return undefined;
+  const lines = text.split(/\r\n|\r|\n/).flatMap((line) => {
+    const heading = /^#{1,6}\s+(.+)$/.exec(line.trim());
+    if (heading) return [`**${readFormatting(heading[1])}**`];
+    const read = readFormatting(line);
+    return read || !line.trim() ? [read] : [];
+  });
+  const joined = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return joined || undefined;
 }
 
 function toIngredients(value: unknown): RecipeIngredient[] {
@@ -291,6 +338,12 @@ function toInstructions(value: unknown): RecipeInstruction[] {
  * printed on a recipe card as a tag is noise, so anything shaped like one is
  * dropped rather than shown.
  */
+/** A source that is a website's name or address ("allrecipes.com",
+    "https://…"), not the person a recipe came from. */
+function looksLikeSite(source: string): boolean {
+  return /^(?:https?:\/\/|www\.)/i.test(source) || /^[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}(?:\/\S*)?$/i.test(source);
+}
+
 function toTags(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) return undefined;
   const tags = value
@@ -336,6 +389,8 @@ export function adaptPaprikaRecipe(value: unknown): Recipe | null {
 
   const sourceUrl = asString(data.source_url);
   const servings = asString(data.servings);
+  const source = asString(data.source);
+  const tags = toTags(data.categories);
 
   return {
     title: title ?? "Untitled recipe",
@@ -343,17 +398,23 @@ export function adaptPaprikaRecipe(value: unknown): Recipe | null {
     // which we never keep (see `withoutWebsiteDescription` in lib/cookpilot.ts);
     // without a source link it is the cook's own. `notes` is always theirs, so
     // it lands in their own field rather than behind the website toggle.
-    description: sourceUrl ? undefined : asString(data.description),
-    note: asString(data.notes),
+    description: sourceUrl ? undefined : paragraphText(data.description),
+    note: paragraphText(data.notes),
     sourceUrl,
-    sourceName: asString(data.source) ?? (sourceUrl ? hostnameOf(sourceUrl) : undefined),
+    sourceName: source ?? (sourceUrl ? hostnameOf(sourceUrl) : undefined),
+    // Paprika's Source, typed by the cook with no link saved alongside, is who
+    // the recipe came from ("Aunt Ruth"): the card's own Source. One saved
+    // from a website names the site, and its link prints instead.
+    contributor: source && !sourceUrl && !looksLikeSite(source) ? source : undefined,
+    // The cook's own groupings, so the printed Category shows them all.
+    category: tags?.join(", "),
     prepTime: asString(data.prep_time),
     cookTime: asString(data.cook_time),
     totalTime: asString(data.total_time),
     servings,
     ingredients,
     instructions,
-    tags: toTags(data.categories),
+    tags,
   };
 }
 
@@ -375,19 +436,35 @@ function synthesizeId(recipe: Recipe): string {
   return `local-${hash.toString(36)}`;
 }
 
+function firstListedPhoto(value: unknown): Uint8Array<ArrayBuffer> | null {
+  if (!Array.isArray(value)) return null;
+  for (const photo of value) {
+    if (!photo || typeof photo !== "object") continue;
+    const data = (photo as AnyRecord).data ?? (photo as AnyRecord).photo_data;
+    const bytes = typeof data === "string" ? decodeBase64(data) : null;
+    if (bytes) return bytes;
+  }
+  return null;
+}
+
 function toEntry(value: unknown): PaprikaEntry | null {
   const recipe = adaptPaprikaRecipe(value);
   if (!recipe) return null;
   const data = value as AnyRecord;
 
   const id = asString(data.uid) ?? synthesizeId(recipe);
+  // The recipe's photo, best first: its main photo, then the first photo in
+  // its `photos` list (the pictures Paprika places in the text with
+  // `[photo:Name]`, the cook's own and embedded the same way), then the
+  // website's photo (`image_url`), which is only a link and the site's.
   const photoBytes =
-    typeof data.photo_data === "string" ? decodeBase64(data.photo_data) : null;
+    (typeof data.photo_data === "string" ? decodeBase64(data.photo_data) : null) ?? firstListedPhoto(data.photos);
+  const websiteImage = photoBytes ? undefined : bestRecipeImageFrom(data.image_url);
 
   return {
     id,
     queueId: paprikaQueueId(id),
-    recipe,
+    recipe: websiteImage ? { ...recipe, image: websiteImage, imageFromWebsite: true } : recipe,
     // The type is a guess in the same way every Paprika photo is a JPEG: the
     // browser sniffs the real one when it renders, and Storage re-reads it on
     // upload, so a wrong guess here costs nothing.

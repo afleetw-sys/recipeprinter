@@ -21,7 +21,7 @@ import type { PageSheet } from "@/lib/usePrintSheets";
  * still read for a recipe that has never been given one.
  */
 export function bookRecipeImage(
-  item: { method?: QueueItem["method"]; recipe?: Pick<Recipe, "image" | "imageChosen"> },
+  item: { method?: QueueItem["method"]; recipe?: Pick<Recipe, "image" | "imageChosen" | "imageFromWebsite"> },
   placement: RecipePagePlacement | undefined,
   ownPhotosOnly: boolean | undefined,
   websitePhotos?: boolean,
@@ -32,18 +32,17 @@ export function bookRecipeImage(
   // books kept on the page, which a linked recipe's newer choice replaces.
   if (item.recipe?.imageChosen) return item.recipe.image || undefined;
   if (placement?.photoUrl !== undefined) return placement.photoUrl || undefined;
-  const ownFile = item.method === "image" || item.method === "paprika";
+  const ownFile = (item.method === "image" || item.method === "paprika") && !item.recipe?.imageFromWebsite;
   return ownFile || websitePhotos ? item.recipe?.image || undefined : undefined;
 }
 
 /** Whether a recipe's imported photo is a website's, the kind a book of the
     cook's own photos holds back until `websitePhotos` is on. */
-export function hasWebsitePhoto(item: { method?: QueueItem["method"]; recipe?: Pick<Recipe, "image" | "imageChosen"> }): boolean {
+export function hasWebsitePhoto(item: { method?: QueueItem["method"]; recipe?: Pick<Recipe, "image" | "imageChosen" | "imageFromWebsite"> }): boolean {
   return (
     Boolean(item.recipe?.image) &&
     !item.recipe?.imageChosen &&
-    item.method !== "image" &&
-    item.method !== "paprika"
+    (Boolean(item.recipe?.imageFromWebsite) || (item.method !== "image" && item.method !== "paprika"))
   );
 }
 

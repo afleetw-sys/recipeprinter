@@ -150,6 +150,10 @@ export interface Recipe {
       website's photo back otherwise (lib/bookPhotos.ts). Part of the recipe,
       not the book, so the choice follows a linked recipe into every format. */
   imageChosen?: boolean;
+  /** `image` is a website's photo, linked, although the recipe came from the
+      cook's own file (a Paprika export's `image_url`). A book of the cook's
+      own photos holds it back like any website's (lib/bookPhotos.ts). */
+  imageFromWebsite?: boolean;
   sourceUrl?: string;
   sourceName?: string;
   /** The language the recipe is written in, as a BCP 47 tag ("de", "pt-BR").
@@ -201,11 +205,13 @@ export interface Recipe {
   datePublished?: string;
 
   /** Who in the family this recipe came from ("Aunt Carroll"). The cook's own:
-      an import never fills it. Printed where the theme shows Contributor
-      (lib/recipeFields.ts). */
+      a website import never fills it; a Paprika file fills it from the
+      Source the cook typed there (lib/paprikaImport.ts). Printed where the
+      theme shows Contributor (lib/recipeFields.ts). */
   contributor?: string;
   /** The cook's own grouping ("Side Dishes"). Never filled from an imported
-      `course`, which would start printing on cards that never showed one. */
+      `course`, which would start printing on cards that never showed one; a
+      Paprika file's categories fill it, being the cook's own. */
   category?: string;
   /** Not a recipe: a gift card (lib/giftCard.ts), printed through the card
       renderer in RecipePrinter's own gift card design (components/gift/GiftCardDesign).
