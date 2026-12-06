@@ -6,6 +6,7 @@ import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { CheckIcon, ClockIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
 import { Badge } from "@/components/Controls";
 import { hasPartnerEntitlement } from "@/lib/partner";
+import { usePartnerMenuRow } from "@/lib/partnerMenu";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { FreePlanCards } from "@/components/FreePlanCards";
@@ -123,7 +124,10 @@ export function AccountProStatus({ user }: { user: User }) {
   // that hadn't opened /print was shown "10 free recipe imports" in the
   // account menu. A failed read changes nothing.
   const hasPro = hasProEntitlement(effectiveProInfo.customerInfo);
+  // Free cookbooks (the `partner` entitlement) come with partner and gift invites alike; only a
+  // real partner gets the badge, by the same flag as their Partner menu row.
   const isPartner = hasPartnerEntitlement(effectiveProInfo.customerInfo);
+  const isRealPartner = usePartnerMenuRow(uid, true);
   useEffect(() => {
     if (hasPro) markImportsUnlimited();
     else if (proInfoStatus === "ok") clearImportsUnlimited();
@@ -253,11 +257,11 @@ export function AccountProStatus({ user }: { user: User }) {
                   <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
                   <h3 className="text-cp-body font-extrabold text-ink">Pro</h3>
                   <Badge tone="success">Your plan</Badge>
-                  {isPartner && <Badge>Partner</Badge>}
+                  {isRealPartner && <Badge>Partner</Badge>}
                 </div>
                 {isPartner && (
                   <p className="mt-1 text-cp-small font-bold text-ink">
-                    Your partnership includes free cookbooks.
+                    Free cookbooks are included too.
                   </p>
                 )}
                 {/* What they pay, not today's price list. When RevenueCat

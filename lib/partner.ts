@@ -45,9 +45,16 @@ export type PartnerPerks = {
   untilMs: number | null;
 };
 
+/**
+ * What an invite is, as CookPilot's `InviteKind`. A partner gets the partner page, the Partner menu
+ * row and any referral codes; a gift gets the same free things with none of that (/welcome).
+ * Missing on anything from before kinds, which were all partners.
+ */
+export type InviteKind = "partner" | "gift";
+
 export type PartnerRedeemResult =
   /** `referralLink`: the code in their recipeprinter.com/p/{CODE} link, when the invite gives one. */
-  | { ok: true; perks: PartnerPerks; referralLink?: string | null }
+  | { ok: true; kind?: InviteKind; perks: PartnerPerks; referralLink?: string | null }
   | { ok: false; reason: "not_found" | "already_redeemed" };
 
 /** A signed-in account's partner page (/partner), as CookPilot's `partnerMe`. */
@@ -55,6 +62,7 @@ export type PartnerMe =
   | { partner: false }
   | {
       partner: true;
+      kind?: InviteKind;
       perks: PartnerPerks;
       cookbooksUsed: number;
       referralLink: string | null;
