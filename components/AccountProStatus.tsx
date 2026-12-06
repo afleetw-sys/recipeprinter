@@ -59,7 +59,7 @@ export function AccountProStatus({ user }: { user: User }) {
   const [proMirrorSyncedAtMs, setProMirrorSyncedAtMs] = useState<number | null>(null);
   const [proInfoLoading, setProInfoLoading] = useState(false);
   const [proMessage, setProMessage] = useState<string | null>(null);
-  const { label: price, format: formatPaid, currency } = useVisitorPrices();
+  const { label: price, format: formatPaid, currency, free } = useVisitorPrices();
 
   const refreshProCustomerInfo = useCallback(async () => {
     const [liveResult, mirrorResult] = await Promise.allSettled([
@@ -238,7 +238,7 @@ export function AccountProStatus({ user }: { user: User }) {
                   from 640px up, where the comparison reads as one. */}
               <div className="hidden h-full flex-col rounded-xl border border-line bg-card p-cp-5 sm:flex">
                 <h3 className="text-cp-body font-extrabold text-ink">Free</h3>
-                <p className="mt-1 text-cp-body font-bold text-ink-soft">$0</p>
+                <p className="mt-1 text-cp-body font-bold text-ink-soft">{free}</p>
                 <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">
                   {BASIC_BENEFITS.map((benefit) => (
                     <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">

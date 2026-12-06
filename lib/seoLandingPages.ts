@@ -4534,7 +4534,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           title: "Getting started",
           rows: [
             { feature: "What you have to install", us: "Nothing, any browser", them: "The iPhone or Android app" },
-            { feature: "What it costs to start", us: "Free, no account", them: "Free app, $4.99 a month for extras" },
+            { feature: "What it costs to start", us: "Free, no account", them: "Free app, $\u20604.99 a month for extras" },
           ],
         },
       ],

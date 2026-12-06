@@ -130,7 +130,7 @@ function CaptureBlock({ page }: { page: SeoLandingPage }) {
           sits right under the component rather than needing extra distance
           from it too. */}
       {page.captureReassurance && (
-        <p className="mt-cp-3 text-cp-small font-semibold text-ink">{page.captureReassurance}</p>
+        <p className="mt-cp-3 text-cp-small font-semibold text-ink"><PriceText>{page.captureReassurance}</PriceText></p>
       )}
       {page.importHint && (
         <p className={`${page.captureReassurance ? "mt-cp-2" : "mt-cp-3"} text-cp-small text-ink-soft`}>
@@ -166,11 +166,14 @@ type PhraseLink = { phrase: string; href: string };
 const PRO_LINK: PhraseLink = { phrase: "RecipePrinter Pro", href: "/pricing" };
 
 /** `text` with the first occurrence of each phrase linked. `wrap` dresses the
-    plain runs between links (PriceText, for copy that names our price). */
+    plain runs between links. */
 function withLinks(
   text: string,
   links: PhraseLink[] | undefined,
-  wrap: (run: string) => ReactNode = (run) => run,
+  // Every run goes through PriceText, so a price anywhere in the copy is
+  // the visitor's, linked or not (a run beside a link is no longer a string
+  // by the time a component downstream could localize it).
+  wrap: (run: string) => ReactNode = (run) => <PriceText>{run}</PriceText>,
 ): ReactNode {
   const hits = (links ?? [])
     .map((link) => ({ ...link, at: text.indexOf(link.phrase) }))
@@ -346,7 +349,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
           </ul>
           {page.answerList.outro && (
             <p className="mt-cp-4 max-w-[46rem] text-ink-soft text-cp-body leading-relaxed">
-              {withLinks(page.answerList.outro, page.answerList.links, (run) => <PriceText>{run}</PriceText>)}
+              {withLinks(page.answerList.outro, page.answerList.links)}
             </p>
           )}
         </section>

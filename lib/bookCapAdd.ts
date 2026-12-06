@@ -5,3 +5,22 @@
  * chapter Add buttons can't drift apart again.
  */
 export const BUY_AND_ADD_RECIPES = "Buy & add recipes";
+
+type AddLabelInput = {
+  cookbookMode: boolean;
+  recipeCount: number;
+  /** The free preview is full, so adding goes to checkout first. */
+  bookCapReached: boolean;
+  /** The cook has a gifted cookbook to spend, so it unlocks rather than buys. */
+  gift: boolean;
+};
+
+/**
+ * The phone bottom bar's Add tile. The rail's Add button changes to
+ * "Buy & add recipes" when a free preview is full; this tile goes to the same
+ * checkout, so it says so too, in the few words a 92px tile has room for.
+ */
+export function phoneAddTileLabel({ cookbookMode, recipeCount, bookCapReached, gift }: AddLabelInput): string {
+  if (bookCapReached) return gift ? "Unlock & add" : "Buy & add";
+  return cookbookMode ? "Add recipe" : recipeCount > 0 ? "Add more" : "Add recipe";
+}

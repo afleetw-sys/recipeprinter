@@ -5,12 +5,12 @@ import { LandingCta, LandingFrame, LandingHero, LandingSection } from "@/compone
 import { Breadcrumb } from "@/components/seo/Breadcrumb";
 import { FaqCards } from "@/components/seo/FaqCards";
 import { PricingProButton } from "@/components/seo/PricingProButton";
+import { AnnualSavingsPercent, PriceText } from "@/components/PriceText";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 import {
   PRO_ANNUAL_PRICE_FALLBACK,
   PRO_MONTHLY_PRICE_FALLBACK,
-  proAnnualSavingsPercent,
 } from "@/lib/proProduct";
 import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { absoluteUrl, breadcrumbNode, faqJsonLd, pageMetadata } from "@/lib/seo";
@@ -139,10 +139,10 @@ export default function PricingPage() {
               <h2 className="text-cp-h2 font-extrabold text-ink">RecipePrinter Pro</h2>
             </div>
             <p className="mt-cp-2 text-cp-body font-bold text-ink">
-              {PRO_MONTHLY_PRICE_FALLBACK} or {PRO_ANNUAL_PRICE_FALLBACK}
+              <PriceText>{`${PRO_MONTHLY_PRICE_FALLBACK} or ${PRO_ANNUAL_PRICE_FALLBACK}`}</PriceText>
             </p>
             <p className="text-cp-small text-ink-soft">
-              Annual saves {proAnnualSavingsPercent()}%. Cancel any time from Settings.
+              Annual saves <AnnualSavingsPercent />%. Cancel any time from Settings.
             </p>
             <PlanList items={PRO_BENEFITS} />
             <div className="mt-cp-6">
@@ -163,7 +163,7 @@ export default function PricingPage() {
           </p>
           <div className="mt-cp-6 flex flex-col rounded-2xl border border-line bg-card p-cp-6 text-left">
             <p className="text-cp-body font-bold text-ink">
-              {COOKBOOK_PRICE_FALLBACK} per cookbook to download or add more
+              <PriceText>{`${COOKBOOK_PRICE_FALLBACK} per cookbook to download or add more`}</PriceText>
             </p>
             <PlanList items={COOKBOOK_POINTS} />
             <Link href="/make-your-own-cookbook" className="btn btn-secondary mt-cp-6 w-full">

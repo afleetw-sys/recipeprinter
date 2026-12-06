@@ -18,3 +18,9 @@ export function PriceText({ children }: { children: ReactNode }) {
   const { label } = useVisitorPrices();
   return typeof children === "string" ? label(children) : children;
 }
+
+/** What annual saves over monthly, in the visitor's currency: the ratio
+    differs a little from one currency's prices to the next (31% to 35%). */
+export function AnnualSavingsPercent() {
+  return <>{useVisitorPrices().annualSavingsPercent}</>;
+}

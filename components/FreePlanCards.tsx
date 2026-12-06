@@ -29,7 +29,7 @@ export function FreePlanCards({
       you're actually choosing. */
   const [billingCycle, setBillingCycle] = useState<ProBillingCycle>(proCycleToOpenOn);
   const saleLive = useSaleLive();
-  const { label: price, annualSavingsPercent, annualPerMonth, annualTotal } = useVisitorPrices();
+  const { label: price, annualSavingsPercent, annualPerMonth, annualTotal, free } = useVisitorPrices();
 
   return (
     <div>
@@ -43,7 +43,7 @@ export function FreePlanCards({
             inside each card goes. */}
         <div className="flex h-full flex-col rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
           <h3 className="text-cp-body font-extrabold text-ink">Free</h3>
-          <p className="mt-1 text-cp-body font-bold text-ink-soft">$0</p>
+          <p className="mt-1 text-cp-body font-bold text-ink-soft">{free}</p>
           <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">
             {BASIC_BENEFITS.map((benefit) => (
               <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">

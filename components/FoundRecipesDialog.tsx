@@ -1,6 +1,7 @@
 "use client";
 
 import { SalePrice } from "@/components/SalePrice";
+import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Recipe } from "@/types/recipe";
 import type { RecipeChoice } from "@/lib/recipeChoice";
@@ -89,6 +90,7 @@ export function FoundRecipesDialog({
   /** Pro on the free plan, buying the book in a cookbook. */
   onGetAll: () => void;
 }) {
+  const { label: local } = useVisitorPrices();
   const summaries = useMemo(() => choice.recipes.map(summaryOf), [choice.recipes]);
   const count = choice.recipes.length;
   const fits = Math.min(limit, count);
@@ -150,7 +152,7 @@ export function FoundRecipesDialog({
       {bookPrice ? (
         <>
           {" · "}
-          <SalePrice price={bookPrice} was={bookWasPrice} />
+          <SalePrice price={local(bookPrice)} was={bookWasPrice ? local(bookWasPrice) : bookWasPrice} />
         </>
       ) : null}
     </>

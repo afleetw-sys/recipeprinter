@@ -144,6 +144,7 @@ export function MobilePagesPanel({
   onAddBlankPage,
   onAddToChapter,
   onAddRecipe,
+  bookStatus,
   onReorderChapter,
   onDeleteChapter,
 }: {
@@ -191,6 +192,8 @@ export function MobilePagesPanel({
   onAddToChapter: (sectionId: string, from: "new" | "book") => void;
   /** Add's "Recipe" outside a chapter: the add dialog, as the toolbar opens it. */
   onAddRecipe: () => void;
+  /** A free preview's "3 of 10 free · Buy now" line, under the title. */
+  bookStatus?: ReactNode;
   /** A chapter dragged into place on the board: before `beforeId`, or last. */
   onReorderChapter: (sectionId: string, beforeId: string | null) => void;
   /** A ticked chapter's Delete: the confirm the chapter menu's Delete asks. */
@@ -1056,6 +1059,7 @@ export function MobilePagesPanel({
           </div>
         )}
       </div>
+      {!organizing && bookStatus ? <div className="recipe-pages-view__status">{bookStatus}</div> : null}
       {organizing && (
         <p className="recipe-pages-view__hint">
           {boards && !openGroup

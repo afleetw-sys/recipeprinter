@@ -6243,6 +6243,11 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   font-size: var(--cp-fs-dialog-title);
   font-weight: 800;
 }
+/* A free preview's "3 of 10 free · Buy now", under Pages: the rail's line. */
+.recipe-pages-view__status {
+  flex: none;
+  padding: 0 14px 6px;
+}
 .recipe-pages-view__hint {
   flex: none;
   margin: 0;
