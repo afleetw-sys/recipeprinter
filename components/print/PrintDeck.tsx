@@ -1308,6 +1308,7 @@ export function PrintDeck(props: PrintDeckProps) {
     sheet: PageSheet,
     focused: boolean,
     role: "left" | "right" | "single" = "single",
+    spreadActive = focused,
   ) => (
     <ScaledPage
       photoWarnings
@@ -1323,6 +1324,9 @@ export function PrintDeck(props: PrintDeckProps) {
       pageLooks={projectMeta.meta.pageLooks}
       sampleLines={projectMeta.meta.sampleLines}
       elementTargets={focused}
+      // Both halves of the spread in front of the cook: a photo on the page
+      // facing the focused one drags too, with no click first.
+      photoDrag={spreadActive}
       setElementStyle={projectMeta.setElementStyle}
       photoScale={previewPhotoScale}
       doubleSided={continueOnBack}
@@ -2202,7 +2206,7 @@ export function PrintDeck(props: PrintDeckProps) {
                         // does nothing, which is right — there is no text there
                         // to have been aiming at.
                       >
-                        {renderDeckPage(pageNav, pageSheet, isFocused, role)}
+                        {renderDeckPage(pageNav, pageSheet, isFocused, role, isActive)}
                       </div>
                     );
                   };

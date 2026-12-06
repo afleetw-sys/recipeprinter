@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CoverConfig, RecipePagePlacement, SectionMeta } from "@/types/recipe";
-import { coverWithPhotoLayout, placementWithPhotoMode, sectionWithSlotPhoto } from "@/lib/photoChoices";
+import { coverWithPhotoLayout, placementWithPhotoMode, sectionWithSlotPhoto, slotPickerPhoto } from "@/lib/photoChoices";
 
 // Choosing None hides a page's photo. It never deletes it: choosing a photo
 // layout again shows the same photos, with the same crop. The front cover's
@@ -50,6 +50,35 @@ describe("photo layouts", () => {
       const hidden = coverWithPhotoLayout(page, "none");
       expect(hidden.layout).toBe("typographic");
       expect(coverWithPhotoLayout(hidden, "shown")).toEqual(page);
+    }
+  });
+});
+
+// A chapter's photo page in a collage: unticking its first photo took it off
+// the page but left it ticked in the picker, and it could never be unticked
+// (Amelia, 2026-12-04). The slot still held the single photo from before it
+// was a collage, and the picker showed that photo as chosen whatever the
+// collage held. The rule: while a slot shows its collage, the picker's chosen
+// photos are the collage's, on the chapter opener and its photo page alike.
+describe("a chapter collage's picker", () => {
+  it("ticks exactly the photos the collage shows, before and after one is unticked", () => {
+    for (const slot of ["card", "art"] as const) {
+      const keys = slot === "card"
+        ? ({ url: "cardPhotoUrl", grid: "cardGridImages" } as const)
+        : ({ url: "artPhotoUrl", grid: "artGridImages" } as const);
+      const before = sectionWithSlotPhoto(
+        { id: "s1", title: "Dinners", itemIds: [], [keys.url]: "first.jpg" } as SectionMeta,
+        slot,
+        "grid",
+        { gridImages: ["first.jpg", "second.jpg"] },
+      );
+      const ticked = (section: SectionMeta) =>
+        Array.from(new Set([slotPickerPhoto(section, slot, "grid"), ...(section[keys.grid] ?? [])].filter(Boolean)));
+      expect(ticked(before), slot).toEqual(["first.jpg", "second.jpg"]);
+      const after = sectionWithSlotPhoto(before, slot, "grid", { gridImages: ["second.jpg"] });
+      expect(ticked(after), slot).toEqual(["second.jpg"]);
+      // Still a single photo (no collage yet), the picker shows it chosen.
+      expect(slotPickerPhoto(after, slot, "photo"), slot).toBe("first.jpg");
     }
   });
 });

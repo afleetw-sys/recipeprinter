@@ -367,17 +367,25 @@ export function ElementPageProvider({
   page,
   looks,
   targets = false,
+  photoDrag = false,
   setStyle,
   children,
 }: {
   page: string | undefined;
   looks: PageLooks | undefined;
   targets?: boolean;
+  /** Its photos drag to a new crop without the page being the focused one:
+      both halves of the spread in front of the cook. A press on the facing
+      page's photo did nothing until a click had focused that half (Amelia,
+      2026-12-04). `setStyle` is only ever the photo drag's. */
+  photoDrag?: boolean;
   setStyle?: SetElementStyle;
   children: ReactNode;
 }) {
   return (
-    <ElementPageContext.Provider value={{ page, elements: pageElements(looks, page), targets, setStyle: targets ? setStyle : undefined }}>
+    <ElementPageContext.Provider
+      value={{ page, elements: pageElements(looks, page), targets, setStyle: targets || photoDrag ? setStyle : undefined }}
+    >
       {children}
     </ElementPageContext.Provider>
   );

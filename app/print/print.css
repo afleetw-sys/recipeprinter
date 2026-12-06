@@ -8534,9 +8534,9 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   position: relative;
   display: block;
   flex: 0 1 auto;
-  width: 220px;
-  max-width: 55%;
-  max-height: 200px;
+  width: 150px;
+  max-width: 45%;
+  max-height: 140px;
   overflow: hidden;
   border: 1px solid var(--cp-line);
   border-radius: 10px;

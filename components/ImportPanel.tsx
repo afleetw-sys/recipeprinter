@@ -11,6 +11,7 @@ import {
   type FormEvent,
   type MutableRefObject,
 } from "react";
+import { flushSync } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
@@ -79,6 +80,46 @@ const MODES: {
 
 const PRIMARY_MODES = MODES.filter((mode) => mode.id === "url" || mode.id === "apps");
 const OVERFLOW_MODES = MODES.filter((mode) => mode.id === "image" || mode.id === "text");
+
+/** Room left above and below the revealed controls: clear of the sticky site
+    header at the top, and a breath off the keyboard at the bottom. */
+const REVEAL_TOP_GAP = 72;
+const REVEAL_BOTTOM_GAP = 16;
+
+/**
+ * Scrolls `target` (a tab's submit button) up into the part of the screen you
+ * can see, without pushing `anchor` (its field) off the top, and only when it
+ * is not already showing.
+ *
+ * Measured against the visual viewport, not the window: Safari lays the
+ * keyboard over the page, so a button can be inside the window and still be
+ * under the keyboard. Focusing a field brings the keyboard up a moment later,
+ * so it measures again each time the visible area changes in the next second.
+ */
+function revealAction(target: HTMLElement | null, anchor: HTMLElement | null) {
+  if (!target) return;
+  const reveal = () => {
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = top + (viewport?.height ?? window.innerHeight);
+    const targetBox = target.getBoundingClientRect();
+    const anchorTop = (anchor ?? target).getBoundingClientRect().top;
+    const below = targetBox.bottom + REVEAL_BOTTOM_GAP - bottom;
+    const above = top + REVEAL_TOP_GAP - Math.min(anchorTop, targetBox.top);
+    if (below > 0) {
+      // Never so far that the field slides under the header.
+      const room = Math.max(0, anchorTop - (top + REVEAL_TOP_GAP));
+      window.scrollBy({ top: Math.min(below, room), behavior: "smooth" });
+    } else if (above > 0) {
+      window.scrollBy({ top: -above, behavior: "smooth" });
+    }
+  };
+  reveal();
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  viewport.addEventListener("resize", reveal);
+  window.setTimeout(() => viewport.removeEventListener("resize", reveal), 1_000);
+}
 
 const loadRecipeApps = () => retryChunkLoad(() => import("@/components/import/RecipeAppsPanel"));
 
@@ -257,6 +298,10 @@ export function ImportPanel({
   const [overflowOpen, setOverflowOpen] = useState(false);
   const overflowRef = useRef<HTMLDivElement | null>(null);
   const urlRef = useRef<HTMLInputElement | null>(null);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  // Whichever submit is showing: the link row has its own, every other tab
+  // shares the one under the form, and only one is ever rendered.
+  const submitRef = useRef<HTMLButtonElement | null>(null);
 
   // The fields are in the server-rendered HTML, so on a slow phone someone can
   // paste before React has taken the page over, and React 18 does not replay
@@ -357,12 +402,39 @@ export function ImportPanel({
   // a second press works as well as the first.
   const [reselects, setReselects] = useState(0);
 
+  // On the other tabs a second press is read the same way people were reading
+  // it: as asking for the thing the tab is for. A phone replay (2026-12-04)
+  // showed someone pressing the Link tab they were already on ten times and the
+  // Photo tab twice, expecting each press to do something. So pressing Link or
+  // Text again puts the cursor in the box, and Photo opens the photo picker,
+  // and each also scrolls the tab's own button into view if it is off screen
+  // or under the keyboard, because that button is the next step.
+  //
+  // Photo opens the picker on the FIRST press too, on a touch screen: a tile
+  // marked Photo reads as "pick a photo", and the box it would otherwise
+  // reveal is only a second place to press for the same picker. Not with a
+  // mouse, where the box is also where photos are dropped and a file dialog
+  // jumping open would be in the way.
   function chooseMode(nextMode: ImportTab) {
-    if (nextMode === mode) setReselects((count) => count + 1);
-    setMode(nextMode);
+    const reselected = nextMode === mode;
+    if (reselected) setReselects((count) => count + 1);
+    const canAddPhoto = imageFiles.length < MAX_IMAGE_FILES && !pdfAttached;
+    const touch = window.matchMedia?.("(pointer: coarse)").matches === true;
+    const openPicker = nextMode === "image" && canAddPhoto && (reselected || touch);
+    // The picker is the box's own file input, which only exists once the
+    // Photo tab has rendered, and it has to be opened inside this press for
+    // the browser to allow it. So render now, then open it.
+    if (openPicker && !reselected) flushSync(() => setMode(nextMode));
+    else setMode(nextMode);
     onModeChange?.(nextMode);
     setOverflowOpen(false);
     resetError();
+    if (reselected) {
+      const field = nextMode === "url" ? urlRef.current : nextMode === "text" ? textRef.current : null;
+      field?.focus({ preventScroll: true });
+      if (nextMode !== "apps") revealAction(submitRef.current ?? field, field ?? submitRef.current);
+    }
+    if (openPicker) photoInputRef.current?.click();
   }
 
   function resetError() {
@@ -719,6 +791,7 @@ export function ImportPanel({
               )}
               {!hideSubmit && (
                 <button
+                  ref={submitRef}
                   type="submit"
                   aria-busy={submitBusy || undefined}
                   className="btn btn-primary rp-import-submit mt-cp-2 w-full lg:mt-0 lg:w-auto lg:shrink-0"
@@ -784,6 +857,7 @@ export function ImportPanel({
                   title={imageFiles.length > 0 ? "Add another photo" : undefined}
                 >
                   <input
+                    ref={photoInputRef}
                     type="file"
                     accept="image/*,application/pdf,.pdf"
                     multiple
@@ -837,7 +911,12 @@ export function ImportPanel({
         )}
 
         {mode !== "url" && !hideSubmit && (
-          <button type="submit" aria-busy={submitBusy || undefined} className="btn btn-primary rp-import-submit w-full">
+          <button
+            ref={submitRef}
+            type="submit"
+            aria-busy={submitBusy || undefined}
+            className="btn btn-primary rp-import-submit w-full"
+          >
             {submitFace}
           </button>
         )}

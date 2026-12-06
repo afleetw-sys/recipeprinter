@@ -78,7 +78,7 @@ import {
   resolveCardPhotoMode,
   resolveArtPhotoMode,
 } from "@/lib/project";
-import { coverShowsPhoto, coverWithPhotoLayout } from "@/lib/photoChoices";
+import { coverShowsPhoto, coverWithPhotoLayout, slotPickerPhoto } from "@/lib/photoChoices";
 import { type CookbookScaffoldPatch } from "@/lib/projectCopy";
 import { materializeProjectPhotos } from "@/lib/photoStorage";
 import {
@@ -132,6 +132,7 @@ import { applyRecipeTargetEdit, useRecipeInlineEditor } from "@/lib/useRecipeInl
 import { useRailDrag, type RailDragKind, type RailDropResolved } from "@/lib/useRailDrag";
 import { useRailSelection } from "@/lib/useRailSelection";
 import { PAGE_DIMS } from "@/lib/printGeometry";
+import { twoPerSheetOffered as isTwoPerSheetOffered } from "@/lib/twoUpPages";
 import { addRecipeTarget, replacementTarget } from "@/lib/addRecipeTarget";
 import { proStatusKnown, useRunWhenKnown } from "@/lib/proStatusGate";
 import { isDeckMobile, useDeckMobile, useDeckScroller } from "@/lib/useDeckScroller";
@@ -250,6 +251,7 @@ import { DEFAULT_FONT_SCALE, type FontScale } from "@/lib/fontScale";
 import {
   collagePhotoElement,
   hasNonNormalTextSize,
+  ownPageAddress,
   ownPageElements,
   prunePageLooks,
   REPEATED_PART_ADDRESSES,
@@ -3967,10 +3969,8 @@ export default function PrintPage() {
   // above, this is NOT recipe-count-dependent: it's what lets an empty
   // project's library picker still offer exactly one pick rather than none.
   const singleRecipeOnly = !cookbookMode && !hasMultiRecipeEntitlement(effectiveCustomerInfo.customerInfo);
-  // Two 4x6 cards to a sheet, on every plan, from the first recipe: a job of
-  // one card prints it in both halves (lib/twoUpPages.ts), so five copies of
-  // one card is three sheets, not five half-blank ones (Amelia, 2026-11-13).
-  const twoPerSheetOffered = cardSize === "card-6x4" && !cookbookMode && recipeCount >= 1;
+  // Two 4x6 cards to a sheet, on every plan (lib/twoUpPages.ts).
+  const twoPerSheetOffered = isTwoPerSheetOffered({ cardSize, cookbookMode, recipeCount });
   /** Recipe cards' phone Photos sheet (None / In card): offered once there can
       be more than one card and some card has a photo. One card's own photo
       picker is that card's setting. */
@@ -6467,7 +6467,7 @@ export default function PrintPage() {
     // ImagePicker's own note on why there's no separate single/multi switch.
     const gridImages = section?.cardGridImages ?? [];
     return {
-      photoUrl: section?.cardPhotoUrl,
+      photoUrl: section ? slotPickerPhoto(section, "card", resolveCardPhotoMode(section, photoStyle)) : undefined,
       recipeImages: ownImages,
       // Reached only by the "None" tile now — clears the photo outright.
       onPhotoChange: (url: string | undefined) => {
@@ -6490,7 +6490,7 @@ export default function PrintPage() {
     // See buildCardPhotoEdit: nothing ticked until the cook taps a tile.
     const gridImages = section?.artGridImages ?? [];
     return {
-      photoUrl: section?.artPhotoUrl,
+      photoUrl: section ? slotPickerPhoto(section, "art", resolveArtPhotoMode(section, photoStyle)) : undefined,
       recipeImages: ownImages,
       onPhotoChange: (url: string | undefined) => {
         if (!section || url !== undefined) return;
@@ -7076,6 +7076,9 @@ export default function PrintPage() {
                     layout: urls.length ? "collage" : "typographic",
                   })
                 }
+                gridCrop={(url, index) =>
+                  elementPhotoCrop(ownPageAddress(ownPage.id), collagePhotoElement("photo", index), url, 1)
+                }
                 openSignal={photoDialogSignal(photosKey)}
                 onOpenSignalConsumed={() => clearPhotoDialogSignal(photosKey)}
               />
@@ -7545,6 +7548,14 @@ export default function PrintPage() {
             setCoverForSide(side, { ...placed, photoPlacement: id as "card" | "background" });
           },
         }}
+        gridCrop={(url, index) =>
+          elementPhotoCrop(
+            side === "front" ? "cover" : side === "back" ? "backCover" : "dedication",
+            collagePhotoElement("photo", index),
+            url,
+            1,
+          )
+        }
         openSignal={photoDialogSignal(`cover:${side}`)}
         onOpenSignalConsumed={() => clearPhotoDialogSignal(`cover:${side}`)}
         label={cover.imageUrl || gridImages.length ? "Photo" : "Add photo"}
