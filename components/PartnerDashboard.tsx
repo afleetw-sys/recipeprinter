@@ -15,7 +15,7 @@ function untilText(untilMs: number | null): string {
 }
 
 /** What the deal includes, in the words /partner used when it was claimed. */
-function dealRows({ perks, cookbooksUsed }: Partner) {
+export function dealRows({ perks, cookbooksUsed }: Partner) {
   const rows: { Icon: typeof CrownIcon; title: string; body: string }[] = [];
   if (perks.pro) {
     rows.push({
@@ -160,31 +160,59 @@ export function PartnerDashboard({ partner, welcome }: { partner: Partner; welco
         </section>
       )}
 
-      {rows.length > 0 && (
-        <section className="rounded-xl border border-line bg-card">
-          <h2 className="px-cp-4 pt-cp-4 text-cp-body font-extrabold text-ink sm:px-cp-5">What&apos;s included</h2>
-          <ul className="mt-cp-2 divide-y divide-line">
-            {rows.map(({ Icon, title, body }) => (
-              <li key={title} className="flex items-start gap-cp-3 px-cp-4 py-cp-4 sm:px-cp-5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-ink">
-                  <Icon size={ICON_SIZE.md} />
-                </span>
-                <div>
-                  <p className="text-cp-body font-semibold text-ink">{title}</p>
-                  <p className="mt-0.5 text-cp-small text-ink-soft leading-relaxed">{body}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <Included rows={rows} />
+      <NextSteps />
+    </div>
+  );
+}
 
-      <div className="flex flex-wrap gap-cp-3">
-        <CookbookStartButton />
-        <Link href="/" className="btn btn-secondary">
-          Print recipes
-        </Link>
+function Included({ rows }: { rows: ReturnType<typeof dealRows> }) {
+  if (rows.length === 0) return null;
+  return (
+    <section className="rounded-xl border border-line bg-card">
+      <h2 className="px-cp-4 pt-cp-4 text-cp-body font-extrabold text-ink sm:px-cp-5">What&apos;s included</h2>
+      <ul className="mt-cp-2 divide-y divide-line">
+        {rows.map(({ Icon, title, body }) => (
+          <li key={title} className="flex items-start gap-cp-3 px-cp-4 py-cp-4 sm:px-cp-5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-ink">
+              <Icon size={ICON_SIZE.md} />
+            </span>
+            <div>
+              <p className="text-cp-body font-semibold text-ink">{title}</p>
+              <p className="mt-0.5 text-cp-small text-ink-soft leading-relaxed">{body}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function NextSteps() {
+  return (
+    <div className="flex flex-wrap gap-cp-3">
+      <CookbookStartButton />
+      <Link href="/" className="btn btn-secondary">
+        Print recipes
+      </Link>
+    </div>
+  );
+}
+
+/**
+ * A gift's page (/welcome): what they were given, and nothing about partnering. Gifts are for
+ * people offered free use with nothing expected back, so no link, codes or earnings.
+ */
+export function GiftDashboard({ partner }: { partner: Partner }) {
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-cp-5">
+      <div>
+        <p className="text-cp-label font-semibold uppercase tracking-[0.08em] text-brand-ink">A gift from RecipePrinter</p>
+        <h1 className="mt-cp-2 text-cp-h2 font-extrabold tracking-[-0.02em]">It&apos;s all yours</h1>
+        <p className="mt-cp-2 text-cp-body text-ink-soft leading-relaxed">Here&apos;s what&apos;s included. Enjoy.</p>
       </div>
+      <Included rows={dealRows(partner)} />
+      <NextSteps />
     </div>
   );
 }
