@@ -132,6 +132,7 @@ import { applyRecipeTargetEdit, useRecipeInlineEditor } from "@/lib/useRecipeInl
 import { useRailDrag, type RailDragKind, type RailDropResolved } from "@/lib/useRailDrag";
 import { useRailSelection } from "@/lib/useRailSelection";
 import { PAGE_DIMS } from "@/lib/printGeometry";
+import { twoPerSheetOffered as isTwoPerSheetOffered } from "@/lib/twoUpPages";
 import { addRecipeTarget, replacementTarget } from "@/lib/addRecipeTarget";
 import { proStatusKnown, useRunWhenKnown } from "@/lib/proStatusGate";
 import { isDeckMobile, useDeckMobile, useDeckScroller } from "@/lib/useDeckScroller";
@@ -3967,10 +3968,8 @@ export default function PrintPage() {
   // above, this is NOT recipe-count-dependent: it's what lets an empty
   // project's library picker still offer exactly one pick rather than none.
   const singleRecipeOnly = !cookbookMode && !hasMultiRecipeEntitlement(effectiveCustomerInfo.customerInfo);
-  // Two 4x6 cards to a sheet, on every plan, from the first recipe: a job of
-  // one card prints it in both halves (lib/twoUpPages.ts), so five copies of
-  // one card is three sheets, not five half-blank ones (Amelia, 2026-11-13).
-  const twoPerSheetOffered = cardSize === "card-6x4" && !cookbookMode && recipeCount >= 1;
+  // Two 4x6 cards to a sheet, on every plan (lib/twoUpPages.ts).
+  const twoPerSheetOffered = isTwoPerSheetOffered({ cardSize, cookbookMode, recipeCount });
   /** Recipe cards' phone Photos sheet (None / In card): offered once there can
       be more than one card and some card has a photo. One card's own photo
       picker is that card's setting. */

@@ -16,6 +16,13 @@ import type { PageSheet, RecipeSheetSlot } from "@/lib/usePrintSheets";
  * The cards themselves are the ones the deck already laid out: each card's
  * sheet (one card, its front and maybe its back) becomes one half of a
  * Letter page, in deck order. Nothing is re-measured.
+ *
+ * The two halves always hold two different recipes. A recipe that runs onto a
+ * second card never shares a sheet with its own first card: with two-sided
+ * off that second card is the first one's back to the cook, and printing the
+ * two side by side is a front and back on one sheet (Amelia, 2026-12-06). It
+ * goes on the next sheet instead, and the last half of the sheet before stays
+ * empty. For the same reason a job of one recipe is never offered two-up.
  */
 export interface TwoUpCard {
   slot: RecipeSheetSlot;
@@ -26,10 +33,23 @@ export interface TwoUpCard {
 
 export interface TwoUpPage {
   /** Top half, then bottom half. `null` is an empty half: the last page of an
-      odd number of cards (never a lone card, which fills both halves). */
+      odd number of cards, or one whose next card is the same recipe's. */
   cards: [TwoUpCard | null, TwoUpCard | null];
   /** Print a back side for this sheet of paper. */
   hasBack: boolean;
+}
+
+/** Whether the "Print 2 cards per sheet" checkbox shows. */
+export function twoPerSheetOffered({
+  cardSize,
+  cookbookMode,
+  recipeCount,
+}: {
+  cardSize: string;
+  cookbookMode: boolean;
+  recipeCount: number;
+}): boolean {
+  return cardSize === "card-6x4" && !cookbookMode && recipeCount >= 2;
 }
 
 export function pairCardsOnLetter(sheets: PageSheet[]): TwoUpPage[] {
@@ -39,17 +59,14 @@ export function pairCardsOnLetter(sheets: PageSheet[]): TwoUpPage[] {
     if (!slot || slot.kind !== "recipe") continue;
     cards.push({ slot, needsBack: sheet.backGroupNeeded });
   }
-  // A job of one card fills the sheet with it rather than leaving the bottom
-  // half blank: printing copies of one recipe (the print dialog's Copies)
-  // then gives two cards a sheet. A recipe long enough for two cards or more
-  // pairs its own cards as usual.
-  if (cards.length === 1) cards.push(cards[0]);
-
   const pages: TwoUpPage[] = [];
-  for (let index = 0; index < cards.length; index += 2) {
+  let index = 0;
+  while (index < cards.length) {
     const top = cards[index];
-    const bottom = cards[index + 1] ?? null;
-    const isLast = index + 2 >= cards.length;
+    const next = cards[index + 1];
+    const bottom = next && next.slot.recipeId !== top.slot.recipeId ? next : null;
+    index += bottom ? 2 : 1;
+    const isLast = index >= cards.length;
     const printsSomething = Boolean(top.slot.back || bottom?.slot.back);
     pages.push({
       cards: [top, bottom],
