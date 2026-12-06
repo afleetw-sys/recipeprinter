@@ -2770,13 +2770,14 @@
 .recipe-text-toolbar__list-kind svg {
   flex: none;
 }
+/* Icons only: as narrow as one glyph button. */
 .list-style-menu.list-style-menu {
-  min-width: 10em;
+  min-width: 0;
 }
 .list-style-menu .list-style-menu__item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
 }
 
 /* A worded button in this bar ("Delete 3 lines"): the page toolbar's 10px
