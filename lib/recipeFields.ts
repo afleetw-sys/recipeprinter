@@ -13,11 +13,11 @@ import type { Recipe } from "@/types/recipe";
  * Where a field goes is the theme's placement: the 17 built themes share the
  * default one here, and themes made from data later can carry their own.
  *
- * Every field starts on (Amelia, 2026-11-23). A book no cook has switched a
- * field in stores nothing: a card shows the description under the title and
- * the note after the steps; a cookbook page stacks them in one paragraph under
- * the title (`headnote`, lib/recipeNote.ts) until the cook switches
- * Description or Notes, which makes them two fields as on a card.
+ * Every field starts on (Amelia, 2026-11-23). A card shows the description
+ * under the title and the note after the steps. So does every cookbook made
+ * since 2026-12-06, which starts with Description and Notes switched on. An
+ * older book that never switched either stacks them in one paragraph under
+ * the title (`headnote`, lib/recipeNote.ts), as it always printed.
  */
 
 /**
@@ -73,8 +73,9 @@ export function normalizeFieldSwitches(stored: unknown): FieldSwitches | undefin
   return Object.keys(switches).length > 0 ? switches : undefined;
 }
 
-/** Description and Notes as one paragraph under the title, as a cookbook page
-    has always printed them, until a cook switches either one. */
+/** Description and Notes as one paragraph under the title: a cookbook made
+    before 2026-12-06 whose cook never switched either. New books start with
+    both switched (`scaffoldCookbook` in app/print/page.tsx). */
 export function usesHeadnote(switches: FieldSwitches | undefined, cookbook: boolean): boolean {
   return cookbook && switches?.description === undefined && switches?.note === undefined;
 }

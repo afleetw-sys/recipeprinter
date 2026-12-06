@@ -2014,6 +2014,13 @@ export default function PrintPage() {
     // A book made from here on keeps its theme quiet on recipe pages, even
     // one made from older recipe cards (lib/bookTheme.tsx).
     projectMeta.setQuietTheme();
+    // And prints the description under the title and the notes after the
+    // steps, as a card does (Amelia, 2026-12-06). Books made before keep the
+    // two stacked under the title until the cook switches either (see
+    // `usesHeadnote`): an intro a cook typed there was saved as the note, and
+    // moving it to the foot would change a book they had already finished.
+    projectMeta.setFieldShown("description", true, true);
+    projectMeta.setFieldShown("note", true, true);
     const patch = buildCookbookScaffoldPatch(projectMeta.meta, items ?? []);
     if (patch.template !== template) setTemplate(patch.template);
     // The recipe link is on by default here, the same as on cards:
