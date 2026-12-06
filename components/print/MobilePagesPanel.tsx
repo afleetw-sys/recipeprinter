@@ -145,6 +145,7 @@ export function MobilePagesPanel({
   onAddToChapter,
   onAddRecipe,
   bookStatus,
+  addRecipeLabel,
   onReorderChapter,
   onDeleteChapter,
 }: {
@@ -194,6 +195,9 @@ export function MobilePagesPanel({
   onAddRecipe: () => void;
   /** A free preview's "3 of 10 free · Buy now" line, under the title. */
   bookStatus?: ReactNode;
+  /** Replaces the Add menu's Recipe / New recipe item: "Buy & add recipes" on
+      a full free preview, where both of its adds go to checkout first. */
+  addRecipeLabel?: string;
   /** A chapter dragged into place on the board: before `beforeId`, or last. */
   onReorderChapter: (sectionId: string, beforeId: string | null) => void;
   /** A ticked chapter's Delete: the confirm the chapter menu's Delete asks. */
@@ -1186,7 +1190,7 @@ export function MobilePagesPanel({
                 }}
               >
                 <PlusIcon size={ICON_SIZE.sm} />
-                {openGroup?.sectionId ? "New recipe" : "Recipe"}
+                {addRecipeLabel ?? (openGroup?.sectionId ? "New recipe" : "Recipe")}
               </button>
               {/* In a chapter, one the book already has, as its own item rather
                   than a switch inside the add dialog (Amelia, 2026-12-03). Only

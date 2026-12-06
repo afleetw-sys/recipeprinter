@@ -24,3 +24,12 @@ export function phoneAddTileLabel({ cookbookMode, recipeCount, bookCapReached, g
   if (bookCapReached) return gift ? "Unlock & add" : "Buy & add";
   return cookbookMode ? "Add recipe" : recipeCount > 0 ? "Add more" : "Add recipe";
 }
+
+/**
+ * The phone Pages view's Add menu item for a recipe, in the book or in the
+ * open chapter. Both go to checkout first on a full free preview.
+ */
+export function phonePagesAddRecipeLabel({ bookCapReached, gift }: AddLabelInput): string {
+  if (bookCapReached) return gift ? "Unlock & add recipes" : BUY_AND_ADD_RECIPES;
+  return "Recipe";
+}

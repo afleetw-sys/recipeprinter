@@ -167,7 +167,7 @@ import {
 } from "@/lib/printPrimaryAction";
 import { bookRoomLeft, waitingRecipesMayArrive } from "@/lib/cookbookFreeSize";
 import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
-import { phoneAddTileLabel } from "@/lib/bookCapAdd";
+import { phoneAddTileLabel, phonePagesAddRecipeLabel } from "@/lib/bookCapAdd";
 import { BookCapDialog } from "@/components/print/BookCapDialog";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
@@ -8633,6 +8633,11 @@ export default function PrintPage() {
               // of the rail. Only while the preview is free: a bought book's
               // count is the pages underneath.
               bookStatus={bookRoom !== null ? bookStatusLine("pages") : undefined}
+              addRecipeLabel={
+                bookCapReached
+                  ? phonePagesAddRecipeLabel({ cookbookMode, recipeCount, bookCapReached, gift: hasGiftCredit })
+                  : undefined
+              }
               missingBookPages={missingBookPages}
               onAddBookPage={addBookPage}
               onAddBlankPage={() => {
@@ -8642,12 +8647,18 @@ export default function PrintPage() {
               // Desktop organizer's "Add new / Add existing" (PageRail's
               // openAddToSection): the add dialog aimed at the chapter's end.
               onAddToChapter={(sectionId, from) => {
-                const ids = itemIdsForSection(sectionId);
-                setAddDialogFrom(from);
-                setPendingAddSectionId(sectionId);
-                setPendingAddIndex(ids.length);
-                setPendingAddAfterRecipeId(ids.at(-1) ?? sectionId);
-                setShowAddRecipeDialog(true);
+                const open = () => {
+                  const ids = itemIdsForSection(sectionId);
+                  setAddDialogFrom(from);
+                  setPendingAddSectionId(sectionId);
+                  setPendingAddIndex(ids.length);
+                  setPendingAddAfterRecipeId(ids.at(-1) ?? sectionId);
+                  setShowAddRecipeDialog(true);
+                };
+                // A new recipe on a full free preview buys the book first, as
+                // the desktop organizer's chapter Add does (ChapterAddSplit).
+                if (from === "new" && bookCapReached) buyBookThenAdd(open);
+                else open();
               }}
               onAddRecipe={() => {
                 closePagesPanel();
