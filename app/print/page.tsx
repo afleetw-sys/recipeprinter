@@ -167,6 +167,7 @@ import {
 } from "@/lib/printPrimaryAction";
 import { bookRoomLeft, waitingRecipesMayArrive } from "@/lib/cookbookFreeSize";
 import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
+import { chapterBlankAddRecipeLabel, phoneAddTileLabel, phonePagesAddRecipeLabel } from "@/lib/bookCapAdd";
 import { BookCapDialog } from "@/components/print/BookCapDialog";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
@@ -3994,7 +3995,7 @@ export default function PrintPage() {
    * count, which is the confirmation. Signed out, it asks for sign-in and
    * carries on, still staying, once there is an account.
    */
-  function buyCookbookAndStay(source: "rail" | "sale_banner") {
+  function buyCookbookAndStay(source: "rail" | "pages" | "sale_banner") {
     track("cookbook_buy_here", { source, recipeCount, price: cookbookPrice });
     cookbookPurchaseThenRef.current = "stay";
     void purchaseCookbookAndContinue((freshPurchase) => {
@@ -5570,7 +5571,7 @@ export default function PrintPage() {
    * header, beside Buy & download, the same as for recipe cards
    * (`renderSaveControl`).
    */
-  const railBookHeader = cookbookMode ? (
+  const bookStatusLine = (source: "rail" | "pages") => (
     <div className="recipe-page-rail__book">
       <p className="recipe-page-rail__book-meta">
         <span>
@@ -5583,7 +5584,7 @@ export default function PrintPage() {
           <button
             type="button"
             className="recipe-page-rail__book-buy"
-            onClick={() => buyCookbookAndStay("rail")}
+            onClick={() => buyCookbookAndStay(source)}
             disabled={cookbookPurchaseBusy}
           >
             Buy now
@@ -5591,7 +5592,8 @@ export default function PrintPage() {
         ) : null}
       </p>
     </div>
-  ) : null;
+  );
+  const railBookHeader = cookbookMode ? bookStatusLine("rail") : null;
 
 
   // The moment the book changes, record that the working copy is ahead of its
@@ -8627,6 +8629,15 @@ export default function PrintPage() {
               doubleSided={continueOnBack}
               showDescription={showDescription}
               cookbookMode={cookbookMode}
+              // The rail's "3 of 10 free · Buy now", on the phone's version
+              // of the rail. Only while the preview is free: a bought book's
+              // count is the pages underneath.
+              bookStatus={bookRoom !== null ? bookStatusLine("pages") : undefined}
+              addRecipeLabel={
+                bookCapReached
+                  ? phonePagesAddRecipeLabel({ cookbookMode, recipeCount, bookCapReached, gift: hasGiftCredit })
+                  : undefined
+              }
               missingBookPages={missingBookPages}
               onAddBookPage={addBookPage}
               onAddBlankPage={() => {
@@ -8636,12 +8647,18 @@ export default function PrintPage() {
               // Desktop organizer's "Add new / Add existing" (PageRail's
               // openAddToSection): the add dialog aimed at the chapter's end.
               onAddToChapter={(sectionId, from) => {
-                const ids = itemIdsForSection(sectionId);
-                setAddDialogFrom(from);
-                setPendingAddSectionId(sectionId);
-                setPendingAddIndex(ids.length);
-                setPendingAddAfterRecipeId(ids.at(-1) ?? sectionId);
-                setShowAddRecipeDialog(true);
+                const open = () => {
+                  const ids = itemIdsForSection(sectionId);
+                  setAddDialogFrom(from);
+                  setPendingAddSectionId(sectionId);
+                  setPendingAddIndex(ids.length);
+                  setPendingAddAfterRecipeId(ids.at(-1) ?? sectionId);
+                  setShowAddRecipeDialog(true);
+                };
+                // A new recipe on a full free preview buys the book first, as
+                // the desktop organizer's chapter Add does (ChapterAddSplit).
+                if (from === "new" && bookCapReached) buyBookThenAdd(open);
+                else open();
               }}
               onAddRecipe={() => {
                 closePagesPanel();
@@ -8732,6 +8749,7 @@ export default function PrintPage() {
           }
           pendingAddAfterRecipeId={pendingAddAfterRecipeId}
           openAddRecipeBelow={openAddRecipeBelow}
+          chapterBlankAddLabel={chapterBlankAddRecipeLabel({ cookbookMode, recipeCount, bookCapReached, gift: hasGiftCredit })}
           renderAllPages={renderAllPages || cardDeckDrawn}
         />
 
@@ -8835,8 +8853,10 @@ export default function PrintPage() {
               </span>
               {/* "Add recipe" for a blank project, "Add more" once there is
                   one — the desktop rail's same rule, read off the same count
-                  (an import still parsing counts), so the two never disagree. */}
-              {cookbookMode ? "Add recipe" : recipeCount > 0 ? "Add more" : "Add recipe"}
+                  (an import still parsing counts), so the two never disagree.
+                  A full free preview says "Buy & add", as the rail does: this
+                  tile goes to the same checkout. */}
+              {phoneAddTileLabel({ cookbookMode, recipeCount, bookCapReached, gift: hasGiftCredit })}
             </button>
             {/* Pages: the same overview the page count's caret opens, a strip of
                 every page under the top bar (MobilePagesPanel), with Organize

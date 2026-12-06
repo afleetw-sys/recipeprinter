@@ -39,6 +39,7 @@ const SOCIAL_BIO_SOURCES = [
   { path: "ig", utmSource: "instagram" },
   { path: "tt", utmSource: "tiktok" },
   { path: "fb", utmSource: "facebook" },
+  { path: "rd", utmSource: "reddit" },
 ];
 const socialBioRedirects = SOCIAL_BIO_SOURCES.flatMap(({ path, utmSource }) => {
   const utm = (content) =>

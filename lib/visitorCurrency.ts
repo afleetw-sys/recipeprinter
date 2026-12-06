@@ -61,6 +61,8 @@ export interface VisitorPrices {
   annualPerMonth: string;
   /** What the annual plan charges once a year ("$39.99"). */
   annualTotal: string;
+  /** The free plan's price, "$0" or "£0". */
+  free: string;
 }
 
 /**
@@ -80,5 +82,6 @@ export function useVisitorPrices(): VisitorPrices {
     annualSavingsPercent: proAnnualSavingsPercent(sheet.amounts.pro_monthly, sheet.amounts.pro_annual),
     annualPerMonth: formatPrice(Math.round(sheet.amounts.pro_annual / 12), sheet.currency, country),
     annualTotal: formatPrice(sheet.amounts.pro_annual, sheet.currency, country),
+    free: formatPrice(0, sheet.currency, country).replace(/[.,]00$/, ""),
   };
 }

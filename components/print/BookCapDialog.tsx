@@ -1,6 +1,7 @@
 "use client";
 
 import { SalePrice } from "@/components/SalePrice";
+import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { Dialog } from "@/components/Dialog";
 import { IconButton } from "@/components/Controls";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
@@ -38,6 +39,8 @@ export function BookCapDialog({
   onBuy: () => void;
   onClose: () => void;
 }) {
+  // The page hands over dollars; the visitor reads their own currency.
+  const { label: local } = useVisitorPrices();
   const rest = found - kept;
   const recipes = (n: number) => `${n} recipe${n === 1 ? "" : "s"}`;
   // The book is full whenever this shows, so the title counts the book, not
@@ -75,7 +78,7 @@ export function BookCapDialog({
         </button>
         <button type="button" className="btn btn-primary" disabled={busy} onClick={onBuy}>
           {busy ? <SpinnerIcon size={ICON_SIZE.md} /> : null}
-          Get the full cookbook · <SalePrice price={price} was={wasPrice} />
+          Get the full cookbook · <SalePrice price={local(price)} was={wasPrice ? local(wasPrice) : wasPrice} />
         </button>
       </div>
     </Dialog>

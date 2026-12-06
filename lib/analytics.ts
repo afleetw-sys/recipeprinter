@@ -366,7 +366,7 @@ type EventProps = {
    * downloading: the rail's Buy now beside "3 of 10 free", or the sale
    * banner's Claim cookbook while that book is open.
    */
-  cookbook_buy_here: { source: "rail" | "sale_banner"; recipeCount: number; price?: string };
+  cookbook_buy_here: { source: "rail" | "pages" | "sale_banner"; recipeCount: number; price?: string };
   /**
    * A free import didn't start because the allowance is used up. It follows a
    * `recipe_import_started` with the same `importId` and has no imported or
