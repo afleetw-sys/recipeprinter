@@ -8,7 +8,7 @@ export function PartnerCookbookPrice({ className = "cookbook-tour__price" }: { c
       <p className="cookbook-tour__amount">
         Free <span className="cookbook-tour__per">with your partnership</span>
       </p>
-      <p>Download and print every cookbook you make.</p>
+      <p>Download and print it as often as you like.</p>
     </div>
   );
 }

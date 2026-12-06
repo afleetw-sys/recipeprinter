@@ -82,8 +82,8 @@ describe("useCookbookPurchase", () => {
   // change re-ran its effect, which cancelled the unlock it had just started.
   test("a partner's book is unlocked from the start, and a download waits for the server's answer", async () => {
     const outcomes = [
-      { server: () => Promise.resolve(true), ready: true },
-      { server: () => Promise.resolve(false), ready: false },
+      { server: () => Promise.resolve({ ok: true }), ready: true },
+      { server: () => Promise.resolve({ ok: false, reason: "not_partner" }), ready: false },
       { server: () => Promise.reject(new Error("offline")), ready: false },
     ] as const;
     for (const outcome of outcomes) {

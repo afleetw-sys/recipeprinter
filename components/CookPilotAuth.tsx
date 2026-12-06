@@ -1,5 +1,6 @@
 "use client";
 
+import { claimAffiliateIfPending } from "@/lib/affiliate";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   GoogleAuthProvider,
@@ -313,6 +314,11 @@ function startAuthSubscription(): void {
         void ensureRecipePrinterAccount(nextUser).catch((error) => {
           console.warn("Could not initialize RecipePrinter account metadata.", error);
         });
+      });
+      // A partner's link or code this browser holds (lib/affiliate.ts). Reads a cookie and does
+      // nothing more unless there is one, so it costs nothing for everyone else.
+      runWhenIdle(() => {
+        void claimAffiliateIfPending(nextUser.uid);
       });
     }
     publishAuthState({ user: nextUser ?? null, ready: true });

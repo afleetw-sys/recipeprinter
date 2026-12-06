@@ -6,10 +6,16 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
-import { BookIcon, CheckCircleIcon, CheckIcon, CrownIcon, ICON_SIZE, SpinnerIcon, WaveIcon } from "@/components/icons";
-import { PARTNER_INVITE_COOKIE, normalizePartnerCode, redeemPartnerInvite } from "@/lib/partner";
+import { BookIcon, CheckCircleIcon, CheckIcon, CrownIcon, ICON_SIZE, LinkIcon, SpinnerIcon, WaveIcon } from "@/components/icons";
+import {
+  PARTNER_INVITE_COOKIE,
+  type PartnerPerks,
+  normalizePartnerCode,
+  peekPartnerInvite,
+  redeemPartnerInvite,
+} from "@/lib/partner";
 
-/** Set across the reload after a claim, so the page comes back saying it worked. */
+/** Holds the claimed deal across the reload after a claim, so the page comes back saying what's theirs. */
 const CLAIMED_KEY = "rp-partner-claimed";
 
 function inviteCode(): string | null {
@@ -23,19 +29,63 @@ function forgetInviteCode() {
 
 type View = "loading" | "sign_in" | "claiming" | "claimed" | "not_found" | "already_redeemed" | "failed" | "no_code";
 
-/** What a partnership includes, shown before and after claiming. Tied to the partnership, not "for life". */
-const PERKS = [
-  {
-    Icon: CrownIcon,
-    title: "RecipePrinter Pro",
-    body: "Every theme, 4×6 cards, printing several recipes at once and no monthly import limit.",
-  },
-  {
-    Icon: BookIcon,
-    title: "Free cookbooks",
-    body: "Download and print every cookbook you make, as many as you like.",
-  },
-] as const;
+const PRO_BODY = "Every theme, 4×6 cards, printing several recipes at once and no monthly import limit.";
+
+/**
+ * What this partner's deal includes, shown before and after claiming. Each partner's deal is their
+ * own (lib/partner.ts). Lifetime Pro is tied to the partnership, so it never says "for life".
+ */
+type Deal = { perks: PartnerPerks; referralLink: string | null };
+
+function perkList({ perks, referralLink }: Deal) {
+  const list: { Icon: typeof CrownIcon; title: string; body: string }[] = [];
+  if (perks.pro === "lifetime") {
+    list.push({ Icon: CrownIcon, title: "RecipePrinter Pro", body: PRO_BODY });
+  } else if (perks.pro) {
+    const months = perks.pro.months;
+    list.push({
+      Icon: CrownIcon,
+      title: `${months} ${months === 1 ? "month" : "months"} of RecipePrinter Pro`,
+      body: PRO_BODY,
+    });
+  }
+  if (perks.cookbooks) {
+    const until = perks.untilMs
+      ? ` Until ${new Date(perks.untilMs).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`
+      : "";
+    if (perks.cookbooks === "unlimited") {
+      list.push({
+        Icon: BookIcon,
+        title: "Free cookbooks",
+        body: `Download and print every cookbook you make, as many as you like.${until}`,
+      });
+    } else {
+      const count = perks.cookbooks.count;
+      list.push({
+        Icon: BookIcon,
+        title: count === 1 ? "A free cookbook" : `${count} free cookbooks`,
+        body: `${count === 1 ? "Download and print one cookbook you make." : `Download and print ${count} cookbooks you make.`}${until}`,
+      });
+    }
+  }
+  if (referralLink) {
+    list.push({
+      Icon: LinkIcon,
+      title: "Your referral link",
+      body: `Share recipeprinter.com/p/${referralLink.toLowerCase()} and earn a share of what the cooks you send buy.`,
+    });
+  }
+  return list;
+}
+
+function readClaimedDeal(): Deal | null {
+  try {
+    const stored = sessionStorage.getItem(CLAIMED_KEY);
+    return stored ? (JSON.parse(stored) as Deal) : null;
+  } catch {
+    return null;
+  }
+}
 
 const COPY: Record<Exclude<View, "loading" | "claiming" | "claimed" | "sign_in">, { title: string; body: string }> = {
   not_found: {
@@ -66,7 +116,9 @@ export default function PartnerPage() {
   const { user, ready } = useCookPilotAuth();
   const [view, setView] = useState<View>("loading");
   const [showLogin, setShowLogin] = useState(false);
+  const [deal, setDeal] = useState<Deal | null>(null);
   const claimStarted = useRef(false);
+  const peekStarted = useRef(false);
 
   async function claim(code: string) {
     setView("claiming");
@@ -78,7 +130,12 @@ export default function PartnerPage() {
         return;
       }
       forgetInviteCode();
-      sessionStorage.setItem(CLAIMED_KEY, "1");
+      // A server from before deals returns no perks; everyone it made got lifetime Pro and every book.
+      const claimed: Deal = {
+        perks: result.perks ?? { pro: "lifetime", cookbooks: "unlimited", untilMs: null },
+        referralLink: result.referralLink ?? null,
+      };
+      sessionStorage.setItem(CLAIMED_KEY, JSON.stringify(claimed));
       window.location.replace("/partner");
     } catch {
       setView("failed");
@@ -87,7 +144,9 @@ export default function PartnerPage() {
 
   useEffect(() => {
     if (!ready) return;
-    if (sessionStorage.getItem(CLAIMED_KEY) && user) {
+    const claimed = readClaimedDeal();
+    if (claimed?.perks && user) {
+      setDeal(claimed);
       setView("claimed");
       return;
     }
@@ -98,6 +157,20 @@ export default function PartnerPage() {
     }
     if (!user) {
       setView("sign_in");
+      // Show what this invite gives before they sign in. If it can't be read, the page still
+      // welcomes them and the claim says what's theirs afterwards.
+      if (!peekStarted.current) {
+        peekStarted.current = true;
+        peekPartnerInvite(code)
+          .then((result) => {
+            if (result.ok) setDeal({ perks: result.perks, referralLink: result.referralLink ?? null });
+            else {
+              if (result.reason === "not_found") forgetInviteCode();
+              setView(result.reason);
+            }
+          })
+          .catch(() => undefined);
+      }
       return;
     }
     if (claimStarted.current) return;
@@ -124,7 +197,7 @@ export default function PartnerPage() {
               Here&apos;s what&apos;s yours now.
             </p>
             <ul className="mt-cp-5 flex flex-col gap-cp-2 text-left">
-              {PERKS.map(({ title }) => (
+              {(deal ? perkList(deal) : []).map(({ title }) => (
                 <li key={title} className="flex items-center gap-cp-2 text-cp-body text-ink">
                   <CheckCircleIcon size={ICON_SIZE.md} className="shrink-0 text-brand-ink" />
                   {title}
@@ -149,11 +222,12 @@ export default function PartnerPage() {
               </p>
               <h1 className="mt-cp-2 text-cp-h2 font-extrabold tracking-[-0.02em]">Welcome</h1>
               <p className="mt-cp-2 max-w-md text-cp-body text-ink-soft leading-relaxed">
-                Sign in or create an account and we&apos;ll add all of this to it.
+                Sign in or create an account and we&apos;ll add your partner perks to it.
               </p>
             </div>
+            {deal && (
             <ul className="mt-cp-6 divide-y divide-line rounded-lg border border-line">
-              {PERKS.map(({ Icon, title, body }) => (
+              {perkList(deal).map(({ Icon, title, body }) => (
                 <li key={title} className="flex items-start gap-cp-3 px-cp-4 py-cp-4">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-ink">
                     <Icon size={ICON_SIZE.md} />
@@ -165,6 +239,7 @@ export default function PartnerPage() {
                 </li>
               ))}
             </ul>
+            )}
             <div className="mt-cp-6 flex justify-center">
               <button type="button" className="btn btn-primary" onClick={() => setShowLogin(true)}>
                 Sign in to claim
