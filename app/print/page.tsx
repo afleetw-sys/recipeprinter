@@ -333,6 +333,7 @@ import {
   historyAfterReplacing,
   recipePhotoChoices,
   photoModeForNewPhoto,
+  arrivesWithOwnPhoto,
   withoutEmptyPhotos,
 } from "@/lib/bookPhotos";
 
@@ -2013,6 +2014,13 @@ export default function PrintPage() {
     // A book made from here on keeps its theme quiet on recipe pages, even
     // one made from older recipe cards (lib/bookTheme.tsx).
     projectMeta.setQuietTheme();
+    // And prints the description under the title and the notes after the
+    // steps, as a card does (Amelia, 2026-12-06). Books made before keep the
+    // two stacked under the title until the cook switches either (see
+    // `usesHeadnote`): an intro a cook typed there was saved as the note, and
+    // moving it to the foot would change a book they had already finished.
+    projectMeta.setFieldShown("description", true, true);
+    projectMeta.setFieldShown("note", true, true);
     const patch = buildCookbookScaffoldPatch(projectMeta.meta, items ?? []);
     if (patch.template !== template) setTemplate(patch.template);
     // The recipe link is on by default here, the same as on cards:
@@ -5826,12 +5834,13 @@ export default function PrintPage() {
     }
     setPendingFocusRecipeId((current) => current ?? newlyReady[0]!.id);
     setSettlingIds(new Set(newlyReady.map((item) => item.id)));
-    // A cookbook recipe imported from the cook's own photo arrives with that
-    // photo as its image (lib/importedPhoto). Show it, even in a book whose
-    // Photos are set to None, the way adding a photo by hand does.
+    // A cookbook recipe from the cook's own file (a photo they imported from,
+    // their Paprika export) arrives with its photo as its image. Show it, even
+    // in a book whose Photos are set to None, the way adding a photo by hand
+    // does (lib/bookPhotos).
     if (cookbookMode) {
       newlyReady.forEach((item) => {
-        if (item.method === "image" && item.recipe?.image && photoModeFor(item.id) === "none") {
+        if (arrivesWithOwnPhoto(item) && photoModeFor(item.id) === "none") {
           showNewPhoto(item.id);
         }
       });

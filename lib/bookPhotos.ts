@@ -46,6 +46,17 @@ export function hasWebsitePhoto(item: { method?: QueueItem["method"]; recipe?: P
   );
 }
 
+/** Whether a recipe arriving in a book brought the cook's own photo with it,
+    which a book shows even while its Photos are set to None, the way a photo
+    added by hand is shown (`photoModeForNewPhoto`). */
+export function arrivesWithOwnPhoto(item: { method?: QueueItem["method"]; recipe?: Pick<Recipe, "image" | "imageChosen" | "imageFromWebsite"> }): boolean {
+  return (
+    (item.method === "image" || item.method === "paprika") &&
+    Boolean(item.recipe?.image) &&
+    !item.recipe?.imageFromWebsite
+  );
+}
+
 // One substituted recipe per (recipe, photo) pair, so the layout engine's
 // measurement cache (which checks recipe identity) survives every unrelated
 // render instead of re-measuring the whole book.

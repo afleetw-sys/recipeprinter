@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ImportMethod } from "@/types/recipe";
-import { bookRecipeImage, hasWebsitePhoto, heroCrop, photoModeForNewPhoto, recipePhotoChoices, withoutEmptyPhotos } from "@/lib/bookPhotos";
+import { arrivesWithOwnPhoto, bookRecipeImage, hasWebsitePhoto, heroCrop, photoModeForNewPhoto, recipePhotoChoices, withoutEmptyPhotos } from "@/lib/bookPhotos";
 import type { ProjectMeta } from "@/lib/project";
 import type { PageSheet, SheetSlot } from "@/lib/usePrintSheets";
 
@@ -84,6 +84,22 @@ describe("photoModeForNewPhoto", () => {
 // A book of the cook's own photos used to refuse to export while any photo
 // page was still a placeholder. The export sets a chapter's to None itself; a
 // recipe with no photo never holds one.
+// A customer's Paprika cookbook (2026-12-06): three recipes with photos in the
+// export arrived holding them, and the book, its Photos still None as every new
+// book's are, showed none. A photo from the cook's own file is shown on arrival.
+describe("arrivesWithOwnPhoto", () => {
+  it("is true for a photo from the cook's own file, never a website's or a missing one", () => {
+    for (const method of ["paprika", "image"] as ImportMethod[]) {
+      expect(arrivesWithOwnPhoto({ method, recipe: { image: "blob:photo" } }), method).toBe(true);
+      expect(arrivesWithOwnPhoto({ method, recipe: {} }), `${method} without a photo`).toBe(false);
+      expect(arrivesWithOwnPhoto({ method, recipe: { image: "https://x.example/p.jpg", imageFromWebsite: true } }), `${method} website photo`).toBe(false);
+    }
+    for (const method of ["url", "text", "cookpilot", "shared", "manual"] as ImportMethod[]) {
+      expect(arrivesWithOwnPhoto({ method, recipe: { image: "photo.jpg" } }), method).toBe(false);
+    }
+  });
+});
+
 describe("withoutEmptyPhotos", () => {
   const sheet = (slot: SheetSlot): PageSheet => ({ id: Math.random().toString(), slots: [slot], backGroupNeeded: false });
   const meta: ProjectMeta = {
