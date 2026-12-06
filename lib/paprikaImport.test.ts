@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   PaprikaImportError,
   adaptPaprikaRecipe,
+  paprikaQueueItem,
   readPaprikaArchive,
 } from "@/lib/paprikaImport";
+import { bookRecipeImage } from "@/lib/bookPhotos";
 
 /* Nobody on this project has a Paprika subscription, so these tests are the
    verification: they build REAL archives — actual ZIP containers holding
@@ -259,5 +261,95 @@ describe("adaptPaprikaRecipe", () => {
 
   it("titles an untitled recipe rather than dropping it", () => {
     expect(adaptPaprikaRecipe(record({ name: undefined }))?.title).toBe("Untitled recipe");
+  });
+});
+
+// A customer's Paprika file (2026-12-05): its categories, contributor names,
+// photos and Paprika's own text formatting didn't come through. Each test
+// below is one of those.
+describe("what a Paprika file holds reaches the printed recipe", () => {
+  it("puts the categories in the printed Category field, and keeps them for search", () => {
+    const one = adaptPaprikaRecipe(record({ categories: ["Soups"] }));
+    expect(one?.category).toBe("Soups");
+    const two = adaptPaprikaRecipe(record({ categories: ["Soups", "Weeknight"] }));
+    expect(two?.category).toBe("Soups, Weeknight");
+    expect(two?.tags).toEqual(["Soups", "Weeknight"]);
+    const ids = adaptPaprikaRecipe(record({ categories: ["8B4C2E5A-1111-2222-3333-444444444444"] }));
+    expect(ids?.category).toBeUndefined();
+    expect(adaptPaprikaRecipe(record())?.category).toBeUndefined();
+  });
+
+  it("puts a typed source in the printed Source field, but not a website's name", () => {
+    // Typed by the cook, no link: who the recipe came from.
+    expect(adaptPaprikaRecipe(record({ source: "Aunt Ruth" }))?.contributor).toBe("Aunt Ruth");
+    // Saved from a website: the source is the site, and the link prints instead.
+    expect(adaptPaprikaRecipe(record({ source: "Allrecipes", source_url: "https://allrecipes.com/r" }))?.contributor).toBeUndefined();
+    // A site's name with no link is still a site, not a person.
+    for (const site of ["allrecipes.com", "www.bonappetit.com", "https://x.example/r"]) {
+      expect(adaptPaprikaRecipe(record({ source: site }))?.contributor).toBeUndefined();
+    }
+  });
+
+  it("finds a photo when the main one is missing: the photos list, then the website's photo", async () => {
+    const jpeg = (text: string) => Buffer.from(text).toString("base64");
+    const library = await readPaprikaArchive(
+      gzippedArchive(
+        record({ uid: "main", name: "Main", photo_data: jpeg("main"), photos: [{ name: "Step", data: jpeg("extra") }] }),
+        record({ uid: "list", name: "List", photos: [{ name: "Empty" }, { name: "Batter", data: jpeg("batter") }] }),
+        record({ uid: "web", name: "Web", image_url: "https://x.example/pie.jpg" }),
+        record({ uid: "none", name: "None" }),
+      ),
+      "export.paprikarecipes",
+    );
+    const [main, list, web, none] = library.entries;
+    expect(main.photo?.size).toBe("main".length);
+    expect(list.photo?.size).toBe("batter".length);
+    expect(web.photo).toBeUndefined();
+    expect(web.recipe.image).toBe("https://x.example/pie.jpg");
+    expect(none.photo).toBeUndefined();
+    expect(none.recipe.image).toBeUndefined();
+
+    // The website's photo is the website's: a book of the cook's own photos
+    // holds it back until "Use website photos" is on. The file's own photo
+    // shows either way.
+    const webItem = paprikaQueueItem(web);
+    expect(bookRecipeImage(webItem, undefined, true, false)).toBeUndefined();
+    expect(bookRecipeImage(webItem, undefined, true, true)).toBe("https://x.example/pie.jpg");
+    const ownItem = paprikaQueueItem(list, { id: "p1", url: "blob:own" });
+    expect(bookRecipeImage(ownItem, undefined, true, false)).toBe("blob:own");
+  });
+
+  it("reads Paprika's formatting instead of printing it as typed", () => {
+    const recipe = adaptPaprikaRecipe(
+      record({
+        ingredients: [
+          "# Crust",
+          "1 cup flour",
+          "## Filling",
+          "3 eggs, see [recipe:Lemon Curd]",
+          "[photo:Eggs]",
+          "Filling:",
+          "__1 cup__ sugar",
+        ].join("\n"),
+        directions: [
+          "# For the crust",
+          "Mix the flour. [photo:Mixing the Batter]",
+          "Bake as on [Smitten Kitchen](https://smittenkitchen.com/pie).",
+          "Stir in the oat_milk and _gently_ fold.",
+        ].join("\n"),
+        notes: "# Storage\nKeeps [three days](https://x.example). [photo:Jar]",
+      }),
+    );
+    expect(recipe?.ingredients.map((line) => [line.section, line.raw])).toEqual([
+      ["Crust", "1 cup flour"],
+      ["Filling", "3 eggs, see Lemon Curd"],
+      ["Filling", "**1 cup** sugar"],
+    ]);
+    expect(recipe?.instructions.map((step) => [step.section, step.text])).toEqual([
+      ["For the crust", "Mix the flour."],
+      ["For the crust", "Bake as on Smitten Kitchen."],
+      ["For the crust", "Stir in the oat_milk and *gently* fold."],
+    ]);
+    expect(recipe?.note).toBe("**Storage**\nKeeps three days.");
   });
 });

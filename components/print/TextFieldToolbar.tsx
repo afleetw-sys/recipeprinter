@@ -1129,14 +1129,16 @@ function ListMenu({
           type="button"
           role="menuitemradio"
           aria-checked={style === kind}
+          aria-label={LIST_NAMES[kind]}
           className={`cp-menu__item list-style-menu__item ${style === kind ? "is-active" : ""}`}
           onMouseDown={(event) => {
             event.preventDefault();
             onPick(kind);
           }}
         >
+          {/* The glyph says which it is (Amelia, 2026-12-05); its name is
+              for screen readers and the hover title. */}
           <ListGlyph style={kind} />
-          {LIST_NAMES[kind]}
         </button>
       ))}
     </div>,
