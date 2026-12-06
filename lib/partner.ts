@@ -60,6 +60,8 @@ export type PartnerMe =
       referralLink: string | null;
       discountCodes: string[];
       earning: "active" | "paused" | null;
+      /** A partner with referral codes: accounts sent and commissions, in cents. */
+      referrals: null | { accounts: number; pendingCents: number; readyCents: number; paidCents: number };
     };
 
 export function loadPartnerMe(): Promise<PartnerMe> {

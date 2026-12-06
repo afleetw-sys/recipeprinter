@@ -45,6 +45,36 @@ function dealRows({ perks, cookbooksUsed }: Partner) {
   return rows;
 }
 
+function dollars(cents: number): string {
+  return (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
+}
+
+function Referrals({ referrals }: { referrals: NonNullable<Partner["referrals"]> }) {
+  const stats = [
+    { label: "Cooks you've sent", value: referrals.accounts.toLocaleString("en-US") },
+    { label: "On hold", value: dollars(referrals.pendingCents) },
+    { label: "Ready to pay", value: dollars(referrals.readyCents) },
+    { label: "Paid so far", value: dollars(referrals.paidCents) },
+  ];
+  return (
+    <section className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
+      <h2 className="text-cp-body font-extrabold text-ink">Your referrals</h2>
+      <dl className="mt-cp-3 grid grid-cols-2 gap-cp-3 sm:grid-cols-4">
+        {stats.map(({ label, value }) => (
+          <div key={label} className="rounded-lg border border-line bg-page px-cp-3 py-cp-2">
+            <dt className="text-cp-small text-ink-soft">{label}</dt>
+            <dd className="mt-0.5 text-cp-body font-extrabold text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-cp-3 text-cp-small text-ink-soft leading-relaxed">
+        You earn on what the cooks you send pay for Pro, cookbooks and gifts. Each sale is held for 30 days in
+        case of a refund, then paid monthly by PayPal once you have $25 or more ready.
+      </p>
+    </section>
+  );
+}
+
 function CopyRow({ label, value, display }: { label: string; value: string; display: string }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -75,8 +105,9 @@ function CopyRow({ label, value, display }: { label: string; value: string; disp
 
 /**
  * A signed-in partner's own page (/partner, from the Partner row in the avatar menu): their
- * referral link, any discount codes, and what their deal includes. Referrals and earnings come
- * later, with commissions (docs/affiliate-program-plan.md).
+ * referrals and earnings (when they have referral codes), referral link, any discount codes, and
+ * what their deal includes. Earnings come from CookPilot's commissions
+ * (docs/affiliate-program-plan.md).
  */
 export function PartnerDashboard({ partner, welcome }: { partner: Partner; welcome: boolean }) {
   const link = partner.referralLink ? `https://www.recipeprinter.com/p/${partner.referralLink.toLowerCase()}` : null;
@@ -89,6 +120,8 @@ export function PartnerDashboard({ partner, welcome }: { partner: Partner; welco
           {welcome ? "Thank you for partnering with us" : "Your partnership"}
         </h1>
       </div>
+
+      {partner.referrals && <Referrals referrals={partner.referrals} />}
 
       {(link || partner.discountCodes.length > 0) && (
         <section className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
