@@ -1,21 +1,23 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
-import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
-import { BookIcon, CheckCircleIcon, CheckIcon, CrownIcon, ICON_SIZE, LinkIcon, SpinnerIcon, WaveIcon } from "@/components/icons";
+import { BookIcon, CrownIcon, ICON_SIZE, LinkIcon, SpinnerIcon, WaveIcon } from "@/components/icons";
 import {
   PARTNER_INVITE_COOKIE,
+  type PartnerMe,
   type PartnerPerks,
+  loadPartnerMe,
   normalizePartnerCode,
   peekPartnerInvite,
   redeemPartnerInvite,
 } from "@/lib/partner";
+import { rememberPartnerRow } from "@/lib/partnerMenu";
+import { PartnerDashboard } from "@/components/PartnerDashboard";
 
-/** Holds the claimed deal across the reload after a claim, so the page comes back saying what's theirs. */
+/** Set across the reload after a claim, so the partner page comes back saying thank you. */
 const CLAIMED_KEY = "rp-partner-claimed";
 
 function inviteCode(): string | null {
@@ -27,7 +29,16 @@ function forgetInviteCode() {
   document.cookie = `${PARTNER_INVITE_COOKIE}=; path=/; max-age=0`;
 }
 
-type View = "loading" | "sign_in" | "claiming" | "claimed" | "not_found" | "already_redeemed" | "failed" | "no_code";
+type View =
+  | "loading"
+  | "sign_in"
+  | "claiming"
+  | "dashboard"
+  | "not_found"
+  | "already_redeemed"
+  | "failed"
+  | "no_code"
+  | "signed_out";
 
 const PRO_BODY = "Every theme, 4×6 cards, printing several recipes at once and no monthly import limit.";
 
@@ -78,16 +89,8 @@ function perkList({ perks, referralLink }: Deal) {
   return list;
 }
 
-function readClaimedDeal(): Deal | null {
-  try {
-    const stored = sessionStorage.getItem(CLAIMED_KEY);
-    return stored ? (JSON.parse(stored) as Deal) : null;
-  } catch {
-    return null;
-  }
-}
 
-const COPY: Record<Exclude<View, "loading" | "claiming" | "claimed" | "sign_in">, { title: string; body: string }> = {
+const COPY: Record<Exclude<View, "loading" | "claiming" | "dashboard" | "sign_in">, { title: string; body: string }> = {
   not_found: {
     title: "We couldn't find this invite",
     body: "The link may be incomplete. Ask for a new one and we'll get you set up.",
@@ -104,19 +107,25 @@ const COPY: Record<Exclude<View, "loading" | "claiming" | "claimed" | "sign_in">
     title: "Open your invite link",
     body: "This page works from the link in your partner invite.",
   },
+  signed_out: {
+    title: "Sign in to see your partner page",
+    body: "Your link and codes are on the account you claimed your invite with.",
+  },
 };
 
 /**
- * Where a partner invite lands (via /partner/{code}). Signed in, the invite is
- * claimed straight away: lifetime Pro and free cookbooks (lib/partner.ts).
- * Afterwards the page reloads once, so RevenueCat's customer is read fresh and
- * the first cookbook already knows they're a partner.
+ * Where a partner invite lands (via /partner/{code}), and a partner's own page (the Partner row in
+ * the avatar menu). With an invite, signed in, it's claimed straight away (lib/partner.ts), then
+ * the page reloads once, so RevenueCat's customer is read fresh and the first cookbook already
+ * knows they're a partner. Without one, a partner sees their link, codes and deal.
  */
 export default function PartnerPage() {
   const { user, ready } = useCookPilotAuth();
   const [view, setView] = useState<View>("loading");
   const [showLogin, setShowLogin] = useState(false);
   const [deal, setDeal] = useState<Deal | null>(null);
+  const [me, setMe] = useState<Extract<PartnerMe, { partner: true }> | null>(null);
+  const [welcome, setWelcome] = useState(false);
   const claimStarted = useRef(false);
   const peekStarted = useRef(false);
 
@@ -130,12 +139,8 @@ export default function PartnerPage() {
         return;
       }
       forgetInviteCode();
-      // A server from before deals returns no perks; everyone it made got lifetime Pro and every book.
-      const claimed: Deal = {
-        perks: result.perks ?? { pro: "lifetime", cookbooks: "unlimited", untilMs: null },
-        referralLink: result.referralLink ?? null,
-      };
-      sessionStorage.setItem(CLAIMED_KEY, JSON.stringify(claimed));
+      if (user) rememberPartnerRow(user.uid, true);
+      sessionStorage.setItem(CLAIMED_KEY, "1");
       window.location.replace("/partner");
     } catch {
       setView("failed");
@@ -144,16 +149,33 @@ export default function PartnerPage() {
 
   useEffect(() => {
     if (!ready) return;
-    const claimed = readClaimedDeal();
-    if (claimed?.perks && user) {
-      setDeal(claimed);
-      setView("claimed");
-      return;
-    }
     const code = inviteCode();
     if (!code) {
-      setView("no_code");
-      return;
+      if (!user) {
+        setView("signed_out");
+        return;
+      }
+      setView("loading");
+      let cancelled = false;
+      loadPartnerMe()
+        .then((result) => {
+          if (cancelled) return;
+          rememberPartnerRow(user.uid, result.partner);
+          if (!result.partner) {
+            setView("no_code");
+            return;
+          }
+          setWelcome(Boolean(sessionStorage.getItem(CLAIMED_KEY)));
+          sessionStorage.removeItem(CLAIMED_KEY);
+          setMe(result);
+          setView("dashboard");
+        })
+        .catch(() => {
+          if (!cancelled) setView("failed");
+        });
+      return () => {
+        cancelled = true;
+      };
     }
     if (!user) {
       setView("sign_in");
@@ -176,41 +198,20 @@ export default function PartnerPage() {
     if (claimStarted.current) return;
     claimStarted.current = true;
     void claim(code);
-  }, [ready, user]);
+    // The uid, not the User object: Firebase hands over a new one on every token refresh, which
+    // would ask the server again. `claim` reads only what these cover.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, user?.uid]);
 
   const copy =
-    view === "loading" || view === "claiming" || view === "claimed" || view === "sign_in" ? null : COPY[view];
+    view === "loading" || view === "claiming" || view === "dashboard" || view === "sign_in" ? null : COPY[view];
 
   return (
     <div className="min-h-screen bg-page text-ink">
       <SiteHeader sticky chrome="page" />
       <main className="mx-auto w-full max-w-5xl px-cp-4 py-cp-5 sm:px-cp-6 sm:py-cp-7">
-        {view === "claimed" ? (
-          <div className="mx-auto flex max-w-xl flex-col items-center rounded-xl border border-line bg-card px-cp-4 py-cp-7 text-center sm:px-cp-7">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-100 text-brand-ink">
-              <CheckIcon size={32} />
-            </span>
-            <h1 className="mt-cp-5 text-cp-h2 font-extrabold tracking-[-0.02em]">
-              Thank you for partnering with us
-            </h1>
-            <p className="mt-cp-2 max-w-sm text-cp-body text-ink-soft leading-relaxed">
-              Here&apos;s what&apos;s yours now.
-            </p>
-            <ul className="mt-cp-5 flex flex-col gap-cp-2 text-left">
-              {(deal ? perkList(deal) : []).map(({ title }) => (
-                <li key={title} className="flex items-center gap-cp-2 text-cp-body text-ink">
-                  <CheckCircleIcon size={ICON_SIZE.md} className="shrink-0 text-brand-ink" />
-                  {title}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-cp-6 flex flex-wrap justify-center gap-cp-3">
-              <CookbookStartButton />
-              <Link href="/" className="btn btn-secondary">
-                Print recipes
-              </Link>
-            </div>
-          </div>
+        {view === "dashboard" && me ? (
+          <PartnerDashboard partner={me} welcome={welcome} />
         ) : view === "sign_in" ? (
           <div className="mx-auto max-w-2xl rounded-xl border border-line bg-card px-cp-4 py-cp-6 sm:px-cp-7 sm:py-cp-7">
             <div className="flex flex-col items-center text-center">
@@ -258,10 +259,14 @@ export default function PartnerPage() {
                 onClick={() => {
                   const code = inviteCode();
                   if (code) void claim(code);
-                  else setView("no_code");
+                  else window.location.reload();
                 }}
               >
                 Try again
+              </button>
+            ) : view === "signed_out" ? (
+              <button type="button" className="btn btn-primary mt-cp-5" onClick={() => setShowLogin(true)}>
+                Sign in
               </button>
             ) : null}
           </div>

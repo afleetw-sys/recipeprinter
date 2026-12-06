@@ -11,6 +11,7 @@ import {
   GaugeIcon,
   GiftIcon,
   GoogleIcon,
+  LinkIcon,
   ICON_SIZE,
   LogoutIcon,
   SettingsIcon,
@@ -32,6 +33,7 @@ import { getFirebaseAuth } from "@/lib/firebase/client";
 import { loadLocalProjects } from "@/lib/localProjects";
 import { summarizePrintProject } from "@/lib/printProjects";
 import { useProjectCount } from "@/lib/projectCount";
+import { usePartnerMenuRow } from "@/lib/partnerMenu";
 import { hasLocalCookbookUnlocks } from "@/lib/cookbookUnlocks";
 import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
 import { libraryProjects } from "@/lib/projectLibrary";
@@ -168,6 +170,7 @@ export default function AccountAvatarButton({
    * lib/projectCount for when it is re-read.
    */
   const projectCount = useProjectCount(user?.uid, open);
+  const showPartnerRow = usePartnerMenuRow(user?.uid, open);
 
   /** Pressing the avatar opens the dropdown, signed in or not. */
   const pressAvatar = useCallback(() => setOpen((value) => !value), []);
@@ -399,6 +402,13 @@ export default function AccountAvatarButton({
               </span>
             )}
           </ProjectsRow>
+          )}
+          {/* Partners only (lib/partnerMenu.ts): their link, codes and deal. */}
+          {user && showPartnerRow && (
+            <Link href="/partner" className={ROW_CLASS} onClick={closeMenu}>
+              <LinkIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft" />
+              Partner
+            </Link>
           )}
           {/* Its own group: buying for someone else, not part of your account.
               Straight to /gift, signed in or out: buying asks for sign-in there.

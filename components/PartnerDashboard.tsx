@@ -1,0 +1,157 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
+import { BookIcon, CheckIcon, CrownIcon, ICON_SIZE, LinkIcon } from "@/components/icons";
+import type { PartnerMe } from "@/lib/partner";
+
+type Partner = Extract<PartnerMe, { partner: true }>;
+
+function untilText(untilMs: number | null): string {
+  return untilMs
+    ? ` Until ${new Date(untilMs).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.`
+    : "";
+}
+
+/** What the deal includes, in the words /partner used when it was claimed. */
+function dealRows({ perks, cookbooksUsed }: Partner) {
+  const rows: { Icon: typeof CrownIcon; title: string; body: string }[] = [];
+  if (perks.pro) {
+    rows.push({
+      Icon: CrownIcon,
+      title:
+        perks.pro === "lifetime"
+          ? "RecipePrinter Pro"
+          : `${perks.pro.months} ${perks.pro.months === 1 ? "month" : "months"} of RecipePrinter Pro`,
+      body: "Every theme, 4×6 cards, printing several recipes at once and no monthly import limit.",
+    });
+  }
+  if (perks.cookbooks === "unlimited") {
+    rows.push({
+      Icon: BookIcon,
+      title: "Free cookbooks",
+      body: `Download and print every cookbook you make, as many as you like.${untilText(perks.untilMs)}`,
+    });
+  } else if (perks.cookbooks) {
+    const { count } = perks.cookbooks;
+    const left = Math.max(0, count - cookbooksUsed);
+    rows.push({
+      Icon: BookIcon,
+      title: count === 1 ? "A free cookbook" : `${count} free cookbooks`,
+      body: `${left === 0 ? "All used." : `${left} of ${count} left.`}${untilText(perks.untilMs)}`,
+    });
+  }
+  return rows;
+}
+
+function CopyRow({ label, value, display }: { label: string; value: string; display: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="flex items-center gap-cp-2 rounded-lg border border-line bg-page px-cp-3 py-cp-2">
+      <span className="min-w-0 flex-1 truncate text-cp-body font-semibold text-ink" title={display}>
+        {display}
+      </span>
+      <button
+        type="button"
+        className="btn btn-secondary btn-compact shrink-0"
+        aria-label={`Copy ${label}`}
+        onClick={() => {
+          void navigator.clipboard
+            .writeText(value)
+            .then(() => {
+              setCopied(true);
+              window.setTimeout(() => setCopied(false), 2000);
+            })
+            .catch(() => undefined);
+        }}
+      >
+        {copied ? <CheckIcon size={ICON_SIZE.sm} /> : null}
+        {copied ? "Copied" : "Copy"}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * A signed-in partner's own page (/partner, from the Partner row in the avatar menu): their
+ * referral link, any discount codes, and what their deal includes. Referrals and earnings come
+ * later, with commissions (docs/affiliate-program-plan.md).
+ */
+export function PartnerDashboard({ partner, welcome }: { partner: Partner; welcome: boolean }) {
+  const link = partner.referralLink ? `https://www.recipeprinter.com/p/${partner.referralLink.toLowerCase()}` : null;
+  const rows = dealRows(partner);
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-cp-5">
+      <div>
+        <p className="text-cp-label font-semibold uppercase tracking-[0.08em] text-brand-ink">RecipePrinter partner</p>
+        <h1 className="mt-cp-2 text-cp-h2 font-extrabold tracking-[-0.02em]">
+          {welcome ? "Thank you for partnering with us" : "Your partnership"}
+        </h1>
+      </div>
+
+      {(link || partner.discountCodes.length > 0) && (
+        <section className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
+          {link && (
+            <>
+              <h2 className="flex items-center gap-cp-2 text-cp-body font-extrabold text-ink">
+                <LinkIcon size={ICON_SIZE.md} className="text-brand-ink" />
+                Your referral link
+              </h2>
+              <p className="mt-1 text-cp-small text-ink-soft leading-relaxed">
+                Cooks who sign up through it are credited to you.
+              </p>
+              <div className="mt-cp-3">
+                <CopyRow label="referral link" value={link} display={link.replace("https://www.", "")} />
+              </div>
+            </>
+          )}
+          {partner.discountCodes.length > 0 && (
+            <div className={link ? "mt-cp-5" : undefined}>
+              <h2 className="text-cp-body font-extrabold text-ink">
+                {partner.discountCodes.length === 1 ? "Your discount code" : "Your discount codes"}
+              </h2>
+              <p className="mt-1 text-cp-small text-ink-soft leading-relaxed">
+                Cooks get money off a cookbook at checkout, and it credits you too.
+              </p>
+              <div className="mt-cp-3 flex flex-col gap-cp-2">
+                {partner.discountCodes.map((code) => (
+                  <CopyRow key={code} label={`code ${code}`} value={code} display={code} />
+                ))}
+              </div>
+            </div>
+          )}
+          {partner.earning === "paused" && (
+            <p className="mt-cp-4 text-cp-small font-bold text-ink">Referrals are paused for now.</p>
+          )}
+        </section>
+      )}
+
+      {rows.length > 0 && (
+        <section className="rounded-xl border border-line bg-card">
+          <h2 className="px-cp-4 pt-cp-4 text-cp-body font-extrabold text-ink sm:px-cp-5">What&apos;s included</h2>
+          <ul className="mt-cp-2 divide-y divide-line">
+            {rows.map(({ Icon, title, body }) => (
+              <li key={title} className="flex items-start gap-cp-3 px-cp-4 py-cp-4 sm:px-cp-5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-ink">
+                  <Icon size={ICON_SIZE.md} />
+                </span>
+                <div>
+                  <p className="text-cp-body font-semibold text-ink">{title}</p>
+                  <p className="mt-0.5 text-cp-small text-ink-soft leading-relaxed">{body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="flex flex-wrap gap-cp-3">
+        <CookbookStartButton />
+        <Link href="/" className="btn btn-secondary">
+          Print recipes
+        </Link>
+      </div>
+    </div>
+  );
+}
