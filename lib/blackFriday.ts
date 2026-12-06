@@ -45,6 +45,17 @@ export function isBlackFridayLive(nowMs: number = Date.now()): boolean {
   return nowMs >= BLACK_FRIDAY_STARTS_AT_MS && nowMs < BLACK_FRIDAY_ENDS_AT_MS;
 }
 
+/**
+ * Whether the sale's markup (the bar, "Claim offer") belongs in the page HTML
+ * rendered now: until the sale ends. Before it starts it has to be there for
+ * the inline script to switch on without a flash; after it ends it must not be,
+ * because crawlers and AI agents read the HTML, not the CSS that hides it, and
+ * reported a Black Friday offer on a site with no sale (2026-12-05).
+ */
+export function saleInPageHtml(nowMs: number = Date.now()): boolean {
+  return PREVIEW || nowMs < BLACK_FRIDAY_ENDS_AT_MS;
+}
+
 export const BLACK_FRIDAY_COOKBOOK_PACKAGE_ID = "cookbook_bf";
 export const BLACK_FRIDAY_COOKBOOK_PRODUCT_ID = "cookbook_bf";
 export const BLACK_FRIDAY_PRO_COOKBOOK_PACKAGE_ID = "cookbook_pro_bf";
@@ -128,6 +139,7 @@ const PRO_HINT_KEY = "recipeprinter:import-unlimited:v1";
  * whenever it was built.
  */
 export function saleInlineScript(): string {
+  if (!saleInPageHtml()) return "";
   const start = BLACK_FRIDAY_STARTS_AT_MS;
   const end = BLACK_FRIDAY_ENDS_AT_MS;
   return `(function(){try{var d=document.documentElement,n=Date.now();if(!(${PREVIEW ? "true" : "false"}||(n>=${start}&&n<${end})))return;d.setAttribute("data-sale","");if(n>=${BLACK_FRIDAY_LAST_DAY_FROM_MS})d.setAttribute(${JSON.stringify(BLACK_FRIDAY_LAST_DAY_ATTR)},"");var l=window.localStorage;if(l.getItem(${JSON.stringify(BLACK_FRIDAY_DISMISSED_KEY)}))d.setAttribute(${JSON.stringify(BLACK_FRIDAY_DISMISSED_ATTR)},"");var s=l.getItem(${JSON.stringify(SALE_STANDING_KEY)});if(s==="member"||s==="new"||s==="excluded")d.setAttribute(${JSON.stringify(BLACK_FRIDAY_PRO_ATTR)},s);else if(s!=="none"&&l.getItem(${JSON.stringify(PRO_HINT_KEY)})==="true")d.setAttribute(${JSON.stringify(BLACK_FRIDAY_PRO_ATTR)},"pending");}catch(e){}})();`;

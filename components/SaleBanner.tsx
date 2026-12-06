@@ -14,6 +14,7 @@ import {
   BLACK_FRIDAY_PRO_COOKBOOK_PRICE,
   BLACK_FRIDAY_PRO_MONTHLY_MONTHS,
   SALE_STANDING_KEY,
+  saleInPageHtml,
   type SaleStanding,
 } from "@/lib/blackFriday";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
@@ -168,6 +169,8 @@ export function SaleBanner() {
     };
   }, []);
 
+  // Not in the HTML at all once the sale is over (lib/blackFriday.ts).
+  if (!saleInPageHtml()) return null;
 
   return (
     <>
