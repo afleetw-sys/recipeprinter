@@ -167,7 +167,7 @@ import {
 } from "@/lib/printPrimaryAction";
 import { bookRoomLeft, waitingRecipesMayArrive } from "@/lib/cookbookFreeSize";
 import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
-import { phoneAddTileLabel, phonePagesAddRecipeLabel } from "@/lib/bookCapAdd";
+import { chapterBlankAddRecipeLabel, phoneAddTileLabel, phonePagesAddRecipeLabel } from "@/lib/bookCapAdd";
 import { BookCapDialog } from "@/components/print/BookCapDialog";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import {
@@ -8749,6 +8749,7 @@ export default function PrintPage() {
           }
           pendingAddAfterRecipeId={pendingAddAfterRecipeId}
           openAddRecipeBelow={openAddRecipeBelow}
+          chapterBlankAddLabel={chapterBlankAddRecipeLabel({ cookbookMode, recipeCount, bookCapReached, gift: hasGiftCredit })}
           renderAllPages={renderAllPages || cardDeckDrawn}
         />
 

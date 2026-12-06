@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { phoneAddTileLabel, phonePagesAddRecipeLabel } from "@/lib/bookCapAdd";
+import { chapterBlankAddRecipeLabel, phoneAddTileLabel, phonePagesAddRecipeLabel } from "@/lib/bookCapAdd";
 
 // Every phone control that adds a recipe went to checkout on a full free
 // preview while still saying "Add recipe" / "Recipe" (the rail said "Buy & add
-// recipes"): the bottom bar's Add tile, then the Pages view's Add menu. Whatever
-// else each says, a full preview must change it, and only a full preview.
-const PHONE_ADD_LABELS = { "Add tile": phoneAddTileLabel, "Pages Add menu": phonePagesAddRecipeLabel };
+// recipes"): the bottom bar's Add tile, the Pages view's Add menu, and the
+// "Add recipe" on the empty page beside a chapter opener (phone and desktop).
+// Whatever else each says, a full preview must change it, and only a full one.
+const PHONE_ADD_LABELS = {
+  "Add tile": phoneAddTileLabel,
+  "Pages Add menu": phonePagesAddRecipeLabel,
+  "chapter's empty page": chapterBlankAddRecipeLabel,
+};
 
 describe.each(Object.entries(PHONE_ADD_LABELS))("%s", (_name, label) => {
   const plain = label({ cookbookMode: true, recipeCount: 10, bookCapReached: false, gift: false });

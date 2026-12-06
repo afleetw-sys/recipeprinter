@@ -33,3 +33,12 @@ export function phonePagesAddRecipeLabel({ bookCapReached, gift }: AddLabelInput
   if (bookCapReached) return gift ? "Unlock & add recipes" : BUY_AND_ADD_RECIPES;
   return "Recipe";
 }
+
+/**
+ * The "Add recipe" on the empty page beside a chapter opener, in the deck on
+ * phone and desktop alike. It goes through the same gate as the rail's Add.
+ */
+export function chapterBlankAddRecipeLabel({ bookCapReached, gift }: AddLabelInput): string {
+  if (bookCapReached) return gift ? "Unlock & add recipes" : BUY_AND_ADD_RECIPES;
+  return "Add recipe";
+}

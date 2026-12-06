@@ -350,6 +350,9 @@ interface PrintDeckProps {
   renderCoverPhotoControl: (side: "front" | "back" | "dedication") => ReactNode;
   renderImagePagePhotoControl: (recipeId: string) => ReactNode;
   openAddRecipeBelow: (navItem?: NavItem | null) => void;
+  /** The "Add recipe" on the empty page beside a chapter opener: "Buy & add
+      recipes" on a full free preview, where it goes to checkout first. */
+  chapterBlankAddLabel?: string;
   /** Imports still parsing. Each gets a page-shaped placeholder at the end of
       the deck — see the render. Errors are NOT here; they surface as a toast. */
   /** Imports still parsing, in queue order. Items rather than a count so each
@@ -560,6 +563,7 @@ export function PrintDeck(props: PrintDeckProps) {
     renderCoverPhotoControl,
     renderImagePagePhotoControl,
     openAddRecipeBelow,
+    chapterBlankAddLabel = "Add recipe",
     parsingImports,
     replacingRecipe,
     onChangeRecipe,
@@ -1999,7 +2003,7 @@ export function PrintDeck(props: PrintDeckProps) {
                         }}
                       >
                         <PlusIcon size={ICON_SIZE.sm} />
-                        Add recipe
+                        {chapterBlankAddLabel}
                       </button>
                     </div>
                   ) : null;
