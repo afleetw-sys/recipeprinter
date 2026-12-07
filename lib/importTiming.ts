@@ -34,8 +34,8 @@ const timings = new Map<string, ImportTiming>();
 
 /**
  * Starts collecting for this import's parse. Only an open import takes notes,
- * so a request still running after its import was given up on (the 75 s
- * deadline) can't leave timings behind, or slip them onto a later event.
+ * so a request still running after its import was given up on (the link
+ * import deadline) can't leave timings behind, or slip them onto a later event.
  */
 export function openImportTiming(importId: string): void {
   timings.set(importId, {});

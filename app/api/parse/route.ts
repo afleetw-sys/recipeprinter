@@ -1,3 +1,4 @@
+import { PARSE_ROUTE_BUDGET_MS } from "@/lib/importBudget";
 import { NextResponse } from "next/server";
 import { adaptCookPilotRecipes, normalizeImportURL } from "@/lib/cookpilot";
 import { BLOCKED_REMEDY, joinedLinksMessage, searchPageMessage, unwrapRedirectUrl } from "@/lib/importUrl";
@@ -44,7 +45,7 @@ export const maxDuration = 90;
  * ends in "That website took too long to respond. Try again, or paste the
  * recipe text instead." rather than in FUNCTION_INVOCATION_TIMEOUT.
  */
-const REQUEST_BUDGET_MS = 85_000;
+const REQUEST_BUDGET_MS = PARSE_ROUTE_BUDGET_MS;
 
 /**
  * Unchanged at 55s, deliberately.
