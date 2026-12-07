@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import {
   LegalContactDetails,
   LegalInternalLink,
+  LegalLink,
   LegalList,
   LegalPage,
   LegalSection,
@@ -122,16 +123,25 @@ export default function PartnerTermsPage() {
 
       <LegalSection id="payouts" index={5} title="Payouts">
         <LegalList>
-          <li>We pay once a month, by PayPal, to the PayPal email address you give us.</li>
+          <li>
+            We pay once a month, to your bank account, through Stripe. You set this up once from your
+            partner page: Stripe asks for your bank details and tax form, and we never see them.
+          </li>
           <li>
             A payout is sent once you have $25 or more ready to pay. Anything less carries over to
             the next month.
           </li>
-          <li>Payouts are in US dollars. PayPal&apos;s own fees, if any, are set by PayPal.</li>
           <li>
-            We can only pay to an address you&apos;ve given us. If yours is missing or wrong, we hold
-            what you&apos;re owed until it&apos;s fixed. Anything still unclaimed 12 months after it
-            was ready to pay is no longer owed.
+            Commissions are counted in US dollars. If your bank account is in another currency,
+            Stripe converts it at its own rate. We pay Stripe&apos;s payout fees.
+          </li>
+          <li>
+            We can only pay once your payouts are set up. Until then, we hold what you&apos;re owed.
+            Anything still unclaimed 12 months after it was ready to pay is no longer owed.
+          </li>
+          <li>
+            Stripe can&apos;t pay out to every country. If it can&apos;t pay you where you live,
+            we&apos;ll work out another way with you.
           </li>
           <li>
             We may hold a payout while we look into sales that look like fraud or break these terms,
@@ -142,9 +152,18 @@ export default function PartnerTermsPage() {
 
       <LegalSection id="taxes" index={6} title="Taxes">
         <p>
-          You&apos;re responsible for any taxes on what you earn. We may ask for a tax form (a W-9 in
-          the US, or a W-8 outside it) before we pay you, and we may report payments to tax
-          authorities where the law requires it.
+          You&apos;re responsible for any taxes on what you earn. Stripe asks for your tax form (a W-9
+          in the US, or a W-8 outside it) when you set up payouts, and payments are reported to tax
+          authorities where the law requires it. In the US, Stripe sends you a 1099 for any year
+          you&apos;re paid enough to need one.
+        </p>
+        <p>
+          Payouts are provided by Stripe and are subject to the{" "}
+          <LegalLink href="https://stripe.com/connect-account/legal">Stripe Connected Account Agreement</LegalLink>,
+          which includes the{" "}
+          <LegalLink href="https://stripe.com/legal">Stripe Terms of Service</LegalLink>. By setting up
+          payouts, you agree to it, and you allow us to share your partner details and payouts with
+          Stripe.
         </p>
       </LegalSection>
 

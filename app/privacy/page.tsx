@@ -269,7 +269,9 @@ export default function PrivacyPage() {
             code, we record on your account which partner sent you and when, so
             we can pay that partner a share of what you buy. A partner sees only
             how many people they&apos;ve sent and what they&apos;ve earned, never
-            your name, email address, recipes, or what you bought.
+            your name, email address, recipes, or what you bought. Partners set
+            up their own payouts with Stripe, which collects their bank details
+            and tax forms under its own policy.
           </li>
           <li>
             <strong>Device and connection information.</strong> Browser,

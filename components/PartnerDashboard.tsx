@@ -80,7 +80,7 @@ function Referrals({ referrals }: { referrals: NonNullable<Partner["referrals"]>
       </dl>
       <p className="mt-cp-3 text-cp-small text-ink-soft leading-relaxed">
         You earn on what the cooks you send pay for Pro, cookbooks and gifts. Each sale is held for 30 days in
-        case of a refund, then paid monthly by PayPal once you have $25 or more ready.
+        case of a refund, then paid monthly to your bank account once you have $25 or more ready.
       </p>
     </section>
   );

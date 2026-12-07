@@ -4,7 +4,8 @@ Status: planned 2026-12-02. Decisions made 2026-12-04 (below). Phase 0 (configur
 2026-12-04: CookPilot 3046e44 on main, RecipePrinter 58f16c7f. Phase 1 (referral tracking) built
 2026-12-05: CookPilot 97e6457, RecipePrinter 8de1c7cc. Both phases live 2026-12-06 (CookPilot functions
 deployed, RecipePrinter #459). Partner page and menu row live 2026-12-06 (#463). Phase 2
-(commissions) built 2026-12-06: CookPilot 55bfdc2, RecipePrinter 3c3d09ca; not deployed. Builds on the partner
+(commissions) built and live 2026-12-06: CookPilot 55bfdc2, RecipePrinter 3c3d09ca. Gift invites live
+2026-12-06 (#467). Phase 3 payouts: Stripe Connect, planned 2026-12-06 (section 4). Builds on the partner
 setup (PR #420, CookPilot `recipePrinterPartner`) and the RevenueCat webhook.
 
 ## Goal
@@ -151,15 +152,62 @@ a per-partner setting.
 - **No scheduled job.** "Approved" is computed at payout time: older than the hold (30 days), not
   voided, not paid. There's no pending-to-approved status to move and nothing that can fall behind.
 
-### 4. Payouts and statements (no earnings page in v1)
+### 4. Payouts and tax forms: Stripe Connect (decided 2026-12-06)
 
-- `scripts/recipeprinter-affiliate-payout.mjs` (CookPilot, same pattern as the invite script):
-  - lists approved, unpaid commissions per affiliate, applying a minimum (for example $25);
-  - writes a statement per partner (date, product, amount, no customer details);
-  - after you pay, marks those commissions with a `payoutId`.
-- Pay by PayPal or Wise by hand each month. Build an earnings page only if partners ask for one.
-- Clicks and sign-ups come from PostHog, which already records pageviews and attribution. There's no
-  click log in Firestore.
+Amelia doesn't pay anyone by hand or handle a tax form. Partners are paid by **Stripe Connect
+(Express accounts)** on the Stripe account RevenueCat Web Billing already charges through, and
+Stripe collects W-9 / W-8 forms and files 1099s. This replaces the earlier "PayPal email + payout
+script" plan. (Compared 2026-12-06: Rewardful, Tolt, FirstPromoter, PromoteKit, Dub Partners,
+Impact, PartnerStack, Trolley. Dub was the runner-up: about $90/mo plus 5% of payouts, and we'd
+have to feed it our commissions.)
+
+**Cost** (stripe.com/connect/pricing, /connect/1099, checked 2026-12-06): $2 per partner in a month
+they're paid, plus 0.25% + 25¢ per payout; nothing in a month with no payouts. 1099s: $2.99 federal +
+$1.49 state per form, only for partners over the 1099-NEC threshold ($2,000 from 2026 payments).
+Five partners paid $100 each in a month: about $12.50.
+
+**Partner side** (`/partner`, a "Get paid" section):
+- Not set up: **Set up payouts** opens Stripe's hosted onboarding (bank details, identity, tax form).
+  We never see or store any of it.
+- Started, not finished: Stripe's "what's still needed" and **Continue**.
+- Ready: "Payouts go to your bank account" and **Manage**, a login link to their Stripe Express
+  dashboard (every transfer, their 1099s).
+
+**CookPilot** (all server-side; the client never holds a Stripe id or key):
+- Secret `RECIPEPRINTER_STRIPE_SECRET_KEY`: a restricted key with Connect accounts, account links,
+  login links and transfers only.
+- `recipePrinterPartner` ops:
+  - `payoutSetup`: creates the Express account on first use (metadata `uid`, prefilled email,
+    capability `transfers`), keeps its id on `partners/{uid}.payout.stripeAccountId`, and returns
+    a fresh Account Link (return and refresh URLs back to `/partner`).
+  - `payoutDashboard`: returns an Express login link.
+  - `me` adds `payout: {status: "none" | "pending" | "ready"}`. While not ready it reads the account
+    from Stripe (`payouts_enabled`, `requirements`) and keeps the answer, so there's no Stripe
+    webhook to run.
+- `recipePrinterPartnerPayouts`, scheduled monthly (the 3rd, 15:00 UTC):
+  - for each partner whose payout status is ready: unpaid, unvoided commissions past the 30-day hold
+    (negative refund rows included); skip under $25;
+  - writes `affiliatePayouts/{uid}_{YYYY-MM}` (`sending`), then `transfers.create` with the same id
+    as its idempotency key, then marks the payout `sent` with the transfer id and sets `payoutId` on
+    each commission in one batch. A rerun after a crash can't pay twice;
+  - a failure (low balance, restricted account) marks the payout `failed` and emails Amelia; the
+    next run tries again.
+- A paused or ended partner is still paid what they earned before. Ending a partnership pays what's
+  left after its hold, even under $25 (invite script `--final=<uid>`).
+- Clicks and sign-ups still come from PostHog. There's no click log in Firestore.
+
+**Once a year (January):** Stripe prepares the 1099s from the transfers. Amelia reviews and files them
+in the Stripe Dashboard: a few clicks, no forms to collect.
+
+**Check before building:**
+1. That RevenueCat Web Billing charges through *Amelia's own* Stripe account (Dashboard: Connect →
+   get started), and that Connect can be turned on for it.
+2. **Balance.** A transfer needs *available* balance, and Stripe's automatic payouts to Amelia's bank
+   may leave none. Either put Amelia's own payouts on a schedule after the 3rd, or check whether
+   Stripe can keep a minimum balance. Decide before the first run.
+3. Countries: Express can pay partners in most countries Stripe supports (cross-border payouts);
+   a partner somewhere it can't stays on the partner page as "not available in your country yet".
+4. 1099 settings in the Dashboard: 1099-NEC, collect tax info at onboarding, e-delivery.
 
 ### As built (phase 2)
 
@@ -191,7 +239,8 @@ a per-partner setting.
 | Code-to-affiliate stored on the affiliate | `affiliateCodes/{CODE}` doc | One document read instead of a query. |
 | Client reports typed codes after checkout | Try `offer_code` from the webhook first | Server-side, survives a closed tab. |
 | Currency conversion | `price` is already USD | Nothing to convert. |
-| Earnings page | Monthly statement from the payout script | Same trust, far less to build and maintain. |
+| Earnings page | Totals on `/partner`, transfers in the partner's Stripe Express dashboard | Same trust, far less to build and maintain. |
+| PayPal payouts by hand, payout script | Stripe Connect transfers on a monthly schedule | Nobody pays by hand or collects tax forms. |
 
 ## Known limits
 
@@ -223,8 +272,13 @@ Each phase ships on its own and is safe to stop after.
    - Done when: a sandbox purchase (with sandbox events allowed) writes one commission, a redelivery
      writes nothing new, an auto-renew cancel voids nothing, and a refund voids it.
 3. **Payouts**
-   - Payout and statement script, partner terms (affiliate disclosure, payout schedule), privacy
-     policy line, and tax forms.
+   - Partner terms and privacy policy line: built 2026-12-06 (RecipePrinter 4c0da6aa, 2f612fe3),
+     not shipped. Payout wording switched to Stripe the same day.
+   - Stripe Connect payouts (section 4): `payoutSetup` / `payoutDashboard` / `me.payout`, the "Get
+     paid" section on `/partner`, the monthly payout function, 1099 settings.
+   - Done when: a test partner finishes Express onboarding in Stripe test mode, a test commission
+     past its hold is transferred once on a forced run, a second run transfers nothing, and the
+     commission shows paid on `/partner`.
 4. **Later, only if needed:** earnings page, admin page for rates.
 
 ## Tests
@@ -240,7 +294,8 @@ and the "first referral can't be replaced" claim.
 - A free account that signed up before the click **can** be claimed, as long as it never bought
   anything.
 - Cookbook counts are a **lifetime total**. Pro options: lifetime, N months, none.
-- Hold **30 days**; payouts monthly by hand, **$25 minimum, PayPal**.
+- Hold **30 days**; payouts monthly, **$25 minimum**. ~~By hand, PayPal~~: changed 2026-12-06 to
+  automatic **Stripe Connect** transfers, with Stripe collecting tax forms and filing 1099s.
 - A partner still paying for Pro: Amelia tells them to cancel (`--list` flags them).
 - Still as planned: 90-day referral cookie, attribution permanent once claimed, codes never
   override a first referral.
