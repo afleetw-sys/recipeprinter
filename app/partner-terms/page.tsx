@@ -40,6 +40,7 @@ const SECTIONS: LegalSectionSpec[] = [
   { id: "changes", title: "Changes to rates and these terms" },
   { id: "ending", title: "Ending the partnership" },
   { id: "relationship", title: "Our relationship" },
+  { id: "liability", title: "Liability" },
   { id: "general", title: "General" },
   { id: "contact", title: "Contact" },
 ];
@@ -65,6 +66,7 @@ export default function PartnerTermsPage() {
           Your invite may come with free Pro, free cookbooks, a referral link, or discount codes. Your
           partner page (Partner, in your account menu) always shows what yours includes.
         </p>
+        <p>You need to be at least 18 to be a partner.</p>
       </LegalSection>
 
       <LegalSection id="referrals" index={2} title="How a cook is credited to you">
@@ -87,6 +89,11 @@ export default function PartnerTermsPage() {
             something from RecipePrinter before they followed your link or used your code.
           </li>
         </LegalList>
+        <p>
+          We can only credit what we can track. If someone clears their cookies, blocks them, or
+          signs up on a different device without your code, we may not know you sent them. Our
+          records decide which partner an account is credited to.
+        </p>
       </LegalSection>
 
       <LegalSection id="earnings" index={3} title="What you earn">
@@ -123,7 +130,12 @@ export default function PartnerTermsPage() {
           <li>Payouts are in US dollars. PayPal&apos;s own fees, if any, are set by PayPal.</li>
           <li>
             We can only pay to an address you&apos;ve given us. If yours is missing or wrong, we hold
-            what you&apos;re owed until it&apos;s fixed.
+            what you&apos;re owed until it&apos;s fixed. Anything still unclaimed 12 months after it
+            was ready to pay is no longer owed.
+          </li>
+          <li>
+            We may hold a payout while we look into sales that look like fraud or break these terms,
+            and we don&apos;t pay commissions on sales that do.
           </li>
         </LegalList>
       </LegalSection>
@@ -139,9 +151,10 @@ export default function PartnerTermsPage() {
       <LegalSection id="disclosure" index={7} title="Telling people you're a partner">
         <p>
           Whenever you share your link or code, say clearly that you&apos;re a RecipePrinter partner
-          and may earn from it, in the post itself, where people will see it before they click. For
-          example &ldquo;#ad&rdquo;, &ldquo;affiliate link&rdquo; or &ldquo;I earn from this
-          link&rdquo;. In the US this is required by the Federal Trade Commission, and other
+          and may earn from it, in plain words, in the post itself, where people will see it before
+          they click. For example &ldquo;#ad&rdquo; or &ldquo;I earn a commission if you buy through
+          my link&rdquo;. &ldquo;Affiliate link&rdquo; on its own isn&apos;t clear enough for most
+          people. In the US this is required by the Federal Trade Commission, and other
           countries have similar rules.
         </p>
       </LegalSection>
@@ -151,10 +164,23 @@ export default function PartnerTermsPage() {
         <LegalList>
           <li>say RecipePrinter does something it doesn&apos;t, or promise prices or deals we don&apos;t offer;</li>
           <li>send spam, or post your link or code where it isn&apos;t welcome;</li>
-          <li>list your code on coupon or deal sites;</li>
-          <li>bid on &ldquo;RecipePrinter&rdquo; or similar words in search ads;</li>
-          <li>speak for RecipePrinter, or use our name or logo as if you were us; or</li>
-          <li>create accounts or purchases just to earn from them.</li>
+          <li>list your code on coupon or deal sites, or in browser extensions;</li>
+          <li>
+            bid on &ldquo;RecipePrinter&rdquo;, its misspellings or similar words in search ads, or put
+            our name in an ad&apos;s headline or web address;
+          </li>
+          <li>
+            speak for RecipePrinter, use our name or logo as if you were us, or use
+            &ldquo;RecipePrinter&rdquo; in a domain name or social media account name;
+          </li>
+          <li>
+            hide or disguise your link, set our tracking cookie on someone who didn&apos;t click it,
+            or send traffic through redirects that hide where it came from;
+          </li>
+          <li>pay people, or give them part of your commission, to click your link or sign up;</li>
+          <li>recruit other people to share your link for you without asking us first;</li>
+          <li>post your link next to adult, hateful or illegal content; or</li>
+          <li>create accounts or purchases just to earn from them, including buying for yourself.</li>
         </LegalList>
       </LegalSection>
 
@@ -186,7 +212,17 @@ export default function PartnerTermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="general" index={12} title="General">
+      <LegalSection id="liability" index={12} title="Liability">
+        <p>
+          The partner program is offered as it is. Neither of us is liable to the other for indirect
+          or lost-profit damages, and our total liability to you under these terms is limited to the
+          commissions we paid you in the 12 months before the claim. You&apos;re responsible for what
+          you post, and you&apos;ll cover our costs if a claim against us comes from your posts or
+          from breaking these terms.
+        </p>
+      </LegalSection>
+
+      <LegalSection id="general" index={13} title="General">
         <p>
           These terms are governed by the laws of the State of {GOVERNING_LAW.state}, United States,
           and disputes go to {GOVERNING_LAW.venue}, as in our{" "}
@@ -195,7 +231,7 @@ export default function PartnerTermsPage() {
         </p>
       </LegalSection>
 
-      <LegalSection id="contact" index={13} title="Contact">
+      <LegalSection id="contact" index={14} title="Contact">
         <LegalContactDetails entity={LEGAL_ENTITY} />
       </LegalSection>
     </LegalPage>
