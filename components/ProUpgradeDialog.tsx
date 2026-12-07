@@ -78,6 +78,9 @@ export function ProUpgradeDialog({
   listHeading = GENERIC_COPY.listHeading,
   variant = "upgrade",
   onMakeCookbook,
+  revertLabel,
+  onRevert,
+  signInFor,
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
@@ -113,17 +116,28 @@ export function ProUpgradeDialog({
       2026-12-03). One line under the fine print, not another section: the
       dialog says enough already. Closes this dialog, then runs. */
   onMakeCookbook?: () => void;
+  /** A lock's way out without Pro (`proUpgradeCopy`): small text at the end
+      of the body that puts the Pro choices back to free ones. */
+  revertLabel?: string;
+  /** Puts them back and closes the dialog, with no "why not?" question. */
+  onRevert?: () => void;
+  /** A plan already chosen elsewhere (the Add more paywall's toggle) by a
+      cook who isn't signed in: open on the sign-in step for it, and start
+      checkout for it once signed in. */
+  signInFor?: ProBillingCycle;
 }) {
   const gift = variant === "gift";
-  const [step, setStep] = useState<"plan" | "signin" | "decline">("plan");
+  const [step, setStep] = useState<"plan" | "signin" | "decline">(() =>
+    signInFor && !cookPilotUser ? "signin" : "plan",
+  );
   // "Other" on the decline question: opens a box for the cook's own reason.
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherText, setOtherText] = useState("");
   // Monthly during the sale (the deal "Claim offer" points at), else the default.
-  const [selectedCycle, setSelectedCycle] = useState<ProBillingCycle>(proCycleToOpenOn);
+  const [selectedCycle, setSelectedCycle] = useState<ProBillingCycle>(() => signInFor ?? proCycleToOpenOn());
   const [saleLive] = useState(() => isBlackFridayLive());
   const saleTitle = saleLive && title === GENERIC_COPY.title;
-  const [pendingCycle, setPendingCycle] = useState<ProBillingCycle | null>(null);
+  const [pendingCycle, setPendingCycle] = useState<ProBillingCycle | null>(signInFor ?? null);
   const uid = cookPilotUser?.uid ?? null;
   // Whether this account has been asked on any device. Null until read, and
   // the question waits for the answer: closing before it arrives just closes.
@@ -361,7 +375,26 @@ export function ProUpgradeDialog({
               title
             )}
           </h2>
-          {body && !saleTitle && <p className="text-cp-body text-ink-soft">{body}</p>}
+          {body && !saleTitle && (
+            <p className="text-cp-body text-ink-soft">
+              {body}
+              {/* The way out without Pro, as small as Amelia asked for
+                  (2026-12-07), but always there when a choice blocked
+                  Print: getting stuck with no idea how to fix it was worse. */}
+              {revertLabel && onRevert && (
+                <>
+                  {" "}
+                  <button
+                    type="button"
+                    className="inline border-0 bg-transparent p-0 text-cp-small text-ink-soft underline underline-offset-2 hover:text-ink"
+                    onClick={onRevert}
+                  >
+                    {revertLabel}
+                  </button>
+                </>
+              )}
+            </p>
+          )}
 
           {/* A long list kept quiet (Amelia, 2026-11-17): a soft lead-in
               rather than a bold heading, small type on an even pitch, and
