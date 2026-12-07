@@ -184,6 +184,7 @@ import { useAccountAccess } from "@/app/print/state/access";
 import { useBookIdentity } from "@/app/print/state/bookSession";
 import { useBookSettings } from "@/app/print/state/bookSettings";
 import { usePrintJob } from "@/app/print/state/printJob";
+import { deleteDialogText, usePendingDelete } from "@/app/print/state/pendingDelete";
 import { renderContext } from "@/lib/render/context";
 import { usePrintOutput, useCookbookExport } from "@/app/print/state/output";
 import { cookbookOfferFor, isSaleDiscount } from "@/lib/cookbookProduct";
@@ -580,13 +581,6 @@ export default function PrintPage() {
   // arrangement A–Z replaced, so switching back restores it rather than leaving
   // the book alphabetized forever.
   const [customOrderUndo, setCustomOrderUndo] = useState<ProjectMeta["sections"] | null>(null);
-  const [pendingDelete, setPendingDelete] = useState<
-    | { kind: "recipe"; id: string; title: string }
-    | { kind: "recipes"; ids: string[]; title: string }
-    | { kind: "section"; id: string; title: string; recipeIds: string[] }
-    | { kind: "cover"; side: "front" | "back" | "dedication"; title: string }
-    | null
-  >(null);
   const [pendingFocusRecipeId, setPendingFocusRecipeId] = useState<string | null>(null);
   const [pendingFocusNavId, setPendingFocusNavId] = useState<string | null>(null);
   // Bumped once a cookbook scaffolded under an incoming import has laid out,
@@ -605,6 +599,16 @@ export default function PrintPage() {
   // queue's live content (app/print/state/printJob.ts).
   const { jobIds, jobIdsRef, items, replaceJob, addToJob, removeFromJob, settlingIds, markSettling } = usePrintJob(queue.items);
   const projectMeta = useProjectMeta();
+  // A delete waiting for its confirm (app/print/state/pendingDelete.ts).
+  const { pendingDelete, askToDelete: setPendingDelete, cancelDelete, confirmDelete, confirmDeleteWithSectionRecipes } = usePendingDelete({
+    removeFromJob,
+    removeItem: (id) => queue.remove(id),
+    deleteSection: projectMeta.deleteSection,
+    setCover: projectMeta.setCover,
+    setBackCover: projectMeta.setBackCover,
+    setDedication: projectMeta.setDedication,
+    setFrontMatter: projectMeta.setFrontMatter,
+  });
   // Whether a recipe has a photo the book draws, in its page or on the full
   // page facing it. The page toolbar's "+" marks Photo "Add" when not.
   const recipeHasPhoto = (recipeId: string) =>
@@ -2359,38 +2363,7 @@ export default function PrintPage() {
       title: sectionTitleForId(sectionId),
       recipeIds: itemIdsForSection(sectionId),
     });
-  }, [itemIdsForSection, sectionTitleForId]);
-
-  function confirmPendingDelete() {
-    if (!pendingDelete) return;
-    if (pendingDelete.kind === "recipe") {
-      const id = pendingDelete.id;
-      removeFromJob([id]);
-      queue.remove(id);
-    } else if (pendingDelete.kind === "recipes") {
-      // Several at once, from the phone's Pages view in Organize.
-      removeFromJob(pendingDelete.ids);
-      pendingDelete.ids.forEach((id) => queue.remove(id));
-    } else if (pendingDelete.kind === "section") {
-      projectMeta.deleteSection(pendingDelete.id);
-    } else if (pendingDelete.side === "back") {
-      projectMeta.setBackCover(undefined);
-    } else if (pendingDelete.side === "dedication") {
-      projectMeta.setDedication(undefined);
-      projectMeta.setFrontMatter(undefined);
-    } else {
-      projectMeta.setCover(undefined);
-    }
-    setPendingDelete(null);
-  }
-
-  function confirmDeleteSectionRecipes() {
-    if (!pendingDelete || pendingDelete.kind !== "section") return;
-    removeFromJob(pendingDelete.recipeIds);
-    pendingDelete.recipeIds.forEach((id) => queue.remove(id));
-    projectMeta.deleteSection(pendingDelete.id);
-    setPendingDelete(null);
-  }
+  }, [itemIdsForSection, sectionTitleForId, setPendingDelete]);
 
   const [mobileDrawer, setMobileDrawer] = useState<"template" | null>(null);
 
@@ -7868,6 +7841,8 @@ export default function PrintPage() {
    * middle. Being thrown out to a not-found screen for deleting your own last
    * recipe read as having broken something.
    */
+  const deleteDialog = deleteDialogText(pendingDelete, cookbookMode);
+
   return (
     <ThemeArtProvider value={themeArt}>
     <RecipeFieldsProvider value={fieldSwitches}>
@@ -8790,36 +8765,14 @@ export default function PrintPage() {
           printDifferentRecipe();
         }}
         showDeleteRecipeDialog={pendingDelete !== null}
-        deleteItemTitle={pendingDelete?.title ?? "this item"}
-        deleteItemDescription={
-          pendingDelete?.kind === "section"
-            ? "The chapter page and grouping will be removed from this cookbook."
-            : pendingDelete?.kind === "cover"
-              ? "You can add it back from the page list at any time."
-              : pendingDelete?.kind === "recipes" && pendingDelete.ids.length > 1
-                ? "They'll be removed from this cookbook."
-                : cookbookMode
-                  ? "It'll be removed from this cookbook."
-                  : "It'll be removed from your pages."
-        }
-        deletePrimaryLabel={
-          pendingDelete?.kind === "section"
-            ? "Delete chapter"
-            : pendingDelete?.kind === "cover"
-              ? pendingDelete.side === "dedication"
-                ? "Remove dedication"
-                : pendingDelete.side === "back"
-                  ? "Remove back cover"
-                  : "Remove cover"
-              : pendingDelete?.kind === "recipes" && pendingDelete.ids.length > 1
-                ? "Delete recipes"
-                : "Delete recipe"
-        }
-        deleteVerb={pendingDelete?.kind === "cover" ? "Remove" : "Delete"}
-        sectionRecipeCount={pendingDelete?.kind === "section" ? pendingDelete.recipeIds.length : undefined}
-        onCancelDeleteRecipe={() => setPendingDelete(null)}
-        onConfirmDeleteRecipe={confirmPendingDelete}
-        onConfirmDeleteSectionRecipes={confirmDeleteSectionRecipes}
+        deleteItemTitle={deleteDialog.title}
+        deleteItemDescription={deleteDialog.description}
+        deletePrimaryLabel={deleteDialog.primaryLabel}
+        deleteVerb={deleteDialog.verb}
+        sectionRecipeCount={deleteDialog.sectionRecipeCount}
+        onCancelDeleteRecipe={cancelDelete}
+        onConfirmDeleteRecipe={confirmDelete}
+        onConfirmDeleteSectionRecipes={confirmDeleteWithSectionRecipes}
       />
       <CookbookWelcomeDialog
         open={showCookbookOfferDialog}
