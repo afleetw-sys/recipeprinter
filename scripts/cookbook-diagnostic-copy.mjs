@@ -23,7 +23,10 @@
  *     node cookbook-diagnostic-copy.mjs
  */
 
+import { requireProductionFlag } from "./productionWriteGate.mjs";
 const PROJECT_ID = process.env.RP_AUDIT_PROJECT ?? "cookpilot-bbecb";
+// Every run writes, so production always needs --production.
+requireProductionFlag({ firebaseProject: PROJECT_ID, writing: true });
 const SNAPSHOT_IN = process.env.DIAG_SNAPSHOT_IN;
 const TARGET_UID = process.env.DIAG_TARGET_UID;
 

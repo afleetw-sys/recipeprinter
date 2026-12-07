@@ -1,0 +1,19 @@
+{
+  "projects": {
+    "production": "cookpilot-bbecb",
+    "staging": "recipeprinter-staging"
+  },
+  "targets": {
+    "cookpilot-bbecb": {
+      "storage": {
+        "main": ["cookpilot-bbecb.firebasestorage.app"],
+        "legacy": ["cookpilot-bbecb.appspot.com"]
+      }
+    },
+    "recipeprinter-staging": {
+      "storage": {
+        "main": ["recipeprinter-staging.firebasestorage.app"]
+      }
+    }
+  }
+}

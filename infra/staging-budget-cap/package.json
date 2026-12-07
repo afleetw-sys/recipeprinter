@@ -1,0 +1,9 @@
+{
+  "name": "staging-budget-cap",
+  "private": true,
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "dependencies": {
+    "@google-cloud/billing": "5.1.0"
+  }
+}

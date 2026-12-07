@@ -9,6 +9,8 @@ import {
   initializeAuth,
   type Auth,
 } from "firebase/auth";
+import { appEnvironment } from "@/lib/appEnvironment";
+import { firebaseProjectProblems } from "@/lib/environmentGuard.mjs";
 import { ensureAppCheck } from "./appCheck";
 import { FIREBASE_EMULATOR, useFirebaseEmulators } from "./emulators";
 
@@ -38,6 +40,13 @@ let appInstance: FirebaseApp | null = null;
 export function getFirebaseApp(): FirebaseApp {
   if (appInstance) return appInstance;
   if (!firebaseConfigured()) {
+    throw new Error("Recipe import and account features are temporarily unavailable.");
+  }
+  // The build already refused a mismatched project (next.config.mjs); this is the same check at
+  // the last moment before a browser could read or write another environment's data.
+  const problems = firebaseProjectProblems(appEnvironment(), firebaseConfig.projectId);
+  if (problems.length > 0) {
+    console.error(`[environment] ${problems.join("; ")}`);
     throw new Error("Recipe import and account features are temporarily unavailable.");
   }
   appInstance = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);

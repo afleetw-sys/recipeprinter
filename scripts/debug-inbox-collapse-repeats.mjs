@@ -38,7 +38,9 @@ import { inboxAccessToken } from "./debug-inbox-auth.mjs";
 
 const PROJECT_ID = process.env.RP_INBOX_PROJECT ?? "cookpilot-bbecb";
 const COLLECTION = "debugInbox";
+import { requireProductionFlag } from "./productionWriteGate.mjs";
 const APPLY = process.argv.includes("--apply");
+requireProductionFlag({ firebaseProject: PROJECT_ID, writing: APPLY });
 
 const accessToken = await inboxAccessToken("scripts/debug-inbox-collapse-repeats.mjs");
 const headers = { Authorization: `Bearer ${accessToken}` };

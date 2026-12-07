@@ -127,6 +127,20 @@ kept being wrong.
 - One `print_attempt` event per press is the only print telemetry. It must never change what the
   button does.
 
+## Environments
+
+Development, staging and production each have their own backend ([docs/environments.md](docs/environments.md)).
+The environment comes from `VERCEL_ENV` (previews are staging) and `lib/environmentGuard.mjs`
+refuses any other pairing on every build and `next dev` start; CookPilot's RecipePrinter functions
+refuse production configuration outside production. Never add a way around either.
+
+- `npm run dev` runs on local emulators and the CookPilot stand-in; `npm run dev:staging` on the
+  staging project. Nothing local ever points at production.
+- Test on a preview or `staging.recipeprinter.com`, never on production.
+- Rules and indexes: `scripts/deploy-backend-config.sh staging`, then `production`. Functions:
+  CookPilot `scripts/deploy-staging.sh`, then production. Then `node scripts/env-drift-check.mjs`.
+- Scripts that change data need `--production` to write to production.
+
 ## Deployment
 
 Production is the **`recipeprinter-1zf6`** Vercel project (custom domain `recipeprinter.com`). It deploys automatically via Vercel's Git integration on push — do not run `vercel deploy` / `vercel --prod` directly. A fresh checkout with no `.vercel/project.json` link creates a **brand-new Vercel project** instead of targeting the real one (this has already happened multiple times: `recipeprinter`, `recipeprinter-8bvr`, and `recipeprinter-dtap` are stale duplicates from this).

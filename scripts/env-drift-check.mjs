@@ -1,0 +1,185 @@
+#!/usr/bin/env node
+/**
+ * Are staging and production configured alike? Read-only.
+ *
+ *   node scripts/env-drift-check.mjs            all checks
+ *   VERCEL_TOKEN=… node scripts/env-drift-check.mjs   also compares Vercel env var NAMES
+ *
+ * Compares, for each environment, what is actually deployed:
+ *   - Firestore rules and Storage rules against this checkout's files
+ *   - Firestore indexes and TTL policies against firestore.indexes.json
+ *   - the RecipePrinter Cloud Functions: which exist, their runtime, and the NAMES of their
+ *     environment variables and secrets (never values)
+ *   - Vercel: the names of variables set for Production versus Preview (staging)
+ *
+ * Uses your own logins (`gcloud auth print-access-token`, the Firebase CLI), one project at a
+ * time; nothing is copied between environments and no data is read. Exit code 1 if anything
+ * differs, so it can gate a release. See docs/environments.md.
+ */
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { ENVIRONMENTS } from "../lib/environmentGuard.mjs";
+
+const PROJECTS = {
+  production: ENVIRONMENTS.production.firebaseProject,
+  staging: ENVIRONMENTS.staging.firebaseProject,
+};
+const BUCKETS = {
+  production: `${PROJECTS.production}.firebasestorage.app`,
+  staging: `${PROJECTS.staging}.firebasestorage.app`,
+};
+/**
+ * Functions RecipePrinter depends on, by Cloud Functions v2 id (lower case). Keep in step with
+ * FUNCTIONS in CookPilot's scripts/deploy-staging.sh. Every `recipePrinter…` function counts, so a
+ * new one deployed to production but not staging shows up here.
+ */
+const SHARED_FUNCTIONS = new Set([
+  "parserecipefromurl",
+  "parserecipefromimages",
+  "getimageimportquota",
+  "parsesocialrecipe",
+  "extractrecipe",
+]);
+const isRecipePrinterFunction = (id) => id.startsWith("recipeprinter") || SHARED_FUNCTIONS.has(id);
+
+let differences = 0;
+const report = (ok, label, detail = "") => {
+  if (!ok) differences += 1;
+  console.log(`${ok ? "  same " : "  DIFF "} ${label}${detail ? `\n         ${detail}` : ""}`);
+};
+
+let token;
+function accessToken() {
+  token ??= execFileSync("gcloud", ["auth", "print-access-token"], { encoding: "utf8" }).trim();
+  return token;
+}
+/** `project` is billed for the call (the Rules API refuses user credentials without one). */
+async function google(url, project) {
+  const res = await fetch(url, {
+    headers: { authorization: `Bearer ${accessToken()}`, "x-goog-user-project": project },
+  });
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  return res.json();
+}
+
+async function liveRules(project, release) {
+  const { rulesetName } = await google(
+    `https://firebaserules.googleapis.com/v1/projects/${project}/releases/${release}`,
+    project,
+  );
+  const { source } = await google(`https://firebaserules.googleapis.com/v1/${rulesetName}`, project);
+  return source.files.map((f) => f.content).join("\n").trim();
+}
+
+const sortDeep = (v) =>
+  Array.isArray(v)
+    ? v.map(sortDeep).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))
+    : v && typeof v === "object"
+      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortDeep(v[k])]))
+      : v;
+
+function liveIndexes(project) {
+  const out = execFileSync(
+    "npx",
+    ["-y", "firebase-tools@14.27.0", "firestore:indexes", "--project", project],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+  );
+  return JSON.stringify(sortDeep(JSON.parse(out)));
+}
+
+async function liveFunctions(project) {
+  const { functions = [] } = await google(
+    `https://cloudfunctions.googleapis.com/v2/projects/${project}/locations/-/functions?pageSize=500`,
+    project,
+  );
+  const map = new Map();
+  for (const f of functions) {
+    const id = f.name.split("/").pop();
+    if (!isRecipePrinterFunction(id)) continue;
+    const sc = f.serviceConfig ?? {};
+    map.set(id, {
+      runtime: f.buildConfig?.runtime,
+      env: Object.keys(sc.environmentVariables ?? {})
+        .filter((k) => !["FIREBASE_CONFIG", "GCLOUD_PROJECT", "EVENTARC_CLOUD_EVENT_SOURCE", "LOG_EXECUTION_ID"].includes(k))
+        .sort(),
+      secrets: (sc.secretEnvironmentVariables ?? []).map((s) => s.key).sort(),
+    });
+  }
+  return map;
+}
+
+async function vercelEnvNames() {
+  const vercelToken = process.env.VERCEL_TOKEN;
+  if (!vercelToken) return null;
+  const { projectId, orgId } = JSON.parse(readFileSync(".vercel/project.json", "utf8"));
+  const res = await fetch(`https://api.vercel.com/v9/projects/${projectId}/env?teamId=${orgId}`, {
+    headers: { authorization: `Bearer ${vercelToken}` },
+  });
+  if (!res.ok) throw new Error(`Vercel ${res.status}`);
+  const { envs } = await res.json();
+  const names = (target) => new Set(envs.filter((e) => e.target?.includes(target)).map((e) => e.key));
+  return { production: names("production"), preview: names("preview") };
+}
+
+const localFirestoreRules = readFileSync("firestore.rules", "utf8").trim();
+const localStorageRules = readFileSync("storage.rules", "utf8").trim();
+const localIndexes = JSON.stringify(sortDeep(JSON.parse(readFileSync("firestore.indexes.json", "utf8"))));
+
+console.log("Rules and indexes (deployed vs this checkout)");
+for (const env of ["production", "staging"]) {
+  const project = PROJECTS[env];
+  try {
+    report((await liveRules(project, "cloud.firestore")) === localFirestoreRules, `${env} Firestore rules`);
+    report(
+      (await liveRules(project, `firebase.storage/${BUCKETS[env]}`)) === localStorageRules,
+      `${env} Storage rules`,
+    );
+    report(liveIndexes(project) === localIndexes, `${env} Firestore indexes + TTL`);
+  } catch (error) {
+    report(false, `${env}: couldn't read (${error.message.split("\n")[0]})`);
+  }
+}
+
+console.log("\nRecipePrinter functions (production vs staging)");
+try {
+  const [prod, staging] = await Promise.all([liveFunctions(PROJECTS.production), liveFunctions(PROJECTS.staging)]);
+  for (const id of [...new Set([...prod.keys(), ...staging.keys()])].sort()) {
+    const p = prod.get(id);
+    const s = staging.get(id);
+    if (!p || !s) {
+      report(false, id, p ? "missing in staging" : "only in staging");
+      continue;
+    }
+    const diffs = [];
+    if (p.runtime !== s.runtime) diffs.push(`runtime ${p.runtime} vs ${s.runtime}`);
+    for (const kind of ["env", "secrets"]) {
+      const onlyP = p[kind].filter((k) => !s[kind].includes(k));
+      const onlyS = s[kind].filter((k) => !p[kind].includes(k));
+      if (onlyP.length) diffs.push(`${kind} only in production: ${onlyP.join(", ")}`);
+      if (onlyS.length) diffs.push(`${kind} only in staging: ${onlyS.join(", ")}`);
+    }
+    report(diffs.length === 0, id, diffs.join("; "));
+  }
+} catch (error) {
+  report(false, `couldn't list functions (${error.message})`);
+}
+
+console.log("\nVercel variables (names only)");
+try {
+  const names = await vercelEnvNames();
+  if (!names) {
+    console.log("  skip  set VERCEL_TOKEN to compare Production and Preview variable names");
+  } else {
+    // Production-only by design: analytics/SEO submission keys that mean nothing on staging.
+    const productionOnly = new Set(["INDEXNOW_KEY", "INDEXNOW_SUBMIT_SECRET"]);
+    const onlyProd = [...names.production].filter((k) => !names.preview.has(k) && !productionOnly.has(k));
+    const onlyPreview = [...names.preview].filter((k) => !names.production.has(k));
+    report(onlyProd.length === 0, "set for Production but not Preview", onlyProd.join(", "));
+    report(onlyPreview.length === 0, "set for Preview but not Production", onlyPreview.join(", "));
+  }
+} catch (error) {
+  report(false, `couldn't read Vercel (${error.message})`);
+}
+
+console.log(differences === 0 ? "\nNo drift." : `\n${differences} difference(s).`);
+process.exit(differences === 0 ? 0 : 1);
