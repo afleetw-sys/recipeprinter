@@ -64,6 +64,7 @@ const io = vi.hoisted(() => ({
   adoptAnonymousProject: vi.fn(),
   loadPrintProjectHead: vi.fn(),
   loadPrintProject: vi.fn(),
+  deletePrintProject: vi.fn(),
   materializeProjectPhotos: vi.fn(),
 }));
 
@@ -74,6 +75,7 @@ vi.mock("@/lib/printProjects", async (importOriginal) => {
     savePrintProject: io.savePrintProject,
     loadPrintProjectHead: io.loadPrintProjectHead,
     loadPrintProject: io.loadPrintProject,
+    deletePrintProject: io.deletePrintProject,
   };
 });
 vi.mock("@/lib/anonymousProjectAdoption", async (importOriginal) => {
@@ -221,7 +223,18 @@ vi.mock("@/components/AccountControl", () => ({
   },
 }));
 vi.mock("@/components/FeedbackButton", () => ({ FeedbackDialog: nullComponent }));
-vi.mock("@/components/PrintDialogs", () => ({ PrintDialogs: nullComponent }));
+/** The latest props of the deck and the page's dialogs: a recipe is deleted
+    the way a cook deletes one, the deck's delete and then the dialog's confirm. */
+const surfaces = vi.hoisted(() => ({
+  deck: {} as { onRequestDelete?: (navItem: { kind: string; recipeId: string }) => void },
+  dialogs: {} as { onConfirmDeleteRecipe?: () => void },
+}));
+vi.mock("@/components/PrintDialogs", () => ({
+  PrintDialogs: (props: typeof surfaces.dialogs) => {
+    surfaces.dialogs = props;
+    return null;
+  },
+}));
 /** The latest props of the two dialogs the cookbook welcome hands between. */
 const dialogs = vi.hoisted(() => ({
   add: {} as { open?: boolean; title?: string; onAddUrl?: (url: string) => void },
@@ -257,7 +270,10 @@ vi.mock("@/components/print/PrintConfigPanel", () => ({
 vi.mock("@/components/print/PrintFormatToggle", () => ({ PrintFormatToggle: nullComponent }));
 vi.mock("@/components/print/PageRail", () => ({ PageRail: nullComponent }));
 vi.mock("@/components/print/PrintDeck", () => ({
-  PrintDeck: nullComponent,
+  PrintDeck: (props: typeof surfaces.deck) => {
+    surfaces.deck = props;
+    return null;
+  },
   pendingSlotIndexIn: () => -1,
 }));
 
@@ -350,6 +366,8 @@ beforeEach(() => {
     }));
   io.loadPrintProjectHead.mockReset().mockResolvedValue(null);
   io.loadPrintProject.mockReset().mockResolvedValue(null);
+  io.deletePrintProject.mockReset().mockResolvedValue(undefined);
+  analytics.events = [];
   io.materializeProjectPhotos
     .mockReset()
     .mockResolvedValue({ photos: {}, uploadedRecipeImages: new Map() });
@@ -1098,5 +1116,56 @@ describe("answering a save conflict", () => {
     } finally {
       Object.defineProperty(window, "location", { configurable: true, value: location });
     }
+  });
+});
+
+/* The book-identity model (lib/book/identity.ts) runs in shadow beside the
+ * page's own fields until the A-1 switch. These are the two ways a working
+ * copy's identity changes that no other test here reaches; each must do what
+ * it did before and raise no anomaly, so a quiet production report means
+ * something before saves are switched to read the model. */
+describe("identity changes the shadow model must agree with", () => {
+  const anomalies = () => analytics.events.filter(([name]) => name === "book_identity_anomaly");
+
+  it("an emptied card job deletes its account copy and is a draft again", async () => {
+    seedRecipes(2);
+    signIn();
+    await renderPrintPage();
+    await settle(5000);
+    expect(io.adoptAnonymousProject).toHaveBeenCalledTimes(1);
+    const keptAs = io.adoptAnonymousProject.mock.calls[0][1].id as string;
+
+    for (const recipeId of ["fx-1", "fx-2"]) {
+      await act(async () => surfaces.deck.onRequestDelete!({ kind: "recipe", recipeId }));
+      await act(async () => surfaces.dialogs.onConfirmDeleteRecipe!());
+    }
+    await settle(3000);
+    expect(io.deletePrintProject).toHaveBeenCalledTimes(1);
+    expect(io.deletePrintProject.mock.calls[0].slice(0, 2)).toEqual(["alice", keptAs]);
+    expect(anomalies()).toEqual([]);
+  });
+
+  it("a link to a book this device has newer edits of opens them, and saves them to that book", async () => {
+    nav.search = "project=proj-linked";
+    io.loadPrintProject.mockResolvedValue(savedProject("proj-linked", 6));
+    // The tab closed before its last edits reached the account: the device
+    // holds the same book, based on revision 6, with different recipes.
+    seedRecipes(2);
+    sessionStorage.setItem("recipeprinter:project-meta:v1", JSON.stringify({ projectId: "proj-linked", sections: [] }));
+    sessionStorage.setItem(
+      "recipeprinter:working-base:v1",
+      JSON.stringify({ projectId: "proj-linked", revision: 6, unsaved: true }),
+    );
+    signIn();
+    await renderPrintPage();
+    await settle(5000);
+
+    expect(analytics.events.some(([name]) => name === "unsaved_edits_recovered")).toBe(true);
+    const queued = JSON.parse(sessionStorage.getItem("recipeprinter:queue:v1") ?? "[]") as { id: string }[];
+    expect(queued.map((item) => item.id)).toEqual(["fx-1", "fx-2"]);
+    expect(io.adoptAnonymousProject).not.toHaveBeenCalled();
+    expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+    expect(io.savePrintProject.mock.calls[0][0]).toMatchObject({ id: "proj-linked", revision: 6 });
+    expect(anomalies()).toEqual([]);
   });
 });
