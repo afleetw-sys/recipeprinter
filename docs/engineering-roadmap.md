@@ -191,7 +191,19 @@ Reasoning: measured runtime is fine, so the order is by how many recurring bugs 
 | N-8 Uncaught errors to PostHog (production, deduplicated, five per load); `working_draft_backup_failed` | `bd6d8a31` |
 | N-9 Characterization tests: link open, failed open, cookbook first save, both conflict answers | `8dac312d` |
 
-All on `claude/reliability-pass`, committed locally, not pushed. Pushing ships to production.
+| Found in the pre-ship review: a reload after a failed save called the book saved, and reopening it from Projects after the tab closed opened the account's older copy over the device's edits (all failures; a too-large book lost them for good). Test: `lib/printPageSave.test.tsx` "writes the device's edits against the version they came from" | `0b583857` |
+| Card downloads leave out the upload list (legacy base64 uploads could pass the 4 MB route limit) | `c452a0ff` |
+| Monitoring plan and `scripts/reliability-report.mjs` | `e272c7ef` |
+
+Shipping branch: `claude/reliability-ship`, cut from production (`origin/claude/wizardly-brahmagupta-w9htl1`)
+on 2026-12-07 with the commits above cherry-picked. Not pushed. Pushing ships to production.
+
+**Next.js advisories, checked 2026-12-07 (no action before A-7):** the Windows one needs a Windows host.
+The two image-optimizer ones need an attacker's AVIF or SVG to reach the optimizer: SVG is refused
+before decoding (`dangerouslyAllowSVG` is off), there are no `remotePatterns`, nothing in `public/` is
+AVIF, and no same-site route returns user-supplied image bytes, so only our own files are ever
+optimized. Third-party write-ups also report Vercel disabled AVIF decoding in its central optimizer.
+Re-check if `remotePatterns`, `dangerouslyAllowSVG` or an image-serving route is ever added before A-7.
 
 **Monitoring:** [docs/reliability-monitoring.md](reliability-monitoring.md) has the baseline, the
 thresholds, the check-ins after shipping, rollback per commit, and the line in the Growth Lead's Sunday
