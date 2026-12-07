@@ -132,8 +132,11 @@ On watch with their triggers, not deferred: M1b, A-10, F3/F9/F11, S4, C1.
 | Release | Contents | Why this order | Status |
 |---|---|---|---|
 | 1 | P-1, capacity guard, A-1 shadow, card-download size fix | The A-1 shadow must run quiet in production before the A-1 switch can be built on it | PR 476 open with a Vercel preview and a manual checklist; ships after Wave 1's report (Tue Dec 8, 10:46) on Amelia's go-ahead |
-| 2 | `Output` store and A-4 render context | Output is the one print-page state change; A-4 changes how /export derives its settings, not what the page holds | After release 1's report |
-| 3 | A-1 switch (saves read the model), then the refs deleted | Needs a quiet `book_identity_anomaly` week | Not built |
+| 2 | A-4 render context | Changes how /export derives its settings, not what the page holds | After release 1's report |
+| 3 | `Output` store, on its own (Amelia: printing is too critical to bundle) | The one print-page state change | After release 2's report. Investigated first: the blank first print on iPhone is in production too (below), so it isn't this |
+| 4 | A-1 switch (saves read the model), then the refs deleted | Needs a quiet `book_identity_anomaly` week | Not built |
+
+**Open print bug found 2026-12-07:** on iPhone Safari (iOS 17.5 Simulator) the first `/print` print after Safari launches comes out blank (an 11 KB PDF with only Safari's header and footer; a good one is 47 KB). Production does it too (2 of 2), so it predates the Output store; a plain page printed from a fresh Safari is fine, so it is our page. Next: record what is laid out at snapshot time, then a fix with its recording and a failing test, shipped on its own.
 
 **`/print` as it shrinks** (`app/print/page.tsx`; budgets in `scripts/print-architecture-check.mjs`
 drop with each row; target: a composition root of a few hundred lines)
