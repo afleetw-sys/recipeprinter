@@ -183,6 +183,7 @@ import {
 import { useAccountAccess } from "@/app/print/state/access";
 import { useBookIdentity } from "@/app/print/state/bookSession";
 import { useBookSettings } from "@/app/print/state/bookSettings";
+import { usePrintJob } from "@/app/print/state/printJob";
 import { renderContext } from "@/lib/render/context";
 import { usePrintOutput, useCookbookExport } from "@/app/print/state/output";
 import { cookbookOfferFor, isSaleDiscount } from "@/lib/cookbookProduct";
@@ -228,8 +229,6 @@ import {
   type RecipePrinterMirroredEntitlement,
 } from "@/lib/recipePrinterUserProfile";
 import {
-  createCurrentPrintJob,
-  projectPrintJob,
   readCurrentPrintJobIds,
   useQueue,
   type BookCapInfo,
@@ -460,11 +459,6 @@ export default function PrintPage() {
       once, and spent by the first book scaffolded on this visit. */
   const arrivalAddSource = useRef<"paprika" | null>(params.get("add") === "paprika" ? "paprika" : null);
   const activeNavIndexResetRef = useRef<((index: number) => void) | null>(null);
-  // The print job is an ordered list of member ids — NOT a second copy of the
-  // recipes. `items` (below) projects these ids onto the live queue content, so
-  // the queue is the sole content owner. `null` until the job hydrates, which
-  // keeps the loading (`null`) vs empty (`[]`) vs populated distinction.
-  const [jobIds, setJobIds] = useState<string[] | null>(null);
   // The book's print settings and every theme's look (app/print/state/bookSettings.ts).
   const {
     cardSize, setCardSize, template, setTemplate, doubleSided, setDoubleSided,
@@ -594,17 +588,6 @@ export default function PrintPage() {
     | null
   >(null);
   const [pendingFocusRecipeId, setPendingFocusRecipeId] = useState<string | null>(null);
-  /**
-   * Recipes that have just this moment finished parsing.
-   *
-   * The placeholder and the page it becomes are two different elements in two
-   * different trees, so one cannot literally morph into the other without a
-   * view transition. What they DO share is the slot: the page arrives exactly
-   * where the spinner was. Marking it for a beat lets it settle into that slot
-   * instead of appearing already there, which is what reads as the tile
-   * resolving rather than being swapped out underneath you.
-   */
-  const [settlingIds, setSettlingIds] = useState<ReadonlySet<string>>(new Set());
   const [pendingFocusNavId, setPendingFocusNavId] = useState<string | null>(null);
   // Bumped once a cookbook scaffolded under an incoming import has laid out,
   // so the deck re-parks on that import (see `beginCookbookBuild`).
@@ -618,6 +601,9 @@ export default function PrintPage() {
   // same recipe re-shake on a repeat import (a bare id wouldn't change).
   const [railShake, setRailShake] = useState<{ recipeId: string; nonce: number } | null>(null);
   const queue = useQueue();
+  // Which recipes and book pages the book prints, in order, projected onto the
+  // queue's live content (app/print/state/printJob.ts).
+  const { jobIds, jobIdsRef, items, replaceJob, addToJob, removeFromJob, settlingIds, markSettling } = usePrintJob(queue.items);
   const projectMeta = useProjectMeta();
   // Whether a recipe has a photo the book draws, in its page or on the full
   // page facing it. The page toolbar's "+" marks Photo "Add" when not.
@@ -640,19 +626,6 @@ export default function PrintPage() {
    * sorting has to be part of the book it sorts.
    */
   const railSortMode: RailSortMode = projectMeta.meta.railSortMode ?? "custom";
-  // The print job as live recipes: project each member id onto the queue's
-  // content. An edit in the queue (the content owner) flows straight to the
-  // deck here — there is no second copy to keep in step. Non-ready/absent ids
-  // are dropped, matching what the job could ever render. `null` mirrors
-  // `jobIds === null` so the loading guard below still reads `items === null`.
-  //
-  // Kept as the same array while it holds the same recipes (see
-  // `projectPrintJob`): everything the deck lays out hangs off its identity.
-  const itemsRef = useRef<QueueItem[] | null>(null);
-  const items = useMemo(
-    () => (itemsRef.current = projectPrintJob(jobIds, queue.items, itemsRef.current)),
-    [jobIds, queue.items],
-  );
   // The section/cover/title organizational layer, joined against the working
   // `items` projection (see lib/project.ts) — recipe content itself stays owned
   // by the queue.
@@ -663,14 +636,6 @@ export default function PrintPage() {
     // itself is a stable no-op once meta already reflects `sections`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sections]);
-  // Persist the job's id list whenever membership changes, so a reopened tab or
-  // a return to /print restores the same selection. `null` (not yet hydrated)
-  // is skipped so hydration reads the stored job before this can overwrite it;
-  // an emptied job intentionally leaves the last stored ids (parity with the
-  // prior `createCurrentPrintJob`, which no-ops on an empty list).
-  useEffect(() => {
-    if (jobIds) createCurrentPrintJob(jobIds);
-  }, [jobIds]);
   const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
   const [editingSectionTitle, setEditingSectionTitle] = useState("");
   /** A chapter just made: its page opens with "New chapter" selected, so the
@@ -2366,7 +2331,7 @@ export default function PrintPage() {
       case "book-page": {
         // A blank or image page of the book's own: nothing to lose but the page.
         const id = deletion.pageId;
-        setJobIds((current) => (current ?? []).filter((jid) => jid !== id));
+        removeFromJob([id]);
         queue.remove(id);
         return;
       }
@@ -2400,12 +2365,11 @@ export default function PrintPage() {
     if (!pendingDelete) return;
     if (pendingDelete.kind === "recipe") {
       const id = pendingDelete.id;
-      setJobIds((current) => (current ?? []).filter((jid) => jid !== id));
+      removeFromJob([id]);
       queue.remove(id);
     } else if (pendingDelete.kind === "recipes") {
       // Several at once, from the phone's Pages view in Organize.
-      const gone = new Set(pendingDelete.ids);
-      setJobIds((current) => (current ?? []).filter((jid) => !gone.has(jid)));
+      removeFromJob(pendingDelete.ids);
       pendingDelete.ids.forEach((id) => queue.remove(id));
     } else if (pendingDelete.kind === "section") {
       projectMeta.deleteSection(pendingDelete.id);
@@ -2422,8 +2386,7 @@ export default function PrintPage() {
 
   function confirmDeleteSectionRecipes() {
     if (!pendingDelete || pendingDelete.kind !== "section") return;
-    const idsToRemove = new Set(pendingDelete.recipeIds);
-    setJobIds((current) => (current ?? []).filter((jid) => !idsToRemove.has(jid)));
+    removeFromJob(pendingDelete.recipeIds);
     pendingDelete.recipeIds.forEach((id) => queue.remove(id));
     projectMeta.deleteSection(pendingDelete.id);
     setPendingDelete(null);
@@ -3449,8 +3412,6 @@ export default function PrintPage() {
    * saved document doesn't gate it: that changes the save identity, not the
    * book, and signing in mid-edit shouldn't throw the history away.
    */
-  const jobIdsRef = useRef(jobIds);
-  jobIdsRef.current = jobIds;
   const historySettings = useMemo(
     () => ({ cardSize, template, doubleSided, showCutLines, showPhoto, showSourceUrl, showDescription, fontScale }),
     [cardSize, template, doubleSided, showCutLines, showPhoto, showSourceUrl, showDescription, fontScale],
@@ -3470,7 +3431,7 @@ export default function PrintPage() {
     adapters: {
       meta: { read: projectMeta.getMeta, write: (next) => projectMeta.restoreMeta(next as ProjectMeta) },
       queue: { read: queue.getItems, write: (next) => queue.restoreItems(next as QueueItem[]) },
-      job: { read: () => jobIdsRef.current ?? [], write: (next) => setJobIds(next as string[]) },
+      job: { read: () => jobIdsRef.current ?? [], write: (next) => replaceJob(next as string[]) },
       settings: {
         read: () => historySettingsRef.current,
         write: (value) => {
@@ -3801,7 +3762,7 @@ export default function PrintPage() {
     const added = queue.addChosenRecipes(choice, chosen);
     const oldId = choice.replacesId;
     if (added > 0 && oldId && !swapRef.current && queue.items.some((item) => item.id === oldId)) {
-      setJobIds((current) => (current ?? []).filter((jid) => jid !== oldId));
+      removeFromJob([oldId]);
       queue.remove(oldId);
     }
     return added;
@@ -4484,7 +4445,7 @@ export default function PrintPage() {
         appliedProjectIdRef.current = accountProjectId;
         const loadedItems = project.sections.flatMap((section) => section.items);
         queue.replaceAll(loadedItems);
-        setJobIds(loadedItems.map((item) => item.id));
+        replaceJob(loadedItems.map((item) => item.id));
         // Every part of the saved book, read the way the save wrote it (see
         // `metaFromProject`, tested as a round trip with the save).
         projectMeta.replaceMeta(metaFromProject(project));
@@ -4704,7 +4665,7 @@ export default function PrintPage() {
       const it = byId.get(id);
       return Boolean(it && it.status === "ready" && (it.recipe || isBookPage(it)));
     });
-    setJobIds(printIds);
+    replaceJob(printIds);
     // queue.items is read as an intentional snapshot (see above), not a trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountProjectId, idsParam, queue.hydrated]);
@@ -5509,7 +5470,7 @@ export default function PrintPage() {
         !(items ?? []).some((existing) => existing.id === item.id),
     );
     if (newlyReady.length === 0) return;
-    setJobIds((current) => [...(current ?? []), ...newlyReady.map((item) => item.id)]);
+    addToJob(newlyReady.map((item) => item.id));
     if (pendingAddSectionId && sections.some((section) => section.id === pendingAddSectionId)) {
       const insertAt = pendingAddIndex ?? itemIdsForSection(pendingAddSectionId).length;
       newlyReady.forEach((item, offset) => {
@@ -5527,12 +5488,12 @@ export default function PrintPage() {
       // the old one was: after the page before it.
       const oldIndex = navItems.findIndex((navItem) => navItem.recipeId === swapping.oldId);
       setPendingAddAfterRecipeId(oldIndex > 0 ? (navItems[oldIndex - 1]?.recipeId ?? null) : null);
-      setJobIds((current) => (current ?? []).filter((jid) => jid !== swapping.oldId));
+      removeFromJob([swapping.oldId]);
       queue.remove(swapping.oldId);
       setPendingFocusRecipeId(swappedIn.id);
     }
     setPendingFocusRecipeId((current) => current ?? newlyReady[0]!.id);
-    setSettlingIds(new Set(newlyReady.map((item) => item.id)));
+    markSettling(newlyReady.map((item) => item.id));
     // A cookbook recipe from the cook's own file (a photo they imported from,
     // their Paprika export) arrives with its photo as its image. Show it, even
     // in a book whose Photos are set to None, the way adding a photo by hand
@@ -5569,7 +5530,7 @@ export default function PrintPage() {
       setPendingAddSectionId(target?.sectionId ?? null);
       setPendingAddIndex(target?.index ?? 0);
       setPendingAddAfterRecipeId(target?.anchorId ?? null);
-      setJobIds((current) => (current ?? []).filter((jid) => jid !== swapping.oldId));
+      removeFromJob([swapping.oldId]);
       queue.remove(swapping.oldId);
     }
     // `sections` is read only when a swap fails, at that moment.
@@ -5597,13 +5558,6 @@ export default function PrintPage() {
     }
   }, [replacing, navItems, queue.items]);
 
-  // Held just long enough for the animation to finish. A lingering class would
-  // replay it on the next render the element happens to survive.
-  useEffect(() => {
-    if (settlingIds.size === 0) return;
-    const timer = window.setTimeout(() => setSettlingIds(new Set()), 500);
-    return () => window.clearTimeout(timer);
-  }, [settlingIds]);
 
   // Bring the pending status into view as soon as the dialog hands the import
   // to the queue. This also works for retries because the same row changes back
@@ -6253,7 +6207,7 @@ export default function PrintPage() {
   function addBlankPage(navItem: NavItem | null = activeNavItem) {
     const target = addRecipeTarget(navItem, sections);
     const id = queue.addBlankPage();
-    setJobIds((current) => [...(current ?? []), id]);
+    addToJob([id]);
     const sectionId = target?.sectionId ?? sections[0]?.id;
     if (sectionId) moveProjectItem(id, sectionId, target?.index ?? itemIdsForSection(sectionId).length);
     setPendingFocusRecipeId(id);
