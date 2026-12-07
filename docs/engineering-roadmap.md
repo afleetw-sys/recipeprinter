@@ -108,43 +108,32 @@ thoroughly tested" first. Studio is never switched on, and live pricing never ch
 approval. Waves 2 and 3 are replaced by the two tables below; anything Studio doesn't depend on waits
 for January.
 
-**What Studio is (decided; the product plan is the "Pro and Studio: the plan" Claude Doc, which wins
-where this summary is shorter).** Plans by capability: Free prints, Pro customizes what exists, Studio
-creates. Once a plan unlocks a feature it works the same on a card, a page or in a book.
+**What Studio is (decided; product plan: "Pro and Studio: the plan" Claude Doc)**
 
-| | Free ($0) | Pro ($4.99/mo, $39.99/yr; annual first) | Studio ($9.99/mo, $79.99/yr; monthly first) |
+| | Free | Pro ($4.99/mo, $39.99/yr; annual first) | Studio ($9.99/mo, $79.99/yr; monthly first) |
 |---|---|---|---|
-| Imports (link, photo, PDF, pasted text) | 10 a month, counted inside cookbooks too | Unlimited; fair use 200 photos a month | Unlimited; fair use 200 photos a month |
-| Typed, Paprika, CookPilot library, shared cards | Unlimited, never counted | Same | Same |
-| Themes, on cards and in books | Free themes | All, customizable (colours, fonts, text size, which fields show) | Same as Pro |
-| Print sizes / recipes per print / branding | Full page / one at a time / small footer | All incl. 4×6 / many / none | Same as Pro |
-| Cookbook preview: choose and order recipes, generate the book (cover with its title, recipes, page numbers), page through it | Yes, no recipe cap | Yes, in any theme | Yes |
-| Design the book: cover, chapters and dividers, page layout, book layouts | No | No | Yes |
-| Download a cookbook (letter, spiral, hardcover, cover wrap) | No | No | Yes, as many as they like |
+| Cards | Full page only, free themes, one recipe at a time | Any theme, size, customization, several recipes | Everything in Pro |
+| Books | Build a whole book in the free cookbook theme, no recipe cap; downloading needs Studio | Same as Free for books | Download, and every book design tool (cover, chapters, photo spreads, any theme) |
+| Imports (link, photo, PDF, pasted text) | 10 a month, counted inside cookbooks too. Typed, Paprika, CookPilot library and shared cards never count | Unlimited, photo fair use 300 a month | Unlimited, photo fair use 600 a month |
 
-- **Paywalls at the point of use.** "Pro" / "Studio" tags where features are chosen (theme tiles,
-  sizes, book tools, Download). Choosing one opens the one upgrade dialog at once, its picture showing
-  the cook's own card or book page with it. The editor never shows what they don't have; nothing is
-  printed over a page; if they subscribe, what they chose is applied as the dialog closes (surviving a
-  mobile sign-in redirect). The plan is asked for only there, past the Free import limit, and at
-  Download. Every book shows from the first visit: "Designing and downloading your cookbook is part of
-  Studio," with the price. Cards stop carrying Pro choices up to Print, and the "print without them"
-  way out goes.
-- **One upgrade dialog** (also the pricing and account cards): both plans and prices; the plan the
-  feature needs selected first (Pro when both include it); "Recommended for cookbooks" on Studio inside
-  a book; the renewal line by the price; a Pro member sees Studio as an upgrade with the difference,
-  never a second subscription.
-- **Kept forever:** a bought cookbook works as if that one book were on Studio (design and download),
-  through its per-book unlock; unredeemed cookbook gift codes and unspent cookbook credits each still
-  unlock one book; single-theme purchases stay theirs everywhere. Unfinished books keep any cover or
-  chapters already set up (shown in the preview; changing them needs Studio). No free Studio month for
-  earlier book buyers. Partners: lifetime Studio, through the same promotional grant.
+- **Ask when chosen, cards and books alike.** Tapping a paid feature opens the one upgrade dialog at
+  once, its picture showing the cook's own card or book page with that feature. The editor only shows
+  what they have; nothing paid is applied first and charged for at Print or Download; no preview
+  bar; "Pro" / "Studio" tags only in pickers and book tools. If they subscribe, what they tapped is
+  applied as the dialog closes (surviving a mobile sign-in redirect). Every book says under Download,
+  from the first visit, that downloading is part of Studio. Cards lose the "print without them" way out.
+- **One upgrade dialog:** both plans and prices; the plan the feature needs selected first (Pro when
+  both include it); "Recommended for cookbooks" on Studio inside a book; renewal line by the price;
+  a Pro member sees Studio as an upgrade with the difference.
+- **Kept forever:** every bought cookbook (per-book unlocks, editable and downloadable, no Studio line),
+  unredeemed cookbook gift codes and unspent cookbook credits (each still unlocks one book),
+  single-theme purchases. No free Studio month for earlier book buyers. Partners: lifetime Studio.
 - **Gifts at launch:** "Gift a Cookbook" becomes two months of prepaid Studio for $19.99 that never
   renews; "A Year of Pro" stays. Gifts sold before launch stay cookbook credits.
 - **Offers:** discount codes move to Studio where they fit, and every offer already advertised is
   honoured. The one-time cookbook stops being sold at launch but stays in RevenueCat (refunds, the
   webhook ledger and existing unlocks keep resolving). The Pro members' 20% off a first cookbook retires.
-- **After Studio, not part of it:** Collect recipes, custom designs, creating new themes.
+- **After Studio, not part of it:** Collect recipes, custom designs.
 
 **Studio build, in dependency order** (each step its own PR, flag off, tests named; stored data
 only gains additive fields, readers before writers)
@@ -155,9 +144,9 @@ only gains additive fields, readers before writers)
 | S1 | **Plan model** (`lib/access`, the rest of P-1): what an account may do, from Pro, Studio, theme entitlements, per-book unlocks and gift credits, for browser and server. Flag off = today's rules exactly, proven by a characterization table first. A Studio entitlement always grants (a rollback never takes away paid access) | P-1 step 1 | Table test covering Free, Pro, Studio, lapsed Studio, legacy themes, bought books, credits, partners, for every gated feature |
 | S2 | **Book capacity guard**: adding recipes stops, with a clear message, before a book would pass ~80% of one document's limit, whatever adds them (import, Paprika, Add existing, paste) | nothing | Replaces A-5 for launch. No stored data changes. One test over every way in |
 | S3 | `Access` store, `app/print/features/upgrade`, one upgrade intent (merges `proUpgradeIntent` and `purchaseAfterSignIn`, carries the feature tapped) | S1 | Where Studio's state lives, so the page doesn't grow |
-| S4 | CookPilot: mirror `studio`; import meter counts inside cookbooks; photo fair use (200 a month on either paid plan; failed reads don't count); gift redemption grants two months of Studio; partner grant moves to Studio; webhook tests from S0 | S0, S1 | Each server behaviour change waits on the flag (config doc), so deploying changes nothing live. Deploys need a go-ahead |
+| S4 | CookPilot: mirror `studio`; import meter counts inside cookbooks; photo fair use by plan; gift redemption grants two months of Studio; partner grant moves to Studio; webhook tests from S0 | S0, S1 | Each server behaviour change waits on the flag (config doc), so deploying changes nothing live. Deploys need a go-ahead |
 | S5 | Server gates: `/api/cookbook-pdf` and `/api/card-export` ask the plan model | S1, S4 | Route tests: refused without Studio or an unlock, allowed by each |
-| S6 | Studio experience: point-of-use tags and the dialog (cards and books), its picture (inputs built in `lib/render`, A-4's first piece), book cap removed with its 12-03 Pro exception, cookbook preview with the Studio line and Download tag, Studio book tools gated (cover, chapters and dividers, page layout, book layouts), Pro themes allowed in books, one-time cookbook no longer sold, account page (plan, renewal, cancel, "your work stays"), "Done with your cookbook?", gift page sells the Studio gift, pricing cards on /pricing, account and dialog | S1–S5 | Existing tests the change touches are updated |
+| S6 | Studio experience: ask when chosen (cards and books), the upgrade dialog and its picture (inputs built in `lib/render`, A-4's first piece), book cap removed with its 12-03 Pro exception, Download line, one-time cookbook no longer sold, account page (plan, renewal, cancel, "your work stays"), "Done with your cookbook?", gift page sells the Studio gift | S1–S5 | Existing tests the change touches are updated |
 | S7 | Discount codes and advertised offers migrated | S0, S6 | Inventory every live code and advertised offer first |
 | S8 | Copy and prices everywhere ($19.99 and Pro-for-books claims: SEO pages, llms.txt, /pricing, homepage, banners, tour, FAQ), switched by the flag | S6 | Competitor pages stay accurate |
 | S9 | Full regression: e2e, a sandbox run of every billing flow, phones, `npm run verify` | all | Then Amelia decides the launch |
