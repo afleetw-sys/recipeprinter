@@ -75,7 +75,7 @@ needs one answer to "what can this account do" first. Custom designs need one re
 | A-8 Bundle size check in CI (`npm run audit:bundle` after the CI build; /print 437 kB first load, budget 445) | Done (see commit "Bundle budgets") |
 | Security tidy-ups: `/api/pro/manage` origin check and rate limit; signed-out RevenueCat lookups removed; `X-Content-Type-Options` + `Referrer-Policy` | Done `16351d55` |
 | `npm audit` triage | Wave 1 |
-| `sharedRecipes` readable by anyone: find readers, then restrict (rules deploy needs Amelia's go-ahead) | Wave 1 |
+| `sharedRecipes` readable by anyone: find readers, then restrict (rules deploy needs Amelia's go-ahead) | Rule written and tested (see commit "Shared CookPilot recipes open by id"); **not deployed**: waits for Amelia, and CookPilot's own `firestore.rules` needs the same line first |
 
 **Print page architecture (added 2026-12-07).** Amelia asked for a clear path from the 9,600-line
 page to genuine separation of responsibilities, not files moved for line count.
@@ -195,7 +195,7 @@ Every security finding from every audit, current state verified 2026-12-06.
 | S7 | No security headers | `X-Content-Type-Options` and `Referrer-Policy` done `16351d55`. Later: `frame-ancestors`. Not now because `frame-ancestors` has to allow PostHog's heatmap view (it frames the site) and any partner embeds, and a wrong header on every response is a bad holiday surprise. CSP report-only first |
 | C1 | Cookbook PDF prints whatever is sent | Decided (Amelia, 2026-11-30): no rule. Optional hardening (refuse an id with no saved project) later |
 | M2 | localStorage edit lifts the cookbook preview cap and watermark (the PDF stays protected) | Wave 3, with Studio preview-first |
-| — | `sharedRecipes` readable and listable by anyone (`firestore.rules:172`) | Wave 1: check whether anything still reads it; then restrict to `get` or remove. Rules deploy needs a go-ahead |
+| — | `sharedRecipes` readable and listable by anyone (`firestore.rules:172`) | Rule ready, not deployed (Wave 1 notes). Was: check whether anything still reads it; then restrict to `get` or remove. Rules deploy needs a go-ahead |
 | — | `/api/pro/manage` has no rate limit or origin check | Wave 1 (it only returns the caller's own portal link) |
 | — | Signed-out RevenueCat lookups still live in `/api/card-export` and `/api/print-pass` | Wave 1 (purchases need sign-in now) |
 | S4 | SSRF check resolves DNS then fetches (rebinding window) | Leave: `lib/server/publicAddress.ts` checks every hop and redirects are capped at 3; covered by `parseRouteSsrf.test.ts`. Revisit only with a pinned-IP fetch if the route ever fetches more than HTML |
