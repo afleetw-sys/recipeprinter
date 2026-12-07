@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyFirebaseIdToken } from "@/lib/server/firebaseIdToken";
+import { rateLimit } from "@/lib/server/rateLimit";
+import { isFromAnotherSite } from "@/lib/server/requestOrigin";
 
 export const runtime = "nodejs";
 
@@ -20,6 +22,11 @@ export const runtime = "nodejs";
  */
 
 const API = "https://api.revenuecat.com/v2";
+
+/** Per account: plenty for a cook pressing Manage a few times, not a loop
+    spending RevenueCat's API quota. */
+const LIMIT = 10;
+const WINDOW_MS = 10 * 60 * 1000;
 
 interface RcSubscription {
   id: string;
@@ -60,6 +67,7 @@ function pickSubscription(items: RcSubscription[]): RcSubscription | null {
 }
 
 export async function POST(request: Request) {
+  if (isFromAnotherSite(request)) return fail(403, "cross site");
   const secret = process.env.REVENUECAT_SECRET_KEY?.trim();
   const projectId = process.env.REVENUECAT_PROJECT_ID?.trim();
   const firebaseProject = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
@@ -72,6 +80,8 @@ export async function POST(request: Request) {
     console.warn(`pro-manage: token check ${check.kind}: ${check.reason}`);
     return fail(check.kind === "rejected" ? 401 : 503, "sign in required");
   }
+  // After the token check, so the limit is the account's own, not a shared IP's.
+  if (!rateLimit(`pro-manage:${check.uid}`, LIMIT, WINDOW_MS).ok) return fail(429, "too many requests");
 
   try {
     const customer = encodeURIComponent(check.uid);
