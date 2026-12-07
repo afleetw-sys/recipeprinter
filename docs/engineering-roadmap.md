@@ -160,6 +160,54 @@ drop with each row; target: a composition root of a few hundred lines)
 | BookStore history | 8,968 | 67 | 64 | 49 | Undo and redo's wiring (the tracked settings, their ref, the four channel adapters), to `app/print/state/bookHistory.ts`; which settings an undo writes back, to `lib/book/settings.ts` |
 | BookStore linked recipes | 8,922 | 67 | 64 | 48 | Linked recipes' wiring, its two toasts and the rail's "Also in" note, to `app/print/state/linkedRecipes.ts` |
 
+### Performance: production vs the refactor (measured 2026-12-07)
+
+The question: does moving /print's state into owners make RecipePrinter faster for customers? Measured,
+not changed: `e2e/perf.spec.ts` (opt-in, `E2E_PERF=1`) opens a 120-recipe, 8-chapter cookbook from session
+storage on the e2e server (real services blanked, nothing imported or billed), then switches theme six
+times, jumps to eight recipes from the rail, and types 40 characters into an ingredient. It records the
+browser's own interaction latency (Event Timing, the measure behind INP), React commits and components
+rendered (a React DevTools hook stub), long tasks, script, style and layout time (Chrome's Performance
+metrics) and heap and DOM size after a forced GC. `scripts/perf-compare.mjs` prints medians.
+
+Production `60fd6f04` against the refactor at `63b13379` (Access, capacity guard, A-1 shadow, A-4,
+Output, every BookStore slice), alternating builds, 6 fresh pages each at full speed and at 4x CPU
+throttle (roughly a mid-range phone or older laptop). Medians:
+
+| Scenario | Measure | Production 1x | Refactor 1x | Production 4x | Refactor 4x |
+|---|---|---|---|---|---|
+| Load to idle | time | 1,787 ms | 1,814 ms | 6,064 ms | 6,329 ms |
+| Load | components rendered | 29,457 | 30,278 | 26,087 | 26,344 |
+| Theme switch | worst / median interaction | 100 / 52 ms | 96 / 56 ms | 324 / 124 ms | 320 / 124 ms |
+| Theme switch x6 | components rendered | 66,094 | 66,200 | 67,793 | 65,669 |
+| Theme switch x6 | style recalc time | 1,169 ms | 1,170 ms | 5,027 ms | 5,178 ms |
+| Rail navigation | worst / median interaction | 120 / 72 ms | 104 / 64 ms | 252 / 240 ms | 256 / 240 ms |
+| Typing 40 characters | worst / median keystroke | 72 / 16 ms | 72 / 16 ms | 256 / 28 ms | 264 / 28 ms |
+| After load | JS heap / DOM nodes | 13.8 MB / 19,856 | 13.9 MB / 19,819 | 13.7 MB / 19,856 | 13.9 MB / 19,819 |
+| After everything | JS heap / DOM nodes | 30.1 MB / 60,233 | 30.2 MB / 60,196 | 30.0 MB / 60,218 | 30.1 MB / 60,010 |
+
+**Result: no tangible change for customers, either way.** Every difference but one is inside the
+run-to-run spread (typing's commit count swings between about 16 and 55 in both builds, depending on
+whether an autosave lands in the window). That is what this work should show: it moves state into
+owners without changing what renders, so it buys maintainability and correctness, not speed.
+The one apparent gap, throttled load (+4%), didn't survive a second round with the build order
+reversed (refactor first, 4 pages each at 4x): load 5.9 s against production's 5.8 s, with each
+build's runs spread from 5.2 to 6.6 s. At 4x the time to settle varies by about 15% from page to page,
+so this setup can't see a difference smaller than that in settle time; the counts (components
+rendered, style recalcs, layouts) and interaction latencies, which are steadier, match.
+
+What the numbers say about where customer time actually goes, for later work (not changed here):
+- **Theme switching is the slowest everyday interaction**: about 11,000 components re-render per
+  switch on a 120-recipe book, with about 240 style recalcs each; at 4x CPU a switch's worst
+  interaction is about 320 ms and the page takes over two seconds to settle. Style recalculation,
+  not React, is most of it.
+- **Typing is cheap** (median keystroke at or under the 16 ms floor at full speed; 28 ms at 4x): the
+  open field is the browser's own, so a keystroke doesn't re-render the book.
+- **The DOM triples while browsing** (about 20,000 nodes after load, 60,000 after visiting pages): pages
+  are drawn as they are reached and kept. Memory stays modest (30 MB of JS heap).
+- These are the measures A-3 (features reading stores, so a change re-renders only what reads it)
+  should move; rerun `e2e/perf.spec.ts` against production after A-3 to see whether it does.
+
 ### Shipped 2026-12-07: the reliability release
 
 | # | Item | Why | Status |
