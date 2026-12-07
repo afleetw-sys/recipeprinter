@@ -647,18 +647,6 @@ export default function PrintPage() {
   const [organizeWide, setOrganizeWide] = useState(false);
   const [organizeAnimating, setOrganizeAnimating] = useState(false);
   const organizeTimers = useRef<number[]>([]);
-  /**
-   * Puts back the lines a drag deleted in one go.
-   *
-   * A bulk delete is the one edit on this page that can take a whole section
-   * out at once, and it does not stop to ask — so the way back is on the toast
-   * that reports it, held until that toast goes.
-   */
-  const [lineDeleteUndo, setLineDeleteUndo] = useState<{ step: number | null; undo: () => void } | null>(null);
-  /** The toast reporting that a library commit held more than one recipe but
-      this account can only add one (see `queue.configureImportGates`) carries
-      an Upgrade action — held until that toast goes, same as `lineDeleteUndo`. */
-  const [multiRecipeUpsellPending, setMultiRecipeUpsellPending] = useState(false);
   /** The recipes one import found, waiting for the cook to choose which to
       add, or to take Pro or the cookbook for all of them (lib/recipeChoice).
       Kept in session storage so it survives the sign-in redirect and the
@@ -906,6 +894,7 @@ export default function PrintPage() {
     setToastMessage,
     toastTone,
     setToastTone,
+    toastAction,
     showToast,
     showErrorToast,
     clearToast,
@@ -2893,12 +2882,20 @@ export default function PrintPage() {
    */
   const reportLinesDeleted = useCallback(
     ({ count, undo }: { count: number; undo: () => void }) => {
-      // The delete is an ordinary undo step. The toast's Undo takes that step
-      // while it is still the latest, so Redo can bring the lines back out;
-      // the editor's own restore covers the case where something came after.
-      setLineDeleteUndo({ step: latestHistoryStep(), undo });
-      setToastTone("info");
-      setToastMessage(`Deleted ${count} ${count === 1 ? "line" : "lines"}`);
+      // A bulk delete is the one edit on this page that can take a whole
+      // section out at once, and it does not stop to ask, so the way back is
+      // on the toast that reports it. The delete is an ordinary undo step. The
+      // toast's Undo takes that step while it is still the latest, so Redo can
+      // bring the lines back out; the editor's own restore covers the case
+      // where something came after.
+      const step = latestHistoryStep();
+      showToast(`Deleted ${count} ${count === 1 ? "line" : "lines"}`, {
+        label: "Undo",
+        run: () => {
+          if (step !== null && latestHistoryStep() === step) undoEdit();
+          else undo();
+        },
+      });
     },
     [],
   );
@@ -4063,8 +4060,14 @@ export default function PrintPage() {
     // fires as a safety net — still worth saying something rather than the
     // recipes just quietly not being there. A link, photo or paste that finds
     // several asks instead (`recipeChoice`).
-    showToast("Adding more than one recipe at a time is part of Pro.");
-    setMultiRecipeUpsellPending(true);
+    showToast("Adding more than one recipe at a time is part of Pro.", {
+      label: "Upgrade",
+      // Same trigger the rail's own `+ Add recipe` gate uses:
+      // `activeProLockReasons` special-cases it to name the multi-recipe
+      // feature outright rather than counting recipes on screen, which would
+      // read as zero right after this toast kept the deck at exactly one.
+      run: () => openProUpgradeDialogRef.current("add_more_recipes"),
+    });
   }
   // How many recipes one import can add right now, or null for all of them
   // (lib/recipeChoice). Counted the way the queue counts, over finished
@@ -5260,11 +5263,6 @@ export default function PrintPage() {
      A recipe used in a cookbook and in the cards printed from it is one
      recipe: an edit in either reaches the other (lib/linkedRecipes). */
 
-  /** The Undo on a linked-recipe toast, held while that toast is up. */
-  const [linkedToast, setLinkedToast] = useState<{ message: string; undo: () => void } | null>(null);
-  useEffect(() => {
-    if (linkedToast && toastMessage !== linkedToast.message) setLinkedToast(null);
-  }, [toastMessage, linkedToast]);
   /** "Updated in … too" is said once per project, not on every keystroke. */
   const toldLinkedPushRef = useRef<string | null>(null);
   const linkedRecipes = useLinkedRecipes({
@@ -5282,9 +5280,9 @@ export default function PrintPage() {
         conflicts.length === 1
           ? `Kept your change to ${conflicts[0]!.title}. It was also changed in another project.`
           : `Kept your changes to ${conflicts.length} recipes. They were also changed in another project.`;
-      setLinkedToast({
-        message,
-        undo: () => {
+      showToast(message, {
+        label: "Undo",
+        run: () => {
           for (const { itemId, conflicts: fields } of conflicts) {
             const current = queue.getItems().find((item) => item.id === itemId);
             if (!current?.recipe) continue;
@@ -5293,8 +5291,6 @@ export default function PrintPage() {
           }
         },
       });
-      setToastTone("info");
-      setToastMessage(message);
     },
     // An edit here just changed the same recipe in another saved project. Said
     // once, with the way back: Undo takes the edit back here, and that reaches
@@ -5304,14 +5300,12 @@ export default function PrintPage() {
       toldLinkedPushRef.current = cookbookProjectId;
       const step = latestHistoryStep();
       const message = `Updated in ${names.length === 1 ? names[0] : `${names.length} projects`} too.`;
-      setLinkedToast({
-        message,
-        undo: () => {
+      showToast(message, {
+        label: "Undo",
+        run: () => {
           if (step !== null && latestHistoryStep() === step) undoEdit();
         },
       });
-      setToastTone("info");
-      setToastMessage(message);
     },
   });
   /**
@@ -5330,15 +5324,13 @@ export default function PrintPage() {
       const step = latestHistoryStep();
       const recipes = changes.length === 1 ? "1 recipe" : `${changes.length} recipes`;
       const message = count === 1 ? `Replaced 1 match in ${recipes}` : `Replaced ${count} matches in ${recipes}`;
-      setLinkedToast({
-        message,
-        undo: () => {
+      showToast(message, {
+        label: "Undo",
+        run: () => {
           if (step !== null && latestHistoryStep() === step) undoEdit();
           else for (const { id, recipe } of before) queue.updateRecipe(id, recipe);
         },
       });
-      setToastTone("info");
-      setToastMessage(message);
     },
     // `queue.updateRecipe` and `getItems` are stable; the toast setters are state setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -6403,20 +6395,6 @@ export default function PrintPage() {
     // keys its account effects this way and documents why.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cookPilotUser?.uid]);
-
-  // The way back to deleted lines lives on their toast, so it goes when the
-  // toast does — an Undo that outlives the message it belongs to would put a
-  // section back under a cook who has moved on to something else.
-  useEffect(() => {
-    if (!toastMessage?.startsWith("Deleted ")) setLineDeleteUndo(null);
-  }, [toastMessage]);
-
-  // Same reasoning as `lineDeleteUndo` above: the Upgrade action belongs to
-  // the toast that explained why a recipe didn't make it in, not to whatever
-  // toast shows up next.
-  useEffect(() => {
-    if (!toastMessage?.endsWith("part of Pro.")) setMultiRecipeUpsellPending(false);
-  }, [toastMessage]);
 
   // WebKit fits the page's WIDTH to the printable area, never its height, so a
   // 6x4 card needs a print box shaped for that (see `.rp-webkit-print` in
@@ -9530,48 +9508,18 @@ export default function PrintPage() {
           aria-live={toastTone === "error" ? "assertive" : "polite"}
         >
           <span>{toastMessage}</span>
-          {lineDeleteUndo && toastMessage?.startsWith("Deleted ") && (
+          {toastAction && (
             <button
               type="button"
               className="recipe-toast__action"
               onClick={() => {
-                if (lineDeleteUndo.step !== null && latestHistoryStep() === lineDeleteUndo.step) undoEdit();
-                else lineDeleteUndo.undo();
-                setLineDeleteUndo(null);
-                setToastMessage(null);
+                // An action is for its own toast only (lib/useToast), so the
+                // toast goes with it.
+                toastAction.run();
+                clearToast();
               }}
             >
-              Undo
-            </button>
-          )}
-          {linkedToast && toastMessage === linkedToast.message && (
-            <button
-              type="button"
-              className="recipe-toast__action"
-              onClick={() => {
-                linkedToast.undo();
-                setLinkedToast(null);
-                setToastMessage(null);
-              }}
-            >
-              Undo
-            </button>
-          )}
-          {multiRecipeUpsellPending && (
-            <button
-              type="button"
-              className="recipe-toast__action"
-              onClick={() => {
-                setToastMessage(null);
-                // Same trigger the rail's own `+ Add recipe` gate uses:
-                // `activeProLockReasons` special-cases it to name the
-                // multi-recipe feature outright rather than counting
-                // recipes on screen, which would read as zero right after
-                // this toast kept the deck at exactly one.
-                openProUpgradeDialog("add_more_recipes");
-              }}
-            >
-              Upgrade
+              {toastAction.label}
             </button>
           )}
           <button

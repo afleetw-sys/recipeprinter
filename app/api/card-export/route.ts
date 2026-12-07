@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { planCardExport, type CardExportFailureReason } from "@/lib/server/cardExport";
 import { bearerToken, checkIdToken } from "@/lib/server/cookbookAccess";
-import { activeEntitlements, anonymousEntitlements, isAnonymousCustomerId } from "@/lib/server/printPass";
+import { activeEntitlements } from "@/lib/server/printPass";
 import { callerKey, rateLimit } from "@/lib/server/rateLimit";
 import { isFromAnotherSite } from "@/lib/server/requestOrigin";
 
@@ -42,7 +42,7 @@ function jsonError(error: string, status: number, reason: CardExportFailureReaso
  * same as owning nothing: a subscriber must not be shown a paywall because a
  * lookup failed.
  */
-async function callerEntitlements(request: Request, customerId: unknown): Promise<string[] | null> {
+async function callerEntitlements(request: Request): Promise<string[] | null> {
   const idToken = bearerToken(request);
   try {
     if (idToken) {
@@ -50,7 +50,7 @@ async function callerEntitlements(request: Request, customerId: unknown): Promis
       if (!check.ok) return check.kind === "unavailable" ? null : [];
       return (await activeEntitlements(check.uid, idToken)).ent;
     }
-    if (isAnonymousCustomerId(customerId)) return (await anonymousEntitlements(customerId)).ent;
+    // Signed out: every purchase needs an account, so there is nothing to own.
     return [];
   } catch (error) {
     console.warn("card-export: could not read entitlements", error);
@@ -93,8 +93,7 @@ export async function POST(request: Request) {
     return jsonError("Malformed request.", 400, "malformed");
   }
 
-  const customerId = (body as { customerId?: unknown } | null)?.customerId;
-  const entitlements = await callerEntitlements(request, customerId);
+  const entitlements = await callerEntitlements(request);
   // Planned as a free caller when the lookup failed: a free deck still
   // downloads, and only a deck that needs Pro has to be told to try again.
   const plan = planCardExport(body, entitlements ?? []);

@@ -48,12 +48,18 @@ jobs:
       - name: Design system
         run: npm run audit:design-system
 
+      - name: Print architecture
+        run: npm run audit:print-architecture
+
       # Last because it is the slowest, and because everything above tends to
       # explain a build failure faster than the build does. Deliberately still
       # here: Vercel only builds the branch it watches, so a PR onto anything
       # else would otherwise never be compiled at all.
       - name: Build
         run: npx next build
+
+      - name: Bundle size
+        run: npm run audit:bundle
 
   # Its own job: it needs a JVM and downloads the emulator suite, so it would
   # slow the fast checks down for no reason. Runs in parallel with them.

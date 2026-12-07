@@ -81,7 +81,7 @@ interface PrintConfigPanelProps {
   template: RecipePrintTemplate;
   setTemplate: Dispatch<SetStateAction<RecipePrintTemplate>>;
   customerInfo: CustomerInfo | null;
-  setToastMessage: Dispatch<SetStateAction<string | null>>;
+  setToastMessage: (message: string | null) => void;
   /** Whether there's a card-format setting to offer at all (cut lines, a
       back side to toggle) — see `hasPrintSettingsFields` in app/print/page.tsx.
       Gates the "Card settings" section below so an empty fieldset never

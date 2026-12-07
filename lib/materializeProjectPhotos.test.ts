@@ -211,3 +211,69 @@ describe("sweeping a book's photos before it leaves the browser", () => {
     expect(photos.cover?.imageUrl).toBe("https://storage.example/cover");
   });
 });
+
+/* A big book's first save used to upload every local photo at once: each is
+ * fetched, decoded on a canvas, re-encoded and uploaded, and a Paprika library
+ * holds hundreds. That can run an iPhone tab out of memory (H4,
+ * docs/audit-2026-11-02.md). The sweep keeps a few going at a time, and every
+ * photo still moves. */
+describe("a big book's photos upload a few at a time", () => {
+  it("never has more than the limit in flight, from any field, and moves every one", async () => {
+    let inFlight = 0;
+    let most = 0;
+    const slowUpload = async (value: string | undefined) => {
+      if (!value?.startsWith("blob:")) return value;
+      inFlight += 1;
+      most = Math.max(most, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      inFlight -= 1;
+      return `https://storage.example/${value.slice(5)}`;
+    };
+    const items = Array.from({ length: 40 }, (_, i) => ({
+      id: `r${i}`,
+      method: "url",
+      status: "ready",
+      recipe: { title: `R${i}`, image: `blob:recipe-${i}`, ingredients: [], instructions: [] },
+    }));
+    const { photos, uploadedUrls } = await materializeProjectPhotos(
+      {
+        cover: { imageUrl: "blob:cover" } as never,
+        sections: [section({ items: items as never, artGridImages: Array.from({ length: 8 }, (_, i) => `blob:grid-${i}`) })],
+      },
+      slowUpload,
+    );
+    expect(most).toBeGreaterThan(1);
+    expect(most).toBeLessThanOrEqual(6);
+    expect(uploadedUrls.size).toBe(49);
+    expect(photos.sections[0]!.items.every((entry) => isUploaded(entry.recipe?.image))).toBe(true);
+  });
+
+  it("a save retried while the first is still uploading reuses its uploads, and a failed one is tried again", async () => {
+    // The save gives up waiting at 45 s and tries again while the first
+    // sweep is still running (lib/printSaveWrite.ts). With uploads a few at a
+    // time a big book's first save is the one that does that, so the retry
+    // must not start every photo over.
+    const started: string[] = [];
+    let failNext = true;
+    const upload = async (value: string | undefined) => {
+      if (!value?.startsWith("blob:")) return value;
+      started.push(value);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      if (value === "blob:flaky" && failNext) {
+        failNext = false;
+        return value; // the real uploader keeps the local copy when it fails
+      }
+      return `https://storage.example/${value.slice(5)}`;
+    };
+    const uploads = new Map<string, Promise<string | undefined>>();
+    const book = { sections: [section({ artGridImages: ["blob:a", "blob:b", "blob:flaky"] })] };
+    const first = materializeProjectPhotos(book, upload, uploads);
+    const retry = materializeProjectPhotos(book, upload, uploads);
+    await Promise.all([first, retry]);
+    expect(started.sort()).toEqual(["blob:a", "blob:b", "blob:flaky"]);
+    // The one that failed is uploaded by the next save, not remembered as done.
+    const next = await materializeProjectPhotos(book, upload, uploads);
+    expect(started.filter((url) => url === "blob:flaky")).toHaveLength(2);
+    expect(next.photos.sections[0]!.artGridImages!.every(isUploaded)).toBe(true);
+  });
+});

@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+/**
+ * First-load JavaScript budgets, checked after `next build` (roadmap A-8).
+ *
+ * /print's own chunk went from 58 to 141 kB gzipped between September and
+ * December 2026 with nobody deciding it should. These are today's sizes plus a
+ * little room for build-to-build noise. Lower a budget when a page gets
+ * smaller; raising one is a decision, written down in the commit that does it.
+ *
+ * Measured the way `next build` reports "First Load JS": the gzipped size of
+ * every script the route and the root layout load (app-build-manifest.json).
+ *
+ *   node scripts/bundle-budget.mjs           # reads .next (or NEXT_DIST_DIR)
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+
+/** kB, gzipped. Measured 2026-12-07: /print 437, /projects 260, / 217. */
+const BUDGETS_KB = {
+  "/print/page": 445,
+  "/projects/page": 265,
+  "/page": 222,
+};
+/** Every other route. The largest today is /account at 253. */
+const DEFAULT_BUDGET_KB = 260;
+
+const dir = process.env.NEXT_DIST_DIR || ".next";
+const manifestPath = join(dir, "app-build-manifest.json");
+if (!existsSync(manifestPath)) {
+  console.error(`No build to measure: ${manifestPath} is missing. Run \`next build\` first.`);
+  process.exit(1);
+}
+const { pages } = JSON.parse(readFileSync(manifestPath, "utf8"));
+
+const sizes = new Map();
+const gzipped = (file) => {
+  if (!sizes.has(file)) sizes.set(file, gzipSync(readFileSync(join(dir, file))).length);
+  return sizes.get(file);
+};
+const scripts = (files) => (files ?? []).filter((file) => file.endsWith(".js"));
+const layout = scripts(pages["/layout"]);
+
+const problems = [];
+const report = [];
+for (const [route, files] of Object.entries(pages)) {
+  if (!route.endsWith("/page")) continue;
+  const all = new Set([...scripts(files), ...layout]);
+  const kb = Math.round([...all].reduce((sum, file) => sum + gzipped(file), 0) / 1024);
+  const budget = BUDGETS_KB[route] ?? DEFAULT_BUDGET_KB;
+  report.push(`${route.replace(/\/page$/, "") || "/"} ${kb} kB (budget ${budget})`);
+  if (kb > budget) problems.push(`${route.replace(/\/page$/, "") || "/"} loads ${kb} kB of JavaScript, over its ${budget} kB budget.`);
+}
+
+if (problems.length) {
+  console.error(`Bundle budget failed:\n- ${problems.join("\n- ")}\nFind what grew (\`ANALYZE\` or the build's route table) before raising a budget.`);
+  process.exit(1);
+}
+console.log(`Bundle budgets passed (${report.length} routes). Largest: ${report.sort((a, b) => parseInt(b.split(" ")[1]) - parseInt(a.split(" ")[1])).slice(0, 3).join("; ")}`);

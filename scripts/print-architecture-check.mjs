@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+/**
+ * Keeps /print on the architecture in docs/print-architecture.md.
+ *
+ * 1. Budgets: the page and its two biggest components may not grow. The PR
+ *    that moves state out of the page lowers these numbers in the same commit,
+ *    so they only ever go down (a ratchet). Raising one needs a reason in
+ *    docs/print-architecture.md, not a quiet edit here.
+ * 2. Boundaries: the domain imports no React, Firebase, DOM or app code;
+ *    features don't reach into each other; nothing imports the page.
+ *
+ * Run by `npm run verify`.
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+
+const BUDGETS = {
+  "app/print/page.tsx": { lines: 9542, useState: 97, useEffect: 73, useRef: 58 },
+  "components/print/PrintDeck.tsx": { lines: 2440 },
+  "components/print/PageRail.tsx": { lines: 2270 },
+};
+
+const DOMAIN_DIRS = ["lib/book", "lib/access", "lib/render"];
+const DOMAIN_FORBIDDEN = [/^react(-dom)?(\/|$)/, /^next(\/|$)/, /^firebase(\/|$)/, /^@\/(app|components)\//, /^@\/lib\/firebase\//];
+const FEATURES_DIR = "app/print/features";
+
+const problems = [];
+
+function count(source, hook) {
+  return (source.match(new RegExp(`\\b${hook}[<(]`, "g")) ?? []).length;
+}
+
+for (const [file, budget] of Object.entries(BUDGETS)) {
+  if (!existsSync(file)) continue;
+  const source = readFileSync(file, "utf8");
+  const actual = { lines: source.split("\n").length - (source.endsWith("\n") ? 1 : 0) };
+  for (const hook of ["useState", "useEffect", "useRef"]) actual[hook] = count(source, hook);
+  for (const [measure, limit] of Object.entries(budget)) {
+    if (actual[measure] > limit) {
+      problems.push(
+        `${file}: ${actual[measure]} ${measure} (budget ${limit}). New state and behaviour belong in their owner (docs/print-architecture.md, "The shape"), not here.`,
+      );
+    }
+  }
+}
+
+function sourceFiles(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return /\.(ts|tsx|mjs)$/.test(name) ? [path] : [];
+  });
+}
+
+function importsOf(source) {
+  const found = [];
+  for (const match of source.matchAll(/(?:import|export)\s[^'"]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g)) {
+    found.push(match[1] ?? match[2]);
+  }
+  return found;
+}
+
+for (const dir of DOMAIN_DIRS) {
+  for (const file of sourceFiles(dir)) {
+    if (/\.test\.tsx?$/.test(file)) continue;
+    const source = readFileSync(file, "utf8");
+    for (const target of importsOf(source)) {
+      if (DOMAIN_FORBIDDEN.some((rule) => rule.test(target))) {
+        problems.push(`${file} imports ${target}: the domain stays pure TypeScript (no React, Next, Firebase or app code).`);
+      }
+    }
+    if (/\b(window|document|localStorage|sessionStorage)\./.test(source.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ""))) {
+      problems.push(`${file} touches the browser: the domain gets what it needs passed in.`);
+    }
+  }
+}
+
+for (const file of sourceFiles(FEATURES_DIR)) {
+  const own = relative(FEATURES_DIR, file).split(sep)[0];
+  for (const target of importsOf(readFileSync(file, "utf8"))) {
+    const match = target.match(/^@\/app\/print\/features\/([^/]+)\/(.+)$/);
+    if (match && match[1] !== own && match[2] !== "index") {
+      problems.push(`${file} imports ${target}: use the ${match[1]} feature's index, not its internals.`);
+    }
+  }
+}
+
+for (const dir of ["app", "components", "lib"]) {
+  for (const file of sourceFiles(dir)) {
+    if (file === join("app", "print", "page.tsx") || /\.(test|spec)\.tsx?$/.test(file)) continue;
+    if (importsOf(readFileSync(file, "utf8")).some((target) => /^@\/app\/print\/page$|^\.\.?\/.*print\/page$/.test(target))) {
+      problems.push(`${file} imports the print page: move what it needs to its owner.`);
+    }
+  }
+}
+
+if (problems.length) {
+  console.error(`Print architecture check failed:\n- ${problems.join("\n- ")}`);
+  process.exit(1);
+}
+console.log("Print architecture check passed.");

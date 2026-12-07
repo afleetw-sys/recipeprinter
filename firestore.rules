@@ -170,7 +170,8 @@ service cloud.firestore {
     }
 
     match /sharedRecipes/{shareId} {
-      allow read: if true;
+      // Anyone with a link opens that one recipe; nobody lists them all.
+      allow get: if true;
       allow create: if signedIn()
         && request.resource.data.sharedByUserId == request.auth.uid;
       allow delete: if signedIn()

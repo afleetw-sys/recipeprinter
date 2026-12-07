@@ -135,6 +135,20 @@ describe("Recipe Printer Firestore namespace", () => {
     await assertFails(getDoc(doc(publicDb, "products/recipePrinter/sharedRecipeCards/draft")));
   });
 
+  /* CookPilot's share links: anyone with a link opens that one recipe, but
+     nobody can list every recipe anyone has shared (security register). */
+  test("a shared CookPilot recipe opens by its id, and the collection can't be listed", async () => {
+    await environment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "sharedRecipes/share-1"), { sharedByUserId: "owner", recipeTitle: "Stew" });
+      await setDoc(doc(context.firestore(), "sharedRecipes/_slugs/items/stew"), { shareId: "share-1" });
+    });
+    const publicDb = environment.unauthenticatedContext().firestore();
+    await assertSucceeds(getDoc(doc(publicDb, "sharedRecipes/share-1")));
+    await assertSucceeds(getDoc(doc(publicDb, "sharedRecipes/_slugs/items/stew")));
+    await assertFails(getDocs(collection(publicDb, "sharedRecipes")));
+    await assertFails(getDocs(collection(environment.authenticatedContext("someone").firestore(), "sharedRecipes")));
+  });
+
   test("no client, admin or otherwise, can create a shared card any more", async () => {
     const publicDb = environment.unauthenticatedContext().firestore();
     await assertFails(

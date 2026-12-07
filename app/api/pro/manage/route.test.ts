@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { POST } from "./route";
+import { __resetRateLimitsForTest } from "@/lib/server/rateLimit";
 
 /**
  * The signed-in billing portal link behind "Manage subscription" and
@@ -47,6 +48,7 @@ function revenueCat(subscriptions: Sub[], portal: Record<string, unknown> = { ma
 }
 
 beforeEach(() => {
+  __resetRateLimitsForTest();
   for (const [key, value] of Object.entries(ENV)) vi.stubEnv(key, value);
   verifyFirebaseIdToken.mockResolvedValue({ ok: true, uid: "user-1" });
 });
@@ -120,5 +122,32 @@ describe("POST /api/pro/manage", () => {
   test("503, not 404, when the deployment has no RevenueCat key", async () => {
     vi.stubEnv("REVENUECAT_SECRET_KEY", "");
     expect((await POST(request("token"))).status).toBe(503);
+  });
+});
+
+/* Hardening (roadmap, security register): only RecipePrinter's own pages may
+ * ask, and one account can't spend the RevenueCat API quota in a loop. */
+describe("POST /api/pro/manage: who may ask, and how often", () => {
+  test("another website is refused before anything is checked", async () => {
+    const calls = revenueCat([{ id: "s1", store: "rc_billing", gives_access: true }]);
+    const response = await POST(
+      new Request("http://localhost/api/pro/manage", {
+        method: "POST",
+        headers: { authorization: "Bearer good", origin: "https://elsewhere.example", host: "localhost" },
+      }),
+    );
+    expect(response.status).toBe(403);
+    expect(verifyFirebaseIdToken).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
+  });
+
+  test("one account is limited, and another account isn't held up by it", async () => {
+    revenueCat([{ id: "s1", store: "rc_billing", gives_access: true }]);
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i += 1) statuses.push((await POST(request("good"))).status);
+    expect(statuses.slice(0, 10).every((status) => status === 200)).toBe(true);
+    expect(statuses.slice(10)).toEqual([429, 429]);
+    verifyFirebaseIdToken.mockResolvedValue({ ok: true, uid: "user-2" });
+    expect((await POST(request("other"))).status).toBe(200);
   });
 });

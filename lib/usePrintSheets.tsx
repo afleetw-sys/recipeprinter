@@ -104,6 +104,10 @@ function faceKey(
   hasPhoto: boolean,
   sourceUrlOn: boolean,
   cookbookMode: boolean,
+  // The page a cookbook recipe is measured against is its format's sheet
+  // (`presetCardDims`), so a face measured for US Letter doesn't describe the
+  // same recipe on Hardcover 8x10 (H3). Empty outside cookbook pages.
+  pageFormat: string,
   // The website's blurb is part of the note or it is not, and a note is the
   // tallest thing on a card after the photo. A face measured with the box
   // ticked describes a different card from one measured without it, so the two
@@ -125,7 +129,7 @@ function faceKey(
   // byline or notes at the foot make a different page.
   fieldsKey: string,
 ): string {
-  return `${id}::${size}::${template}::${hasPhoto ? 1 : 0}::${sourceUrlOn ? 1 : 0}::${cookbookMode ? 1 : 0}::${descriptionOn ? 1 : 0}::${brandHidden ? 1 : 0}::${fontScale}::${photoScale}::${stylesKey}::${fieldsKey}`;
+  return `${id}::${size}::${template}::${hasPhoto ? 1 : 0}::${sourceUrlOn ? 1 : 0}::${cookbookMode ? 1 : 0}::${pageFormat}::${descriptionOn ? 1 : 0}::${brandHidden ? 1 : 0}::${fontScale}::${photoScale}::${stylesKey}::${fieldsKey}`;
 }
 
 // Ceiling on retained measurements, evicted oldest-first. Entries are cheap —
@@ -606,6 +610,7 @@ export function usePrintSheets({
   // false, so the resolvers below reduce to "every recipe is `full` at the global
   // `cardSize`" — i.e. byte-for-byte the plain recipe-card behavior.
   const cookbookLayouts = Boolean(cookbookMode) && cardSize === "letter";
+  const measuredPageFormat = cookbookLayouts ? bookPreset.id : "";
 
 
   // The same decision for the source link. A link line changes a card's height
@@ -674,14 +679,14 @@ export function usePrintSheets({
     (id: string, recipe: Recipe, hasPhoto: boolean, size: PrintCardSize): RecipeFace[] | null => {
       const entry =
         measuredFaces[
-          faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey)
+          faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey)
         ];
       // Recipe CONTENT is the one discriminator a string key can't carry: an
       // inline edit keeps the same id, so a measurement of the pre-edit recipe
       // has to be rejected on identity. Everything else is in the key.
       return entry && entry.recipe === recipe ? entry.pages : null;
     },
-    [measuredFaces, linkOnFor, template, cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor, switchesKey],
+    [measuredFaces, linkOnFor, template, cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor, switchesKey],
   );
 
   // Resolves each recipe's per-page layout: an explicit placement, else the
@@ -1501,7 +1506,7 @@ export function usePrintSheets({
         .slice(0, MEASURE_WINDOW_SIZE)
         .map(({ id, recipe, hasPhoto, size }) => (
           <ElementPageProvider
-            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey)}
+            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey)}
             page={recipePageAddress(id)}
             looks={pageLooks}
           >
@@ -1515,7 +1520,7 @@ export function usePrintSheets({
             // never filled, and a project opened from the account page sat
             // loading until a hard refresh. Using `faceKey` itself means the
             // two can no longer drift.
-            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey)}
+            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey)}
             recipe={recipe}
             size={size}
             template={template}
@@ -1534,7 +1539,7 @@ export function usePrintSheets({
               setMeasuredFaces((current) =>
                 withMeasuredFace(
                   current,
-                  faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey),
+                  faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey),
                   { recipe, pages },
                 ),
               )

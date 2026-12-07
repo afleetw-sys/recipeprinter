@@ -120,6 +120,22 @@ const nextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 31,
   },
 
+  // Two headers that change nothing a browser already does with a correctly
+  // typed response (roadmap S7, Wave 1): no MIME sniffing, and the browser's
+  // own default referrer rule pinned rather than left to each browser.
+  // `frame-ancestors` waits: PostHog's heatmap view frames the site.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
+  },
+
   // PostHog's API is trailing-slash sensitive; Next's default redirect breaks it.
   skipTrailingSlashRedirect: true,
 };

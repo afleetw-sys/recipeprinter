@@ -1,5 +1,6 @@
 "use client";
 
+import { PARSE_ROUTE_BUDGET_MS } from "@/lib/importBudget";
 import {
   adaptCookPilotRecipe,
   adaptCookPilotRecipes,
@@ -204,8 +205,11 @@ async function ownSiteAnswers(): Promise<boolean> {
  * together the spinner could stay up for about four minutes, long past the
  * point anyone waits. They reloaded instead, and the reload reported an
  * interrupted import, which told them nothing and told us less.
+ *
+ * The route's own budget plus the trip back: at 75 s it used to give up while
+ * the route could still answer at 85 s (M3).
  */
-export const URL_IMPORT_DEADLINE_MS = 75_000;
+export const URL_IMPORT_DEADLINE_MS = PARSE_ROUTE_BUDGET_MS + 3_000;
 
 function tookTooLong(meta?: ImportErrorMeta): ImportError {
   return new ImportError(

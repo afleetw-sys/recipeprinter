@@ -63,3 +63,45 @@ describe("usePrintSheets header photo: measured as drawn", () => {
     });
   }
 });
+
+/**
+ * Every cookbook format measures its recipes against its own page (H3,
+ * docs/audit-2026-11-02.md). A measurement taken on one format's page must
+ * never be reused on another's: switching US Letter to Hardcover 8x10 kept
+ * the old page heights until a reload, so the preview clipped or underfilled
+ * pages and its contents page numbers disagreed with the PDF.
+ */
+describe("usePrintSheets cookbook format: measured per format", () => {
+  type Props = Parameters<typeof usePrintSheets>[0];
+  type MeasurerElement = { props: { children: { props: { onSettled: (pages: unknown[]) => void } } } };
+  const pending = (measurers: React.ReactElement): MeasurerElement[] =>
+    ([] as MeasurerElement[]).concat((measurers.props as { children?: MeasurerElement[] }).children ?? []);
+
+  it("re-measures after every switch between formats", async () => {
+    const { act } = await import("@testing-library/react");
+    const { COOKBOOK_PRESETS } = await import("@/lib/cookbookPresets");
+    const recipeItem = item("r1");
+    const base = {
+      items: [recipeItem],
+      cookbookMode: true,
+      cardSize: "letter",
+      doubleSided: false,
+      photosOn: true,
+      sourceUrlOn: false,
+      descriptionOn: false,
+      template: "classic",
+    } as Props;
+    const { result, rerender } = renderHook((props: Props) => usePrintSheets(props), {
+      initialProps: { ...base, preset: COOKBOOK_PRESETS[0].id },
+    });
+
+    for (const preset of COOKBOOK_PRESETS) {
+      rerender({ ...base, preset: preset.id });
+      const waiting = pending(result.current.measurers);
+      expect(waiting.length, `${preset.id} has no measurement of its own yet`).toBe(1);
+      // Settle it, as the real measurer does once the page has laid out.
+      act(() => waiting[0].props.children.props.onSettled([{ kind: "front" }]));
+      expect(pending(result.current.measurers).length, `${preset.id} settled`).toBe(0);
+    }
+  });
+});
