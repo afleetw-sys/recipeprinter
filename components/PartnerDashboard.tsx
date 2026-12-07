@@ -218,10 +218,8 @@ export function GiftDashboard({ partner }: { partner: Partner }) {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-cp-5">
       <div>
-        <h1 className="text-cp-h2 font-extrabold tracking-[-0.02em]">Enjoy your gift</h1>
-        <p className="mt-cp-2 text-cp-body text-ink-soft leading-relaxed">
-          It&apos;s on your account now, so start whenever you like.
-        </p>
+        <h1 className="text-cp-h2 font-extrabold tracking-[-0.02em]">You&apos;re all set</h1>
+        <p className="mt-cp-2 text-cp-body text-ink-soft leading-relaxed">Have fun making something.</p>
       </div>
       <Included rows={dealRows(partner)} />
       <NextSteps />
