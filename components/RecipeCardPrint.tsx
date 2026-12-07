@@ -62,7 +62,6 @@ import { SUPPER_UTENSILS } from "@/lib/themeAccent";
 import { SUPPER_UTENSIL_PATHS, SUPPER_UTENSIL_VIEWBOX } from "@/components/print/supperUtensilPaths";
 import { useThemeArt } from "@/lib/themeArt";
 import { usePrintResolution } from "@/lib/printResolution";
-import { PrintResolutionBadge } from "@/components/print/PrintResolutionBadge";
 import { coverPhotoPlacement, useQuietTheme } from "@/lib/bookTheme";
 import {
   FIRST_NOTE_PIECE,
@@ -809,7 +808,8 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   // broken-image box.
   const hasImage = Boolean(recipe.image);
   const showPhoto = showHeader && showImage && hasImage;
-  const [photoRef, photoResolution] = usePrintResolution("in-page");
+  // Measured for the photo dialog, which says when it may print blurry.
+  const [photoRef] = usePrintResolution("in-page");
   // The photo itself, drawn beside the title or across the top of the page
   // (`photoAbove`): one element either way, so it is measured as it prints.
   const photo = showPhoto ? (
@@ -829,7 +829,6 @@ export const RecipeCardFace = memo(function RecipeCardFace({
         {...photoFocus("photo", recipe.image)}
       />
       <span className="photo-unavailable-message">Photo unavailable</span>
-      <PrintResolutionBadge resolution={photoResolution} variant="inline" />
       {/* Diner frames the photo in a dashed sky-blue box — see
           `.recipe-card__diner-box` in print.css. */}
       {template === "diner" && (

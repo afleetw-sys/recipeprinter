@@ -6,12 +6,11 @@ import { MobileSheet } from "@/components/print/MobileSheet";
 import { IconButton } from "@/components/Controls";
 import { AlertIcon, CheckIcon, CropIcon, ICON_SIZE, ImageIcon, PencilIcon, UploadIcon, XIcon } from "@/components/icons";
 import { PhotoCropEditor, type PhotoCropTarget } from "@/components/PhotoCropEditor";
-import { softPhotoMessage } from "@/components/print/PrintResolutionBadge";
 import { friendlyPhotoUploadError } from "@/lib/friendlyErrors";
 import { partitionImageFiles } from "@/lib/imageImport";
 import { storePickedPhotoFile } from "@/lib/photoStorage";
 import { useDeckMobile } from "@/lib/useDeckScroller";
-import { useMeasuredPrintResolution } from "@/lib/printResolution";
+import { softPhotoMessage, useMeasuredPrintResolution } from "@/lib/printResolution";
 
 /** Same breakpoint the print workspace already switches its own chrome on
     (the rail-vs-filmstrip deck, the config panel's drawer) — reused here
