@@ -186,6 +186,8 @@ import { usePrintJob } from "@/app/print/state/printJob";
 import { useBookSort } from "@/app/print/state/bookSort";
 import { useBookHistory } from "@/app/print/state/bookHistory";
 import { usePrintLinkedRecipes } from "@/app/print/state/linkedRecipes";
+import { useAddTarget, useImportArrival } from "@/app/print/state/importLanding";
+import { addTargetFrom, chapterEndTarget } from "@/lib/book/landing";
 import { deleteDialogText, usePendingDelete } from "@/app/print/state/pendingDelete";
 import { renderContext } from "@/lib/render/context";
 import { usePrintOutput, useCookbookExport } from "@/app/print/state/output";
@@ -525,25 +527,9 @@ export default function PrintPage() {
   const [addDialogFrom, setAddDialogFrom] = useState<"new" | "book">("new");
   /** The Add dialog is open for Swap recipe (its title, and its library picks one). */
   const [swapDialogOpen, setSwapDialogOpen] = useState(false);
-  /**
-   * The recipe Swap recipe is replacing. `baseline` is null until the cook adds
-   * something in the dialog, then holds the queue ids from before that add, so
-   * the first recipe outside it is the replacement. A ref, not state: the
-   * dialog adds and closes in one click, and the close must see the add.
-   */
-  const swapRef = useRef<{ oldId: string; baseline: ReadonlySet<string> | null } | null>(null);
-  /**
-   * The recipe Change recipe is replacing, while its replacement imports: that
-   * recipe's own page shows the loading state, and no loading card of its own
-   * is added beside it. `landedId` is set once the new recipe has taken the old
-   * one's place, and this clears when that recipe has a page. State, unlike
-   * `swapRef`, because the deck draws from it.
-   */
-  const [replacing, setReplacing] = useState<{
-    oldId: string;
-    baseline: ReadonlySet<string>;
-    landedId?: string;
-  } | null>(null);
+  // Where the next import lands, and Swap recipe (app/print/state/importLanding.ts).
+  const landing = useAddTarget();
+  const { addTarget, aimAdd, swapRef, replacing, startSwap, cancelSwap } = landing;
   /** Opened from the cookbook welcome's "Start adding recipes": titled for the
       first recipe. Set by that button only, not by "the book is empty", so a
       pick from a recipe app (which adds without closing) can't retitle the
@@ -671,9 +657,6 @@ export default function PrintPage() {
   }, []);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const addMenuRef = useRef<HTMLDivElement | null>(null);
-  const [pendingAddSectionId, setPendingAddSectionId] = useState<string | null>(null);
-  const [pendingAddIndex, setPendingAddIndex] = useState<number | null>(null);
-  const [pendingAddAfterRecipeId, setPendingAddAfterRecipeId] = useState<string | null>(null);
   // Which account document this working copy is (app/print/state/bookSession.ts).
   const identity = useBookIdentity();
   const { savedProjectId, savedProjectIdRef, projectRevisionRef, lastSavedAt, setLastSavedAt, everKeptProjectId, projectAttachChecked } = identity;
@@ -5288,107 +5271,32 @@ export default function PrintPage() {
     };
   }, []);
 
-  // Pulls recipes added via the Add recipe dialog into this print job once
-  // they finish parsing — keeps running even after the dialog closes, so a
-  // slow parse still lands here. `initialQueueIdsRef` excludes anything that
-  // was already queued (but not selected for this job) before the dialog was
-  // ever opened.
-  useEffect(() => {
-    const newlyReady = queue.items.filter(
-      (item) =>
-        item.status === "ready" &&
-        item.recipe &&
-        isOursToAwait(item.id) &&
-        !(items ?? []).some((existing) => existing.id === item.id),
-    );
-    if (newlyReady.length === 0) return;
-    addToJob(newlyReady.map((item) => item.id));
-    if (pendingAddSectionId && sections.some((section) => section.id === pendingAddSectionId)) {
-      const insertAt = pendingAddIndex ?? itemIdsForSection(pendingAddSectionId).length;
-      newlyReady.forEach((item, offset) => {
-        moveProjectItem(item.id, pendingAddSectionId, insertAt + offset);
-      });
-    }
-    // Swap recipe: the first recipe the swap brought in has taken the old
-    // one's place (it was moved to that index above), so the old one goes now.
-    const swapping = swapRef.current;
-    const swappedIn = swapping?.baseline ? newlyReady.find((item) => !swapping.baseline!.has(item.id)) : undefined;
-    if (swapping && swappedIn) {
-      swapRef.current = null;
-      setReplacing((current) => (current ? { ...current, landedId: swappedIn.id } : current));
-      // Until the new recipe's page is drawn, its loading card stands where
-      // the old one was: after the page before it.
-      const oldIndex = navItems.findIndex((navItem) => navItem.recipeId === swapping.oldId);
-      setPendingAddAfterRecipeId(oldIndex > 0 ? (navItems[oldIndex - 1]?.recipeId ?? null) : null);
-      removeFromJob([swapping.oldId]);
-      queue.remove(swapping.oldId);
-      setPendingFocusRecipeId(swappedIn.id);
-    }
-    setPendingFocusRecipeId((current) => current ?? newlyReady[0]!.id);
-    markSettling(newlyReady.map((item) => item.id));
+  // Finished imports land in the book; a swap completes or ends
+  // (app/print/state/importLanding.ts).
+  useImportArrival({
+    landing,
+    queue,
+    items,
+    sections,
+    navItems,
+    isOursToAwait,
+    itemIdsForSection,
+    moveProjectItem,
+    addToJob,
+    removeFromJob,
+    markSettling,
+    setPendingFocusRecipeId,
     // A cookbook recipe from the cook's own file (a photo they imported from,
     // their Paprika export) arrives with its photo as its image. Show it, even
     // in a book whose Photos are set to None, the way adding a photo by hand
     // does (lib/bookPhotos).
-    if (cookbookMode) {
-      newlyReady.forEach((item) => {
-        if (arrivesWithOwnPhoto(item) && photoModeFor(item.id) === "none") {
-          showNewPhoto(item.id);
-        }
+    onArrived: (arrived) => {
+      if (!cookbookMode) return;
+      arrived.forEach((item) => {
+        if (arrivesWithOwnPhoto(item) && photoModeFor(item.id) === "none") showNewPhoto(item.id);
       });
-    }
-    // `photoModeFor`/`setItemPhotoMode` are read at arrival time only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queue.items, items, itemIdsForSection, isOursToAwait, moveProjectItem, pendingAddIndex, pendingAddSectionId, sections]);
-
-  // A swap whose dialog added nothing new (a link already in the deck) is over:
-  // the current recipe stays. One whose import failed still replaces it: the
-  // cook asked for the old recipe to go, so the failure takes its place, the
-  // way "Try another way" puts its import where the failed card stood. It used
-  // to leave the old recipe and add the failure below it.
-  useEffect(() => {
-    const swapping = swapRef.current;
-    if (!swapping?.baseline) return;
-    const fresh = queue.items.filter((item) => !swapping.baseline!.has(item.id));
-    const oldGone = !queue.items.some((item) => item.id === swapping.oldId);
-    if (oldGone || fresh.length === 0) {
-      swapRef.current = null;
-      return;
-    }
-    if (fresh.every((item) => item.status === "error")) {
-      swapRef.current = null;
-      // Read before the remove, while the old recipe still has a place.
-      const target = replacementTarget(swapping.oldId, sections);
-      setPendingAddSectionId(target?.sectionId ?? null);
-      setPendingAddIndex(target?.index ?? 0);
-      setPendingAddAfterRecipeId(target?.anchorId ?? null);
-      removeFromJob([swapping.oldId]);
-      queue.remove(swapping.oldId);
-    }
-    // `sections` is read only when a swap fails, at that moment.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queue.items]);
-
-  // The old recipe stops standing in once the new one has its page, or once
-  // the swap is off: the import failed, added nothing new, or was removed,
-  // the old recipe went, or another Add took over (each clears `swapRef`).
-  useEffect(() => {
-    if (!replacing) return;
-    if (replacing.landedId) {
-      const landedId = replacing.landedId;
-      if (navItems.some((navItem) => navItem.recipeId === landedId) || !queue.items.some((item) => item.id === landedId)) {
-        setReplacing(null);
-      }
-      return;
-    }
-    // Not "no import yet": a link is added to the queue a beat after the
-    // swap is armed. The swap-over effect above decides that, on a queue change.
-    // Functional, because the arrival effect clears `swapRef` and marks the
-    // landing in the same pass: a plain null here would undo that mark.
-    if (!swapRef.current || !queue.items.some((item) => item.id === replacing.oldId)) {
-      setReplacing((current) => (current?.landedId ? current : null));
-    }
-  }, [replacing, navItems, queue.items]);
+    },
+  });
 
 
   // Bring the pending status into view as soon as the dialog hands the import
@@ -5950,23 +5858,17 @@ export default function PrintPage() {
     let hasUngrouped = false;
     const options = sections.flatMap((section) => {
       if (section.title?.trim()) return [{ id: section.id, label: section.title.trim() }];
-      if (hasUngrouped || (section.items.length === 0 && section.id !== pendingAddSectionId)) return [];
+      if (hasUngrouped || (section.items.length === 0 && section.id !== addTarget.sectionId)) return [];
       hasUngrouped = true;
       return [{ id: section.id, label: NOT_IN_A_CHAPTER_LABEL }];
     });
     return {
       options,
-      value: pendingAddSectionId,
+      value: addTarget.sectionId,
       onChange: (sectionId: string) => {
         const section = sections.find((candidate) => candidate.id === sectionId);
         if (!section) return;
-        setPendingAddSectionId(section.id);
-        setPendingAddIndex(section.items.length);
-        // The loading placeholder follows the chapter's last recipe, or sits
-        // after the opener of an empty chapter (see `AddRecipeTarget`).
-        setPendingAddAfterRecipeId(
-          section.items[section.items.length - 1]?.id ?? (section.title?.trim() ? section.id : null),
-        );
+        aimAdd(chapterEndTarget(section));
       },
     };
   })();
@@ -6070,23 +5972,14 @@ export default function PrintPage() {
       openAddRecipeBelow();
       return;
     }
-    const target = replacementTarget(oldId, sections);
-    setPendingAddSectionId(target?.sectionId ?? null);
-    setPendingAddIndex(target?.index ?? 0);
     // The loading card waits beside the recipe it's replacing.
-    setPendingAddAfterRecipeId(oldId);
-    swapRef.current = { oldId, baseline: null };
+    startSwap(oldId, addTargetFrom(replacementTarget(oldId, sections)));
     setSwapDialogOpen(true);
     setShowAddRecipeDialog(true);
   }
   /** Something was committed in a Swap dialog: from here, the next new recipe replaces. */
   function armSwap() {
-    const swapping = swapRef.current;
-    if (swapping && !swapping.baseline) {
-      const baseline = new Set(queue.items.map((item) => item.id));
-      swapRef.current = { oldId: swapping.oldId, baseline };
-      setReplacing({ oldId: swapping.oldId, baseline });
-    }
+    landing.armSwap(queue.items.map((item) => item.id));
   }
   useEffect(() => {
     if (!openAddOnArrival) return;
@@ -6102,12 +5995,9 @@ export default function PrintPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openAddOnArrival]);
   function openAddRecipeDialogAt(navItem: NavItem | null) {
-    swapRef.current = null;
+    cancelSwap();
     setSwapDialogOpen(false);
-    const target = addRecipeTarget(navItem, sections);
-    setPendingAddSectionId(target?.sectionId ?? sections[0]?.id ?? null);
-    setPendingAddIndex(target?.index ?? 0);
-    setPendingAddAfterRecipeId(target?.anchorId ?? null);
+    aimAdd(addTargetFrom(addRecipeTarget(navItem, sections), sections[0]?.id ?? null));
     setShowAddRecipeDialog(true);
   }
   /**
@@ -6131,14 +6021,12 @@ export default function PrintPage() {
       openProUpgradeDialog("add_more_recipes");
       return;
     }
-    swapRef.current = null;
+    cancelSwap();
     setSwapDialogOpen(false);
     // Read before the remove, while the failed item still has a place.
     const target = replacementTarget(id, sections);
     queue.remove(id);
-    setPendingAddSectionId(target?.sectionId ?? null);
-    setPendingAddIndex(target?.index ?? 0);
-    setPendingAddAfterRecipeId(target?.anchorId ?? null);
+    aimAdd(addTargetFrom(target));
     setShowAddRecipeDialog(true);
   }
   // ── Rail multi-select (cookbook) ─────────────────────────────────────────
@@ -7441,7 +7329,7 @@ export default function PrintPage() {
    * own pending row into view (see the effect above), so both halves now agree
    * about where the new recipe is.
    *
-   * Where the placeholder goes is `pendingAddAfterRecipeId`'s business
+   * Where the placeholder goes is the add target's `afterRecipeId`'s business
    * (PrintDeck); this only follows it there.
    */
   useEffect(() => {
@@ -7487,7 +7375,7 @@ export default function PrintPage() {
         // one after the anchor's. Parked on the anchor's own spread instead,
         // the deck snapped back up to it when the recipe landed, then scrolled
         // down again to a page that had appeared somewhere else.
-        const slot = pendingSlotIndexIn(navItems, pendingAddAfterRecipeId);
+        const slot = pendingSlotIndexIn(navItems, addTarget.afterRecipeId);
         const anchorNav = cookbookView ? navItems[slot - 1] : undefined;
         const bookPage = anchorNav
           ? pendingBookPage({
@@ -7950,12 +7838,10 @@ export default function PrintPage() {
           missingBookPages={missingBookPages}
           onAddBookPage={addBookPage}
           railShake={railShake}
-          pendingAddAfterRecipeId={pendingAddAfterRecipeId}
-          pendingAddSectionId={pendingAddSectionId}
+          pendingAddAfterRecipeId={addTarget.afterRecipeId}
+          pendingAddSectionId={addTarget.sectionId}
           pendingImportItems={pendingImportItems}
-          setPendingAddSectionId={setPendingAddSectionId}
-          setPendingAddIndex={setPendingAddIndex}
-          setPendingAddAfterRecipeId={setPendingAddAfterRecipeId}
+          aimAdd={aimAdd}
           setShowAddRecipeDialog={setShowAddRecipeDialog}
           setAddDialogFrom={setAddDialogFrom}
           openAddRecipeBelow={openAddRecipeBelow}
@@ -8079,9 +7965,7 @@ export default function PrintPage() {
                 const open = () => {
                   const ids = itemIdsForSection(sectionId);
                   setAddDialogFrom(from);
-                  setPendingAddSectionId(sectionId);
-                  setPendingAddIndex(ids.length);
-                  setPendingAddAfterRecipeId(ids.at(-1) ?? sectionId);
+                  aimAdd({ sectionId, index: ids.length, afterRecipeId: ids.at(-1) ?? sectionId });
                   setShowAddRecipeDialog(true);
                 };
                 // A new recipe on a full free preview buys the book first, as
@@ -8176,7 +8060,7 @@ export default function PrintPage() {
               ? undefined
               : () => openProUpgradeDialog(IMAGE_IMPORT_LIMIT_TRIGGER)
           }
-          pendingAddAfterRecipeId={pendingAddAfterRecipeId}
+          pendingAddAfterRecipeId={addTarget.afterRecipeId}
           openAddRecipeBelow={openAddRecipeBelow}
           chapterBlankAddLabel={chapterBlankAddRecipeLabel({ cookbookMode, recipeCount, bookCapReached, gift: hasGiftCredit })}
           renderAllPages={renderAllPages || cardDeckDrawn}
@@ -8809,7 +8693,7 @@ export default function PrintPage() {
           setAddDialogPrimarySource(null);
           setSwapDialogOpen(false);
           // Closed without adding anything: the swap never happened.
-          if (swapRef.current && !swapRef.current.baseline) swapRef.current = null;
+          if (swapRef.current && !swapRef.current.baseline) cancelSwap();
         }}
         title={addingFirstRecipe ? "Add your first recipe" : swapDialogOpen ? "Print a different recipe" : undefined}
         replacing={swapDialogOpen && !addingFirstRecipe}
