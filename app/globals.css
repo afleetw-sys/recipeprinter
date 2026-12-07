@@ -543,42 +543,51 @@
   font-weight: 600;
 }
 
-/* Free cards' "Add more": Pro or a cookbook (components/print/AddMoreChoiceDialog).
-   Two flat boxes with a hairline, the button pinned to each one's foot so the
-   two line up whatever the copy's length. */
+/* Free cards' "Add more": recipe cards or a cookbook
+   (components/print/AddMoreChoiceDialog). Two big flat rows with a hairline;
+   hover changes colour, never position. */
 .add-more-choice {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 12px;
   border: 1px solid var(--cp-line);
   border-radius: 12px;
+  background: transparent;
+  text-align: left;
 }
-.add-more-choice__art {
-  height: 150px;
-  margin: -14px -14px 0;
-  border-radius: 11px 11px 0 0;
+.add-more-choice:hover:not(:disabled) {
+  background: var(--cp-surface-muted);
 }
-/* The Pro picture's top: its own "Add more recipes" button over the list. */
-.add-more-choice__art--top .pro-dialog-art__image {
-  object-position: top;
+.add-more-choice:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: var(--cp-focus-ring-offset);
 }
-.add-more-choice__body {
+.add-more-choice__thumb {
+  position: relative;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--cp-surface-muted);
+}
+.add-more-choice__text {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
+  min-width: 0;
 }
-.add-more-choice__price {
-  margin-top: 6px;
+.add-more-choice__name {
   color: var(--cp-ink);
   font-size: var(--cp-fs-body);
-  font-weight: 800;
+  font-weight: 700;
 }
-.add-more-choice__per {
+.add-more-choice__line {
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
-  font-weight: 600;
 }
 
 .cookbook-tour__actions {

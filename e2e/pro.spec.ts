@@ -43,7 +43,8 @@ test("a free account asking for a second recipe is offered Pro", async ({ page, 
   await printOneRecipe(page);
 
   await askForAnotherRecipe(page);
-  await addMoreChoice(page).locator('[aria-labelledby="add-more-choice-pro"]').getByRole("button").click();
+  // Its first row, recipe cards, is the Pro path.
+  await addMoreChoice(page).locator(".add-more-choice").first().click();
 
   await expect(proDialog(page)).toBeVisible();
   await expect(addRecipeDialog(page)).toHaveCount(0);

@@ -9469,11 +9469,6 @@ export default function PrintPage() {
             openProUpgradeDialog("add_more_recipes");
           }}
           onCookbook={() => makeCookbookFromCards(Boolean(cookPilotUser))}
-          signedIn={Boolean(cookPilotUser)}
-          price={cookbookPrice}
-          fullPrice={cookbookFullPrice !== cookbookPrice ? cookbookFullPrice : undefined}
-          discount={cookbookOffer.discount}
-          partner={isPartner}
         />
       )}
       {makeCookbookOffered && (
