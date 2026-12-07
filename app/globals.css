@@ -543,50 +543,101 @@
   font-weight: 600;
 }
 
-/* Free cards' "Add more": recipe cards or a cookbook
-   (components/print/AddMoreChoiceDialog). Two big flat rows with a hairline;
-   hover changes colour, never position. */
-.add-more-choice {
+/* Free cards' "Add more": a paywall of two plans, recipe cards (Pro) or a
+   cookbook (components/print/AddMoreChoiceDialog). Flat cards on a hairline,
+   side by side from sm up, stacked on a phone. */
+.add-more-plans {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .add-more-plans {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+}
+.add-more-plan {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--cp-line);
-  border-radius: 12px;
-  background: transparent;
-  text-align: left;
-}
-.add-more-choice:hover:not(:disabled) {
-  background: var(--cp-surface-muted);
-}
-.add-more-choice:focus-visible {
-  outline: var(--cp-focus-ring);
-  outline-offset: var(--cp-focus-ring-offset);
-}
-.add-more-choice__thumb {
-  position: relative;
-  flex-shrink: 0;
-  width: 64px;
-  height: 64px;
+  flex-direction: column;
+  min-width: 0;
   overflow: hidden;
-  border-radius: 8px;
+  border: 1px solid var(--cp-line-strong);
+  border-radius: 16px;
+  background: var(--cp-card);
+}
+/* No picture on a phone, as in the Pro dialog: both plans fit the sheet
+   without scrolling. */
+.add-more-plan__art {
+  position: relative;
+  display: none;
+  aspect-ratio: 16 / 10;
   background: var(--cp-surface-muted);
 }
-.add-more-choice__text {
+@media (min-width: 640px) {
+  .add-more-plan__art {
+    display: block;
+  }
+}
+.add-more-plan__art--book {
+  background: var(--cp-card);
+}
+.add-more-plan__body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  gap: 4px;
+  padding: 16px;
 }
-.add-more-choice__name {
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-body);
-  font-weight: 700;
-}
-.add-more-choice__line {
+.add-more-plan__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
   color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+}
+.add-more-plan__tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--cp-accent-soft);
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-micro);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.add-more-plan__amount {
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-dialog-title);
+  font-weight: 850;
+  line-height: 1.2;
+}
+.add-more-plan__per {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+}
+.add-more-plan__was {
+  color: var(--cp-ink-soft);
+  font-weight: 600;
+}
+.add-more-plan__note {
+  margin: 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-label);
+}
+.add-more-plan__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 16px;
+}
+.add-more-plan__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--cp-ink);
   font-size: var(--cp-fs-small);
 }
 
