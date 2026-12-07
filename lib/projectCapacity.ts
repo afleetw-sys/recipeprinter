@@ -76,10 +76,10 @@ export function fitProjectCapacity<T>(
   return incoming.length;
 }
 
-/** What the cook is told when a project is full: how many landed (none, or
-    some of a batch), and where the rest can go. */
+/** What the cook is told when a project is full: that it's reached its
+    current capacity (A-5 lifts it) and nothing already in it is lost, plus
+    how many of a batch landed. Amelia's wording, 2026-12-07. */
 export function projectFullMessage({ found, kept, cookbook }: { found: number; kept: number; cookbook: boolean }): string {
-  const place = cookbook ? "book" : "project";
-  if (kept === 0) return `This ${place} is full. Start a new ${place} for more recipes.`;
-  return `Added ${kept} of ${found} recipes. This ${place} is full, so start a new ${place} for the rest.`;
+  const full = `This ${cookbook ? "cookbook" : "project"} has reached its current capacity. Your existing recipes are saved.`;
+  return kept === 0 ? full : `Added ${kept} of ${found} recipes. ${full}`;
 }
