@@ -68,7 +68,8 @@ store actions. The deck, rail and config panel stop taking 50 to 95 props.
 
 `rail`, `deck`, `config`, `add` (the add dialog and import following), `cookbook` (make, welcome,
 ready, export dialogs), `print-button` (primary action, download menu), `upgrade` (Pro and cookbook
-purchase dialogs, book cap), `mobile` (sheets, drawer, pages panel), `organize`.
+purchase dialogs, book cap), `mobile` (sheets, drawer, pages panel), `organize`, `photos` (every
+page's photo control and picker, the book-wide Photos choice; built first, as `usePhotoControls`).
 
 UI-only state moves with its feature: `addMenuOpen`, `editingSectionId`, `railShake` and
 `railWidths` belong to the rail; `deckZoom` and `focusedSheetIndex` to the deck; `phoneMenu`,
