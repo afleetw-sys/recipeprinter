@@ -15,6 +15,15 @@ import type { PrintProject, Section } from "@/types/recipe";
  * the same Pro locks a print does, from the caller's own entitlements.
  */
 
+/** The project's own settings minus the upload list: the photo pickers'
+    memory, which no card draws, and in a book from before photos went to
+    Storage it can hold whole base64 images, enough to pass the route's size
+    limit. */
+function cardSettingsFromMeta(meta: ProjectMeta) {
+  const { uploadedPhotos: _pickerMemory, ...settings } = bookSettingsFromMeta(meta);
+  return settings;
+}
+
 /** The deck as a download sends it: the layout on screen and every one of the
     project's own settings (`BOOK_SETTING_KEYS`), the way a save and the
     cookbook export build theirs. A hand-picked list here once left out each
@@ -34,7 +43,7 @@ export function cardDownloadProject({
     ownerUid: "",
     sections,
     itemPlacements: meta.itemPlacements,
-    settings: { ...layout, ...bookSettingsFromMeta(meta) },
+    settings: { ...layout, ...cardSettingsFromMeta(meta) },
   });
 }
 
