@@ -264,6 +264,14 @@ export default function PrivacyPage() {
             we understand how visitors find the site.
           </li>
           <li>
+            <strong>Partner referrals.</strong> If you arrive through a
+            RecipePrinter partner&apos;s link, or use a partner&apos;s discount
+            code, we record on your account which partner sent you and when, so
+            we can pay that partner a share of what you buy. A partner sees only
+            how many people they&apos;ve sent and what they&apos;ve earned, never
+            your name, email address, recipes, or what you bought.
+          </li>
+          <li>
             <strong>Device and connection information.</strong> Browser,
             operating system, screen size, language, and IP address. Our
             analytics provider uses the IP address to estimate an approximate,
@@ -488,7 +496,7 @@ export default function PrivacyPage() {
       >
         <p>
           RecipePrinter does not use cookies for remarketing or personalized
-          advertising. The cookies and browser storage it uses fall into four
+          advertising. The cookies and browser storage it uses fall into five
           categories.
         </p>
         <LegalList>
@@ -523,6 +531,13 @@ export default function PrivacyPage() {
               section 13
             </a>
             .
+          </li>
+          <li>
+            <strong>Partner referrals.</strong> If you follow a partner&apos;s
+            link, a cookie (<code>rp_affiliate</code>) holds that partner&apos;s
+            code for 90 days, so the partner is credited if you sign up in that
+            time. A partner invite link sets <code>rp_partner_invite</code> for
+            30 days, until the invite is claimed.
           </li>
           <li>
             <strong>Purchases.</strong> If you make a purchase, identifiers for

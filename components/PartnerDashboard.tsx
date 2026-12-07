@@ -173,6 +173,13 @@ export function PartnerDashboard({ partner, welcome }: { partner: Partner; welco
 
       <Included rows={rows} />
       <NextSteps />
+      <p className="text-cp-small text-ink-soft">
+        Your partnership follows the{" "}
+        <Link href="/partner-terms" className="font-semibold text-brand-ink hover:underline">
+          partner terms
+        </Link>
+        .
+      </p>
     </div>
   );
 }
