@@ -126,5 +126,5 @@ risk and what each unblocks; the roadmap tracks status.
 | 7 | Features read stores (A-3): deck, rail, config lose their prop lists; UI state moves with them | Component tests with stores provided; e2e |
 | 8 | The page is a composition root; budgets at their floor | e2e, real-device print checks |
 
-Steps 1 to 3 are the roadmap's Wave 2; 4 to 8 follow, interleaved with Studio so Studio's features
+The roadmap's Initiative 1 runs these steps to the end before Studio resumes, so Studio's features
 are built in their owners from the start.
