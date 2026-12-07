@@ -31,7 +31,7 @@ The categories in Step 3 were built from sessions between 2026-07-10 and 2026-10
 
 ## Step 2: compare with the last audit
 
-If there is a previous `docs/audit-*.md`, read it. Every finding you report gets one of these labels:
+If there is a previous `docs/audit-*.md`, read it, and read `docs/engineering-roadmap.md`, the maintained list of open work, so nothing already tracked is reported as new or lost. Every finding you report gets one of these labels:
 
 - **New**: not in the last audit.
 - **Still open**: in the last audit and not fixed.
@@ -84,7 +84,7 @@ If the last audit has numbers, put this run's next to them.
 
 ## Report
 
-Write the report to `docs/audit-YYYY-MM-DD.md` (today's date). It's the only file you create, and the only file you change apart from the Step 1 category update. Then give Amelia a short summary in chat.
+Write the report to `docs/audit-YYYY-MM-DD.md` (today's date). It's the only file you create. The only files you change are the Step 1 category update and `docs/engineering-roadmap.md`: add each new finding to its section there, and update the status of any roadmap item this audit found fixed or broken again, citing the report. Then give Amelia a short summary in chat.
 
 1. **Top 10** fixes ranked by how much they hurt users × how often they happen, one line each. "Came back" findings go near the top.
 2. **Category changes**: categories added or gone quiet since the last run.
