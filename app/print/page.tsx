@@ -185,6 +185,7 @@ import { useBookSettings } from "@/app/print/state/bookSettings";
 import { usePrintJob } from "@/app/print/state/printJob";
 import { useBookSort } from "@/app/print/state/bookSort";
 import { useBookHistory } from "@/app/print/state/bookHistory";
+import { usePrintLinkedRecipes } from "@/app/print/state/linkedRecipes";
 import { deleteDialogText, usePendingDelete } from "@/app/print/state/pendingDelete";
 import { renderContext } from "@/lib/render/context";
 import { usePrintOutput, useCookbookExport } from "@/app/print/state/output";
@@ -286,9 +287,8 @@ import {
   PRINT_PREVIEW_STABILITY_MS,
 } from "@/lib/printErrorRecovery";
 import { hasPendingImport, stashPendingImport, takePendingImport } from "@/lib/pendingImport";
-import { useLinkedRecipes } from "@/lib/useLinkedRecipes";
 import { uid as newItemId } from "@/lib/ids";
-import { applyRemoteFields, BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, recipeToShare } from "@/lib/linkedRecipes";
+import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, recipeToShare } from "@/lib/linkedRecipes";
 import { PrintAsCardsDialog } from "@/components/print/PrintAsCardsDialog";
 import { MakeCookbookDialog } from "@/components/print/MakeCookbookDialog";
 import { SavedRecipesContext } from "@/components/import/SavedRecipesSource";
@@ -4783,52 +4783,15 @@ export default function PrintPage() {
 
   /* ── Linked recipes ──────────────────────────────────────────────────────
      A recipe used in a cookbook and in the cards printed from it is one
-     recipe: an edit in either reaches the other (lib/linkedRecipes). */
-
-  /** "Updated in … too" is said once per project, not on every keystroke. */
-  const toldLinkedPushRef = useRef<string | null>(null);
-  const linkedRecipes = useLinkedRecipes({
+     recipe: an edit in either reaches the other (app/print/state/linkedRecipes.ts). */
+  const { linkedNote } = usePrintLinkedRecipes({
     uid: cookPilotUser?.uid ?? null,
     savedProjectId: savedToProfile ? savedProjectId : null,
     ready: queue.hydrated && !projectLoading && projectAttachChecked && items !== null,
     items: items ?? null,
-    getQueue: queue.getItems,
-    commitQueue: queue.restoreItems,
-    // The same field changed here and somewhere else. The version on screen
-    // was kept; Undo puts the other one back instead (as an edit, so it syncs
-    // out and can itself be undone).
-    onConflicts: (conflicts) => {
-      const message =
-        conflicts.length === 1
-          ? `Kept your change to ${conflicts[0]!.title}. It was also changed in another project.`
-          : `Kept your changes to ${conflicts.length} recipes. They were also changed in another project.`;
-      showToast(message, {
-        label: "Undo",
-        run: () => {
-          for (const { itemId, conflicts: fields } of conflicts) {
-            const current = queue.getItems().find((item) => item.id === itemId);
-            if (!current?.recipe) continue;
-            const theirs = Object.fromEntries(fields.map(({ field, theirs: value }) => [field, value]));
-            queue.updateRecipe(itemId, applyRemoteFields(current.recipe, theirs));
-          }
-        },
-      });
-    },
-    // An edit here just changed the same recipe in another saved project. Said
-    // once, with the way back: Undo takes the edit back here, and that reaches
-    // the other project the same way.
-    onPushed: (names) => {
-      if (toldLinkedPushRef.current === cookbookProjectId) return;
-      toldLinkedPushRef.current = cookbookProjectId;
-      const step = latestHistoryStep();
-      const message = `Updated in ${names.length === 1 ? names[0] : `${names.length} projects`} too.`;
-      showToast(message, {
-        label: "Undo",
-        run: () => {
-          if (step !== null && latestHistoryStep() === step) undoEdit();
-        },
-      });
-    },
+    queue,
+    cookbookProjectId,
+    showToast,
   });
   /**
    * The organizer's Replace (lib/organizeReplace): every changed recipe in one
@@ -4857,15 +4820,6 @@ export default function PrintPage() {
     // `queue.updateRecipe` and `getItems` are stable; the toast setters are state setters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [queue.updateRecipe, queue.getItems],
-  );
-  /** The rail's quiet line under a linked recipe: where else it is. */
-  const linkedNote = useCallback(
-    (itemId: string): string | null => {
-      const names = linkedRecipes.alsoIn(itemId);
-      if (names.length === 0) return null;
-      return names.length === 1 ? `Also in ${names[0]}` : `Also in ${names[0]} and ${names.length - 1} more`;
-    },
-    [linkedRecipes],
   );
 
   const savedRecipesSource = useMemo(
