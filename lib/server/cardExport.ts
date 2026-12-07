@@ -1,5 +1,5 @@
-import { canUse, ON_CARDS } from "@/lib/access/plans";
-import { cardJobLocks, cardLooksCustomized, ownershipFromEntitlementIds, proLockReasons } from "@/lib/access/cardJob";
+import { canUse, ON_CARDS, ownershipFromEntitlementIds } from "@/lib/access/plans";
+import { cardJobLocks, cardLooksCustomized, proLockReasons } from "@/lib/access/cardJob";
 import { normalizeFieldSwitches } from "@/lib/recipeFields";
 import { PRINT_CARD_SIZE_OPTIONS, RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";

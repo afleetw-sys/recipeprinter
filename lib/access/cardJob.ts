@@ -14,24 +14,10 @@
  *
  * Pure: no React, Firebase or browser APIs (scripts/print-architecture-check.mjs).
  */
-import { canUse, ON_CARDS, plansFromEntitlementIds, type Ownership, type Place } from "@/lib/access/plans";
+import { canUse, ON_CARDS, type Ownership, type Place } from "@/lib/access/plans";
 import { hasNonNormalTextSize, prunePageLooks, recipePageAddress, REPEATED_PART_ADDRESSES } from "@/lib/pageLookRules";
-import { entitlementForTemplate, isPremiumTemplate } from "@/lib/premiumTemplates";
 import { isProCustomized, type ResolvedThemeLook } from "@/lib/themeLooks";
 import type { PageLooks, PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
-
-/** Ownership from a list of active entitlement ids (the server's mirror). */
-export function ownershipFromEntitlementIds(ids: readonly string[]): Ownership {
-  const owned = new Set(ids);
-  return {
-    plans: plansFromEntitlementIds(owned),
-    ownsTheme: (template) => {
-      if (!isPremiumTemplate(template)) return false;
-      const entitlement = entitlementForTemplate(template);
-      return entitlement !== null && owned.has(entitlement);
-    },
-  };
-}
 
 /**
  * Whether the cards are customized, which is Pro on recipe cards: anything in

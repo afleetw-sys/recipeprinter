@@ -1,4 +1,5 @@
 import { recipePrinterUnlockPath } from "@/lib/firebase/recipePrinterPaths";
+import { canUse, ownershipFromEntitlementIds, somePlanIncludes } from "@/lib/access/plans";
 import { verifyFirebaseIdToken, type TokenCheck } from "@/lib/server/firebaseIdToken";
 
 /**
@@ -127,6 +128,26 @@ export async function hasCookbookUnlock(
     throw new Error("Could not read the unlock document.");
   }
   return namespaced === "found";
+}
+
+/**
+ * Whether this account may download this cookbook (lib/access/plans.ts): the
+ * book's own unlock first, so a bought book never depends on anything else
+ * being readable, then the account's plans, looked up only when a plan could
+ * grant a download at all. Either lookup throwing is "couldn't ask", never
+ * "no".
+ */
+export async function mayDownloadCookbook({
+  bookUnlocked,
+  entitlementIds,
+}: {
+  bookUnlocked: () => Promise<boolean>;
+  entitlementIds: () => Promise<readonly string[]>;
+}): Promise<boolean> {
+  if (await bookUnlocked()) return true;
+  if (!somePlanIncludes("book_download")) return false;
+  const owned = ownershipFromEntitlementIds(await entitlementIds());
+  return canUse(owned, { kind: "book_download" }, { kind: "book", bought: false });
 }
 
 /** The book id inside a render request, if the payload carries a usable one. */

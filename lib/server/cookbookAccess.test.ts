@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hasCookbookUnlock } from "./cookbookAccess";
+import { hasCookbookUnlock, mayDownloadCookbook } from "./cookbookAccess";
 
 // The route's answer to "has this account bought this book" has three outcomes,
 // and each one tells the cook something different: yes (export), no (sign in
@@ -39,5 +39,34 @@ describe("hasCookbookUnlock", () => {
 
     vi.stubGlobal("fetch", firestore({ unlocked: false, namespacedRefused: true }));
     await expect(hasCookbookUnlock("buyer", "book-1", "token")).rejects.toThrow();
+  });
+});
+
+describe("who may download a cookbook (lib/access/plans.ts)", () => {
+  // A bought book must download even when nothing else can be read, and no
+  // plan sells a download today: Pro, single themes and gift codes don't.
+  it("a bought book downloads without the account's plans being looked up", async () => {
+    const entitlementIds = vi.fn(async () => {
+      throw new Error("mirror unreadable");
+    });
+    await expect(mayDownloadCookbook({ bookUnlocked: async () => true, entitlementIds })).resolves.toBe(true);
+    expect(entitlementIds).not.toHaveBeenCalled();
+  });
+
+  it("a book not bought doesn't download, whatever the account holds", async () => {
+    for (const ids of [[], ["pro"], ["template_heirloom"], ["pro", "template_heirloom", "cookbook"]]) {
+      await expect(mayDownloadCookbook({ bookUnlocked: async () => false, entitlementIds: async () => ids }), ids.join()).resolves.toBe(false);
+    }
+  });
+
+  it("an unlock that couldn't be read is \"try again\", not \"no\"", async () => {
+    await expect(
+      mayDownloadCookbook({
+        bookUnlocked: async () => {
+          throw new Error("unreachable");
+        },
+        entitlementIds: async () => [],
+      }),
+    ).rejects.toThrow();
   });
 });

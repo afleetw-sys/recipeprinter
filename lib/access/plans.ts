@@ -24,7 +24,7 @@
  * Pure: no React, Firebase or browser APIs (scripts/print-architecture-check.mjs).
  * End dates are checked by the adapters that build `Ownership`.
  */
-import { isPremiumTemplate } from "@/lib/premiumTemplates";
+import { entitlementForTemplate, isPremiumTemplate } from "@/lib/premiumTemplates";
 import { isProOnlyCardSize } from "@/lib/printTemplates";
 import { RECIPEPRINTER_PRO_ENTITLEMENT_ID } from "@/lib/proProduct";
 import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
@@ -103,6 +103,19 @@ export function plansFromEntitlementIds(ids: Iterable<string>): Set<PlanId> {
   return new Set(PLANS.filter((plan) => plan.entitlement !== null && active.has(plan.entitlement)).map((plan) => plan.id));
 }
 
+/** Ownership from a list of active entitlement ids (the server's mirror). */
+export function ownershipFromEntitlementIds(ids: readonly string[]): Ownership {
+  const owned = new Set(ids);
+  return {
+    plans: plansFromEntitlementIds(owned),
+    ownsTheme: (template) => {
+      if (!isPremiumTemplate(template)) return false;
+      const entitlement = entitlementForTemplate(template);
+      return entitlement !== null && owned.has(entitlement);
+    },
+  };
+}
+
 /** Something an account does that a plan may include. */
 export type Feature =
   | { kind: "theme"; template: RecipePrintTemplate }
@@ -145,6 +158,16 @@ export function capabilityFor(feature: Feature): Capability | null {
 export function plansInclude(owned: Ownership, capability: Capability): boolean {
   return PLANS.some((plan) => owned.plans.has(plan.id) && plan.includes.includes(capability));
 }
+
+/** Whether any plan could grant a capability, so a server that has already
+    checked the book's own unlock only looks up the account's plans when
+    they could change the answer. */
+export function somePlanIncludes(capability: Capability): boolean {
+  return PLANS.some((plan) => plan.includes.includes(capability));
+}
+
+/** Every entitlement that puts an account on a plan. */
+export const PLAN_ENTITLEMENTS: readonly string[] = PLANS.flatMap((plan) => (plan.entitlement ? [plan.entitlement] : []));
 
 /** The largest plan the account is on. */
 export function planOf(owned: Ownership): PlanId {
