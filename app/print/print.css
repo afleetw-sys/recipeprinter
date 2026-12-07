@@ -9654,8 +9654,9 @@ textarea.recipe-card__toc-title {
    2026-12-06). A card is one recipe on its own, so there is no next page for
    the title to jump against; only book pages (`[data-in-book]`) keep the
    top-edge rule above. Centring doesn't change the header's height, so
-   nothing the pager measures moves. */
-.recipe-card:not([data-in-book]) .recipe-card__header--with-photo {
+   nothing the pager measures moves. Poster keeps the top: its title sits in
+   the tab hanging from the card's top edge (Amelia, 2026-12-06). */
+.recipe-card-set:not(.recipe-template--poster) .recipe-card:not([data-in-book]) .recipe-card__header--with-photo {
   align-items: center;
 }
 
