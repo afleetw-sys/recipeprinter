@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useBackDismiss } from "@/lib/useBackDismiss";
 import { useModalFocus } from "@/lib/useModalFocus";
@@ -56,13 +56,20 @@ export function MobileSheet({
 }: MobileSheetProps) {
   const sheetRef = useRef<HTMLElement>(null);
   const close = useCallback(() => onClose(), [onClose]);
-  useModalFocus(sheetRef, close, { disabled: !open });
-  useBackDismiss(open, close);
-
   // Portals need a real DOM to target, which doesn't exist during SSR or the
   // first hydration pass — same reasoning as Dialog's own `mounted` gate.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  // A closed sheet stays on the page, slid off screen, so nothing in it may
+  // take focus: Tab used to walk into the invisible sheets at phone widths and
+  // on a zoomed desktop (N4). React 18 doesn't pass `inert` through as a prop,
+  // so it's set here, in a layout effect so it's gone before useModalFocus's
+  // effect focuses into a sheet that has just opened.
+  useLayoutEffect(() => {
+    sheetRef.current?.toggleAttribute("inert", !open);
+  }, [open, mounted]);
+  useModalFocus(sheetRef, close, { disabled: !open });
+  useBackDismiss(open, close);
 
   const resolvedLabel = ariaLabel ?? (typeof title === "string" ? title : undefined);
 
