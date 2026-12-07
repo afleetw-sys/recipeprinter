@@ -114,7 +114,7 @@ features were built in their owners rather than the page.
 | 1 | P-1 step 1: Print and card downloads ask one rule (`lib/access/cardJob.ts`, parity test) | Built on `claude/p1-access` (52cfb989); not shipped |
 | 2 | P-1: a data-driven plan model for today's products (Pro, single themes, per-book unlocks, gift credits, partners); server routes, then every browser purchase check, then the `Access` store. Studio later adds a plan row, not logic | Built on `claude/p1-access`: plan model (b03947a9), server routes (74b9e8ac), browser gates and `app/print/state/access.ts` (03fd30a6); not shipped |
 | 3 | Book capacity guard: adding recipes stops with a clear message before a book would pass ~80% of one document; every way a recipe gets in | Built on `claude/p1-access` (lib/projectCapacity.ts); not shipped |
-| 4 | A-1: one owner for "which document is this" (shadow, switch, delete the refs) | Next |
+| 4 | A-1: one owner for "which document is this" (shadow, switch, delete the refs) | Shadow built on `claude/p1-access`: `lib/book/identity.ts` (attachment, revision, check, kept) runs beside the page's fields in `app/print/state/bookSession.ts` and reports `book_identity_anomaly`; zero anomalies across the 59 real-page save tests. Ships after P-1's report. Then, in its own release once production stays quiet: model opening (`projectLoading`, `loadedProjectIdRef`, `appliedProjectIdRef`, `projectAccess`), the working id (`projectIdRef`, `meta.projectId`), conflicts (`conflictProjectId`) and `currentProject`'s fallback chain; switch saves to read the model; delete the refs |
 | 5 | A-5: split large books across documents (after A-1, which gives the save one owner), with the device backup moved off shared localStorage | |
 | 6 | A-4: one render context for every renderer | |
 | 7 | `Output` store (the rest of A-12) | |
@@ -126,6 +126,18 @@ features were built in their owners rather than the page.
 | 13 | S7 `frame-ancestors`; M9 recheck | |
 
 On watch with their triggers, not deferred: M1b, A-10, F3/F9/F11, S4, C1.
+
+**`/print` as it shrinks** (`app/print/page.tsx`; budgets in `scripts/print-architecture-check.mjs`
+drop with each row; target: a composition root of a few hundred lines)
+
+| Step | Lines | useState | useEffect | useRef | What left the page |
+|---|---|---|---|---|---|
+| Ratchet set (a86a5fe8) | 9,594 | 100 | 76 | 58 | |
+| Production 2026-12-07 (Wave 1, 9836df8f) | 9,542 | 97 | 73 | 58 | Toasts carry their own action; reliability fixes |
+| P-1 step 1 (52cfb989) | 9,529 | 97 | 73 | 58 | The card job's Pro locks, to `lib/access/cardJob.ts` |
+| P-1 browser gates, `Access` store (03fd30a6) | 9,500 | 95 | 72 | 58 | Every feature gate, to `lib/access/plans.ts`; the hand-off pass and effective customer info, to `app/print/state/access.ts` |
+| Capacity guard (d365bfa3) | 9,497 | 95 | 72 | 58 | The size warning threshold, to `lib/projectCapacity.ts` (the guard itself lives in the queue) |
+| A-1 shadow | 9,458 | 91 | 71 | 56 | Book identity (saved id, revision, last saved, ever kept, attach check), to `app/print/state/bookSession.ts`, with `lib/book/identity.ts` in shadow |
 
 ### Shipped 2026-12-07: the reliability release
 

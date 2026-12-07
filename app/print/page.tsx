@@ -186,6 +186,7 @@ import {
   type ProLockReason,
 } from "@/lib/recipePrinterPurchases";
 import { useAccountAccess } from "@/app/print/state/access";
+import { useBookIdentity } from "@/app/print/state/bookSession";
 import { cookbookOfferFor, isSaleDiscount } from "@/lib/cookbookProduct";
 import { wasProBeforeBlackFriday } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
@@ -775,23 +776,10 @@ export default function PrintPage() {
   const [pendingAddSectionId, setPendingAddSectionId] = useState<string | null>(null);
   const [pendingAddIndex, setPendingAddIndex] = useState<number | null>(null);
   const [pendingAddAfterRecipeId, setPendingAddAfterRecipeId] = useState<string | null>(null);
-  const [savedProjectId, setSavedProjectId] = useState<string | null>(null);
-  // State drives the UI; the ref is the authoritative identity inside queued
-  // async saves, which can run before React commits the state update.
-  const savedProjectIdRef = useRef<string | null>(null);
+  // Which account document this working copy is (app/print/state/bookSession.ts).
+  const identity = useBookIdentity();
+  const { savedProjectId, savedProjectIdRef, projectRevisionRef, lastSavedAt, setLastSavedAt, everKeptProjectId, projectAttachChecked } = identity;
   const [saveStatus, setSaveStatus] = useState<AccountSaveStatus | null>(null);
-  /** When the account copy was last written: a save landing here, or the
-      saved document's own `updatedAt` when it was opened. The saved cloud's
-      popover says how long ago (`SaveCloudButton`). */
-  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
-  /**
-   * The project this page has saved to the account at least once. It outlives
-   * the account copy itself: emptying a kept job deletes that copy (see the
-   * emptied-book effect), and when a recipe comes back (Undo, or adding one)
-   * the job is still one the cook asked to keep, so it is kept again rather
-   * than left unsaved because it now holds a single card.
-   */
-  const [everKeptProjectId, setEverKeptProjectId] = useState<string | null>(null);
   const [projectLoading, setProjectLoading] = useState(Boolean(accountProjectId));
   /**
    * How opening a bookmarked `?project=` link turned out.
@@ -806,11 +794,6 @@ export default function PrintPage() {
   const [projectAccess, setProjectAccess] = useState<
     "needs-auth" | "missing" | "failed" | null
   >(null);
-  // Whether the working copy has been matched against the account's saved
-  // documents yet (see the reattach effect below). Autosave waits for this so it
-  // can never mistake an already-saved book for a brand-new one.
-  const [projectAttachChecked, setProjectAttachChecked] = useState(false);
-  const projectRevisionRef = useRef(0);
   const lastSavedFingerprintRef = useRef<string | null>(null);
   /**
    * Whether the LAST successful save agreed with the mode being edited right
@@ -941,18 +924,13 @@ export default function PrintPage() {
    * inherit an answer about the old one.
    */
   useEffect(() => {
-    savedProjectIdRef.current = null;
-    setSavedProjectId(null);
-    setLastSavedAt(null);
-    // Asked to keep in the last account, not this one.
-    setEverKeptProjectId(null);
-    projectRevisionRef.current = 0;
+    // Its document, revision, check and keep belonged to the last account.
+    identity.resetForAccount(cookPilotUser?.uid ?? null);
     lastSavedFingerprintRef.current = null;
     lastAttemptedFingerprintRef.current = null;
     // An approval to overwrite was given for one document in one account. It is
     // not permission to write over anything in the next one.
     adoptionOverwriteApprovedRef.current = false;
-    setProjectAttachChecked(false);
     // A "Saved" left over from the previous account is a claim about a document
     // this one may not even have.
     setSaveStatus(null);
@@ -3327,7 +3305,7 @@ export default function PrintPage() {
         setSaveStatus(status);
         if (status === "saved") setLastSavedAt(Date.now());
       },
-      setSavedProjectId,
+      setSavedProjectId: identity.noteSaved,
       showToast,
       adoptUploadedPhotos: (uploaded) => queue.adoptUploadedPhotos(uploaded),
       adoptUploadedMetaPhotos: (uploaded) => projectMeta.adoptUploadedPhotoUrls(uploaded),
@@ -3476,7 +3454,7 @@ export default function PrintPage() {
       // the content wholesale, so fetching it first would be a megabyte read
       // whose result is discarded a line later.
       const remote = await loadPrintProjectHead(cookPilotUser.uid, conflictProjectId);
-      projectRevisionRef.current = Number(remote?.revision ?? 0);
+      identity.rereadRevision(cookPilotUser.uid, Number(remote?.revision ?? 0));
       rememberWorkingBase(conflictProjectId, projectRevisionRef.current);
       lastAttemptedFingerprintRef.current = null;
       // A conflict raised by ADOPTION leaves no save identity to advance — not
@@ -4753,10 +4731,7 @@ export default function PrintPage() {
           // where it belongs. Take that document's identity and revision, and
           // leave no baseline, so the autosave sees these edits for what they
           // are and writes them up. See lib/unsavedLocalCopy.
-          projectRevisionRef.current = Number(account.revision ?? 0);
-          savedProjectIdRef.current = account.id;
-          setSavedProjectId(account.id);
-          setLastSavedAt(Number(account.updatedAt) || null);
+          identity.attach(cookPilotUser!.uid, account.id, Number(account.revision ?? 0), "recovered", Number(account.updatedAt) || null);
           rememberWorkingBase(account.id, projectRevisionRef.current);
           markWorkingCopyEdited();
           lastSavedFingerprintRef.current = null;
@@ -4764,10 +4739,7 @@ export default function PrintPage() {
           lastSavedCookbookModeRef.current = savedProjectOpensAsCookbook(account);
         }
         if (source === "account") {
-          projectRevisionRef.current = Number(project.revision ?? 0);
-          savedProjectIdRef.current = project.id;
-          setSavedProjectId(project.id);
-          setLastSavedAt(Number(project.updatedAt) || null);
+          identity.attach(cookPilotUser!.uid, project.id, Number(project.revision ?? 0), "opened", Number(project.updatedAt) || null);
           rememberWorkingBase(project.id, projectRevisionRef.current);
           lastSavedFingerprintRef.current = LOADED_BASELINE;
           // Whatever this document loaded as IS the last thing it was saved
@@ -4869,7 +4841,7 @@ export default function PrintPage() {
   // reattach to the existing document before any save can run.
   useEffect(() => {
     if (accountProjectId) {
-      setProjectAttachChecked(true);
+      identity.markChecked(cookPilotUser?.uid ?? null);
       return;
     }
     if (!cookPilotAuthReady || !projectMeta.hydrated) return;
@@ -4882,9 +4854,10 @@ export default function PrintPage() {
     // in wait for its own answer.
     if (!cookPilotUser) return;
     if (savedProjectIdRef.current) {
-      setProjectAttachChecked(true);
+      identity.markChecked(cookPilotUser.uid);
       return;
     }
+    const account = cookPilotUser.uid;
     let cancelled = false;
     // Identity and revision only — the local copy is the newer draft here, so
     // its content must still autosave up to the document it belongs to. This
@@ -4904,21 +4877,15 @@ export default function PrintPage() {
         // not an overwrite.
         const unsavedFrom = unsavedEditsBase(head.id);
         if (unsavedFrom !== null) {
-          projectRevisionRef.current = unsavedFrom;
-          savedProjectIdRef.current = head.id;
-          setSavedProjectId(head.id);
-          setLastSavedAt(head.updatedAt ?? null);
+          identity.attach(account, head.id, unsavedFrom, "reattached_unsaved", head.updatedAt ?? null);
           // Null, not LOADED_BASELINE: the live document differs from what the
           // account holds, so the autosave writes it.
           lastSavedFingerprintRef.current = null;
           lastSavedCookbookModeRef.current = cookbookMode;
           return;
         }
-        projectRevisionRef.current = head.revision;
-        savedProjectIdRef.current = head.id;
+        identity.attach(account, head.id, head.revision, "reattached", head.updatedAt ?? null);
         rememberWorkingBase(head.id, head.revision);
-        setSavedProjectId(head.id);
-        setLastSavedAt(head.updatedAt ?? null);
         // The other reattach path (the `?project=` loader above) sets these
         // same three right after finding its match; this one didn't, which
         // is the whole bug report — a refresh restored the ID (autosave
@@ -4944,7 +4911,7 @@ export default function PrintPage() {
         console.warn("RecipePrinter: could not match the working copy to a saved project", error);
       })
       .finally(() => {
-        if (!cancelled) setProjectAttachChecked(true);
+        if (!cancelled) identity.markChecked(account);
       });
     return () => {
       cancelled = true;
@@ -5182,9 +5149,6 @@ export default function PrintPage() {
    * and a failure surfaces in the header with a retry.
    */
   const keptOnItsOwnRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (savedProjectId) setEverKeptProjectId(savedProjectId);
-  }, [savedProjectId]);
   const keptAutomatically = keepsItself({
     cookbookMode,
     recipeCount: items?.length ?? 0,
@@ -5685,10 +5649,7 @@ export default function PrintPage() {
     const timer = window.setTimeout(() => {
       if (saveInFlightRef.current || queuedSaveRef.current) return;
       if (savedProjectIdRef.current !== projectId) return;
-      savedProjectIdRef.current = null;
-      setSavedProjectId(null);
-      setLastSavedAt(null);
-      projectRevisionRef.current = 0;
+      identity.detach(uid, projectId);
       forgetWorkingBase();
       lastSavedFingerprintRef.current = null;
       lastAttemptedFingerprintRef.current = null;
