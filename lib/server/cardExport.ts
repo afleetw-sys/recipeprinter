@@ -1,3 +1,4 @@
+import { canUse, ON_CARDS } from "@/lib/access/plans";
 import { cardJobLocks, cardLooksCustomized, ownershipFromEntitlementIds, proLockReasons } from "@/lib/access/cardJob";
 import { normalizeFieldSwitches } from "@/lib/recipeFields";
 import { PRINT_CARD_SIZE_OPTIONS, RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
@@ -110,7 +111,6 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
   // what the caller owns, from the server's own entitlement read, and whether
   // the cards are customized, counted the same way the page counts it.
   const owned = ownershipFromEntitlementIds(entitlements);
-  const pro = owned.pro;
   const customized = cardLooksCustomized({
     look: lookFor(themeLooks, template),
     pageLooks,
@@ -127,7 +127,7 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
       output,
       fileName: safeFileName(body.fileName, output),
       // The caller's own entitlement, never the request's word for it.
-      brandHidden: pro,
+      brandHidden: canUse(owned, { kind: "no_branding" }, ON_CARDS),
       // A website that blocks our renderer costs that card its photo, not the
       // whole download (lib/exportSkippedPhotos.ts).
       skipUnavailablePhotos: true,

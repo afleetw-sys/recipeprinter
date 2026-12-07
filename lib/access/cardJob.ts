@@ -14,26 +14,17 @@
  *
  * Pure: no React, Firebase or browser APIs (scripts/print-architecture-check.mjs).
  */
+import { canUse, ON_CARDS, plansFromEntitlementIds, type Ownership, type Place } from "@/lib/access/plans";
 import { hasNonNormalTextSize, prunePageLooks, recipePageAddress, REPEATED_PART_ADDRESSES } from "@/lib/pageLookRules";
 import { entitlementForTemplate, isPremiumTemplate } from "@/lib/premiumTemplates";
-import { isProOnlyCardSize } from "@/lib/printTemplates";
-import { RECIPEPRINTER_PRO_ENTITLEMENT_ID } from "@/lib/proProduct";
 import { isProCustomized, type ResolvedThemeLook } from "@/lib/themeLooks";
 import type { PageLooks, PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 
-/** What a customer owns that bears on a card job. */
-export interface CardOwnership {
-  /** Active RecipePrinter Pro, its end date already checked by the adapter. */
-  pro: boolean;
-  /** Owns this premium theme outright (a legacy single-theme purchase). */
-  ownsTheme: (template: RecipePrintTemplate) => boolean;
-}
-
 /** Ownership from a list of active entitlement ids (the server's mirror). */
-export function ownershipFromEntitlementIds(ids: readonly string[]): CardOwnership {
+export function ownershipFromEntitlementIds(ids: readonly string[]): Ownership {
   const owned = new Set(ids);
   return {
-    pro: owned.has(RECIPEPRINTER_PRO_ENTITLEMENT_ID),
+    plans: plansFromEntitlementIds(owned),
     ownsTheme: (template) => {
       if (!isPremiumTemplate(template)) return false;
       const entitlement = entitlementForTemplate(template);
@@ -82,8 +73,9 @@ export interface ProLocks {
 export type ProLockReason = "theme" | "card_size" | "font_size" | "multi_recipe";
 
 /**
- * The locks on a job. A cookbook includes every theme, size and look, and its
- * own unlock is its only gate, so nothing here applies in cookbook mode.
+ * The locks on a job: each feature the job uses that this account can't use
+ * here (lib/access/plans.ts). In a cookbook that's never a lock: a book being
+ * built previews every theme and look, and its own unlock gates the download.
  */
 export function cardJobLocks({
   owned,
@@ -93,20 +85,22 @@ export function cardJobLocks({
   recipeCount,
   customized,
 }: {
-  owned: CardOwnership;
+  owned: Ownership;
   cookbookMode: boolean;
   template: RecipePrintTemplate;
   cardSize: PrintCardSize;
   recipeCount: number;
   customized: boolean;
 }): ProLocks {
-  const cards = !cookbookMode;
-  const themeLocked = cards && isPremiumTemplate(template) && !owned.pro && !owned.ownsTheme(template);
-  // A theme bought on its own is that theme, never a card size.
-  const cardSizeLocked = cards && isProOnlyCardSize(cardSize) && !owned.pro;
-  const fontScaleLocked = cards && customized && !owned.pro;
-  const multiRecipeLocked = cards && recipeCount > 1 && !owned.pro;
-  const multiRecipeAddLocked = cards && recipeCount >= 1 && !owned.pro;
+  // Not bought: the book's preview is the most it may need to be, and buying
+  // it never changes a card lock.
+  const place: Place = cookbookMode ? { kind: "book", bought: false } : ON_CARDS;
+  const themeLocked = !canUse(owned, { kind: "theme", template }, place);
+  const cardSizeLocked = !canUse(owned, { kind: "card_size", cardSize }, place);
+  const fontScaleLocked = customized && !canUse(owned, { kind: "customize" }, place);
+  const severalAllowed = canUse(owned, { kind: "several_recipes" }, place);
+  const multiRecipeLocked = recipeCount > 1 && !severalAllowed;
+  const multiRecipeAddLocked = recipeCount >= 1 && !severalAllowed;
   const proLocked = themeLocked || cardSizeLocked || fontScaleLocked || multiRecipeLocked;
   return { themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, multiRecipeAddLocked, proLocked };
 }

@@ -6,7 +6,8 @@ import type {
   Purchases,
   PurchasesError,
 } from "@revenuecat/purchases-js";
-import { cardJobLocks, proLockReasons, type CardOwnership, type ProLocks, type ProLockReason } from "@/lib/access/cardJob";
+import { cardJobLocks, proLockReasons, type ProLocks, type ProLockReason } from "@/lib/access/cardJob";
+import { PLANS, type Ownership } from "@/lib/access/plans";
 import {
   entitlementForTemplate,
   isPremiumTemplate,
@@ -232,14 +233,18 @@ export function hasTemplateEntitlement(
  * "access model" tests for every combination this must hold for.
  */
 export function hasProEntitlement(customerInfo: CustomerInfo | null): boolean {
-  const pro = customerInfo?.entitlements.active[RECIPEPRINTER_PRO_ENTITLEMENT_ID];
-  if (!pro) return false;
+  return hasLiveEntitlement(customerInfo, RECIPEPRINTER_PRO_ENTITLEMENT_ID);
+}
+
+function hasLiveEntitlement(customerInfo: CustomerInfo | null, entitlementId: string): boolean {
+  const entitlement = customerInfo?.entitlements.active[entitlementId];
+  if (!entitlement) return false;
   // `active` was decided when customerInfo was fetched, and a page reads it
   // once per identity. Its own end date says whether it is still true now, so
-  // a tab left open past the end of Pro locks Pro features and meters imports
-  // again without a reload. A renewal the tab hasn't heard of yet is settled
-  // by the server: the meter's own check reads the webhook mirror.
-  const expiresAt = pro.expirationDate;
+  // a tab left open past the end of a plan locks its features and meters
+  // imports again without a reload. A renewal the tab hasn't heard of yet is
+  // settled by the server: the meter's own check reads the webhook mirror.
+  const expiresAt = entitlement.expirationDate;
   return !expiresAt || expiresAt.getTime() > Date.now();
 }
 
@@ -305,10 +310,13 @@ export function hasMultiRecipeEntitlement(customerInfo: CustomerInfo | null): bo
 
 export type { ProLocks, ProLockReason } from "@/lib/access/cardJob";
 
-/** What this customer owns that bears on a card job, for lib/access/cardJob. */
-export function ownershipFromCustomerInfo(customerInfo: CustomerInfo | null): CardOwnership {
+/** What this customer owns, for lib/access/plans.ts: every plan whose
+    entitlement is live, and each single theme bought on its own. */
+export function ownershipFromCustomerInfo(customerInfo: CustomerInfo | null): Ownership {
   return {
-    pro: hasProEntitlement(customerInfo),
+    plans: new Set(
+      PLANS.filter((plan) => plan.entitlement !== null && hasLiveEntitlement(customerInfo, plan.entitlement)).map((plan) => plan.id),
+    ),
     ownsTheme: (template) => isPremiumTemplate(template) && hasTemplateEntitlement(customerInfo, template),
   };
 }
