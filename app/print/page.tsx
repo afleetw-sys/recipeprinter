@@ -310,8 +310,8 @@ import { useLinkedRecipes } from "@/lib/useLinkedRecipes";
 import { uid as newItemId } from "@/lib/ids";
 import { applyRemoteFields, BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, recipeToShare } from "@/lib/linkedRecipes";
 import { PrintAsCardsDialog } from "@/components/print/PrintAsCardsDialog";
-import { MakeCookbookDialog } from "@/components/print/MakeCookbookDialog";
-import { AddMoreChoiceDialog } from "@/components/print/AddMoreChoiceDialog";
+import { revertProChoices } from "@/app/print/features/upgrade/revertProChoices";
+import { useCookbookInstead } from "@/app/print/features/upgrade/useCookbookInstead";
 import { SavedRecipesContext } from "@/components/import/SavedRecipesSource";
 import { isIOSPrinter, isWebKitPrinter, printNeedsLiveGesture } from "@/lib/printGesture";
 import {
@@ -4177,8 +4177,7 @@ export default function PrintPage() {
     // So a lock's dialog names each Customize theme change that's Pro, in the
     // panel's order and from the same values `computeProLocks` reads.
     {
-      // Print and download stop on a lock the dialog can clear itself
-      // (`revertProChoices`); every other door is about something else.
+      // Print and download stop on a lock the dialog can clear (features/upgrade).
       revertable: proUpgradeTrigger === "print_button" || proUpgradeTrigger === "download_button",
       customized: [
         accent !== null && "accent color",
@@ -4214,7 +4213,7 @@ export default function PrintPage() {
    */
   function openProUpgradeDialog(trigger: string) {
     setProUpgradeTrigger(trigger);
-    setProSignInCycle(undefined);
+    cookbookInstead.clearSignInCycle();
     track("paywall_viewed", { trigger, ...printPaywallReason(trigger) });
     setShowProUpgradeDialog(true);
   }
@@ -4278,7 +4277,7 @@ export default function PrintPage() {
     void purchaseProAndContinue(cycle, (outcome) => {
       forgetPendingPrintAfterCheckout();
       setShowProUpgradeDialog(false);
-      setAddMoreChoiceOpen(false);
+      cookbookInstead.close();
       if (outcome !== "purchased" && outcome !== "already-active") return;
       if (outcome === "purchased") {
         track("pro_feature_used", {
@@ -5269,60 +5268,6 @@ export default function PrintPage() {
      A recipe used in a cookbook and in the cards printed from it is one
      recipe: an edit in either reaches the other (lib/linkedRecipes). */
 
-  /**
-   * The Pro dialog's "go back to free" link (Amelia, 2026-12-07): puts back
-   * exactly the Pro choices that stopped Print or download, so the next press
-   * goes through. A Pro theme becomes Document, 4×6 becomes Full page, and
-   * Customize theme's Pro changes and any part's own text size go back to
-   * normal; the theme's free background choice stays. Never recipes: more
-   * than one recipe gets no link (lib/proUpgradeCopy `lockRevertLabel`).
-   *
-   * It doesn't print by itself: on an iPhone Print only works inside the
-   * cook's own press (lib/printGesture), and this press changed the deck.
-   * The toast says it's ready and carries Undo, which puts every one back.
-   */
-  function revertProChoices() {
-    const before = { template, cardSize, themeLooks };
-    const resizedParts: Array<{ page: string; element: string; textSize: number }> = [];
-    if (fontScaleLocked) {
-      for (const [page, look] of Object.entries(projectMeta.meta.pageLooks ?? {})) {
-        for (const [element, style] of Object.entries(look.elements ?? {})) {
-          if (style.textSize !== undefined && style.textSize !== 1) {
-            resizedParts.push({ page, element, textSize: style.textSize });
-          }
-        }
-      }
-    }
-    const freeLook = {
-      fontScale: DEFAULT_FONT_SCALE,
-      photoScale: DEFAULT_PHOTO_SCALE,
-      accent: null,
-      posterColor: null,
-      utensil: null,
-      stacked: false,
-      titleFont: null,
-      textFont: null,
-    };
-    const nextTemplate = themeLocked ? "document" : template;
-    if (themeLocked) pickTemplate(nextTemplate);
-    if (cardSizeLocked) setCardSize("letter");
-    // The theme the deck ends on, so a Document look someone once customized
-    // can't put a new lock in place of the old one.
-    if (fontScaleLocked || themeLocked) setThemeLooks((looks) => withLook(looks, nextTemplate, freeLook));
-    for (const part of resizedParts) projectMeta.setElementStyle(part.page, part.element, { textSize: undefined });
-    setShowProUpgradeDialog(false);
-    const verb = proUpgradeTrigger === "download_button" ? "download" : "print";
-    const message = `Back to free settings. Ready to ${verb}.`;
-    showToast(message, {
-      label: "Undo",
-      run: () => {
-        if (before.template !== nextTemplate) pickTemplate(before.template);
-        setCardSize(before.cardSize);
-        setThemeLooks(before.themeLooks);
-        for (const part of resizedParts) projectMeta.setElementStyle(part.page, part.element, { textSize: part.textSize });
-      },
-    });
-  }
   /** "Updated in … too" is said once per project, not on every keystroke. */
   const toldLinkedPushRef = useRef<string | null>(null);
   const linkedRecipes = useLinkedRecipes({
@@ -5423,22 +5368,12 @@ export default function PrintPage() {
     [cookPilotUser, swapDialogOpen, cookbookProjectId],
   );
 
-  /** Recipe cards offer "Make a cookbook" from their ⋯, unless they were
-      printed from a cookbook in the first place. Signed in only: the recipes a
-      free book can't hold yet wait in the saved card project, and buying the
-      book needs an account anyway. */
-  const makeCookbookOffered =
-    Boolean(cookPilotUser) && !cookbookMode && !projectMeta.meta.cardsFromCookbook && recipeCount > 0;
-
-  const [makeCookbookOpen, setMakeCookbookOpen] = useState(false);
-  /** Free cards' "Add more" offers a cookbook beside Pro (AddMoreChoiceDialog).
-      Signed out too: a free cook's cards hold fewer recipes than a free book,
-      so none are left waiting in a card project nobody saved. */
-  const addMoreCookbookOffered = !cookbookMode && !projectMeta.meta.cardsFromCookbook && recipeCount > 0;
-  const [addMoreChoiceOpen, setAddMoreChoiceOpen] = useState(false);
-  // A plan chosen on the Add more paywall by a signed-out cook: the Pro
-  // dialog opens on sign-in for it rather than on its own plan step.
-  const [proSignInCycle, setProSignInCycle] = useState<ProBillingCycle | undefined>(undefined);
+  const cookbookInstead = useCookbookInstead({
+    cookbookMode, cardsFromCookbook: Boolean(projectMeta.meta.cardsFromCookbook), recipeCount,
+    signedIn: Boolean(cookPilotUser), items, makeCookbook: makeCookbookFromCards, proBusy,
+    setProUpgradeTrigger, continueProCheckout, setShowProUpgradeDialog,
+    price: cookbookPrice, fullPrice: cookbookFullPrice, discount: cookbookOffer.discount, partner: isPartner, pro: proBookMember,
+  });
   const [printCardsOpen, setPrintCardsOpen] = useState(false);
   const [printCardsInitialIds, setPrintCardsInitialIds] = useState<string[]>([]);
   /** Opens "Print as recipe cards" with these recipes ticked: the rail's
@@ -5567,8 +5502,7 @@ export default function PrintPage() {
     }
     leavingHomeRef.current = true;
     setPrintCardsOpen(false);
-    setMakeCookbookOpen(false);
-    setAddMoreChoiceOpen(false);
+    cookbookInstead.close();
     navigateAfterOverlayHistory(() => router.push("/print-cards"));
   }
 
@@ -6177,12 +6111,12 @@ export default function PrintPage() {
    * it has one of those to hold; saving is the cloud beside it.
    */
   function renderMoreMenu(size: "header" | "compact", historyFolded = false) {
-    if (!historyFolded && !printAsCardsOffered && !makeCookbookOffered) return null;
+    if (!historyFolded && !printAsCardsOffered && !cookbookInstead.makeOffered) return null;
     return (
       <PrintMoreMenu
         size={size}
         printAsCards={printAsCardsOffered ? () => openPrintAsCards() : undefined}
-        makeCookbook={makeCookbookOffered ? () => setMakeCookbookOpen(true) : undefined}
+        makeCookbook={cookbookInstead.makeOffered ? cookbookInstead.openMake : undefined}
         history={
           historyFolded
             ? {
@@ -6679,7 +6613,7 @@ export default function PrintPage() {
       // Pro or a cookbook (Amelia, 2026-12-07): a cook who wants more than
       // one recipe may really want a book. Cards printed from a cookbook
       // already have one, so they go straight to Pro.
-      if (addMoreCookbookOffered) setAddMoreChoiceOpen(true);
+      if (cookbookInstead.addMoreOffered) cookbookInstead.openAddMore();
       else openProUpgradeDialog("add_more_recipes");
       return;
     }
@@ -9382,12 +9316,15 @@ export default function PrintPage() {
               ? undefined
               : () => {
                   track("pro_dialog_cookbook_clicked", { trigger: proUpgradeTrigger });
-                  if (makeCookbookOffered) setMakeCookbookOpen(true);
+                  if (cookbookInstead.makeOffered) cookbookInstead.openMake();
                   else beginCookbookBuild({ offerAfter: true });
                 }
           }
-          onRevert={revertProChoices}
-          signInFor={proSignInCycle}
+          onRevert={() => revertProChoices({
+            template, cardSize, themeLooks, locks: { themeLocked, cardSizeLocked, fontScaleLocked }, meta: projectMeta.meta,
+            setElementStyle: projectMeta.setElementStyle, pickTemplate, setCardSize, setThemeLooks,
+            trigger: proUpgradeTrigger, close: () => setShowProUpgradeDialog(false), showToast })}
+          signInFor={cookbookInstead.signInCycle}
         />
       )}
       {/* A redeemed gift cookbook is spent only when the cook says so. The
@@ -9466,45 +9403,7 @@ export default function PrintPage() {
           !showCookPilotLogin
         }
       />
-      {addMoreCookbookOffered && (
-        <AddMoreChoiceDialog
-          open={addMoreChoiceOpen}
-          onClose={() => setAddMoreChoiceOpen(false)}
-          proBusy={proBusy}
-          onPro={(cycle) => {
-            // The plan was chosen on the paywall: straight to checkout, or to
-            // sign-in and then checkout, never a second plan screen.
-            setProUpgradeTrigger("add_more_recipes");
-            if (cookPilotUser) {
-              continueProCheckout(cycle, "add_more_recipes");
-              return;
-            }
-            setAddMoreChoiceOpen(false);
-            track("auth_started_from_upgrade", { trigger: "add_more_recipes" });
-            rememberProUpgradeIntent("add_more_recipes", cycle);
-            setProSignInCycle(cycle);
-            setShowProUpgradeDialog(true);
-          }}
-          onCookbook={() => makeCookbookFromCards(Boolean(cookPilotUser))}
-          cookbookPrice={cookbookPrice}
-          cookbookFullPrice={cookbookFullPrice !== cookbookPrice ? cookbookFullPrice : undefined}
-          cookbookDiscount={cookbookOffer.discount}
-          partner={isPartner}
-        />
-      )}
-      {makeCookbookOffered && (
-        <MakeCookbookDialog
-          open={makeCookbookOpen}
-          onClose={() => setMakeCookbookOpen(false)}
-          recipeCount={(items ?? []).filter((item) => item.recipe && item.status === "ready" && !isBookPage(item)).length}
-          price={cookbookPrice}
-          fullPrice={cookbookFullPrice !== cookbookPrice ? cookbookFullPrice : undefined}
-        discount={cookbookOffer.discount}
-          partner={isPartner}
-          pro={proBookMember}
-          onMake={makeCookbookFromCards}
-        />
-      )}
+      {cookbookInstead.dialogs}
       {cookbookMode && (
         <PrintAsCardsDialog
           open={printCardsOpen}
