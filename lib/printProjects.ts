@@ -27,6 +27,7 @@ import {
   recipePrinterUserPhotoRoot,
 } from "@/lib/firebase/recipePrinterPaths";
 import { withServerReadDeadline } from "@/lib/serverReadDeadline";
+import { shareInFlight } from "@/lib/shareInFlight";
 
 /** The subdocument holding the recipes. One per project; see `PrintProjectContent`. */
 const CONTENT_DOC = ["content", "main"] as const;
@@ -632,7 +633,16 @@ export async function renamePrintProject(
  * a ~1.7 kB read instead of ~151 kB; documents not yet re-saved still come down
  * whole and are summarized here, so nothing regresses while they migrate.
  */
-export async function loadPrintProjectSummaries(ownerUid: string): Promise<PrintProjectSummary[]> {
+export function loadPrintProjectSummaries(ownerUid: string): Promise<PrintProjectSummary[]> {
+  // Six callers want this list, often in the same moment on one page; they
+  // share one read rather than each fetching the whole collection (A-9).
+  // Each caller gets its own list, so one sorting it can't reorder another's.
+  return shareInFlight(`printProjectSummaries:${ownerUid}`, () => readPrintProjectSummaries(ownerUid)).then((list) =>
+    list.slice(),
+  );
+}
+
+async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProjectSummary[]> {
   const [{ collection, getDocsFromServer, orderBy, query }, { getDb, restartFirestoreNetwork }] =
     await Promise.all([
       import("firebase/firestore"),

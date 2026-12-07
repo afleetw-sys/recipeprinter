@@ -71,7 +71,7 @@ needs one answer to "what can this account do" first. Custom designs need one re
 | Print architecture step 0: `docs/print-architecture.md`, the ratchet check in verify and CI, the CLAUDE.md rule | Wave 1 |
 | M3 Browser gives up at 75 s, server runs to 85 s | Wave 1 |
 | A-12 Toasts carry their own action | Done `8ed5e4e8` |
-| A-9 One Projects-list read in flight per account | Wave 1 |
+| A-9 One Projects-list read in flight per account | Done (see commit "One projects-list read at a time") |
 | A-8 Bundle size check in CI | Wave 1 |
 | Security tidy-ups: `/api/pro/manage` origin check and rate limit; signed-out RevenueCat lookups removed; `X-Content-Type-Options` + `Referrer-Policy`; `npm audit` triage | Wave 1 |
 | `sharedRecipes` readable by anyone: find readers, then restrict (rules deploy needs Amelia's go-ahead) | Wave 1 |
