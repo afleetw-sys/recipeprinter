@@ -13,7 +13,6 @@ import type { AccountSaveStatus } from "@/components/AccountControl";
 import { FeedbackDialog } from "@/components/FeedbackButton";
 import { PrintDialogs } from "@/components/PrintDialogs";
 import { AddRecipeDialog } from "@/components/AddRecipeDialog";
-import { sectionOrderChanged, sortSectionsByTitle } from "@/lib/sectionSort";
 import { recipeLinkOn } from "@/lib/recipeLink";
 import { CookbookWelcomeDialog } from "@/components/CookbookWelcomeDialog";
 import { CookbookReadyDialog } from "@/components/CookbookReadyDialog";
@@ -56,7 +55,7 @@ import { formatRecipeTime } from "@/lib/time";
 import { formatOvenTemp } from "@/lib/ovenTemp";
 import { composeNote } from "@/lib/recipeNote";
 import { PrintFormatToggle } from "@/components/print/PrintFormatToggle";
-import { NOT_IN_A_CHAPTER_LABEL, PageRail, type BookPageSlot, type RailSortMode } from "@/components/print/PageRail";
+import { NOT_IN_A_CHAPTER_LABEL, PageRail, type BookPageSlot } from "@/components/print/PageRail";
 import { PrintDeck, pendingSlotIndexIn } from "@/components/print/PrintDeck";
 import { deckIndexForPendingSlot, landingForRecipe, pendingBookPage } from "@/lib/pendingDeckSlot";
 import {
@@ -184,6 +183,7 @@ import { useAccountAccess } from "@/app/print/state/access";
 import { useBookIdentity } from "@/app/print/state/bookSession";
 import { useBookSettings } from "@/app/print/state/bookSettings";
 import { usePrintJob } from "@/app/print/state/printJob";
+import { useBookSort } from "@/app/print/state/bookSort";
 import { deleteDialogText, usePendingDelete } from "@/app/print/state/pendingDelete";
 import { renderContext } from "@/lib/render/context";
 import { usePrintOutput, useCookbookExport } from "@/app/print/state/output";
@@ -261,7 +261,7 @@ import {
 import { sessionStore } from "@/lib/storage";
 import { RecipeFieldsProvider } from "@/lib/recipeFieldsContext";
 import { isCustomized, lookFor, showsBackground } from "@/lib/themeLooks";
-import { asDerived, latestHistoryStep, undoEdit, useEditHistory } from "@/lib/editHistory";
+import { latestHistoryStep, undoEdit, useEditHistory } from "@/lib/editHistory";
 import { HistoryControls } from "@/components/print/HistoryControls";
 import { PrintMoreMenu } from "@/components/print/PrintMoreMenu";
 import { SaveCloudButton } from "@/components/print/SaveCloudButton";
@@ -576,11 +576,6 @@ export default function PrintPage() {
     storeRecipeChoice(next);
     setRecipeChoice(next);
   }
-  // The organizer's "Sort by". `custom` is whatever order the cook has built by
-  // hand; `title` is A–Z within every section. `customOrderUndo` holds the
-  // arrangement A–Z replaced, so switching back restores it rather than leaving
-  // the book alphabetized forever.
-  const [customOrderUndo, setCustomOrderUndo] = useState<ProjectMeta["sections"] | null>(null);
   const [pendingFocusRecipeId, setPendingFocusRecipeId] = useState<string | null>(null);
   const [pendingFocusNavId, setPendingFocusNavId] = useState<string | null>(null);
   // Bumped once a cookbook scaffolded under an incoming import has laid out,
@@ -629,7 +624,9 @@ export default function PrintPage() {
    * recipe was added and landed at the end. A standing instruction that keeps
    * sorting has to be part of the book it sorts.
    */
-  const railSortMode: RailSortMode = projectMeta.meta.railSortMode ?? "custom";
+  // The organizer's "Sort by": custom order, or A–Z within every chapter
+  // (app/print/state/bookSort.ts).
+  const { railSortMode, applyRailSort, markCustomOrder } = useBookSort(projectMeta, items);
   // The section/cover/title organizational layer, joined against the working
   // `items` projection (see lib/project.ts) — recipe content itself stays owned
   // by the queue.
@@ -2754,69 +2751,6 @@ export default function PrintPage() {
       setOrganizeMode(false);
       setOrganizeWide(false);
     });
-  }
-
-  function recipeTitleForId(itemId: string) {
-    const item = items?.find((entry) => entry.id === itemId);
-    return (item?.recipe?.title || item?.title || "").trim();
-  }
-
-  // Sorting is a real reorder, not a view: the organizer shows the book, so A–Z
-  // has to move the pages themselves — otherwise the tiles and the printed
-  // order would disagree. Each section sorts within itself; section order is
-  // the cook's own.
-  function applyRailSort(mode: RailSortMode) {
-    if (mode === railSortMode) return;
-    if (mode === "title") {
-      setCustomOrderUndo(structuredClone(projectMeta.meta.sections));
-      projectMeta.setSectionStructure(
-        sortSectionsByTitle(projectMeta.meta.sections, recipeTitleForId),
-      );
-      projectMeta.setRailSortMode("title");
-      track("cookbook_sorted", { mode: "title" });
-      return;
-    }
-    if (customOrderUndo) projectMeta.setSectionStructure(customOrderUndo);
-    setCustomOrderUndo(null);
-    projectMeta.setRailSortMode("custom");
-    track("cookbook_sorted", { mode: "custom" });
-  }
-
-  /**
-   * A–Z is a standing choice, not a one-off action.
-   *
-   * It used to sort once and stop, so every recipe added afterwards landed at
-   * the end of its section and every retitled one stayed where it was — the
-   * book quietly stopped being alphabetical while the control still read "A–Z",
-   * and the only fix was to open the organizer and pick the same sort again.
-   *
-   * So while the mode is on, re-apply it whenever the recipes or their titles
-   * change. Committing only a CHANGED order is what keeps this from looping:
-   * `setSectionStructure` writes a new array every time, which would re-run
-   * this effect forever if an already-sorted book still counted as a change.
-   *
-   * Dragging a recipe still ends it — `markCustomOrder` puts the mode back to
-   * custom, and this stops running.
-   */
-  useEffect(() => {
-    if (railSortMode !== "title") return;
-    const sorted = sortSectionsByTitle(projectMeta.meta.sections, recipeTitleForId);
-    if (!sectionOrderChanged(projectMeta.meta.sections, sorted)) return;
-    // Follows from the edit that moved or renamed a recipe, and undoes with it.
-    asDerived(() => projectMeta.setSectionStructure(sorted));
-    // `recipeTitleForId` reads `items`, so that is the dependency that carries
-    // a rename; it is redeclared each render and cannot be one itself.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [railSortMode, projectMeta.meta.sections, items]);
-
-  // A recipe placed by hand IS the custom order — so the moment the cook drags
-  // one (or moves one from the tile menu), the sort goes back to reading
-  // "Custom order" and the pre-sort snapshot is spent. Leaving it on "A–Z"
-  // would promise an order the book no longer has.
-  function markCustomOrder() {
-    if (railSortMode === "custom" && !customOrderUndo) return;
-    projectMeta.setRailSortMode("custom");
-    setCustomOrderUndo(null);
   }
 
   // The tile menu's "Move to" — the same commit a drag makes, for cooks who
