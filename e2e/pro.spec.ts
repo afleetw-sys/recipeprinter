@@ -34,6 +34,8 @@ async function askForAnotherRecipe(page: Page) {
 // title is copy, and changes with it.
 const proDialog = (page: Page) => page.getByRole("dialog").filter({ has: page.locator("#pro-upgrade-title") });
 const addRecipeDialog = (page: Page) => page.getByRole("dialog").getByPlaceholder("Paste a recipe link");
+// A free account's Add more first offers Pro or a cookbook (AddMoreChoiceDialog).
+const addMoreChoice = (page: Page) => page.getByRole("dialog").filter({ has: page.locator("#add-more-choice-title") });
 
 test("a free account asking for a second recipe is offered Pro", async ({ page, request }) => {
   const { email } = await returningUser(request);
@@ -41,6 +43,7 @@ test("a free account asking for a second recipe is offered Pro", async ({ page, 
   await printOneRecipe(page);
 
   await askForAnotherRecipe(page);
+  await addMoreChoice(page).locator('[aria-labelledby="add-more-choice-pro"]').getByRole("button").click();
 
   await expect(proDialog(page)).toBeVisible();
   await expect(addRecipeDialog(page)).toHaveCount(0);
@@ -56,4 +59,5 @@ test("a Pro subscriber adds a second recipe without being asked to pay", async (
 
   await expect(addRecipeDialog(page)).toBeVisible();
   await expect(proDialog(page)).toHaveCount(0);
+  await expect(addMoreChoice(page)).toHaveCount(0);
 });

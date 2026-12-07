@@ -311,6 +311,7 @@ import { uid as newItemId } from "@/lib/ids";
 import { applyRemoteFields, BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, recipeToShare } from "@/lib/linkedRecipes";
 import { PrintAsCardsDialog } from "@/components/print/PrintAsCardsDialog";
 import { MakeCookbookDialog } from "@/components/print/MakeCookbookDialog";
+import { AddMoreChoiceDialog } from "@/components/print/AddMoreChoiceDialog";
 import { SavedRecipesContext } from "@/components/import/SavedRecipesSource";
 import { isIOSPrinter, isWebKitPrinter, printNeedsLiveGesture } from "@/lib/printGesture";
 import {
@@ -5371,6 +5372,11 @@ export default function PrintPage() {
     Boolean(cookPilotUser) && !cookbookMode && !projectMeta.meta.cardsFromCookbook && recipeCount > 0;
 
   const [makeCookbookOpen, setMakeCookbookOpen] = useState(false);
+  /** Free cards' "Add more" offers a cookbook beside Pro (AddMoreChoiceDialog).
+      Signed out too: a free cook's cards hold fewer recipes than a free book,
+      so none are left waiting in a card project nobody saved. */
+  const addMoreCookbookOffered = !cookbookMode && !projectMeta.meta.cardsFromCookbook && recipeCount > 0;
+  const [addMoreChoiceOpen, setAddMoreChoiceOpen] = useState(false);
   const [printCardsOpen, setPrintCardsOpen] = useState(false);
   const [printCardsInitialIds, setPrintCardsInitialIds] = useState<string[]>([]);
   /** Opens "Print as recipe cards" with these recipes ticked: the rail's
@@ -5500,6 +5506,7 @@ export default function PrintPage() {
     leavingHomeRef.current = true;
     setPrintCardsOpen(false);
     setMakeCookbookOpen(false);
+    setAddMoreChoiceOpen(false);
     navigateAfterOverlayHistory(() => router.push("/print-cards"));
   }
 
@@ -6607,7 +6614,11 @@ export default function PrintPage() {
     if (importPaywallIfSpent()) return;
     if (multiRecipeAddLocked) {
       track("pro_feature_encountered", { feature: "batch_print", source: "add_more_recipes" });
-      openProUpgradeDialog("add_more_recipes");
+      // Pro or a cookbook (Amelia, 2026-12-07): a cook who wants more than
+      // one recipe may really want a book. Cards printed from a cookbook
+      // already have one, so they go straight to Pro.
+      if (addMoreCookbookOffered) setAddMoreChoiceOpen(true);
+      else openProUpgradeDialog("add_more_recipes");
       return;
     }
     // A full free preview: straight to this book's checkout, the way Print
@@ -9391,6 +9402,22 @@ export default function PrintPage() {
           !showCookPilotLogin
         }
       />
+      {addMoreCookbookOffered && (
+        <AddMoreChoiceDialog
+          open={addMoreChoiceOpen}
+          onClose={() => setAddMoreChoiceOpen(false)}
+          onPro={() => {
+            setAddMoreChoiceOpen(false);
+            openProUpgradeDialog("add_more_recipes");
+          }}
+          onCookbook={() => makeCookbookFromCards(Boolean(cookPilotUser))}
+          signedIn={Boolean(cookPilotUser)}
+          price={cookbookPrice}
+          fullPrice={cookbookFullPrice !== cookbookPrice ? cookbookFullPrice : undefined}
+          discount={cookbookOffer.discount}
+          partner={isPartner}
+        />
+      )}
       {makeCookbookOffered && (
         <MakeCookbookDialog
           open={makeCookbookOpen}
