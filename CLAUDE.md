@@ -22,16 +22,27 @@ side was failing pages the other would have imported. Both capabilities now live
 `functions/src/recipe/`, where the parity corpus covers it, and redeploy those functions. A fix made
 in this repo only helps this repo, and only until it drifts.
 
-## Fixes get a test; features don't
+## Tests: every fix gets one; everything else when it earns its place
 
 There is no QA tester. A test is the only thing that stops a fixed bug coming back, and most past
 fixes shipped without one, so the same breakage (blank cookbook pages, clipped cards, one field
 clearing another) kept returning in new combinations.
 
-**New features, redesigns and copy get no new tests.** Not a unit test for the new helper, not a
-component test, not a Playwright spec. If a feature breaks later, that break is a fix and gets its
-test then. Adjust existing tests a feature changes, and run them, but don't add to them. The only
-exception: Amelia asks for one.
+**Fixes always get a test** (the rules below). **Everything else gets tests where engineering
+judgment says they're needed** (Amelia, 2026-12-07: the testing policy must never stand in the way of
+good engineering). Write them without asking whenever a change:
+
+- touches customer data, storage formats or migrations (anything persisted in Firestore,
+  localStorage or sessionStorage): test both the old and new form, and that old data still reads;
+- touches purchases, entitlements, plan checks or what a customer can do: test every combination of
+  what they own, and that the browser and server agree;
+- restructures risky code (the print page's state, saves, identity, rendering): pin today's
+  behaviour with characterization tests *first*, then refactor against them;
+- adds a state machine, a pure rule or a parser: test each transition or rule.
+
+Leave out tests that add nothing: no assertions on exact copy wording (test *which* message
+appears, not its words), no snapshot dumps, no tests for pure visual taste or one-line glue, no
+browser test for something a unit test already covers, and nothing that only restates the code.
 
 **It's a fix if behaviour was wrong, whatever it's called.** Amelia rarely says "bug". Treat it as
 one when she says something is wrong, off, broken, weird, missing, stuck, cut off, in the wrong place,
@@ -39,7 +50,8 @@ one when she says something is wrong, off, broken, weird, missing, stuck, cut of
 or recording of the app misbehaving; when a customer report, PostHog error, monitor failure or red CI
 run points at app behaviour; or when you find the defect yourself mid-task. A change of mind about
 how something *should* look or read (copy, spacing taste, a new feature) is not a fix. A bug you
-notice inside a feature you are building right now is not a fix either: it never shipped.
+notice inside a feature you are building right now is not a fix either: it never shipped (it may
+still deserve a test under the rules above).
 
 For every fix:
 
@@ -58,9 +70,24 @@ If a test genuinely can't be written (a real-iOS-only quirk, Safari's native pri
 third-party checkout page), say so plainly in the reply and name the manual check that covers it.
 Never skip the test silently.
 
-Don't write tests that add nothing: no assertions on exact copy wording (test *which* message
-appears, not its words), no browser test for something a unit test already covers, no snapshot dumps,
-no tests for the parts of a commit that weren't the fix.
+Within a fix, don't add tests for the parts of the commit that weren't the fix.
+
+## Changes to stored data ship readers first
+
+Code rolls back with a revert; data a release has already written does not. So any change to what is
+persisted (Firestore documents, rules, localStorage or sessionStorage keys and shapes):
+
+1. **Readers before writers.** First ship a release that can read both the old and the new form
+   and still writes the old one; let it soak (tabs stay open on old releases for days). Only then
+   ship the release that writes the new form. Reverting the writer then leaves every document
+   readable.
+2. **Existing customer data is never rewritten in place** as part of a format change. New forms
+   apply to new or growing data; a migration of existing documents needs its own plan, a dry run
+   against a production count, and Amelia's go-ahead.
+3. **Every such PR states its rollback for data**: what documents the new code writes, and what
+   happens to them if the release is reverted.
+4. Purchases and entitlements are never deleted or downgraded by a code change. Rules and CookPilot
+   functions deploys need Amelia's go-ahead.
 
 ## Print runs on recorded browser behaviour, not guesses
 
