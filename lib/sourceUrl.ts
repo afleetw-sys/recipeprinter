@@ -8,7 +8,7 @@
  * what identifies the page (`?p=123`, `?recipe=…`), so it stays.
  */
 
-const TRACKING_PARAMS = new Set([
+export const TRACKING_PARAMS: ReadonlySet<string> = new Set([
   "gclid",
   "gclsrc",
   "gbraid",
@@ -39,9 +39,9 @@ const TRACKING_PARAMS = new Set([
   "_hsmi",
 ]);
 
-const TRACKING_PREFIXES = ["utm_", "gad_", "hsa_", "vero_", "pk_", "mtm_"];
+export const TRACKING_PREFIXES: readonly string[] = ["utm_", "gad_", "hsa_", "vero_", "pk_", "mtm_"];
 
-function isTrackingParam(name: string): boolean {
+export function isTrackingParam(name: string): boolean {
   const key = name.toLowerCase();
   return TRACKING_PARAMS.has(key) || TRACKING_PREFIXES.some((prefix) => key.startsWith(prefix));
 }
