@@ -105,7 +105,7 @@ features were built in their owners rather than the page.
 
 | # | Item | Steps |
 |---|---|---|
-| P-1 | **One module for what each plan allows** (new 2026-12-07) | A pure function from entitlements and unlocks to capabilities, used by browser and server. 1) A characterization table of every current combination of purchases → what it allows today. 2) Move callers over with no behaviour change, the table proving it. Studio then becomes mostly data |
+| P-1 | **One module for what each plan allows** (new 2026-12-07) | A pure function from entitlements and unlocks to capabilities, used by browser and server. 1) A characterization table of every current combination of purchases → what it allows today. 2) Move callers over with no behaviour change, the table proving it. Studio then becomes mostly data | **Card jobs done 2026-12-07 (branch `claude/p1-access`, ships 24h after Wave 1):** `lib/access/cardJob.ts` is the one rule for the Print button and `/api/card-export`, each feeding it through an ownership adapter; `lib/access/cardJobParity.test.ts` checks every ownership × theme × customization × size × recipe count agrees (it passed against the old code first). Next: cookbook unlocks, the book cap and the remaining entitlement readers, then the `Access` store
 | A-1 | One owner for "which document is this" | 1) Pure state machine with every transition tested, running in shadow (reports disagreements only). 2) The save reads from it (the one risky switch). 3) Delete the 8 refs |
 | A-4 | One render context for every renderer | Checked with the harness sweep, card export tests and a cookbook PDF comparison; mostly different files from A-1 |
 | A-2/A-3 | Workflows as steps; fewer props | Moved to architecture steps 6 and 7 (Wave 3) |

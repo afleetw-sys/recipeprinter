@@ -1,22 +1,11 @@
-import { entitlementForTemplate, isPremiumTemplate } from "@/lib/premiumTemplates";
+import { cardJobLocks, cardLooksCustomized, ownershipFromEntitlementIds, proLockReasons } from "@/lib/access/cardJob";
 import { normalizeFieldSwitches } from "@/lib/recipeFields";
-import {
-  isProOnlyCardSize,
-  PRINT_CARD_SIZE_OPTIONS,
-  RECIPE_PRINT_TEMPLATE_OPTIONS,
-} from "@/lib/printTemplates";
-import { RECIPEPRINTER_PRO_ENTITLEMENT_ID } from "@/lib/proProduct";
+import { PRINT_CARD_SIZE_OPTIONS, RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
-import { DEFAULT_FONT_SCALE, normalizeFontScale } from "@/lib/fontScale";
-import { DEFAULT_PHOTO_SCALE, normalizePhotoScale } from "@/lib/photoScale";
-import { isProCustomized, lookFor, normalizeThemeLooks } from "@/lib/themeLooks";
-import {
-  hasNonNormalTextSize,
-  normalizePageLooks,
-  prunePageLooks,
-  recipePageAddress,
-  REPEATED_PART_ADDRESSES,
-} from "@/lib/pageLookRules";
+import { normalizeFontScale } from "@/lib/fontScale";
+import { normalizePhotoScale } from "@/lib/photoScale";
+import { lookFor, normalizeThemeLooks } from "@/lib/themeLooks";
+import { normalizePageLooks } from "@/lib/pageLookRules";
 import type { ExportOutput, ExportPayload } from "@/types/export";
 import type { PrintCardSize, QueueItem, RecipePrintTemplate, Section } from "@/types/recipe";
 
@@ -117,27 +106,17 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
   const themeLooks = normalizeThemeLooks(settings.themeLooks, { fontScale });
   // Each card's own text sizes and photo crops (lib/pageLooks.tsx).
   const pageLooks = normalizePageLooks(settings.pageLooks);
-  // Only the recipes in this download, and the sizes for every recipe's parts:
-  // a deleted recipe's size stays in the map and must not ask for Pro, the
-  // same pruning the print page does before `computeProLocks`.
-  const livePages = new Set<string>([
-    ...REPEATED_PART_ADDRESSES,
-    ...sections.flatMap((section) => section.items.map((item) => recipePageAddress(item.id))),
-  ]);
-
-  const pro = entitlements.includes(RECIPEPRINTER_PRO_ENTITLEMENT_ID);
-  const ownsTheme = isPremiumTemplate(template) && entitlements.includes(entitlementForTemplate(template) ?? "");
-  const reasons: ProLockReason[] = [];
-  if (isPremiumTemplate(template) && !pro && !ownsTheme) reasons.push("theme");
-  if (isProOnlyCardSize(cardSize) && !pro) reasons.push("card_size");
-  // Everything in Customize theme is Pro on a card.
-  const customized =
-    fontScale !== DEFAULT_FONT_SCALE ||
-    photoScale !== DEFAULT_PHOTO_SCALE ||
-    isProCustomized(lookFor(themeLooks, template)) ||
-    hasNonNormalTextSize(prunePageLooks(pageLooks, livePages));
-  if (customized && !pro) reasons.push("font_size");
-  if (recipeCount > 1 && !pro) reasons.push("multi_recipe");
+  // The one card-job rule the print page applies too (lib/access/cardJob.ts):
+  // what the caller owns, from the server's own entitlement read, and whether
+  // the cards are customized, counted the same way the page counts it.
+  const owned = ownershipFromEntitlementIds(entitlements);
+  const pro = owned.pro;
+  const customized = cardLooksCustomized({
+    look: lookFor(themeLooks, template),
+    pageLooks,
+    recipeIds: sections.flatMap((section) => section.items.map((item) => item.id)),
+  });
+  const reasons = proLockReasons(cardJobLocks({ owned, cookbookMode: false, template, cardSize, recipeCount, customized }));
   if (reasons.length > 0) return { ok: false, kind: "locked", reasons };
 
   return {

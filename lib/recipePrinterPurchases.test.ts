@@ -16,6 +16,14 @@ import { synthesizeCustomerInfoFromMirror } from "./proAccessFallback";
 import { meterGateFor } from "./importMeter";
 import { FONT_SCALES } from "./fontScale";
 import { PHOTO_SCALES } from "./photoScale";
+import { cardLooksCustomized } from "./access/cardJob";
+import { lookFor, normalizeThemeLooks } from "./themeLooks";
+
+/** Whether a Document-theme look stored with these values counts as
+    customized, through the same path the print page and the server take. */
+function customizedWith(look: { fontScale?: number; photoScale?: number }): boolean {
+  return cardLooksCustomized({ look: lookFor(normalizeThemeLooks({ document: look }, {}), "document"), pageLooks: undefined, recipeIds: [] });
+}
 
 /**
  * A minimal `CustomerInfo` stand-in: every function under test only ever
@@ -267,7 +275,6 @@ describe("computeProLocks — the print page's Pro-gate matrix", () => {
   const baseArgs = {
     cookbookMode: false,
     template: "classic" as const,
-    selectedPremiumTemplate: null,
     cardSize: "card-6x4" as const,
     recipeCount: 1,
   };
@@ -337,7 +344,7 @@ describe("computeProLocks — the print page's Pro-gate matrix", () => {
   test("a legacy $1.99 theme owner without Pro: their theme works, but 4x6 stays locked", () => {
     const owner = customerWith({ template_heirloom: {} });
     expect(
-      computeProLocks({ ...baseArgs, customerInfo: owner, template: "heirloom", selectedPremiumTemplate: "heirloom" })
+      computeProLocks({ ...baseArgs, customerInfo: owner, template: "heirloom" })
         .themeLocked,
     ).toBe(false);
     expect(computeProLocks({ ...baseArgs, customerInfo: owner }).cardSizeLocked).toBe(true);
@@ -354,14 +361,15 @@ describe("computeProLocks — the print page's Pro-gate matrix", () => {
   });
 
   test("any text size but Normal locks Print on cards for a free account, never in a cookbook or for Pro", () => {
-    const free = { ...baseArgs, customerInfo: NO_ENTITLEMENTS, cardSize: "letter" as const };
+    const free = { ...baseArgs, customerInfo: NO_ENTITLEMENTS, template: "document" as const, cardSize: "letter" as const };
     const pro = { ...free, customerInfo: customerWith({ pro: { productIdentifier: "pro_monthly" } }) };
     for (const fontScale of FONT_SCALES) {
       const changed = fontScale !== 1;
-      expect(computeProLocks({ ...free, fontScale }).fontScaleLocked, `free at ${fontScale}`).toBe(changed);
-      expect(computeProLocks({ ...free, fontScale }).proLocked, `free at ${fontScale}`).toBe(changed);
-      expect(computeProLocks({ ...free, fontScale, cookbookMode: true }).proLocked, `cookbook at ${fontScale}`).toBe(false);
-      expect(computeProLocks({ ...pro, fontScale }).proLocked, `Pro at ${fontScale}`).toBe(false);
+      const customized = customizedWith({ fontScale });
+      expect(computeProLocks({ ...free, customized }).fontScaleLocked, `free at ${fontScale}`).toBe(changed);
+      expect(computeProLocks({ ...free, customized }).proLocked, `free at ${fontScale}`).toBe(changed);
+      expect(computeProLocks({ ...free, customized, cookbookMode: true }).proLocked, `cookbook at ${fontScale}`).toBe(false);
+      expect(computeProLocks({ ...pro, customized }).proLocked, `Pro at ${fontScale}`).toBe(false);
     }
   });
 
@@ -369,13 +377,14 @@ describe("computeProLocks — the print page's Pro-gate matrix", () => {
   // never part of the lock, so it printed without Pro. Every size the panel
   // crowns locks Print, on cards only, and never for Pro.
   test("any photo size but Normal locks Print on cards for a free account, never in a cookbook or for Pro", () => {
-    const free = { ...baseArgs, customerInfo: NO_ENTITLEMENTS, cardSize: "letter" as const };
+    const free = { ...baseArgs, customerInfo: NO_ENTITLEMENTS, template: "document" as const, cardSize: "letter" as const };
     const pro = { ...free, customerInfo: customerWith({ pro: { productIdentifier: "pro_monthly" } }) };
     for (const photoScale of PHOTO_SCALES) {
       const changed = photoScale !== 1;
-      expect(computeProLocks({ ...free, photoScale }).proLocked, `free at ${photoScale}`).toBe(changed);
-      expect(computeProLocks({ ...free, photoScale, cookbookMode: true }).proLocked, `cookbook at ${photoScale}`).toBe(false);
-      expect(computeProLocks({ ...pro, photoScale }).proLocked, `Pro at ${photoScale}`).toBe(false);
+      const customized = customizedWith({ photoScale });
+      expect(computeProLocks({ ...free, customized }).proLocked, `free at ${photoScale}`).toBe(changed);
+      expect(computeProLocks({ ...free, customized, cookbookMode: true }).proLocked, `cookbook at ${photoScale}`).toBe(false);
+      expect(computeProLocks({ ...pro, customized }).proLocked, `Pro at ${photoScale}`).toBe(false);
     }
   });
 

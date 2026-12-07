@@ -1,5 +1,6 @@
 "use client";
 
+import { cardLooksCustomized, partTextSized } from "@/lib/access/cardJob";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type SetStateAction } from "react";
 import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -250,10 +251,8 @@ import { useFreeThemeOnOpen } from "@/lib/useFreeThemeOnOpen";
 import { DEFAULT_FONT_SCALE, type FontScale } from "@/lib/fontScale";
 import {
   collagePhotoElement,
-  hasNonNormalTextSize,
   ownPageAddress,
   ownPageElements,
-  prunePageLooks,
   REPEATED_PART_ADDRESSES,
   recipePageAddress,
   sectionPageAddress,
@@ -3954,30 +3953,19 @@ export default function PrintPage() {
   // Recipes only: the book's own pages (a blank page) never count toward a
   // free preview or anything else measured in recipes.
   const recipeCount = (items?.filter(isRecipeEntry).length ?? 0) + (hasInFlightImport ? 1 : 0);
-  // Only the recipes still here: a deleted recipe's sizes stay in the map
-  // and must not keep asking for Pro.
-  const elementTextSized = hasNonNormalTextSize(
-    prunePageLooks(
-      projectMeta.meta.pageLooks,
-      // The recipes still here, and the sizes set for every recipe's parts.
-      new Set([...REPEATED_PART_ADDRESSES, ...(items ?? []).map((item) => recipePageAddress(item.id))]),
-    ),
-  );
+  // The same rule /api/card-export applies (lib/access/cardJob.ts), so the
+  // page and the server can't disagree about what counts as customized.
+  const cardRecipeIds = (items ?? []).map((item) => item.id);
+  const cardsCustomized = cardLooksCustomized({ look: themeLook, pageLooks: projectMeta.meta.pageLooks, recipeIds: cardRecipeIds });
+  const elementTextSized = partTextSized({ pageLooks: projectMeta.meta.pageLooks, recipeIds: cardRecipeIds });
   const { themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, multiRecipeAddLocked, proLocked } =
     computeProLocks({
       customerInfo: effectiveCustomerInfo.customerInfo,
       cookbookMode,
       template,
-      selectedPremiumTemplate,
       cardSize,
       recipeCount,
-      fontScale,
-      photoScale,
-      accent,
-      // Another theme's font is Pro on a card the same way.
-      artChanged: posterColor !== null || utensil !== null || titleFont !== null || textFont !== null,
-      layoutChanged: stacked,
-      elementTextSized,
+      customized: cardsCustomized,
     });
   // A free, non-cookbook account can never hold more than one recipe — see
   // `hasMultiRecipeEntitlement`'s doc comment ("nothing to grandfather...
@@ -5120,7 +5108,6 @@ export default function PrintPage() {
         customerInfo: effectiveCustomerInfo.customerInfo,
         cookbookMode,
         template,
-        selectedPremiumTemplate,
         cardSize,
         recipeCount: recipeCountNow,
         entitlementLoaded: customerInfoStatus === "ok",
