@@ -70,7 +70,7 @@ needs one answer to "what can this account do" first. Custom designs need one re
 | H4 No limit on parallel photo uploads; a retried save re-uploaded everything | Done `d8ddb046` |
 | Print architecture step 0: `docs/print-architecture.md`, the ratchet check in verify and CI, the CLAUDE.md rule | Wave 1 |
 | M3 Browser gives up at 75 s, server runs to 85 s | Wave 1 |
-| A-12 Toasts carry their own action | Wave 1 |
+| A-12 Toasts carry their own action | Done (this commit) |
 | A-9 One Projects-list read in flight per account | Wave 1 |
 | A-8 Bundle size check in CI | Wave 1 |
 | Security tidy-ups: `/api/pro/manage` origin check and rate limit; signed-out RevenueCat lookups removed; `X-Content-Type-Options` + `Referrer-Policy`; `npm audit` triage | Wave 1 |

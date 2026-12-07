@@ -19,7 +19,7 @@ interface ThemePickerProps {
   template: RecipePrintTemplate;
   setTemplate: Dispatch<SetStateAction<RecipePrintTemplate>>;
   customerInfo: CustomerInfo | null;
-  setToastMessage: Dispatch<SetStateAction<string | null>>;
+  setToastMessage: (message: string | null) => void;
   setMobileDrawer: Dispatch<SetStateAction<"template" | null>>;
   onCustomize: () => void;
   /** Whether a theme's thumbnail shows its paper color: as each theme would
