@@ -314,17 +314,6 @@ export default async function SeoLandingPage({ params }: PageProps) {
               imageKey={page.heroImage}
               imageAlt={page.heroImageAlt}
               cardKey={heroCardKey(page)}
-              // The two defaults describe the CARD photos, which is what
-              // the hero was before a page could name its own. A page that
-              // names one is showing something else, so it captions it or
-              // says nothing.
-              annotation={
-                page.heroImage
-                  ? page.heroAnnotation
-                  : isGuide
-                    ? "Ready for a family cookbook"
-                    : "Printed from a recipe link"
-              }
               priority
               crop
               frame={page.heroFrame}

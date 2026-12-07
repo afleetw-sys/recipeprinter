@@ -1314,7 +1314,6 @@ export function PrintDeck(props: PrintDeckProps) {
     spreadActive = focused,
   ) => (
     <ScaledPage
-      photoWarnings
       preset={projectMeta.meta.cookbookPreset}
       sheet={sheet}
       isLastSheet={navItem.sheetIndex === sheets.length - 1}
@@ -2415,7 +2414,6 @@ export function PrintDeck(props: PrintDeckProps) {
                     />
                   ) : (
                   <ScaledPage
-                    photoWarnings
                     preset={projectMeta.meta.cookbookPreset}
                     sheet={sheet}
                     isLastSheet={navItem.sheetIndex === sheets.length - 1}

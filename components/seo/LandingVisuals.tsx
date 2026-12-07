@@ -42,7 +42,6 @@ export function HeroProductPhoto({
   cardKey = "korean",
   imageKey,
   imageAlt,
-  annotation,
   priority = false,
   wide = false,
   crop = false,
@@ -55,7 +54,6 @@ export function HeroProductPhoto({
       to say so. Takes precedence over `cardKey`. */
   imageKey?: string;
   imageAlt?: string;
-  annotation?: string;
   priority?: boolean;
   wide?: boolean;
   /** Put the image in the shared 4:3 hero footprint. A framed photo is
@@ -118,12 +116,6 @@ export function HeroProductPhoto({
       >
         {image}
       </div>
-      {annotation && (
-        <span className="absolute -bottom-3 left-5 inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-cp-3 py-1.5 text-cp-caption font-bold text-ink">
-          <span className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--cp-accent)" }} aria-hidden />
-          {annotation}
-        </span>
-      )}
     </div>
   );
 }

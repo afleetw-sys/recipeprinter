@@ -32,8 +32,7 @@ import { ZoomControl } from "@/components/print/ZoomControl";
 import { PhotoPlaceholder } from "@/components/print/PhotoPlaceholder";
 import { markImageAvailable, markImageUnavailable } from "@/lib/imageFailure";
 import { PAGE_DIMS } from "@/lib/printGeometry";
-import { PhotoWarningsProvider, usePrintResolution } from "@/lib/printResolution";
-import { PrintResolutionBadge } from "@/components/print/PrintResolutionBadge";
+import { usePrintResolution } from "@/lib/printResolution";
 import { recipeTextDirection } from "@/lib/recipeHeadings";
 import {
   getCookbookPreset,
@@ -184,9 +183,6 @@ function ScaledPageBody({
   photoScale?: PhotoScale;
   /** Sizes of single parts of pages (lib/pageLooks.tsx). */
   pageLooks?: PageLooks;
-  /** The deck's pages, not the rail's or the export's: photos with too few
-      pixels for their size say so (lib/printResolution). */
-  photoWarnings?: boolean;
   /** This is the deck's page being edited: words with no field of their own
       can be clicked for the text bar's Size. Never the export or the rail. */
   elementTargets?: boolean;
@@ -234,8 +230,8 @@ function ScaledPageBody({
       : undefined;
   const imageSource = heroSlot?.imageUrl;
   // Whether the full-page photo has enough pixels for the page, at the zoom it
-  // prints at (the same zoom the render below uses).
-  const [heroPhotoRef, heroResolution] = usePrintResolution(
+  // prints at (the same zoom the render below uses). The photo dialog reads it.
+  const [heroPhotoRef] = usePrintResolution(
     "full-page",
     clampImageZoom(imageEdit?.zoom ?? heroSlot?.zoom ?? 1),
   );
@@ -419,7 +415,6 @@ function ScaledPageBody({
                 <span className="photo-unavailable-message">
                   Photo unavailable
                 </span>
-                <PrintResolutionBadge resolution={heroResolution} variant="page" />
                 {repositionable && (
                   <span className="recipe-image-spread__hint no-print">
                     {/* Just the drag. Pinching stopped zooming the photo when a
@@ -961,9 +956,7 @@ export const ScaledPage = memo(function ScaledPage(props: ScaledPageProps) {
       photoDrag={props.photoDrag}
       setStyle={props.setElementStyle}
     >
-      <PhotoWarningsProvider value={Boolean(props.photoWarnings)}>
-        <ScaledPageBody {...props} />
-      </PhotoWarningsProvider>
+      <ScaledPageBody {...props} />
     </ElementPageProvider>
   );
 });

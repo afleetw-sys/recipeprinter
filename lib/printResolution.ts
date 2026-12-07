@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 /**
  * Whether a photo has enough pixels for the size it prints at.
@@ -76,15 +76,13 @@ export function printResolution({
   };
 }
 
-// ── Where the warning shows ──────────────────────────────────────────────────
+// ── What the photo dialog says ───────────────────────────────────────────────
 
-/** True only around the deck the cook is editing. The rail's thumbnails, the
-    off-screen measurer and the export draw the same pages without it, so no
-    warning can reach a thumbnail or a printed page. */
-const PhotoWarningsContext = createContext(false);
-export const PhotoWarningsProvider = PhotoWarningsContext.Provider;
-export function usePhotoWarnings(): boolean {
-  return useContext(PhotoWarningsContext);
+/** What to tell the cook about a photo that may print soft. Shown only in the
+    photo dialog, never over the photo on the page. */
+export function softPhotoMessage(resolution: Pick<PrintResolution, "needWidth" | "needHeight">): string {
+  const size = `${resolution.needWidth.toLocaleString()} × ${resolution.needHeight.toLocaleString()} pixels`;
+  return `This photo may print blurry at this size. For a sharp print, use one at least ${size}.`;
 }
 
 // ── What every photo on the page measured, for the photo dialog ──────────────
