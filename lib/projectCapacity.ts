@@ -78,8 +78,20 @@ export function fitProjectCapacity<T>(
 
 /** What the cook is told when a project is full: that it's reached its
     current capacity (A-5 lifts it) and nothing already in it is lost, plus
-    how many of a batch landed. Amelia's wording, 2026-12-07. */
-export function projectFullMessage({ found, kept, cookbook }: { found: number; kept: number; cookbook: boolean }): string {
-  const full = `This ${cookbook ? "cookbook" : "project"} has reached its current capacity. Your existing recipes are saved.`;
+    how many of a batch landed. Signed out, the recipes are kept on this
+    device, not in an account, so it says so. Amelia's wording, 2026-12-07. */
+export function projectFullMessage({
+  found,
+  kept,
+  cookbook,
+  signedIn,
+}: {
+  found: number;
+  kept: number;
+  cookbook: boolean;
+  signedIn: boolean;
+}): string {
+  const where = signedIn ? "" : " on this device";
+  const full = `This ${cookbook ? "cookbook" : "project"} has reached its current capacity. Your existing recipes are saved${where}.`;
   return kept === 0 ? full : `Added ${kept} of ${found} recipes. ${full}`;
 }

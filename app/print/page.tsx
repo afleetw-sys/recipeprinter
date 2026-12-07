@@ -4078,7 +4078,7 @@ export default function PrintPage() {
     // Most of a batch lands off screen (the page shows one recipe, and the
     // rail is hidden on a phone), so the count is news: rule 4 in useToast.
     onBatchAdded: (count) => showToast(`Imported ${count} recipes`),
-    onProjectFull: (info) => showErrorToast(projectFullMessage({ ...info, cookbook: cookbookMode })),
+    onProjectFull: (info) => showErrorToast(projectFullMessage({ ...info, cookbook: cookbookMode, signedIn: Boolean(cookPilotUser) })),
     importContext: cookbookMode
       ? { context: "cookbook", ...(cookbookProjectId ? { cookbookId: cookbookProjectId } : {}) }
       : { context: "recipe_cards" },
