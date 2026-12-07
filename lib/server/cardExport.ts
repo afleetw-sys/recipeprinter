@@ -10,6 +10,13 @@ import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import { DEFAULT_FONT_SCALE, normalizeFontScale } from "@/lib/fontScale";
 import { DEFAULT_PHOTO_SCALE, normalizePhotoScale } from "@/lib/photoScale";
 import { isProCustomized, lookFor, normalizeThemeLooks } from "@/lib/themeLooks";
+import {
+  hasNonNormalTextSize,
+  normalizePageLooks,
+  prunePageLooks,
+  recipePageAddress,
+  REPEATED_PART_ADDRESSES,
+} from "@/lib/pageLookRules";
 import type { ExportOutput, ExportPayload } from "@/types/export";
 import type { PrintCardSize, QueueItem, RecipePrintTemplate, Section } from "@/types/recipe";
 
@@ -89,6 +96,15 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
   const photoScale = normalizePhotoScale(settings.photoScale);
   // Every theme's look (accent, layout, divider), as the cook set it up.
   const themeLooks = normalizeThemeLooks(settings.themeLooks, { fontScale });
+  // Each card's own text sizes and photo crops (lib/pageLooks.tsx).
+  const pageLooks = normalizePageLooks(settings.pageLooks);
+  // Only the recipes in this download, and the sizes for every recipe's parts:
+  // a deleted recipe's size stays in the map and must not ask for Pro, the
+  // same pruning the print page does before `computeProLocks`.
+  const livePages = new Set<string>([
+    ...REPEATED_PART_ADDRESSES,
+    ...sections.flatMap((section) => section.items.map((item) => recipePageAddress(item.id))),
+  ]);
 
   const pro = entitlements.includes(RECIPEPRINTER_PRO_ENTITLEMENT_ID);
   const ownsTheme = isPremiumTemplate(template) && entitlements.includes(entitlementForTemplate(template) ?? "");
@@ -97,7 +113,10 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
   if (isProOnlyCardSize(cardSize) && !pro) reasons.push("card_size");
   // Everything in Customize theme is Pro on a card.
   const customized =
-    fontScale !== DEFAULT_FONT_SCALE || photoScale !== DEFAULT_PHOTO_SCALE || isProCustomized(lookFor(themeLooks, template));
+    fontScale !== DEFAULT_FONT_SCALE ||
+    photoScale !== DEFAULT_PHOTO_SCALE ||
+    isProCustomized(lookFor(themeLooks, template)) ||
+    hasNonNormalTextSize(prunePageLooks(pageLooks, livePages));
   if (customized && !pro) reasons.push("font_size");
   if (recipeCount > 1 && !pro) reasons.push("multi_recipe");
   if (reasons.length > 0) return { ok: false, kind: "locked", reasons };
@@ -135,6 +154,8 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
           photoScale,
           themeLooks,
           fieldSwitches: normalizeFieldSwitches(settings.fieldSwitches),
+          pageLooks,
+          photoAbove: settings.photoAbove === true ? true : undefined,
           cookbookMode: false,
         },
       },

@@ -157,7 +157,7 @@ import {
   rememberedImportUsage,
 } from "@/lib/importMeter";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
-import { CardExportError, downloadCards } from "@/lib/cardExport";
+import { CardExportError, cardDownloadProject, downloadCards } from "@/lib/cardExport";
 import { skippedPhotosMessage } from "@/lib/exportSkippedPhotos";
 import type { ExportOutput } from "@/types/export";
 import {
@@ -4389,13 +4389,7 @@ export default function PrintPage() {
     setCardDownloadBusy(true);
     try {
       const { skippedPhotos } = await downloadCards({
-        project: assemblePrintProject({
-          id: "card-export",
-          ownerUid: "",
-          sections,
-          itemPlacements: projectMeta.meta.itemPlacements,
-          settings: currentLayoutSettings(),
-        }),
+        project: cardDownloadProject({ sections, meta: projectMeta.meta, layout: currentLayoutSettings() }),
         output,
         revenueCatUserId,
       });

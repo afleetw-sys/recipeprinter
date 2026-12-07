@@ -1,8 +1,10 @@
 "use client";
 
+import type { ProjectMeta } from "@/lib/project";
+import { assemblePrintProject, bookSettingsFromMeta, type PrintLayoutSettings } from "@/lib/printProjects";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import type { ExportOutput } from "@/types/export";
-import type { PrintProject } from "@/types/recipe";
+import type { PrintProject, Section } from "@/types/recipe";
 
 /**
  * Downloads recipe cards as a file: PDF, PNG or JPG.
@@ -12,6 +14,29 @@ import type { PrintProject } from "@/types/recipe";
  * docs/cookbook-pdf-export.md). Open to everyone; `/api/card-export` applies
  * the same Pro locks a print does, from the caller's own entitlements.
  */
+
+/** The deck as a download sends it: the layout on screen and every one of the
+    project's own settings (`BOOK_SETTING_KEYS`), the way a save and the
+    cookbook export build theirs. A hand-picked list here once left out each
+    card's own text sizes and photo crops, so the file came out unlike the
+    deck. `/api/card-export` keeps what a card draws. */
+export function cardDownloadProject({
+  sections,
+  meta,
+  layout,
+}: {
+  sections: Section[];
+  meta: ProjectMeta;
+  layout: PrintLayoutSettings;
+}): PrintProject {
+  return assemblePrintProject({
+    id: "card-export",
+    ownerUid: "",
+    sections,
+    itemPlacements: meta.itemPlacements,
+    settings: { ...layout, ...bookSettingsFromMeta(meta) },
+  });
+}
 
 export class CardExportError extends Error {
   /** The server says this deck needs Pro. The print page already checks the
