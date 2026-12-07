@@ -1,14 +1,13 @@
 import type { Recipe } from "@/types/recipe";
 
 /**
- * A recipe is made of fields. The book decides which of them show, and the
- * theme decides where.
+ * A recipe is made of fields. Every field shows when it holds something, and
+ * the theme decides where.
  *
- * The data is the recipe's (`Recipe.description`, `.contributor`, ...). Whether
- * a field shows is the book's, for every recipe in it whatever its theme
- * (`ProjectMeta.fieldSwitches`, switched in Recipe details' "Show on recipes",
- * Amelia 2026-11-21). Hiding a field never touches the recipe, and an empty
- * field never prints.
+ * The data is the recipe's (`Recipe.description`, `.contributor`, ...). Books
+ * had switches to hide a field from every recipe ("Show on recipes", Amelia
+ * 2026-11-21); those are gone (2026-12-06), and a cook removes a line by
+ * deleting it on the recipe. An empty field never prints.
  *
  * Where a field goes is the theme's placement: the 17 built themes share the
  * default one here, and themes made from data later can carry their own.
@@ -49,10 +48,9 @@ export function fieldValue(recipe: Recipe, id: RecipeFieldId): string {
 export const RECIPE_FIELD_IDS = Object.keys(RECIPE_FIELDS) as RecipeFieldId[];
 
 /**
- * Everything "Show on recipes" can switch for itself: the optional fields, and
- * a recipe's cook time, servings and oven temperature. (The photo and the link have switches
- * too, but those are the book's own Photos and Recipe link settings; the
- * title, ingredients and steps always print.)
+ * Everything a book's saved `fieldSwitches` can name: the optional fields, and
+ * a recipe's cook time, servings and oven temperature. Only Description and
+ * Notes still matter, through `usesHeadnote`.
  */
 export type FieldSwitchId = RecipeFieldId | "time" | "servings" | "oven";
 
@@ -84,18 +82,20 @@ export function usesHeadnote(switches: FieldSwitches | undefined, cookbook: bool
 }
 
 /**
- * Whether the book shows a field. Every field starts on, on cards and in
- * cookbooks, and the cook switches off what they don't want (Amelia,
- * 2026-11-23). An empty field still never prints.
+ * Whether the book shows a field: always. Every field is on, on cards and in
+ * cookbooks, and a cook who doesn't want one on a recipe deletes it there
+ * (Amelia, 2026-12-06). The book-wide "Show on recipes" switches are gone, so
+ * a switch saved off before then no longer hides anything. An empty field
+ * still never prints. What a saved switch still decides is `usesHeadnote`.
  */
-export function fieldShown(switches: FieldSwitches | undefined, id: FieldSwitchId, _cookbook: boolean): boolean {
-  return switches?.[id] ?? true;
+export function fieldShown(_switches: FieldSwitches | undefined, _id: FieldSwitchId, _cookbook: boolean): boolean {
+  return true;
 }
 
 /**
- * Whether Customize shows a field as ticked. On a cookbook page still printing
- * description and note as one paragraph, Notes reads unticked: they aren't on
- * their own yet, and ticking them is how they get there.
+ * Whether a field is already on its own on the page. On a cookbook page still
+ * printing description and note as one paragraph, Notes isn't: picking Notes
+ * in the "+" list is how they get there.
  */
 export function fieldTicked(switches: FieldSwitches | undefined, id: FieldSwitchId, cookbook: boolean): boolean {
   if (id === "note" && usesHeadnote(switches, cookbook)) return false;
@@ -224,18 +224,6 @@ export function cardSwitchesFromCookbook(bookSwitches: FieldSwitches | undefined
   return Object.fromEntries(FIELD_SWITCH_IDS.map((id) => [id, fieldShown(bookSwitches, id, true)])) as FieldSwitches;
 }
 
-/**
- * Whether "Show on recipes" offers a field's switch: always, on cards and in
- * cookbooks, synced or not. `synced`: recipe cards holding recipes kept in
- * step with a cookbook. Those start with the book's line choices
- * (`cardSwitchesFromCookbook`), but they are copied once, when the cards are
- * made; with the switches withheld, a line the book had off (Source, by
- * default) could never be put on the cards (Amelia, 2026-11-23).
- */
-export function fieldSwitchOffered(_id: FieldSwitchId, _where: { cookbook: boolean; synced: boolean }): boolean {
-  return true;
-}
-
 /** The recipe's lines, in the order the card reads, as the "+" list offers them. */
 export type RecipeLineId =
   | "photo"
@@ -267,20 +255,18 @@ export const RECIPE_LINE_ORDER: RecipeLineId[] = [
 ];
 
 /**
- * The rows the "+" list offers a recipe: every line the book prints. One
- * switched off in "Show on recipes" is one the cook decided the book doesn't
- * print, so it isn't offered (Amelia, 2026-11-21); it comes back by switching
- * it on there. Photo and Link follow the book's photo and link settings;
- * ingredients and steps are always offered.
+ * The rows the "+" list offers a recipe: every line. Photo follows the book's
+ * Photos setting. Link is always offered: with no book-wide switch left to
+ * turn links on, picking it is how one goes on a recipe (PrintDeck).
  */
 export function addableRecipeLines(
   switches: FieldSwitches | undefined,
   cookbook: boolean,
-  book: { photos: boolean; link: boolean },
+  book: { photos: boolean },
 ): RecipeLineId[] {
   return RECIPE_LINE_ORDER.filter((line) => {
     if (line === "photo") return book.photos;
-    if (line === "link") return book.link;
+    if (line === "link") return true;
     if (line === "ingredients" || line === "steps") return true;
     return fieldShown(switches, line, cookbook);
   });

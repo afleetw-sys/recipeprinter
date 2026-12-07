@@ -29,7 +29,7 @@ import {
 import { RecipeLoadingState } from "@/components/RecipeLoadingState";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
 import { formatRecipeTime } from "@/lib/time";
-import { AddLineMenu, type FieldVisibilityRow } from "@/components/print/AddLineMenu";
+import { AddLineMenu } from "@/components/print/AddLineMenu";
 import { useHistoryFold } from "@/components/print/useHistoryFold";
 import { PhotoHoverHint } from "@/components/print/PhotoHoverHint";
 import { ZoomControl } from "@/components/print/ZoomControl";
@@ -44,7 +44,6 @@ import {
   addableRecipeLines,
   fieldTicked,
   fieldValue,
-  fieldSwitchOffered,
   type FieldSwitchId,
   type RecipeLineId,
   type FieldSwitches,
@@ -242,12 +241,9 @@ interface PrintDeckProps {
       uses to show a field it adds. */
   fieldSwitches: FieldSwitches | undefined;
   setFieldShown: (field: FieldSwitchId, shown: boolean, cookbook: boolean) => void;
-  /** Recipe cards holding recipes kept in step with a cookbook
-      (`fieldSwitchOffered`). */
-  linesFollowCookbook?: boolean;
-  /** Recipe photos across the book, as "Show on recipes" switches them: the
-      cards' photo setting, or a cookbook's photo style ("none" when off). */
-  recipePhotos: { shown: boolean; set: (shown: boolean) => void };
+  /** Whether the book shows recipe photos: the cards' photo setting, or a
+      cookbook's photo style (not "none"). The "+" offers Photo only then. */
+  recipePhotos: { shown: boolean };
   /** Whether a recipe's photo is drawn, so the "+" marks Photo "Add" if not. */
   recipeHasPhoto: (recipeId: string) => boolean;
   /** No multi-recipe entitlement and not a cookbook — the one recipe a Free
@@ -504,7 +500,6 @@ export function PrintDeck(props: PrintDeckProps) {
     setShowSourceUrl,
     showDescription,
     fieldSwitches,
-    linesFollowCookbook = false,
     setFieldShown,
     recipePhotos,
     recipeHasPhoto,
@@ -715,12 +710,12 @@ export function PrintDeck(props: PrintDeckProps) {
         if (!recipe) return [];
         const cookbook = Boolean(projectMeta.meta.cookbookMode);
         // One fixed list, in the order the card reads, every item always there
-        // and nothing beside it (Amelia, 2026-11-21), except the lines the book
-        // doesn't print: those are switched back on in "Show on recipes"
-        // (`fieldVisibility` below), not here. Picking one adds it or opens it
-        // on the card, ready to type, with what it already holds. On a
-        // cookbook page still printing description and note as one paragraph,
-        // picking Notes puts them at the foot.
+        // and nothing beside it (Amelia, 2026-11-21). There is no book-wide
+        // switch to hide a line (2026-12-06): a cook deletes it on the recipe.
+        // Picking one adds it or opens it on the card, ready to type, with
+        // what it already holds. On a cookbook page still printing description
+        // and note as one paragraph (a book made before 2026-12-06), picking
+        // Notes puts them at the foot.
         // A line with nothing in it yet says "+ Add" beside its name.
         type Line = { name: string; blank?: boolean; restore: () => void };
         const field = (id: RecipeFieldId): Line => {
@@ -747,13 +742,11 @@ export function PrintDeck(props: PrintDeckProps) {
           name: RECIPE_LINE_NAMES.link,
           blank: !recipe.sourceUrl,
           restore: () => {
-            if (recipe.sourceUrl && !linkOn) {
+            if (!linkOn) {
               if (cookbook) projectMeta.setItemPlacement(recipeId, { showSourceUrl: showSourceUrl ? undefined : true });
               else setShowSourceUrl(true);
-              return;
             }
-            if (!cookbook && !showSourceUrl) setShowSourceUrl(true);
-            addField(recipeId, "link");
+            if (!recipe.sourceUrl) addField(recipeId, "link");
           },
         };
         const rows: Record<RecipeLineId, () => Line> = {
@@ -774,11 +767,10 @@ export function PrintDeck(props: PrintDeckProps) {
           note: () => field("note"),
           link: () => link,
         };
-        // Only what the book prints: a line switched off in "Show on recipes"
-        // isn't offered (lib/recipeFields.ts `addableRecipeLines`).
+        // Every line, with Photo following the book's Photos setting
+        // (lib/recipeFields.ts `addableRecipeLines`).
         const lines: Line[] = addableRecipeLines(fieldSwitches, cookbook, {
           photos: recipePhotos.shown,
-          link: showSourceUrl,
         }).map((id) => rows[id]());
         // A removed heading ("Ingredients", "Steps", "Notes") or fact label
         // ("Serves", "Source"...) comes back as the default.
@@ -893,55 +885,6 @@ export function PrintDeck(props: PrintDeckProps) {
     const addPhotoPage =
       dividerSection && !dividerHasFacing ? () => addChapterImagePage(dividerSection.id) : null;
     const missingLines = addableLines();
-    // "Show on recipes", behind the recipe list's settings button: a switch
-    // for every line a recipe has, in the list's order, for every recipe in
-    // this book whatever its theme (`ProjectMeta.fieldSwitches`; Amelia,
-    // 2026-11-21). Title, ingredients and steps are what a recipe is, so they
-    // stay on, locked. Photo and link are the book's existing photo and link
-    // settings. Hiding never touches what a recipe holds.
-    const fieldVisibility =
-      navItem.kind === "recipe"
-        ? (() => {
-            const cookbook = Boolean(projectMeta.meta.cookbookMode);
-            const locked = (name: string): FieldVisibilityRow => ({
-              name,
-              checked: true,
-              locked: true,
-              onChange: () => {},
-            });
-            const switched = (id: FieldSwitchId, name: string): FieldVisibilityRow | null =>
-              !fieldSwitchOffered(id, { cookbook, synced: linesFollowCookbook })
-                ? null
-                : {
-                    name,
-                    checked: fieldTicked(fieldSwitches, id, cookbook),
-                    onChange: (shown: boolean) => setFieldShown(id, shown, cookbook),
-                  };
-            return {
-              scope: cookbook ? "For every recipe in this cookbook" : "For every recipe card here",
-              rows: [
-                locked("Title"),
-                { name: "Photo", checked: recipePhotos.shown, onChange: recipePhotos.set },
-                switched("description", RECIPE_LINE_NAMES.description),
-                switched("contributedBy", RECIPE_LINE_NAMES.contributedBy),
-                switched("contributor", RECIPE_LINE_NAMES.contributor),
-                switched("category", RECIPE_LINE_NAMES.category),
-                switched("time", RECIPE_LINE_NAMES.time),
-                switched("servings", RECIPE_LINE_NAMES.servings),
-                switched("oven", RECIPE_LINE_NAMES.oven),
-                locked(RECIPE_LINE_NAMES.ingredients),
-                locked(RECIPE_LINE_NAMES.steps),
-                switched("note", RECIPE_LINE_NAMES.note),
-                {
-                  name: RECIPE_LINE_NAMES.link,
-                  checked: showSourceUrl,
-                  onChange: (shown: boolean) => setShowSourceUrl(shown),
-                },
-              ].filter((row): row is FieldVisibilityRow => row !== null),
-            };
-          })()
-        : null;
-
     // Whether this KIND of page has an edit/reveal button at all.
     // A cover made into the cook's own image or a blank has no words or theme
     // photo on it to reveal or change; its image is chosen in the Page tab.
@@ -1154,7 +1097,6 @@ export function PrintDeck(props: PrintDeckProps) {
                   heading={navItem.kind === "recipe" ? null : "Add to this page"}
                   lines={missingLines}
                   page={addPhotoPage ? { name: "Photo page beside it", add: addPhotoPage } : null}
-                  settings={fieldVisibility}
                   onClose={() => setAddMenuAt(null)}
                 />
               )}
