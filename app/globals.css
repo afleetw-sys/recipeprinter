@@ -4058,6 +4058,29 @@ html[data-sale-open-book] .rp-sale-banner__claim-pro:hover {
 html[data-gift-banner] .rp-gift-banner {
   display: flex;
 }
+/* The band behind the clock on iPhone Safari matches the strip. Safari 26
+   colours it from a fixed element touching the top edge, read a moment after
+   load (recorded in the iOS 26.5 simulator, 2026-12-07). The strip scrolls,
+   so it can't be that element: this line in its colour is, fixed over the
+   strip's top edge, where it can't be seen. It has to be a real element (a
+   pseudo-element isn't read), on top (one behind the strip isn't) and 6px or
+   more (1px isn't). On the first scroll GiftBanner unfixes it so it leaves
+   with the strip, and Safari moves on to the sticky header. Older Safari
+   reads a theme-color instead (lib/giftBanner.ts). */
+.rp-gift-banner__edge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  /* Over the strip's own art, under any dialog. */
+  z-index: 1;
+  pointer-events: none;
+  background: inherit;
+}
+html[data-gift-banner-scrolled] .rp-gift-banner__edge {
+  position: absolute;
+}
 .rp-gift-banner__inner {
   display: flex;
   align-items: center;
