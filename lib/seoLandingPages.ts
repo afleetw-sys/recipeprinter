@@ -134,10 +134,6 @@ export type SeoLandingPage = {
   /** Page-specific alt text for a named hero image. */
   heroImageAlt?: string;
   heroCardKey?: string;
-  /** The little label on the hero photo. Only read when `heroImage` is set —
-      the built-in captions describe the printed cards, and a page showing
-      something else should not inherit one. Omit for no label. */
-  heroAnnotation?: string;
   /** `document` swaps the light photo-frame for a dark, padded canvas with
       a shadow — for a `heroImage` that IS a document (a saved PDF) rather
       than a photographed card, so it reads as something being viewed
@@ -644,9 +640,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // Overrides the default printed-card hero photo — this page's subject is
     // the PDF itself, and showing one of the same recipe-card photos every
     // other utility page opens on would answer a different question than
-    // the one someone searching "convert recipe to PDF" asked. No
-    // `heroAnnotation` on purpose: the default "Printed from a recipe link"
-    // caption describes a printed CARD, and would be wrong here.
+    // the one someone searching "convert recipe to PDF" asked.
     heroImage: "convert-to-pdf",
     heroFrame: "none",
     title: "Convert a Recipe to PDF | RecipePrinter",
@@ -944,7 +938,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImage: "photo-recipe-card",
     heroImageAlt:
       "A printed Peanut Butter Blossoms recipe card lying on a vintage yellow spice chart.",
-    heroAnnotation: "Printed from a photograph",
     cookbookPitch: true,
     cookbookPitchHeading: "Turn family recipe cards into a cookbook",
     cookbookPitchBody:
@@ -1332,7 +1325,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importFieldLabel: "Facebook link",
     importPlaceholder: "Paste Facebook link",
     heroImage: "buffalo-chicken",
-    heroAnnotation: "Printed from Facebook link",
     contentUpdated: "2026-11-30",
     copyReviewed: "2026-09-16",
     primaryKeyword: "print recipe from Facebook",
@@ -1452,7 +1444,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImage: "crunchwrap",
     heroImageAlt:
       "A printed Crunchwrap Supreme recipe card beside the finished crunchwrap.",
-    heroAnnotation: "Printed from TikTok video",
     contentUpdated: "2026-10-05",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print TikTok recipes",
@@ -1698,7 +1689,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importFieldLabel: "YouTube link",
     importPlaceholder: "Paste YouTube link",
     heroImage: "souvlaki",
-    heroAnnotation: "Printed from YouTube video",
     contentUpdated: "2026-10-05",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print recipe from YouTube",
@@ -1833,7 +1823,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "source",
     intent: "Utility SEO",
     heroImage: "instagram",
-    heroAnnotation: "Printed from an Instagram post",
     initialImportMode: "url",
     // The full import box, not a lone link field: a recipe on social media is
     // as often a screenshot or a copied caption as it is a link that imports.
@@ -2345,7 +2334,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "output",
     intent: "Organization SEO",
     heroImage: "binder-cover",
-    heroAnnotation: "Printed at home, filed in a 3-ring binder",
     title: "Make a Printable Recipe Binder | RecipePrinter",
     description:
       "Turn recipes from websites, apps, photos, and handwritten cards into a printable recipe binder with section pages and a table of contents. No retyping.",
@@ -2502,7 +2490,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "Upload a photo or scan of your recipe card. Add the front and back together if the recipe continues onto both sides.",
     importSubmitLabel: "Digitize the card",
     heroImage: "handwritten-card",
-    heroAnnotation: "Start with a photo of the card",
     title: "Digitize Recipe Cards & Handwritten Recipes | RecipePrinter",
     description:
       "Upload a photo or scan of a handwritten recipe card and turn it into editable recipe text you can print, save as a PDF, or keep for your family collection.",
