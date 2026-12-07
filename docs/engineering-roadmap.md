@@ -127,6 +127,14 @@ features were built in their owners rather than the page.
 
 On watch with their triggers, not deferred: M1b, A-10, F3/F9/F11, S4, C1.
 
+**Releases** (each after the previous one's 24-hour report; risky switches Monday to Wednesday mornings)
+
+| Release | Contents | Why this order | Status |
+|---|---|---|---|
+| 1 | P-1, capacity guard, A-1 shadow, card-download size fix | The A-1 shadow must run quiet in production before the A-1 switch can be built on it | PR 476 open with a Vercel preview and a manual checklist; ships after Wave 1's report (Tue Dec 8, 10:46) on Amelia's go-ahead |
+| 2 | `Output` store and A-4 render context | Output is the one print-page state change; A-4 changes how /export derives its settings, not what the page holds | After release 1's report |
+| 3 | A-1 switch (saves read the model), then the refs deleted | Needs a quiet `book_identity_anomaly` week | Not built |
+
 **`/print` as it shrinks** (`app/print/page.tsx`; budgets in `scripts/print-architecture-check.mjs`
 drop with each row; target: a composition root of a few hundred lines)
 
