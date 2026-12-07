@@ -33,6 +33,19 @@ export const GIFT_BOUGHT_KEY = "rp.giftBought";
 export const GIFT_BANNER_ATTR = "data-gift-banner";
 
 /**
+ * While the strip shows, iPhone Safari before 26 colours the band behind the
+ * clock to match it from a theme-color, which this script adds first in
+ * `<head>` (Safari uses the first one, so it beats /print's white). Recorded
+ * in the iOS 18 simulator, 2026-12-07: it doesn't read a fixed bar this pale,
+ * and shows its own grey for a near-white body colour. Safari 26 ignores
+ * theme-color and reads a fixed line instead (globals.css). The strip's colour
+ * (globals.css, 13% accent on white), as a literal for the meta. GiftBanner
+ * takes it away on the pages that never draw the strip.
+ */
+export const GIFT_BANNER_THEME_COLOR = "#e7ecf4";
+export const GIFT_BANNER_THEME_META_ID = "rp-gift-banner-theme";
+
+/**
  * The pages that never draw the strip, though it's on every other page
  * (Amelia, 2026-12-03): the gift pages themselves, where it would only point
  * at the page you're on, and the pages that must stay bare: /export, which
@@ -57,5 +70,5 @@ const PREVIEW = process.env.NEXT_PUBLIC_GIFT_BANNER_PREVIEW === "1";
 
 /** Runs in `<head>` before the page paints. */
 export function giftBannerInlineScript(): string {
-  return `(function(){try{var d=document.documentElement;if(Date.now()>=${GIFT_BANNER_ENDS_AT_MS})return;var l=window.localStorage,t=new Date(),day=t.getFullYear()+"-"+(t.getMonth()+1)+"-"+t.getDate(),f=l.getItem(${JSON.stringify(FIRST_VISIT_DAY_KEY)});if(!f){f=day;for(var i=0;i<l.length;i++){var k=l.key(i)||"";if(k.indexOf("recipeprinter:")===0||k.indexOf("ph_")===0||k.indexOf("rp.")===0||k.indexOf("rp-")===0){f="before";break}}l.setItem(${JSON.stringify(FIRST_VISIT_DAY_KEY)},f)}if(!${PREVIEW ? "true" : "false"}&&f===day)return;if(l.getItem(${JSON.stringify(GIFT_BANNER_DISMISSED_KEY)})||l.getItem(${JSON.stringify(GIFT_BOUGHT_KEY)}))return;d.setAttribute(${JSON.stringify(GIFT_BANNER_ATTR)},"")}catch(e){}})();`;
+  return `(function(){try{var d=document.documentElement;if(Date.now()>=${GIFT_BANNER_ENDS_AT_MS})return;var l=window.localStorage,t=new Date(),day=t.getFullYear()+"-"+(t.getMonth()+1)+"-"+t.getDate(),f=l.getItem(${JSON.stringify(FIRST_VISIT_DAY_KEY)});if(!f){f=day;for(var i=0;i<l.length;i++){var k=l.key(i)||"";if(k.indexOf("recipeprinter:")===0||k.indexOf("ph_")===0||k.indexOf("rp.")===0||k.indexOf("rp-")===0){f="before";break}}l.setItem(${JSON.stringify(FIRST_VISIT_DAY_KEY)},f)}if(!${PREVIEW ? "true" : "false"}&&f===day)return;if(l.getItem(${JSON.stringify(GIFT_BANNER_DISMISSED_KEY)})||l.getItem(${JSON.stringify(GIFT_BOUGHT_KEY)}))return;d.setAttribute(${JSON.stringify(GIFT_BANNER_ATTR)},"");var m=document.createElement("meta");m.name="theme-color";m.content=${JSON.stringify(GIFT_BANNER_THEME_COLOR)};m.id=${JSON.stringify(GIFT_BANNER_THEME_META_ID)};document.head.insertBefore(m,document.head.firstChild)}catch(e){}})();`;
 }
