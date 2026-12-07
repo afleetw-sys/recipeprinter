@@ -430,6 +430,59 @@ export async function collectProjectPhotoUrls(project: ProjectPhotos): Promise<s
 type MaterializeUrl = (value: string | undefined) => Promise<string | undefined>;
 
 /**
+ * How many local photos one sweep uploads at once. Each is fetched, decoded
+ * on a canvas, re-encoded and uploaded, and a Paprika library holds hundreds:
+ * all at once could run an iPhone tab out of memory (H4). Five, as adoption's
+ * `ASSET_COPY_CONCURRENCY` in lib/anonymousProjectAdoption.
+ */
+const UPLOAD_CONCURRENCY = 5;
+
+/**
+ * Every upload this page has started or finished, by account, then by local
+ * URL. A `blob:` URL names one set of bytes for the life of the page, so its
+ * Storage URL stays right; a `data:` URL is its own bytes. Per account because
+ * a photo lives in its uploader's folder, which that account's project
+ * deletions clean up: another account signed in on the same page must not
+ * point its book there. Lives only as long as the page.
+ */
+const sharedUploadsByAccount = new Map<string, Map<string, Promise<string | undefined>>>();
+
+function sharedUploads(): Map<string, Promise<string | undefined>> {
+  let uid = "";
+  try {
+    uid = getFirebaseAuth().currentUser?.uid ?? "";
+  } catch {
+    // No auth (never in the app): nothing is shared across sweeps.
+    return new Map();
+  }
+  let uploads = sharedUploadsByAccount.get(uid);
+  if (!uploads) {
+    uploads = new Map();
+    sharedUploadsByAccount.set(uid, uploads);
+  }
+  return uploads;
+}
+
+/** Runs `task`s at most `limit` at a time, in the order they were asked for. */
+function concurrencyLimit(limit: number) {
+  let running = 0;
+  const waiting: (() => void)[] = [];
+  return async <T,>(task: () => Promise<T>): Promise<T> => {
+    if (running >= limit) await new Promise<void>((resolve) => waiting.push(resolve));
+    running += 1;
+    try {
+      return await task();
+    } finally {
+      running -= 1;
+      waiting.shift()?.();
+    }
+  };
+}
+
+/** One limit for every sweep in the page, so a retried save doesn't double it. */
+const uploadLimit = concurrencyLimit(UPLOAD_CONCURRENCY);
+
+/**
  * What the sweep produced: the project with every browser-local image replaced,
  * and a record of which recipe photos actually moved.
  *
@@ -505,20 +558,32 @@ export async function materializeProjectPhotos(
   project: ProjectPhotos,
   /** Exposed for tests only — see `MaterializeUrl`. */
   materialize: MaterializeUrl = materializeOrKeep,
+  /** Local URL → its upload, shared by every sweep in this page (see
+      `sharedUploadsByAccount`). Tests pass their own. */
+  uploads: Map<string, Promise<string | undefined>> = materialize === materializeOrKeep ? sharedUploads() : new Map(),
 ): Promise<MaterializedPhotos> {
   // Which recipe photos this sweep actually put in Storage, so the caller can
   // stop holding the local copy as the source. See `MaterializedPhotos`.
   const uploadedRecipeImages = new Map<string, string>();
   const uploadedUrls = new Map<string, string>();
-  // One upload per local URL per sweep: the same photo is often the cover AND
-  // in a recipe's photo history, and each site used to upload its own copy.
-  const inFlight = new Map<string, Promise<string | undefined>>();
+  // One upload per local URL: the same photo is often the cover AND in a
+  // recipe's photo history, and each site used to upload its own copy. Shared
+  // across sweeps too, so a save retried while the first is still uploading
+  // waits for those uploads instead of starting them over (H4). A failed
+  // upload hands back the local URL; it is forgotten so the next save tries
+  // it again.
   const materializeOnce = (url: string | undefined) => {
     if (!url || !isLocalImage(url)) return materialize(url);
-    let pending = inFlight.get(url);
+    let pending = uploads.get(url);
     if (!pending) {
-      pending = materialize(url);
-      inFlight.set(url, pending);
+      pending = uploadLimit(() => materialize(url));
+      uploads.set(url, pending);
+      void pending.then(
+        (next) => {
+          if (!next || isLocalImage(next)) uploads.delete(url);
+        },
+        () => uploads.delete(url),
+      );
     }
     return pending;
   };
