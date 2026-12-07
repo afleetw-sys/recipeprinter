@@ -32,7 +32,6 @@ import { Checkbox } from "@/components/Controls";
 import { RecipeLoadingState } from "@/components/RecipeLoadingState";
 import { useModalFocus } from "@/lib/useModalFocus";
 import { navigateAfterOverlayHistory, useBackDismiss } from "@/lib/useBackDismiss";
-import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
 import { bookPhotoChoice } from "@/lib/bookPhotoChoice";
 import {
   BOOK_PHOTO_OPTIONS,
@@ -183,6 +182,7 @@ import {
 } from "@/lib/recipePrinterPurchases";
 import { useAccountAccess } from "@/app/print/state/access";
 import { useBookIdentity } from "@/app/print/state/bookSession";
+import { useBookSettings } from "@/app/print/state/bookSettings";
 import { renderContext } from "@/lib/render/context";
 import { usePrintOutput, useCookbookExport } from "@/app/print/state/output";
 import { cookbookOfferFor, isSaleDiscount } from "@/lib/cookbookProduct";
@@ -234,15 +234,9 @@ import {
   useQueue,
   type BookCapInfo,
 } from "@/lib/queue";
-import {
-  initialPrintCardSize,
-  initialRecipePrintTemplate,
-  isPrintCardSize,
-  isRecipePrintTemplate,
-  usePrintSettingsPersistence,
-} from "@/lib/printSettings";
+import { usePrintSettingsPersistence } from "@/lib/printSettings";
 import { useFreeThemeOnOpen } from "@/lib/useFreeThemeOnOpen";
-import { DEFAULT_FONT_SCALE, type FontScale } from "@/lib/fontScale";
+import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
 import {
   collagePhotoElement,
   ownPageAddress,
@@ -251,9 +245,9 @@ import {
   recipePageAddress,
   sectionPageAddress,
 } from "@/lib/pageLooks";
-import { DEFAULT_PHOTO_SCALE, type PhotoScale } from "@/lib/photoScale";
+import { DEFAULT_PHOTO_SCALE } from "@/lib/photoScale";
 import type { PhotoCrop } from "@/components/PhotoCropEditor";
-import { accentRootProps, type AccentColor, type SupperUtensil } from "@/lib/themeAccent";
+import { accentRootProps } from "@/lib/themeAccent";
 import { fontRootProps, type FontRole, type ThemeFont } from "@/lib/themeFonts";
 import { ThemeArtProvider } from "@/lib/themeArt";
 import { QuietThemeProvider, coverPhotoPlacement } from "@/lib/bookTheme";
@@ -266,15 +260,7 @@ import {
 } from "@/lib/recipeFields";
 import { sessionStore } from "@/lib/storage";
 import { RecipeFieldsProvider } from "@/lib/recipeFieldsContext";
-import {
-  DEFAULT_THEME_LOOK,
-  isCustomized,
-  lookFor,
-  normalizeThemeLooks,
-  showsBackground,
-  withLook,
-  type ThemeLooks,
-} from "@/lib/themeLooks";
+import { isCustomized, lookFor, showsBackground } from "@/lib/themeLooks";
 import { asDerived, latestHistoryStep, undoEdit, useEditHistory } from "@/lib/editHistory";
 import { HistoryControls } from "@/components/print/HistoryControls";
 import { PrintMoreMenu } from "@/components/print/PrintMoreMenu";
@@ -479,30 +465,15 @@ export default function PrintPage() {
   // the queue is the sole content owner. `null` until the job hydrates, which
   // keeps the loading (`null`) vs empty (`[]`) vs populated distinction.
   const [jobIds, setJobIds] = useState<string[] | null>(null);
-  const [cardSize, setCardSize] = useState<PrintCardSize>(() =>
-    initialPrintCardSize(params.get("size")),
-  );
-  const [template, setTemplate] = useState<RecipePrintTemplate>(() =>
-    initialRecipePrintTemplate(params.get("template")),
-  );
-  const [doubleSided, setDoubleSided] = useState(true);
-  const [showCutLines, setShowCutLines] = useState(false);
-  const [twoPerSheet, setTwoPerSheet] = useState(false);
-  /* On by default: a recipe that came in with a photo should print with it
-     until someone says otherwise. Off meant the common case — import, print —
-     dropped the picture silently, and the only clue was a checkbox two panels
-     away. A stored preference still wins on the next visit. */
-  const [showPhoto, setShowPhoto] = useState(true);
-  const [showSourceUrl, setShowSourceUrl] = useState(true);
-  /** Whether the WEBSITE's blurb is included in each recipe's note. The cook's
-      own words are never affected — see lib/recipeNote.ts. Defaults on, which
-      is how books saved before this already read. */
-  const [showDescription, setShowDescription] = useState(true);
-  /** What the cook has customized about each theme: its text size and photo
-      size (lib/themeLooks.ts). Each theme keeps its own, so the page shows
-      the current theme's. Pro on recipe cards; included in a cookbook. */
-  const [themeLooks, setThemeLooks] = useState<ThemeLooks>({});
-  const themeLook = lookFor(themeLooks, template);
+  // The book's print settings and every theme's look (app/print/state/bookSettings.ts).
+  const {
+    cardSize, setCardSize, template, setTemplate, doubleSided, setDoubleSided,
+    showCutLines, setShowCutLines, twoPerSheet, setTwoPerSheet, showPhoto, setShowPhoto,
+    showSourceUrl, setShowSourceUrl, showDescription, setShowDescription,
+    themeLooks, setThemeLooks, themeLook, setFontScale, setPhotoScale, setAccent, setPosterColor,
+    setUtensil, setStacked, setBackground, setTitleFont, setTextFont, resetThemeLook,
+    applySaved: applySavedSettings,
+  } = useBookSettings(params);
   const { fontScale, photoScale, accent, posterColor, utensil, stacked, titleFont, textFont } = themeLook;
   const accentRoot = accentRootProps(accent, template);
   // A font under the pointer in Customize theme's Fonts lists, worn by the
@@ -521,46 +492,6 @@ export default function PrintPage() {
   }, []);
   const fontRoot = fontRootProps(fontPreview.title ?? titleFont, fontPreview.text ?? textFont, template);
   const themeArt = useMemo(() => ({ posterColor, utensil }), [posterColor, utensil]);
-  const setFontScale = useCallback(
-    (value: FontScale) => setThemeLooks((looks) => withLook(looks, template, { fontScale: value })),
-    [template],
-  );
-  const setPhotoScale = useCallback(
-    (value: PhotoScale) => setThemeLooks((looks) => withLook(looks, template, { photoScale: value })),
-    [template],
-  );
-  const setAccent = useCallback(
-    (value: AccentColor | null) => setThemeLooks((looks) => withLook(looks, template, { accent: value })),
-    [template],
-  );
-  const setPosterColor = useCallback(
-    (value: number | null) => setThemeLooks((looks) => withLook(looks, template, { posterColor: value })),
-    [template],
-  );
-  const setUtensil = useCallback(
-    (value: SupperUtensil | null) => setThemeLooks((looks) => withLook(looks, template, { utensil: value })),
-    [template],
-  );
-  const setStacked = useCallback(
-    (value: boolean) => setThemeLooks((looks) => withLook(looks, template, { stacked: value })),
-    [template],
-  );
-  const setBackground = useCallback(
-    (value: boolean) => setThemeLooks((looks) => withLook(looks, template, { background: value })),
-    [template],
-  );
-  const setTitleFont = useCallback(
-    (value: ThemeFont | null) => setThemeLooks((looks) => withLook(looks, template, { titleFont: value })),
-    [template],
-  );
-  const setTextFont = useCallback(
-    (value: ThemeFont | null) => setThemeLooks((looks) => withLook(looks, template, { textFont: value })),
-    [template],
-  );
-  const resetThemeLook = useCallback(
-    () => setThemeLooks((looks) => withLook(looks, template, DEFAULT_THEME_LOOK)),
-    [template],
-  );
   const [showDonateDialog, setShowDonateDialog] = useState(false);
   const [showCookbookOfferDialog, setShowCookbookOfferDialog] = useState(false);
   // A cookbook started from the homepage is built HERE, behind the welcome
@@ -4557,14 +4488,7 @@ export default function PrintPage() {
         // Every part of the saved book, read the way the save wrote it (see
         // `metaFromProject`, tested as a round trip with the save).
         projectMeta.replaceMeta(metaFromProject(project));
-        if (isPrintCardSize(project.settings.cardSize)) setCardSize(project.settings.cardSize);
-        if (isRecipePrintTemplate(project.settings.template)) setTemplate(project.settings.template);
-        setDoubleSided(project.settings.doubleSided);
-        setShowPhoto(project.settings.showPhoto);
-        setShowSourceUrl(project.settings.showSourceUrl);
-        setShowDescription(project.settings.showDescription ?? true);
-        setShowCutLines(project.settings.showCutLines);
-        setThemeLooks(normalizeThemeLooks(project.settings.themeLooks, project.settings));
+        applySavedSettings(project.settings);
         if (source === "recovered" && account) {
           // The device's copy is on screen; the account's document is still
           // where it belongs. Take that document's identity and revision, and
