@@ -1,4 +1,5 @@
 "use client";
+import { track } from "@/lib/analytics";
 import { localStore, sessionStore } from "@/lib/storage";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -80,10 +81,8 @@ export function saveWorkingDraft(): boolean {
   const queue = sessionStore.get(QUEUE_SESSION_KEY) ?? "[]";
   const meta = sessionStore.get(META_SESSION_KEY) ?? "null";
   const base = sessionStore.get(BASE_SESSION_KEY) ?? "null";
-  const saved = localStore.set(
-    WORKING_DRAFT_KEY,
-    `{"v":2,"savedAt":${Date.now()},"queue":${queue},"meta":${meta},"base":${base}}`,
-  );
+  const draft = `{"v":2,"savedAt":${Date.now()},"queue":${queue},"meta":${meta},"base":${base}}`;
+  const saved = localStore.set(WORKING_DRAFT_KEY, draft);
   if (saved) clearLegacyRecords();
   // The failure that matters is quota: the device shelf shares this origin, so
   // a heavy account can fill it, and from then on nothing here is backed up.
@@ -93,6 +92,8 @@ export function saveWorkingDraft(): boolean {
     console.warn(
       "RecipePrinter: the working copy could not be backed up (storage full or unavailable). Work in this tab will not survive closing it.",
     );
+    // Two bytes a character: what the browser counts against its quota.
+    track("working_draft_backup_failed", { kb: Math.round((draft.length * 2) / 1024) });
   }
   return saved;
 }

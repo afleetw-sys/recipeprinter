@@ -684,6 +684,10 @@ type EventProps = {
       of Firestore's limit: the trigger to split books across documents
       (docs/engineering-roadmap.md, "Large cookbooks"). */
   project_size_warning: { recipeCount: number; kb: number; cookbook: boolean };
+  /** This tab's working copy couldn't be backed up to the device
+      (lib/workingDraft.ts), once per page load: storage full or unavailable.
+      `kb` is the size of the backup that didn't fit. */
+  working_draft_backup_failed: { kb: number };
   /** A prepared file's user-gesture download was started. Browsers expose no
       reliable completion signal, so this deliberately does not say finished. */
   cookbook_export_download_started: {
@@ -823,6 +827,48 @@ export function captureException(
   });
 }
 
+/**
+ * Errors nothing caught: a rejected promise nobody awaited, or a throw in an
+ * event handler. React's error boundaries report a crash (app/error.tsx), but
+ * these never reach one, so until now production had no record of them at
+ * all: a save, an import or a print that died quietly looked exactly like one
+ * that never started.
+ *
+ * Reported through `captureException`, so only where analytics runs
+ * (production, no opt-out, no Global Privacy Control). Each distinct error
+ * once per page load, and at most `MAX_UNCAUGHT_PER_PAGE` in all, so a loop
+ * that throws on every frame costs five events, not thousands. A cross-origin
+ * "Script error." says nothing and is skipped, as is the browser's own
+ * ResizeObserver warning, which isn't an error in the app.
+ */
+const MAX_UNCAUGHT_PER_PAGE = 5;
+const reportedUncaught = new Set<string>();
+const IGNORED_UNCAUGHT = [/^Script error\.?$/i, /ResizeObserver loop/i];
+
+/** Whether this uncaught error should be reported, by its message. */
+function shouldReportUncaught(message: string): boolean {
+  if (!message || IGNORED_UNCAUGHT.some((pattern) => pattern.test(message))) return false;
+  const key = message.slice(0, 200);
+  if (reportedUncaught.has(key) || reportedUncaught.size >= MAX_UNCAUGHT_PER_PAGE) return false;
+  reportedUncaught.add(key);
+  return true;
+}
+
+function listenForUncaughtErrors(): void {
+  window.addEventListener("error", (event) => {
+    const error: unknown = event.error ?? event.message;
+    const message = error instanceof Error ? error.message : String(error ?? "");
+    if (!shouldReportUncaught(message)) return;
+    captureException(error, { uncaught: "error", path: window.location.pathname });
+  });
+  window.addEventListener("unhandledrejection", (event) => {
+    const reason: unknown = event.reason;
+    const message = reason instanceof Error ? reason.message : String(reason ?? "");
+    if (!shouldReportUncaught(message)) return;
+    captureException(reason, { uncaught: "rejection", path: window.location.pathname });
+  });
+}
+
 // Defer the import to browser idle time so 220KB of analytics never sits in
 // front of first paint or interactivity. Falls back to a short timeout where
 // requestIdleCallback isn't available (older Safari). The `timeout` cap means
@@ -894,6 +940,7 @@ export function initAnalytics(): void {
   // the await) so events fired between now and the bundle arriving get queued
   // rather than dropped, and so a second call can't start a second import.
   loadStarted = true;
+  listenForUncaughtErrors();
   const search = window.location.search;
 
   // Capture the landing signals NOW, synchronously, before anything can
