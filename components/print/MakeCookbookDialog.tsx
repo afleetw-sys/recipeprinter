@@ -26,7 +26,7 @@ const ART: ProDialogImage[] = [
 ];
 
 // Three, each one line (Amelia, 2026-11-22: the dialog was too much).
-const HIGHLIGHTS = [
+export const COOKBOOK_HIGHLIGHTS = [
   "Each recipe becomes a real cookbook page, with its photo.",
   "Chapters, contents and a cover, done for you.",
   "Print at home, at a copy shop or as a hardcover.",
@@ -118,7 +118,7 @@ export function MakeCookbookDialog({
             Make a cookbook from these recipes
           </h2>
           <ul className="mt-cp-3 flex flex-col gap-[4px]">
-            {HIGHLIGHTS.map((line) => (
+            {COOKBOOK_HIGHLIGHTS.map((line) => (
               <li key={line} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">
                 <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
                 {line}
