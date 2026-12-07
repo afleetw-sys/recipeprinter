@@ -11,7 +11,6 @@ import { SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
 import { SignInToSaveHint } from "@/components/print/SignInToSaveHint";
 import type { AccountSaveStatus } from "@/components/AccountControl";
 import { FeedbackDialog } from "@/components/FeedbackButton";
-import { pauseFirestoreForPrint, resumeFirestoreAfterPrint } from "@/lib/firebase/printPause";
 import { PrintDialogs } from "@/components/PrintDialogs";
 import { AddRecipeDialog } from "@/components/AddRecipeDialog";
 import { sectionOrderChanged, sortSectionsByTitle } from "@/lib/sectionSort";
@@ -19,9 +18,7 @@ import { recipeLinkOn } from "@/lib/recipeLink";
 import { CookbookWelcomeDialog } from "@/components/CookbookWelcomeDialog";
 import { CookbookReadyDialog } from "@/components/CookbookReadyDialog";
 import {
-  type CookbookPdfProgress,
   type PreparedCookbookPages,
-  type PreparedPdfFile,
   CookbookPdfError,
   cookbookExportFailure,
   cookbookPdfFileName,
@@ -118,7 +115,6 @@ import { newerLocalCopy } from "@/lib/unsavedLocalCopy";
 import { forgetWorkingBase, markWorkingCopyEdited, rememberWorkingBase, unsavedEditsBase } from "@/lib/workingBase";
 import { printDocumentTitle } from "@/lib/printDocumentTitle";
 import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
-import { runPrintAttempt, type PrintAttempt } from "@/lib/printAttempt";
 import {
   openInSafari,
   packPrintHandoff,
@@ -188,6 +184,7 @@ import {
 import { useAccountAccess } from "@/app/print/state/access";
 import { useBookIdentity } from "@/app/print/state/bookSession";
 import { renderContext } from "@/lib/render/context";
+import { usePrintOutput, useCookbookExport } from "@/app/print/state/output";
 import { cookbookOfferFor, isSaleDiscount } from "@/lib/cookbookProduct";
 import { wasProBeforeBlackFriday } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
@@ -946,45 +943,22 @@ export default function PrintPage() {
    * (`signInIntro`). Pro signs in inside its own dialog (ProUpgradeDialog).
    */
   const [cookPilotLoginReason, setCookPilotLoginReason] = useState<"default" | "purchase" | "save">("default");
-  const printRequestedRef = useRef(false);
-  // The document title becomes the browser's default "Save as PDF" filename, so
-  // a cookbook export is named after the book (e.g. "Grandma's Cookbook.pdf")
-  // rather than the generic page title. Stashed here and restored on afterprint.
-  const previousDocTitleRef = useRef<string | null>(null);
-  /** The print under way, from the press until its spinner is done (see
-      lib/printAttempt). Null between prints. */
-  const printAttemptRef = useRef<PrintAttempt | null>(null);
-  useEffect(
-    () => () => {
-      // Leaving mid-print still says how it went.
-      printAttemptRef.current?.leave();
-      resumeFirestoreAfterPrint();
-    },
-    [],
-  );
-  /** Between `window.print()` and the verdict above. Shows the button's spinner
-      so the wait reads as working rather than as broken. */
-  const [printAwaitingBrowser, setPrintAwaitingBrowser] = useState(false);
-  const autoPrintAttemptedRef = useRef(false);
   const postPrintActionRef = useRef<PostPrintAction>("donate");
-  // A print the user asked for while the layout was still measuring. Rather
-  // than disable the Print button (dead for the ~2s a settings change takes to
-  // re-settle) or print the previous layout still on screen, the click is
-  // remembered and fired the instant the requested layout is ready — one
-  // click, correct result, no "try again". Cleared if the request resolves or
-  // the user navigates away from the intent.
-  const [printPending, setPrintPending] = useState(false);
-  /**
-   * Draw the whole book, not just the window around the reader.
-   *
-   * The deck renders only the pages near the active slide (see `DECK_WINDOW` in
-   * components/print/PrintDeck) — but the deck IS what a browser print
-   * captures, so a windowed deck would print placeholders. `beforeprint` is the
-   * one hook that fires for BOTH `window.print()` and the user's own ⌘P, and it
-   * runs synchronously before the print snapshot, so a `flushSync` there gets
-   * every page committed in time.
-   */
-  const [renderAllPages, setRenderAllPages] = useState(false);
+  // Print, the cookbook export and card downloads (app/print/state/output.ts).
+  // After a print we started closes, plain cards may offer the feedback nudge
+  // (afterprint fires whether the cook saved, printed or cancelled, so a
+  // cookbook's own post-export screen takes its place).
+  const output = usePrintOutput({
+    onPrintClosed: () => {
+      const postPrintAction = postPrintActionRef.current;
+      postPrintActionRef.current = "donate";
+      const prompt = postPrintPrompt(postPrintAction, !shouldShowPostPrintDialog());
+      if (cookbookMode || !prompt) return;
+      offerFeedbackDialog(150);
+    },
+  });
+  const { printAwaitingBrowser, printPending, setPrintPending, renderAllPages, cardDownloadBusy, setCardDownloadBusy, releasePrintPress, coolPrint } = output;
+  const autoPrintAttemptedRef = useRef(false);
   // Snapshot of every queue id that already existed when this print job was
   // loaded, so the merge effect below can tell "pre-existing queue item the
   // user didn't select for this job" apart from "just added via the Add
@@ -1067,35 +1041,10 @@ export default function PrintPage() {
   // default for books that haven't exported yet.
   const activePreset = getCookbookPreset(projectMeta.meta.cookbookPreset);
   const cookbookProjectId = projectMeta.meta.projectId ?? projectIdRef.current;
-  // The format currently being exported. Non-null only for the brief moment
-  // between choosing a format and `window.print()` firing — that's when the
-  // print-only geometry (see `.rp-exporting` in print.css) is switched on. Null
-  // the rest of the time, so the on-screen book and a plain Ctrl+P stay Letter.
-  /** The format currently rendering server-side, if any. */
-  const [exportingPreset, setExportingPreset] = useState<CookbookPresetId | null>(null);
-  const [cookbookExportProgress, setCookbookExportProgress] =
-    useState<CookbookPdfProgress>("preparing");
-  /** Files downloaded so far for the current export — one entry as soon as the
-      interior lands, two once the cover follows. Each entry is a real,
-      already-fired browser download; this just remembers what to offer again. */
-  const [lastCookbookExport, setLastCookbookExport] = useState<{
-    presetId: CookbookPresetId;
-    files: PreparedPdfFile[];
-  } | null>(null);
-  /** Set the moment the interior download fires for a wrap-required preset,
-      cleared once the cover download fires too. Its presence is what puts the
-      dialog into "enter the cover size Lulu gave you back" instead of
-      immediately rendering a cover from our own estimate — Lulu (and every
-      other printer) only states the real spine after seeing the interior. */
-  const [cookbookCoverPending, setCookbookCoverPending] = useState<PreparedCookbookPages | null>(
-    null,
-  );
-  const [cookbookExportError, setCookbookExportError] = useState<string | null>(null);
-  /** The export was refused for want of an account, not because it broke — so
-      the ready dialog offers a sign-in button beside the message. */
-  const [cookbookExportNeedsAuth, setCookbookExportNeedsAuth] = useState(false);
-  /** No session at all (offer to create one) vs a session that didn't hold up. */
-  const [cookbookExportNeedsAccount, setCookbookExportNeedsAccount] = useState(false);
+  // A cookbook export, from choosing a format to its last file: its progress,
+  // what has downloaded, the cover waiting on the printer's spine, and how it
+  // failed (app/print/state/output.ts).
+  const [cookbookExport, dispatchExport] = useCookbookExport();
   // Distinct recipe photos, offered as cover-photo choices in the cover editor.
   const coverPhotoCandidates = useMemo(
     () =>
@@ -2626,68 +2575,12 @@ export default function PrintPage() {
     return () => window.clearTimeout(timer);
   }, [cardDeckDrawable, printLayoutReady, cardDeckDrawn]);
 
-  function loadDeckPhotosNow() {
-    document
-      // The two-to-a-sheet pages (TwoUpPrintPages) are a second drawing of
-      // the same cards, and they are what prints when they are on.
-      .querySelectorAll<HTMLImageElement>('#recipe-page-deck img[loading="lazy"], .rp-twoup img[loading="lazy"]')
-      .forEach((img) => {
-        img.loading = "eager";
-      });
-  }
-  useEffect(() => {
-    if (renderAllPages) loadDeckPhotosNow();
-  }, [renderAllPages]);
 
-  // ── Show the spinner before the click, not with it ───────────────────────
-  //
-  // Safari freezes the page from `print()` until its dialog is up, and no
-  // browser announces "the dialog is now open". The spinner `printNow` turns
-  // on is set in the same task as `print()`, so it is never painted before the
-  // freeze: the button looked untouched for the whole wait. The press itself
-  // (pointerdown) lands a task before the click, with a frame in between, so
-  // turning the spinner on there gets it on screen before the freeze, and it
-  // stays up through it. `handlePrint` hands it straight to `printNow` in the
-  // same task (React batches the off-then-on, so nothing flickers), or drops
-  // it for a click that opens something else. The timer covers a press that
-  // never became a click (dragged off the button).
-  const printPressTimerRef = useRef<number | null>(null);
-  function pressPrint(event: ReactPointerEvent) {
-    if (event.button !== 0 || printBlocked) return;
-    setPrintAwaitingBrowser(true);
-    // Safari will not open the print dialog while any request is loading, and
-    // a signed-in page has Firestore's idle stream open for up to a minute.
-    // Closing it takes a few ms; doing it here, a task before the click, has it
-    // closed by the time `print()` runs. See `pauseFirestoreForPrint`.
-    pauseFirestoreForPrint();
-    if (printPressTimerRef.current !== null) window.clearTimeout(printPressTimerRef.current);
-    printPressTimerRef.current = window.setTimeout(() => {
-      printPressTimerRef.current = null;
-      if (printAttemptRef.current === null) setPrintAwaitingBrowser(false);
-    }, 1_500);
-  }
-  function releasePrintPress() {
-    // Reopens a task later; `printNow` closes it again in this same task if
-    // the click prints, so only a click that opened something else reopens.
-    resumeFirestoreAfterPrint();
-    if (printPressTimerRef.current !== null) {
-      window.clearTimeout(printPressTimerRef.current);
-      printPressTimerRef.current = null;
-    }
-    if (printAttemptRef.current === null) setPrintAwaitingBrowser(false);
-  }
-
-  // Draw the whole deck when the pointer heads for Print, so the click itself
-  // finds it already drawn (`flushSync` in `printNow` then has nothing to do).
-  // Recipe cards only — a cookbook's Print opens the export screen instead.
+  // The press spinner and the warm-up draw are the Output store's
+  // (app/print/state/output.ts); a cookbook's Print opens the export screen.
+  const pressPrint = (event: ReactPointerEvent) => output.pressPrint(event, printBlocked);
   function warmPrint() {
-    if (cookbookMode || printBlocked) return;
-    setRenderAllPages(true);
-  }
-  function coolPrint() {
-    // Not while a print is under way: `afterprint` and the watchdog own that.
-    if (printRequestedRef.current) return;
-    setRenderAllPages(false);
+    if (!cookbookMode && !printBlocked) output.warmPrint();
   }
 
 
@@ -2734,90 +2627,46 @@ export default function PrintPage() {
   }
 
   function printNow() {
-    printRequestedRef.current = true;
     // A cookbook has one way out, so only cards remember Print as the habit.
     if (!cookbookMode) choosePrintPrimary("print");
-    // Name the exported PDF after what is in it. The browser seeds the
-    // Save-as-PDF filename from document.title, so this is what turns the
-    // deliverable from "Print preview · RecipePrinter.pdf" into "The Smith
-    // Family Cookbook.pdf" or "Basil Pesto and Korean Beef Bowl.pdf".
-    //
-    // Cookbooks take the book's own title. Everything else is named from the
-    // recipes being printed (see lib/printDocumentTitle): the alternative was
-    // that every plain recipe anyone saved landed in Downloads under the same
-    // generic name, which is exactly the folder our own /convert-recipe-to-pdf
-    // page sends people to.
-    const printTitle = cookbookMode
-      ? projectMeta.meta.cover?.title?.trim() || null
-      : printDocumentTitle(
-          (items ?? []).filter((item) => item.recipe).map((item) => item.recipe?.title),
+    output.printNow({
+      // Name the exported PDF after what is in it. The browser seeds the
+      // Save-as-PDF filename from document.title, so this is what turns the
+      // deliverable from "Print preview · RecipePrinter.pdf" into "The Smith
+      // Family Cookbook.pdf" or "Basil Pesto and Korean Beef Bowl.pdf".
+      //
+      // Cookbooks take the book's own title. Everything else is named from the
+      // recipes being printed (see lib/printDocumentTitle): the alternative was
+      // that every plain recipe anyone saved landed in Downloads under the same
+      // generic name, which is exactly the folder our own /convert-recipe-to-pdf
+      // page sends people to.
+      title: cookbookMode
+        ? projectMeta.meta.cover?.title?.trim() || null
+        : printDocumentTitle((items ?? []).filter((item) => item.recipe).map((item) => item.recipe?.title)),
+      report: {
+        template,
+        cardSize,
+        showPhoto,
+        doubleSided,
+        twoPerSheet: twoPerSheet && twoPerSheetOffered,
+        recipeCount: items?.filter((item) => item.recipe).length ?? 0,
+        browserApp: currentBrowserApp(),
+        printIsNative: printIsNative(),
+      },
+      // The Google app's stand-in for print() throws. Still inside the tap,
+      // which is what lets the app open Safari, where the same cards lay out
+      // and print from the first print of a new tab (lib/printHandoff).
+      handOff: (summary) => {
+        if (summary.endedBy !== "threw" || !isIOSPrinter() || !items) return false;
+        openInSafari(
+          printHandoffUrl(
+            packPrintHandoff(items, projectMeta.meta, handoffPhotosRef.current, handoffPassRef.current),
+            window.location.origin,
+          ),
         );
-    if (printTitle) {
-      previousDocTitleRef.current = document.title;
-      document.title = printTitle;
-    }
-    setPrintAwaitingBrowser(true);
-
-    // ── `print()` stays inside the click ────────────────────────────────────
-    //
-    // Safari only opens the print sheet straight away from inside a click:
-    // anywhere else it is "automatic printing", answered with its "trying to
-    // print" alert. Nothing may be awaited between the click and `print()`.
-    //
-    // Only plain cards come through here (a cookbook exports server-side), so
-    // rendering every page synchronously is a short stall, not a book.
-    // `beforeprint` sets the same flag for the cook's own Ctrl+P; by then it is
-    // already true and React bails out, so the work is done once either way.
-    flushSync(() => setRenderAllPages(true));
-    loadDeckPhotosNow();
-    // Safari shows no print dialog while any request is loading (measured
-    // 54s -> 0.15s with Firestore closed). Already closed if this came from a
-    // pointer press; a keyboard press or a deferred print closes it here.
-    pauseFirestoreForPrint();
-    const report = {
-      template,
-      cardSize,
-      showPhoto,
-      doubleSided,
-      twoPerSheet: twoPerSheet && twoPerSheetOffered,
-      recipeCount: items?.filter((item) => item.recipe).length ?? 0,
-      browserApp: currentBrowserApp(),
-      printIsNative: printIsNative(),
-    };
-    let done = false;
-    const attempt = runPrintAttempt({
-      print: () => window.print(),
-      onSpinnerOff: (summary) => {
-        done = true;
-        printAttemptRef.current = null;
-        setPrintAwaitingBrowser(false);
-        // No print dialog came, so no `afterprint` will put the page back.
-        if (summary.afterprintMs === null) {
-          printRequestedRef.current = false;
-          setRenderAllPages(false);
-          if (previousDocTitleRef.current !== null) {
-            document.title = previousDocTitleRef.current;
-            previousDocTitleRef.current = null;
-          }
-          resumeFirestoreAfterPrint();
-        }
-        // The Google app's stand-in for print() throws. Still inside the tap,
-        // which is what lets the app open Safari, where the same cards lay out
-        // and print from the first print of a new tab (lib/printHandoff).
-        let handedToSafari = false;
-        if (summary.endedBy === "threw" && isIOSPrinter() && items) {
-          openInSafari(
-            printHandoffUrl(
-              packPrintHandoff(items, projectMeta.meta, handoffPhotosRef.current, handoffPassRef.current),
-              window.location.origin,
-            ),
-          );
-          handedToSafari = true;
-        }
-        track("print_attempt", { ...report, ...summary, handedToSafari });
+        return true;
       },
     });
-    if (!done) printAttemptRef.current = attempt;
   }
 
   /**
@@ -3856,7 +3705,6 @@ export default function PrintPage() {
     cookbookProjectId,
   ]);
   const [showProUpgradeDialog, setShowProUpgradeDialog] = useState(false);
-  const [cardDownloadBusy, setCardDownloadBusy] = useState(false);
   // What the split button's main half does: the last of Print, PDF, PNG and
   // JPG this browser used (lib/printPrimaryAction). Read after mount, so the
   // server's Print and the first client render agree.
@@ -4422,13 +4270,7 @@ export default function PrintPage() {
     }
     const project = currentExportProject(cleared.meta);
     if (!project) return;
-    setCookbookExportNeedsAuth(false);
-    setCookbookExportNeedsAccount(false);
-    setCookbookExportError(null);
-    setExportingPreset(presetId);
-    setCookbookExportProgress("preparing");
-    setLastCookbookExport(null);
-    setCookbookCoverPending(null);
+    dispatchExport({ type: "export_started", presetId });
     try {
       // A partner's book is unlocked on screen at once; the server's unlock, which the PDF
       // renderer checks, may still be on its way.
@@ -4437,7 +4279,7 @@ export default function PrintPage() {
         project,
         presetId,
         cookbookPdfFileName(projectMeta.meta.cover?.title, presetId),
-        setCookbookExportProgress,
+        (progress) => dispatchExport({ type: "progress", progress }),
         photoFinish,
         singleFile,
       );
@@ -4448,7 +4290,7 @@ export default function PrintPage() {
       // from our own estimate right now. A spiral book's cover has no spine
       // and follows straight after (`coverStepAfterInterior`).
       downloadPreparedFile(pages.file);
-      setLastCookbookExport({ presetId, files: [pages.file] });
+      dispatchExport({ type: "interior_downloaded", presetId, file: pages.file });
       track("cookbook_export_ready", {
         preset: presetId,
         files: 1,
@@ -4457,22 +4299,21 @@ export default function PrintPage() {
       });
       track("cookbook_export_download_started", { preset: presetId, role: "pages" });
       const coverStep = coverStepAfterInterior(getCookbookPreset(presetId), pages.coversInline);
-      if (coverStep !== "none") setCookbookCoverPending(pages);
+      if (coverStep !== "none") dispatchExport({ type: "cover_awaited", pages });
       // A spiral book's cover is one size, so it follows the interior with
       // nothing to ask. Left pending until it lands, so a failure still offers
       // the cover's own Download button to try again.
       if (coverStep === "download") await renderCookbookCover(pages);
     } catch (error) {
       track("cookbook_export_failed", { preset: presetId, role: "pages", ...cookbookExportFailure(error) });
-      setCookbookExportError(
-        error instanceof CookbookPdfError
-          ? error.message
-          : "The cookbook couldn't be exported. Try again.",
-      );
-      setCookbookExportNeedsAuth(error instanceof CookbookPdfError && error.needsAuth);
-      setCookbookExportNeedsAccount(error instanceof CookbookPdfError && error.needsAccount);
+      dispatchExport({
+        type: "export_failed",
+        error: error instanceof CookbookPdfError ? error.message : "The cookbook couldn't be exported. Try again.",
+        needsAuth: error instanceof CookbookPdfError && error.needsAuth,
+        needsAccount: error instanceof CookbookPdfError && error.needsAccount,
+      });
     } finally {
-      setExportingPreset(null);
+      dispatchExport({ type: "settled" });
     }
   }
 
@@ -4481,32 +4322,31 @@ export default function PrintPage() {
       point, live at the moment of this click, not whatever was on screen when
       the interior was requested. */
   async function downloadCookbookCover(coverSheet?: CoverSheetSpec) {
-    const pages = cookbookCoverPending;
+    const pages = cookbookExport.coverPending;
     if (!pages) return;
     await renderCookbookCover(pages, coverSheet);
   }
 
   async function renderCookbookCover(pages: PreparedCookbookPages, coverSheet?: CoverSheetSpec) {
     const presetId = pages.preset;
-    setCookbookExportError(null);
-    setExportingPreset(presetId);
-    setCookbookExportProgress("rendering-cover");
+    dispatchExport({ type: "cover_started", presetId });
     try {
-      const cover = await prepareCookbookCover(pages, coverSheet, setCookbookExportProgress);
+      const cover = await prepareCookbookCover(pages, coverSheet, (progress) => dispatchExport({ type: "progress", progress }));
       if (!cover) throw new CookbookPdfError("This format doesn't require a separate cover.", { stage: "no_cover" });
       downloadPreparedFile(cover);
-      setLastCookbookExport({ presetId, files: [pages.file, cover] });
-      setCookbookCoverPending(null);
+      dispatchExport({ type: "cover_downloaded", presetId, files: [pages.file, cover] });
       track("cookbook_export_download_started", { preset: presetId, role: "cover" });
     } catch (error) {
       track("cookbook_export_failed", { preset: presetId, role: "cover", ...cookbookExportFailure(error) });
-      setCookbookExportError(
-        error instanceof CookbookPdfError
-          ? `Your interior pages PDF downloaded, but the cover couldn't be prepared. ${error.message}`
-          : "Your interior pages PDF downloaded, but the cover couldn't be prepared. Try again.",
-      );
+      dispatchExport({
+        type: "cover_failed",
+        error:
+          error instanceof CookbookPdfError
+            ? `Your interior pages PDF downloaded, but the cover couldn't be prepared. ${error.message}`
+            : "Your interior pages PDF downloaded, but the cover couldn't be prepared. Try again.",
+      });
     } finally {
-      setExportingPreset(null);
+      dispatchExport({ type: "settled" });
     }
   }
 
@@ -6322,66 +6162,6 @@ export default function PrintPage() {
     return () => root.classList.remove("rp-webkit-print");
   }, []);
 
-  useEffect(() => {
-    function handleBeforePrint() {
-      // Also fires late, after a tap on Safari's "blocked from automatically
-      // printing" alert, which is why it re-renders the deck.
-      // Synchronous on purpose: window.print() does not yield, so a normal
-      // state update would not have committed before the snapshot is taken.
-      //
-      // This is now the Ctrl+P path rather than the usual one. Our own Print
-      // button renders the full deck BEFORE it calls `print()`, so the spinner
-      // can be on screen while that happens (see `printNow`) — by the time this
-      // runs the flag is already true and React bails out of the update, so the
-      // book is rendered once, not twice. What this still owns is the print
-      // nobody asked us about: a cook pressing Ctrl+P gives us no click to hang
-      // the preparation off, and a windowed deck would print placeholders.
-      flushSync(() => setRenderAllPages(true));
-      // Past Safari's wait-for-the-network check, so Firestore can reconnect
-      // and send anything queued while the Print button had it closed.
-      resumeFirestoreAfterPrint();
-    }
-    window.addEventListener("beforeprint", handleBeforePrint);
-    return () => window.removeEventListener("beforeprint", handleBeforePrint);
-  }, []);
-
-  useEffect(() => {
-    function handleAfterPrint() {
-      setRenderAllPages(false);
-      resumeFirestoreAfterPrint();
-      // Chrome on macOS sometimes doesn't hand keyboard/mouse focus back to
-      // the page once a native panel (the OS "system dialog" print sheet,
-      // reached via Print -> Advanced) closes - the tab looks normal but
-      // stops receiving input until something forces a refocus. A reload
-      // does it, which is why "refresh a few times" was the only fix a cook
-      // found; asking the window to refocus itself here is the same fix
-      // without losing their place.
-      window.focus();
-      if (!printRequestedRef.current) return;
-      printRequestedRef.current = false;
-      // Undo the cookbook filename override once the print dialog closes.
-      if (previousDocTitleRef.current !== null) {
-        document.title = previousDocTitleRef.current;
-        previousDocTitleRef.current = null;
-      }
-      const postPrintAction = postPrintActionRef.current;
-      postPrintActionRef.current = "donate";
-      const prompt = postPrintPrompt(postPrintAction, !shouldShowPostPrintDialog());
-      // The cookbook's own post-export screen replaces the donate/feedback nudge
-      // (afterprint fires whether the user saved, printed, or cancelled, so it
-      // can't stand in for "you exported a cookbook"). Only plain-card prints
-      // get that nudge.
-      if (cookbookMode) return;
-      if (!prompt) return;
-      offerFeedbackDialog(150);
-    }
-
-    window.addEventListener("afterprint", handleAfterPrint);
-    return () => window.removeEventListener("afterprint", handleAfterPrint);
-    // template/cardSize/cookbook state are read inside the handler, so the
-    // listener has to be re-registered when they change or it would report a
-    // stale configuration.
-  }, [template, cardSize, cookbookMode, activePreset.id]);
 
   // The opener CARD's own photo edit wiring — entirely independent of the
   // facing/art page below. Drives a PLAIN ImagePicker (no placement row: the
@@ -9255,15 +9035,13 @@ export default function PrintPage() {
         onClose={() => {
           setShowCookbookPrintDialog(false);
           setCookbookJustPurchased(false);
-          setLastCookbookExport(null);
-          setCookbookCoverPending(null);
-          setCookbookExportError(null);
+          dispatchExport({ type: "result_cleared" });
         }}
         onExport={(presetId, photoFinish, singleFile) =>
           void exportCookbookAs(presetId, photoFinish, singleFile)
         }
-        lastExport={lastCookbookExport}
-        awaitingCover={cookbookCoverPending}
+        lastExport={cookbookExport.lastExport}
+        awaitingCover={cookbookExport.coverPending}
         onDownloadCover={(coverSheet) => void downloadCookbookCover(coverSheet)}
         onDownloadFile={(file) => {
           downloadPreparedFile(file);
@@ -9272,17 +9050,13 @@ export default function PrintPage() {
             role: file.role,
           });
         }}
-        onExportAnother={() => {
-          setLastCookbookExport(null);
-          setCookbookCoverPending(null);
-          setCookbookExportError(null);
-        }}
+        onExportAnother={() => dispatchExport({ type: "result_cleared" })}
         recipeCount={items?.filter(isRecipeEntry).length ?? 0}
-        exportingPreset={exportingPreset}
-        exportProgress={cookbookExportProgress}
-        exportError={cookbookExportError}
-        exportNeedsAuth={cookbookExportNeedsAuth}
-        exportNeedsAccount={cookbookExportNeedsAccount}
+        exportingPreset={cookbookExport.exportingPreset}
+        exportProgress={cookbookExport.progress}
+        exportError={cookbookExport.error}
+        exportNeedsAuth={cookbookExport.needsAuth}
+        exportNeedsAccount={cookbookExport.needsAccount}
         onSignIn={() => {
           track("protect_prompt_clicked", { source: "cookbook_export" });
           setCookPilotLoginReason("purchase");
