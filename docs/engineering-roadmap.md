@@ -51,15 +51,15 @@ Each is its own commit on `claude/reliability-pass`, verified with `npm run veri
 
 | # | Item | Why now | Status |
 |---|---|---|---|
-| N-1 | Local `npm run verify` and `next build` fail on the gitignored `tmp/` scratch folder (N6, Nov 30) | Every session sees red locally and learns to ignore it | Now |
-| N-2 | Next 14.2.29 → 14.2.35 (patch) | Fixes two high Server Components DoS advisories plus four moderate/low ones, without a major upgrade | Now |
-| N-3 | Card downloads drop per-part text sizes, photo crops and other book settings (N2, Nov 30) | Pro customers' downloads don't match the preview | Now |
-| N-4 | Undo and Upgrade on toasts are found by matching the toast's words | A copy edit would silently remove Undo | Now |
-| N-5 | Links with `srsltid`, `igsh`, `_gl`, `gbraid` count as new imports (H1, Nov 2) | Costs customers free imports and bills a second parse | Now |
-| N-6 | A book too big to save keeps retrying and re-uploading photos; no save failure is reported anywhere (M5, Nov 2, plus today) | See "Large cookbooks" below | Now |
-| N-7 | 5% of card downloads fail with 502 and nothing says which of four causes | The most common paid-path failure, undiagnosable today | Now |
-| N-8 | Errors outside an error boundary (rejected promises) and full device storage are never reported | The 10 exceptions a month we see are only the ones that crash a page | Now |
-| N-9 | Characterization tests for the save path's untested branches | Needed before the identity work below; approved 2026-12-06 | Now |
+| N-1 | Local `npm run verify` and `next build` fail on the gitignored `tmp/` scratch folder (N6, Nov 30) | Every session sees red locally and learns to ignore it | Done |
+| N-2 | Next 14.2.29 → 14.2.35 (patch) | Fixes two high Server Components DoS advisories plus four moderate/low ones, without a major upgrade | Done |
+| N-3 | Card downloads drop per-part text sizes, photo crops and other book settings (N2, Nov 30) | Pro customers' downloads don't match the preview | Done |
+| N-4 | Undo and Upgrade on toasts are found by matching the toast's words | A copy edit would silently remove Undo | After season (A-12): no live failure found, see A-12 |
+| N-5 | Links with `srsltid`, `igsh`, `_gl`, `gbraid` count as new imports (H1, Nov 2) | Costs customers free imports and bills a second parse | Done |
+| N-6 | A book too big to save keeps retrying and re-uploading photos; no save failure is reported anywhere (M5, Nov 2, plus today) | See "Large cookbooks" below | Done |
+| N-7 | 5% of card downloads fail with 502 and nothing says which of four causes | The most common paid-path failure, undiagnosable today | Done |
+| N-8 | Errors outside an error boundary (rejected promises) and full device storage are never reported | The 10 exceptions a month we see are only the ones that crash a page | Done |
+| N-9 | Characterization tests for the save path's untested branches | Needed before the identity work below; approved 2026-12-06 | Done |
 
 ---
 
@@ -81,11 +81,16 @@ Measured: Paprika sizes from `test-files/Test Paprika Export (37 recipes).paprik
 through `adaptPaprikaRecipe` and `slimIngredients`; website size from the 80-recipe figure in
 `lib/printProjects.ts`. Today's largest real book (175) is about 40% of the account ceiling.
 
+These sizes are JSON lengths. Firestore's own count (`lib/projectSize.ts`, which the save guard
+uses) came out about 25% lower on a synthetic 450-recipe book (714 KB), so the account ceilings
+above are on the safe side. `project_size_warning` reports the real figure.
+
 **Decision:** not urgent this month, real within months, and the fix is a storage-format change, so:
 
-1. **Now (N-6):** check the size before saving. A book over the limit doesn't attempt the doomed
-   write or the photo uploads, shows that it couldn't be saved to the account, and reports
-   `project_save_failed` with `reason: "too_large"`. Every other save failure is reported with its
+1. **Done (N-6):** check the size before saving. A book over the limit doesn't attempt the doomed
+   write or the photo uploads and reports `project_save_failed` with `reason: "too_large"`. The
+   cook still sees the same "Couldn't save" and Retry as any failed save: new copy for this case
+   belongs with A-5, when there is something better to tell them. Every other save failure is reported with its
    reason too, and books past 60% of the limit report `project_size_warning` once per session,
    which is the trigger below.
 2. **After season (A-5):** split recipe content across several documents in the same transaction
@@ -129,10 +134,10 @@ Reasoning: measured runtime is fine, so the order is by how many recurring bugs 
 
 | # | Item | Why this order | Notes |
 |---|---|---|---|
-| A-1 | **One owner for "which document is this"** | The print page tracks identity in 8 places (`?project=`, `savedProjectId` + ref, `meta.projectId`, `projectIdRef`, `everKeptProjectId`, `loadedProjectIdRef`, `appliedProjectIdRef`, `conflictProjectId`) and the save picks one by a fallback chain (`app/print/page.tsx`, `currentProject`). Overwritten books, saves into the wrong account and duplicate projects all came from here | A pure state machine: draft, loading, attached (id + revision), conflicted; events open, first save, saved, conflict, account changed, leave. Unit-test every transition. N-9's tests are its safety net |
+| A-1 | **One owner for "which document is this"** | The print page tracks identity in 8 places (`?project=`, `savedProjectId` + ref, `meta.projectId`, `projectIdRef`, `everKeptProjectId`, `loadedProjectIdRef`, `appliedProjectIdRef`, `conflictProjectId`) and the save picks one by a fallback chain (`app/print/page.tsx`, `currentProject`). Overwritten books, saves into the wrong account and duplicate projects all came from here | A pure state machine: draft, loading, attached (id + revision), conflicted; events open, first save, saved, conflict, account changed, leave. Unit-test every transition. N-9's tests (`lib/printPageSave.test.tsx`, last four describes) are its safety net. Found while writing them: when a `?project=` read fails, the tab's own earlier working copy is still adopted as a separate project under its own id (it never touches the linked book). Decide in the state machine whether a failed open should keep that copy |
 | A-2 | **Workflows as explicit steps, not state + effects** | About 10 "pending" states and refs (print after checkout, add after buying, open on arrival, swap, replace, focus after import) fire from effects; 35 effects have hand-kept dependencies and depend on source order | Convert the ones with bug history first; `untilBookSettled` is the pattern |
 | A-3 | **Domain contexts with stable actions** | PrintDeck takes 95 props, PageRail 66, the config panel 50; every commit re-renders 6–9k components. Not slow yet, but nothing can be reasoned about alone | Falls out of A-1 and A-2. Don't split files for line count |
-| A-4 | **One render context for every renderer** | `/print`, `/export`, the harness and `/api/card-export` each assemble theme, fonts, scales and page looks by hand; N2 came from that | N-3 fixes today's gap; this removes the pattern |
+| A-4 | **One render context for every renderer** | `/print`, `/export`, the harness and `/api/card-export` each assemble theme, fonts, scales and page looks by hand; N2 came from that | N-3 fixed today's gap: downloads send every `BOOK_SETTING_KEYS` setting, and the pure page-look rules moved to `lib/pageLookRules.ts` so a route can use them. This removes the pattern |
 | A-5 | **Split large books across documents** | See "Large cookbooks" | Starts earlier if the Watch trigger fires |
 | A-6 | **Legacy data cleanup** | `stashedCookbook` (nothing writes it, six readers), pre-split v1 project documents, old recovery keys in `lib/workingDraft.ts` | Count in production first (`scripts/legacy-collections-audit.mjs` pattern), dry run, go-ahead, then delete the read paths |
 | A-7 | **Next 15.5 / React upgrade and dependency refresh** | Remaining Next advisories, including two critical Image Optimization RCEs with no 14.x fix (fixed in 15.5.28+); Next 14 is out of support | Own project; caching and async request API changes |
@@ -140,6 +145,7 @@ Reasoning: measured runtime is fine, so the order is by how many recurring bugs 
 | A-9 | **Library reads** | `loadPrintProjectSummaries` reads the whole collection from the server for six callers, no shared cache (F5/F6 related) | Small; one in-flight read per account |
 | A-10 | **Theme-switch re-measure** | 2.7 s of background blocking at 100 recipes (PF1 leftover) | Only if books over ~100 recipes become common |
 | A-11 | **Security headers** (S7) | See register | |
+| A-12 | **Toasts carry their own action** (was N-4) | Undo and Upgrade are shown by matching the toast's words (`app/print/page.tsx`: `startsWith("Deleted ")`, `endsWith("part of Pro.")`, `linkedToast.message`). Checked 2026-12-06: only the page's own two messages match today, so nothing is broken; the risk is a future copy edit silently dropping an action | Moved out of Now because it is a print-page state change with no current failure. Do it with A-2: one `{ message, tone, action? }` value in `useToast`, set in one call, so an action can't outlive or miss its message |
 
 ---
 
@@ -175,7 +181,22 @@ Reasoning: measured runtime is fine, so the order is by how many recurring bugs 
 
 | Item | Commit |
 |---|---|
-| (filled in as the Now items land) | |
+| Roadmap: both audits reconciled into this file | `f3409a7f` |
+| N-1 Type check skips the gitignored `tmp/` | `b2268802` |
+| N-2 Next 14.2.35 (6 advisories); remaining ones recorded in the register | `c196547f` |
+| N-3 Card downloads keep text sizes, photo crops, photo position; per-card text size locked on the server. Test: `lib/server/cardExport.test.ts` | `dfb4b209` |
+| N-5 Import meter and queue drop the full tracking list. Test: `lib/importUrl.test.ts` | `e2eec486` |
+| N-6 Too-large save guard; `project_save_failed`, `project_size_warning`. Test: `lib/printSaveWrite.test.ts` | `8a950a6a` |
+| N-7 Card-export failure reasons on every error and in `card_download_failed` | `89eca73a` |
+| N-8 Uncaught errors to PostHog (production, deduplicated, five per load); `working_draft_backup_failed` | `bd6d8a31` |
+| N-9 Characterization tests: link open, failed open, cookbook first save, both conflict answers | `8dac312d` |
+
+All on `claude/reliability-pass`, committed locally, not pushed. Pushing ships to production.
+
+**After shipping, check in PostHog:** `card_download_failed` by `reason` (which of the four 502s
+it is), `project_save_failed` by `reason`, any `project_size_warning` (the A-5 trigger), and
+`$exception` events with `uncaught` set (new; expect a burst of extension and third-party noise at
+first, which may need adding to the ignore list in `lib/analytics.ts`).
 
 ---
 
