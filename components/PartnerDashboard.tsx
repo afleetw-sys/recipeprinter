@@ -35,11 +35,22 @@ export function dealRows({ perks, cookbooksUsed }: Partner) {
     });
   } else if (perks.cookbooks) {
     const { count } = perks.cookbooks;
-    const left = Math.max(0, count - cookbooksUsed);
+    const used = Math.min(count, cookbooksUsed);
+    // Says what they can do, not what's left of it: "1 of 1 left" read like a ration.
+    const body =
+      used === 0
+        ? count === 1
+          ? "Download and print one cookbook you make."
+          : `Download and print ${count} cookbooks you make.`
+        : used === count
+          ? count === 1
+            ? "You've made yours."
+            : `You've made all ${count}.`
+          : `${count - used} more to make.`;
     rows.push({
       Icon: BookIcon,
       title: count === 1 ? "A free cookbook" : `${count} free cookbooks`,
-      body: `${left === 0 ? "All used." : `${left} of ${count} left.`}${untilText(perks.untilMs)}`,
+      body: `${body}${untilText(perks.untilMs)}`,
     });
   }
   return rows;
@@ -207,9 +218,10 @@ export function GiftDashboard({ partner }: { partner: Partner }) {
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-cp-5">
       <div>
-        <p className="text-cp-label font-semibold uppercase tracking-[0.08em] text-brand-ink">A gift from RecipePrinter</p>
-        <h1 className="mt-cp-2 text-cp-h2 font-extrabold tracking-[-0.02em]">It&apos;s all yours</h1>
-        <p className="mt-cp-2 text-cp-body text-ink-soft leading-relaxed">Here&apos;s what&apos;s included. Enjoy.</p>
+        <h1 className="text-cp-h2 font-extrabold tracking-[-0.02em]">Enjoy your gift</h1>
+        <p className="mt-cp-2 text-cp-body text-ink-soft leading-relaxed">
+          It&apos;s on your account now, so start whenever you like.
+        </p>
       </div>
       <Included rows={dealRows(partner)} />
       <NextSteps />
