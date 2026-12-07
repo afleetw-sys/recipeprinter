@@ -27,6 +27,9 @@ import type { Recipe } from "@/types/recipe";
  */
 export const RECIPE_FIELDS = {
   description: { name: "Description", label: null, read: (recipe: Recipe) => recipe.description },
+  // Who shared a family recipe, apart from where it came from (Amelia,
+  // 2026-12-06). Nothing prints until the cook adds one from "+".
+  contributedBy: { name: "Contributor", label: "Contributor", read: (recipe: Recipe) => recipe.contributedBy },
   // Stored as `contributor`; shown as "Source" (Amelia, 2026-11-21): who or
   // where a family recipe came from.
   contributor: { name: "Source", label: "Source", read: (recipe: Recipe) => recipe.contributor },
@@ -120,7 +123,7 @@ export function withFieldShown(
 }
 
 /**
- * The header's parts, top to bottom. `byline` is Contributor and Category, one
+ * The header's parts, top to bottom. `byline` is Contributor, Source and Category, one
  * labelled fact each, under the time and servings. A part only holds what the
  * theme shows, and the card skips one with nothing in it.
  */
@@ -131,7 +134,7 @@ export function headerParts(switches: FieldSwitches | undefined, cookbook: boole
   // The byline shows wherever it is switched on, including a cookbook page
   // still printing description and note as one paragraph: it used to be left
   // out there, so adding a source from "+" drew nothing.
-  const byline: HeaderPart[] = shown("contributor") || shown("category") ? ["byline"] : [];
+  const byline: HeaderPart[] = shown("contributedBy") || shown("contributor") || shown("category") ? ["byline"] : [];
   if (usesHeadnote(switches, cookbook)) return ["title", "headnote", "details", ...byline, "source"];
   const parts: HeaderPart[] = ["title"];
   if (shown("description")) parts.push("description");
@@ -141,8 +144,11 @@ export function headerParts(switches: FieldSwitches | undefined, cookbook: boole
 }
 
 /** The byline's fields the book shows, in order. */
-export function bylineFields(switches: FieldSwitches | undefined, cookbook: boolean): ("contributor" | "category")[] {
-  return (["contributor", "category"] as const).filter((id) => fieldShown(switches, id, cookbook));
+export function bylineFields(
+  switches: FieldSwitches | undefined,
+  cookbook: boolean,
+): ("contributedBy" | "contributor" | "category")[] {
+  return (["contributedBy", "contributor", "category"] as const).filter((id) => fieldShown(switches, id, cookbook));
 }
 
 /**
@@ -234,6 +240,7 @@ export function fieldSwitchOffered(_id: FieldSwitchId, _where: { cookbook: boole
 export type RecipeLineId =
   | "photo"
   | "description"
+  | "contributedBy"
   | "contributor"
   | "category"
   | "time"
@@ -247,6 +254,7 @@ export type RecipeLineId =
 export const RECIPE_LINE_ORDER: RecipeLineId[] = [
   "photo",
   "description",
+  "contributedBy",
   "contributor",
   "category",
   "time",
