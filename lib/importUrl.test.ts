@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { TRACKING_PARAMS, TRACKING_PREFIXES } from "./sourceUrl";
 import {
+  canonicalUrl,
   isPastedRecipeText,
   SEARCH_PAGE_MESSAGE,
   searchPageMessage,
@@ -119,5 +121,22 @@ describe("isPastedRecipeText", () => {
       "",
     ];
     for (const value of links) expect(isPastedRecipeText(value), value).toBe(false);
+  });
+});
+
+// The meter and the queue know a recipe by this link, so a tag added by
+// whatever it was shared from must not make it a new one. It knew five, and a
+// recipe opened from Instagram (`igsh`) or a Google result (`srsltid`) cost a
+// free account another of its imports and came in twice.
+describe("canonicalUrl", () => {
+  it("drops every tracking parameter a source link drops, and keeps the ones that name the page", () => {
+    const plain = canonicalUrl(RECIPE);
+    const tags = [...Array.from(TRACKING_PARAMS), ...TRACKING_PREFIXES.map((prefix) => `${prefix}source`)];
+    for (const tag of tags) {
+      expect(canonicalUrl(`${RECIPE}?${tag}=abc123`), tag).toBe(plain);
+      expect(canonicalUrl(`${RECIPE}?${tag.toUpperCase()}=abc123`), tag.toUpperCase()).toBe(plain);
+    }
+    expect(canonicalUrl("https://example.com/?p=123&igsh=x")).toBe(canonicalUrl("https://example.com/?p=123"));
+    expect(canonicalUrl("https://example.com/?p=123")).not.toBe(canonicalUrl("https://example.com/?p=124"));
   });
 });

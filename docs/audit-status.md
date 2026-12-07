@@ -1,5 +1,8 @@
 # RecipePrinter — Audit & Decomposition Status
 
+> **Superseded 2026-12-06:** the current list of open work, including everything still open here, is
+> [`docs/engineering-roadmap.md`](engineering-roadmap.md). This file is kept as history.
+
 Living status doc for the product-quality audit and the `app/print/page.tsx`
 god-file decomposition. Updated 2026-08-13 (branch `cookbook`). Latest work:
 god-file decomposition finished (A1) and the first architecture cleanups (A5, A11).

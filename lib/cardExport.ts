@@ -1,8 +1,10 @@
 "use client";
 
+import type { ProjectMeta } from "@/lib/project";
+import { assemblePrintProject, bookSettingsFromMeta, type PrintLayoutSettings } from "@/lib/printProjects";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import type { ExportOutput } from "@/types/export";
-import type { PrintProject } from "@/types/recipe";
+import type { PrintProject, Section } from "@/types/recipe";
 
 /**
  * Downloads recipe cards as a file: PDF, PNG or JPG.
@@ -13,17 +15,60 @@ import type { PrintProject } from "@/types/recipe";
  * the same Pro locks a print does, from the caller's own entitlements.
  */
 
+/** The project's own settings minus the upload list: the photo pickers'
+    memory, which no card draws, and in a book from before photos went to
+    Storage it can hold whole base64 images, enough to pass the route's size
+    limit. */
+function cardSettingsFromMeta(meta: ProjectMeta) {
+  const { uploadedPhotos: _pickerMemory, ...settings } = bookSettingsFromMeta(meta);
+  return settings;
+}
+
+/** The deck as a download sends it: the layout on screen and every one of the
+    project's own settings (`BOOK_SETTING_KEYS`), the way a save and the
+    cookbook export build theirs. A hand-picked list here once left out each
+    card's own text sizes and photo crops, so the file came out unlike the
+    deck. `/api/card-export` keeps what a card draws. */
+export function cardDownloadProject({
+  sections,
+  meta,
+  layout,
+}: {
+  sections: Section[];
+  meta: ProjectMeta;
+  layout: PrintLayoutSettings;
+}): PrintProject {
+  return assemblePrintProject({
+    id: "card-export",
+    ownerUid: "",
+    sections,
+    itemPlacements: meta.itemPlacements,
+    settings: { ...layout, ...cardSettingsFromMeta(meta) },
+  });
+}
+
 export class CardExportError extends Error {
   /** The server says this deck needs Pro. The print page already checks the
       same locks before asking, so this is the two disagreeing. */
   readonly needsPro: boolean;
   readonly reasons: ProLockReason[];
   readonly status?: number;
+  /** The route's reason (`CardExportFailureReason`), or one of the browser's
+      own: `photo_prep` (photos couldn't be made reachable first), `network`
+      (the request itself failed) and `no_answer` (no readable reply). */
+  readonly reason?: string;
+  /** The renderer's own status, when it answered with a failure. */
+  readonly rendererStatus?: number;
 
-  constructor(message: string, options: { status?: number; needsPro?: boolean; reasons?: ProLockReason[] } = {}) {
+  constructor(
+    message: string,
+    options: { status?: number; needsPro?: boolean; reasons?: ProLockReason[]; reason?: string; rendererStatus?: number } = {},
+  ) {
     super(message);
     this.name = "CardExportError";
     this.status = options.status;
+    this.reason = options.reason;
+    this.rendererStatus = options.rendererStatus;
     this.needsPro = options.needsPro ?? false;
     this.reasons = options.reasons ?? [];
   }
@@ -100,25 +145,35 @@ export async function downloadCards({
     ready = await withReachablePhotos(project);
   } catch (error) {
     console.warn("RecipePrinter: could not prepare photos for a card download", error);
-    throw new CardExportError("We couldn't prepare your photos. Check your connection and try again.");
+    throw new CardExportError("We couldn't prepare your photos. Check your connection and try again.", {
+      reason: "photo_prep",
+    });
   }
   const idToken = await accountIdToken();
-  const response = await fetch("/api/card-export", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      ...(idToken ? { authorization: `Bearer ${idToken}` } : {}),
-    },
-    body: JSON.stringify({
-      output,
-      fileName: cardExportFileName(ready),
-      project: ready,
-      ...(idToken ? {} : { customerId: revenueCatUserId }),
-    }),
-  });
+  let response: Response;
+  try {
+    response = await fetch("/api/card-export", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(idToken ? { authorization: `Bearer ${idToken}` } : {}),
+      },
+      body: JSON.stringify({
+        output,
+        fileName: cardExportFileName(ready),
+        project: ready,
+        ...(idToken ? {} : { customerId: revenueCatUserId }),
+      }),
+    });
+  } catch (error) {
+    console.warn("RecipePrinter: a card download got no answer", error);
+    throw new CardExportError("The download couldn't be made. Try again in a moment.", { reason: "network" });
+  }
   const body = (await response.json().catch(() => null)) as
     | {
         error?: string;
+        reason?: string;
+        rendererStatus?: number;
         needsPro?: boolean;
         reasons?: ProLockReason[];
         downloadUrl?: string;
@@ -131,6 +186,8 @@ export async function downloadCards({
       status: response.status,
       needsPro: Boolean(body?.needsPro),
       reasons: body?.reasons,
+      reason: typeof body?.reason === "string" ? body.reason.slice(0, 40) : body ? undefined : "no_answer",
+      rendererStatus: typeof body?.rendererStatus === "number" ? body.rendererStatus : undefined,
     });
   }
   // Handed to the browser's own download manager. The name that lands is the

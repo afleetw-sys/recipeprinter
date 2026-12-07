@@ -6,6 +6,33 @@ import type { ProjectMeta } from "@/lib/project";
 import { printProjectFingerprint, SAVE_TIMEOUT_MS, type PendingSave } from "@/lib/printSave";
 import type { PrintProject } from "@/types/recipe";
 import { rememberWorkingBase } from "@/lib/workingBase";
+import { projectContentBytes, projectTooLargeToSave } from "@/lib/projectSize";
+
+/** Why a save didn't land, for `project_save_failed`. */
+export type SaveFailureReason = "too_large" | "timeout" | "conflict" | "offline" | "permission" | "adoption" | "other";
+
+export interface SaveFailure {
+  reason: SaveFailureReason;
+  recipeCount: number;
+  /** The recipes document's size (lib/projectSize.ts), in KB. */
+  kb: number;
+  /** Firestore's error code, when there is one. */
+  code?: string;
+}
+
+/** A Firestore or network error's reason, as far as the error says. */
+export function saveFailureReason(error: unknown): SaveFailureReason {
+  const code = typeof error === "object" && error && "code" in error ? String((error as { code: unknown }).code) : "";
+  const message = error instanceof Error ? error.message : "";
+  if (code === "permission-denied" || code === "unauthenticated") return "permission";
+  if (code === "unavailable" || code === "deadline-exceeded" || /offline|network/i.test(message)) return "offline";
+  if (code === "invalid-argument" && /exceeds|too large|maximum size|bytes/i.test(message)) return "too_large";
+  return "other";
+}
+
+function recipeCountOf(project: PrintProject): number {
+  return project.sections.reduce((count, section) => count + section.items.filter((item) => !item.pageKind).length, 0);
+}
 
 /*
  * The write half of the save path, lifted out of app/print/page.tsx with no
@@ -65,6 +92,12 @@ export interface SaveWriteContext {
       it is evaluated at the same moment it always was, after the await. */
   metaProjectId: () => ProjectMeta["projectId"];
   setMetaProjectId: (id: string) => void;
+  /** A save that didn't land, and why (`project_save_failed`). Telemetry only:
+      it never changes what the save does. */
+  reportSaveFailure?: (failure: SaveFailure) => void;
+  /** Every save's recipes-document size, for the page to report once when a
+      book nears the limit (`project_size_warning`). Telemetry only. */
+  reportProjectSize?: (size: { bytes: number; recipeCount: number }) => void;
 }
 
 /** Said once, at the first save of a card job that nobody pressed Save for. */
@@ -89,6 +122,12 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
   /** Whether this write is still the one the page is waiting on. A write that
       was given up on, or overtaken, reports nothing: its news is old. */
   const current = () => refs.saveGeneration.current === generation;
+  // Measured once, before anything is uploaded: a book whose recipes can't fit
+  // in one document fails every write (lib/projectSize.ts).
+  const contentBytes = projectContentBytes(pending.project);
+  const recipeCount = recipeCountOf(pending.project);
+  const reportFailure = (reason: SaveFailureReason, code?: string) =>
+    ctx.reportSaveFailure?.({ reason, recipeCount, kb: Math.round(contentBytes / 1024), ...(code ? { code } : {}) });
   refs.saveInFlight.current = true;
   ctx.setSaveStatus("saving");
   // Releases the latch exactly once, whichever of the write and the deadline
@@ -128,10 +167,22 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     // `lastSavedFingerprint` is deliberately untouched, so nothing is
     // recorded as saved on the strength of a write we did not see finish.
     console.warn("RecipePrinter: a save is taking too long; no longer waiting on it");
+    reportFailure("timeout");
     ctx.setSaveStatus("error");
     release();
   }, SAVE_TIMEOUT_MS);
   try {
+    ctx.reportProjectSize?.({ bytes: contentBytes, recipeCount });
+    // Too big for Firestore's one-document limit: no upload and no write, both
+    // of which it used to try on every edit. Still a failure the cook sees and
+    // can retry, as before. Splitting the recipes across documents is the real
+    // fix (docs/engineering-roadmap.md, A-5).
+    if (projectTooLargeToSave(contentBytes)) {
+      console.warn("RecipePrinter: this book is too big to save in one document", { recipeCount, contentBytes });
+      reportFailure("too_large");
+      ctx.setSaveStatus("error");
+      return;
+    }
     // Every field that can hold a photo, not just the ones that were easy to
     // remember. A chapter collage defaults to its own recipes' images and a
     // recipe's photo history holds the ones it has worn before, so on a
@@ -207,10 +258,16 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
   } catch (error) {
     console.warn("RecipePrinter: could not save project", error);
     if (!current()) return;
+    const code = typeof error === "object" && error && "code" in error ? String((error as { code: unknown }).code) : undefined;
     if (ctx.isConflictError(error)) {
+      reportFailure("conflict", code);
       ctx.setSaveStatus("conflict");
+    } else if (ctx.adoptionFailed()) {
+      reportFailure("adoption", code);
+      ctx.setSaveStatus("adoption");
     } else {
-      ctx.setSaveStatus(ctx.adoptionFailed() ? "adoption" : "error");
+      reportFailure(saveFailureReason(error), code);
+      ctx.setSaveStatus("error");
     }
   } finally {
     clearTimeout(deadline);

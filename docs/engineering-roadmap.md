@@ -1,0 +1,230 @@
+# RecipePrinter engineering roadmap
+
+The one maintained list of engineering work: what is open, what is done, and why each item sits
+where it does. Every audit feeds this file instead of starting a new list.
+
+- **Started:** 2026-12-06, reconciling `docs/audit-2026-10-13.md`, `audit-2026-11-02.md`,
+  `audit-2026-11-12.md`, `audit-2026-11-30.md`, `audit-status.md` and the two architecture audits
+  of 2026-12-06 (static review, then measurement).
+- **How to keep it:** change an item's status in place and add the commit. New findings go in the
+  right section with where they came from. Don't delete finished items; move them to "Done" so the
+  reasoning stays findable. The older audit files are history; this file is the current state.
+- **Holiday rule (until early January 2027):** only contained, independently verifiable changes.
+  Anything that changes how data is stored, how the print page owns its state, or a major
+  dependency waits for "After the season".
+
+Status words: **Now** (holiday-safe, being done), **Done**, **After season**, **Watch** (waiting on a
+measured trigger), **Decided** (a product decision closed it), **Leave** (measured and fine).
+
+---
+
+## What the decisions rest on
+
+Production, last 30 days (PostHog, read-only, 2026-12-06): 747 print presses (54% phones and
+tablets), 159 card downloads, 19 cookbook exports, 19 purchases, about 1,900 imports.
+Largest decks: 47 recipes printed as cards, **175 recipes in one exported cookbook**, one Paprika
+user imported 273 recipes in 90 days.
+
+Measured locally on a production build with emulators and a stub parser, 4x CPU throttle
+(method under "How to re-measure"):
+
+| Measure | 12 recipes | 60 (book) | 100 (book) |
+|---|---|---|---|
+| Load to laid out | 1.8 s | 2.7 s | 3.8 s |
+| Longest blocking task on load | ~450 ms | ~415 ms | ~475 ms |
+| DOM nodes | 3–5.6k | 3.6k | 4.0k |
+| Work while idle | none | none | none |
+| React commits while typing in a field | 0 | 0 | 0 |
+| One committed edit | 7 commits, 8.9k renders, 48 KB to storage | | 7 commits, 5.9k renders, 399 KB to storage |
+| Theme switch, visible deck settled | 1.8 s | 1.8 s | 1.8 s |
+| Theme switch, background blocking after | 0.8 s | 1.5 s | 2.7 s |
+
+`/print` first-load JavaScript: ~430 kB gzipped, 125 kB of it the page's own chunk (58 kB in
+September). Conclusion: the app is not slow at today's sizes. The risks are reliability we can't
+see, data that can outgrow its storage, and a print page whose state has no clear owners.
+
+---
+
+## Now: holiday-safe reliability work
+
+Each is its own commit on `claude/reliability-pass`, verified with `npm run verify`.
+
+| # | Item | Why now | Status |
+|---|---|---|---|
+| N-1 | Local `npm run verify` and `next build` fail on the gitignored `tmp/` scratch folder (N6, Nov 30) | Every session sees red locally and learns to ignore it | Done |
+| N-2 | Next 14.2.29 → 14.2.35 (patch) | Fixes two high Server Components DoS advisories plus four moderate/low ones, without a major upgrade | Done |
+| N-3 | Card downloads drop per-part text sizes, photo crops and other book settings (N2, Nov 30) | Pro customers' downloads don't match the preview | Done |
+| N-4 | Undo and Upgrade on toasts are found by matching the toast's words | A copy edit would silently remove Undo | After season (A-12): no live failure found, see A-12 |
+| N-5 | Links with `srsltid`, `igsh`, `_gl`, `gbraid` count as new imports (H1, Nov 2) | Costs customers free imports and bills a second parse | Done |
+| N-6 | A book too big to save keeps retrying and re-uploading photos; no save failure is reported anywhere (M5, Nov 2, plus today) | See "Large cookbooks" below | Done |
+| N-7 | 5% of card downloads fail with 502 and nothing says which of four causes | The most common paid-path failure, undiagnosable today | Done |
+| N-8 | Errors outside an error boundary (rejected promises) and full device storage are never reported | The 10 exceptions a month we see are only the ones that crash a page | Done |
+| N-9 | Characterization tests for the save path's untested branches | Needed before the identity work below; approved 2026-12-06 | Done |
+
+---
+
+## Large cookbooks and bulk imports
+
+We sell unlimited recipes per book and bulk imports (Paprika up to 5,000 recipes, CookPilot
+libraries). Investigated 2026-12-06.
+
+**Where each copy of a book lives, and its ceiling**
+
+| Copy | Size per recipe | Ceiling | Recipes at the ceiling | What happens past it |
+|---|---|---|---|---|
+| Account: `printProjects/{id}/content/main` (Firestore) | Paprika ~1.2 KB, website ~2.3 KB, after `slimIngredients` | 1 MiB per document | **~450 website / ~860 Paprika** (~610 for large Paprika recipes) | Every save fails. Before N-6 it failed the same way on every autosave, re-uploading unsaved photos each time, with a generic error |
+| Tab: `sessionStorage` queue | ~2.5 KB (unslimmed) | ~5 MB per origin | ~2,000 | Queue stops persisting; a reload loses edits since |
+| Device backup: `localStorage` working draft | same as queue | ~5 MB, **shared** with the device shelf (up to 40 whole books) | lower, depends on the shelf | Backup silently stops (console only, until N-8) |
+| Cookbook PDF request body (Vercel) | ~2.3 KB | 4.5 MB | ~1,900 | 413, export fails |
+
+Measured: Paprika sizes from `test-files/Test Paprika Export (37 recipes).paprikarecipes` run
+through `adaptPaprikaRecipe` and `slimIngredients`; website size from the 80-recipe figure in
+`lib/printProjects.ts`. Today's largest real book (175) is about 40% of the account ceiling.
+
+These sizes are JSON lengths. Firestore's own count (`lib/projectSize.ts`, which the save guard
+uses) came out about 25% lower on a synthetic 450-recipe book (714 KB), so the account ceilings
+above are on the safe side. `project_size_warning` reports the real figure.
+
+**Decision:** not urgent this month, real within months, and the fix is a storage-format change, so:
+
+1. **Done (N-6):** check the size before saving. A book over the limit doesn't attempt the doomed
+   write or the photo uploads and reports `project_save_failed` with `reason: "too_large"`. The
+   cook still sees the same "Couldn't save" and Retry as any failed save: new copy for this case
+   belongs with A-5, when there is something better to tell them. Every other save failure is reported with its
+   reason too, and books past 60% of the limit report `project_size_warning` once per session,
+   which is the trigger below.
+2. **After season (A-5):** split recipe content across several documents in the same transaction
+   (`content/main` + `content/part-N`). Only books over the threshold use the new form, so every
+   existing book keeps its exact format. Needs: a reader that understands both forms, deletion of
+   stale parts when a book shrinks, a Firestore rules check for the new document ids, and a
+   guard so a tab on an older release can never load half a book and autosave it. That last
+   one is why this isn't a holiday change.
+3. **Watch:** start A-5 as soon as any `project_size_warning` appears, or a book passes 300
+   recipes.
+
+---
+
+## Security register
+
+Every security finding from every audit, current state verified 2026-12-06.
+
+| ID | Finding | Status |
+|---|---|---|
+| S1 | Cookbook unlocks server-authoritative (RevenueCat webhook) | Done (webhook live; rules deny client writes) |
+| S6 | Two `firestore.rules` for one backend | Done: this repo's rules are deployed to cookpilot-bbecb. Last byte-compared with live 2026-09-04; **re-compare after the next rules deploy** |
+| N5 | `recipe-images/` accepted any file | Done (`69ad3ba9`, deployed) |
+| M1a | Paid routes callable from other websites | Done (`1b129069`, Origin check) |
+| M1b | Rate limits are per server instance (`lib/server/rateLimit.ts`) | Watch: ~1,900 imports/month; move `/api/parse` and `/api/cookbook-pdf` to a shared counter (Vercel KV) if ScraperAPI or Vercel usage shows abuse |
+| — | Next.js advisories | 14.2.35 patch is N-2 (done). 26 advisories remain with no 14.x fix; the rest need 15.5.28+ (A-7, after the season). Three are critical RCEs: GHSA-p293-qw3h-jr36 needs a Windows-hosted server (Vercel runs Linux, so it doesn't apply); GHSA-2xp9-vwfh-vxw4 (AVIF) and GHSA-2464-fhr4-w9xw (SVG, glibc Linux) are in the Image Optimization API, which this app uses through `next/image` for local images. On Vercel `/_next/image` is served by Vercel's own optimizer rather than the app's sharp, but the advisories don't say Vercel is unaffected, so treat these as the reason A-7 is first after the season, and confirm with Vercel if it can't wait. The repo's own `sharp` (0.34.5; 0.35.5+ fixes the SVG one) is only used by the local dev PDF renderer. The RSC DoS ones do apply, and the patch covers the two highest |
+| — | Other dependency advisories (`npm audit --omit=dev`) | `@grpc/grpc-js` (high, server-side gRPC; the browser SDK doesn't use it), `nanoid`, `dompurify` (via posthog-js). Not triaged further on 2026-12-06; take them with the next dependency refresh (A-7) or sooner if a fix is a patch bump |
+| S7 | No security headers | After season: add `X-Content-Type-Options`, `Referrer-Policy` and `frame-ancestors`. Not now because `frame-ancestors` has to allow PostHog's heatmap view (it frames the site) and any partner embeds, and a wrong header on every response is a bad holiday surprise. CSP report-only first |
+| C1 | Cookbook PDF prints whatever is sent | Decided (Amelia, 2026-11-30): no rule. Optional hardening (refuse an id with no saved project) after season |
+| M2 | localStorage edit lifts the cookbook preview cap and watermark (the PDF stays protected) | After season, P3 |
+| — | `sharedRecipes` readable and listable by anyone (`firestore.rules:172`) | After season: check whether anything still reads it; then restrict to `get` or remove. Rules deploy needs a go-ahead |
+| — | `/api/pro/manage` has no rate limit or origin check | After season, P3 (it only returns the caller's own portal link) |
+| — | Signed-out RevenueCat lookups still live in `/api/card-export` and `/api/print-pass` | After season, P3 (purchases need sign-in now) |
+| S4 | SSRF check resolves DNS then fetches (rebinding window) | Leave: `lib/server/publicAddress.ts` checks every hop and redirects are capped at 3; covered by `parseRouteSsrf.test.ts`. Revisit only with a pinned-IP fetch if the route ever fetches more than HTML |
+| — | Session replay records recipe text (only inputs masked) | Check the privacy page says so (copy task, not engineering) |
+
+---
+
+## After the season: architecture, in order
+
+Reasoning: measured runtime is fine, so the order is by how many recurring bugs each item removes.
+
+| # | Item | Why this order | Notes |
+|---|---|---|---|
+| A-1 | **One owner for "which document is this"** | The print page tracks identity in 8 places (`?project=`, `savedProjectId` + ref, `meta.projectId`, `projectIdRef`, `everKeptProjectId`, `loadedProjectIdRef`, `appliedProjectIdRef`, `conflictProjectId`) and the save picks one by a fallback chain (`app/print/page.tsx`, `currentProject`). Overwritten books, saves into the wrong account and duplicate projects all came from here | A pure state machine: draft, loading, attached (id + revision), conflicted; events open, first save, saved, conflict, account changed, leave. Unit-test every transition. N-9's tests (`lib/printPageSave.test.tsx`, last four describes) are its safety net. Found while writing them: when a `?project=` read fails, the tab's own earlier working copy is still adopted as a separate project under its own id (it never touches the linked book). Decide in the state machine whether a failed open should keep that copy |
+| A-2 | **Workflows as explicit steps, not state + effects** | About 10 "pending" states and refs (print after checkout, add after buying, open on arrival, swap, replace, focus after import) fire from effects; 35 effects have hand-kept dependencies and depend on source order | Convert the ones with bug history first; `untilBookSettled` is the pattern |
+| A-3 | **Domain contexts with stable actions** | PrintDeck takes 95 props, PageRail 66, the config panel 50; every commit re-renders 6–9k components. Not slow yet, but nothing can be reasoned about alone | Falls out of A-1 and A-2. Don't split files for line count |
+| A-4 | **One render context for every renderer** | `/print`, `/export`, the harness and `/api/card-export` each assemble theme, fonts, scales and page looks by hand; N2 came from that | N-3 fixed today's gap: downloads send every `BOOK_SETTING_KEYS` setting, and the pure page-look rules moved to `lib/pageLookRules.ts` so a route can use them. This removes the pattern |
+| A-5 | **Split large books across documents** | See "Large cookbooks" | Starts earlier if the Watch trigger fires |
+| A-6 | **Legacy data cleanup** | `stashedCookbook` (nothing writes it, six readers), pre-split v1 project documents, old recovery keys in `lib/workingDraft.ts` | Count in production first (`scripts/legacy-collections-audit.mjs` pattern), dry run, go-ahead, then delete the read paths |
+| A-7 | **Next 15.5 / React upgrade and dependency refresh** | Remaining Next advisories, including two critical Image Optimization RCEs with no 14.x fix (fixed in 15.5.28+); Next 14 is out of support | Own project; caching and async request API changes |
+| A-8 | **Bundle budget in CI** | `/print` own chunk 58 → 125 kB gzipped in three months | A failing size check, not a refactor |
+| A-9 | **Library reads** | `loadPrintProjectSummaries` reads the whole collection from the server for six callers, no shared cache (F5/F6 related) | Small; one in-flight read per account |
+| A-10 | **Theme-switch re-measure** | 2.7 s of background blocking at 100 recipes (PF1 leftover) | Only if books over ~100 recipes become common |
+| A-11 | **Security headers** (S7) | See register | |
+| A-12 | **Toasts carry their own action** (was N-4) | Undo and Upgrade are shown by matching the toast's words (`app/print/page.tsx`: `startsWith("Deleted ")`, `endsWith("part of Pro.")`, `linkedToast.message`). Checked 2026-12-06: only the page's own two messages match today, so nothing is broken; the risk is a future copy edit silently dropping an action | Moved out of Now because it is a print-page state change with no current failure. Do it with A-2: one `{ message, tone, action? }` value in `useToast`, set in one call, so an action can't outlive or miss its message |
+
+---
+
+## Open correctness and speed items carried from earlier audits
+
+| ID | Item | Status |
+|---|---|---|
+| H2 | Full-page recipe measured with a header photo | Done (`44dc84b9`) |
+| H3 | Changing the cookbook format doesn't re-measure (format not in `faceKey`, `lib/usePrintSheets.tsx`) | After season, with one jsdom `usePrintSheets` test |
+| M9 | Description setting not passed to the measurer | Recheck: "Show on recipes" was removed 2026-12-06, so this may be moot |
+| F2 | Opening a project could hang forever | Done (read deadlines in `printProjects.ts` and `cookbookUnlocks.ts`) |
+| M3 | Browser gives up at 75 s, server runs to 85 s | After season, P3 |
+| N4 | Hidden phone sheets reachable by Tab (accessibility; matters at high zoom) | After season: `inert` on closed sheets. Manual check at 400% zoom |
+| F3, F9, F11 | First card waits for all measuring; Firestore on `/print` for everyone; homepage prefetches `/print` | Leave for now: measured load is fine at real sizes (see table); revisit with A-8 |
+| H4 | No limit on parallel photo uploads | After season, small |
+| — | Rate of failed imports ~10% (`no_recipe`, `blocked`) | CookPilot's parser, not this repo |
+
+---
+
+## Leave alone (measured, 2026-12-06)
+
+- Layout engine and deck virtualization: DOM size flat from 12 to 100 recipes, idle cost zero.
+- Inline editing: typing in an open field causes no React work at all.
+- Save transaction: revision check, recipes in a separate document, unchanged content skipped.
+- Autosave fingerprint (0.6 ms on 60 recipes, earlier measurement).
+- Print button rule and its recordings.
+- Server routes (lean, tested), theme registry, dialog system, SEO data in TypeScript.
+- Legacy $1.99 theme entitlements: customers paid for them.
+
+---
+
+## Done
+
+| Item | Commit |
+|---|---|
+| Roadmap: both audits reconciled into this file | `f3409a7f` |
+| N-1 Type check skips the gitignored `tmp/` | `b2268802` |
+| N-2 Next 14.2.35 (6 advisories); remaining ones recorded in the register | `c196547f` |
+| N-3 Card downloads keep text sizes, photo crops, photo position; per-card text size locked on the server. Test: `lib/server/cardExport.test.ts` | `dfb4b209` |
+| N-5 Import meter and queue drop the full tracking list. Test: `lib/importUrl.test.ts` | `e2eec486` |
+| N-6 Too-large save guard; `project_save_failed`, `project_size_warning`. Test: `lib/printSaveWrite.test.ts` | `8a950a6a` |
+| N-7 Card-export failure reasons on every error and in `card_download_failed` | `89eca73a` |
+| N-8 Uncaught errors to PostHog (production, deduplicated, five per load); `working_draft_backup_failed` | `bd6d8a31` |
+| N-9 Characterization tests: link open, failed open, cookbook first save, both conflict answers | `8dac312d` |
+
+| Found in the pre-ship review: a reload after a failed save called the book saved, and reopening it from Projects after the tab closed opened the account's older copy over the device's edits (all failures; a too-large book lost them for good). Test: `lib/printPageSave.test.tsx` "writes the device's edits against the version they came from" | `0b583857` |
+| Card downloads leave out the upload list (legacy base64 uploads could pass the 4 MB route limit) | `c452a0ff` |
+| Monitoring plan and `scripts/reliability-report.mjs` | `e272c7ef` |
+
+Shipping branch: `claude/reliability-ship`, cut from production (`origin/claude/wizardly-brahmagupta-w9htl1`)
+on 2026-12-07 with the commits above cherry-picked. Not pushed. Pushing ships to production.
+
+**Next.js advisories, checked 2026-12-07 (no action before A-7):** the Windows one needs a Windows host.
+The two image-optimizer ones need an attacker's AVIF or SVG to reach the optimizer: SVG is refused
+before decoding (`dangerouslyAllowSVG` is off), there are no `remotePatterns`, nothing in `public/` is
+AVIF, and no same-site route returns user-supplied image bytes, so only our own files are ever
+optimized. Third-party write-ups also report Vercel disabled AVIF decoding in its central optimizer.
+Re-check if `remotePatterns`, `dangerouslyAllowSVG` or an image-serving route is ever added before A-7.
+
+**Monitoring:** [docs/reliability-monitoring.md](reliability-monitoring.md) has the baseline, the
+thresholds, the check-ins after shipping, rollback per commit, and the line in the Growth Lead's Sunday
+digest. `node scripts/reliability-report.mjs` gives every number.
+
+**After shipping, check in PostHog:** `card_download_failed` by `reason` (which of the four 502s
+it is), `project_save_failed` by `reason`, any `project_size_warning` (the A-5 trigger), and
+`$exception` events with `uncaught` set (new; expect a burst of extension and third-party noise at
+first, which may need adding to the ignore list in `lib/analytics.ts`).
+
+---
+
+## How to re-measure
+
+- **Build:** export HEAD to a scratch folder (`git archive HEAD | tar -x -C <dir>`), link
+  `node_modules`, build with every `.env.local` variable blanked plus the emulator settings from
+  `playwright.config.ts` (`firebaseTestEnv`), then `next start` on a spare port. Nothing reaches real
+  Firebase, ScraperAPI or PostHog, and the main tree is untouched.
+- **Deck:** seed `recipeprinter:queue:v1`, `recipeprinter:print-job:current:v1` and
+  `recipeprinter:project-meta:v1` in session storage before `/print` loads (no parsing, no billing).
+- **Browser:** Playwright with `Emulation.setCPUThrottlingRate` 4; count commits with a stub
+  `__REACT_DEVTOOLS_GLOBAL_HOOK__`, long tasks and event timing with `PerformanceObserver`, storage
+  writes by wrapping `Storage.prototype.setItem`. Wait on `.recipe-print-shell--measuring` clearing.
+- **Production numbers:** read-only HogQL (see the PostHog access note); never load the live site.

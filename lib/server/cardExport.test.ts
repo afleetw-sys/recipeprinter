@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { planCardExport } from "./cardExport";
 import { PREMIUM_TEMPLATE_ENTITLEMENTS } from "@/lib/premiumTemplates";
 import { RECIPEPRINTER_PRO_ENTITLEMENT_ID } from "@/lib/proProduct";
+import { cardDownloadProject } from "@/lib/cardExport";
+import type { ProjectMeta } from "@/lib/project";
+import type { PrintLayoutSettings } from "@/lib/printProjects";
+import type { QueueItem, Section } from "@/types/recipe";
 
 // A download is a print the browser can't stop, so the server has to refuse
 // what the print page refuses: a premium theme, the 4×6 size and more than one
@@ -54,5 +58,51 @@ describe("planCardExport", () => {
   it("lets a card download leave off photos the renderer cannot load", () => {
     const plan = planCardExport(request({}), []);
     expect(plan.ok && plan.payload.skipUnavailablePhotos).toBe(true);
+  });
+
+  // A download is the deck the cook sees. It used to send only the theme and
+  // size settings, and the route kept only those, so a card's own text sizes,
+  // its photo crop and the book's photo position printed and didn't download.
+  // Every setting the export page reads for a card has to reach it, and a
+  // card's own text size is Pro there exactly as it is on the print page.
+  it("downloads every card setting the print page draws, and locks a card's own text size like a print", () => {
+    const layout: PrintLayoutSettings = {
+      cardSize: "letter",
+      template: "document",
+      doubleSided: true,
+      showPhoto: true,
+      showSourceUrl: false,
+      showCutLines: false,
+    };
+    const items = [recipe("r0"), recipe("r1")] as unknown as QueueItem[];
+    const sections: Section[] = [{ id: "s", title: "", items }];
+    const drawn: Partial<ProjectMeta> = {
+      pageLooks: {
+        "recipe:r0": { elements: { title: { textSize: 1.25 }, photo: { focusX: 20, focusY: 80, zoom: 1.5 } } },
+      },
+      photoAbove: true,
+      fieldSwitches: { description: false, oven: true },
+    };
+    const pro = [RECIPEPRINTER_PRO_ENTITLEMENT_ID];
+    const download = (meta: Partial<ProjectMeta>, entitlements: string[]) =>
+      planCardExport(
+        { output: "pdf", project: cardDownloadProject({ sections, meta: { sections: [], ...meta } as ProjectMeta, layout }) },
+        entitlements,
+      );
+
+    const plan = download(drawn, pro);
+    expect(plan.ok).toBe(true);
+    const settings = plan.ok ? (plan.payload.project.settings as unknown as Record<string, unknown>) : {};
+    for (const [key, value] of Object.entries(drawn)) expect([key, settings[key]]).toEqual([key, value]);
+
+    // A text size on a card, or on every recipe's part, is Pro on a download.
+    // A crop is not, and neither is a size left behind by a deleted recipe.
+    const sized = (address: string) => ({ pageLooks: { [address]: { elements: { steps: { textSize: 1.1 } } } } });
+    const single = (meta: Partial<ProjectMeta>) =>
+      locks({ output: "pdf", project: { ...cardDownloadProject({ sections, meta: { sections: [], ...meta } as ProjectMeta, layout }), sections: [{ id: "s", items: [items[0]] }] } }, []);
+    expect(single(sized("recipe:r0"))).toEqual(["font_size"]);
+    expect(single(sized("recipes"))).toEqual(["font_size"]);
+    expect(single(sized("recipe:gone"))).toEqual([]);
+    expect(single({ pageLooks: { "recipe:r0": { elements: { photo: { focusX: 10, focusY: 10 } } } } })).toEqual([]);
   });
 });

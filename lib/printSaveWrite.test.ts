@@ -390,6 +390,40 @@ describe("a write that fails", () => {
     expect(h.refs.savedProjectId.current).toBeNull();
   });
 
+  // Firestore refuses a document over 1 MiB, and a book's recipes are one
+  // document. A book past that failed every save, and each attempt first
+  // uploaded the photos not yet in Storage again, for a write that could not
+  // land. It stops before both, and says why, so the failure can be seen.
+  it("doesn't upload or write a book too big for one document, and reports why", async () => {
+    const reportSaveFailure = vi.fn();
+    const h = makeHarness(makeRefs(), { reportSaveFailure } as Partial<SaveWriteContext>);
+    const big = "Stir. ".repeat(4_000);
+    const items = Array.from({ length: 60 }, (_, i) => ({
+      id: `r${i}`,
+      recipe: { title: `Recipe ${i}`, ingredients: [], instructions: [{ text: big }] },
+    }));
+    const pending = makePending();
+    pending.project = { ...pending.project, sections: [{ id: "s", title: "", items }] } as unknown as typeof pending.project;
+    await writeProject(pending, h.ctx);
+    expect(h.ctx.materializePhotos).not.toHaveBeenCalled();
+    expect(h.adoptProject).not.toHaveBeenCalled();
+    expect(h.statuses).toEqual(["saving", "error"]);
+    expect(reportSaveFailure).toHaveBeenCalledWith(expect.objectContaining({ reason: "too_large" }));
+    expect(h.refs.saveInFlight.current).toBe(false);
+
+    // A book under the limit saves as it always did, photos still to upload
+    // and all: a photo waiting in the browser counts as less than any address
+    // it will get, so the check never refuses a save that would have landed.
+    const fits = makeHarness();
+    const small = makePending();
+    small.project = {
+      ...small.project,
+      sections: [{ id: "s", title: "", items: items.slice(0, 20).map((item) => ({ ...item, recipe: { ...item.recipe, image: `data:image/jpeg;base64,${"A".repeat(200_000)}` } })) }],
+    } as unknown as typeof small.project;
+    await writeProject(small, fits.ctx);
+    expect(fits.statuses).toEqual(["saving", "saved"]);
+  });
+
   it("says nothing about a failure that arrives after being overtaken", async () => {
     const slow = deferred<never>();
     const refs = makeRefs();

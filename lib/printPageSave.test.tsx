@@ -645,6 +645,35 @@ describe("attaching to a book the account already holds", () => {
   });
 });
 
+describe("reloading with edits the account never got", () => {
+  // A save failed (offline, or a book too big for one document), then the page
+  // reloaded. Reattaching used to mark the copy as in step with the account and
+  // say "Saved", so nothing wrote the edits, and reopening the book from
+  // Projects after closing the tab opened the account's older copy over them.
+  it("writes the device's edits against the version they came from", async () => {
+    for (const accountRevision of [4, 6]) {
+      cleanup();
+      sessionStorage.clear();
+      io.savePrintProject.mockClear();
+      seedRecipes(2);
+      sessionStorage.setItem("recipeprinter:project-meta:v1", JSON.stringify({ projectId: "proj-existing", sections: [] }));
+      sessionStorage.setItem(
+        "recipeprinter:working-base:v1",
+        JSON.stringify({ projectId: "proj-existing", revision: 4, unsaved: true }),
+      );
+      io.loadPrintProjectHead.mockResolvedValue({ id: "proj-existing", revision: accountRevision });
+      signIn();
+      await renderPrintPage();
+      await settle(5000);
+      // Against revision 4 either way: if the account moved on to 6, that is a
+      // conflict the cook answers, not an overwrite.
+      expect(io.savePrintProject, `account at ${accountRevision}`).toHaveBeenCalledTimes(1);
+      expect(io.savePrintProject.mock.calls[0][0]).toMatchObject({ id: "proj-existing", revision: 4 });
+      expect(io.adoptAnonymousProject).not.toHaveBeenCalled();
+    }
+  });
+});
+
 describe("signing in to keep something", () => {
   it("writes exactly once when a Save press and the automatic keep both apply", async () => {
     seedRecipes(2);
@@ -944,6 +973,130 @@ describe("adding recipes", () => {
       });
       await settle(0);
       expect(toastText() ?? "", cookbookMode ? "cookbook" : "cards").toContain("Bourbon Chicken");
+    }
+  });
+});
+
+/* Characterization (2026-12-06): what these paths do today, pinned before the
+   identity and workflow work after the season (docs/engineering-roadmap.md,
+   A-1 and A-2) touches them. Each one is a path where getting it wrong writes
+   over a saved book. */
+
+/** A saved book as the account returns it. */
+function savedProject(id: string, revision: number, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    revision,
+    ownerUid: "alice",
+    kind: "printProject",
+    createdAt: 1,
+    updatedAt: 2,
+    sections: [{ id: "s1", title: "", items: [recipeItem("sv-1", "Saved 1"), recipeItem("sv-2", "Saved 2")] }],
+    settings: { cardSize: "letter", template: "classic", doubleSided: false, showPhoto: true, showSourceUrl: true, showCutLines: false },
+    ...extra,
+  };
+}
+
+describe("opening a saved project from its link", () => {
+  it("opens it without writing, then saves edits against its revision", async () => {
+    nav.search = "project=proj-linked";
+    io.loadPrintProject.mockResolvedValue(savedProject("proj-linked", 6));
+    signIn();
+    await renderPrintPage();
+    await settle(5000);
+    expect(io.loadPrintProject).toHaveBeenCalledWith("alice", "proj-linked");
+    expect(io.savePrintProject).not.toHaveBeenCalled();
+    expect(io.adoptAnonymousProject).not.toHaveBeenCalled();
+    const queued = JSON.parse(sessionStorage.getItem("recipeprinter:queue:v1") ?? "[]") as { id: string }[];
+    expect(queued.map((item) => item.id)).toEqual(["sv-1", "sv-2"]);
+
+    await editASetting();
+    await settle(1600);
+    expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+    expect(io.savePrintProject.mock.calls[0][0]).toMatchObject({ id: "proj-linked", revision: 6 });
+    expect(io.adoptAnonymousProject).not.toHaveBeenCalled();
+  });
+
+  it("never writes to the linked book when the read fails, however long it waits", async () => {
+    // A failed read is not proof the account lacks the book: falling back to
+    // anything this device holds would arm an adoption over the saved one.
+    // Today the tab's own earlier working copy is still kept, under its own
+    // id and refusing to overwrite (roadmap, A-1 note); the linked book is
+    // never touched.
+    nav.search = "project=proj-linked";
+    io.loadPrintProject.mockRejectedValue(new Error("unavailable"));
+    seedRecipes(2);
+    signIn();
+    await renderPrintPage();
+    await settle(10000);
+    expect(io.savePrintProject).not.toHaveBeenCalled();
+    for (const [, project, options] of io.adoptAnonymousProject.mock.calls) {
+      expect(project.id).not.toBe("proj-linked");
+      expect(options).toMatchObject({ overwriteExisting: false });
+    }
+  });
+});
+
+describe("a new cookbook's first save", () => {
+  it("keeps an empty cookbook as soon as it's made, once, without the card job's toast", async () => {
+    sessionStorage.setItem(
+      "recipeprinter:project-meta:v1",
+      JSON.stringify({ projectId: "fx-book", sections: [], cookbookMode: true, cookbookWelcomeCompleted: true }),
+    );
+    signIn();
+    await renderPrintPage();
+    await settle(5000);
+    expect(io.adoptAnonymousProject).toHaveBeenCalledTimes(1);
+    const [uid, project] = io.adoptAnonymousProject.mock.calls[0];
+    expect(uid).toBe("alice");
+    expect(project).toMatchObject({ id: "fx-book", kind: "cookbook" });
+    expect(toastText()).toBeNull();
+
+    await settle(10000);
+    expect(io.adoptAnonymousProject).toHaveBeenCalledTimes(1);
+    expect(io.savePrintProject).not.toHaveBeenCalled();
+  });
+});
+
+describe("answering a save conflict", () => {
+  async function raiseConflict() {
+    const { PrintProjectConflictError } = await import("@/lib/printProjects");
+    await renderKeptProject();
+    io.savePrintProject.mockRejectedValueOnce(new PrintProjectConflictError());
+    await editASetting();
+    await settle(1600);
+    expect(saveControlText()).toContain("Newer version found");
+  }
+
+  it("overwrites against the account's current revision when the cook keeps their edits", async () => {
+    await raiseConflict();
+    io.loadPrintProjectHead.mockResolvedValue({ id: "fx-project", revision: 9 });
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    await act(async () => {
+      (document.querySelector(".rp-save-state--failed") as HTMLButtonElement).click();
+    });
+    await settle(50);
+    expect(io.savePrintProject).toHaveBeenCalledTimes(2);
+    expect(io.savePrintProject.mock.calls[1][0].revision).toBe(9);
+    expect(saveControlText()).toContain("Saved");
+  });
+
+  it("opens the newer version instead, writing nothing, when the cook chooses it", async () => {
+    await raiseConflict();
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const assign = vi.fn();
+    const location = window.location;
+    Object.defineProperty(window, "location", { configurable: true, value: { ...location, assign } });
+    try {
+      await act(async () => {
+        (document.querySelector(".rp-save-state--failed") as HTMLButtonElement).click();
+      });
+      await settle(50);
+      expect(assign).toHaveBeenCalledTimes(1);
+      expect(String(assign.mock.calls[0][0])).toMatch(/^\/print\?project=/);
+      expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(window, "location", { configurable: true, value: location });
     }
   });
 });

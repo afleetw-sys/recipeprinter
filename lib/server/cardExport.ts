@@ -10,6 +10,13 @@ import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import { DEFAULT_FONT_SCALE, normalizeFontScale } from "@/lib/fontScale";
 import { DEFAULT_PHOTO_SCALE, normalizePhotoScale } from "@/lib/photoScale";
 import { isProCustomized, lookFor, normalizeThemeLooks } from "@/lib/themeLooks";
+import {
+  hasNonNormalTextSize,
+  normalizePageLooks,
+  prunePageLooks,
+  recipePageAddress,
+  REPEATED_PART_ADDRESSES,
+} from "@/lib/pageLookRules";
 import type { ExportOutput, ExportPayload } from "@/types/export";
 import type { PrintCardSize, QueueItem, RecipePrintTemplate, Section } from "@/types/recipe";
 
@@ -23,6 +30,25 @@ import type { PrintCardSize, QueueItem, RecipePrintTemplate, Section } from "@/t
  * themselves are free. The print page already refuses those in the browser; this is the same answer where the browser
  * cannot change it. Cookbooks have their own paid export and are refused here.
  */
+
+/** Why a download failed, for `card_download_failed`: the copy is for the
+    cook, the reason is for telling one failure from another (eight 502s in
+    November could have been any of four). */
+export type CardExportFailureReason =
+  | "cross_site"
+  | "rate_limited"
+  | "not_configured"
+  | "too_big"
+  | "malformed"
+  | "invalid"
+  | "plan_unavailable"
+  | "needs_pro"
+  | "renderer_timeout"
+  | "renderer_unreachable"
+  | "photo_unavailable"
+  | "renderer_failed"
+  | "renderer_invalid"
+  | "pictures_unsupported";
 
 /** A deck this large is a book, and a book has its own export. */
 export const MAX_CARD_EXPORT_RECIPES = 60;
@@ -89,6 +115,15 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
   const photoScale = normalizePhotoScale(settings.photoScale);
   // Every theme's look (accent, layout, divider), as the cook set it up.
   const themeLooks = normalizeThemeLooks(settings.themeLooks, { fontScale });
+  // Each card's own text sizes and photo crops (lib/pageLooks.tsx).
+  const pageLooks = normalizePageLooks(settings.pageLooks);
+  // Only the recipes in this download, and the sizes for every recipe's parts:
+  // a deleted recipe's size stays in the map and must not ask for Pro, the
+  // same pruning the print page does before `computeProLocks`.
+  const livePages = new Set<string>([
+    ...REPEATED_PART_ADDRESSES,
+    ...sections.flatMap((section) => section.items.map((item) => recipePageAddress(item.id))),
+  ]);
 
   const pro = entitlements.includes(RECIPEPRINTER_PRO_ENTITLEMENT_ID);
   const ownsTheme = isPremiumTemplate(template) && entitlements.includes(entitlementForTemplate(template) ?? "");
@@ -97,7 +132,10 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
   if (isProOnlyCardSize(cardSize) && !pro) reasons.push("card_size");
   // Everything in Customize theme is Pro on a card.
   const customized =
-    fontScale !== DEFAULT_FONT_SCALE || photoScale !== DEFAULT_PHOTO_SCALE || isProCustomized(lookFor(themeLooks, template));
+    fontScale !== DEFAULT_FONT_SCALE ||
+    photoScale !== DEFAULT_PHOTO_SCALE ||
+    isProCustomized(lookFor(themeLooks, template)) ||
+    hasNonNormalTextSize(prunePageLooks(pageLooks, livePages));
   if (customized && !pro) reasons.push("font_size");
   if (recipeCount > 1 && !pro) reasons.push("multi_recipe");
   if (reasons.length > 0) return { ok: false, kind: "locked", reasons };
@@ -135,6 +173,8 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
           photoScale,
           themeLooks,
           fieldSwitches: normalizeFieldSwitches(settings.fieldSwitches),
+          pageLooks,
+          photoAbove: settings.photoAbove === true ? true : undefined,
           cookbookMode: false,
         },
       },

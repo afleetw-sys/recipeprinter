@@ -27,6 +27,7 @@
  */
 
 import { normalizeImportURL } from "@/lib/cookpilot";
+import { isTrackingParam } from "@/lib/sourceUrl";
 import { normalizeHost } from "@/lib/url";
 
 /**
@@ -323,8 +324,9 @@ export function searchPageMessage(rawUrl: string): string | null {
 }
 
 /**
- * One link however it was pasted: no fragment, no tracking parameters, the
- * host lowercased and no trailing slash. What tells two imports of the same
+ * One link however it was pasted: no fragment, no tracking parameters (the
+ * same list a printed source link drops, lib/sourceUrl.ts), the host
+ * lowercased and no trailing slash. What tells two imports of the same
  * recipe apart from two different recipes, for the queue and the meter alike.
  */
 export function canonicalUrl(rawUrl: string): string | null {
@@ -332,9 +334,7 @@ export function canonicalUrl(rawUrl: string): string | null {
     const url = new URL(normalizeImportURL(rawUrl));
     url.hash = "";
     for (const key of Array.from(url.searchParams.keys())) {
-      if (/^(utm_|fbclid$|gclid$|mc_cid$|mc_eid$)/i.test(key)) {
-        url.searchParams.delete(key);
-      }
+      if (isTrackingParam(key)) url.searchParams.delete(key);
     }
     url.hostname = url.hostname.toLowerCase();
     url.pathname = url.pathname.replace(/\/+$/, "") || "/";

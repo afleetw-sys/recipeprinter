@@ -113,7 +113,7 @@ import {
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { loadLocalProject, workingCopyAsProject } from "@/lib/localProjects";
 import { newerLocalCopy } from "@/lib/unsavedLocalCopy";
-import { forgetWorkingBase, markWorkingCopyEdited, rememberWorkingBase } from "@/lib/workingBase";
+import { forgetWorkingBase, markWorkingCopyEdited, rememberWorkingBase, unsavedEditsBase } from "@/lib/workingBase";
 import { printDocumentTitle } from "@/lib/printDocumentTitle";
 import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
 import { runPrintAttempt, type PrintAttempt } from "@/lib/printAttempt";
@@ -157,7 +157,7 @@ import {
   rememberedImportUsage,
 } from "@/lib/importMeter";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
-import { CardExportError, downloadCards } from "@/lib/cardExport";
+import { CardExportError, cardDownloadProject, downloadCards } from "@/lib/cardExport";
 import { skippedPhotosMessage } from "@/lib/exportSkippedPhotos";
 import type { ExportOutput } from "@/types/export";
 import {
@@ -322,6 +322,7 @@ import {
 import { useToast } from "@/lib/useToast";
 import { printProjectFingerprint, type PendingSave } from "@/lib/printSave";
 import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
+import { FIRESTORE_DOCUMENT_LIMIT_BYTES } from "@/lib/projectSize";
 import { autosaveVerdict, hasSomethingToSave, keepsItself, LOADED_BASELINE, shouldFlushOnHide, shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
 import { organizeFlipProgress } from "@/lib/organizeFlip";
@@ -363,6 +364,8 @@ const DECK_ZOOM_MIN = 0.5;
 const DECK_ZOOM_MAX = 2;
 /** The same bounds, as the object the pinch gesture wants. */
 const DECK_ZOOM_BOUNDS = { min: DECK_ZOOM_MIN, max: DECK_ZOOM_MAX };
+/** A book this far toward Firestore's one-document limit is reported once. */
+const PROJECT_SIZE_WARNING_BYTES = FIRESTORE_DOCUMENT_LIMIT_BYTES * 0.6;
 
 /** Above this many pages a recipe-card deck keeps drawing only the pages near
     the reader, like a cookbook, instead of the whole deck up front. */
@@ -3313,6 +3316,8 @@ export default function PrintPage() {
    * through. Built when a write starts and reused for a queued replay, which is
    * what the closure this replaced did.
    */
+  /** `project_size_warning` is said once per page load. */
+  const projectSizeWarnedRef = useRef(false);
   async function writeProject(pending: PendingSave) {
     await runSaveWrite(pending, {
       refs: {
@@ -3340,6 +3345,12 @@ export default function PrintPage() {
       adoptUploadedMetaPhotos: (uploaded) => projectMeta.adoptUploadedPhotoUrls(uploaded),
       metaProjectId: () => projectMeta.meta.projectId,
       setMetaProjectId: (id) => projectMeta.setProjectId(id),
+      reportSaveFailure: (failure) => track("project_save_failed", failure),
+      reportProjectSize: ({ bytes, recipeCount }) => {
+        if (projectSizeWarnedRef.current || bytes < PROJECT_SIZE_WARNING_BYTES) return;
+        projectSizeWarnedRef.current = true;
+        track("project_size_warning", { recipeCount, kb: Math.round(bytes / 1024), cookbook: Boolean(cookbookMode) });
+      },
     });
   }
 
@@ -4389,13 +4400,7 @@ export default function PrintPage() {
     setCardDownloadBusy(true);
     try {
       const { skippedPhotos } = await downloadCards({
-        project: assemblePrintProject({
-          id: "card-export",
-          ownerUid: "",
-          sections,
-          itemPlacements: projectMeta.meta.itemPlacements,
-          settings: currentLayoutSettings(),
-        }),
+        project: cardDownloadProject({ sections, meta: projectMeta.meta, layout: currentLayoutSettings() }),
         output,
         revenueCatUserId,
       });
@@ -4414,6 +4419,8 @@ export default function PrintPage() {
       track("card_download_failed", {
         output,
         ...(failure?.status === undefined ? {} : { status: failure.status }),
+        ...(failure?.reason === undefined ? {} : { reason: failure.reason }),
+        ...(failure?.rendererStatus === undefined ? {} : { rendererStatus: failure.rendererStatus }),
       });
       showErrorToast(failure?.message ?? "The download couldn't be made. Try again in a moment.");
     } finally {
@@ -4927,6 +4934,26 @@ export default function PrintPage() {
     loadPrintProjectHead(cookPilotUser.uid, cookbookProjectId)
       .then((head) => {
         if (cancelled || !head) return;
+        // This device still holds edits the account never got: a save failed
+        // (offline, or a book too big for one document) and the page reloaded.
+        // Marking the copy as in step and saying "Saved" here meant nothing
+        // ever wrote them, and reopening the book from Projects after the tab
+        // closed opened the account's older copy over them. So the edits stay
+        // marked unsaved and are written against the version they were made
+        // from: if the account has moved on since, that is the conflict prompt,
+        // not an overwrite.
+        const unsavedFrom = unsavedEditsBase(head.id);
+        if (unsavedFrom !== null) {
+          projectRevisionRef.current = unsavedFrom;
+          savedProjectIdRef.current = head.id;
+          setSavedProjectId(head.id);
+          setLastSavedAt(head.updatedAt ?? null);
+          // Null, not LOADED_BASELINE: the live document differs from what the
+          // account holds, so the autosave writes it.
+          lastSavedFingerprintRef.current = null;
+          lastSavedCookbookModeRef.current = cookbookMode;
+          return;
+        }
         projectRevisionRef.current = head.revision;
         savedProjectIdRef.current = head.id;
         rememberWorkingBase(head.id, head.revision);
