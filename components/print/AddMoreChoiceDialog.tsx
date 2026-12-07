@@ -102,7 +102,7 @@ export function AddMoreChoiceDialog({
       <div className="add-more-plans">
         <section className="add-more-plan" aria-labelledby="add-more-plan-cards">
           <span className="add-more-plan__art">
-            <Image src="/images/dialog-themes-flat.jpg" alt="" fill sizes="(min-width: 640px) 340px, 100vw" className="object-cover" />
+            <Image src="/images/themes-grid-flat.jpg" alt="" fill sizes="(min-width: 640px) 340px, 100vw" className="object-cover" />
           </span>
           <div className="add-more-plan__body">
             <div className="flex flex-wrap items-center justify-between gap-cp-2">
@@ -161,8 +161,8 @@ export function AddMoreChoiceDialog({
         </section>
 
         <section className="add-more-plan" aria-labelledby="add-more-plan-book">
-          <span className="add-more-plan__art add-more-plan__art--book">
-            <Image src="/images/cookbook-hardcover.webp" alt="" fill sizes="(min-width: 640px) 340px, 100vw" className="object-contain" />
+          <span className="add-more-plan__art">
+            <Image src="/images/cookbook-onboarding-hero.jpg" alt="" fill sizes="(min-width: 640px) 340px, 100vw" className="object-cover" />
           </span>
           <div className="add-more-plan__body">
             <h3 id="add-more-plan-book" className="add-more-plan__name">

@@ -578,9 +578,6 @@
     display: block;
   }
 }
-.add-more-plan__art--book {
-  background: var(--cp-card);
-}
 .add-more-plan__body {
   display: flex;
   flex: 1;
