@@ -4,7 +4,6 @@ import { normalizeFieldSwitches } from "@/lib/recipeFields";
 import { PRINT_CARD_SIZE_OPTIONS, RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import { normalizeFontScale } from "@/lib/fontScale";
-import { normalizePhotoScale } from "@/lib/photoScale";
 import { lookFor, normalizeThemeLooks } from "@/lib/themeLooks";
 import { normalizePageLooks } from "@/lib/pageLookRules";
 import type { ExportOutput, ExportPayload } from "@/types/export";
@@ -101,10 +100,15 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
   const template: RecipePrintTemplate =
     RECIPE_PRINT_TEMPLATE_OPTIONS.find((option) => option.id === settings.template)?.id ?? "document";
 
-  const fontScale = normalizeFontScale(settings.fontScale);
-  const photoScale = normalizePhotoScale(settings.photoScale);
-  // Every theme's look (accent, layout, divider), as the cook set it up.
-  const themeLooks = normalizeThemeLooks(settings.themeLooks, { fontScale });
+  // Every theme's look (accent, layout, divider, text and photo size), as the
+  // cook set it up. An older request with no looks has only the top-level
+  // text size, which becomes every theme's.
+  const themeLooks = normalizeThemeLooks(settings.themeLooks, { fontScale: normalizeFontScale(settings.fontScale) });
+  const look = lookFor(themeLooks, template);
+  // The sizes printed are the look's, the same ones the Pro check below
+  // reads: a top-level size that disagreed with the look once passed the
+  // check at Normal and printed at its own size.
+  const { fontScale, photoScale } = look;
   // Each card's own text sizes and photo crops (lib/pageLooks.tsx).
   const pageLooks = normalizePageLooks(settings.pageLooks);
   // The one card-job rule the print page applies too (lib/access/cardJob.ts):
@@ -112,7 +116,7 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
   // the cards are customized, counted the same way the page counts it.
   const owned = ownershipFromEntitlementIds(entitlements);
   const customized = cardLooksCustomized({
-    look: lookFor(themeLooks, template),
+    look,
     pageLooks,
     recipeIds: sections.flatMap((section) => section.items.map((item) => item.id)),
   });
