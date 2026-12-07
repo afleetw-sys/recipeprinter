@@ -316,7 +316,7 @@ import {
 import { useToast } from "@/lib/useToast";
 import { printProjectFingerprint, type PendingSave } from "@/lib/printSave";
 import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
-import { FIRESTORE_DOCUMENT_LIMIT_BYTES } from "@/lib/projectSize";
+import { PROJECT_SIZE_WARNING_BYTES, projectFullMessage } from "@/lib/projectCapacity";
 import { autosaveVerdict, hasSomethingToSave, keepsItself, LOADED_BASELINE, shouldFlushOnHide, shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
 import { organizeFlipProgress } from "@/lib/organizeFlip";
@@ -358,9 +358,6 @@ const DECK_ZOOM_MIN = 0.5;
 const DECK_ZOOM_MAX = 2;
 /** The same bounds, as the object the pinch gesture wants. */
 const DECK_ZOOM_BOUNDS = { min: DECK_ZOOM_MIN, max: DECK_ZOOM_MAX };
-/** A book this far toward Firestore's one-document limit is reported once. */
-const PROJECT_SIZE_WARNING_BYTES = FIRESTORE_DOCUMENT_LIMIT_BYTES * 0.6;
-
 /** Above this many pages a recipe-card deck keeps drawing only the pages near
     the reader, like a cookbook, instead of the whole deck up front. */
 const FULL_CARD_DECK_MAX_PAGES = 80;
@@ -4103,6 +4100,7 @@ export default function PrintPage() {
     // Most of a batch lands off screen (the page shows one recipe, and the
     // rail is hidden on a phone), so the count is news: rule 4 in useToast.
     onBatchAdded: (count) => showToast(`Imported ${count} recipes`),
+    onProjectFull: (info) => showErrorToast(projectFullMessage({ ...info, cookbook: cookbookMode })),
     importContext: cookbookMode
       ? { context: "cookbook", ...(cookbookProjectId ? { cookbookId: cookbookProjectId } : {}) }
       : { context: "recipe_cards" },
@@ -5471,9 +5469,8 @@ export default function PrintPage() {
   useEffect(() => {
     const sourceId = projectMeta.meta.fillFromProjectId;
     const owner = cookPilotUser?.uid;
-    const bookBought = cookbookAccessStatus === "unlocked" || isCookbookProjectUnlocked(cookbookProjectId);
     if (fillingFromCardsRef.current) return;
-    if (!waitingRecipesMayArrive({ waitingIn: sourceId, signedIn: Boolean(owner), cookbookMode, bookBought, pro: proBookMember })) return;
+    if (!waitingRecipesMayArrive({ waitingIn: sourceId, signedIn: Boolean(owner), cookbookMode, bookBought: openBookBought, pro: proBookMember })) return;
     if (!sourceId || !owner) return;
     fillingFromCardsRef.current = true;
     void (async () => {
@@ -5546,7 +5543,7 @@ export default function PrintPage() {
     })();
     // The queue and meta setters are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectMeta.meta.fillFromProjectId, cookPilotUser, cookbookMode, cookbookAccessStatus, cookbookProjectId, proBookMember]);
+  }, [projectMeta.meta.fillFromProjectId, cookPilotUser, cookbookMode, openBookBought, proBookMember]);
 
 
   /**

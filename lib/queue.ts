@@ -21,6 +21,7 @@ import { sessionStore } from "@/lib/storage";
 import { QUEUE_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
 import { releaseImportPreview, setImportPreview } from "@/lib/importPreviews";
 import { fitBookRoom } from "@/lib/cookbookFreeSize";
+import { fitProjectCapacity, itemBytes, projectFull, projectItemBytes, recipeBytes } from "@/lib/projectCapacity";
 import { choiceLimit, needsChoice, readRecipeChoice, type RecipeChoice } from "@/lib/recipeChoice";
 import { historyIsRecording, noteHistoryCommit, resetHistory, withoutHistory } from "@/lib/editHistory";
 import { storeImportedPhoto, withImportedPhoto } from "@/lib/importedPhoto";
@@ -533,6 +534,12 @@ export interface AddImportOptions {
 }
 
 /** Recipes that didn't fit an unbought cookbook's free preview size. */
+/** Adding stopped at the project's capacity: `found` arrived, `kept` landed. */
+export interface ProjectFullInfo {
+  found: number;
+  kept: number;
+}
+
 export interface BookCapInfo {
   /** How many arrived, and how many of them were kept. */
   found: number;
@@ -583,12 +590,22 @@ export function useQueue() {
   const bookCapRef = useRef<number | null>(null);
   const onBookCapReachedRef = useRef<((info: BookCapInfo) => void) | undefined>(undefined);
   const onBatchAddedRef = useRef<((count: number) => void) | undefined>(undefined);
+  const onProjectFullRef = useRef<((info: ProjectFullInfo) => void) | undefined>(undefined);
   const onRecipesFoundRef = useRef<((choice: RecipeChoice) => void) | undefined>(undefined);
   /** How many more recipes the book can take right now; null for no cap. */
   const bookRoom = (): number | null =>
     bookCapRef.current === null
       ? null
       : Math.max(0, bookCapRef.current - itemsRef.current.filter((item) => item.status === "ready").length);
+  /** What the project's saved copy holds now, leaving out one item (an
+      import's own placeholder) (lib/projectCapacity.ts). */
+  const usedBytes = (except?: string): number =>
+    projectItemBytes(except ? itemsRef.current.filter((item) => item.id !== except) : itemsRef.current);
+  /** Adding stopped at the project's capacity: said once per add. */
+  const reportProjectFull = (found: number, kept: number) => {
+    track("project_capacity_reached", { found, kept, cookbook: cookbookModeRef.current });
+    onProjectFullRef.current?.({ found, kept });
+  };
   /**
    * True for an account with neither Pro nor cookbook mode: outside a
    * cookbook, printing more than one recipe at a time is the premium action
@@ -632,6 +649,9 @@ export function useQueue() {
           multi-recipe photo, a library pick) and all of them landed. Not
           called when `onBookCapReached` already said how many were kept. */
       onBatchAdded?: (count: number) => void;
+      /** Adding stopped because the project's saved copy is full
+          (lib/projectCapacity.ts): nothing landed, or some of a batch. */
+      onProjectFull?: (info: ProjectFullInfo) => void;
       importContext?: ImportContextProps;
     }) => {
       singleRecipeOnlyRef.current = config.singleRecipeOnly;
@@ -644,6 +664,7 @@ export function useQueue() {
       bookCapRef.current = config.bookCap ?? null;
       onBookCapReachedRef.current = config.onBookCapReached;
       onBatchAddedRef.current = config.onBatchAdded;
+      onProjectFullRef.current = config.onProjectFull;
       importContextRef.current = config.importContext;
     },
     [],
@@ -912,6 +933,13 @@ export function useQueue() {
       // makes the narrowing the compiler's job instead of a promise in a
       // comment: `outcome` has no `url` to leak.
       const { url, ...outcome } = origin;
+      // A full project takes nothing more: refused before the meter or the
+      // parser hears of it, so it costs the cook no import.
+      if (projectFull(usedBytes(id))) {
+        commit(itemsRef.current.filter((item) => item.id !== id));
+        reportProjectFull(1, 0);
+        return;
+      }
       liveParseIds.add(id);
       patch(id, { status: "parsing", error: undefined });
       // When the cook handed the import over, before anything is awaited:
@@ -1042,7 +1070,10 @@ export function useQueue() {
         }
         // Nobody to ask (a page that never wired the picker): the first ones
         // that fit, rather than more than the account can hold.
-        const kept = limit === null ? recipes : recipes.slice(0, limit);
+        const allowed = limit === null ? recipes : recipes.slice(0, limit);
+        // The first always lands (a full project was refused above); the rest
+        // of a roundup while the project has room.
+        const kept = allowed.slice(0, Math.max(1, fitProjectCapacity(usedBytes(id), allowed, recipeBytes)));
         const [first, ...rest] = kept;
         patch(id, { status: "ready", recipe: first, title: first.title || "Untitled recipe" });
         // Once per import, however many recipes a roundup brings.
@@ -1051,7 +1082,9 @@ export function useQueue() {
         // recipe wrong (lib/importCorrections). Against the printable form,
         // the same one their edits arrive in.
         if (opts?.failedText) noteImported(id, origin.source, opts.failedText, printableRecipe(first));
-        if (!singleRecipeOnlyRef.current && kept.length < recipes.length) {
+        if (kept.length < allowed.length) {
+          reportProjectFull(recipes.length, kept.length);
+        } else if (!singleRecipeOnlyRef.current && kept.length < recipes.length) {
           onBookCapReachedRef.current?.({ found: recipes.length, kept: kept.length });
         }
         let extras: QueueItem[] = [];
@@ -1452,9 +1485,16 @@ export function useQueue() {
         });
         nextRecipes = fitting;
       }
+      // What the project's saved copy has room for (lib/projectCapacity.ts).
+      const fits = fitProjectCapacity(projectItemBytes(kept), nextRecipes, itemBytes);
+      const full = fits < nextRecipes.length;
+      if (full) {
+        reportProjectFull(nextRecipes.length, fits);
+        nextRecipes = nextRecipes.slice(0, fits);
+      }
       if (nextRecipes.length === 0) return 0;
       commit([...kept, ...nextRecipes]);
-      if (!capped && nextRecipes.length > 1) onBatchAddedRef.current?.(nextRecipes.length);
+      if (!capped && !full && nextRecipes.length > 1) onBatchAddedRef.current?.(nextRecipes.length);
       // These can arrive from ANOTHER document: a Paprika pick made on the home
       // page is handed to /print through lib/pendingImport, and an object URL
       // dies with the document that minted it. A soft navigation keeps the same
@@ -1500,7 +1540,10 @@ export function useQueue() {
       choiceEventFields.delete(choice.itemId);
       const base = itemsRef.current.find((it) => it.id === choice.itemId);
       const limit = choiceLimit({ singleRecipeOnly: singleRecipeOnlyRef.current, bookRoom: bookRoom() });
-      const landing = !base ? [] : limit === null ? chosen : chosen.slice(0, limit);
+      const allowed = !base ? [] : limit === null ? chosen : chosen.slice(0, limit);
+      // The project may have filled while the picker was open.
+      const landing = allowed.slice(0, fitProjectCapacity(usedBytes(choice.itemId), allowed, recipeBytes));
+      if (landing.length < allowed.length) reportProjectFull(allowed.length, landing.length);
       if (!base || landing.length === 0) {
         if (base) commit(itemsRef.current.filter((it) => it.id !== choice.itemId));
         if (choice.metered) settleImport(choice.itemId, "failure");

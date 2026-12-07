@@ -113,8 +113,8 @@ features were built in their owners rather than the page.
 |---|---|---|
 | 1 | P-1 step 1: Print and card downloads ask one rule (`lib/access/cardJob.ts`, parity test) | Built on `claude/p1-access` (52cfb989); not shipped |
 | 2 | P-1: a data-driven plan model for today's products (Pro, single themes, per-book unlocks, gift credits, partners); server routes, then every browser purchase check, then the `Access` store. Studio later adds a plan row, not logic | Built on `claude/p1-access`: plan model (b03947a9), server routes (74b9e8ac), browser gates and `app/print/state/access.ts` (03fd30a6); not shipped |
-| 3 | Book capacity guard: adding recipes stops with a clear message before a book would pass ~80% of one document; every way a recipe gets in | Next |
-| 4 | A-1: one owner for "which document is this" (shadow, switch, delete the refs) | |
+| 3 | Book capacity guard: adding recipes stops with a clear message before a book would pass ~80% of one document; every way a recipe gets in | Built on `claude/p1-access` (lib/projectCapacity.ts); not shipped |
+| 4 | A-1: one owner for "which document is this" (shadow, switch, delete the refs) | Next |
 | 5 | A-5: split large books across documents (after A-1, which gives the save one owner), with the device backup moved off shared localStorage | |
 | 6 | A-4: one render context for every renderer | |
 | 7 | `Output` store (the rest of A-12) | |
@@ -181,6 +181,11 @@ above are on the safe side. `project_size_warning` reports the real figure.
    one is why it gets a design pass first.
 3. **Watch:** start A-5 as soon as any `project_size_warning` appears, or a book passes 300
    recipes.
+4. **Done (Initiative 1, step 3):** the capacity guard (`lib/projectCapacity.ts`). Adding stops at
+   80% of the document, in the queue, for every way a recipe gets in: an import is refused before
+   it's metered or parsed, a batch keeps what fits, and the cook is told the book is full and to
+   start another. Nothing already in a book is taken out. `project_capacity_reached` reports each
+   stop, and is a second A-5 trigger.
 
 ---
 
