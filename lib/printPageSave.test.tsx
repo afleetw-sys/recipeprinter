@@ -645,6 +645,35 @@ describe("attaching to a book the account already holds", () => {
   });
 });
 
+describe("reloading with edits the account never got", () => {
+  // A save failed (offline, or a book too big for one document), then the page
+  // reloaded. Reattaching used to mark the copy as in step with the account and
+  // say "Saved", so nothing wrote the edits, and reopening the book from
+  // Projects after closing the tab opened the account's older copy over them.
+  it("writes the device's edits against the version they came from", async () => {
+    for (const accountRevision of [4, 6]) {
+      cleanup();
+      sessionStorage.clear();
+      io.savePrintProject.mockClear();
+      seedRecipes(2);
+      sessionStorage.setItem("recipeprinter:project-meta:v1", JSON.stringify({ projectId: "proj-existing", sections: [] }));
+      sessionStorage.setItem(
+        "recipeprinter:working-base:v1",
+        JSON.stringify({ projectId: "proj-existing", revision: 4, unsaved: true }),
+      );
+      io.loadPrintProjectHead.mockResolvedValue({ id: "proj-existing", revision: accountRevision });
+      signIn();
+      await renderPrintPage();
+      await settle(5000);
+      // Against revision 4 either way: if the account moved on to 6, that is a
+      // conflict the cook answers, not an overwrite.
+      expect(io.savePrintProject, `account at ${accountRevision}`).toHaveBeenCalledTimes(1);
+      expect(io.savePrintProject.mock.calls[0][0]).toMatchObject({ id: "proj-existing", revision: 4 });
+      expect(io.adoptAnonymousProject).not.toHaveBeenCalled();
+    }
+  });
+});
+
 describe("signing in to keep something", () => {
   it("writes exactly once when a Save press and the automatic keep both apply", async () => {
     seedRecipes(2);

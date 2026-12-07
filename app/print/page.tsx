@@ -113,7 +113,7 @@ import {
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { loadLocalProject, workingCopyAsProject } from "@/lib/localProjects";
 import { newerLocalCopy } from "@/lib/unsavedLocalCopy";
-import { forgetWorkingBase, markWorkingCopyEdited, rememberWorkingBase } from "@/lib/workingBase";
+import { forgetWorkingBase, markWorkingCopyEdited, rememberWorkingBase, unsavedEditsBase } from "@/lib/workingBase";
 import { printDocumentTitle } from "@/lib/printDocumentTitle";
 import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
 import { runPrintAttempt, type PrintAttempt } from "@/lib/printAttempt";
@@ -4934,6 +4934,26 @@ export default function PrintPage() {
     loadPrintProjectHead(cookPilotUser.uid, cookbookProjectId)
       .then((head) => {
         if (cancelled || !head) return;
+        // This device still holds edits the account never got: a save failed
+        // (offline, or a book too big for one document) and the page reloaded.
+        // Marking the copy as in step and saying "Saved" here meant nothing
+        // ever wrote them, and reopening the book from Projects after the tab
+        // closed opened the account's older copy over them. So the edits stay
+        // marked unsaved and are written against the version they were made
+        // from: if the account has moved on since, that is the conflict prompt,
+        // not an overwrite.
+        const unsavedFrom = unsavedEditsBase(head.id);
+        if (unsavedFrom !== null) {
+          projectRevisionRef.current = unsavedFrom;
+          savedProjectIdRef.current = head.id;
+          setSavedProjectId(head.id);
+          setLastSavedAt(head.updatedAt ?? null);
+          // Null, not LOADED_BASELINE: the live document differs from what the
+          // account holds, so the autosave writes it.
+          lastSavedFingerprintRef.current = null;
+          lastSavedCookbookModeRef.current = cookbookMode;
+          return;
+        }
         projectRevisionRef.current = head.revision;
         savedProjectIdRef.current = head.id;
         rememberWorkingBase(head.id, head.revision);
