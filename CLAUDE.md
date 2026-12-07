@@ -89,6 +89,20 @@ persisted (Firestore documents, rules, localStorage or sessionStorage keys and s
 4. Purchases and entitlements are never deleted or downgraded by a code change. Rules and CookPilot
    functions deploys need Amelia's go-ahead.
 
+## The print page is a composition root, not a home for features
+
+`app/print/page.tsx` grew from 5,400 to 9,600 lines in three months because every feature's state
+landed in it. [docs/print-architecture.md](docs/print-architecture.md) defines where things go
+instead: pure domain in `lib/book`, `lib/access`, `lib/render`; one owner per piece of state in
+`app/print/state/`; UI in `app/print/features/<feature>/`. While the page is being taken apart:
+
+- **New state, effects and behaviour go in their owner, never the page.** If the owner doesn't
+  exist yet, create it as the architecture doc describes, or put the new code in a hook or module of
+  its own beside the page; don't add a `useState` or `useEffect` to the page.
+- `npm run audit:print-architecture` (part of verify and CI) fails if the page, `PrintDeck` or
+  `PageRail` grow, or a layer imports what it mustn't. Budgets only go down: a PR that moves state out
+  lowers them in the same commit.
+
 ## Print runs on recorded browser behaviour, not guesses
 
 The Print button (`lib/printAttempt.ts`) has one rule for every browser, and every part of it is

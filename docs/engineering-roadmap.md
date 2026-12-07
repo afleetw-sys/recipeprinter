@@ -65,15 +65,40 @@ needs one answer to "what can this account do" first. Custom designs need one re
 
 | Item | Status |
 |---|---|
-| N4 Closed phone sheets reachable by Tab (`inert`) | Wave 1 |
-| H3 Cookbook format change doesn't re-measure (fix, with a test) | Wave 1 |
-| H4 No limit on parallel photo uploads | Wave 1 |
+| N4 Closed phone sheets reachable by Tab (`inert`) | Done `01323f03` |
+| H3 Cookbook format change doesn't re-measure (fix, with a test) | Done `dcf3a0d6` |
+| H4 No limit on parallel photo uploads; a retried save re-uploaded everything | Done `d8ddb046` |
+| Print architecture step 0: `docs/print-architecture.md`, the ratchet check in verify and CI, the CLAUDE.md rule | Wave 1 |
 | M3 Browser gives up at 75 s, server runs to 85 s | Wave 1 |
 | A-12 Toasts carry their own action | Wave 1 |
 | A-9 One Projects-list read in flight per account | Wave 1 |
 | A-8 Bundle size check in CI | Wave 1 |
 | Security tidy-ups: `/api/pro/manage` origin check and rate limit; signed-out RevenueCat lookups removed; `X-Content-Type-Options` + `Referrer-Policy`; `npm audit` triage | Wave 1 |
 | `sharedRecipes` readable by anyone: find readers, then restrict (rules deploy needs Amelia's go-ahead) | Wave 1 |
+
+**Print page architecture (added 2026-12-07).** Amelia asked for a clear path from the 9,600-line
+page to genuine separation of responsibilities, not files moved for line count.
+[docs/print-architecture.md](print-architecture.md) defines the destination (domain in `lib/book`,
+`lib/access`, `lib/render`; one owner per piece of state in `app/print/state/`; features in
+`app/print/features/`; the page as a composition root), the rules, the guardrails that stop it
+growing back, and eight steps. A-1, A-2, A-3, A-4, A-12 and P-1 are steps of that path; the waves
+below schedule them.
+
+| Step | What | Roadmap item | Wave |
+|---|---|---|---|
+| 0 | Architecture doc, ratchet check, CLAUDE.md rule | new | 1 |
+| 1 | `lib/access` + `Access` store | P-1 | 2 |
+| 2 | `lib/book/identity.ts` + `BookSession` | A-1 | 2 |
+| 3 | `lib/render` | A-4 | 2 |
+| 4 | `Toasts` and `Output` stores | A-12 (toast half done in Wave 1) | 2 |
+| 5 | `lib/book/document.ts` + `BookStore` (settings, then content and undo) | new | 3, alongside Studio |
+| 6 | `Workflows` | A-2 | 3 |
+| 7 | Features read stores; UI state moves with them | A-3 | 3 |
+| 8 | Page is a composition root; budgets at their floor | | 3 |
+
+Done when: `app/print/page.tsx` holds no domain state (a few hundred lines, effects for route and
+hand-off only), every row of the ownership tables in the architecture doc has one owner, and Studio's
+features were built in their owners rather than the page.
 
 **Wave 2: foundations before Studio, each in shippable steps**
 
@@ -82,7 +107,7 @@ needs one answer to "what can this account do" first. Custom designs need one re
 | P-1 | **One module for what each plan allows** (new 2026-12-07) | A pure function from entitlements and unlocks to capabilities, used by browser and server. 1) A characterization table of every current combination of purchases → what it allows today. 2) Move callers over with no behaviour change, the table proving it. Studio then becomes mostly data |
 | A-1 | One owner for "which document is this" | 1) Pure state machine with every transition tested, running in shadow (reports disagreements only). 2) The save reads from it (the one risky switch). 3) Delete the 8 refs |
 | A-4 | One render context for every renderer | Checked with the harness sweep, card export tests and a cookbook PDF comparison; mostly different files from A-1 |
-| A-2/A-3 | Workflows as steps; fewer props | Only the workflows with bug history, once A-1 lands |
+| A-2/A-3 | Workflows as steps; fewer props | Moved to architecture steps 6 and 7 (Wave 3) |
 
 **Wave 3: before Studio launches**
 

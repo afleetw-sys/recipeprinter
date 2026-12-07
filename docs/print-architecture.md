@@ -1,0 +1,130 @@
+# The print page's architecture
+
+Where `/print` is going, why, and the rules that keep it there. The roadmap
+(`docs/engineering-roadmap.md`, "Print page architecture") schedules the steps; this file defines
+the destination. Decided 2026-12-07.
+
+## Why
+
+`app/print/page.tsx` is one component: 9,594 lines, 100 `useState`, 76 `useEffect`, 58 `useRef`,
+39 `useCallback`, about 100 inner functions. It grows about 1,400 lines a month (5,422 in September,
+7,129 in October, 8,620 in November).
+
+The 2026-08/09 decomposition moved markup out (`PageRail`, `PrintDeck`, `PrintConfigPanel` and
+smaller pieces) and the page grew back, because the **state** stayed. Every new feature needs some of
+that state, so it lands in the page, and the extracted components take it back as props: `PrintDeck`
+takes 95 props and grew from 1,502 to 2,440 lines, `PageRail` takes 66 and grew from 1,203 to 2,270.
+The recurring bugs (overwritten books, duplicate projects, saves into the wrong account, a toast's
+Undo lost, clipped pages after a setting change) all come from state with no single owner, kept in
+step by effects that depend on source order.
+
+Moving code into more files doesn't fix that. The goal is **one owner per piece of state, logic
+that can be tested without rendering the page, and a structure where a new feature has an obvious
+home that isn't the page.**
+
+## The shape
+
+Five layers. Dependencies point down only.
+
+```
+app/print/page.tsx              composition root: providers, route params, the layout shell
+app/print/features/<feature>/   UI features: own their UI state, read stores, call actions
+app/print/state/                stores and services: the page's state, each with one owner
+lib/book/, lib/access/,         domain: pure TypeScript, no React, no Firebase, no DOM
+lib/render/
+lib/ (existing services)        Firestore, Storage, RevenueCat, PostHog adapters
+```
+
+### Domain (pure, unit-tested, shared with the server where it applies)
+
+| Module | Owns | Replaces |
+|---|---|---|
+| `lib/book/document.ts` | The book: sections, items, settings and the edit operations on them (add, remove, move, rename, set a setting, link and unlink), each a pure function from book to book | Edit logic spread through page handlers and `useQueue` / `useProjectMeta` callers |
+| `lib/book/identity.ts` (A-1) | Which document this is: a state machine with states draft, loading, attached (id, revision), conflicted, and events open, first save, saved, conflict, account changed, leave | The 8 identity notions and the fallback chain in `currentProject` |
+| `lib/book/savePlan.ts` | Given the identity state and the book, what a save should do (nothing, first save, update, refuse as too large, ask about a conflict) | Decisions inside `printSaveWrite.ts` and the page's save effects |
+| `lib/access/` (P-1) | What this account may do: entitlements and cookbook unlocks → capabilities. Used by the browser **and** the API routes | ~15 files checking entitlements their own way |
+| `lib/render/` (A-4) | One render context (theme, fonts, scales, page looks, field switches) built from book settings, used by `/print`, `/export`, the harness and `/api/card-export` | Four hand-built assemblies |
+| `lib/usePrintSheets` layout core | Pagination, already mostly separate | Stays; only its inputs change to the render context |
+
+### Stores and services (`app/print/state/`)
+
+Plain TypeScript classes with a `subscribe` / `getSnapshot` pair, read in React through
+`useSyncExternalStore` and provided by context. No new dependency. Each can be driven in a unit test
+without rendering anything.
+
+| Store | Owns | Today in the page |
+|---|---|---|
+| `BookStore` | The working book and its undo history; applies `lib/book/document.ts` operations; writes the working copy (same keys and shapes as today) | `useQueue`, `useProjectMeta`, `useEditHistory`, `useLinkedRecipes`, `jobIds`, `settlingIds`, `lineDeleteUndo`, `customOrderUndo`, `pendingDelete` and the settings states (`cardSize`, `template`, `doubleSided`, `showCutLines`, `twoPerSheet`, `showPhoto`, `showSourceUrl`, `showDescription`, `themeLooks`, `brandHidden`) |
+| `BookSession` | Identity (runs `lib/book/identity.ts`), autosave, attach and reattach, conflicts, sign-in changes, the save write | `savedProjectId`, `saveStatus`, `lastSavedAt`, `everKeptProjectId`, `projectLoading`, `projectAccess`, `projectAttachChecked`, `mirrorSyncedAtMs`, and about 16 refs (`savedProjectIdRef`, `projectRevisionRef`, `lastSavedFingerprintRef`, `saveInFlightRef`, `queuedSaveRef`, `saveGenerationRef`, `projectIdRef`, `loadedProjectIdRef`, `appliedProjectIdRef`, ...) |
+| `Access` | The current account's capabilities, from `lib/access/` | `useProPurchase` / `useCookbookPurchase` results read ad hoc, `hasProRef`, `arrivalPass`, `firstCookbookGrantedAt` |
+| `Output` | Print (wrapping `lib/printAttempt.ts` unchanged), cookbook export, card download: their progress and errors | `printAwaitingBrowser`, `printPending`, `renderAllPages`, `exportingPreset`, `lastCookbookExport`, `cookbookExportError`, `cookbookExportNeeds*`, `cardDownloadBusy`, the print refs |
+| `Workflows` (A-2) | Intents that outlive one handler: print after checkout, add after buying, open on arrival, focus after import, swap, replace. Each is a serializable value, so the ones that must survive mobile sign-in (a redirect, the page dies) are kept in sessionStorage | `openAddOnArrival`, `pendingFocus*`, `pendingAdd*`, `followImportTick`, `multiRecipeUpsellPending`, `addAfterBookBought`, `cookbookPurchaseThenRef`, `saveAfterLoginRef`, `postPrintActionRef` and the effects that fire them |
+| `Toasts` (A-12) | One `{ message, tone, action? }` value | `useToast` plus `linkedToast` and text-matched actions |
+
+### Features (`app/print/features/<feature>/`)
+
+Each feature owns its own UI state, reads stores through hooks, and changes things only by calling
+store actions. The deck, rail and config panel stop taking 50 to 95 props.
+
+`rail`, `deck`, `config`, `add` (the add dialog and import following), `cookbook` (make, welcome,
+ready, export dialogs), `print-button` (primary action, download menu), `upgrade` (Pro and cookbook
+purchase dialogs, book cap), `mobile` (sheets, drawer, pages panel), `organize`.
+
+UI-only state moves with its feature: `addMenuOpen`, `editingSectionId`, `railShake` and
+`railWidths` belong to the rail; `deckZoom` and `focusedSheetIndex` to the deck; `phoneMenu`,
+`sizeMenuOpen`, `bookSheet` and `pagesPanelOpen` to mobile. Dialogs open through one host keyed by
+an intent, not 20 booleans in the page.
+
+### The page
+
+Reads route params, mounts the providers, lays out the shell (rail, deck, panel; or the phone
+layout), and nothing else. No domain state, no save logic, no purchase logic. Target: a few hundred
+lines and a handful of effects (route and handoff only).
+
+## Rules
+
+1. **Dependencies point down.** `lib/book`, `lib/access` and `lib/render` import no React, no
+   Firebase, no DOM and nothing under `app/` or `components/`. Stores import domain and adapters,
+   never features. Features import stores and their own files, never another feature's internals
+   (only its `index.ts`). Nothing imports `app/print/page.tsx`.
+2. **Every piece of state has one owner**, listed above. A second copy (a ref mirroring state, a
+   "pending" flag kept in step by an effect) is a bug in waiting: derive it, or move it to the owner.
+3. **New behaviour goes in its owner, never the page.** A new book setting is a `BookStore` setting
+   and a `config` control; a new purchase rule is `lib/access`; a new "after X, do Y" is a workflow.
+4. **Stored data doesn't change shape because code moved.** Stores read and write the same
+   localStorage, sessionStorage and Firestore keys and shapes as today. A shape change is a separate
+   step under CLAUDE.md, "Changes to stored data ship readers first".
+5. **Print stays on its recordings.** `Output` wraps `lib/printAttempt.ts`; it doesn't reinterpret
+   it.
+6. **Tested at the layer that owns it.** Domain: unit tests for every operation and transition.
+   Stores: driven without React. Features: rendered with stores provided. The page: e2e only.
+
+## Guardrails
+
+- `scripts/print-architecture-check.mjs`, run by `npm run verify`, fails when:
+  - `app/print/page.tsx` has more `useState`, `useEffect`, `useRef` or lines than its budget, or
+    `PrintDeck` / `PageRail` have more lines than theirs. Budgets only go down: the PR that moves
+    state out lowers them in the same commit (a ratchet).
+  - a domain module imports React, Firebase, the DOM or app code, or a feature imports another
+    feature's internals.
+- CLAUDE.md says where new print-page code goes.
+
+## How we get there
+
+Each step ships on its own, keeps behaviour identical, and lands with the tests named. Order follows
+risk and what each unblocks; the roadmap tracks status.
+
+| Step | What | Safety net |
+|---|---|---|
+| 0 | Guardrails (the check above, CLAUDE.md rule); this document | Nothing customer-facing |
+| 1 | `lib/access` + `Access` (P-1) | Characterization table of every purchase combination, browser and server agree |
+| 2 | `lib/book/identity.ts` + `BookSession` (A-1): shadow, then switch, then delete the refs | Transition tests; `lib/printPageSave.test.tsx`; shadow-mode disagreement event for a few days |
+| 3 | `lib/render` (A-4) | Harness sweep, `cardExport` tests, cookbook PDF comparison |
+| 4 | `Toasts` (A-12) and `Output` | Existing print recordings replay; download and export tests |
+| 5 | `lib/book/document.ts` + `BookStore`: settings first, then content and undo | Characterization tests of each edit and undo before moving it; working-copy keys and shapes byte-compared |
+| 6 | `Workflows` (A-2), the ones with bug history first | One test per intent, including surviving a redirect |
+| 7 | Features read stores (A-3): deck, rail, config lose their prop lists; UI state moves with them | Component tests with stores provided; e2e |
+| 8 | The page is a composition root; budgets at their floor | e2e, real-device print checks |
+
+Steps 1 to 3 are the roadmap's Wave 2; 4 to 8 follow, interleaved with Studio so Studio's features
+are built in their owners from the start.
