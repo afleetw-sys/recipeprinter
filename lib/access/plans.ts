@@ -37,7 +37,10 @@ export type Capability =
   | "large_card_sizes"
   /** Anything in Customize theme, a part's text size, which fields show. */
   | "customize"
-  /** More than one recipe in one print or download. */
+  /** More than one recipe in one print or download. Nothing to preview or
+      grandfather: a second recipe in one card job IS the premium action, so
+      it's allowed or it doesn't happen (`openAddRecipeBelow` in
+      app/print/page.tsx checks before opening the add-recipe dialog). */
   | "several_recipes"
   /** Imports past the Free monthly allowance. */
   | "unlimited_imports"

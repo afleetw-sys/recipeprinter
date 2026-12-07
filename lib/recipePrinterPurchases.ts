@@ -37,7 +37,6 @@ import {
   BLACK_FRIDAY_PRO_MONTHLY_PRODUCT_ID,
   isBlackFridayLive,
 } from "@/lib/blackFriday";
-import { isProOnlyCardSize } from "@/lib/printTemplates";
 import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 import { revenueCatIdentityTransition } from "@/lib/purchaseAccess";
 import { localCurrenciesLive, type PricedProduct, type PriceSheet } from "@/lib/priceCurrency";
@@ -255,57 +254,6 @@ function hasLiveEntitlement(customerInfo: CustomerInfo | null, entitlementId: st
 export function proEntitlementEndsAt(customerInfo: CustomerInfo | null): Date | null {
   const pro = customerInfo?.entitlements.active[RECIPEPRINTER_PRO_ENTITLEMENT_ID];
   return pro?.expirationDate ?? null;
-}
-
-/**
- * Can this theme be selected without hitting the Pro paywall: owns it
- * outright (a legacy $1.99 purchase, still honored), or owns Pro (which
- * includes every theme). The one function every theme-lock check should call
- * — "owns this specific theme" and "owns Pro" must never be checked
- * separately, or the two can drift out of sync.
- */
-export function hasTemplateOrProEntitlement(
-  customerInfo: CustomerInfo | null,
-  template: RecipePrintTemplate,
-): boolean {
-  if (!isPremiumTemplate(template)) return true;
-  return hasTemplateEntitlement(customerInfo, template) || hasProEntitlement(customerInfo);
-}
-
-/**
- * Can this card size be used right now, without hitting the Pro paywall.
- *
- * Free sizes (just "letter" today) are always allowed. A Pro-only size
- * (currently "card-6x4") needs an active Pro subscription — full stop, no
- * exception for a legacy template purchase. Owning a $1.99 theme grants that
- * theme, for use wherever it's otherwise allowed (a free "letter" page,
- * included); it was never a card-size purchase and does not become one.
- * This used to also check the customer's template entitlements as a
- * grandfather exception — removed, since owning a theme is no longer meant
- * to imply anything about card size at all.
- */
-export function canUseCardSize(
-  customerInfo: CustomerInfo | null,
-  cardSize: PrintCardSize,
-): boolean {
-  if (!isProOnlyCardSize(cardSize)) return true;
-  return hasProEntitlement(customerInfo);
-}
-
-/**
- * Can the current print job hold more than one recipe without hitting the
- * Pro paywall. Unlike a theme or a card size, there is nothing to grandfather
- * or preview here: adding a second recipe to one print job IS the premium
- * action, so it is either allowed (Pro) or it doesn't happen (see
- * `openAddRecipeBelow` in app/print/page.tsx, which checks this before ever
- * opening the add-recipe dialog rather than opening it and blocking the
- * result). Cookbook mode is a separate system with its own purchase model
- * and was always meant to hold many recipes — callers must check
- * `cookbookMode` themselves before applying this; it is not baked in here so
- * this function can be tested independently of that context.
- */
-export function hasMultiRecipeEntitlement(customerInfo: CustomerInfo | null): boolean {
-  return hasProEntitlement(customerInfo);
 }
 
 export type { ProLocks, ProLockReason } from "@/lib/access/cardJob";

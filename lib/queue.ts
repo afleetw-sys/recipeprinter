@@ -592,8 +592,8 @@ export function useQueue() {
   /**
    * True for an account with neither Pro nor cookbook mode: outside a
    * cookbook, printing more than one recipe at a time is the premium action
-   * itself (see `hasMultiRecipeEntitlement`'s doc comment in
-   * lib/recipePrinterPurchases.ts) — "there is nothing to grandfather or
+   * itself (see "several_recipes" in
+   * lib/access/plans.ts) — "there is nothing to grandfather or
    * preview here." So this isn't recipe-count-dependent the way
    * `multiRecipeAddLocked` is: a free/non-cookbook account can never end up
    * with more than one recipe, full stop, whether it already has one or is
