@@ -193,6 +193,10 @@ Reasoning: measured runtime is fine, so the order is by how many recurring bugs 
 
 All on `claude/reliability-pass`, committed locally, not pushed. Pushing ships to production.
 
+**Monitoring:** [docs/reliability-monitoring.md](reliability-monitoring.md) has the baseline, the
+thresholds, the check-ins after shipping, rollback per commit, and the line in the Growth Lead's Sunday
+digest. `node scripts/reliability-report.mjs` gives every number.
+
 **After shipping, check in PostHog:** `card_download_failed` by `reason` (which of the four 502s
 it is), `project_save_failed` by `reason`, any `project_size_warning` (the A-5 trigger), and
 `$exception` events with `uncaught` set (new; expect a burst of extension and third-party noise at
