@@ -31,6 +31,25 @@ import type { PrintCardSize, QueueItem, RecipePrintTemplate, Section } from "@/t
  * cannot change it. Cookbooks have their own paid export and are refused here.
  */
 
+/** Why a download failed, for `card_download_failed`: the copy is for the
+    cook, the reason is for telling one failure from another (eight 502s in
+    November could have been any of four). */
+export type CardExportFailureReason =
+  | "cross_site"
+  | "rate_limited"
+  | "not_configured"
+  | "too_big"
+  | "malformed"
+  | "invalid"
+  | "plan_unavailable"
+  | "needs_pro"
+  | "renderer_timeout"
+  | "renderer_unreachable"
+  | "photo_unavailable"
+  | "renderer_failed"
+  | "renderer_invalid"
+  | "pictures_unsupported";
+
 /** A deck this large is a book, and a book has its own export. */
 export const MAX_CARD_EXPORT_RECIPES = 60;
 

@@ -4419,6 +4419,8 @@ export default function PrintPage() {
       track("card_download_failed", {
         output,
         ...(failure?.status === undefined ? {} : { status: failure.status }),
+        ...(failure?.reason === undefined ? {} : { reason: failure.reason }),
+        ...(failure?.rendererStatus === undefined ? {} : { rendererStatus: failure.rendererStatus }),
       });
       showErrorToast(failure?.message ?? "The download couldn't be made. Try again in a moment.");
     } finally {

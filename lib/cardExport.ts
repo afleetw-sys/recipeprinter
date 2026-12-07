@@ -44,11 +44,22 @@ export class CardExportError extends Error {
   readonly needsPro: boolean;
   readonly reasons: ProLockReason[];
   readonly status?: number;
+  /** The route's reason (`CardExportFailureReason`), or one of the browser's
+      own: `photo_prep` (photos couldn't be made reachable first), `network`
+      (the request itself failed) and `no_answer` (no readable reply). */
+  readonly reason?: string;
+  /** The renderer's own status, when it answered with a failure. */
+  readonly rendererStatus?: number;
 
-  constructor(message: string, options: { status?: number; needsPro?: boolean; reasons?: ProLockReason[] } = {}) {
+  constructor(
+    message: string,
+    options: { status?: number; needsPro?: boolean; reasons?: ProLockReason[]; reason?: string; rendererStatus?: number } = {},
+  ) {
     super(message);
     this.name = "CardExportError";
     this.status = options.status;
+    this.reason = options.reason;
+    this.rendererStatus = options.rendererStatus;
     this.needsPro = options.needsPro ?? false;
     this.reasons = options.reasons ?? [];
   }
@@ -125,25 +136,35 @@ export async function downloadCards({
     ready = await withReachablePhotos(project);
   } catch (error) {
     console.warn("RecipePrinter: could not prepare photos for a card download", error);
-    throw new CardExportError("We couldn't prepare your photos. Check your connection and try again.");
+    throw new CardExportError("We couldn't prepare your photos. Check your connection and try again.", {
+      reason: "photo_prep",
+    });
   }
   const idToken = await accountIdToken();
-  const response = await fetch("/api/card-export", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      ...(idToken ? { authorization: `Bearer ${idToken}` } : {}),
-    },
-    body: JSON.stringify({
-      output,
-      fileName: cardExportFileName(ready),
-      project: ready,
-      ...(idToken ? {} : { customerId: revenueCatUserId }),
-    }),
-  });
+  let response: Response;
+  try {
+    response = await fetch("/api/card-export", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(idToken ? { authorization: `Bearer ${idToken}` } : {}),
+      },
+      body: JSON.stringify({
+        output,
+        fileName: cardExportFileName(ready),
+        project: ready,
+        ...(idToken ? {} : { customerId: revenueCatUserId }),
+      }),
+    });
+  } catch (error) {
+    console.warn("RecipePrinter: a card download got no answer", error);
+    throw new CardExportError("The download couldn't be made. Try again in a moment.", { reason: "network" });
+  }
   const body = (await response.json().catch(() => null)) as
     | {
         error?: string;
+        reason?: string;
+        rendererStatus?: number;
         needsPro?: boolean;
         reasons?: ProLockReason[];
         downloadUrl?: string;
@@ -156,6 +177,8 @@ export async function downloadCards({
       status: response.status,
       needsPro: Boolean(body?.needsPro),
       reasons: body?.reasons,
+      reason: typeof body?.reason === "string" ? body.reason.slice(0, 40) : body ? undefined : "no_answer",
+      rendererStatus: typeof body?.rendererStatus === "number" ? body.rendererStatus : undefined,
     });
   }
   // Handed to the browser's own download manager. The name that lands is the

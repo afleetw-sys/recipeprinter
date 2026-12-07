@@ -667,8 +667,11 @@ type EventProps = {
       left them off their cards (a website refusing our server). */
   card_download_photos_skipped: { output: "pdf" | "png" | "jpg"; count: number };
   /** A card download the cook asked for did not produce a file. `status` is
-      the route's answer, absent when the request never got one. */
-  card_download_failed: { output: "pdf" | "png" | "jpg"; status?: number };
+      the route's answer, absent when the request never got one; `reason` says
+      which failure it was (`CardExportFailureReason` in
+      lib/server/cardExport.ts, or the browser's own `photo_prep`, `network`
+      or `no_answer`), and `rendererStatus` the renderer's own status. */
+  card_download_failed: { output: "pdf" | "png" | "jpg"; status?: number; reason?: string; rendererStatus?: number };
   /** An account save that didn't land, and why (lib/printSaveWrite.ts). `kb`
       is the recipes document's size: Firestore refuses one over 1024. */
   project_save_failed: {
