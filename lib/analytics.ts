@@ -669,6 +669,18 @@ type EventProps = {
   /** A card download the cook asked for did not produce a file. `status` is
       the route's answer, absent when the request never got one. */
   card_download_failed: { output: "pdf" | "png" | "jpg"; status?: number };
+  /** An account save that didn't land, and why (lib/printSaveWrite.ts). `kb`
+      is the recipes document's size: Firestore refuses one over 1024. */
+  project_save_failed: {
+    reason: "too_large" | "timeout" | "conflict" | "offline" | "permission" | "adoption" | "other";
+    recipeCount: number;
+    kb: number;
+    code?: string;
+  };
+  /** Once per page load, the first time a book's recipes document passes 60%
+      of Firestore's limit: the trigger to split books across documents
+      (docs/engineering-roadmap.md, "Large cookbooks"). */
+  project_size_warning: { recipeCount: number; kb: number; cookbook: boolean };
   /** A prepared file's user-gesture download was started. Browsers expose no
       reliable completion signal, so this deliberately does not say finished. */
   cookbook_export_download_started: {

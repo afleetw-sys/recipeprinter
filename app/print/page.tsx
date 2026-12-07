@@ -322,6 +322,7 @@ import {
 import { useToast } from "@/lib/useToast";
 import { printProjectFingerprint, type PendingSave } from "@/lib/printSave";
 import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
+import { FIRESTORE_DOCUMENT_LIMIT_BYTES } from "@/lib/projectSize";
 import { autosaveVerdict, hasSomethingToSave, keepsItself, LOADED_BASELINE, shouldFlushOnHide, shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
 import { organizeFlipProgress } from "@/lib/organizeFlip";
@@ -363,6 +364,8 @@ const DECK_ZOOM_MIN = 0.5;
 const DECK_ZOOM_MAX = 2;
 /** The same bounds, as the object the pinch gesture wants. */
 const DECK_ZOOM_BOUNDS = { min: DECK_ZOOM_MIN, max: DECK_ZOOM_MAX };
+/** A book this far toward Firestore's one-document limit is reported once. */
+const PROJECT_SIZE_WARNING_BYTES = FIRESTORE_DOCUMENT_LIMIT_BYTES * 0.6;
 
 /** Above this many pages a recipe-card deck keeps drawing only the pages near
     the reader, like a cookbook, instead of the whole deck up front. */
@@ -3313,6 +3316,8 @@ export default function PrintPage() {
    * through. Built when a write starts and reused for a queued replay, which is
    * what the closure this replaced did.
    */
+  /** `project_size_warning` is said once per page load. */
+  const projectSizeWarnedRef = useRef(false);
   async function writeProject(pending: PendingSave) {
     await runSaveWrite(pending, {
       refs: {
@@ -3340,6 +3345,12 @@ export default function PrintPage() {
       adoptUploadedMetaPhotos: (uploaded) => projectMeta.adoptUploadedPhotoUrls(uploaded),
       metaProjectId: () => projectMeta.meta.projectId,
       setMetaProjectId: (id) => projectMeta.setProjectId(id),
+      reportSaveFailure: (failure) => track("project_save_failed", failure),
+      reportProjectSize: ({ bytes, recipeCount }) => {
+        if (projectSizeWarnedRef.current || bytes < PROJECT_SIZE_WARNING_BYTES) return;
+        projectSizeWarnedRef.current = true;
+        track("project_size_warning", { recipeCount, kb: Math.round(bytes / 1024), cookbook: Boolean(cookbookMode) });
+      },
     });
   }
 
