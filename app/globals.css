@@ -570,7 +570,7 @@
 .add-more-plan__art {
   position: relative;
   display: none;
-  aspect-ratio: 16 / 10;
+  height: 112px;
   background: var(--cp-surface-muted);
 }
 @media (min-width: 640px) {
