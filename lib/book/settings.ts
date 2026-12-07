@@ -12,6 +12,7 @@
  *
  * Pure: no React, Firebase or browser APIs (scripts/print-architecture-check.mjs).
  */
+import type { FontScale } from "@/lib/fontScale";
 import { isPrintCardSize, isRecipePrintTemplate } from "@/lib/printSettings";
 import { normalizeThemeLooks, type ThemeLooks } from "@/lib/themeLooks";
 import type { PrintCardSize, PrintProjectSettings, RecipePrintTemplate } from "@/types/recipe";
@@ -52,4 +53,45 @@ export function settingsFromSaved(current: BookSettings, saved: PrintProjectSett
     showDescription: saved.showDescription ?? true,
     themeLooks: normalizeThemeLooks(saved.themeLooks, saved),
   };
+}
+
+/**
+ * The settings undo and redo track (lib/editHistory's `settings` channel):
+ * the book's, plus the current theme's text size. Two to a sheet is a device
+ * preference, and a theme's other customizations aren't tracked yet.
+ */
+export interface HistorySettings {
+  cardSize: PrintCardSize;
+  template: RecipePrintTemplate;
+  doubleSided: boolean;
+  showCutLines: boolean;
+  showPhoto: boolean;
+  showSourceUrl: boolean;
+  showDescription: boolean;
+  fontScale: FontScale;
+}
+
+/** In the order an undo writes them back. */
+const HISTORY_SETTING_KEYS = [
+  "cardSize",
+  "template",
+  "doubleSided",
+  "showCutLines",
+  "showPhoto",
+  "showSourceUrl",
+  "showDescription",
+  "fontScale",
+] as const satisfies readonly (keyof HistorySettings)[];
+
+/**
+ * What an undo or redo to `next` changes: only the settings that differ from
+ * `current`, so a setting nobody touched isn't written (and a theme put back
+ * goes through the picker only when it actually changes).
+ */
+export function changedHistorySettings(current: HistorySettings, next: HistorySettings): Partial<HistorySettings> {
+  const changed: Partial<HistorySettings> = {};
+  for (const key of HISTORY_SETTING_KEYS) {
+    if (next[key] !== current[key]) (changed as Record<string, unknown>)[key] = next[key];
+  }
+  return changed;
 }

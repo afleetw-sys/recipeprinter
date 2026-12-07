@@ -184,6 +184,7 @@ import { useBookIdentity } from "@/app/print/state/bookSession";
 import { useBookSettings } from "@/app/print/state/bookSettings";
 import { usePrintJob } from "@/app/print/state/printJob";
 import { useBookSort } from "@/app/print/state/bookSort";
+import { useBookHistory } from "@/app/print/state/bookHistory";
 import { deleteDialogText, usePendingDelete } from "@/app/print/state/pendingDelete";
 import { renderContext } from "@/lib/render/context";
 import { usePrintOutput, useCookbookExport } from "@/app/print/state/output";
@@ -261,7 +262,7 @@ import {
 import { sessionStore } from "@/lib/storage";
 import { RecipeFieldsProvider } from "@/lib/recipeFieldsContext";
 import { isCustomized, lookFor, showsBackground } from "@/lib/themeLooks";
-import { latestHistoryStep, undoEdit, useEditHistory } from "@/lib/editHistory";
+import { latestHistoryStep, undoEdit } from "@/lib/editHistory";
 import { HistoryControls } from "@/components/print/HistoryControls";
 import { PrintMoreMenu } from "@/components/print/PrintMoreMenu";
 import { SaveCloudButton } from "@/components/print/SaveCloudButton";
@@ -461,14 +462,15 @@ export default function PrintPage() {
   const arrivalAddSource = useRef<"paprika" | null>(params.get("add") === "paprika" ? "paprika" : null);
   const activeNavIndexResetRef = useRef<((index: number) => void) | null>(null);
   // The book's print settings and every theme's look (app/print/state/bookSettings.ts).
+  const bookSettings = useBookSettings(params);
   const {
     cardSize, setCardSize, template, setTemplate, doubleSided, setDoubleSided,
     showCutLines, setShowCutLines, twoPerSheet, setTwoPerSheet, showPhoto, setShowPhoto,
-    showSourceUrl, setShowSourceUrl, showDescription, setShowDescription,
+    showSourceUrl, setShowSourceUrl, showDescription,
     themeLooks, setThemeLooks, themeLook, setFontScale, setPhotoScale, setAccent, setPosterColor,
     setUtensil, setStacked, setBackground, setTitleFont, setTextFont, resetThemeLook,
     applySaved: applySavedSettings,
-  } = useBookSettings(params);
+  } = bookSettings;
   const { fontScale, photoScale, accent, posterColor, utensil, stacked, titleFont, textFont } = themeLook;
   const accentRoot = accentRootProps(accent, template);
   // A font under the pointer in Customize theme's Fonts lists, worn by the
@@ -592,7 +594,8 @@ export default function PrintPage() {
   const queue = useQueue();
   // Which recipes and book pages the book prints, in order, projected onto the
   // queue's live content (app/print/state/printJob.ts).
-  const { jobIds, jobIdsRef, items, replaceJob, addToJob, removeFromJob, settlingIds, markSettling } = usePrintJob(queue.items);
+  const printJob = usePrintJob(queue.items);
+  const { jobIds, items, replaceJob, addToJob, removeFromJob, settlingIds, markSettling } = printJob;
   const projectMeta = useProjectMeta();
   // A delete waiting for its confirm (app/print/state/pendingDelete.ts).
   const { pendingDelete, askToDelete: setPendingDelete, cancelDelete, confirmDelete, confirmDeleteWithSectionRecipes } = usePendingDelete({
@@ -3310,22 +3313,9 @@ export default function PrintPage() {
     cookbookMode,
   });
 
-  /*
-   * Undo and redo (lib/editHistory). One history across the book's meta, the
-   * recipes, the print job and the print settings, because a single edit
-   * often touches several: undoing half of one would leave a book that never
-   * existed. Recording waits until the project has finished arriving (loaded,
-   * any cookbook build done), and starting again resets it. Reattaching to a
-   * saved document doesn't gate it: that changes the save identity, not the
-   * book, and signing in mid-edit shouldn't throw the history away.
-   */
-  const historySettings = useMemo(
-    () => ({ cardSize, template, doubleSided, showCutLines, showPhoto, showSourceUrl, showDescription, fontScale }),
-    [cardSize, template, doubleSided, showCutLines, showPhoto, showSourceUrl, showDescription, fontScale],
-  );
-  const historySettingsRef = useRef(historySettings);
-  historySettingsRef.current = historySettings;
-  const editHistory = useEditHistory({
+  // Undo and redo across the book (app/print/state/bookHistory.ts). Recording
+  // waits until the project has finished arriving.
+  const editHistory = useBookHistory({
     ready:
       projectMeta.hydrated &&
       queue.hydrated &&
@@ -3333,30 +3323,11 @@ export default function PrintPage() {
       !projectLoading &&
       !bookHiddenUntilBuilt &&
       !cookbookBuilding,
-    job: jobIds,
-    settings: historySettings,
-    adapters: {
-      meta: { read: projectMeta.getMeta, write: (next) => projectMeta.restoreMeta(next as ProjectMeta) },
-      queue: { read: queue.getItems, write: (next) => queue.restoreItems(next as QueueItem[]) },
-      job: { read: () => jobIdsRef.current ?? [], write: (next) => replaceJob(next as string[]) },
-      settings: {
-        read: () => historySettingsRef.current,
-        write: (value) => {
-          const next = value as typeof historySettings;
-          const current = historySettingsRef.current;
-          if (next.cardSize !== current.cardSize) setCardSize(next.cardSize);
-          // Through the picker's own setter, so a theme put back by undo
-          // counts as chosen (see useFreeThemeOnOpen).
-          if (next.template !== current.template) pickTemplate(next.template);
-          if (next.doubleSided !== current.doubleSided) setDoubleSided(next.doubleSided);
-          if (next.showCutLines !== current.showCutLines) setShowCutLines(next.showCutLines);
-          if (next.showPhoto !== current.showPhoto) setShowPhoto(next.showPhoto);
-          if (next.showSourceUrl !== current.showSourceUrl) setShowSourceUrl(next.showSourceUrl);
-          if (next.showDescription !== current.showDescription) setShowDescription(next.showDescription);
-          if (next.fontScale !== current.fontScale) setFontScale(next.fontScale);
-        },
-      },
-    },
+    projectMeta,
+    queue,
+    printJob,
+    bookSettings,
+    pickTemplate,
   });
   const historyControls = (size: "header" | "compact") => (
     <HistoryControls
