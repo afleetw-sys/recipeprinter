@@ -113,6 +113,10 @@ export interface ProLockDetail {
   /** What Customize theme has changed, by name and in the panel's order
       ("accent color", "text size"). */
   customized?: string[];
+  /** The dialog can put these choices back itself (Print or download hit a
+      lock that changing them clears): the body leaves out "or change it
+      back" and the dialog offers `revertLabel` as a link instead. */
+  revertable?: boolean;
 }
 
 /** "a", "a and b", "a, b and c". */
@@ -154,11 +158,16 @@ function lockVerb(trigger: string): string {
 
 function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail): string {
   const verb = lockVerb(trigger);
+  const back = !detail.revertable;
   switch (reason) {
     case "theme":
-      return `Get Pro to ${verb} with it, or pick a theme without a crown to ${verb} free.`;
+      return back
+        ? `Get Pro to ${verb} with it, or pick a theme without a crown to ${verb} free.`
+        : `Get Pro to ${verb} with it.`;
     case "card_size":
-      return `4×6 cards come with Pro. Get Pro to ${verb} them, or switch to Full page to ${verb} free.`;
+      return back
+        ? `4×6 cards come with Pro. Get Pro to ${verb} them, or switch to Full page to ${verb} free.`
+        : `4×6 cards come with Pro. Get Pro to ${verb} them.`;
     case "multi_recipe":
       return trigger === "add_more_recipes"
         ? "The free plan holds one recipe at a time. Get Pro to add more, or use Change recipe to print a different one."
@@ -167,14 +176,43 @@ function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail)
       // Not "in Customize theme" or "reset the theme": a size can come from
       // the text bar, which Reset to theme defaults leaves alone.
       const changed = detail.customized ?? [];
-      if (!changed.length) return `Customize theme is part of Pro. Get Pro to ${verb} it as you set it up, or reset Customize theme to ${verb} free.`;
+      if (!changed.length)
+        return back
+          ? `Customize theme is part of Pro. Get Pro to ${verb} it as you set it up, or reset Customize theme to ${verb} free.`
+          : `Customize theme is part of Pro. Get Pro to ${verb} it as you set it up.`;
       const them = changed.length > 1 ? "them" : "it";
       const what =
         changed.length <= 2
           ? `${capitalized(listOf(changed))} ${them === "them" ? "are" : "is"} part of Pro.`
           : `Customize theme is part of Pro, and you changed the ${listOf(changed)}.`;
-      return `${what} Get Pro to ${verb} it that way, or change ${them} back to ${verb} free.`;
+      return back ? `${what} Get Pro to ${verb} it that way, or change ${them} back to ${verb} free.` : `${what} Get Pro to ${verb} it that way.`;
     }
+  }
+}
+
+/**
+ * The link at the end of a lock's body that puts the Pro choices back to free
+ * ones (Amelia, 2026-12-07: blocked, with no idea how to get unblocked). Names
+ * what will change. It doesn't print on its own: Print has to run inside the
+ * cook's own press on an iPhone, so the dialog closes on a deck that's ready.
+ * More than one recipe has no such link: the only free fix would be deleting
+ * recipes.
+ */
+function lockRevertLabel(reasons: ProLockReason[], detail: ProLockDetail): string | undefined {
+  if (!detail.revertable || reasons.length === 0 || reasons.includes("multi_recipe")) return undefined;
+  if (reasons.length > 1) return "Or change those back to free ones";
+  switch (reasons[0]) {
+    case "theme":
+      return "Or switch to the free Document theme";
+    case "card_size":
+      return "Or switch to Full page";
+    case "font_size": {
+      const changed = detail.customized ?? [];
+      if (changed.length === 0 || changed.length > 2) return "Or reset Customize theme";
+      return `Or change ${changed.length > 1 ? "them" : "it"} back`;
+    }
+    default:
+      return undefined;
   }
 }
 
@@ -292,6 +330,9 @@ export interface ProUpgradeCopy {
   listHeading: string;
   /** The picture beside the pitch; with several, the cook steps through them. */
   images: ProDialogImage[];
+  /** A small link after the body that puts a lock's Pro choices back to free
+      ones and goes on printing (see `ProLockDetail.revertable`). */
+  revertLabel?: string;
 }
 
 export const GENERIC_COPY: ProUpgradeCopy = {
@@ -401,7 +442,10 @@ export function proUpgradeCopy(
     title: single ? lockTitle(single, trigger, detail) : "A few Pro touches in this print",
     body: single
       ? lockBody(single, trigger, detail)
-      : `It uses ${listOf(reasons.flatMap((reason) => lockParts(reason, detail)))}. Get Pro to ${verb} it just as you set it up, or change those back to ${verb} free.`,
+      : `It uses ${listOf(reasons.flatMap((reason) => lockParts(reason, detail)))}. Get Pro to ${verb} it just as you set it up${
+          lockRevertLabel(reasons, detail) ? "." : `, or change those back to ${verb} free.`
+        }`,
+    revertLabel: lockRevertLabel(reasons, detail),
     benefits,
     ...splitBenefits(benefits.filter((benefit) => triggered.has(benefit)), alreadySaid),
     ctaLabel: trigger === "print_button" ? "Get Pro and print" : "Get Pro and continue",

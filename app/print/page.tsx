@@ -4177,6 +4177,9 @@ export default function PrintPage() {
     // So a lock's dialog names each Customize theme change that's Pro, in the
     // panel's order and from the same values `computeProLocks` reads.
     {
+      // Print and download stop on a lock the dialog can clear itself
+      // (`revertProChoices`); every other door is about something else.
+      revertable: proUpgradeTrigger === "print_button" || proUpgradeTrigger === "download_button",
       customized: [
         accent !== null && "accent color",
         posterColor !== null && "band color",
@@ -5264,6 +5267,60 @@ export default function PrintPage() {
      A recipe used in a cookbook and in the cards printed from it is one
      recipe: an edit in either reaches the other (lib/linkedRecipes). */
 
+  /**
+   * The Pro dialog's "go back to free" link (Amelia, 2026-12-07): puts back
+   * exactly the Pro choices that stopped Print or download, so the next press
+   * goes through. A Pro theme becomes Document, 4×6 becomes Full page, and
+   * Customize theme's Pro changes and any part's own text size go back to
+   * normal; the theme's free background choice stays. Never recipes: more
+   * than one recipe gets no link (lib/proUpgradeCopy `lockRevertLabel`).
+   *
+   * It doesn't print by itself: on an iPhone Print only works inside the
+   * cook's own press (lib/printGesture), and this press changed the deck.
+   * The toast says it's ready and carries Undo, which puts every one back.
+   */
+  function revertProChoices() {
+    const before = { template, cardSize, themeLooks };
+    const resizedParts: Array<{ page: string; element: string; textSize: number }> = [];
+    if (fontScaleLocked) {
+      for (const [page, look] of Object.entries(projectMeta.meta.pageLooks ?? {})) {
+        for (const [element, style] of Object.entries(look.elements ?? {})) {
+          if (style.textSize !== undefined && style.textSize !== 1) {
+            resizedParts.push({ page, element, textSize: style.textSize });
+          }
+        }
+      }
+    }
+    const freeLook = {
+      fontScale: DEFAULT_FONT_SCALE,
+      photoScale: DEFAULT_PHOTO_SCALE,
+      accent: null,
+      posterColor: null,
+      utensil: null,
+      stacked: false,
+      titleFont: null,
+      textFont: null,
+    };
+    const nextTemplate = themeLocked ? "document" : template;
+    if (themeLocked) pickTemplate(nextTemplate);
+    if (cardSizeLocked) setCardSize("letter");
+    // The theme the deck ends on, so a Document look someone once customized
+    // can't put a new lock in place of the old one.
+    if (fontScaleLocked || themeLocked) setThemeLooks((looks) => withLook(looks, nextTemplate, freeLook));
+    for (const part of resizedParts) projectMeta.setElementStyle(part.page, part.element, { textSize: undefined });
+    setShowProUpgradeDialog(false);
+    const verb = proUpgradeTrigger === "download_button" ? "download" : "print";
+    const message = `Back to free settings. Ready to ${verb}.`;
+    showToast(message, {
+      label: "Undo",
+      run: () => {
+        if (before.template !== nextTemplate) pickTemplate(before.template);
+        setCardSize(before.cardSize);
+        setThemeLooks(before.themeLooks);
+        for (const part of resizedParts) projectMeta.setElementStyle(part.page, part.element, { textSize: part.textSize });
+      },
+    });
+  }
   /** "Updated in … too" is said once per project, not on every keystroke. */
   const toldLinkedPushRef = useRef<string | null>(null);
   const linkedRecipes = useLinkedRecipes({
@@ -9324,6 +9381,7 @@ export default function PrintPage() {
                   else beginCookbookBuild({ offerAfter: true });
                 }
           }
+          onRevert={revertProChoices}
         />
       )}
       {/* A redeemed gift cookbook is spent only when the cook says so. The
