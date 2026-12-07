@@ -187,6 +187,7 @@ import {
 } from "@/lib/recipePrinterPurchases";
 import { useAccountAccess } from "@/app/print/state/access";
 import { useBookIdentity } from "@/app/print/state/bookSession";
+import { renderContext } from "@/lib/render/context";
 import { cookbookOfferFor, isSaleDiscount } from "@/lib/cookbookProduct";
 import { wasProBeforeBlackFriday } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
@@ -934,6 +935,7 @@ export default function PrintPage() {
     // A "Saved" left over from the previous account is a claim about a document
     // this one may not even have.
     setSaveStatus(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `identity`'s calls only touch refs and state setters
   }, [cookPilotUser?.uid]);
 
   const [showCookPilotLogin, setShowCookPilotLogin] = useState(false);
@@ -1016,8 +1018,21 @@ export default function PrintPage() {
   // photos, only one they added; in an older book, the recipe's own image.
   // Every "does this recipe have a photo" question the BOOK asks goes through
   // here. Editing and saving keep reading `recipe.image` itself.
-  const ownPhotosOnly = Boolean(projectMeta.meta.cookbookMode && projectMeta.meta.ownPhotosOnly);
-  const websitePhotos = Boolean(projectMeta.meta.websitePhotos);
+  // What the book is drawn with, by the rules /export uses (lib/render/context.ts).
+  // Keyed on exactly what it reads: its page looks and field switches feed the
+  // layout, and a new object on an unrelated edit would re-measure the deck.
+  const meta = projectMeta.meta;
+  const render = useMemo(
+    () =>
+      renderContext(
+        { cardSize, template, cookbookMode: Boolean(meta.cookbookMode), doubleSided, showPhoto, showSourceUrl, showDescription, themeLooks, photoStyle: meta.photoStyle, photoAbove: meta.photoAbove, ownPhotosOnly: meta.ownPhotosOnly, websitePhotos: meta.websitePhotos, fieldSwitches: meta.fieldSwitches, pageLooks: meta.pageLooks, quietTheme: meta.quietTheme, tableOfContents: meta.tableOfContents },
+        items ?? [],
+        meta.itemPlacements,
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cardSize, template, doubleSided, showPhoto, showSourceUrl, showDescription, themeLooks, items, meta.cookbookMode, meta.photoStyle, meta.photoAbove, meta.ownPhotosOnly, meta.websitePhotos, meta.fieldSwitches, meta.pageLooks, meta.quietTheme, meta.tableOfContents, meta.itemPlacements],
+  );
+  const { ownPhotosOnly, websitePhotos, anyRecipeHasImage, anyRecipeHasSourceUrl, cookbookMode, background, photoStyle, photosOn, sourceUrlOn, defaultFullPage } = render;
   const bookImageOf = useCallback(
     (item: QueueItem) =>
       bookRecipeImage(item, projectMeta.meta.itemPlacements?.[item.id], ownPhotosOnly, websitePhotos),
@@ -1034,17 +1049,11 @@ export default function PrintPage() {
     (section: Section) => sectionRecipeImages(section, bookImageOf),
     [bookImageOf],
   );
-  const anyRecipeHasImage = items?.some((item) => Boolean(bookImageOf(item))) ?? false;
   // Offered only in a book that holds website photos back and has some to use.
   const websitePhotosField =
     ownPhotosOnly && items?.some(hasWebsitePhoto) ? (
       <WebsitePhotosOption checked={websitePhotos} onChange={projectMeta.setWebsitePhotos} />
     ) : null;
-  const anyRecipeHasSourceUrl =
-    items?.some((item) => Boolean(item.recipe?.sourceUrl)) ?? false;
-  const cookbookMode = Boolean(projectMeta.meta.cookbookMode);
-  // The theme's paper color: on in a cookbook, off on cards, unless picked.
-  const background = showsBackground(themeLook, template, cookbookMode);
   // The post-print dialog is delayed, and a homepage cookbook begins life as
   // cards while its project metadata is being built, so the render that
   // schedules it can still read `false` here. Read the current mode when the
@@ -1087,16 +1096,6 @@ export default function PrintPage() {
   const [cookbookExportNeedsAuth, setCookbookExportNeedsAuth] = useState(false);
   /** No session at all (offer to create one) vs a session that didn't hold up. */
   const [cookbookExportNeedsAccount, setCookbookExportNeedsAccount] = useState(false);
-  // Cookbook photos are set book-wide via the 3-way "Photos" control
-  // (`photoStyle`); plain card mode keeps its own header-photo checkbox
-  // (`showPhoto`). Default "card" = a header photo in each recipe card.
-  const photoStyle: PhotoStyle = projectMeta.meta.photoStyle ?? "card";
-  const headerPhotosOn = cookbookMode ? photoStyle === "card" : showPhoto;
-  const photosOn = headerPhotosOn && anyRecipeHasImage;
-  // "Full page" style defaults every photo recipe to a full-bleed image spread;
-  // the per-page picker overrides individual recipes on top of it.
-  const defaultFullPage = cookbookMode && photoStyle === "full";
-  const sourceUrlOn = showSourceUrl && anyRecipeHasSourceUrl;
   // Distinct recipe photos, offered as cover-photo choices in the cover editor.
   const coverPhotoCandidates = useMemo(
     () =>
@@ -1153,14 +1152,14 @@ export default function PrintPage() {
     cover: projectMeta.meta.cover,
     backCover: projectMeta.meta.backCover,
     dedication: dedicationPage,
-    tableOfContents: projectMeta.meta.cookbookMode ? projectMeta.meta.tableOfContents : false,
+    tableOfContents: render.tableOfContents,
     cookbookMode: projectMeta.meta.cookbookMode,
     itemPlacements: projectMeta.meta.itemPlacements,
     defaultFullPage,
     // Chapter openers with no placement of their own follow the book's Photos
     // choice (see `resolveSectionPhotoMode`).
     photoStyle: cookbookMode ? photoStyle : undefined,
-    photoAbove: Boolean(projectMeta.meta.photoAbove),
+    photoAbove: render.photoAbove,
     ownPhotosOnly,
     websitePhotos,
     cardSize,
@@ -1176,7 +1175,7 @@ export default function PrintPage() {
     fieldSwitches,
     titleFont,
     textFont,
-    pageLooks: projectMeta.meta.pageLooks,
+    pageLooks: render.pageLooks,
     // The preview page IS the book's real sheet, and so is the card every
     // recipe is measured against (see `presetCardDims`).
     preset: projectMeta.meta.cookbookPreset,
@@ -5660,6 +5659,7 @@ export default function PrintPage() {
       });
     }, 1500);
     return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `identity` and its refs are stable (state/bookSession.ts)
   }, [
     cookPilotUser,
     savedToProfile,
@@ -8213,7 +8213,7 @@ export default function PrintPage() {
   return (
     <ThemeArtProvider value={themeArt}>
     <RecipeFieldsProvider value={fieldSwitches}>
-    <QuietThemeProvider quiet={cookbookMode && Boolean(projectMeta.meta.quietTheme)}>
+    <QuietThemeProvider quiet={render.quiet}>
     <BookUploadsProvider photos={projectMeta.meta.uploadedPhotos ?? NO_UPLOADS} onAdd={projectMeta.addUploadedPhotos}>
     <div
       className={`h-dvh rp-print-frame recipe-print-page ${printWatermarked ? "rp-print-locked" : ""} ${

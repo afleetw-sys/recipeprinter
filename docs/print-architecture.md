@@ -43,7 +43,7 @@ lib/ (existing services)        Firestore, Storage, RevenueCat, PostHog adapters
 | `lib/book/identity.ts` (A-1) | Which document this is: a state machine with states draft, loading, attached (id, revision), conflicted, and events open, first save, saved, conflict, account changed, leave | The 8 identity notions and the fallback chain in `currentProject` |
 | `lib/book/savePlan.ts` | Given the identity state and the book, what a save should do (nothing, first save, update, refuse as too large, ask about a conflict) | Decisions inside `printSaveWrite.ts` and the page's save effects |
 | `lib/access/` (P-1) | What this account may do: entitlements and cookbook unlocks → capabilities. Used by the browser **and** the API routes | ~15 files checking entitlements their own way |
-| `lib/render/` (A-4) | One render context (theme, fonts, scales, page looks, field switches) built from book settings, used by `/print`, `/export`, the harness and `/api/card-export` | Four hand-built assemblies |
+| `lib/render/` (A-4) | One render context (theme, fonts, scales, page looks, field switches) built from book settings: `renderContext` in `lib/render/context.ts`, read by `/print` and `/export` (card downloads render through `/export`; the harness sweeps sizes on purpose) | Four hand-built assemblies |
 | `lib/usePrintSheets` layout core | Pagination, already mostly separate | Stays; only its inputs change to the render context |
 
 ### Stores and services (`app/print/state/`)

@@ -116,7 +116,7 @@ features were built in their owners rather than the page.
 | 3 | Book capacity guard: adding recipes stops with a clear message before a book would pass ~80% of one document; every way a recipe gets in | Built on `claude/p1-access` (lib/projectCapacity.ts); not shipped |
 | 4 | A-1: one owner for "which document is this" (shadow, switch, delete the refs) | Shadow built on `claude/p1-access`: `lib/book/identity.ts` (attachment, revision, check, kept) runs beside the page's fields in `app/print/state/bookSession.ts` and reports `book_identity_anomaly`; zero anomalies across the real-page save tests, and every identity event (including emptying a kept card job and opening a link over newer device edits) now has a real-page test that fails if the model disagrees. Ships after P-1's report. Then, in its own release once production stays quiet: model opening (`projectLoading`, `loadedProjectIdRef`, `appliedProjectIdRef`, `projectAccess`), the working id (`projectIdRef`, `meta.projectId`), conflicts (`conflictProjectId`) and `currentProject`'s fallback chain; switch saves to read the model; delete the refs |
 | 5 | A-5: split large books across documents (after A-1, which gives the save one owner), with the device backup moved off shared localStorage | |
-| 6 | A-4: one render context for every renderer | |
+| 6 | A-4: one render context for every renderer | Built on `claude/p1-access`: `lib/render/context.ts`, read by `/print` and `/export` (interior and cover wrap; card downloads render through `/export`). Removed two drifts: `/export` still turned photos on for an own-photos book with none added (page changed 12-01), and the cover wrap fell back to Classic where the interior falls back to Document. Found and fixed on the way: `/api/card-export` checked Pro against the theme's look but printed the request's top-level size (35b4081e, tested). The harness sweeps sizes on purpose and stays as it is |
 | 7 | `Output` store (the rest of A-12) | |
 | 8 | `lib/book/document.ts` + `BookStore`: settings, then content and undo | |
 | 9 | A-2: workflows | |
@@ -137,7 +137,8 @@ drop with each row; target: a composition root of a few hundred lines)
 | P-1 step 1 (52cfb989) | 9,529 | 97 | 73 | 58 | The card job's Pro locks, to `lib/access/cardJob.ts` |
 | P-1 browser gates, `Access` store (03fd30a6) | 9,500 | 95 | 72 | 58 | Every feature gate, to `lib/access/plans.ts`; the hand-off pass and effective customer info, to `app/print/state/access.ts` |
 | Capacity guard (d365bfa3) | 9,497 | 95 | 72 | 58 | The size warning threshold, to `lib/projectCapacity.ts` (the guard itself lives in the queue) |
-| A-1 shadow | 9,458 | 91 | 71 | 56 | Book identity (saved id, revision, last saved, ever kept, attach check), to `app/print/state/bookSession.ts`, with `lib/book/identity.ts` in shadow |
+| A-1 shadow (e3109b32) | 9,458 | 91 | 71 | 56 | Book identity (saved id, revision, last saved, ever kept, attach check), to `app/print/state/bookSession.ts`, with `lib/book/identity.ts` in shadow |
+| A-4 render context | 9,458 | 91 | 71 | 56 | Ten render derivations (photos, links and blurb on, photo style, full-page default, own and website photos, paper colour, quiet theme, contents), to `lib/render/context.ts`; one `useMemo` replaces them, so lines held while the rules left |
 
 ### Shipped 2026-12-07: the reliability release
 
