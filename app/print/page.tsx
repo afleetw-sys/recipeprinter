@@ -4214,6 +4214,7 @@ export default function PrintPage() {
    */
   function openProUpgradeDialog(trigger: string) {
     setProUpgradeTrigger(trigger);
+    setProSignInCycle(undefined);
     track("paywall_viewed", { trigger, ...printPaywallReason(trigger) });
     setShowProUpgradeDialog(true);
   }
@@ -4277,6 +4278,7 @@ export default function PrintPage() {
     void purchaseProAndContinue(cycle, (outcome) => {
       forgetPendingPrintAfterCheckout();
       setShowProUpgradeDialog(false);
+      setAddMoreChoiceOpen(false);
       if (outcome !== "purchased" && outcome !== "already-active") return;
       if (outcome === "purchased") {
         track("pro_feature_used", {
@@ -5434,6 +5436,9 @@ export default function PrintPage() {
       so none are left waiting in a card project nobody saved. */
   const addMoreCookbookOffered = !cookbookMode && !projectMeta.meta.cardsFromCookbook && recipeCount > 0;
   const [addMoreChoiceOpen, setAddMoreChoiceOpen] = useState(false);
+  // A plan chosen on the Add more paywall by a signed-out cook: the Pro
+  // dialog opens on sign-in for it rather than on its own plan step.
+  const [proSignInCycle, setProSignInCycle] = useState<ProBillingCycle | undefined>(undefined);
   const [printCardsOpen, setPrintCardsOpen] = useState(false);
   const [printCardsInitialIds, setPrintCardsInitialIds] = useState<string[]>([]);
   /** Opens "Print as recipe cards" with these recipes ticked: the rail's
@@ -9382,6 +9387,7 @@ export default function PrintPage() {
                 }
           }
           onRevert={revertProChoices}
+          signInFor={proSignInCycle}
         />
       )}
       {/* A redeemed gift cookbook is spent only when the cook says so. The
@@ -9464,9 +9470,20 @@ export default function PrintPage() {
         <AddMoreChoiceDialog
           open={addMoreChoiceOpen}
           onClose={() => setAddMoreChoiceOpen(false)}
-          onPro={() => {
+          proBusy={proBusy}
+          onPro={(cycle) => {
+            // The plan was chosen on the paywall: straight to checkout, or to
+            // sign-in and then checkout, never a second plan screen.
+            setProUpgradeTrigger("add_more_recipes");
+            if (cookPilotUser) {
+              continueProCheckout(cycle, "add_more_recipes");
+              return;
+            }
             setAddMoreChoiceOpen(false);
-            openProUpgradeDialog("add_more_recipes");
+            track("auth_started_from_upgrade", { trigger: "add_more_recipes" });
+            rememberProUpgradeIntent("add_more_recipes", cycle);
+            setProSignInCycle(cycle);
+            setShowProUpgradeDialog(true);
           }}
           onCookbook={() => makeCookbookFromCards(Boolean(cookPilotUser))}
           cookbookPrice={cookbookPrice}

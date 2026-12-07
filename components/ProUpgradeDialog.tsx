@@ -80,6 +80,7 @@ export function ProUpgradeDialog({
   onMakeCookbook,
   revertLabel,
   onRevert,
+  signInFor,
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
@@ -120,17 +121,23 @@ export function ProUpgradeDialog({
   revertLabel?: string;
   /** Puts them back and closes the dialog, with no "why not?" question. */
   onRevert?: () => void;
+  /** A plan already chosen elsewhere (the Add more paywall's toggle) by a
+      cook who isn't signed in: open on the sign-in step for it, and start
+      checkout for it once signed in. */
+  signInFor?: ProBillingCycle;
 }) {
   const gift = variant === "gift";
-  const [step, setStep] = useState<"plan" | "signin" | "decline">("plan");
+  const [step, setStep] = useState<"plan" | "signin" | "decline">(() =>
+    signInFor && !cookPilotUser ? "signin" : "plan",
+  );
   // "Other" on the decline question: opens a box for the cook's own reason.
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherText, setOtherText] = useState("");
   // Monthly during the sale (the deal "Claim offer" points at), else the default.
-  const [selectedCycle, setSelectedCycle] = useState<ProBillingCycle>(proCycleToOpenOn);
+  const [selectedCycle, setSelectedCycle] = useState<ProBillingCycle>(() => signInFor ?? proCycleToOpenOn());
   const [saleLive] = useState(() => isBlackFridayLive());
   const saleTitle = saleLive && title === GENERIC_COPY.title;
-  const [pendingCycle, setPendingCycle] = useState<ProBillingCycle | null>(null);
+  const [pendingCycle, setPendingCycle] = useState<ProBillingCycle | null>(signInFor ?? null);
   const uid = cookPilotUser?.uid ?? null;
   // Whether this account has been asked on any device. Null until read, and
   // the question waits for the answer: closing before it arrives just closes.
