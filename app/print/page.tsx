@@ -92,11 +92,9 @@ import {
   deletePrintProject,
 } from "@/lib/printProjects";
 import { adoptAnonymousProject, readAdoptionManifest } from "@/lib/anonymousProjectAdoption";
-import { forgetSaveIntent, rememberSaveIntent, takeSaveIntent } from "@/lib/saveIntent";
 import {
   forgetCookbookPurchaseAfterSignIn,
   rememberCookbookPurchaseAfterSignIn,
-  takeCookbookPurchaseThenAfterSignIn,
   type CookbookPurchaseThen,
 } from "@/lib/purchaseAfterSignIn";
 import {
@@ -105,7 +103,6 @@ import {
   hasPendingPrintAfterCheckout,
   rememberPendingPrintAfterCheckout,
   rememberProUpgradeIntent,
-  takeProUpgradeIntent,
 } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { loadLocalProject, workingCopyAsProject } from "@/lib/localProjects";
@@ -187,6 +184,7 @@ import { useBookSort } from "@/app/print/state/bookSort";
 import { useBookHistory } from "@/app/print/state/bookHistory";
 import { usePrintLinkedRecipes } from "@/app/print/state/linkedRecipes";
 import { useAddTarget, useImportArrival } from "@/app/print/state/importLanding";
+import { useAddAfterBookBought, useCookbookPurchaseAfterSignIn, useProCheckoutAfterSignIn, useSaveAfterSignIn } from "@/app/print/state/followUps";
 import { addTargetFrom, chapterEndTarget } from "@/lib/book/landing";
 import { deleteDialogText, usePendingDelete } from "@/app/print/state/pendingDelete";
 import { renderContext } from "@/lib/render/context";
@@ -726,17 +724,6 @@ export default function PrintPage() {
    */
   const queuedSaveRef = useRef<PendingSave | null>(null);
   const flushOnHideRef = useRef<() => void>(() => undefined);
-  /**
-   * A save waiting on the account, within THIS document's lifetime.
-   *
-   * The durable copy is `lib/saveIntent`, which is what carries the same
-   * promise across a sign-in redirect; this ref exists alongside it so the
-   * popup path (desktop) does not have to round-trip through storage, and so a
-   * browser with storage disabled still saves after signing in without leaving
-   * the page. Either one being set means the same thing, and both are spent
-   * together.
-   */
-  const saveAfterLoginRef = useRef(false);
   /** The cook answered the "Newer version found" prompt by choosing to
       overwrite, and this save is that answer. Read once by the adoption path,
       which otherwise refuses to replace a document it has never written, and
@@ -2820,15 +2807,14 @@ export default function PrintPage() {
   /**
    * Walking away from the sign-in dialog cancels the save that opened it.
    *
-   * `handleSaveProject` arms `saveAfterLoginRef` before showing the dialog, and
+   * `handleSaveProject` arms the save before showing the dialog, and
    * nothing disarmed it: someone who closed the dialog without making an
    * account left the intent live, so the next sign-in — for anything, any time
    * later — silently wrote that project to the account they had just declined
    * to create it for.
    */
   function cancelSaveAfterLogin() {
-    saveAfterLoginRef.current = false;
-    forgetSaveIntent();
+    saveFollowUp.cancel();
     // A Buy & download waiting on this sign-in goes with it: closing sign-in
     // is not agreeing to be sent to checkout the next time they sign in.
     forgetCookbookPurchaseAfterSignIn();
@@ -2841,8 +2827,7 @@ export default function PrintPage() {
       // Written down, not just remembered. On a phone the next thing that
       // happens is `signInWithRedirect` taking the page away — see
       // `lib/saveIntent`, which is what makes the press survive that.
-      saveAfterLoginRef.current = true;
-      rememberSaveIntent(cookbookProjectId);
+      saveFollowUp.armThroughSignIn(cookbookProjectId);
       setCookPilotLoginReason("save");
       setShowCookPilotLogin(true);
       return;
@@ -2860,12 +2845,12 @@ export default function PrintPage() {
        * reason but our timing. Waiting a round trip turns the same press into
        * an ordinary save against a known revision.
        *
-       * The press is not dropped: `saveAfterLoginRef` is the existing "a save
+       * The press is not dropped: the save follow-up is the existing "a save
        * is waiting for the account to be ready" flag, and the effect that
        * consumes it already waits on exactly this. The status says so, so the
        * button is never a press that appears to do nothing.
        */
-      saveAfterLoginRef.current = true;
+      saveFollowUp.armUntilAttached();
       setSaveStatus("saving");
       return;
     }
@@ -3161,64 +3146,27 @@ export default function PrintPage() {
    * The refusal in `adoptAnonymousProject` is what catches that one, and it
    * surfaces as the conflict prompt rather than as a silent replacement.
    */
-  useEffect(() => {
-    if (!cookPilotUser || !projectAttachChecked) return;
-    /**
-     * And there must be something to save.
-     *
-     * After a sign-in REDIRECT this runs on a freshly loaded page, where the
-     * account arrives well before the recipes do — the queue hydrates from
-     * storage, and `jobIds` is projected from it. Firing the save into that
-     * gap meant `currentProject()` answered null, the save returned having
-     * written nothing, and the promise was spent: the one path where the whole
-     * mechanism exists was the one where it reliably did nothing. So wait for
-     * the book, the same way the autosave loop does.
-     */
-    if (projectLoading || !items || !hasSomethingToSave({ itemCount: items.length, cookbook: cookbookMode })) return;
-    // And the working copy must know which project it IS. `cookbookProjectId`
-    // falls back to a freshly minted id until the metadata has hydrated, and
-    // the check below clears an intent recorded against a different project —
-    // so reading it a beat early would not merely miss the save, it would throw
-    // the promise away. Both routes into this effect already imply hydration;
-    // saying so is cheaper than depending on that staying true.
-    if (!projectMeta.hydrated) return;
-    // Both halves of the same promise, spent together. `takeSaveIntent` is
-    // one-shot and is also how a save survives the page being destroyed by a
-    // sign-in redirect; the ref covers the popup path and a browser that
-    // cannot store anything.
-    const asked = takeSaveIntent(cookbookProjectId);
-    if (!saveAfterLoginRef.current && !asked) return;
-    saveAfterLoginRef.current = false;
-    forgetSaveIntent();
-    void handleSaveProject();
-    // The uid, not the User object — Firebase replaces that object on every
-    // token refresh, and this should fire on signing in, not hourly.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cookPilotUser?.uid, projectAttachChecked, projectLoading, items, projectMeta.hydrated]);
-
-  // Resumes checkout once an account exists, for a cook who chose a Pro plan
-  // and was then sent through a phone's sign-in redirect — which reloads the
-  // page and would otherwise lose the plan they already chose inside
-  // `ProUpgradeDialog`. A same-tab sign-in (popup, email code, password) runs
-  // this too, in the same tick as the dialog's own `onChoose`, because the
-  // intent is still stored. `useProPurchase` drops the second request while
-  // the first checkout is open; that guard is what keeps this to one checkout.
-  // No project to wait on here, unlike the save intent above — just an
-  // account.
-  useEffect(() => {
-    if (!cookPilotUser) return;
-    const intent = takeProUpgradeIntent();
-    if (!intent) return;
-    // `intent.trigger` is passed explicitly rather than left to read
-    // `proUpgradeTrigger` state: `setProUpgradeTrigger` below wouldn't be
-    // reflected until the next render, and `continueProCheckout` needs the
-    // right answer in THIS call, synchronously, to decide whether to resume
-    // a print afterward.
+  // A save pressed signed out runs once the book is back
+  // (app/print/state/signInFollowUps.ts).
+  const saveFollowUp = useSaveAfterSignIn({
+    uid: cookPilotUser?.uid ?? null,
+    attachChecked: projectAttachChecked,
+    projectLoading,
+    items,
+    metaHydrated: projectMeta.hydrated,
+    projectId: cookbookProjectId,
+    cookbook: cookbookMode,
+    save: () => void handleSaveProject(),
+  });
+  // A Pro plan chosen before a phone's sign-in redirect resumes checkout.
+  // The trigger is passed explicitly rather than read from state:
+  // `setProUpgradeTrigger` isn't reflected until the next render, and
+  // `continueProCheckout` needs it in this call to decide whether to resume a
+  // print afterward.
+  useProCheckoutAfterSignIn(cookPilotUser?.uid ?? null, (intent) => {
     setProUpgradeTrigger(intent.trigger);
     continueProCheckout(intent.cycle, intent.trigger);
-    // The uid, not the User object — see the save-intent effect above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cookPilotUser?.uid]);
+  });
 
   const {
     linkAccountCustomer,
@@ -3437,26 +3385,20 @@ export default function PrintPage() {
   // has to rebuild first: the book itself (the record is for one book, and a
   // different id here would spend it on nothing) and whether the account
   // already owns it, so a book bought elsewhere goes straight to its download.
-  useEffect(() => {
-    if (!cookPilotUser || !projectAttachChecked || projectLoading || !items) return;
-    if (!projectMeta.hydrated || !projectMeta.meta.cookbookMode) return;
-    if (cookbookAccessStatus === "loading") return;
-    const then = takeCookbookPurchaseThenAfterSignIn(cookbookProjectId);
-    if (!then) return;
-    if (then === "stay") buyCookbookAndStay("rail");
-    else void handlePrint({ deferred: true });
-    // The uid, not the User object — see the save-intent effect above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    cookPilotUser?.uid,
-    projectAttachChecked,
+  useCookbookPurchaseAfterSignIn({
+    uid: cookPilotUser?.uid ?? null,
+    attachChecked: projectAttachChecked,
     projectLoading,
     items,
-    projectMeta.hydrated,
-    projectMeta.meta.cookbookMode,
-    cookbookAccessStatus,
-    cookbookProjectId,
-  ]);
+    metaHydrated: projectMeta.hydrated,
+    projectId: cookbookProjectId,
+    cookbookMode: Boolean(projectMeta.meta.cookbookMode),
+    accessStatus: cookbookAccessStatus,
+    resume: (then) => {
+      if (then === "stay") buyCookbookAndStay("rail");
+      else void handlePrint({ deferred: true });
+    },
+  });
   const [showProUpgradeDialog, setShowProUpgradeDialog] = useState(false);
   // What the split button's main half does: the last of Print, PDF, PNG and
   // JPG this browser used (lib/printPrimaryAction). Read after mount, so the
@@ -3576,19 +3518,13 @@ export default function PrintPage() {
   // seconds. The ones that didn't fit wait in `bookCapWithheldRef` and are
   // added once the book is bought.
   const [bookCapDialog, setBookCapDialog] = useState<BookCapInfo | null>(null);
-  const [addAfterBookBought, setAddAfterBookBought] = useState<QueueItem[] | null>(null);
   function handleBookCapReached(info: BookCapInfo) {
     track("cookbook_preview_full", { recipeCount, price: cookbookPrice });
     setBookCapDialog(info);
   }
-  useEffect(() => {
-    if (!addAfterBookBought || bookRoom !== null) return;
-    const added = queue.addReadyRecipes(addAfterBookBought);
-    setAddAfterBookBought(null);
-    if (added > 0) showToast(added === 1 ? "We added your other recipe." : `We added your other ${added} recipes.`);
-    // The queue's add methods are stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [addAfterBookBought, bookRoom]);
+  // Recipes a full free preview held back go in once the book is bought
+  // (app/print/state/followUps.ts).
+  const setAddAfterBookBought = useAddAfterBookBought({ bookRoom, addReadyRecipes: queue.addReadyRecipes, showToast });
   function handleMultiRecipeBlocked() {
     // The pickers already refuse to let a locked account select more than
     // fits (see `libraryLocked`/`librarySingleSelect` below), so this only
