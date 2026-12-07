@@ -9650,6 +9650,15 @@ textarea.recipe-card__toc-title {
   gap: var(--recipe-card-gap);
 }
 
+/* Recipe cards centre the title block against the photo (Amelia,
+   2026-12-06). A card is one recipe on its own, so there is no next page for
+   the title to jump against; only book pages (`[data-in-book]`) keep the
+   top-edge rule above. Centring doesn't change the header's height, so
+   nothing the pager measures moves. */
+.recipe-card:not([data-in-book]) .recipe-card__header--with-photo {
+  align-items: center;
+}
+
 .recipe-card__headline {
   flex: 1 1 auto;
   min-width: 0;
