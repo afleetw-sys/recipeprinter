@@ -714,8 +714,8 @@ export default function PrintPage() {
     (cookbookMode
       ? photoModeFor(recipeId) !== "none"
       : (projectMeta.meta.itemPlacements?.[recipeId]?.showPhoto ?? showPhoto));
-  // Which recipe fields the book shows, for every recipe in it whatever its
-  // theme (lib/recipeFields.ts); switched in Recipe details' "Show on recipes".
+  // The book's saved field switches (lib/recipeFields.ts). Every field shows;
+  // they decide only whether an older cookbook stacks description and notes.
   const fieldSwitches = projectMeta.meta.fieldSwitches;
   const setFieldShown = projectMeta.setFieldShown;
   /**
@@ -8585,13 +8585,9 @@ export default function PrintPage() {
           setShowSourceUrl={setBookShowSourceUrl}
           showDescription={showDescription}
           fieldSwitches={fieldSwitches}
-          linesFollowCookbook={!cookbookMode && Boolean(items?.some((item) => item.link))}
           setFieldShown={setFieldShown}
           recipeHasPhoto={recipeHasPhoto}
-          recipePhotos={{
-            shown: cookbookMode ? photoStyle !== "none" : showPhoto,
-            set: (shown) => (cookbookMode ? applyBookPhotoStyle(shown ? (bookPhotoAbove ? "above" : "card") : "none") : setAllShowPhoto(shown)),
-          }}
+          recipePhotos={{ shown: cookbookMode ? photoStyle !== "none" : showPhoto }}
           singleRecipeOnly={singleRecipeOnly}
           sheets={sheets}
           navItems={navItems}
