@@ -58,6 +58,9 @@ jobs:
       - name: Build
         run: npx next build
 
+      - name: Bundle size
+        run: npm run audit:bundle
+
   # Its own job: it needs a JVM and downloads the emulator suite, so it would
   # slow the fast checks down for no reason. Runs in parallel with them.
   #

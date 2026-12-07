@@ -72,8 +72,9 @@ needs one answer to "what can this account do" first. Custom designs need one re
 | M3 Browser gives up at 75 s, server runs to 85 s | Wave 1 |
 | A-12 Toasts carry their own action | Done `8ed5e4e8` |
 | A-9 One Projects-list read in flight per account | Done (see commit "One projects-list read at a time") |
-| A-8 Bundle size check in CI | Wave 1 |
-| Security tidy-ups: `/api/pro/manage` origin check and rate limit; signed-out RevenueCat lookups removed; `X-Content-Type-Options` + `Referrer-Policy`; `npm audit` triage | Wave 1 |
+| A-8 Bundle size check in CI (`npm run audit:bundle` after the CI build; /print 437 kB first load, budget 445) | Done (see commit "Bundle budgets") |
+| Security tidy-ups: `/api/pro/manage` origin check and rate limit; signed-out RevenueCat lookups removed; `X-Content-Type-Options` + `Referrer-Policy` | Done `16351d55` |
+| `npm audit` triage | Wave 1 |
 | `sharedRecipes` readable by anyone: find readers, then restrict (rules deploy needs Amelia's go-ahead) | Wave 1 |
 
 **Print page architecture (added 2026-12-07).** Amelia asked for a clear path from the 9,600-line
@@ -191,7 +192,7 @@ Every security finding from every audit, current state verified 2026-12-06.
 | M1b | Rate limits are per server instance (`lib/server/rateLimit.ts`) | Watch: ~1,900 imports/month; move `/api/parse` and `/api/cookbook-pdf` to a shared counter (Vercel KV) if ScraperAPI or Vercel usage shows abuse |
 | — | Next.js advisories | 14.2.35 patch is N-2 (done). 26 advisories remain with no 14.x fix; the rest need 15.5.28+ (A-7, after the season). Three are critical RCEs: GHSA-p293-qw3h-jr36 needs a Windows-hosted server (Vercel runs Linux, so it doesn't apply); GHSA-2xp9-vwfh-vxw4 (AVIF) and GHSA-2464-fhr4-w9xw (SVG, glibc Linux) are in the Image Optimization API, which this app uses through `next/image` for local images. On Vercel `/_next/image` is served by Vercel's own optimizer rather than the app's sharp, but the advisories don't say Vercel is unaffected, so treat these as the reason A-7 is first after the season, and confirm with Vercel if it can't wait. The repo's own `sharp` (0.34.5; 0.35.5+ fixes the SVG one) is only used by the local dev PDF renderer. The RSC DoS ones do apply, and the patch covers the two highest |
 | — | Other dependency advisories (`npm audit --omit=dev`) | `@grpc/grpc-js` (high, server-side gRPC; the browser SDK doesn't use it), `nanoid`, `dompurify` (via posthog-js). Not triaged further on 2026-12-06; take them with the next dependency refresh (A-7) or sooner if a fix is a patch bump |
-| S7 | No security headers | Wave 1: add `X-Content-Type-Options` and `Referrer-Policy`. Later: `frame-ancestors`. Not now because `frame-ancestors` has to allow PostHog's heatmap view (it frames the site) and any partner embeds, and a wrong header on every response is a bad holiday surprise. CSP report-only first |
+| S7 | No security headers | `X-Content-Type-Options` and `Referrer-Policy` done `16351d55`. Later: `frame-ancestors`. Not now because `frame-ancestors` has to allow PostHog's heatmap view (it frames the site) and any partner embeds, and a wrong header on every response is a bad holiday surprise. CSP report-only first |
 | C1 | Cookbook PDF prints whatever is sent | Decided (Amelia, 2026-11-30): no rule. Optional hardening (refuse an id with no saved project) later |
 | M2 | localStorage edit lifts the cookbook preview cap and watermark (the PDF stays protected) | Wave 3, with Studio preview-first |
 | — | `sharedRecipes` readable and listable by anyone (`firestore.rules:172`) | Wave 1: check whether anything still reads it; then restrict to `get` or remove. Rules deploy needs a go-ahead |
