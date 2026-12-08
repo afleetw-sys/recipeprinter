@@ -126,6 +126,10 @@ lines and a handful of effects (route and handoff only).
   - `app/print/page.tsx` has more `useState`, `useEffect`, `useRef` or lines than its budget, or
     `PrintDeck` / `PageRail` have more lines than theirs. Budgets only go down: the PR that moves
     state out lowers them in the same commit (a ratchet).
+  - `PrintDeck`, `PageRail` or `PrintConfigPanel` take more props than today (95, 64, 50). Each has
+    one caller, and most of their props are handed down from the page through a pane. New work
+    (Studio's included) reads the stores it needs inside them, or in a child, instead of adding a
+    prop; a prop that moves to a store lowers the budget in the same commit.
   - a domain module imports React, Firebase, the DOM or app code, or a feature imports another
     feature's internals.
 - CLAUDE.md says where new print-page code goes.
