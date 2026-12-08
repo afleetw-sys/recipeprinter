@@ -152,7 +152,7 @@ Four branches are open, all unpushed: the architecture (`claude/p1-access`, with
 
 | Pair | Shared files | What happens at merge |
 |---|---|---|
-| A-7 and architecture | `package.json` (scripts vs versions, merges clean), `components/print/PrintConfigPanel.tsx` (the same one-line type change, merges clean), this file (conflict: keep both sections) | Plus React 19 types the architecture code never met on 18: the global `JSX` namespace is gone (fixed on the architecture branch, 46319c57, works on both) and `ConfigPane`'s `configPanelRef` must become `RefObject<HTMLElement \| null>` (one line that only compiles on 19, so it is made in the merge) |
+| A-7 and architecture | `package.json` (scripts vs versions, merges clean), `components/print/PrintConfigPanel.tsx` (the same one-line type change, merges clean), this file (conflict: keep both sections) | Plus React 19 types the architecture code never met on 18: the global `JSX` namespace is gone (fixed on the architecture branch, 46319c57, works on both) and `ConfigPane`'s `configPanelRef` must become `RefObject<HTMLElement \| null>` (one line that only compiles on 19, so it is made in the merge). Bundle: A-7 adds about 7 kB to `/print` and the architecture 20 kB, so the merge lands near 467 kB against the 465 budget: re-measure with `npm run audit:bundle` and decide there |
 | Environments and either | `package.json` scripts | Clean |
 | Editor fix and anything | None | Clean |
 
@@ -324,6 +324,18 @@ drop with each row; target: a composition root of a few hundred lines)
 | A-3 stores in providers (08a6559d) | 1,791 | 7 | 15 | 12 | Every book, output and UI store lifted into `PrintStoresProvider`; features read them by context. Their effects run in `StoreLifecycles`, first, in the page's old order |
 | Production merged (03d595f9, PR 478) | 1,795 | 7 | 15 | 12 | Production's "cookbook instead of Pro" (PR 475) ported into `features/upgrade/useCookbookInstead` with its open state in the page dialogs store; the merged feature added four page lines |
 | Recipe edit, Pro checkout | 1,669 | 7 | 15 | 12 | `updateRecipeAndRevealPhoto` (the photo controls' cycle) to `app/print/state/recipeEdit.ts`, its rule to `lib/book/recipeEdit.ts` (characterization-tested against the old inline code over 9,000 combinations; the photo controls' `showNewPhoto` shares it); the Pro checkout workflow to `features/upgrade/useProCheckout.ts`. Neither moved an effect |
+
+### Final comparison: production vs the finished architecture (measured 2026-12-08)
+
+The full report, and the baseline for Amelia's staging audit, is
+[docs/architecture-report-2026-12.md](architecture-report-2026-12.md). In short: at 12, 60, 175 and
+400 recipes, at full speed and 4x CPU, n=6 (n=4 to 8 at 400), no timing measure differs from
+production, for the architecture or for A-7. The architecture costs 1 to 3% heap and 20 kB more
+JavaScript on `/print` (the split's minification cost, not new behaviour; budget raised to 465 kB
+with the reason in `scripts/bundle-budget.mjs`). The deck, rail and panel render as often as in
+production. The panel's renders are mostly callback-only, which costs nothing measurable, so the
+prop lists stay under the ratchet instead of being refactored. The two sections below are the
+earlier rounds.
 
 ### Performance: production vs the refactor (measured 2026-12-07)
 
