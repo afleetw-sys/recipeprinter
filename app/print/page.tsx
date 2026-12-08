@@ -4,7 +4,6 @@ import { cardLooksCustomized, partTextSized } from "@/lib/access/cardJob";
 import { accessFor, canUse, ON_CARDS, plansInclude } from "@/lib/access/plans";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SignInToSaveHint } from "@/components/print/SignInToSaveHint";
 import { FeedbackDialog } from "@/components/FeedbackButton";
@@ -21,11 +20,7 @@ import { type PhotoChoice } from "@/components/print/photoStyle";
 import { WebsitePhotosOption } from "@/components/print/WebsitePhotosOption";
 import { type MobileBookSheet } from "@/components/print/MobileStructureSheet";
 import { isRecipeEntry } from "@/lib/bookPages";
-import { pageDeletionFor } from "@/lib/pageDeletion";
-import {
-  usePrintSheets,
-  type NavItem,
-} from "@/lib/usePrintSheets";
+import { usePrintSheets } from "@/lib/usePrintSheets";
 import { buildSections, readMeta, useProjectMeta, type PhotoStyle } from "@/lib/project";
 import { rememberCookbookPurchaseAfterSignIn, type CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
 import { forgetPendingPrintAfterCheckout, hasPendingPrintAfterCheckout, rememberPendingPrintAfterCheckout } from "@/lib/proUpgradeIntent";
@@ -66,13 +61,9 @@ import { useSaleLive } from "@/lib/useSaleLive";
 import { SALE_CLAIM_COOKBOOK_EVENT, SALE_OPEN_BOOK_ATTR } from "@/components/SaleBanner";
 import { getCookbookPreset, presetCardDims } from "@/lib/cookbookPresets";
 import { track } from "@/lib/analytics";
-import { BookIcon } from "@/components/icons";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
-import {
-  loadRecipePrinterUserProfile,
-  type RecipePrinterMirroredEntitlement,
-} from "@/lib/recipePrinterUserProfile";
 import { useQueue, type BookCapInfo } from "@/lib/queue";
+import { useAccountProfile } from "@/app/print/state/accountProfile";
 import { usePrintSettingsPersistence } from "@/lib/printSettings";
 import { useFreeThemeOnOpen } from "@/lib/useFreeThemeOnOpen";
 
@@ -102,8 +93,6 @@ import { shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
 import { bookRecipeImage, hasWebsitePhoto, historyAfterReplacing, arrivesWithOwnPhoto } from "@/lib/bookPhotos";
 import { usePhotoControls } from "@/app/print/features/photos";
-import { useRailDragAndDrop } from "@/app/print/features/rail/useRailDragAndDrop";
-import { useDeckNavigation } from "@/app/print/features/deck/useDeckNavigation";
 import { useConfigPanelSections } from "@/app/print/features/config/useConfigPanelSections";
 import { useOrganizeMode } from "@/app/print/features/organize/useOrganizeMode";
 import { useCookbookBuild } from "@/app/print/features/cookbook/useCookbookBuild";
@@ -111,7 +100,6 @@ import { useExportActions } from "@/app/print/features/print-button";
 import { useOpenProject } from "@/app/print/state/openProject";
 import { useAutosave } from "@/app/print/state/autosave";
 import { useSaveActions } from "@/app/print/state/saveActions";
-import { useChapterEditing } from "@/app/print/features/rail/useChapterEditing";
 import { useCoverPages } from "@/app/print/features/cookbook/useCoverPages";
 import { useCardsAndCookbook } from "@/app/print/features/cookbook/useCardsAndCookbook";
 import { useProUpgrade } from "@/app/print/features/upgrade/useProUpgrade";
@@ -126,11 +114,12 @@ import { ImportLimitDialogs } from "@/app/print/features/upgrade/ImportLimitDial
 import { MobileSheets } from "@/app/print/features/mobile/MobileSheets";
 import { MobileToolbar } from "@/app/print/features/mobile/MobileToolbar";
 import { ConfigPane } from "@/app/print/features/config/ConfigPane";
-import { DeckPane } from "@/app/print/features/deck/DeckPane";
-import { RailPane } from "@/app/print/features/rail/RailPane";
 import { HeaderPane } from "@/app/print/features/header/HeaderPane";
 import { usePrintReadiness } from "@/app/print/features/print-button";
 import { usePrintActions } from "@/app/print/features/print-button";
+import { DeckPane, useDeckModel, useDeckNavigation, usePageDeletion } from "@/app/print/features/deck";
+import { ProjectUnavailable } from "@/app/print/features/gates";
+import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from "@/app/print/features/rail";
 
 
 /** This section's own recipe photos, in item order, capped for a collage. Scopes
@@ -400,28 +389,14 @@ export default function PrintPage() {
     showErrorToast,
     clearToast,
   } = useToast();
-  // The durable, server-verified fallback for when the live RevenueCat SDK
-  // can't be reached — see lib/proAccessFallback.ts. Null until a signed-in
-  // profile has actually loaded; there is nothing to fall back to for a
-  // signed-out browser (an anonymous purchase has no server-side mirror).
-  const [mirroredEntitlements, setMirroredEntitlements] =
-    useState<Record<string, RecipePrinterMirroredEntitlement> | null>(null);
-  const [mirrorSyncedAtMs, setMirrorSyncedAtMs] = useState<number | null>(null);
-  // Which account's profile read has finished, either way, so the page can
-  // tell "no Pro" from "not answered yet" (see lib/proStatusGate.ts).
-  const [profileSettledUid, setProfileSettledUid] = useState<string | null>(null);
-  // When this account's first-ever cookbook was granted (server-written,
-  // write-once — see lib/cookbookProduct.ts's isFirstCookbookDiscountEligible).
-  // Null means never. Set optimistically the instant a discounted purchase
-  // grants (see the `onCookbookGranted` callback below) so a second cookbook
-  // purchase started later in the SAME session can't also resolve the
-  // discounted product before the next real profile load would catch it.
-  const [firstCookbookGrantedAt, setFirstCookbookGrantedAt] = useState<number | null>(null);
   const {
     user: cookPilotUser,
     ready: cookPilotAuthReady,
     redirectError: cookPilotRedirectError,
   } = useCookPilotAuth();
+  // The account's profile: the Pro fallback and the first-cookbook marker
+  // (app/print/state/accountProfile).
+  const { mirroredEntitlements, mirrorSyncedAtMs, profileSettledUid, firstCookbookGrantedAt, setFirstCookbookGrantedAt } = useAccountProfile(cookPilotUser);
 
   /**
    * Whose document this is stops being true the moment the account changes.
@@ -674,189 +649,9 @@ export default function PrintPage() {
   const previewTemplate = previewConfig?.template ?? template;
   const previewFontScale = previewConfig?.fontScale ?? fontScale;
   const previewPhotoScale = previewConfig?.photoScale ?? photoScale;
-  // Per-recipe photo now travels baked into each slot's `showPhoto` (resolved
-  // in usePrintSheets against the committed frame), so there's no global
-  // preview-photo flag to thread to the faces anymore.
+  const { itemIdsForSection, sectionTitleForId, parsingImportCount, parsingImports, sectionAndIndexForItem, pendingImportItems, railRows, sectionForNavItem, firstNavIndexBySheet, deckPendingImports, replacingRecipe, failedImports } = useDeckModel({ sections, navItems, replacing, queue, isOursToAwait });
 
-  // Every named section has an opener page, so its divider nav item carries the
-  // title and recipe rows never need a synthetic section header.
-  const sectionTitleByItemId = useMemo(() => {
-    const map = new Map<string, { title?: string; showOpener: boolean }>();
-    sections.forEach((section) =>
-      section.items.forEach((item) =>
-        map.set(item.id, {
-          title: section.title,
-          showOpener: Boolean(section.title?.trim()),
-        }),
-      ),
-    );
-    return map;
-  }, [sections]);
-
-  const railRows = useMemo(() => {
-    const rows: Array<{ header?: string; navItem: NavItem; index: number }> = [];
-    let lastSectionTitle: string | undefined = undefined;
-    let seenFirstRecipe = false;
-    navItems.forEach((navItem, index) => {
-      let header: string | undefined;
-      if (navItem.kind === "recipe") {
-        const sectionMeta = sectionTitleByItemId.get(navItem.recipeId);
-        const title = sectionMeta?.title;
-        if (!sectionMeta?.showOpener && title && (!seenFirstRecipe || title !== lastSectionTitle)) {
-          header = title;
-        }
-        lastSectionTitle = title;
-        seenFirstRecipe = true;
-      }
-      rows.push({ header, navItem, index });
-    });
-    return rows;
-  }, [navItems, sectionTitleByItemId]);
-
-  // First nav index for each physical sheet, precomputed once. The deck render
-  // needs "is this the first nav item on its sheet?" per slide; doing it inline
-  // with `navItems.findIndex` was O(n²) on every render, and this component
-  // re-renders on each scroll page-crossing as `activeNavIndex` updates.
-  const firstNavIndexBySheet = useMemo(() => {
-    const map = new Map<number, number>();
-    navItems.forEach((navItem, index) => {
-      if (!map.has(navItem.sheetIndex)) map.set(navItem.sheetIndex, index);
-    });
-    return map;
-  }, [navItems]);
-
-
-  // Precomputed once per `sections` change: recipe item id → its section id,
-  // that section's index in `sections`, and the item's index within the
-  // section; plus section id → section index. Replaces the per-call linear
-  // scans the two lookups below used to do, which ran O(sections × items) for
-  // every rail row on every render (i.e. every scroll-driven re-render).
-  const sectionLookup = useMemo(() => {
-    const byItemId = new Map<string, { sectionId: string; sectionIndex: number; itemIndex: number }>();
-    const indexById = new Map<string, number>();
-    sections.forEach((section, sectionIndex) => {
-      indexById.set(section.id, sectionIndex);
-      section.items.forEach((item, itemIndex) => {
-        byItemId.set(item.id, { sectionId: section.id, sectionIndex, itemIndex });
-      });
-    });
-    return { byItemId, indexById };
-  }, [sections]);
-
-  function sectionAndIndexForItem(itemId: string): { sectionId: string; index: number } | null {
-    const hit = sectionLookup.byItemId.get(itemId);
-    return hit ? { sectionId: hit.sectionId, index: hit.itemIndex } : null;
-  }
-
-  function sectionForNavItem(navItem: NavItem | null): { id: string; index: number } | null {
-    if (!navItem) return null;
-    if (navItem.kind === "divider") {
-      const sectionIndex = sectionLookup.indexById.get(navItem.recipeId);
-      return sectionIndex === undefined ? null : { id: navItem.recipeId, index: sectionIndex };
-    }
-    if (navItem.kind === "recipe") {
-      const hit = sectionLookup.byItemId.get(navItem.recipeId);
-      return hit ? { id: hit.sectionId, index: hit.sectionIndex } : null;
-    }
-    return null;
-  }
-
-
-  const itemIdsForSection = useCallback((sectionId: string): string[] => {
-    return sections.find((section) => section.id === sectionId)?.items.map((item) => item.id) ?? [];
-  }, [sections]);
   const { enterOrganizeMode, exitOrganizeMode, moveRecipesToSection, removeRecipesFromChapter } = useOrganizeMode({ railScrollRef, setOrganizeAnimating, organizeMode, setOrganizeMode, setOrganizeWide, markCustomOrder, projectMeta, itemIdsForSection, sections });
-
-
-  /**
-   * Change recipe's import, while it runs and until its recipe has a page:
-   * the recipe it replaces stands in for it (`replacingRecipe`), so it gets
-   * no loading card or rail row of its own. A failure is never hidden: the
-   * swap is over, and the failed import shows the usual way.
-   */
-  const replacingImportIds = useMemo(() => {
-    if (!replacing) return null;
-    const ids = queue.items
-      .filter((item) => !replacing.baseline.has(item.id) && item.status !== "error")
-      .map((item) => item.id);
-    return ids.length > 0 ? new Set(ids) : null;
-  }, [replacing, queue.items]);
-  /**
-   * Whether the old recipe still has a page to stand in on. After the new one
-   * lands, the old page lasts until the sheets are rebuilt; from then until the
-   * new page is drawn, the usual loading card holds the slot instead.
-   */
-  const oldPageShown = Boolean(replacing && navItems.some((navItem) => navItem.recipeId === replacing.oldId));
-  const standingIn = Boolean(replacing && (!replacing.landedId || oldPageShown));
-  const hiddenImportIds = standingIn ? replacingImportIds : null;
-  const replacingRecipe = useMemo(() => {
-    if (!replacing || !standingIn || !replacingImportIds) return null;
-    const item = queue.items.find((candidate) => replacingImportIds.has(candidate.id));
-    return item ? { recipeId: replacing.oldId, item } : null;
-  }, [replacing, standingIn, replacingImportIds, queue.items]);
-
-  // Imports started from this page stay in the rail until they either become a
-  // real page or the cook removes them. In particular, an error must not vanish
-  // merely because it is no longer in the parsing state.
-  const pendingImportItems = queue.items.filter((item) =>
-    !hiddenImportIds?.has(item.id) && (
-    // A failure is TERMINAL, so it is always ours to show — including one that
-    // arrived before this page did, or survived a reload. The `isOursToAwait`
-    // caution exists because a parse can still be running inside another hook
-    // instance we will never hear from; nothing is still running here, so the
-    // card renders complete, with working actions, immediately. Left narrow,
-    // a failed import reloads into being invisible-but-present in the queue,
-    // which is the dead-import-nobody-can-see bug the old toast was chasing.
-    item.status === "error"
-      ? true
-      : item.status === "parsing" && isOursToAwait(item.id)),
-  );
-  // Carried as items rather than a count so each placeholder is keyed by the
-  // import it belongs to — which is what lets a page become that recipe in
-  // place instead of one anonymous spinner leaving as another card arrives.
-  const parsingImports = pendingImportItems.filter((item) => item.status === "parsing");
-
-  /**
-   * Still parsing, plus anything parsed whose page has not landed yet.
-   *
-   * The deck keeps one placeholder from the moment an import starts until the
-   * page that replaces it is actually there. Without the second half the card
-   * was pulled the instant parsing ended and the page arrived a beat later,
-   * with nothing in between.
-   */
-  const deckPendingImports = useMemo(() => {
-    const paged = new Set(navItems.map((navItem) => navItem.recipeId));
-    // Derived, not stored. Holding this in state meant setting it from an
-    // effect, which runs AFTER the render that dropped the item from
-    // `parsingImports` — so there was still one frame with neither, and the
-    // placeholder blinked out and back before the page arrived.
-    const waitingForAPage = queue.items.filter(
-      (item) =>
-        item.status === "ready" &&
-        item.recipe &&
-        isOursToAwait(item.id) &&
-        !paged.has(item.id) &&
-        !hiddenImportIds?.has(item.id),
-    );
-    if (waitingForAPage.length === 0) return parsingImports;
-    return [...parsingImports, ...waitingForAPage];
-  }, [parsingImports, navItems, queue.items, isOursToAwait, hiddenImportIds]);
-
-  const parsingImportCount = parsingImports.length;
-  /**
-   * Failures hold their slot instead of becoming a toast.
-   *
-   * A persistent card answers "what happened to the one I just added?" after
-   * a toast would have expired. It deliberately offers one recovery route:
-   * reopen the shared Add recipes sheet and choose another source. Repeating
-   * the same parse is normally deterministic, and separate paste/photo buttons
-   * only recreated part of that sheet here.
-   */
-  const failedImports = pendingImportItems.filter((item) => item.status === "error");
-
-  const sectionTitleForId = useCallback((sectionId: string): string => {
-    return sections.find((section) => section.id === sectionId)?.title?.trim() || "chapter";
-  }, [sections]);
   const { setArtPhoto, setArtCaption, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, moveRecipeToSection, moveRecipeToNewSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, addSectionDivider, addStructureSection, editingSectionId, editingSectionTitle, newSectionTitleId, editSectionTitle, commitSectionEdit, startSectionEdit } = useChapterEditing({ sections, projectMeta, setPendingFocusNavId, setPendingRailChapterFocusId, sectionTitleForId, showToast, setPendingDelete, itemIdsForSection });
 
   // The single per-recipe photo axis, matching the book-wide "Photos" control:
@@ -900,64 +695,6 @@ export default function PrintPage() {
     },
     [photoModeFor, projectMeta.meta.itemPlacements, bookPhotoAbove],
   );
-
-  const requestDeleteNavItem = useCallback((navItem: NavItem) => {
-    // Which page this is, decided in one tested place (lib/pageDeletion): a
-    // kind not listed there used to fall through to "the front cover".
-    const deletion = pageDeletionFor(navItem);
-    switch (deletion.kind) {
-      case "recipe": {
-        const item = items?.find((candidate) => candidate.id === deletion.recipeId && candidate.recipe);
-        setPendingDelete({
-          kind: "recipe",
-          id: deletion.recipeId,
-          title: item?.recipe?.title || item?.title || "this recipe",
-        });
-        return;
-      }
-      case "recipe-photo-page":
-        // The full-page photo goes; the photo itself stays, back in the recipe's
-        // own page. Nothing is lost, so no confirm, like a chapter's photo page.
-        setRecipePhotoMode(deletion.recipeId, "card");
-        return;
-      case "chapter":
-        setPendingDelete({
-          kind: "section",
-          id: deletion.sectionId,
-          title: sectionTitleForId(deletion.sectionId),
-          recipeIds: itemIdsForSection(deletion.sectionId),
-        });
-        return;
-      case "chapter-photo-page":
-        // The facing page's OWN delete, not the chapter's: clearing it drops
-        // the art (photo/collage/caption), which collapses the leaf away, like
-        // picking "None" in its photo dialog. No confirm: re-added in a click.
-        setArtPhoto(deletion.sectionId, "none");
-        setArtCaption(deletion.sectionId, undefined);
-        return;
-      case "book-page": {
-        // A blank or image page of the book's own: nothing to lose but the page.
-        const id = deletion.pageId;
-        removeFromJob([id]);
-        queue.remove(id);
-        return;
-      }
-      case "contents":
-        // Generated from the book, so nothing of the cook's to lose: it goes
-        // without a confirm and comes back whole from the rail's "Add".
-        projectMeta.setTableOfContents(false);
-        return;
-      case "cover":
-        setPendingDelete({
-          kind: "cover",
-          side: deletion.side,
-          title: navItem.label || (deletion.side === "front" ? "cover" : "back cover"),
-        });
-        return;
-    }
-    // `queue.remove` and `setRecipePhotoMode` read current state when called.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, itemIdsForSection, sectionTitleForId, setArtPhoto, setArtCaption, projectMeta]);
 
   const [mobileDrawer, setMobileDrawer] = useState<"template" | null>(null);
   const { offerFeedbackDialog, handoffPhotosRef, hasProRef, cardDeckDrawn } = usePrintReadiness({ items, bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, cookbookModeRef, setShowDonateDialog, projectMeta });
@@ -1950,38 +1687,6 @@ export default function PrintPage() {
     setShowCookPilotLogin(false);
   }, [cookPilotUser, revenueCatUserId]);
 
-  useEffect(() => {
-    if (!cookPilotUser) {
-      setMirroredEntitlements(null);
-      setMirrorSyncedAtMs(null);
-      setFirstCookbookGrantedAt(null);
-      return;
-    }
-    let cancelled = false;
-    loadRecipePrinterUserProfile(cookPilotUser.uid)
-      .then((profile) => {
-        if (cancelled) return;
-        setMirroredEntitlements(profile.mirroredEntitlements);
-        setMirrorSyncedAtMs(profile.syncedAtMs);
-        setFirstCookbookGrantedAt(profile.firstCookbookGrantedAt);
-        setProfileSettledUid(cookPilotUser.uid);
-      })
-      .catch((error) => {
-        if (cancelled) return;
-        setProfileSettledUid(cookPilotUser.uid);
-        console.warn("RecipePrinter: could not load account profile", error);
-        // Leave mirroredEntitlements/mirrorSyncedAtMs at whatever they were —
-        // a Firestore read failure here shouldn't discard an already-loaded
-        // fallback the live-SDK path might still need a moment from now.
-      });
-    return () => {
-      cancelled = true;
-    };
-    // Same again: keyed on the uid, so a token refresh does not re-read the
-    // profile document for an account that has not changed. /projects already
-    // keys its account effects this way and documents why.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cookPilotUser?.uid]);
 
   // WebKit fits the page's WIDTH to the printable area, never its height, so a
   // 6x4 card needs a print box shaped for that (see `.rp-webkit-print` in
@@ -2268,104 +1973,11 @@ export default function PrintPage() {
   });
   // Every page's photo controls and the book-wide photo settings (app/print/features/photos).
   const { recipePhotoShown, setRecipePhotoMode, showNewPhoto, renderPageImagePicker, elementPhotoCrop, setRecipePhotoChoice, photoStyleTip, dismissPhotoStyleTip, setBookShowSourceUrl, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, renderCoverPhotoControl, renderImagePagePhotoControl, bookPhotoStyle, applyBookPhotoStyle, setAllShowPhoto } = usePhotoControls({ items, cookbookMode, photoChoiceFor, projectMeta, showPhoto, bookImageOf, photoStyle, bookPhotoAbove, setShowSourceUrl, setShowPhoto, sections, photoDialogSignal, clearPhotoDialogSignal, bookSectionImages, showEmptyFields, activeRecipeId, keepEditingRef, setPendingFocusRecipeId, openPhotoDialog, ownPhotosOnly, queue, photoModeFor, setMobileDrawer, setBookSheet, setSidePanelsHidden, coverPhotoCandidates, previewDims, importedBookPhotoOf, updateRecipeAndRevealPhoto, recipeCount, coverForSide, defaultCover, setCoverForSide });
+  const { requestDeleteNavItem } = usePageDeletion({ items, setPendingDelete, setRecipePhotoMode, sectionTitleForId, itemIdsForSection, setArtPhoto, setArtCaption, removeFromJob, queue, projectMeta });
+
   const { renderPrintSettingsFields, renderPageSettings } = useConfigPanelSections({ twoPerSheetOffered, twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, hasRecipeBackSide, projectMeta, doubleSided, setDoubleSided, activeNavItem, coverSideFromNavItem, openPhotoDialog, requestDeleteNavItem, coverForSide, setCoverForSide, renderPageImagePicker, items, queue, coverPhotoCandidates, elementPhotoCrop, photoDialogSignal, clearPhotoDialogSignal, sections, photoStyle, bookSectionImages, setArtPhoto, setArtCaption, showDescription, photoModeFor, photoChoiceFor, setRecipePhotoChoice, bookImageOf, fieldSwitches, cookbookMode, showSourceUrl, moveRecipeToSection, moveRecipeToNewSection });
+  useRailKeyboard({ activeNavItem, showAddRecipeDialog, pendingDelete, showDonateDialog, showFeedbackDialog, showCookPilotLogin, requestDeleteNavItem, effectiveRailSelection, addMenuOpen, addMenuRef, setAddMenuOpen, clearRailSelection, cookbookMode, items });
 
-
-  // Delete/Backspace on the selected recipe opens a confirm dialog rather
-  // than deleting immediately — but only when focus isn't inside an editable
-  // field (inline title/ingredient/step editing uses real inputs, where
-  // Backspace/Delete need to keep deleting characters) and no other dialog is
-  // already up.
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Delete" && event.key !== "Backspace") return;
-      const target = event.target;
-      const isEditable =
-        target instanceof HTMLElement &&
-        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
-      if (isEditable) return;
-      /**
-       * Selected text means the keystroke is aimed at words, not at the recipe.
-       *
-       * Dragging across two steps selects across two separate textareas, so the
-       * drag ends outside the field it began in: the inline editor commits and
-       * closes, focus falls back to the document, and `isEditable` above is
-       * false by the time the cook presses Backspace to delete what they just
-       * highlighted. Watched in a session replay — someone selecting a few
-       * steps to delete them got the delete-this-recipe confirm instead, and
-       * took it.
-       */
-      const selection = window.getSelection();
-      if (selection && !selection.isCollapsed && selection.toString().trim()) return;
-      if (!activeNavItem) return;
-      if (
-        showAddRecipeDialog ||
-        pendingDelete ||
-        showDonateDialog ||
-        showFeedbackDialog ||
-        showCookPilotLogin
-      ) {
-        return;
-      }
-      event.preventDefault();
-      requestDeleteNavItem(activeNavItem);
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [
-    activeNavItem,
-    showAddRecipeDialog,
-    pendingDelete,
-    showDonateDialog,
-    showFeedbackDialog,
-    showCookPilotLogin,
-    requestDeleteNavItem,
-  ]);
-  /**
-   * Close the rail's Add overflow on an outside click. Escape also clears any
-   * organizer selection; normal recipe clicks manage selection themselves.
-   *
-   * The one dismissal in the app that deliberately is NOT `useMenuDismiss`, so
-   * it does not read as the last copy nobody got round to. Two reasons, either
-   * of which would be enough:
-   *
-   * - The Add menu is PORTALLED to the body (see `recipe-page-rail__add-menu`
-   *   in PageRail), so "inside" is not `contains` on one ref — the hook's whole
-   *   containment test. Teaching it a second ref or a selector to cover this
-   *   one caller is how a shared thing becomes a confusing one.
-   * - Escape here does two jobs. It shuts the menu AND clears the rail
-   *   selection, which is page state the rail's own menus have no business
-   *   touching.
-   */
-  useEffect(() => {
-    const hasSelection = effectiveRailSelection.size >= 2;
-    if (!addMenuOpen && !hasSelection) return;
-    function onPointerDown(event: PointerEvent) {
-      const target = event.target as Node;
-      // The menu itself is portalled to the body, so containment in the add row
-      // no longer covers it — a click on "Add chapter" would close the menu
-      // before its own handler ran.
-      const inMenu =
-        target instanceof Element && target.closest(".recipe-page-rail__add-menu") !== null;
-      if (addMenuOpen && !inMenu && !addMenuRef.current?.contains(target)) setAddMenuOpen(false);
-    }
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
-      setAddMenuOpen(false);
-      clearRailSelection();
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [addMenuOpen, clearRailSelection, effectiveRailSelection.size]);
-  // Selection is a cookbook-only, page-scoped concern: drop it whenever we leave
-  // cookbook mode or the recipe set changes, so stale ids can't linger.
-  useEffect(() => {
-    clearRailSelection();
-  }, [clearRailSelection, cookbookMode, items]);
 
   /**
    * A bookmarked project link that cannot be opened. Must come BEFORE the
@@ -2373,64 +1985,10 @@ export default function PrintPage() {
    * that gate would otherwise render a spinner that never resolves.
    */
   if (projectAccess) {
-    const copy = {
-      "needs-auth": {
-        title: "Sign in to see your project",
-        body: "Your projects are saved to your account. Sign in and this one will be right here.",
-        action: "Sign in",
-      },
-      missing: {
-        title: "We couldn't find that project",
-        body: "It might be saved to a different account. Signing in with that one will bring it back.",
-        action: "Try another account",
-      },
-      failed: {
-        title: "That project didn't load",
-        body: "Something went wrong on the way to your account. Your project is safe, so it's worth another try.",
-        action: "Try again",
-      },
-    }[projectAccess];
     return (
-      <div className="h-full flex flex-col">
-        <SiteHeader sticky chrome />
-        <div className="flex-1 flex flex-col items-center justify-center gap-cp-4 text-center px-cp-6">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--cp-accent-warm)]">
-            <BookIcon size={28} className="text-[var(--cp-on-accent-warm)]" />
-          </div>
-          <p className="font-bold text-cp-h2">{copy.title}</p>
-          <p className="text-ink-soft max-w-sm leading-relaxed">{copy.body}</p>
-          <div className="flex flex-wrap items-center justify-center gap-cp-3">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                if (projectAccess === "failed") {
-                  window.location.reload();
-                  return;
-                }
-                setCookPilotLoginReason("default");
-                setShowCookPilotLogin(true);
-              }}
-            >
-              {copy.action}
-            </button>
-            <Link href="/" className="btn btn-secondary">
-              Back to your recipes
-            </Link>
-          </div>
-        </div>
-        {showCookPilotLogin && !cookPilotUser && (
-          <CookPilotLoginDialog
-            onClose={() => {
-              setShowCookPilotLogin(false);
-              cancelSaveAfterLogin();
-            }}
-            onAuthenticated={() => setShowCookPilotLogin(false)}
-            reason={cookPilotLoginReason === "save" ? "default" : cookPilotLoginReason}
-            intro={signInIntro()}
-          />
-        )}
-      </div>
+      <ProjectUnavailable
+        {...{ projectAccess, showCookPilotLogin, setShowCookPilotLogin, cookPilotLoginReason, setCookPilotLoginReason, cookPilotUser, cancelSaveAfterLogin, signInIntro }}
+      />
     );
   }
 
