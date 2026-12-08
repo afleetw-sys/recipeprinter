@@ -13,9 +13,8 @@ import { DeckSpread, PageSheet, type NavItem } from "@/lib/usePrintSheets";
 import { PAGE_DIMS } from "@/lib/printGeometry";
 import { useDeckScroller } from "@/lib/useDeckScroller";
 import type { PrintCardSize, QueueItem } from "@/types/recipe";
-import { AddTarget } from "@/lib/book/landing";
 import { PhotoStyle } from "@/lib/project";
-import { useDeckFocusStore, usePrintJobStore } from "@/app/print/state/stores";
+import { useAddTargetStore, useDeckFocusStore, usePrintJobStore } from "@/app/print/state/stores";
 
 /** How far the deck's zoom can travel either side of fit-to-window. */
 const DECK_ZOOM_MIN = 0.5;
@@ -38,12 +37,13 @@ export interface DeckNavigationDeps {
   parsingImportCount: number;
   isOursToAwait: (id: string) => boolean;
   parsingImports: QueueItem[];
-  addTarget: AddTarget;
   photoStyle: PhotoStyle;
   layoutCurrent: boolean;
 }
 
-export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookView, spreads, previewCardSize, sheets, continueOnBack, singleRecipePrintView, spreadWidth, previewDims, sidePanelsHidden, parsingImportCount, isOursToAwait, parsingImports, addTarget, photoStyle, layoutCurrent }: DeckNavigationDeps) {
+export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookView, spreads, previewCardSize, sheets, continueOnBack, singleRecipePrintView, spreadWidth, previewDims, sidePanelsHidden, parsingImportCount, isOursToAwait, parsingImports, photoStyle, layoutCurrent }: DeckNavigationDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { addTarget } = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { followImportAfterScaffoldRef, setPendingFocusRecipeId, followImportTick, pendingFocusNavId, pendingFocusRecipeId, setPendingFocusNavId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).

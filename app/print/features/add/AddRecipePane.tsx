@@ -8,14 +8,10 @@ import { AddRecipeDialog } from "@/components/AddRecipeDialog";
 import { track } from "@/lib/analytics";
 import { SavedRecipesContext } from "@/components/import/SavedRecipesSource";
 import { QueueItem, Section } from "@/types/recipe";
-import { MutableRefObject } from "react";
-import { Swap } from "@/lib/book/landing";
-import { useAddDialogStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { useAddDialogStore, useAddTargetStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface AddRecipePaneProps {
   savedRecipesSource: { uid: string; currentProjectId: string; onAdd: (copies: QueueItem[]) => number; } | null;
-  swapRef: MutableRefObject<Swap | null>;
-  cancelSwap: () => void;
   armSwap: () => void;
   multiRecipeAddLocked: boolean;
   singleRecipeOnly: boolean;
@@ -24,7 +20,9 @@ export interface AddRecipePaneProps {
   sections: Section[];
 }
 
-export function AddRecipePane({ savedRecipesSource, swapRef, cancelSwap, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, sections }: AddRecipePaneProps) {
+export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, sections }: AddRecipePaneProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { swapRef, cancelSwap } = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { showAddRecipeDialog, setShowAddRecipeDialog, setAddDialogFrom, setAddingFirstRecipe, setAddDialogPrimarySource, setSwapDialogOpen, addingFirstRecipe, swapDialogOpen, addDialogPrimarySource, addDialogFrom } = useAddDialogStore();
   // Read from the print page's stores (app/print/state/stores.tsx).

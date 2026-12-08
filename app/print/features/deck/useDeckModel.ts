@@ -7,17 +7,17 @@
 import { useCallback, useMemo } from "react";
 import { type NavItem } from "@/lib/usePrintSheets";
 import { Section } from "@/types/recipe";
-import { Replacing } from "@/app/print/state/importLanding";
-import { useQueueStore } from "@/app/print/state/stores";
+import { useAddTargetStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface DeckModelDeps {
   sections: Section[];
   navItems: NavItem[];
-  replacing: Replacing | null;
   isOursToAwait: (id: string) => boolean;
 }
 
-export function useDeckModel({ sections, navItems, replacing, isOursToAwait }: DeckModelDeps) {
+export function useDeckModel({ sections, navItems, isOursToAwait }: DeckModelDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { replacing } = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const queue = useQueueStore();
   // Per-recipe photo now travels baked into each slot's `showPhoto` (resolved

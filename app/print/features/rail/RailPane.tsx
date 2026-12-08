@@ -9,12 +9,11 @@ import { BookPageSlot, PageRail } from "@/components/print/PageRail";
 import { ICON_SIZE, SidePanelsIcon } from "@/components/icons";
 import { RailResizer } from "@/components/print/RailResizer";
 import { RailWidthMode } from "@/lib/railWidth";
-import { PrintCardSize, QueueItem, RailSortMode, Recipe, RecipePrintTemplate, Section } from "@/types/recipe";
+import { PrintCardSize, QueueItem, Recipe, RecipePrintTemplate, Section } from "@/types/recipe";
 import { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { RailDragController } from "@/lib/useRailDrag";
 import { DeckSpread, NavItem, PageSheet } from "@/lib/usePrintSheets";
-import { AddTarget } from "@/lib/book/landing";
-import { useAddDialogStore, useBookSettingsStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
+import { useAddDialogStore, useAddTargetStore, useBookSettingsStore, useBookSortStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface RailPaneProps {
   organizeWide: boolean;
@@ -62,24 +61,23 @@ export interface RailPaneProps {
   goToPageSlide: (index: number) => void;
   missingBookPages: BookPageSlot[];
   addBookPage: (page: BookPageSlot) => void;
-  addTarget: AddTarget;
   pendingImportItems: QueueItem[];
-  aimAdd: (target: AddTarget) => void;
   openAddRecipeBelow: (navItem?: NavItem | null) => void;
   addSectionDivider: () => void;
   addBlankPage: (navItem?: NavItem | null) => void;
   makeSectionFromSelection: (selection?: ReadonlySet<string>, { editOnPage }?: { editOnPage?: boolean; }) => void;
   moveRecipesToSection: (ids: string[], sectionId: string) => void;
   removeRecipesFromChapter: (ids: string[]) => void;
-  railSortMode: RailSortMode;
-  applyRailSort: (mode: RailSortMode) => void;
   linkedNote: (itemId: string) => string | null;
   cookbookMode: boolean;
   openPrintAsCards: (ids?: string[]) => void;
   replaceInRecipes: (changes: Array<{ id: string; recipe: Recipe; }>, count: number) => void;
 }
 
-export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailWidth, exitOrganizeMode, enterOrganizeMode, sidePanelsHidden, setSidePanelsHidden, recipeCount, railBookHeader, bookCapReached, hasGiftCredit, buyBookThenAdd, multiRecipeAddLocked, railScrollRef, railDrag, railSelection, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, organizeMode, cookbookView, navItems, navIndexForSheet, railRows, sheets, spreads, sections, sectionForNavItem, sectionAndIndexForItem, sectionTitleForId, itemIdsForSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, activeNavIndex, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, missingBookPages, addBookPage, addTarget, pendingImportItems, aimAdd, openAddRecipeBelow, addSectionDivider, addBlankPage, makeSectionFromSelection, moveRecipesToSection, removeRecipesFromChapter, railSortMode, applyRailSort, linkedNote, cookbookMode, openPrintAsCards, replaceInRecipes }: RailPaneProps) {
+export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailWidth, exitOrganizeMode, enterOrganizeMode, sidePanelsHidden, setSidePanelsHidden, recipeCount, railBookHeader, bookCapReached, hasGiftCredit, buyBookThenAdd, multiRecipeAddLocked, railScrollRef, railDrag, railSelection, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, organizeMode, cookbookView, navItems, navIndexForSheet, railRows, sheets, spreads, sections, sectionForNavItem, sectionAndIndexForItem, sectionTitleForId, itemIdsForSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, activeNavIndex, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, missingBookPages, addBookPage, pendingImportItems, openAddRecipeBelow, addSectionDivider, addBlankPage, makeSectionFromSelection, moveRecipesToSection, removeRecipesFromChapter, linkedNote, cookbookMode, openPrintAsCards, replaceInRecipes }: RailPaneProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { addTarget, aimAdd } = useAddTargetStore();
+  const { railSortMode, applyRailSort } = useBookSortStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { railShake } = useDeckFocusStore();
   const { setShowAddRecipeDialog, setAddDialogFrom, addMenuOpen, setAddMenuOpen, addMenuRef } = useAddDialogStore();

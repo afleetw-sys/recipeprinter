@@ -14,7 +14,7 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 
 import { replacementTarget } from "@/lib/addRecipeTarget";
 import { addTargetFrom, NO_ADD_TARGET, planLanding, swapOutcome, type AddTarget, type Swap } from "@/lib/book/landing";
 import type { QueueItem } from "@/types/recipe";
-import { useDeckFocusStore, usePrintJobStore, useQueueStore } from "./stores";
+import { useAddTargetStore, useDeckFocusStore, usePrintJobStore, useQueueStore } from "./stores";
 
 /**
  * The recipe Change recipe is replacing, while its replacement imports: that
@@ -72,8 +72,7 @@ export function useAddTarget() {
  * still lands here), completes or abandons a swap, and stops the old recipe
  * standing in once its replacement has a page.
  */
-export function useImportArrival({ landing, sections, navItems, isOursToAwait, itemIdsForSection, moveProjectItem, onArrived }: {
-  landing: ReturnType<typeof useAddTarget>;
+export function useImportArrival({ sections, navItems, isOursToAwait, itemIdsForSection, moveProjectItem, onArrived }: {
   sections: ReadonlyArray<{ id: string; items: ReadonlyArray<{ id: string }> }>;
   /** The deck's pages, in order. */
   navItems: ReadonlyArray<{ recipeId?: string }>;
@@ -84,6 +83,8 @@ export function useImportArrival({ landing, sections, navItems, isOursToAwait, i
   /** After the recipes land: anything the page does with them (a cookbook shows a recipe's own photo). */
   onArrived: (arrived: QueueItem[]) => void;
 }) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const landing = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setPendingFocusRecipeId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).

@@ -22,9 +22,8 @@ import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { projectFullMessage } from "@/lib/projectCapacity";
 import { CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
 import { User } from "firebase/auth";
-import { Swap } from "@/lib/book/landing";
 import { CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
-import { usePrintJobStore, useQueueStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
+import { useAddTargetStore, usePrintJobStore, useQueueStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
 
 export interface ImportGatesDeps {
   owned: Ownership;
@@ -39,14 +38,15 @@ export interface ImportGatesDeps {
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
   openProUpgradeDialogRef: MutableRefObject<(trigger: string) => void>;
   singleRecipeOnly: boolean;
-  swapRef: MutableRefObject<Swap | null>;
   openBookBought: boolean;
   importsUnlimited: boolean;
   customerInfoStatus: CustomerInfoLoadStatus;
   openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, cookbookPurchaseThenRef, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, swapRef, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog }: ImportGatesDeps) {
+export function useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, cookbookPurchaseThenRef, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog }: ImportGatesDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { swapRef } = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { recipeChoice, holdRecipeChoice } = useRecipeChoiceStore();
   // Read from the print page's stores (app/print/state/stores.tsx).

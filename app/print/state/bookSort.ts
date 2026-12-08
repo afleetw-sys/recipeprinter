@@ -6,7 +6,7 @@
  * page unchanged: the same "Sort by" switch, the same standing A–Z, the same
  * snapshot of the custom order. The rules are lib/book/sort.ts.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
 import { placingByHandChangesSort, switchSort } from "@/lib/book/sort";
 import { asDerived } from "@/lib/editHistory";
@@ -14,23 +14,46 @@ import type { ProjectMeta, useProjectMeta } from "@/lib/project";
 import { sectionOrderChanged, sortSectionsByTitle } from "@/lib/sectionSort";
 import type { QueueItem, RailSortMode } from "@/types/recipe";
 
-export function useBookSort(projectMeta: ReturnType<typeof useProjectMeta>, items: QueueItem[] | null) {
+type ProjectMetaStore = ReturnType<typeof useProjectMeta>;
+
+const titleLookup = (items: QueueItem[] | null) => (itemId: string) => {
+  const item = items?.find((entry) => entry.id === itemId);
+  return (item?.recipe?.title || item?.title || "").trim();
+};
+
+/**
+ * The sort's state and actions (held in PrintStoresProvider). The standing
+ * A–Z effect is `useBookSortLifecycle`, run with the other stores' effects.
+ */
+export function useBookSortState(projectMeta: ProjectMetaStore, items: QueueItem[] | null) {
   const railSortMode: RailSortMode = projectMeta.meta.railSortMode ?? "custom";
   const [customOrderUndo, setCustomOrderUndo] = useState<ProjectMeta["sections"] | null>(null);
+  const { sections } = projectMeta.meta;
+  const { setSectionStructure, setRailSortMode } = projectMeta;
 
-  function recipeTitleForId(itemId: string) {
-    const item = items?.find((entry) => entry.id === itemId);
-    return (item?.recipe?.title || item?.title || "").trim();
-  }
+  const applyRailSort = useCallback(
+    (mode: RailSortMode) => {
+      const change = switchSort(railSortMode, mode, sections, customOrderUndo, titleLookup(items));
+      if (!change) return;
+      setCustomOrderUndo(change.customOrderUndo);
+      if (change.structure) setSectionStructure(change.structure);
+      setRailSortMode(change.mode);
+      track("cookbook_sorted", { mode: change.mode });
+    },
+    [railSortMode, sections, customOrderUndo, items, setSectionStructure, setRailSortMode],
+  );
 
-  function applyRailSort(mode: RailSortMode) {
-    const change = switchSort(railSortMode, mode, projectMeta.meta.sections, customOrderUndo, recipeTitleForId);
-    if (!change) return;
-    setCustomOrderUndo(change.customOrderUndo);
-    if (change.structure) projectMeta.setSectionStructure(change.structure);
-    projectMeta.setRailSortMode(change.mode);
-    track("cookbook_sorted", { mode: change.mode });
-  }
+  /** A recipe dragged or moved by hand: the book is in custom order again. */
+  const markCustomOrder = useCallback(() => {
+    if (!placingByHandChangesSort(railSortMode, customOrderUndo)) return;
+    setRailSortMode("custom");
+    setCustomOrderUndo(null);
+  }, [railSortMode, customOrderUndo, setRailSortMode]);
+
+  return [{ railSortMode, applyRailSort, markCustomOrder }, { railSortMode, sections, items, setSectionStructure }] as const;
+}
+
+export function useBookSortLifecycle({ railSortMode, sections, items, setSectionStructure }: ReturnType<typeof useBookSortState>[1]) {
 
   /**
    * A–Z is a standing choice, not a one-off action.
@@ -50,21 +73,14 @@ export function useBookSort(projectMeta: ReturnType<typeof useProjectMeta>, item
    */
   useEffect(() => {
     if (railSortMode !== "title") return;
-    const sorted = sortSectionsByTitle(projectMeta.meta.sections, recipeTitleForId);
-    if (!sectionOrderChanged(projectMeta.meta.sections, sorted)) return;
+    const sorted = sortSectionsByTitle(sections, titleLookup(items));
+    if (!sectionOrderChanged(sections, sorted)) return;
     // Follows from the edit that moved or renamed a recipe, and undoes with it.
-    asDerived(() => projectMeta.setSectionStructure(sorted));
-    // `recipeTitleForId` reads `items`, so that is the dependency that carries
-    // a rename; it is redeclared each render and cannot be one itself.
+    asDerived(() => setSectionStructure(sorted));
+    // `items` carries a rename. Not `setSectionStructure`: the effect ran on
+    // the sections, the mode and the recipes when it lived in the page, and
+    // still does.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [railSortMode, projectMeta.meta.sections, items]);
-
-  /** A recipe dragged or moved by hand: the book is in custom order again. */
-  function markCustomOrder() {
-    if (!placingByHandChangesSort(railSortMode, customOrderUndo)) return;
-    projectMeta.setRailSortMode("custom");
-    setCustomOrderUndo(null);
-  }
-
-  return { railSortMode, applyRailSort, markCustomOrder };
+  }, [railSortMode, sections, items]);
 }
+

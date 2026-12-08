@@ -11,7 +11,7 @@ import { Dispatch, MutableRefObject, SetStateAction, useEffect, useRef } from "r
 import { useRailDrag, type RailDragKind, type RailDropResolved } from "@/lib/useRailDrag";
 import { QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
-import { useDeckFocusStore, useProjectMetaStore } from "@/app/print/state/stores";
+import { useBookSortStore, useDeckFocusStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface RailDragAndDropDeps {
   /** The rail's scrolling list, which every drop is measured against. */
@@ -28,12 +28,13 @@ export interface RailDragAndDropDeps {
   sectionAndIndexForItem: (itemId: string) => { sectionId: string; index: number; } | null;
   cookbookMode: boolean;
   enterOrganizeMode: () => void;
-  markCustomOrder: () => void;
   navItems: NavItem[];
   pendingImportItems: QueueItem[];
 }
 
-export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, markCustomOrder, navItems, pendingImportItems }: RailDragAndDropDeps) {
+export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, navItems, pendingImportItems }: RailDragAndDropDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { markCustomOrder } = useBookSortStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setPendingFocusNavId, pendingRailChapterFocusId, setPendingRailChapterFocusId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).

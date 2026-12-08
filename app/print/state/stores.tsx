@@ -12,7 +12,8 @@
  * still do: `StoreLifecycles` is rendered as the FIRST child, and React runs
  * passive effects child-first and siblings in order, so its effects (the
  * import's recipe choice read, queue, print job, project meta, then the print
- * output, as the page ran them) run before the page's. The output's are the only print listeners added at
+ * output, as the page ran them, then the book's standing A–Z sort, which the
+ * page ran next) run before the page's. The output's are the only print listeners added at
  * mount, so moving them earlier changes no handler's turn. The two page
  * effects that used to come earlier (timers) touch none of these stores.
  *
@@ -42,6 +43,8 @@ import { useBookIdentity, useSaveState } from "@/app/print/state/bookSession";
 import { useCookbookExport, usePrintOutputLifecycle, usePrintOutputState } from "@/app/print/state/output";
 import { useAddDialogState, useDeckFocusState, usePageDialogsState } from "@/app/print/state/uiState";
 import { useRecipeChoiceLifecycle, useRecipeChoiceState } from "@/app/print/state/recipeChoice";
+import { useBookSortLifecycle, useBookSortState } from "@/app/print/state/bookSort";
+import { useAddTarget } from "@/app/print/state/importLanding";
 
 type Queue = ReturnType<typeof useQueue>;
 type PrintJob = ReturnType<typeof usePrintJob>;
@@ -56,6 +59,8 @@ type AddDialog = ReturnType<typeof useAddDialogState>;
 type PageDialogs = ReturnType<typeof usePageDialogsState>;
 type DeckFocus = ReturnType<typeof useDeckFocusState>;
 type RecipeChoiceStore = ReturnType<typeof useRecipeChoiceState>[0];
+type BookSort = ReturnType<typeof useBookSortState>[0];
+type AddTarget = ReturnType<typeof useAddTarget>;
 type CookbookExportStore = { cookbookExport: ReturnType<typeof useCookbookExport>[0]; dispatchExport: ReturnType<typeof useCookbookExport>[1] };
 
 const QueueContext = createContext<Queue | null>(null);
@@ -72,6 +77,8 @@ const AddDialogContext = createContext<AddDialog | null>(null);
 const PageDialogsContext = createContext<PageDialogs | null>(null);
 const DeckFocusContext = createContext<DeckFocus | null>(null);
 const RecipeChoiceContext = createContext<RecipeChoiceStore | null>(null);
+const BookSortContext = createContext<BookSort | null>(null);
+const AddTargetContext = createContext<AddTarget | null>(null);
 
 function required<T>(value: T | null, name: string): T {
   if (value === null) throw new Error(`${name} is read outside PrintStoresProvider`);
@@ -92,6 +99,8 @@ export const useAddDialogStore = () => required(useContext(AddDialogContext), "T
 export const usePageDialogsStore = () => required(useContext(PageDialogsContext), "The page dialogs");
 export const useDeckFocusStore = () => required(useContext(DeckFocusContext), "Deck focus");
 export const useRecipeChoiceStore = () => required(useContext(RecipeChoiceContext), "The recipe choice");
+export const useBookSortStore = () => required(useContext(BookSortContext), "The book sort");
+export const useAddTargetStore = () => required(useContext(AddTargetContext), "The Add target");
 
 /**
  * The same object as last render while every field is the same. The store
@@ -116,18 +125,21 @@ function StoreLifecycles({
   printJob,
   projectMeta,
   output,
+  bookSort,
 }: {
   recipeChoice: ReturnType<typeof useRecipeChoiceState>[1];
   queue: ReturnType<typeof useQueueState>[1];
   printJob: ReturnType<typeof usePrintJobState>[1];
   projectMeta: ReturnType<typeof useProjectMetaState>[1];
   output: ReturnType<typeof usePrintOutputState>[1];
+  bookSort: ReturnType<typeof useBookSortState>[1];
 }) {
   useRecipeChoiceLifecycle(recipeChoice);
   useQueueLifecycle(queue);
   usePrintJobLifecycle(printJob);
   useProjectMetaLifecycle(projectMeta);
   usePrintOutputLifecycle(output);
+  useBookSortLifecycle(bookSort);
   return null;
 }
 
@@ -155,6 +167,8 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
   const pageDialogs = usePageDialogsState();
   const deckFocus = useDeckFocusState();
   const [recipeChoice, setRecipeChoice] = useRecipeChoiceState();
+  const [bookSort, bookSortLifecycle] = useBookSortState(projectMeta, printJob.items);
+  const addTarget = useAddTarget();
   const values = {
     identity: useStableObject(identity),
     saveState: useStableObject(saveState),
@@ -170,6 +184,8 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
     pageDialogs: useStableObject(pageDialogs),
     deckFocus: useStableObject(deckFocus),
     recipeChoice: useStableObject(recipeChoice),
+    bookSort: useStableObject(bookSort),
+    addTarget: useStableObject(addTarget),
   };
   // One provider per store, nested in this order around the lifecycles and
   // the page. The order doesn't matter (no provider reads another); every
@@ -182,6 +198,7 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
         printJob={printJobLifecycle}
         projectMeta={projectMetaLifecycle}
         output={outputLifecycle}
+        bookSort={bookSortLifecycle}
       />
       {children}
     </>
@@ -201,6 +218,8 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
     provide(PageDialogsContext, values.pageDialogs),
     provide(DeckFocusContext, values.deckFocus),
     provide(RecipeChoiceContext, values.recipeChoice),
+    provide(BookSortContext, values.bookSort),
+    provide(AddTargetContext, values.addTarget),
   ];
   return <>{layers.reduceRight<ReactNode>((inner, wrap) => wrap(inner), lifecyclesAndPage)}</>;
 }
