@@ -10,6 +10,7 @@ import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
 import { ICON_SIZE, PrintIcon, DownloadIcon, SpinnerIcon } from "@/components/icons";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { ExportOutput } from "@/types/export";
+import { usePrintOutputStore } from "@/app/print/state/stores";
 
 export interface HeaderPaneProps {
   renderProUpgradeButton: (size?: "header" | "compact") => JSX.Element | null;
@@ -23,17 +24,17 @@ export interface HeaderPaneProps {
   printBlocked: boolean;
   pressPrint: (event: ReactPointerEvent) => void;
   warmPrint: () => void;
-  coolPrint: () => void;
   handlePrint: ({ deferred }?: { deferred?: boolean; }) => Promise<void>;
   printSpinner: boolean;
   cookbookLocked: boolean;
   hasGiftCredit: boolean;
-  cardDownloadBusy: boolean;
   handleDownloadCards: (output: ExportOutput) => Promise<void>;
   handleNavigateHome: () => void;
 }
 
-export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, coolPrint, handlePrint, printSpinner, cookbookLocked, hasGiftCredit, cardDownloadBusy, handleDownloadCards, handleNavigateHome }: HeaderPaneProps) {
+export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, hasGiftCredit, handleDownloadCards, handleNavigateHome }: HeaderPaneProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { coolPrint, cardDownloadBusy } = usePrintOutputStore();
   return (
     <>
       {/* The header sits in its own wrapper so `.recipe-print-page` stays a

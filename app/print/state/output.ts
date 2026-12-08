@@ -56,7 +56,12 @@ export interface PrintRequest {
   handOff: (summary: PrintAttemptSummary) => boolean;
 }
 
-export function usePrintOutput({ onPrintClosed }: { onPrintClosed: () => void }) {
+/**
+ * The output's state and actions without its effects. `usePrintOutput` is
+ * this plus `usePrintOutputLifecycle`; the print page's provider holds them
+ * apart so the effects run ahead of the page's (app/print/state/stores.tsx).
+ */
+export function usePrintOutputState() {
   /** A print we started is under way, until `afterprint` (or no dialog). */
   const printRequestedRef = useRef(false);
   // The document title becomes the browser's default "Save as PDF" filename,
@@ -65,14 +70,6 @@ export function usePrintOutput({ onPrintClosed }: { onPrintClosed: () => void })
   /** The print under way, from the press until its spinner is done (see
       lib/printAttempt). Null between prints. */
   const printAttemptRef = useRef<PrintAttempt | null>(null);
-  useEffect(
-    () => () => {
-      // Leaving mid-print still says how it went.
-      printAttemptRef.current?.leave();
-      resumeFirestoreAfterPrint();
-    },
-    [],
-  );
   /** Between `window.print()` and the verdict above. Shows the button's spinner
       so the wait reads as working rather than as broken. */
   const [printAwaitingBrowser, setPrintAwaitingBrowser] = useState(false);
@@ -95,9 +92,6 @@ export function usePrintOutput({ onPrintClosed }: { onPrintClosed: () => void })
   const [renderAllPages, setRenderAllPages] = useState(false);
   /** The cards are being made into a file (the arrow on Print). */
   const [cardDownloadBusy, setCardDownloadBusy] = useState(false);
-  useEffect(() => {
-    if (renderAllPages) loadDeckPhotosNow();
-  }, [renderAllPages]);
 
   const restoreTitle = () => {
     if (previousDocTitleRef.current !== null) {
@@ -200,11 +194,51 @@ export function usePrintOutput({ onPrintClosed }: { onPrintClosed: () => void })
     if (!done) printAttemptRef.current = attempt;
   }
 
-  // The latest page callback, so the listener below is added once and still
-  // reads the page as it is when a print closes.
-  const onPrintClosedRef = useRef(onPrintClosed);
-  onPrintClosedRef.current = onPrintClosed;
+  // The latest page callback, so the listener is added once and still reads
+  // the page as it is when a print closes. The page sets it as it renders.
+  const onPrintClosedRef = useRef<() => void>(() => {});
 
+
+  const output = {
+    printRequestedRef,
+    onPrintClosedRef,
+    printAwaitingBrowser,
+    printPending,
+    setPrintPending,
+    renderAllPages,
+    cardDownloadBusy,
+    setCardDownloadBusy,
+    pressPrint,
+    releasePrintPress,
+    warmPrint,
+    coolPrint,
+    printNow,
+  };
+  const lifecycle = { printAttemptRef, renderAllPages, setRenderAllPages, printRequestedRef, restoreTitle, onPrintClosedRef };
+  return [output, lifecycle] as const;
+}
+
+type PrintOutputLifecycle = ReturnType<typeof usePrintOutputState>[1];
+
+/**
+ * The output's three effects, unchanged and in their order: report a print
+ * left mid-way on unmount, load every deck photo when the whole book is drawn,
+ * and the `beforeprint`/`afterprint` listeners. They are the only print
+ * listeners added at mount (lib/printAttempt adds its own at each press).
+ */
+export function usePrintOutputLifecycle({ printAttemptRef, renderAllPages, setRenderAllPages, printRequestedRef, restoreTitle, onPrintClosedRef }: PrintOutputLifecycle) {
+  useEffect(
+    () => () => {
+      // Leaving mid-print still says how it went.
+      printAttemptRef.current?.leave();
+      resumeFirestoreAfterPrint();
+    },
+    // A ref: unmount only.
+    [printAttemptRef],
+  );
+  useEffect(() => {
+    if (renderAllPages) loadDeckPhotosNow();
+  }, [renderAllPages]);
   useEffect(() => {
     function handleBeforePrint() {
       // Also fires late, after a tap on Safari's "blocked from automatically
@@ -247,22 +281,18 @@ export function usePrintOutput({ onPrintClosed }: { onPrintClosed: () => void })
       window.removeEventListener("beforeprint", handleBeforePrint);
       window.removeEventListener("afterprint", handleAfterPrint);
     };
+    // Added once. The refs and the setter are stable, and `restoreTitle` only
+    // reads a ref, so the first render's serves; listing it would re-add the
+    // listeners on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+}
 
-  return {
-    printRequestedRef,
-    printAwaitingBrowser,
-    printPending,
-    setPrintPending,
-    renderAllPages,
-    cardDownloadBusy,
-    setCardDownloadBusy,
-    pressPrint,
-    releasePrintPress,
-    warmPrint,
-    coolPrint,
-    printNow,
-  };
+export function usePrintOutput({ onPrintClosed }: { onPrintClosed: () => void }) {
+  const [output, lifecycle] = usePrintOutputState();
+  output.onPrintClosedRef.current = onPrintClosed;
+  usePrintOutputLifecycle(lifecycle);
+  return output;
 }
 
 /** A cookbook export, from choosing a format to its last file. */

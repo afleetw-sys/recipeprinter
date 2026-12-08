@@ -22,19 +22,17 @@ import { track } from "@/lib/analytics";
 import { ICON_SIZE, DownloadIcon, SpinnerIcon } from "@/components/icons";
 import type { CookbookPresetId, PrintProject, Section } from "@/types/recipe";
 import { withoutEmptyPhotos } from "@/lib/bookPhotos";
-import { Dispatch, SetStateAction } from "react";
 import { PageSheet } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
 import { usePrintJobStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
 import { useCookbookExportStore } from "@/app/print/state/stores";
+import { usePrintOutputStore } from "@/app/print/state/stores";
 
 export interface ExportActionsDeps {
-  cardDownloadBusy: boolean;
   proLocked: boolean;
   proLockFeature: () => "batch_print" | "card_size" | "font_size" | "theme";
   openProUpgradeDialog: (trigger: string) => void;
   choosePrintPrimary: (action: PrintPrimaryAction) => void;
-  setCardDownloadBusy: Dispatch<SetStateAction<boolean>>;
   sections: Section[];
   currentLayoutSettings: () => PrintLayoutSettings;
   revenueCatUserId: string | null;
@@ -46,7 +44,9 @@ export interface ExportActionsDeps {
   cookPilotUser: User | null;
 }
 
-export function useExportActions({ cardDownloadBusy, proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, setCardDownloadBusy, sections, currentLayoutSettings, revenueCatUserId, offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser }: ExportActionsDeps) {
+export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser }: ExportActionsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { cardDownloadBusy, setCardDownloadBusy } = usePrintOutputStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { dispatchExport } = useCookbookExportStore();
   // Read from the print page's stores (app/print/state/stores.tsx).

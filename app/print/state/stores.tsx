@@ -11,8 +11,9 @@
  * scaffold). On the page the stores' effects ran before the page's own. They
  * still do: `StoreLifecycles` is rendered as the FIRST child, and React runs
  * passive effects child-first and siblings in order, so its effects (queue,
- * then print job, then project meta, as the page called them) run before the
- * page's. The three page effects that used to come earlier (two timers and the
+ * print job, project meta, then the print output, as the page called them)
+ * run before the page's. The output's are the only print listeners added at
+ * mount, so moving them earlier changes no handler's turn. The three page effects that used to come earlier (two timers and the
  * recipe-choice read) touch none of these stores.
  *
  * Re-renders. Each store has its own context, and each context value keeps
@@ -36,7 +37,7 @@ import { useBookSettings } from "@/app/print/state/bookSettings";
 import { usePendingDelete } from "@/app/print/state/pendingDelete";
 import { usePrintJobLifecycle, usePrintJobState, type usePrintJob } from "@/app/print/state/printJob";
 import { useBookIdentity, useSaveState } from "@/app/print/state/bookSession";
-import { useCookbookExport } from "@/app/print/state/output";
+import { useCookbookExport, usePrintOutputLifecycle, usePrintOutputState } from "@/app/print/state/output";
 
 type Queue = ReturnType<typeof useQueue>;
 type PrintJob = ReturnType<typeof usePrintJob>;
@@ -46,6 +47,7 @@ type PendingDeleteStore = ReturnType<typeof usePendingDelete>;
 type Toast = ReturnType<typeof useToast>;
 type BookIdentity = ReturnType<typeof useBookIdentity>;
 type SaveState = ReturnType<typeof useSaveState>;
+type PrintOutput = ReturnType<typeof usePrintOutputState>[0];
 type CookbookExportStore = { cookbookExport: ReturnType<typeof useCookbookExport>[0]; dispatchExport: ReturnType<typeof useCookbookExport>[1] };
 
 const QueueContext = createContext<Queue | null>(null);
@@ -56,6 +58,7 @@ const PendingDeleteContext = createContext<PendingDeleteStore | null>(null);
 const ToastContext = createContext<Toast | null>(null);
 const BookIdentityContext = createContext<BookIdentity | null>(null);
 const SaveStateContext = createContext<SaveState | null>(null);
+const PrintOutputContext = createContext<PrintOutput | null>(null);
 const CookbookExportContext = createContext<CookbookExportStore | null>(null);
 
 function required<T>(value: T | null, name: string): T {
@@ -71,6 +74,7 @@ export const usePendingDeleteStore = () => required(useContext(PendingDeleteCont
 export const useToastStore = () => required(useContext(ToastContext), "The toast");
 export const useBookIdentityStore = () => required(useContext(BookIdentityContext), "Book identity");
 export const useSaveStateStore = () => required(useContext(SaveStateContext), "Save state");
+export const usePrintOutputStore = () => required(useContext(PrintOutputContext), "The print output");
 export const useCookbookExportStore = () => required(useContext(CookbookExportContext), "The cookbook export");
 
 /**
@@ -94,14 +98,17 @@ function StoreLifecycles({
   queue,
   printJob,
   projectMeta,
+  output,
 }: {
   queue: ReturnType<typeof useQueueState>[1];
   printJob: ReturnType<typeof usePrintJobState>[1];
   projectMeta: ReturnType<typeof useProjectMetaState>[1];
+  output: ReturnType<typeof usePrintOutputState>[1];
 }) {
   useQueueLifecycle(queue);
   usePrintJobLifecycle(printJob);
   useProjectMetaLifecycle(projectMeta);
+  usePrintOutputLifecycle(output);
   return null;
 }
 
@@ -124,10 +131,12 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
   const identity = useBookIdentity();
   const saveState = useSaveState(params.get("project"));
   const [cookbookExport, dispatchExport] = useCookbookExport();
+  const [output, outputLifecycle] = usePrintOutputState();
   const values = {
     identity: useStableObject(identity),
     saveState: useStableObject(saveState),
     cookbookExport: useStableObject({ cookbookExport, dispatchExport }),
+    output: useStableObject(output),
     bookSettings: useStableObject(bookSettings),
     queue: useStableObject(queue),
     printJob: useStableObject(printJob),
@@ -145,8 +154,15 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
                 <BookIdentityContext.Provider value={values.identity}>
                   <SaveStateContext.Provider value={values.saveState}>
                     <CookbookExportContext.Provider value={values.cookbookExport}>
-                      <StoreLifecycles queue={queueLifecycle} printJob={printJobLifecycle} projectMeta={projectMetaLifecycle} />
-                      {children}
+                      <PrintOutputContext.Provider value={values.output}>
+                        <StoreLifecycles
+                          queue={queueLifecycle}
+                          printJob={printJobLifecycle}
+                          projectMeta={projectMetaLifecycle}
+                          output={outputLifecycle}
+                        />
+                        {children}
+                      </PrintOutputContext.Provider>
                     </CookbookExportContext.Provider>
                   </SaveStateContext.Provider>
                 </BookIdentityContext.Provider>

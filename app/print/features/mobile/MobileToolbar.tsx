@@ -16,6 +16,7 @@ import { Dispatch, SetStateAction } from "react";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { ExportOutput } from "@/types/export";
 import { useProjectMetaStore } from "@/app/print/state/stores";
+import { usePrintOutputStore } from "@/app/print/state/stores";
 
 export interface MobileToolbarProps {
   mobileBarRef: (bar: HTMLDivElement | null) => void;
@@ -43,11 +44,12 @@ export interface MobileToolbarProps {
   printBlocked: boolean;
   printSpinner: boolean;
   cookbookLocked: boolean;
-  cardDownloadBusy: boolean;
   handleDownloadCards: (output: ExportOutput) => Promise<void>;
 }
 
-export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, cardDownloadBusy, handleDownloadCards }: MobileToolbarProps) {
+export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, handleDownloadCards }: MobileToolbarProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { cardDownloadBusy } = usePrintOutputStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const projectMeta = useProjectMetaStore();
   return (
