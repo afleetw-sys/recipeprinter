@@ -118,9 +118,86 @@ features were built in their owners rather than the page.
 | A-6 | Legacy data cleanup | Read-only production count now; deleting read paths after A-1 |
 | M2 | localStorage edit lifts the preview cap | Folded into Studio's preview-first build |
 
-**Later, on the merits:** A-7 (Next 15 / React 19: no customer benefit today, the critical
-advisories are unreachable here; after A-1 to A-3 so the print page is smaller. Jumps the queue the
-day an advisory is reachable on our config), A-10, S4, F3/F9/F11, M1b, and "Leave alone".
+**Later, on the merits:** A-10, S4, F3/F9/F11, M1b, and "Leave alone". A-7 (Next 15 / React 19)
+was built early, on its own branch from production; it ships only after a staging rehearsal (report
+below).
+
+### A-7: Next 15.5 / React 19 and the dependency refresh (built 2026-12-07, not shipped)
+
+On `claude/next15-react19`, cut from production (`5158bc15`), two local commits, not pushed. This is
+the report for row 12 of the Initiative 1 table on `claude/p1-access`. Ships branch, then staging,
+then production, on Amelia's say-so.
+
+**What changed.** Next 14.2.35 → 15.5.29; React and React DOM 18.3 → 19.2 (App Router runs Next's
+own bundled React 19.2, and the top-level copy the unit tests use is kept on the same line);
+eslint-config-next 15.5.29; React 19 types. Refreshed within existing ranges: Firebase 12.15 → 12.19,
+RevenueCat purchases-js 1.46 → 1.81, posthog-js 1.422 → 1.457, libheif-js 1.19 → 1.23,
+qrcode-generator 1.4 → 1.5, Playwright 1.63 → 1.65, puppeteer-core, PostCSS, Autoprefixer. Majors,
+for the audit: Vitest 2 → 4 and sharp 0.34 → 0.35.6. Kept: ESLint 8 with `next lint` (both still
+supported by 15.5; the move to ESLint 9 and the ESLint CLI goes with Next 16), Tailwind 3,
+TypeScript 5, `@types/node` 20, Firebase 12 (13 is a major).
+
+**What the upgrade forced, and the fix.**
+- Dynamic route `params` are a Promise: `/[slug]`, `/print/[slug]`, `/redeem/[code]` and the `/p`,
+  `/partner` and `/welcome` route handlers await them. Nothing used `cookies()`, `headers()`,
+  `searchParams` props, `useFormState`, `forwardRef` or `request.geo`.
+- Fetch caching: no change needed. Every server `fetch` already says `cache: "no-store"`, and every
+  GET route handler already declares `dynamic` or reads the request. The build's route table is
+  identical to Next 14's: no route moved between static and dynamic.
+- React 19 types: `useRef<T>(null)` is `RefObject<T | null>`, so `useModalFocus` and
+  `PrintConfigPanel` accept that; the global `JSX` namespace is `React.JSX` (one test).
+- The new hooks lint rule reads any function named `use` as React's `use()`; a test helper in
+  `lib/workingDraft.test.ts` is renamed.
+- `.eslintrc.json` is `root`: a worktree sits inside the main checkout, and ESLint 8 merged in the
+  parent's config, which failed once the two had different eslint-config-next versions.
+- Next 15 writes `target` into `tsconfig.json` and a routes reference into `next-env.d.ts` on every
+  build; both are committed as a default `.next` build writes them. A build with `NEXT_DIST_DIR`
+  rewrites the `next-env.d.ts` path: don't commit that.
+- Vite 8 (under Vitest 4) compiles with oxc, not esbuild: `vitest.config.ts` sets oxc's JSX runtime.
+- CI's Playwright container follows the installed version (`v1.65.2-noble`, caught by the
+  `playwrightImage` guard test).
+- Bundle budgets: the framework chunks every page shares went from 88.7 to 104 kB while the pages'
+  own chunks did not grow, so every route gained 5 to 9 kB. Budgets raised by that (`/print` 446 kB of
+  450, `/projects` 270 of 275, `/` 226 of 230, others 266), with the reason in
+  `scripts/bundle-budget.mjs`.
+- The lockfile is written with npm 10 (what CI's Node 20 ships); this Mac's npm 9.9 crashes
+  resolving Vitest 4's peers.
+
+**Checks run.** `npm run verify` green (1,858 unit tests). `CI=1 npx playwright test
+--project=chromium`: 114 passed (all of production's specs; `claude/p1-access` adds two).
+`npm run audit:bundle` passes. `lib/printAttempt.test.ts` passes (15). Old-Safari scan of the built
+chunks (lookbehind, regex `v` flag, static blocks, 16+ methods): the new framework code is clean;
+the only hits are pdf.js (lazy, unchanged) and the known `structuredClone`.
+
+**Print.** `lib/printAttempt.ts` and the print output code are unchanged. Print-related files
+touched: `lib/useModalFocus.ts` and `components/print/PrintConfigPanel.tsx` (a type each) and
+`app/print/[slug]/page.tsx` (awaits `params`). What did change under the Print button is React and
+the Next runtime, so it was pressed on the real `/print` from a hand-off link, served from this
+branch's production build: iPhone 15 Safari (iOS 17.5 Simulator) opened its sheet on one tap with
+the recipe on page 1, and Cancel gave the button back; Android Chrome (rp-pixel) opened its dialog
+with the recipe on one Letter page, and Back brought the "Ready to print your next one?" prompt. Both
+as production behaves. The second blank sheet on iPhone is the known Safari header spill.
+
+**npm audit, refreshed.** Production dependencies: 6 findings, none reachable. `@grpc/grpc-js` (via
+Firebase 12.19, still pinned at 1.9): server-side flaws, we are a client; Firebase 13 is the fix,
+its own change with sign-in tested. PostCSS 8.4.31 inside Next: build time, our own CSS; fixed only
+in Next 16. Dev only: `glob` via ESLint 8, until ESLint 9. Cleared by this branch: the critical
+`tinypool` and the vite/esbuild chain (Vitest 4), sharp's libvips, libheif and librsvg advisories
+(0.35.6), `protobufjs`, `websocket-driver`, `source-map-js` and `nanoid` (refreshed), and Next 14's
+remaining 26 advisories including the two image optimizer RCEs (15.5.29).
+
+**What staging must cover.** Things no local test reaches:
+- Purchases, all of them, in sandbox: RevenueCat purchases-js jumped 35 minor versions. Pro monthly
+  and annual, a cookbook unlock, a gift, a discount code, the Pro portal link.
+- Sign-in on a phone: Google and Apple redirect, email code, with the Firebase 12.19 SDK.
+- Vercel itself: middleware (canonical-host redirect, country cookie, anonymous owner cookie), the
+  social bio and partner redirects, the PostHog and Firebase auth rewrites, `/_next/image` on
+  landing pages, and ISR on the SEO pages (hourly revalidate).
+- The server routes on Vercel's Node runtime: `/api/card-export`, `/api/cookbook-pdf` (one real
+  export each), `/api/parse` with one import, `/api/pdf-link`.
+- HEIC photo import on an iPhone (libheif-js 1.23).
+- Print on a real iPhone and Android phone, and Mac Safari (the Firestore pause before print).
+- Analytics on staging's own PostHog project: events still arrive with posthog-js 1.457.
 
 ### Shipped 2026-12-07: the reliability release
 
@@ -190,8 +267,8 @@ Every security finding from every audit, current state verified 2026-12-06.
 | N5 | `recipe-images/` accepted any file | Done (`69ad3ba9`, deployed) |
 | M1a | Paid routes callable from other websites | Done (`1b129069`, Origin check) |
 | M1b | Rate limits are per server instance (`lib/server/rateLimit.ts`) | Watch: ~1,900 imports/month; move `/api/parse` and `/api/cookbook-pdf` to a shared counter (Vercel KV) if ScraperAPI or Vercel usage shows abuse |
-| — | Next.js advisories | 14.2.35 patch is N-2 (done). 26 advisories remain with no 14.x fix; the rest need 15.5.28+ (A-7, after the season). Three are critical RCEs: GHSA-p293-qw3h-jr36 needs a Windows-hosted server (Vercel runs Linux, so it doesn't apply); GHSA-2xp9-vwfh-vxw4 (AVIF) and GHSA-2464-fhr4-w9xw (SVG, glibc Linux) are in the Image Optimization API, which this app uses through `next/image` for local images. On Vercel `/_next/image` is served by Vercel's own optimizer rather than the app's sharp, but the advisories don't say Vercel is unaffected, so treat these as the reason A-7 is first after the season, and confirm with Vercel if it can't wait. The repo's own `sharp` (0.34.5; 0.35.5+ fixes the SVG one) is only used by the local dev PDF renderer. The RSC DoS ones do apply, and the patch covers the two highest |
-| — | Other dependency advisories (`npm audit --omit=dev`, triaged 2026-12-07) | None reachable. `@grpc/grpc-js` (via firebase): a gRPC *server* auth flaw, we are a client. `dompurify` (via posthog-js only): needs `IN_PLACE` mode with a node-removing hook. `websocket-driver`: a WebSocket *server* flaw, we are a client. `protobufjs`: parsing attacker `.proto` files, never done. `postcss`, `source-map-js`: build time. `nanoid`: negative or zero sizes, never passed. `npm audit fix` would move the Firebase SDK 12.15 → 12.19 and `re2js` a major version, so it goes with A-7's dependency refresh, tested with sign-in, not as a lockfile tidy-up |
+| — | Next.js advisories | **Fixed on `claude/next15-react19` (Next 15.5.29), not shipped; see "A-7" under "Now".** 14.2.35 patch is N-2 (done). 26 advisories remain with no 14.x fix; the rest need 15.5.28+ (A-7, after the season). Three are critical RCEs: GHSA-p293-qw3h-jr36 needs a Windows-hosted server (Vercel runs Linux, so it doesn't apply); GHSA-2xp9-vwfh-vxw4 (AVIF) and GHSA-2464-fhr4-w9xw (SVG, glibc Linux) are in the Image Optimization API, which this app uses through `next/image` for local images. On Vercel `/_next/image` is served by Vercel's own optimizer rather than the app's sharp, but the advisories don't say Vercel is unaffected, so treat these as the reason A-7 is first after the season, and confirm with Vercel if it can't wait. The repo's own `sharp` (0.34.5; 0.35.5+ fixes the SVG one) is only used by the local dev PDF renderer. The RSC DoS ones do apply, and the patch covers the two highest |
+| — | Other dependency advisories (`npm audit --omit=dev`, triaged 2026-12-07) | None reachable. `@grpc/grpc-js` (via firebase): a gRPC *server* auth flaw, we are a client. `dompurify` (via posthog-js only): needs `IN_PLACE` mode with a node-removing hook. `websocket-driver`: a WebSocket *server* flaw, we are a client. `protobufjs`: parsing attacker `.proto` files, never done. `postcss`, `source-map-js`: build time. `nanoid`: negative or zero sizes, never passed. `npm audit fix` would move the Firebase SDK 12.15 → 12.19 and `re2js` a major version, so it goes with A-7's dependency refresh, tested with sign-in, not as a lockfile tidy-up. **Re-run with A-7 (2026-12-07):** six left, none reachable; see "A-7" under "Now" |
 | S7 | No security headers | `X-Content-Type-Options` and `Referrer-Policy` done `16351d55`. Later: `frame-ancestors`. Not now because `frame-ancestors` has to allow PostHog's heatmap view (it frames the site) and any partner embeds, and a wrong header on every response is a bad holiday surprise. CSP report-only first |
 | C1 | Cookbook PDF prints whatever is sent | Decided (Amelia, 2026-11-30): no rule. Optional hardening (refuse an id with no saved project) later |
 | M2 | localStorage edit lifts the cookbook preview cap and watermark (the PDF stays protected) | Wave 3, with Studio preview-first |
@@ -215,7 +292,7 @@ Measured runtime is fine; the order is by how many recurring bugs each item remo
 | A-4 | **One render context for every renderer** | `/print`, `/export`, the harness and `/api/card-export` each assemble theme, fonts, scales and page looks by hand; N2 came from that | N-3 fixed today's gap: downloads send every `BOOK_SETTING_KEYS` setting, and the pure page-look rules moved to `lib/pageLookRules.ts` so a route can use them. This removes the pattern |
 | A-5 | **Split large books across documents** | See "Large cookbooks" | Wave 3, before Studio launches (decided 2026-12-07) |
 | A-6 | **Legacy data cleanup** | `stashedCookbook` (nothing writes it, six readers), pre-split v1 project documents, old recovery keys in `lib/workingDraft.ts` | Count in production first (`scripts/legacy-collections-audit.mjs` pattern), dry run, go-ahead, then delete the read paths |
-| A-7 | **Next 15.5 / React upgrade and dependency refresh** | Remaining Next advisories, including two critical Image Optimization RCEs with no 14.x fix (fixed in 15.5.28+); Next 14 is out of support | Own project; caching and async request API changes |
+| A-7 | **Next 15.5 / React upgrade and dependency refresh** | Remaining Next advisories, including two critical Image Optimization RCEs with no 14.x fix (fixed in 15.5.28+); Next 14 is out of support | Built on `claude/next15-react19` (Next 15.5.29, React 19.2), not shipped: waits on a staging rehearsal. See "A-7" under "Now" |
 | A-8 | **Bundle budget in CI** | `/print` own chunk 58 → 125 kB gzipped in three months | A failing size check, not a refactor |
 | A-9 | **Library reads** | `loadPrintProjectSummaries` reads the whole collection from the server for six callers, no shared cache (F5/F6 related) | Small; one in-flight read per account |
 | A-10 | **Theme-switch re-measure** | 2.7 s of background blocking at 100 recipes (PF1 leftover) | Only if books over ~100 recipes become common |
