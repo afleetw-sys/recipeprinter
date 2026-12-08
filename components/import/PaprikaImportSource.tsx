@@ -64,7 +64,7 @@ import { BookIcon, CheckIcon, ChevronDownIcon, ICON_SIZE, PaprikaLogoIcon, Uploa
  */
 export async function readPaprikaExport(
   file: File,
-): Promise<{ ok: true } | { ok: false; message: string }> {
+): Promise<PaprikaReadResult> {
   return readIntoLibrary(() => readPaprikaFile(file));
 }
 
@@ -72,20 +72,30 @@ export async function readPaprikaExport(
 export async function readPaprikaHtmlFolder(
   files: PaprikaExportFile[],
   folderName: string,
-): Promise<{ ok: true } | { ok: false; message: string }> {
+): Promise<PaprikaReadResult> {
   return readIntoLibrary(async () => {
     const { readPaprikaHtmlExport } = await import("@/lib/paprikaHtmlImport");
     return readPaprikaHtmlExport(files, folderName);
   });
 }
 
-async function readIntoLibrary(
-  read: () => Promise<PaprikaLibrary>,
-): Promise<{ ok: true } | { ok: false; message: string }> {
+/** How a read went. The counts and the raw reason are for
+    lib/paprikaPickerLog.ts; the card shows only `message`. */
+export type PaprikaReadResult =
+  | { ok: true; recipes: number; photos: number; skipped: number }
+  | { ok: false; message: string; category: ImportFailureCode; reason: string };
+
+async function readIntoLibrary(read: () => Promise<PaprikaLibrary>): Promise<PaprikaReadResult> {
   track("recipe_import_started", { source: "paprika" });
   try {
-    setPaprikaLibrary(await read());
-    return { ok: true };
+    const library = await read();
+    setPaprikaLibrary(library);
+    return {
+      ok: true,
+      recipes: library.entries.length,
+      photos: library.entries.filter((entry) => entry.photo).length,
+      skipped: library.skipped,
+    };
   } catch (err) {
     const code: ImportFailureCode =
       err instanceof PaprikaImportError ? err.code : "unreadable_file";
@@ -100,7 +110,7 @@ async function readIntoLibrary(
       category: code,
       reason: truncateReason(err instanceof Error ? err.message : String(err)),
     });
-    return { ok: false, message };
+    return { ok: false, message, category: code, reason: err instanceof Error ? `${err.name}: ${err.message}` : String(err) };
   }
 }
 
