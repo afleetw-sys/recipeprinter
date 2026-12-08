@@ -1,0 +1,79 @@
+[WebServer]  ⚠ Compiled with warnings
+[WebServer] 
+
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+[WebServer] 
+[WebServer] Import trace for requested module:
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/wasm-bundle.js
+[WebServer] ./lib/heicTranscode.ts
+[WebServer] ./lib/imageImport.ts
+[WebServer] ./components/PrinterWorkspace.tsx
+[WebServer] 
+
+[WebServer] Browserslist: browsers data (caniuse-lite) is 6 months old. Please run:
+[WebServer]   npx update-browserslist-db@latest
+[WebServer]   Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+[WebServer]  ⚠ Compiled with warnings
+[WebServer] 
+
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+[WebServer] 
+[WebServer] Import trace for requested module:
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/wasm-bundle.js
+[WebServer] ./lib/heicTranscode.ts
+[WebServer] ./lib/imageImport.ts
+[WebServer] ./components/PrinterWorkspace.tsx
+[WebServer] 
+
+
+Running 5 tests using 5 workers
+
+[1/5] [chromium] › e2e/conflict-reload.spec.ts:24:5 › a refused edit is still there, and still asked about, after a reload
+[2/5] [chromium] › e2e/cookbook.spec.ts:30:5 › a signed-in cook's new cookbook is saved to their account without pressing Save
+[3/5] [chromium] › e2e/cookbook.spec.ts:50:5 › a cookbook the account has paid for exports
+[4/5] [chromium] › e2e/cookbook.spec.ts:36:5 › a cookbook that hasn't been paid for can't be exported for free
+[5/5] [chromium] › e2e/cookbook.spec.ts:65:5 › an empty cookbook can be bought before it has any recipes, signed out or in
+  1) [chromium] › e2e/conflict-reload.spec.ts:24:5 › a refused edit is still there, and still asked about, after a reload 
+
+    Error: expect(locator).toHaveValue(expected) failed
+
+    Locator:  getByRole('region', { name: 'Selected page' }).getByRole('textbox', { name: 'Cook time', exact: true })
+    Expected: "40 min"
+    Received: "25 min"
+    Timeout:  30000ms
+
+    Call log:
+      - Expect "toHaveValue" getByRole('region', { name: 'Selected page' }).getByRole('textbox', { name: 'Cook time', exact: true }) with timeout 30000ms
+      - waiting for getByRole('region', { name: 'Selected page' }).getByRole('textbox', { name: 'Cook time', exact: true })
+        63 × locator resolved to <input dir="auto" value="25 min" placeholder="Add time" aria-label="Cook time" class="recipe-card__inline-input recipe-card__fact-value"/>
+           - unexpected value "25 min"
+
+
+      45 |   await deckSettled(laptop);
+      46 |   await openRecipePage(laptop);
+    > 47 |   await expect(field(laptop, "Cook time")).toHaveValue("40 min");
+         |                                            ^
+      48 |   await expect(conflictShown(laptop)).toBeVisible({ timeout: 45_000 });
+      49 |   // And nothing was written over the phone's save meanwhile.
+      50 |   expect(await savedProjectText(request, book.uid, book.projectId)).not.toMatch(/40 min/);
+        at /Users/ameliawinger/Documents/recipeprinter-parent/rp-perf/e2e/conflict-reload.spec.ts:47:44
+
+    Error Context: test-results/conflict-reload-a-refused--5090b--asked-about-after-a-reload-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/conflict-reload-a-refused--5090b--asked-about-after-a-reload-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/conflict-reload-a-refused--5090b--asked-about-after-a-reload-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+  1 failed
+    [chromium] › e2e/conflict-reload.spec.ts:24:5 › a refused edit is still there, and still asked about, after a reload 
+  4 passed (1.3m)

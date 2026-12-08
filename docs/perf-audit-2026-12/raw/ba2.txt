@@ -1,0 +1,4 @@
+BASE=http://127.0.0.1:3221 STORAGE_PHOTOS=1 VARIANT=none node probe.mjs 175 1 1 step1
+BASE=http://127.0.0.1:3222 STORAGE_PHOTOS=1 VARIANT=none node probe.mjs 175 1 1 step2
+BASE=http://127.0.0.1:3222 STORAGE_PHOTOS=1 VARIANT=none node probe.mjs 175 1 1 step2
+BASE=http://127.0.0.1:3221 STORAGE_PHOTOS=1 VARIANT=none node probe.mjs 175 1 1 step1

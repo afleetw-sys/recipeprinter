@@ -11,7 +11,7 @@ import { materializeProjectPhotos } from "@/lib/photoStorage";
 import { savePrintProject, assemblePrintProject, projectContentFromMeta, type PrintLayoutSettings, loadPrintProjectHead, PrintProjectConflictError } from "@/lib/printProjects";
 import { adoptAnonymousProject, readAdoptionManifest } from "@/lib/anonymousProjectAdoption";
 import { forgetCookbookPurchaseAfterSignIn } from "@/lib/purchaseAfterSignIn";
-import { rememberWorkingBase } from "@/lib/workingBase";
+import { forgetWorkingBase, rememberWorkingBase } from "@/lib/workingBase";
 import { track } from "@/lib/analytics";
 import type { PrintProject, Section } from "@/types/recipe";
 import { type PendingSave } from "@/lib/printSave";
@@ -303,6 +303,7 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       } was updated in another tab. Choose OK to load that version, or Cancel to keep the edits in front of you and overwrite it.`,
     );
     if (loadNewer && conflictProjectId) {
+      forgetWorkingBase(); // the edits are declined: don't reopen them (refusedLocalCopy)
       window.location.assign(`/print?project=${encodeURIComponent(conflictProjectId)}`);
       return;
     }

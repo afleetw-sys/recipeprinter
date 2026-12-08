@@ -1,5 +1,7 @@
 "use client";
 
+import { PhotoPreviewContext } from "@/lib/photoPreview";
+import { loadFonts, unloadedFonts } from "@/lib/measureFonts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   RecipeCardFace,
@@ -383,6 +385,10 @@ export function RecipeFaceMeasurer({
       clearTimeout(deadline);
     };
   }, [fontsReady]);
+  // `fontsReady` only covers fonts already requested; a theme nothing else on
+  // the page draws in hasn't asked for its fonts yet (lib/measureFonts.ts).
+  // Bumped once the cards' own fonts have loaded, to start the first pass.
+  const [ownFontsLoaded, setOwnFontsLoaded] = useState(0);
 
   // Any change to the recipe/settings invalidates whatever this had settled
   // on and starts a fresh measurement pass. `initialPages` is already
@@ -415,6 +421,18 @@ export function RecipeFaceMeasurer({
     // Wait for real fonts before the first (and every) measurement pass — see
     // `fontsReady` above. Once it flips true this effect re-runs and settles.
     if (!fontsReady) return;
+    if (passRef.current === 0) {
+      const missing = unloadedFonts(cardRefs.current);
+      if (missing.length > 0) {
+        let stale = false;
+        loadFonts(missing).then(() => {
+          if (!stale) setOwnFontsLoaded((n) => n + 1);
+        });
+        return () => {
+          stale = true;
+        };
+      }
+    }
 
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -673,7 +691,7 @@ export function RecipeFaceMeasurer({
     onSettled(pages);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pages, fontsReady]);
+  }, [pages, fontsReady, ownFontsLoaded]);
 
   return (
     <div
@@ -691,6 +709,11 @@ export function RecipeFaceMeasurer({
       }}
       className={`recipe-print-preview ${previewSizeClass(size)} recipe-face-measurer`}
     >
+      {/* The measuring copy is hidden but sits in the view, so its photos
+          would download like visible ones: a full print-size photo per
+          recipe, only to be thrown away. A photo's box is sized by the theme,
+          not the file, so a blank pixel measures the same (lib/photoPreview). */}
+      <PhotoPreviewContext.Provider value="measure">
       <div className={`recipe-card-set recipe-template--${template}`}>
         {pages.map((page, i) => (
           <div
@@ -725,6 +748,7 @@ export function RecipeFaceMeasurer({
           </div>
         ))}
       </div>
+      </PhotoPreviewContext.Provider>
     </div>
   );
 }

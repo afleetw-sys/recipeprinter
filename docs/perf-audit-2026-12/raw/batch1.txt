@@ -1,0 +1,11 @@
+VARIANT=none node probe.mjs 60 0 1 arch
+VARIANT=none node probe.mjs 60 1 1 arch
+VARIANT=none node probe.mjs 175 1 1 arch
+VARIANT=nothumbs node probe.mjs 175 1 1 arch
+VARIANT=nohasglobal node probe.mjs 175 1 1 arch
+VARIANT=nohasall node probe.mjs 175 1 1 arch
+VARIANT=none node probe.mjs 175 0 1 arch
+VARIANT=nohasall node probe.mjs 175 1 1 arch
+VARIANT=nohasglobal node probe.mjs 175 1 1 arch
+VARIANT=nothumbs node probe.mjs 175 1 1 arch
+VARIANT=none node probe.mjs 175 1 1 arch

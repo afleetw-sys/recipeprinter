@@ -1,0 +1,8 @@
+== 14:45:22 idle 77.75% :: VARIANT=cvrail node probe.mjs 175 1 1 arch
+{"scenario":"load","usableMs":381,"laidOutMs":2129,"idleMs":2129}
+{"scenario":"after load","heapMB":13,"nodes":8693,"photoRequests":16,"photoMB":9.1,"all":6269,"deck":983,"rail":3799,"railThumbsDrawn":28,"railScaledPages":11,"railThumbSlots":190,"measurers":0,"deckSlides":99,"imgsDecodedBig":3,"imgDecodedMB":6,"imgDisplayMB"
+{"scenario":"4 new themes","wallMs":9241,"worstMs":88,"interactions":12,"longTaskMs":635,"scriptMs":1828,"styleMs":3349,"styleCount":2879,"layoutMs":936,"layoutCount":3005,"taskMs":7017,"perThemeLaidOutMs":"2527/268/2811/2804"}
+{"scenario":"same 4 themes again (cached)","wallMs":1935,"worstMs":24,"interactions":12,"longTaskMs":0,"scriptMs":62,"styleMs":33,"styleCount":100,"layoutMs":20,"layoutCount":48,"taskMs":237,"perThemeLaidOutMs":"280/295/270/266"}
+{"scenario":"after rail scroll","heapMB":33,"nodes":48757,"photoRequests":16,"photoMB":9.1,"all":32943,"deck":961,"rail":30495,"railThumbsDrawn":386,"railScaledPages":190,"railThumbSlots":190,"measurers":0,"deckSlides":99,"imgsDecodedBig":3,"imgDecodedMB":6,"i
+{"scenario":"2 new themes after rail scroll","wallMs":7120,"worstMs":88,"interactions":6,"longTaskMs":942,"scriptMs":1589,"styleMs":3148,"styleCount":2254,"layoutMs":480,"layoutCount":2358,"taskMs":5871,"perThemeLaidOutMs":"3315/3293"}
+{"scenario":"after jumps","heapMB":35,"nodes":53830,"photoRequests":16,"photoMB":9.1,"all":34111,"deck":2129,"rail":30495,"railThumbsDrawn":386,"railScaledPages":190,"railThumbSlots":190,"measurers":0,"deckSlides":99,"imgsDecodedBig":3,"imgDecodedMB":6,"imgDis

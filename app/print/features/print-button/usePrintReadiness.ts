@@ -47,18 +47,14 @@ export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLa
   // Fetch every recipe photo into the HTTP cache once the deck is up, so the
   // print decodes from cache instead of waiting on the network. Same
   // `no-referrer` as the card's own <img>, so hotlink-protected hosts answer
-  // this request exactly as they will answer the card's.
-  const printPhotoUrls = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          (items ?? [])
-            .map(bookImageOf)
-            .filter((src): src is string => Boolean(src) && !src!.startsWith("data:")),
-        ),
-      ),
-    [items, bookImageOf],
-  );
+  // this request exactly as they will answer the card's. Cards only: a
+  // cookbook's PDF renders on the server, so this was 89 MB of photos for a
+  // print that never happens (docs/perf-audit-2026-12).
+  const printPhotoUrls = useMemo(() => {
+    if (cookbookMode) return [];
+    const urls = (items ?? []).map(bookImageOf).filter((src): src is string => Boolean(src) && !src!.startsWith("data:"));
+    return Array.from(new Set(urls));
+  }, [items, bookImageOf, cookbookMode]);
   useEffect(() => {
     if (printPhotoUrls.length === 0) return;
     const warmed: HTMLImageElement[] = [];
