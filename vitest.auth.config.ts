@@ -11,10 +11,21 @@ export default defineConfig({
     include: ["auth-tests/**/*.test.ts"],
     testTimeout: 15_000,
     hookTimeout: 30_000,
+    // The browser build of Firebase Auth, the one a page runs, bundled through
+    // Vite rather than loaded by Node. Node's own build differs where it matters
+    // here: it fixes its `fetch` when it loads, where the browser build looks
+    // `fetch` up on every request.
+    server: { deps: { inline: [/firebase/] } },
   },
   resolve: {
-    alias: {
-      "@": fileURLToPath(new URL(".", import.meta.url)),
-    },
+    alias: [
+      {
+        find: /^firebase\/auth$/,
+        replacement: fileURLToPath(
+          new URL("./node_modules/firebase/node_modules/@firebase/auth/dist/esm/index.js", import.meta.url),
+        ),
+      },
+      { find: "@", replacement: fileURLToPath(new URL(".", import.meta.url)) },
+    ],
   },
 });
