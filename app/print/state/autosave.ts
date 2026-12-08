@@ -14,8 +14,7 @@ import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { autosaveVerdict, hasSomethingToSave, LOADED_BASELINE, shouldFlushOnHide } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
-import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore } from "./stores";
-import { useBookIdentityStore, useSaveStateStore } from "./stores";
+import { useBookIdentityStore, useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useSaveStateStore } from "./stores";
 
 export interface AutosaveDeps {
   cookbookMode: boolean;

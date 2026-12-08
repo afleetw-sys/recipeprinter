@@ -24,8 +24,7 @@ import { hasPendingImport, takePendingImport } from "@/lib/pendingImport";
 import { hasSomethingToSave, keepsItself, LOADED_BASELINE } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
 import { CustomerInfoLoadStatus, EffectiveCustomerInfo } from "@/lib/proAccessFallback";
-import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "./stores";
-import { useBookIdentityStore, useSaveStateStore } from "./stores";
+import { useBookIdentityStore, useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useSaveStateStore } from "./stores";
 
 export interface OpenProjectDeps {
   accountProjectId: string | null;

@@ -11,7 +11,7 @@ import { Dispatch, MutableRefObject, SetStateAction, useEffect, useRef } from "r
 import { useRailDrag, type RailDragKind, type RailDropResolved } from "@/lib/useRailDrag";
 import { QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
-import { useProjectMetaStore } from "@/app/print/state/stores";
+import { useDeckFocusStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface RailDragAndDropDeps {
   /** The rail's scrolling list, which every drop is measured against. */
@@ -24,7 +24,6 @@ export interface RailDragAndDropDeps {
   setEditingSectionId: Dispatch<SetStateAction<string | null>>;
   setEditingSectionTitle: Dispatch<SetStateAction<string>>;
   setNewSectionTitleId: Dispatch<SetStateAction<string | null>>;
-  setPendingFocusNavId: Dispatch<SetStateAction<string | null>>;
   itemIdsForSection: (sectionId: string) => string[];
   sectionAndIndexForItem: (itemId: string) => { sectionId: string; index: number; } | null;
   cookbookMode: boolean;
@@ -32,11 +31,11 @@ export interface RailDragAndDropDeps {
   markCustomOrder: () => void;
   navItems: NavItem[];
   pendingImportItems: QueueItem[];
-  pendingRailChapterFocusId: string | null;
-  setPendingRailChapterFocusId: Dispatch<SetStateAction<string | null>>;
 }
 
-export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, setPendingFocusNavId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, markCustomOrder, navItems, pendingImportItems, pendingRailChapterFocusId, setPendingRailChapterFocusId }: RailDragAndDropDeps) {
+export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, markCustomOrder, navItems, pendingImportItems }: RailDragAndDropDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { setPendingFocusNavId, pendingRailChapterFocusId, setPendingRailChapterFocusId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const projectMeta = useProjectMetaStore();
   // ── Rail geometry, measured once per drag rather than once per frame ──────

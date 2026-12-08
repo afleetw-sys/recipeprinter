@@ -15,8 +15,7 @@ import { MobileBookSheet } from "@/components/print/MobileStructureSheet";
 import { Dispatch, SetStateAction } from "react";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { ExportOutput } from "@/types/export";
-import { useProjectMetaStore } from "@/app/print/state/stores";
-import { usePrintOutputStore } from "@/app/print/state/stores";
+import { usePrintOutputStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface MobileToolbarProps {
   mobileBarRef: (bar: HTMLDivElement | null) => void;

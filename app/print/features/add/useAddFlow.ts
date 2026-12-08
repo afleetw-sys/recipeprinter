@@ -22,7 +22,7 @@ import { User } from "firebase/auth";
 import { CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
 import { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { Replacing } from "@/app/print/state/importLanding";
-import { usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { useAddDialogStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface AddFlowDeps {
   cookbookMode: boolean;
@@ -43,11 +43,8 @@ export interface AddFlowDeps {
   purchaseCookbookAndContinue: (onUnlocked: (freshPurchase: boolean) => void) => Promise<void>;
   moveProjectItem: (itemId: string, toSectionId: string, toIndex: number) => void;
   itemIdsForSection: (sectionId: string) => string[];
-  setPendingFocusRecipeId: Dispatch<SetStateAction<string | null>>;
   activeRecipeId: string | null;
   startSwap: (oldId: string, target: AddTarget) => void;
-  setSwapDialogOpen: Dispatch<SetStateAction<boolean>>;
-  setShowAddRecipeDialog: Dispatch<SetStateAction<boolean>>;
   landing: { addTarget: AddTarget; aimAdd: (target: AddTarget) => void; setAddTarget: Dispatch<SetStateAction<AddTarget>>; swapRef: MutableRefObject<Swap | null>; replacing: Replacing | null; setReplacing: Dispatch<SetStateAction<Replacing | null>>; startSwap: (oldId: string, target: AddTarget) => void; cancelSwap: () => void; armSwap: (queueIds: Iterable<string>) => void; };
   cancelSwap: () => void;
   effectiveRailSelection: Set<string>;
@@ -56,10 +53,12 @@ export interface AddFlowDeps {
   setEditingSectionId: Dispatch<SetStateAction<string | null>>;
   setEditingSectionTitle: Dispatch<SetStateAction<string>>;
   setNewSectionTitleId: Dispatch<SetStateAction<string | null>>;
-  setPendingFocusNavId: Dispatch<SetStateAction<string | null>>;
 }
 
-export function useAddFlow({ cookbookMode, sections, addTarget, aimAdd, access, openProUpgradeDialog, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, setPendingFocusRecipeId, activeRecipeId, startSwap, setSwapDialogOpen, setShowAddRecipeDialog, landing, cancelSwap, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, setPendingFocusNavId }: AddFlowDeps) {
+export function useAddFlow({ cookbookMode, sections, addTarget, aimAdd, access, openProUpgradeDialog, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, startSwap, landing, cancelSwap, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId }: AddFlowDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { setPendingFocusRecipeId, setPendingFocusNavId } = useDeckFocusStore();
+  const { setSwapDialogOpen, setShowAddRecipeDialog } = useAddDialogStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const queue = useQueueStore();
   const { addToJob, items } = usePrintJobStore();

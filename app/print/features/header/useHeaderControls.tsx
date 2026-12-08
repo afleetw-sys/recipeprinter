@@ -14,11 +14,9 @@ import { PrintMoreMenu } from "@/components/print/PrintMoreMenu";
 import { SaveCloudButton } from "@/components/print/SaveCloudButton";
 import { User } from "firebase/auth";
 import { Dispatch, SetStateAction } from "react";
-import { usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
-import { useBookIdentityStore, useSaveStateStore } from "@/app/print/state/stores";
+import { useBookIdentityStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useSaveStateStore } from "@/app/print/state/stores";
 
 export interface HeaderControlsDeps {
-  cookPilotLoginReason: "default" | "purchase" | "save";
   cookbookMode: boolean;
   handleRetrySave: () => void;
   savedToProfile: boolean;
@@ -34,7 +32,9 @@ export interface HeaderControlsDeps {
   openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function useHeaderControls({ cookPilotLoginReason, cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, setMakeCookbookOpen, editHistory, onPaidPlan, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, setMakeCookbookOpen, editHistory, onPaidPlan, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { cookPilotLoginReason } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { saveStatus } = useSaveStateStore();
   const { lastSavedAt } = useBookIdentityStore();

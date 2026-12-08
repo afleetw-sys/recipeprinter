@@ -5,15 +5,16 @@
 import { useMemo } from "react";
 import type { QueueItem } from "@/types/recipe";
 import { User } from "firebase/auth";
-import { useQueueStore } from "@/app/print/state/stores";
+import { useAddDialogStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface SavedRecipesSourceDeps {
   cookPilotUser: User | null;
-  swapDialogOpen: boolean;
   cookbookProjectId: string;
 }
 
-export function useSavedRecipesSource({ cookPilotUser, swapDialogOpen, cookbookProjectId }: SavedRecipesSourceDeps) {
+export function useSavedRecipesSource({ cookPilotUser, cookbookProjectId }: SavedRecipesSourceDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { swapDialogOpen } = useAddDialogStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const queue = useQueueStore();
   const savedRecipesSource = useMemo(

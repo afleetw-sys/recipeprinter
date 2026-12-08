@@ -15,24 +15,22 @@ import { reportCookbookCreated } from "@/lib/adTags";
 import { DEFAULT_COOKBOOK_TEMPLATE } from "@/lib/premiumTemplates";
 import type { CookbookFrontMatter, CoverConfig, QueueItem } from "@/types/recipe";
 import { Dispatch, MutableRefObject, SetStateAction } from "react";
-import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
+import { useAddDialogStore, useBookSettingsStore, useDeckFocusStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface CookbookBuildDeps {
   coverPhotoCandidates: string[];
-  setShowCookbookOfferDialog: Dispatch<SetStateAction<boolean>>;
   setCookbookBuilding: Dispatch<SetStateAction<boolean>>;
-  followImportAfterScaffoldRef: MutableRefObject<boolean>;
-  setFollowImportTick: Dispatch<SetStateAction<number>>;
   activeNavIndexResetRef: MutableRefObject<((index: number) => void) | null>;
-  setPendingFocusNavId: Dispatch<SetStateAction<string | null>>;
   setBookHiddenUntilBuilt: Dispatch<SetStateAction<boolean>>;
   arrivalAddSource: MutableRefObject<"paprika" | null>;
-  setAddDialogPrimarySource: Dispatch<SetStateAction<"paprika" | null>>;
-  setOpenAddOnArrival: Dispatch<SetStateAction<boolean>>;
   cookbookPrice: string;
 }
 
-export function useCookbookBuild({ coverPhotoCandidates, setShowCookbookOfferDialog, setCookbookBuilding, followImportAfterScaffoldRef, setFollowImportTick, activeNavIndexResetRef, setPendingFocusNavId, setBookHiddenUntilBuilt, arrivalAddSource, setAddDialogPrimarySource, setOpenAddOnArrival, cookbookPrice }: CookbookBuildDeps) {
+export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, activeNavIndexResetRef, setBookHiddenUntilBuilt, arrivalAddSource, cookbookPrice }: CookbookBuildDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { setShowCookbookOfferDialog } = usePageDialogsStore();
+  const { followImportAfterScaffoldRef, setFollowImportTick, setPendingFocusNavId } = useDeckFocusStore();
+  const { setAddDialogPrimarySource, setOpenAddOnArrival } = useAddDialogStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { template, cardSize, setCardSize, setShowPhoto, setTemplate } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();

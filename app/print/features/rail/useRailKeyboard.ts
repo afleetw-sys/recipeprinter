@@ -6,25 +6,21 @@
  * three effects ran in the page, in the same order.
  */
 import { NavItem } from "@/lib/usePrintSheets";
-import { Dispatch, MutableRefObject, SetStateAction, useEffect } from "react";
-import { usePendingDeleteStore, usePrintJobStore } from "@/app/print/state/stores";
+import { useEffect } from "react";
+import { useAddDialogStore, usePageDialogsStore, usePendingDeleteStore, usePrintJobStore } from "@/app/print/state/stores";
 
 export interface RailKeyboardDeps {
   activeNavItem: NavItem | null;
-  showAddRecipeDialog: boolean;
-  showDonateDialog: boolean;
-  showFeedbackDialog: boolean;
-  showCookPilotLogin: boolean;
   requestDeleteNavItem: (navItem: NavItem) => void;
   effectiveRailSelection: Set<string>;
-  addMenuOpen: boolean;
-  addMenuRef: MutableRefObject<HTMLDivElement | null>;
-  setAddMenuOpen: Dispatch<SetStateAction<boolean>>;
   clearRailSelection: () => void;
   cookbookMode: boolean;
 }
 
-export function useRailKeyboard({ activeNavItem, showAddRecipeDialog, showDonateDialog, showFeedbackDialog, showCookPilotLogin, requestDeleteNavItem, effectiveRailSelection, addMenuOpen, addMenuRef, setAddMenuOpen, clearRailSelection, cookbookMode }: RailKeyboardDeps) {
+export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effectiveRailSelection, clearRailSelection, cookbookMode }: RailKeyboardDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { showAddRecipeDialog, addMenuOpen, addMenuRef, setAddMenuOpen } = useAddDialogStore();
+  const { showDonateDialog, showFeedbackDialog, showCookPilotLogin } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { pendingDelete } = usePendingDeleteStore();
   const { items } = usePrintJobStore();

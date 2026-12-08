@@ -14,7 +14,7 @@ import { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { RailDragController } from "@/lib/useRailDrag";
 import { DeckSpread, NavItem, PageSheet } from "@/lib/usePrintSheets";
 import { AddTarget } from "@/lib/book/landing";
-import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
+import { useAddDialogStore, useBookSettingsStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface RailPaneProps {
   organizeWide: boolean;
@@ -62,12 +62,9 @@ export interface RailPaneProps {
   goToPageSlide: (index: number) => void;
   missingBookPages: BookPageSlot[];
   addBookPage: (page: BookPageSlot) => void;
-  railShake: { recipeId: string; nonce: number; } | null;
   addTarget: AddTarget;
   pendingImportItems: QueueItem[];
   aimAdd: (target: AddTarget) => void;
-  setShowAddRecipeDialog: Dispatch<SetStateAction<boolean>>;
-  setAddDialogFrom: Dispatch<SetStateAction<"new" | "book">>;
   openAddRecipeBelow: (navItem?: NavItem | null) => void;
   addSectionDivider: () => void;
   addBlankPage: (navItem?: NavItem | null) => void;
@@ -76,16 +73,16 @@ export interface RailPaneProps {
   removeRecipesFromChapter: (ids: string[]) => void;
   railSortMode: RailSortMode;
   applyRailSort: (mode: RailSortMode) => void;
-  addMenuOpen: boolean;
-  setAddMenuOpen: Dispatch<SetStateAction<boolean>>;
-  addMenuRef: MutableRefObject<HTMLDivElement | null>;
   linkedNote: (itemId: string) => string | null;
   cookbookMode: boolean;
   openPrintAsCards: (ids?: string[]) => void;
   replaceInRecipes: (changes: Array<{ id: string; recipe: Recipe; }>, count: number) => void;
 }
 
-export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailWidth, exitOrganizeMode, enterOrganizeMode, sidePanelsHidden, setSidePanelsHidden, recipeCount, railBookHeader, bookCapReached, hasGiftCredit, buyBookThenAdd, multiRecipeAddLocked, railScrollRef, railDrag, railSelection, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, organizeMode, cookbookView, navItems, navIndexForSheet, railRows, sheets, spreads, sections, sectionForNavItem, sectionAndIndexForItem, sectionTitleForId, itemIdsForSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, activeNavIndex, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, missingBookPages, addBookPage, railShake, addTarget, pendingImportItems, aimAdd, setShowAddRecipeDialog, setAddDialogFrom, openAddRecipeBelow, addSectionDivider, addBlankPage, makeSectionFromSelection, moveRecipesToSection, removeRecipesFromChapter, railSortMode, applyRailSort, addMenuOpen, setAddMenuOpen, addMenuRef, linkedNote, cookbookMode, openPrintAsCards, replaceInRecipes }: RailPaneProps) {
+export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailWidth, exitOrganizeMode, enterOrganizeMode, sidePanelsHidden, setSidePanelsHidden, recipeCount, railBookHeader, bookCapReached, hasGiftCredit, buyBookThenAdd, multiRecipeAddLocked, railScrollRef, railDrag, railSelection, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, organizeMode, cookbookView, navItems, navIndexForSheet, railRows, sheets, spreads, sections, sectionForNavItem, sectionAndIndexForItem, sectionTitleForId, itemIdsForSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, activeNavIndex, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, missingBookPages, addBookPage, addTarget, pendingImportItems, aimAdd, openAddRecipeBelow, addSectionDivider, addBlankPage, makeSectionFromSelection, moveRecipesToSection, removeRecipesFromChapter, railSortMode, applyRailSort, linkedNote, cookbookMode, openPrintAsCards, replaceInRecipes }: RailPaneProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { railShake } = useDeckFocusStore();
+  const { setShowAddRecipeDialog, setAddDialogFrom, addMenuOpen, setAddMenuOpen, addMenuRef } = useAddDialogStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const projectMeta = useProjectMetaStore();
   const { cardSize, showDescription } = useBookSettingsStore();

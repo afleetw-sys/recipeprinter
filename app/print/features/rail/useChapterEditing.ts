@@ -11,18 +11,18 @@ import { Dispatch, SetStateAction, useCallback, useEffect, useRef, useState } fr
 import { sectionDisplayTitle } from "@/lib/project";
 import { Section } from "@/types/recipe";
 import { PendingDelete } from "@/lib/book/deletion";
-import { useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
+import { useDeckFocusStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
 
 export interface ChapterEditingDeps {
   sections: Section[];
-  setPendingFocusNavId: Dispatch<SetStateAction<string | null>>;
-  setPendingRailChapterFocusId: Dispatch<SetStateAction<string | null>>;
   sectionTitleForId: (sectionId: string) => string;
   setPendingDelete: Dispatch<SetStateAction<PendingDelete | null>>;
   itemIdsForSection: (sectionId: string) => string[];
 }
 
-export function useChapterEditing({ sections, setPendingFocusNavId, setPendingRailChapterFocusId, sectionTitleForId, setPendingDelete, itemIdsForSection }: ChapterEditingDeps) {
+export function useChapterEditing({ sections, sectionTitleForId, setPendingDelete, itemIdsForSection }: ChapterEditingDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { setPendingFocusNavId, setPendingRailChapterFocusId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const projectMeta = useProjectMetaStore();
   const { showToast } = useToastStore();

@@ -5,7 +5,7 @@
  * the once-per-person "Ready to print your next one?" offer. Called where these
  * effects always ran in the page, so they keep their order.
  */
-import { Dispatch, MutableRefObject, SetStateAction, useEffect, useMemo, useRef, useState } from "react";
+import { MutableRefObject, useEffect, useMemo, useRef, useState } from "react";
 import { printIsNative } from "@/lib/browserApp";
 import { prepareLocalPhotos } from "@/lib/printHandoff";
 import { isIOSPrinter } from "@/lib/printGesture";
@@ -13,7 +13,7 @@ import { loadPostPrintDialogSeenOnAccount, markPostPrintDialogShown, markPostPri
 import { QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
-import { usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
+import { usePageDialogsStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 /** Above this many pages a recipe-card deck keeps drawing only the pages near
     the reader, like a cookbook, instead of the whole deck up front. */
@@ -26,10 +26,11 @@ export interface PrintReadinessDeps {
   printLayoutReady: boolean;
   cookPilotUser: User | null;
   cookbookModeRef: MutableRefObject<boolean>;
-  setShowDonateDialog: Dispatch<SetStateAction<boolean>>;
 }
 
-export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, cookbookModeRef, setShowDonateDialog }: PrintReadinessDeps) {
+export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, cookbookModeRef }: PrintReadinessDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { setShowDonateDialog } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items } = usePrintJobStore();
   const projectMeta = useProjectMetaStore();

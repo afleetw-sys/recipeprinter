@@ -6,7 +6,7 @@
  * its queue and generation guard, and the two ways out of a save conflict
  * (overwrite, retry). Moved out of the page unchanged; no effects.
  */
-import { Dispatch, SetStateAction, useRef } from "react";
+import { useRef } from "react";
 import { materializeProjectPhotos } from "@/lib/photoStorage";
 import { savePrintProject, assemblePrintProject, projectContentFromMeta, type PrintLayoutSettings, loadPrintProjectHead, PrintProjectConflictError } from "@/lib/printProjects";
 import { adoptAnonymousProject, readAdoptionManifest } from "@/lib/anonymousProjectAdoption";
@@ -19,8 +19,7 @@ import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
 import { PROJECT_SIZE_WARNING_BYTES } from "@/lib/projectCapacity";
 import { hasSomethingToSave } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
-import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useToastStore } from "./stores";
-import { useBookIdentityStore, useSaveStateStore } from "./stores";
+import { useBookIdentityStore, useBookSettingsStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useSaveStateStore, useToastStore } from "./stores";
 
 export interface SaveActionsDeps {
   fontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;
@@ -31,11 +30,11 @@ export interface SaveActionsDeps {
   cookbookMode: boolean;
   sections: Section[];
   saveFollowUp: { armThroughSignIn: (projectId: string) => void; armUntilAttached: () => void; cancel: () => void; };
-  setCookPilotLoginReason: Dispatch<SetStateAction<"default" | "purchase" | "save">>;
-  setShowCookPilotLogin: Dispatch<SetStateAction<boolean>>;
 }
 
-export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookProjectId, accountProjectId, cookbookMode, sections, saveFollowUp, setCookPilotLoginReason, setShowCookPilotLogin }: SaveActionsDeps) {
+export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookProjectId, accountProjectId, cookbookMode, sections, saveFollowUp }: SaveActionsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { setCookPilotLoginReason, setShowCookPilotLogin } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const identity = useBookIdentityStore();
   const { savedProjectIdRef, projectRevisionRef, projectAttachChecked, setLastSavedAt, savedProjectId } = useBookIdentityStore();

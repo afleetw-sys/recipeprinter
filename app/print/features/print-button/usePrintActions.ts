@@ -5,7 +5,7 @@
  * `handlePrintRef` and queued-print effects ran, so they keep their order.
  * `handlePrintRef` is the latest `handlePrint`, for the auto-print effect.
  */
-import { Dispatch, MutableRefObject, SetStateAction, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { MutableRefObject, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { printDocumentTitle } from "@/lib/printDocumentTitle";
 import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
 import { openInSafari, packPrintHandoff, printHandoffUrl } from "@/lib/printHandoff";
@@ -16,8 +16,7 @@ import { isIOSPrinter, printNeedsLiveGesture } from "@/lib/printGesture";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { User } from "firebase/auth";
 import { CookbookPreset } from "@/lib/cookbookPresets";
-import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
-import { usePrintOutputStore } from "@/app/print/state/stores";
+import { useBookSettingsStore, usePageDialogsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
 
 export interface PrintActionsDeps {
   /** The page arrived from an app's print hand-off (read once, at module scope, in the page). */
@@ -38,15 +37,14 @@ export interface PrintActionsDeps {
   purchaseCookbookAndContinue: (onUnlocked: (freshPurchase: boolean) => void) => Promise<void>;
   cookPilotUser: User | null;
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
-  setCookbookJustPurchased: Dispatch<SetStateAction<boolean>>;
   proLockFeature: () => "batch_print" | "card_size" | "font_size" | "theme";
   openProUpgradeDialog: (trigger: string) => void;
   activePreset: CookbookPreset;
-  cookbookJustPurchased: boolean;
-  setShowCookbookPrintDialog: Dispatch<SetStateAction<boolean>>;
 }
 
-export function usePrintActions({ arrivedByHandoff, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, setCookbookJustPurchased, proLockFeature, openProUpgradeDialog, activePreset, cookbookJustPurchased, setShowCookbookPrintDialog }: PrintActionsDeps) {
+export function usePrintActions({ arrivedByHandoff, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset }: PrintActionsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { setCookbookJustPurchased, cookbookJustPurchased, setShowCookbookPrintDialog } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const output = usePrintOutputStore();
   const { releasePrintPress, setPrintPending, printPending } = usePrintOutputStore();

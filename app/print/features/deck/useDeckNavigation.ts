@@ -6,7 +6,7 @@
  * loading card, and the deck following an import to the page it lands on.
  * Moved out of the page unchanged; its effects keep their order.
  */
-import { Dispatch, MutableRefObject, SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pendingSlotIndexIn } from "@/components/print/PrintDeck";
 import { deckIndexForPendingSlot, landingForRecipe, pendingBookPage } from "@/lib/pendingDeckSlot";
 import { DeckSpread, PageSheet, type NavItem } from "@/lib/usePrintSheets";
@@ -15,7 +15,7 @@ import { useDeckScroller } from "@/lib/useDeckScroller";
 import type { PrintCardSize, QueueItem } from "@/types/recipe";
 import { AddTarget } from "@/lib/book/landing";
 import { PhotoStyle } from "@/lib/project";
-import { usePrintJobStore } from "@/app/print/state/stores";
+import { useDeckFocusStore, usePrintJobStore } from "@/app/print/state/stores";
 
 /** How far the deck's zoom can travel either side of fit-to-window. */
 const DECK_ZOOM_MIN = 0.5;
@@ -35,21 +35,17 @@ export interface DeckNavigationDeps {
   spreadWidth: number;
   previewDims: { w: number; h: number; };
   sidePanelsHidden: boolean;
-  followImportAfterScaffoldRef: MutableRefObject<boolean>;
   parsingImportCount: number;
   isOursToAwait: (id: string) => boolean;
-  setPendingFocusRecipeId: Dispatch<SetStateAction<string | null>>;
   parsingImports: QueueItem[];
   addTarget: AddTarget;
   photoStyle: PhotoStyle;
-  followImportTick: number;
-  pendingFocusNavId: string | null;
-  pendingFocusRecipeId: string | null;
   layoutCurrent: boolean;
-  setPendingFocusNavId: Dispatch<SetStateAction<string | null>>;
 }
 
-export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookView, spreads, previewCardSize, sheets, continueOnBack, singleRecipePrintView, spreadWidth, previewDims, sidePanelsHidden, followImportAfterScaffoldRef, parsingImportCount, isOursToAwait, setPendingFocusRecipeId, parsingImports, addTarget, photoStyle, followImportTick, pendingFocusNavId, pendingFocusRecipeId, layoutCurrent, setPendingFocusNavId }: DeckNavigationDeps) {
+export function useDeckNavigation({ activeNavIndexResetRef, navItems, cookbookView, spreads, previewCardSize, sheets, continueOnBack, singleRecipePrintView, spreadWidth, previewDims, sidePanelsHidden, parsingImportCount, isOursToAwait, parsingImports, addTarget, photoStyle, layoutCurrent }: DeckNavigationDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { followImportAfterScaffoldRef, setPendingFocusRecipeId, followImportTick, pendingFocusNavId, pendingFocusRecipeId, setPendingFocusNavId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items } = usePrintJobStore();
   const [activeNavIndex, setActiveNavIndex] = useState(0);

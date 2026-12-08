@@ -13,8 +13,9 @@
  * passive effects child-first and siblings in order, so its effects (queue,
  * print job, project meta, then the print output, as the page called them)
  * run before the page's. The output's are the only print listeners added at
- * mount, so moving them earlier changes no handler's turn. The three page effects that used to come earlier (two timers and the
- * recipe-choice read) touch none of these stores.
+ * mount, so moving them earlier changes no handler's turn. The three page
+ * effects that used to come earlier (two timers and the recipe-choice read)
+ * touch none of these stores.
  *
  * Re-renders. Each store has its own context, and each context value keeps
  * its identity until one of its fields changes (`useStableObject`), so a
@@ -23,8 +24,10 @@
  * as often as before.
  *
  * Book settings, the pending delete, the toast, BookSession (identity and save
- * state) and the cookbook export have no effects that care about order (the
- * toast's one effect starts its own timer), so they are plain hooks here.
+ * state), the cookbook export and the page's UI state (open dialogs, the Add
+ * dialog's purpose, where the deck moves next; app/print/state/uiState.ts)
+ * have no effects that care about order (the toast's one effect starts its
+ * own timer), so they are plain hooks here.
  * Sign-in stays in the page: its hook resolves the phone sign-in redirect in
  * an effect the page's sign-in follow-ups are ordered against.
  */
@@ -38,6 +41,7 @@ import { usePendingDelete } from "@/app/print/state/pendingDelete";
 import { usePrintJobLifecycle, usePrintJobState, type usePrintJob } from "@/app/print/state/printJob";
 import { useBookIdentity, useSaveState } from "@/app/print/state/bookSession";
 import { useCookbookExport, usePrintOutputLifecycle, usePrintOutputState } from "@/app/print/state/output";
+import { useAddDialogState, useDeckFocusState, usePageDialogsState } from "@/app/print/state/uiState";
 
 type Queue = ReturnType<typeof useQueue>;
 type PrintJob = ReturnType<typeof usePrintJob>;
@@ -48,6 +52,9 @@ type Toast = ReturnType<typeof useToast>;
 type BookIdentity = ReturnType<typeof useBookIdentity>;
 type SaveState = ReturnType<typeof useSaveState>;
 type PrintOutput = ReturnType<typeof usePrintOutputState>[0];
+type AddDialog = ReturnType<typeof useAddDialogState>;
+type PageDialogs = ReturnType<typeof usePageDialogsState>;
+type DeckFocus = ReturnType<typeof useDeckFocusState>;
 type CookbookExportStore = { cookbookExport: ReturnType<typeof useCookbookExport>[0]; dispatchExport: ReturnType<typeof useCookbookExport>[1] };
 
 const QueueContext = createContext<Queue | null>(null);
@@ -60,6 +67,9 @@ const BookIdentityContext = createContext<BookIdentity | null>(null);
 const SaveStateContext = createContext<SaveState | null>(null);
 const PrintOutputContext = createContext<PrintOutput | null>(null);
 const CookbookExportContext = createContext<CookbookExportStore | null>(null);
+const AddDialogContext = createContext<AddDialog | null>(null);
+const PageDialogsContext = createContext<PageDialogs | null>(null);
+const DeckFocusContext = createContext<DeckFocus | null>(null);
 
 function required<T>(value: T | null, name: string): T {
   if (value === null) throw new Error(`${name} is read outside PrintStoresProvider`);
@@ -76,6 +86,9 @@ export const useBookIdentityStore = () => required(useContext(BookIdentityContex
 export const useSaveStateStore = () => required(useContext(SaveStateContext), "Save state");
 export const usePrintOutputStore = () => required(useContext(PrintOutputContext), "The print output");
 export const useCookbookExportStore = () => required(useContext(CookbookExportContext), "The cookbook export");
+export const useAddDialogStore = () => required(useContext(AddDialogContext), "The Add dialog");
+export const usePageDialogsStore = () => required(useContext(PageDialogsContext), "The page dialogs");
+export const useDeckFocusStore = () => required(useContext(DeckFocusContext), "Deck focus");
 
 /**
  * The same object as last render while every field is the same. The store
@@ -132,6 +145,9 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
   const saveState = useSaveState(params.get("project"));
   const [cookbookExport, dispatchExport] = useCookbookExport();
   const [output, outputLifecycle] = usePrintOutputState();
+  const addDialog = useAddDialogState();
+  const pageDialogs = usePageDialogsState();
+  const deckFocus = useDeckFocusState();
   const values = {
     identity: useStableObject(identity),
     saveState: useStableObject(saveState),
@@ -143,6 +159,9 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
     projectMeta: useStableObject(projectMeta),
     pendingDelete: useStableObject(pendingDelete),
     toast: useStableObject(toast),
+    addDialog: useStableObject(addDialog),
+    pageDialogs: useStableObject(pageDialogs),
+    deckFocus: useStableObject(deckFocus),
   };
   return (
     <BookSettingsContext.Provider value={values.bookSettings}>
@@ -155,13 +174,19 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
                   <SaveStateContext.Provider value={values.saveState}>
                     <CookbookExportContext.Provider value={values.cookbookExport}>
                       <PrintOutputContext.Provider value={values.output}>
-                        <StoreLifecycles
-                          queue={queueLifecycle}
-                          printJob={printJobLifecycle}
-                          projectMeta={projectMetaLifecycle}
-                          output={outputLifecycle}
-                        />
-                        {children}
+                        <AddDialogContext.Provider value={values.addDialog}>
+                          <PageDialogsContext.Provider value={values.pageDialogs}>
+                            <DeckFocusContext.Provider value={values.deckFocus}>
+                              <StoreLifecycles
+                                queue={queueLifecycle}
+                                printJob={printJobLifecycle}
+                                projectMeta={projectMetaLifecycle}
+                                output={outputLifecycle}
+                              />
+                              {children}
+                            </DeckFocusContext.Provider>
+                          </PageDialogsContext.Provider>
+                        </AddDialogContext.Provider>
                       </PrintOutputContext.Provider>
                     </CookbookExportContext.Provider>
                   </SaveStateContext.Provider>

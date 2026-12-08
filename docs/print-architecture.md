@@ -52,13 +52,33 @@ Plain TypeScript classes with a `subscribe` / `getSnapshot` pair, read in React 
 `useSyncExternalStore` and provided by context. No new dependency. Each can be driven in a unit test
 without rendering anything.
 
+**How they're provided (built).** `PrintStoresProvider` (`app/print/state/stores.tsx`) creates
+every store above the page and gives each its own context and read hook (`useQueueStore`,
+`useProjectMetaStore`, `usePrintJobStore`, `useBookSettingsStore`, `usePendingDeleteStore`,
+`useToastStore`, `useBookIdentityStore`, `useSaveStateStore`, `useCookbookExportStore`,
+`usePrintOutputStore`, and the page's UI state in `app/print/state/uiState.ts`: `useAddDialogStore`,
+`usePageDialogsStore`, `useDeckFocusStore`). A feature calls the hook for the store it uses and
+nothing else. Two rules keep it behaving as it did inside the page:
+
+- **Effect order.** A provider's own effects run after its children's, so stores with effects are
+  split: `useXState` (state, called in the provider) and `useXLifecycle` (effects, called in a
+  `StoreLifecycles` component rendered as the provider's first child). Passive effects run
+  child-first and siblings in order, so the stores' effects still run before the page's, in the
+  page's old order (queue, print job, project meta, output). Sign-in stays in the page: its
+  redirect effect orders the page's sign-in follow-ups.
+- **Re-renders.** Each context value keeps its identity until one of its fields changes, so a pane
+  that reads project meta doesn't re-render for a queue change.
+
+The old `useQueue`, `useProjectMeta`, `usePrintJob` and `usePrintOutput` still compose both halves
+for the other routes that use them.
+
 | Store | Owns | Today in the page |
 |---|---|---|
 | `BookStore` | The working book and its undo history (settings: `useBookSettings` in app/print/state/bookSettings.ts with `lib/book/settings.ts`; the print job: `usePrintJob` in app/print/state/printJob.ts with `lib/book/document.ts`; pending deletes: `usePendingDelete` in app/print/state/pendingDelete.ts with `lib/book/deletion.ts`; the sort: `useBookSort` in app/print/state/bookSort.ts with `lib/book/sort.ts`; undo and redo: `useBookHistory` in app/print/state/bookHistory.ts; linked recipes: `usePrintLinkedRecipes` in app/print/state/linkedRecipes.ts); applies `lib/book/document.ts` operations; writes the working copy (same keys and shapes as today) | `useQueue`, `useProjectMeta`, `useEditHistory`, `useLinkedRecipes`, `jobIds`, `settlingIds`, `customOrderUndo`, `pendingDelete` and the settings states (`cardSize`, `template`, `doubleSided`, `showCutLines`, `twoPerSheet`, `showPhoto`, `showSourceUrl`, `showDescription`, `themeLooks`, `brandHidden`) |
 | `BookSession` | Identity (runs `lib/book/identity.ts`; started as `useBookIdentity` in app/print/state/bookSession.ts, A-1 shadow). Where saving stands (status, the open-by-link outcome, the save refs) is `useSaveState`, beside it. Opening a project and the autosave policy are `useOpenProject` (app/print/state/openProject.ts); Save, the write and conflict recovery are `useSaveActions` (app/print/state/saveActions.ts); keeping it saved is `useAutosave` (app/print/state/autosave.ts). The account's profile (the Pro fallback, the first-cookbook marker) is `useAccountProfile` (app/print/state/accountProfile.ts). Autosave, attach and reattach, conflicts, sign-in changes, the save write | `savedProjectId`, `saveStatus`, `lastSavedAt`, `everKeptProjectId`, `projectLoading`, `projectAccess`, `projectAttachChecked`, `mirrorSyncedAtMs`, and about 16 refs (`savedProjectIdRef`, `projectRevisionRef`, `lastSavedFingerprintRef`, `saveInFlightRef`, `queuedSaveRef`, `saveGenerationRef`, `projectIdRef`, `loadedProjectIdRef`, `appliedProjectIdRef`, ...) |
 | `Access` | The current account's capabilities, from `lib/access/`. Built as `useAccountAccess` (app/print/state/access.ts): a hook, not a class, because every input already arrives through one (RevenueCat, the Firestore mirror, the hand-off pass); it owns the pass | `useProPurchase` / `useCookbookPurchase` results read ad hoc, `hasProRef`, `firstCookbookGrantedAt` (`arrivalPass` moved) |
 | `Output` | Print (wrapping `lib/printAttempt.ts` unchanged), cookbook export, card download: their progress and errors. Built as `usePrintOutput` and `useCookbookExport` (app/print/state/output.ts); the page hands in the title, the report and what follows a print | (moved) `printAwaitingBrowser`, `printPending`, `renderAllPages`, `exportingPreset`, `lastCookbookExport`, `cookbookExportError`, `cookbookExportNeeds*`, `cardDownloadBusy`, the print refs |
-| `Workflows` (A-2) | Intents that outlive one handler: print after checkout, add after buying, open on arrival, focus after import, swap, replace. Each is a serializable value, so the ones that must survive mobile sign-in (a redirect, the page dies) are kept in sessionStorage | `openAddOnArrival`, `pendingFocus*`, `pendingAdd*`, `followImportTick`, `multiRecipeUpsellPending`, `addAfterBookBought`, `cookbookPurchaseThenRef`, `saveAfterLoginRef`, `postPrintActionRef` and the effects that fire them |
+| `Workflows` (A-2) | Intents that outlive one handler: print after checkout, add after buying, open on arrival, focus after import, swap, replace. Each is a serializable value, so the ones that must survive mobile sign-in (a redirect, the page dies) are kept in sessionStorage | `pendingAdd*` (`openAddOnArrival`, `pendingFocus*` and `followImportTick` are provided state in `uiState.ts` until they become workflows), `multiRecipeUpsellPending`, `addAfterBookBought`, `cookbookPurchaseThenRef`, `saveAfterLoginRef`, `postPrintActionRef` and the effects that fire them |
 | `Toasts` (A-12) | One `{ message, tone, action? }` value | `useToast` plus `linkedToast` and text-matched actions |
 
 ### Features (`app/print/features/<feature>/`)

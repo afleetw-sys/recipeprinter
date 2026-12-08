@@ -24,7 +24,7 @@ import type { PhotoCrop } from "@/components/PhotoCropEditor";
 import type { CoverConfig, QueueItem, Recipe, Section } from "@/types/recipe";
 import { heroCrop, historyAfterReplacing, recipePhotoChoices, photoModeForNewPhoto } from "@/lib/bookPhotos";
 import type { MobileBookSheet } from "@/components/print/MobileStructureSheet";
-import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { useBookSettingsStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface PhotoControlsDeps {
   cookbookMode: boolean;
@@ -39,7 +39,6 @@ export interface PhotoControlsDeps {
   showEmptyFields: boolean;
   activeRecipeId: string | null;
   keepEditingRef: MutableRefObject<string | null>;
-  setPendingFocusRecipeId: Dispatch<SetStateAction<string | null>>;
   openPhotoDialog: (key: string) => void;
   ownPhotosOnly: boolean;
   photoModeFor: (recipeId: string) => PhotoStyle;
@@ -56,7 +55,9 @@ export interface PhotoControlsDeps {
   setCoverForSide: (side: "front" | "back" | "dedication", cover: CoverConfig | undefined) => void;
 }
 
-export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, photoStyle, bookPhotoAbove, sections, photoDialogSignal, clearPhotoDialogSignal, bookSectionImages, showEmptyFields, activeRecipeId, keepEditingRef, setPendingFocusRecipeId, openPhotoDialog, ownPhotosOnly, photoModeFor, setMobileDrawer, setBookSheet, setSidePanelsHidden, coverPhotoCandidates, previewDims, importedBookPhotoOf, updateRecipeAndRevealPhoto, recipeCount, coverForSide, defaultCover, setCoverForSide }: PhotoControlsDeps) {
+export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, photoStyle, bookPhotoAbove, sections, photoDialogSignal, clearPhotoDialogSignal, bookSectionImages, showEmptyFields, activeRecipeId, keepEditingRef, openPhotoDialog, ownPhotosOnly, photoModeFor, setMobileDrawer, setBookSheet, setSidePanelsHidden, coverPhotoCandidates, previewDims, importedBookPhotoOf, updateRecipeAndRevealPhoto, recipeCount, coverForSide, defaultCover, setCoverForSide }: PhotoControlsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { setPendingFocusRecipeId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items } = usePrintJobStore();
   const projectMeta = useProjectMetaStore();
