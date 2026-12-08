@@ -3,7 +3,7 @@ import { pageMetadata, SITE_NAME } from "@/lib/seo";
 import type { ImportTab } from "@/types/recipe";
 import { PRO_ANNUAL_PRICE_FALLBACK, PRO_MONTHLY_PRICE_FALLBACK } from "@/lib/proProduct";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
-import { PAPRIKA_EXPORT_SENTENCE, PAPRIKA_EXPORT_STEPS } from "@/lib/paprikaExportSteps";
+import { PAPRIKA_EXPORT_GROUPS, PAPRIKA_EXPORT_SENTENCE } from "@/lib/paprikaExportSteps";
 import { FREE_COOKBOOK_RECIPES, FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 
 /** Icon slugs a value-prop chip can use, resolved to real icons in the template. */
@@ -1614,7 +1614,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Open the export in RecipePrinter",
-        text: "Drop the .paprikarecipes file into RecipePrinter. It's read in your browser, never uploaded.",
+        text: "Drop the .paprikarecipes file, or the folder an HTML export makes, into RecipePrinter. It's read in your browser, never uploaded.",
       },
       {
         name: "Choose recipes",
@@ -1652,7 +1652,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What file does Paprika export?",
         answer:
-          "Paprika can export recipes in a .paprikarecipes file that contains the recipes and their saved details. Open that export in RecipePrinter to browse and print the recipes inside.",
+          "Paprika exports in two formats: a .paprikarecipes file, or HTML, which saves a folder with a page for each recipe. RecipePrinter opens either one, so you can browse and print the recipes inside.",
       },
       {
         question: "Does my Paprika library get uploaded?",
@@ -3533,7 +3533,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       // server (see lib/paprikaImport.ts and /print-paprika-recipes' FAQ).
       {
         name: "Open the file in your cookbook",
-        text: "Start a cookbook, choose Add recipes, then Recipe apps and Paprika, and pick the .paprikarecipes file. It's read in your browser.",
+        text: "Start a cookbook, choose Add recipes, then Recipe apps and Paprika, and pick the .paprikarecipes file or the HTML export's folder. It's read in your browser.",
       },
       {
         name: "Build the chapters",
@@ -3546,14 +3546,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     // The steps are shared with the app's own "How to export" help and the
     // both Paprika pages' how-to steps (lib/paprikaExportSteps.ts).
-    // TODO(paprika-export): one card for every device until Amelia confirms
-    // the menu names on iPhone and Mac; split by device then if they differ.
     guideSteps: {
       id: "export-from-paprika",
       heading: "How to export your recipes from Paprika",
       intro:
-        "RecipePrinter opens your Paprika export, the .paprikarecipes file Paprika saves. A single exported recipe (.paprikarecipe) or a zipped export works too.",
-      groups: [{ title: "In the Paprika app", steps: [...PAPRIKA_EXPORT_STEPS] }],
+        "RecipePrinter opens your Paprika export in either format: the .paprikarecipes file, or the folder an HTML export makes. A single exported recipe (.paprikarecipe) or a zipped export works too.",
+      groups: PAPRIKA_EXPORT_GROUPS.map((group) => ({ title: group.title, steps: [...group.steps] })),
     },
     featureSections: [
       {
@@ -3624,7 +3622,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What file do I need from Paprika?",
         answer:
-          "The .paprikarecipes file Paprika saves when you choose Export Recipes with the Paprika Recipe Format. It holds your recipes and their photos.",
+          "Either export Paprika makes: the .paprikarecipes file, or the folder its HTML export saves. Both hold your recipes and their photos.",
       },
       {
         question: "Do my Paprika photos come with the recipes?",

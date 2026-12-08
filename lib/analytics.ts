@@ -302,6 +302,56 @@ type EventProps = {
     errorCode: string;
   };
   /**
+   * Every step of choosing a Paprika export, one event per step, joined by
+   * `attempt`: the window opening, what came back from it (a pick, a cancel,
+   * or nothing at all), a drop, and what reading it gave. Built so a failed
+   * import can be read from these alone, without asking the cook anything
+   * (Kurt, Mac Safari, 2026-12-08: the file window opened five times and no
+   * pick ever arrived). See lib/paprikaPickerLog.ts.
+   */
+  paprika_picker: {
+    step: "opened" | "picked" | "cancelled" | "closed_without_pick" | "dropped" | "read";
+    attempt: string;
+    /** The file window or the folder window. */
+    kind: "file" | "folder";
+    /** The Add dialog's Paprika card, the Paprika page's drop zone, or
+        "Choose another file" inside an open library. */
+    surface: "card" | "dropzone" | "library";
+    /** opened: whether the hidden input was there to click, and still in the
+        page. */
+    inputFound?: boolean;
+    inputConnected?: boolean;
+    /** How long the window was open, for everything after "opened". */
+    openMs?: number;
+    /** closed_without_pick: what showed the window had closed. */
+    closedBy?: "focus" | "pointer" | "key" | "reopened" | "pagehide";
+    /** picked / dropped: what came back. Names are the export's file name
+        or folder name only, never a recipe page's. */
+    fileCount?: number;
+    name?: string;
+    extension?: string;
+    mimeType?: string;
+    bytes?: number;
+    /** Days since the file was last changed, to tell a fresh export from an
+        old one. */
+    modifiedDaysAgo?: number;
+    /** Folder picks: what the folder held. */
+    htmlCount?: number;
+    imageCount?: number;
+    otherCount?: number;
+    hasIndex?: boolean;
+    /** read: how it went. */
+    ok?: boolean;
+    recipes?: number;
+    photos?: number;
+    skipped?: number;
+    category?: string;
+    reason?: string;
+    /** read, failed file: the first bytes as hex. A zip is 504b0304, an
+        iCloud placeholder or an HTML page is something else entirely. */
+    magic?: string;
+  };
+  /**
    * Parsing threw. `reason` is the raw parser message, truncated; `category`
    * is the groupable bucket it fell into.
    */
