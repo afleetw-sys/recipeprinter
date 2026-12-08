@@ -44,6 +44,7 @@ import {
 import { heroCrop, sectionsWithBookPhotos } from "@/lib/bookPhotos";
 import { RecipeFaceMeasurer } from "@/components/RecipeFaceMeasurer";
 import { noteBookLayout } from "@/lib/perfTelemetry";
+import { persistedFaces, persistFaces } from "@/lib/persistedFaces";
 import { fieldsKey, tailFields, type FieldSwitches } from "@/lib/recipeFields";
 import { fontsKey, type ThemeFont } from "@/lib/themeFonts";
 import type {
@@ -678,14 +679,15 @@ export function usePrintSheets({
 
   const measuredFacesFor = useCallback(
     (id: string, recipe: Recipe, hasPhoto: boolean, size: PrintCardSize): RecipeFace[] | null => {
-      const entry =
-        measuredFaces[
-          faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey)
-        ];
+      const key = faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey);
+      const entry = measuredFaces[key];
       // Recipe CONTENT is the one discriminator a string key can't carry: an
       // inline edit keeps the same id, so a measurement of the pre-edit recipe
       // has to be rejected on identity. Everything else is in the key.
-      return entry && entry.recipe === recipe ? entry.pages : null;
+      if (entry && entry.recipe === recipe) return entry.pages;
+      // Measured on an earlier visit, for this exact content, build and
+      // browser (lib/persistedFaces.ts).
+      return persistedFaces(key, recipe);
     },
     [measuredFaces, linkOnFor, template, cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor, switchesKey],
   );
@@ -1542,15 +1544,11 @@ export function usePrintSheets({
             tail={tailFor(recipe)}
             floorScale={recipeFloorScale(fontScale, recipeTextSizes(pageLooks, id))}
             photoScale={photoScale}
-            onSettled={(pages) =>
-              setMeasuredFaces((current) =>
-                withMeasuredFace(
-                  current,
-                  faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey),
-                  { recipe, pages },
-                ),
-              )
-            }
+            onSettled={(pages) => {
+              const key = faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey);
+              persistFaces(key, recipe, pages);
+              setMeasuredFaces((current) => withMeasuredFace(current, key, { recipe, pages }));
+            }}
           />
           </ElementPageProvider>
         ))}

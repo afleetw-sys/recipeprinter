@@ -74,7 +74,12 @@ const socialBioRedirects = SOCIAL_BIO_SOURCES.flatMap(({ path, utmSource }) => {
 
 const nextConfig = {
   // The browser's copy of the environment, read by lib/appEnvironment.ts.
-  env: { NEXT_PUBLIC_APP_ENV: appEnvironment },
+  // NEXT_PUBLIC_BUILD_STAMP names this build, so layouts measured by one build
+  // are never reused by another (lib/persistedFaces.ts).
+  env: {
+    NEXT_PUBLIC_APP_ENV: appEnvironment,
+    NEXT_PUBLIC_BUILD_STAMP: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || `local-${Date.now()}`,
+  },
 
   // Allows an isolated build dir (e.g. when a second dev server is running
   // against this checkout) via NEXT_DIST_DIR. Defaults to .next, so prod and
