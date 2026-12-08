@@ -163,7 +163,7 @@ TypeScript 5, `@types/node` 20, Firebase 12 (13 is a major).
 - The lockfile is written with npm 10 (what CI's Node 20 ships); this Mac's npm 9.9 crashes
   resolving Vitest 4's peers.
 
-**Checks run.** `npm run verify` green (1,858 unit tests). `CI=1 npx playwright test
+**Checks run.** `npm run verify` green (1,858 unit tests). (The first run of it passed only because this worktree sits inside the main checkout and borrowed its top-level `vite`; a clean checkout failed `tsc` on `vite/client`. Fixed 2026-12-08 by declaring `vite` directly, 3a6e0972, and re-checked in a checkout outside the main tree.) `CI=1 npx playwright test
 --project=chromium`: 114 passed (all of production's specs; `claude/p1-access` adds two).
 `npm run audit:bundle` passes. `lib/printAttempt.test.ts` passes (15). Old-Safari scan of the built
 chunks (lookbehind, regex `v` flag, static blocks, 16+ methods): the new framework code is clean;
