@@ -579,6 +579,9 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
   // this device and re-reads itself on this. A save of one that already
   // existed changes nothing it counts.
   if (committed.created) projectLibraryChanged(project.ownerUid);
+  // Its recipes are kept in Your recipes too, so they stay there after they
+  // leave this project. Not awaited: it never holds a save (or a print).
+  void import("@/lib/recipeLibrary").then(({ keepProjectRecipes }) => keepProjectRecipes([committed.project]));
   return committed.project;
 }
 
@@ -834,14 +837,24 @@ export async function deletePrintProject(
   // gets (2026-11-29). So it gets a moment, not the delete's patience: if the
   // recipes haven't arrived by then, the project is deleted anyway and its
   // photos stay in storage, which costs a little space and breaks nothing.
+  const projectRead = loadPrintProject(ownerUid, projectId);
+  projectRead.catch(() => undefined);
   const ownUrls = options.keepAssets
     ? []
-    : await withServerReadDeadline(accountPhotosOf(ownerUid, projectId), () => undefined, PHOTO_LIST_BUDGET_MS).catch(
+    : await withServerReadDeadline(accountPhotosOf(ownerUid, projectRead), () => undefined, PHOTO_LIST_BUDGET_MS).catch(
         (error) => {
           console.warn("RecipePrinter: could not work out a deleted project's photos", error);
           return [] as string[];
         },
       );
+  // Its recipes stay in Your recipes, which is a history: kept before the
+  // documents go, since the content is the only place some of them live (one
+  // typed in, or picked from CookPilot). This one waits for the recipes, with
+  // the read's own deadline, because a delete that skipped it on a slow line
+  // would lose them for good. A failure to keep doesn't stop the delete.
+  await import("@/lib/recipeLibrary")
+    .then(({ keepRecipesOfDeletedProject }) => keepRecipesOfDeletedProject(ownerUid, projectRead))
+    .catch((error) => console.warn("RecipePrinter: could not keep a deleted project's recipes", error));
   const [{ doc, deleteDoc }, { getDb }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
@@ -943,9 +956,9 @@ function isAccountUpload(url: string, ownerUid: string): boolean {
 }
 
 /** The account's own uploads a saved project uses. */
-async function accountPhotosOf(ownerUid: string, projectId: string): Promise<string[]> {
+async function accountPhotosOf(ownerUid: string, projectRead: Promise<PrintProject | null>): Promise<string[]> {
   const { collectProjectPhotoUrls } = await import("@/lib/photoStorage");
-  const project = await loadPrintProject(ownerUid, projectId);
+  const project = await projectRead;
   if (!project) return [];
   return (await collectProjectPhotoUrls(project)).filter((url) => isAccountUpload(url, ownerUid));
 }
@@ -973,6 +986,11 @@ async function photosNothingElseUses(
   // those count as in use too.
   const { linkedRecipePhotoUrls } = await import("@/lib/linkedRecipeStore");
   inUse.push(...(await linkedRecipePhotoUrls(ownerUid)));
+  // Your recipes keeps its own copy of every recipe, photo included, so a
+  // photo one of those shows is in use. Unreadable means unknown, which
+  // throws and deletes nothing.
+  const { libraryPhotoUrls } = await import("@/lib/recipeLibrary");
+  inUse.push(...(await libraryPhotoUrls(ownerUid)));
   for (const other of otherProjects) {
     if (other) inUse.push(...(await collectProjectPhotoUrls(other)));
   }

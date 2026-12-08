@@ -105,6 +105,63 @@ function localUnlockIsRecent(projectId: string): boolean {
   return typeof at === "number" && Date.now() - at < LOCAL_UNLOCK_GRACE_MS;
 }
 
+/**
+ * Bought on this device within the last few minutes.
+ *
+ * RevenueCat's webhook writes the server's unlock a little after checkout
+ * closes (39 seconds in one real purchase), and the PDF route reads only that.
+ * A refusal in this window means "not landed yet", not "not bought".
+ */
+const JUST_BOUGHT_MS = 10 * 60 * 1000;
+
+export function cookbookBoughtHereRecently(projectId: string): boolean {
+  const at = unlocks()[projectId]?.unlockedAt;
+  return typeof at === "number" && Date.now() - at < JUST_BOUGHT_MS;
+}
+
+/**
+ * Resolves true once the SERVER holds this book's unlock, or false when it
+ * still doesn't after `timeoutMs` (or the listen fails).
+ *
+ * For the moment right after checkout: the PDF route reads only the unlock
+ * RevenueCat's webhook writes, which lands seconds to a minute after the
+ * payment. A listener hears it the moment it does, so a download started
+ * straight after buying goes as soon as it can rather than on a retry timer.
+ * A cached copy doesn't count; only the server's answer does.
+ */
+export async function waitForServerCookbookUnlock(
+  ownerUid: string,
+  projectId: string,
+  timeoutMs: number,
+): Promise<boolean> {
+  const [{ doc, onSnapshot }, { getDb }] = await Promise.all([
+    import("firebase/firestore"),
+    import("@/lib/firebase/db"),
+  ]);
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    let stopListening: (() => void) | null = null;
+    const finish = (landed: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      stopListening?.();
+      if (landed) markCookbookProjectUnlockedLocal(projectId);
+      resolve(landed);
+    };
+    const timer = window.setTimeout(() => finish(false), timeoutMs);
+    const unsubscribe = onSnapshot(
+      doc(getDb(), ...recipePrinterUnlockPath(ownerUid, projectId)),
+      (snapshot) => {
+        if (snapshot.exists() && !snapshot.metadata.fromCache) finish(true);
+      },
+      () => finish(false),
+    );
+    if (settled) unsubscribe();
+    else stopListening = unsubscribe;
+  });
+}
+
 export function markCookbookUnlockPending(projectId: string): void {
   localStore.set(PENDING_KEY, projectId);
 }

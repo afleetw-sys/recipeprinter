@@ -106,6 +106,7 @@ export function AddRecipeDialog({
   useEffect(() => {
     if (!open) setBookSelection(new Set());
     setBookError(null);
+    setLibraryError(null);
   }, [open]);
   /** Filled in by the import panel; lets Add finish the entry in the form. */
   const commitImportRef = useRef<(() => boolean | Promise<boolean>) | null>(null);
@@ -116,6 +117,9 @@ export function AddRecipeDialog({
   const [pdfAttached, setPdfAttached] = useState(false);
   /** "Add existing recipes" pressed with nothing ticked says so. */
   const [bookError, setBookError] = useState<string | null>(null);
+  /** The recipe-app tab's refusal, shown above Add rather than under a long
+      library (see ImportPanel's `onLibraryError`). */
+  const [libraryError, setLibraryError] = useState<string | null>(null);
   /**
    * Put the mirror back to what the sheet will next OPEN on.
    *
@@ -224,6 +228,7 @@ export function AddRecipeDialog({
           primarySource={primarySource}
           onModeChange={setMode}
           onPdfAttachedChange={setPdfAttached}
+          onLibraryError={setLibraryError}
           items={items}
           onAddUrl={handleAddUrl}
           onAddImageFiles={handleAddImageFiles}
@@ -262,6 +267,11 @@ export function AddRecipeDialog({
           empty link box, came to look like something added: the dialog went
           away, and nothing anywhere said no. The X is the way out empty. */}
       <div className="recipe-add-dialog__footer">
+        {libraryError && !fromBook && (
+          <p className="field-error mb-cp-3" role="alert">
+            {libraryError}
+          </p>
+        )}
         <button
           type="button"
           className="btn btn-primary w-full"
