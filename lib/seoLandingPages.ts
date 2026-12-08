@@ -3112,8 +3112,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     lede:
       "Once your cookbook is finished, you can print it at home, take the PDF to a copy shop, or upload it to an online book printer like Lulu or Blurb. RecipePrinter gives you the files for each option; it doesn't print or ship books itself.",
     answerList: {
-      heading: "Can I print just one copy of my cookbook?",
-      intro: "Yes. Once you've downloaded your cookbook PDF, you can print one copy or twenty. Pick the way that fits:",
+      heading: "Three ways to print it",
+      intro: "Once you've downloaded the PDF, print one copy or twenty.",
       items: [
         {
           lead: "Home printer and a binder.",
