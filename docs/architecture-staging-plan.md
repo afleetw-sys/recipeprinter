@@ -5,6 +5,13 @@ Written 2026-12-08 for Initiative 1 (docs/engineering-roadmap.md, "Now"). This f
 reliability audit of it. The release order, and why, is in the roadmap ("Integration and release
 order"). Environments themselves are docs/environments.md on `claude/environments`.
 
+**Status, 2026-12-08:** on staging. Amelia asked for it there while the final performance runs
+finish. `claude/staging-architecture` (staging's own branch with `claude/p1-access` merged in) was
+pushed to `staging`, so staging.recipeprinter.com runs the architecture with staging's backend. The
+first build failed on Vercel only (a destructured optional parameter in three pane prop types, which
+this machine's type check accepts); fixed in `a58fb448`, and `f508f4f9` built. The baseline run
+means pointing `staging` back at its own commit (`13c2586a`) for that run.
+
 ## What goes to staging
 
 **The architecture branch as built:** `claude/p1-access`, on Next 14 and React 18 like production,
