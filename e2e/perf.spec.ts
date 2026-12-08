@@ -239,7 +239,11 @@ async function largeCookbook(page: Page, cpu: number, run: number) {
     await measure(page, cdp, "typing 40 characters in an ingredient", async () => {
       await page.locator('[data-rail-recipe="r60"]').first().click();
       await settle(page);
-      const line = page.locator("#recipe-page-deck .recipe-card__ingredients li [data-edit-text]").first();
+      // The page the rail went to. The deck draws a window of pages around
+      // it, so the first ingredient in the deck is a neighbour's: clicking it
+      // scrolls the deck there, which measured that scroll (and, about half
+      // the time, an editor that closed under the typing) instead of typing.
+      const line = page.locator("#recipe-page-deck .recipe-page-slide.is-active .recipe-card__ingredients li [data-edit-text]").first();
       const field = page.locator("#recipe-page-deck [contenteditable='true']:focus");
       await line.click();
       if ((await field.count()) === 0) await line.click();
