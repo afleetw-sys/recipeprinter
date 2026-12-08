@@ -6,10 +6,12 @@ import {
   getAuth,
   inMemoryPersistence,
   indexedDBLocalPersistence,
-  initializeAuth,
   type Auth,
 } from "firebase/auth";
+import { appEnvironment } from "@/lib/appEnvironment";
+import { firebaseProjectProblems } from "@/lib/environmentGuard.mjs";
 import { ensureAppCheck } from "./appCheck";
+import { startBrowserAuth } from "./startAuth";
 import { FIREBASE_EMULATOR, useFirebaseEmulators } from "./emulators";
 
 // Initializes the same Firebase project CookPilot uses, so RecipePrinter is a
@@ -38,6 +40,13 @@ let appInstance: FirebaseApp | null = null;
 export function getFirebaseApp(): FirebaseApp {
   if (appInstance) return appInstance;
   if (!firebaseConfigured()) {
+    throw new Error("Recipe import and account features are temporarily unavailable.");
+  }
+  // The build already refused a mismatched project (next.config.mjs); this is the same check at
+  // the last moment before a browser could read or write another environment's data.
+  const problems = firebaseProjectProblems(appEnvironment(), firebaseConfig.projectId);
+  if (problems.length > 0) {
+    console.error(`[environment] ${problems.join("; ")}`);
     throw new Error("Recipe import and account features are temporarily unavailable.");
   }
   appInstance = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
@@ -78,14 +87,12 @@ export function getFirebaseAuth(): Auth {
     // restores no session on the second load, this list restores it from
     // localStorage. In-memory is last so that a browser blocking ALL storage still
     // signs in, for that page.
-    authInstance = initializeAuth(app, {
-      persistence: [
-        indexedDBLocalPersistence,
-        browserLocalPersistence,
-        browserSessionPersistence,
-        inMemoryPersistence,
-      ],
-    });
+    authInstance = startBrowserAuth(app, [
+      indexedDBLocalPersistence,
+      browserLocalPersistence,
+      browserSessionPersistence,
+      inMemoryPersistence,
+    ]);
   } catch {
     authInstance = getAuth(app);
   }

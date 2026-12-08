@@ -159,6 +159,16 @@ interface RenderedPdf {
 
 export type CookbookPdfProgress = "preparing" | "rendering-pages" | "rendering-cover";
 
+/** About a minute and a half in all, the longest a just-bought book waits on
+    its unlock before the route's refusal is shown. */
+const JUST_BOUGHT_RETRY_DELAYS_MS = [3000, 3000, 4000, 5000, 5000, 10_000, 10_000, 15_000, 15_000, 20_000];
+
+async function boughtHereRecently(projectId: string | undefined): Promise<boolean> {
+  if (!projectId) return false;
+  const { cookbookBoughtHereRecently } = await import("@/lib/cookbookUnlocks");
+  return cookbookBoughtHereRecently(projectId);
+}
+
 async function renderPdf(request: RenderRequest): Promise<RenderedPdf> {
   const idToken = await currentIdToken();
   let response = await postRender(request, idToken);
@@ -169,6 +179,17 @@ async function renderPdf(request: RenderRequest): Promise<RenderedPdf> {
   if (response.status === 401 && idToken) {
     const refreshed = await currentIdToken(true);
     if (refreshed) response = await postRender(request, refreshed);
+  }
+
+  // Bought on this device minutes ago and refused: the webhook's unlock hasn't
+  // landed yet. Keep asking for a while rather than telling a cook who just
+  // paid that their book isn't on their account.
+  if (response.status === 403 && idToken && (await boughtHereRecently(request.project.id))) {
+    for (const delay of JUST_BOUGHT_RETRY_DELAYS_MS) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      response = await postRender(request, (await currentIdToken()) ?? idToken);
+      if (response.status !== 403) break;
+    }
   }
 
   if (!response.ok) {
@@ -182,11 +203,13 @@ async function renderPdf(request: RenderRequest): Promise<RenderedPdf> {
         { stage: "session", status: response.status, needsAuth: false, needsAccount: false },
       );
     }
+    // Signed in, the sign-in dialog doesn't open, so never offer its button.
+    const needsAuth = Boolean(body.needsAuth) && !idToken;
     throw new CookbookPdfError(body.error ?? "The cookbook couldn't be exported.", {
       stage: body.needsAuth ? "sign_in" : "server",
       status: response.status,
-      needsAuth: Boolean(body.needsAuth),
-      needsAccount: Boolean(body.needsAccount),
+      needsAuth,
+      needsAccount: needsAuth && Boolean(body.needsAccount),
     });
   }
 

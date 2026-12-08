@@ -103,6 +103,14 @@ describe("sign-in errors that used to fall through to the generic line", () => {
     expect(say("auth/operation-not-supported-in-this-environment")).toMatch(/Safari or Chrome/);
   });
 
+  // 2026-12-05: Edge on Windows got "We couldn't send a code… try again" three
+  // times. The emailed-code callables enforce App Check, so a browser that blocks
+  // reCAPTCHA is refused with functions/unauthenticated, and trying again in the
+  // same browser can never work. It is the same problem as blocked storage.
+  it("treats an App Check refusal of the code callables as a blocking browser", () => {
+    expect(say("functions/unauthenticated")).toBe(say("auth/web-storage-unsupported"));
+  });
+
   it("does not blame the person when the fault is ours", () => {
     for (const code of ["auth/operation-not-allowed", "auth/unauthorized-domain", "auth/internal-error"]) {
       expect(say(code)).toMatch(/isn't available right now/);

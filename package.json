@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "dev:staging": "node scripts/dev.mjs --staging",
     "dev:app": "next dev",
     "build": "node scripts/indexnow-baseline.mjs && next build",
     "start": "next start",

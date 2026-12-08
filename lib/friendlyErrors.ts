@@ -86,7 +86,10 @@ export function friendlyAuthError(error: unknown, fallback = "We couldn't sign y
   }
   if (
     code.includes("web-storage-unsupported") ||
-    code.includes("operation-not-supported-in-this-environment")
+    code.includes("operation-not-supported-in-this-environment") ||
+    // The emailed-code callables enforce App Check; a browser that blocks
+    // reCAPTCHA gets no token and is refused with this. Retrying never helps.
+    code === "functions/unauthenticated"
   ) {
     return "This browser is blocking sign-in. Opening recipeprinter.com in Safari or Chrome will fix it.";
   }
