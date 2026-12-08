@@ -202,6 +202,10 @@ Generated ones are created the same way from `openssl rand -hex 32`. To copy one
 dashboard (Vercel, RevenueCat): `gcloud secrets versions access latest --secret NAME --project
 recipeprinter-staging | pbcopy`.
 
+A function reads the secret version that was latest **when it was deployed**. After adding a new
+version, redeploy the functions that use it (`firebase deploy --project staging --only
+functions:default:<name> --force` from CookPilot), or they keep the old value.
+
 The Vercel **Protection Bypass for Automation** secret isn't a Secret Manager value; it's appended
 to `functions-pdf/.env.recipeprinter-staging` (gitignored) as `VERCEL_PROTECTION_BYPASS=…`.
 
