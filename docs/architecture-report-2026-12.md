@@ -157,12 +157,14 @@ navigation, exactly). Counting `PrintDeck` alone, it renders as often as in prod
 harness now also requires `showCutLines`, which `DeckPane` reads from its store rather than taking,
 so reruns count the deck alone.
 
-**Text size "to idle" isn't a usable measure, in any build.** After each text-size step the page
-doesn't go idle for several seconds on small books, in production as much as in the others, so the
-idle wait runs to its timeouts: about 37 s for four steps on a 12-recipe book, against 3 s on a
-400-recipe one. Its spreads run to 97%. It is left out of every verdict above. Something keeps the
-main thread busy after a text-size change (likely a measuring loop that doesn't settle). That is a
-production behaviour worth its own look, not an architecture difference.
+**Text size "to idle" isn't a usable measure in these runs, in any build.** After a text-size step
+down, Chrome hands out no idle period until it draws another frame, so the harness's idle wait ran
+to its 4 s timeouts on a page that was about 1% busy: 37 s of wall time for 448 ms of work on a
+12-recipe book. It isn't app behaviour, and it costs customers no CPU or battery (investigated
+2026-12-08: the measuring passes after a step stop; one frame ends the wait). The harness now
+requests a frame before each idle wait, which brings the 12-recipe steps to about 1.3 s with the
+same work. The 400-recipe text-size times at 4x are real work; the 12, 60 and 175-recipe ones at
+4x partly include the same stall. Text size "to idle" is left out of every verdict above.
 
 ## Results: the 400-recipe stress book
 
@@ -344,5 +346,5 @@ Found and fixed along the way, in the releases above: the card export size (35b4
   build's checkout, three rounds in changing order. Then
   `node scripts/perf-report.mjs runs.jsonl production architecture`. Add `PERF_STORAGE=1` to count
   storage writes.
-- **Known quirk to leave out:** text size "to idle". Runs made before 2026-12-08's harness fix
-  double the deck's render count in the architecture build.
+- **Known quirks in the baseline runs** (both fixed in the harness since): text size "to idle"
+  measures the idle wait's timeouts, not work; the architecture rows double the deck's render count.

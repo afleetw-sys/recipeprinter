@@ -172,7 +172,9 @@ async function settle(page: Page) {
     () =>
       new Promise<void>((resolve) => {
         const idle = (n: number) =>
-          n === 0 ? resolve() : requestIdleCallback(() => setTimeout(() => idle(n - 1), 50), { timeout: 4000 });
+          // A frame first: after some changes (a text-size step down) Chrome hands out no
+        // idle period until it draws one, so the wait ran to its timeouts on a quiet page.
+        n === 0 ? resolve() : requestAnimationFrame(() => requestIdleCallback(() => setTimeout(() => idle(n - 1), 50), { timeout: 4000 }));
         idle(3);
       }),
   );
