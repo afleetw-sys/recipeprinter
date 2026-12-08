@@ -45,6 +45,13 @@ export type SeoProofKind =
  */
 export type ComparisonValue = boolean | string;
 
+/** Under the import box on the printing pages: what's free, said before the
+    Pro lock is met rather than after (Round 1, R1-03). */
+const FREE_PRINTING_LINE = "Full pages print free. 4×6 cards and printing several recipes at once come with Pro.";
+/** The same on cookbook-group pages that use the import box. Cookbook pages
+    don't mention Pro. */
+const FREE_PAGES_LINE = "Full pages print free.";
+
 /** The glyphs a cookbook guide card can wear. */
 export type CookbookGuideIcon = "book" | "users" | "pencil" | "apps" | "print";
 
@@ -336,7 +343,9 @@ export type SeoLandingPage = {
         by where we look best. */
     groups: {
       title: string;
-      rows: { feature: string; us: ComparisonValue; them: ComparisonValue }[];
+      /** `plain`: the row's values are facts, not answers to a yes-or-no
+          question ("Nothing, any browser"), so they show without a tick. */
+      rows: { feature: string; us: ComparisonValue; them: ComparisonValue; plain?: boolean }[];
     }[];
   };
   /** Real printed-card photo keys (PRINTED_CARDS) for the examples gallery. */
@@ -407,6 +416,7 @@ function cookbookLinks(...slugs: CookbookSlug[]): { href: string; label: string 
 export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   {
     slug: "print-recipe-from-website",
+    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-06",
     copyReviewed: "2026-09-02",
     primaryKeyword: "print recipe from website",
@@ -520,6 +530,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-without-ads",
+    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-05",
     imagesReviewed: "2026-10-05",
     copyReviewed: "2026-09-02",
@@ -621,6 +632,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "convert-recipe-to-pdf",
+    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-10",
     imagesReviewed: "2026-10-05",
     copyReviewed: "2026-09-02",
@@ -717,6 +729,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-card-printer",
+    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-05",
     copyReviewed: "2026-09-09",
     primaryKeyword: "printable recipe card generator",
@@ -821,6 +834,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-multiple-recipes",
+    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-10",
     copyReviewed: "2026-10-05",
     primaryKeyword: "print multiple recipes",
@@ -915,6 +929,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-from-photo",
+    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-10",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print a recipe from a photo",
@@ -1021,6 +1036,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-from-screenshot",
+    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-06",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print recipe from screenshot",
@@ -1119,6 +1135,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-pinterest-recipes",
+    captureReassurance: FREE_PRINTING_LINE,
     importFieldLabel: "Pinterest link",
     importPlaceholder: "Paste Pinterest link",
     contentUpdated: "2026-10-06",
@@ -1174,7 +1191,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "The pin itself is enough",
         image: "steps",
         body:
-          "Plenty of pins never link out to a recipe at all. Some have it typed into the description, and some have it only in the image. Paste the pin's link either way. RecipePrinter follows the link when there's one, reads the description when there'sn't, and reads the pin's own image when that's all there is.",
+          "Plenty of pins never link out to a recipe at all. Some have it typed into the description, and some have it only in the image. Paste the pin's link either way. RecipePrinter follows the link when there's one, reads the description when there isn't, and reads the pin's own image when that's all there is.",
       },
       {
         heading: "A board is for saving, a card is for cooking",
@@ -1202,7 +1219,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         // already run into.
         question: "Why are so many of my older pins dead links?",
         answer:
-          "Blogs move, close, or get reorganised, and the pin keeps its photograph long after the recipe behind it is gone. A printed card doesn't depend on any of that. Once it's in the box, it stays whatever happens to the site it came from.",
+          "Blogs move, close, or get reorganized, and the pin keeps its photograph long after the recipe behind it is gone. A printed card doesn't depend on any of that. Once it's in the box, it stays whatever happens to the site it came from.",
       },
       {
         question: "Can I print a whole board at once?",
@@ -1224,6 +1241,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-instagram-recipes",
+    captureReassurance: FREE_PRINTING_LINE,
     importFieldLabel: "Instagram link",
     importPlaceholder: "Paste Instagram link",
     contentUpdated: "2026-10-06",
@@ -1322,6 +1340,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-facebook-recipes",
+    captureReassurance: FREE_PRINTING_LINE,
     importFieldLabel: "Facebook link",
     importPlaceholder: "Paste Facebook link",
     heroImage: "buffalo-chicken",
@@ -1407,7 +1426,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I print recipes from Facebook Reels?",
         answer:
-          "Yes. Paste the Reel link into RecipePrinter. It can read the recipe from the Reel caption, a linked recipe, or the image when needed.",
+          "Yes. Paste the Reel link into RecipePrinter. It reads the recipe from the caption, the creator's own comment, a recipe site the post links to, or text in the post's photo.",
       },
       {
         question: "What if the recipe is only shown in a photo?",
@@ -1439,6 +1458,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-tiktok-recipes",
+    captureReassurance: FREE_PRINTING_LINE,
     importFieldLabel: "TikTok link",
     importPlaceholder: "Paste TikTok link",
     heroImage: "crunchwrap",
@@ -1639,7 +1659,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "bound-cookbook",
         body:
           "Export a large Paprika collection and decide what to print after you open it in RecipePrinter. Choose just a few recipes, or use RecipePrinter Pro to print several recipes at once for a recipe box or binder.",
-        afterBody: "Want them all in one bound book? Make a cookbook from your Paprika recipes.",
+        afterBody: "Want them all in one cookbook? Make a cookbook from your Paprika recipes.",
         links: [{ phrase: "Make a cookbook from your Paprika recipes", href: "/paprika-to-cookbook" }],
       },
     ],
@@ -1686,6 +1706,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-youtube-recipes",
+    captureReassurance: FREE_PRINTING_LINE,
     importFieldLabel: "YouTube link",
     importPlaceholder: "Paste YouTube link",
     heroImage: "souvlaki",
@@ -1808,6 +1829,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-social-media-recipes",
+    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-11-30",
     primaryKeyword: "print recipes from social media",
     // Not the per-app phrases ("print TikTok recipes" and so on): each is
@@ -1938,7 +1960,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "Is it free?",
-        answer: `Yes, for full-page recipes. Importing from a link, editing, and printing or saving a full-page recipe are free, with no account. RecipePrinter Pro (${PRO_MONTHLY_PRICE_FALLBACK} or ${PRO_ANNUAL_PRICE_FALLBACK}) adds 4×6 recipe cards, premium themes, and printing several recipes at once.`,
+        answer:
+          "Yes, printing full pages is free. Without Pro you can import 10 recipes every 30 days. Pro gives unlimited link and text imports, 4×6 cards and printing several recipes at once.",
       },
     ],
     links: [
@@ -1950,6 +1973,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "screen-free-cooking",
+    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-10",
     primaryKeyword: "screen-free cooking",
     secondaryKeywords: [
@@ -2045,7 +2069,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I print recipes I've saved on Instagram or TikTok?",
         answer:
-          "Yes. Paste the post's link into RecipePrinter. On Instagram, it reads the recipe from the caption. On TikTok, it checks the caption and, when the video has them, its spoken captions and on-screen text. Some posts don't include the full recipe, so check it before you print.",
+          "Yes. Paste the post's link into RecipePrinter. On Instagram, it reads the recipe from the caption, the creator's own comment, a recipe site the post links to, or text in the post's photo. On TikTok, it checks the caption and, when the video has them, its spoken captions and on-screen text. Some posts don't include the full recipe, so check it before you print.",
         links: [
           { href: "/print-instagram-recipes", label: "Print Instagram recipes" },
           { href: "/print-tiktok-recipes", label: "Print TikTok recipes" },
@@ -2072,6 +2096,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-meal-plan-recipes",
+    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-05",
     primaryKeyword: "print meal plan recipes",
     // The step AFTER planning: RecipePrinter is not a meal planner or grocery
@@ -2188,6 +2213,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "organize-recipes",
+    captureReassurance: FREE_PAGES_LINE,
     contentUpdated: "2026-10-06",
     copyReviewed: "2026-10-02",
     captureHeading: "Start with one recipe",
@@ -2465,6 +2491,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "digitize-recipe-cards",
+    captureReassurance: FREE_PAGES_LINE,
     contentUpdated: "2026-10-10",
     copyReviewed: "2026-10-02",
     primaryKeyword: "digitize recipe cards",
@@ -2585,6 +2612,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "preserve-family-recipes",
+    captureReassurance: FREE_PAGES_LINE,
     importPlaceholder: "Photograph a handwritten card, or drop a scan",
     contentUpdated: "2026-10-10",
     // Signed off on the writing. One image is still owed: "Keep the original,
@@ -4076,6 +4104,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "bridal-shower-recipe-book",
+    captureReassurance: FREE_PAGES_LINE,
     contentUpdated: "2026-12-01",
     primaryKeyword: "bridal shower recipe book",
     // Not "turn handwritten recipes into a cookbook": that is
@@ -4331,6 +4360,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "just-the-recipe-alternative",
+    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-10",
     copyReviewed: "2026-09-02",
     primaryKeyword: "Just the Recipe alternative",
@@ -4412,7 +4442,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           title: "Keeping them",
           rows: [
             { feature: "Saving recipes to come back to", us: "Unlimited with a free account", them: "20 free, then paid" },
-            { feature: "Bound cookbook with a cover and chapters", us: "10-recipe preview free; $19.99 to download or add more", them: false },
+            { feature: "Cookbook with a cover and chapters", us: "10-recipe preview free; $19.99 to download or add more", them: false },
           ],
         },
         {
@@ -4455,6 +4485,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "reciscan-alternative",
+    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-10",
     copyReviewed: "2026-09-02",
     primaryKeyword: "ReciScan alternative",
@@ -4484,7 +4515,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "A card, a page, or the whole cookbook",
         proof: "card",
         body:
-          "ReciScan ends in a bound book from its own press, starting at $18 for fifty pages. RecipePrinter hands you the file: a 4×6 card for the box by the stove, a full page for a binder, or a bound cookbook with a cover and chapters. Printing one card tonight doesn't rule out the cookbook.",
+          "ReciScan ends in a bound book from its own press, starting at $18 for fifty pages. RecipePrinter hands you the file: a 4×6 card for the box by the stove, a full page for a binder, or a cookbook with a cover and chapters. Printing one card tonight doesn't rule out the cookbook.",
       },
       {
         heading: "Nothing to install",
@@ -4526,8 +4557,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         {
           title: "Getting started",
           rows: [
-            { feature: "What you have to install", us: "Nothing, any browser", them: "The iPhone or Android app" },
-            { feature: "What it costs to start", us: "Free, no account", them: "Free app, $\u20604.99 a month for extras" },
+            { feature: "What you have to install", us: "Nothing, any browser", them: "The iPhone or Android app", plain: true },
+            { feature: "What it costs to start", us: "Free, no account", them: "Free app, $\u20604.99 a month for extras", plain: true },
           ],
         },
       ],
@@ -4569,6 +4600,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "canva-recipe-card-alternative",
+    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-10",
     primaryKeyword: "Canva recipe card alternative",
     // Not "recipe card maker" / "printable recipe card generator" or
@@ -4945,7 +4977,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Is it hard to get the book printed myself?",
         answer:
-          "No. When you download, RecipePrinter suggests a printer for the binding you picked, such as Lulu for a spiral-bound book or Blurb for a hardcover. You upload the file there, and they print, bind and ship it to you. For a simple copy, a home printer or a local copy shop works too.",
+          "No. Choose where you'll print it, and RecipePrinter sizes the pages and cover for that printer. Lulu does coil-bound and hardcover books: you upload the file there, and they print, bind and ship it to you. For a simple copy, a home printer or a local copy shop works too.",
         links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
       },
       {

@@ -138,6 +138,7 @@ const RecipeAppsPanel = dynamic(() => loadRecipeApps().then((mod) => mod.RecipeA
 export function ImportPanel({
   items,
   workspace = false,
+  mostSites = false,
   initialMode = "url",
   submitLabel = "Add",
   submitBusy = false,
@@ -163,6 +164,10 @@ export function ImportPanel({
 }: {
   items: QueueItem[];
   workspace?: boolean;
+  /** The landing pages' link box says "most recipe sites": a page about
+      one way in is read as a promise, and some sites refuse every reader.
+      The homepage keeps its open-ended line. */
+  mostSites?: boolean;
   initialMode?: ImportTab;
   submitLabel?: string;
   /** Restricts which sources the toggle offers — the workspace rail and the
@@ -792,10 +797,10 @@ export function ImportPanel({
                           {", "}
                         </Fragment>
                       ))}
-                      and any recipe site.
+                      {mostSites ? "and most recipe sites." : "and any recipe site."}
                     </>
                   ) : (
-                    "Works with Instagram, TikTok, Pinterest, Facebook, YouTube, and any recipe site."
+                    `Works with Instagram, TikTok, Pinterest, Facebook, YouTube, and ${mostSites ? "most recipe sites" : "any recipe site"}.`
                   )}
                 </p>
               )}

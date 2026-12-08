@@ -122,6 +122,8 @@ export function SeoCapture({
         // show — see PrinterWorkspace, which does the same.
         items={[]}
         workspace
+        // Not on the Paprika page, which leads with its own export.
+        mostSites={!primarySource}
         initialMode={initialMode}
         primarySource={primarySource}
         fieldCopy={{ mode: initialMode, label: fieldLabel, placeholder, uploadTitle }}
