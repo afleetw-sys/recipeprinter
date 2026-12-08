@@ -1,22 +1,31 @@
-import { CustomProvider, initializeAppCheck, ReCaptchaV3Provider, type AppCheck } from "firebase/app-check";
+import {
+  CustomProvider,
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+  ReCaptchaV3Provider,
+  type AppCheck,
+} from "firebase/app-check";
 import type { FirebaseApp } from "firebase/app";
 
 // Mirrors CookPilot's App Check setup so RecipePrinter's requests pass the same
 // App Check gate. Dev uses a registered debug token; production uses a reCAPTCHA
-// v3 site key.
+// v3 site key. Staging uses reCAPTCHA Enterprise, because Firebase no longer
+// registers new v3 keys (2026-12): set NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY
+// instead of NEXT_PUBLIC_RECAPTCHA_SITE_KEY. Only one of the two is ever set.
 //
 // Scope note: App Check only attests requests the Firebase SDK makes. A photo
 // shown with `<img src={downloadURL}>` is a plain browser GET that never touches
 // the SDK, so it can't carry a token and always counts as an unverified Storage
 // read — that's inherent to download URLs, not something this init can change.
 const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? "";
+const enterpriseSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY ?? "";
 const debugToken = process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN ?? "";
 
 if (typeof window !== "undefined") {
   if (debugToken) {
     // @ts-expect-error – Firebase App Check debug token global
     self.FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken;
-  } else if (!siteKey) {
+  } else if (!siteKey && !enterpriseSiteKey) {
     // @ts-expect-error – ask Firebase to print a fresh debug token
     self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
   }
@@ -53,9 +62,11 @@ export function ensureAppCheck(app: FirebaseApp): AppCheck | null {
   if (existing) return existing;
 
   try {
-    const instance = siteKey
+    const instance = enterpriseSiteKey || siteKey
       ? initializeAppCheck(app, {
-          provider: new ReCaptchaV3Provider(siteKey),
+          provider: enterpriseSiteKey
+            ? new ReCaptchaEnterpriseProvider(enterpriseSiteKey)
+            : new ReCaptchaV3Provider(siteKey),
           isTokenAutoRefreshEnabled: true,
         })
       : // Debug/dev mode: Firebase swaps in its debug attestation when the

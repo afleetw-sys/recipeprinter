@@ -157,10 +157,11 @@ part after it.
 5. **Build → Storage → Get started**, same location.
 6. **Project settings → General → Your apps → Web app** "RecipePrinter Staging". Copy the config
    (it's public) into `.env.staging.local` and send me the values.
-7. **App Check**: register the web app with a **reCAPTCHA v3** key (not Enterprise: the app uses
-   `ReCaptchaV3Provider`, `lib/firebase/appCheck.ts`) for `staging.recipeprinter.com` and
-   `localhost`. The site key is public and goes in Vercel Preview; the secret key is pasted into
-   App Check's reCAPTCHA v3 provider. Add a debug token for local use.
+7. **App Check**: register the web app with **reCAPTCHA Enterprise** (Firebase no longer accepts new
+   classic v3 registrations, 2026-12). Staging sets `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY`, and
+   `lib/firebase/appCheck.ts` then uses `ReCaptchaEnterpriseProvider`; production keeps its existing
+   v3 key in `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`. Enterprise needs no secret pasted anywhere. Add a
+   debug token for local use.
 8. **Google Cloud console → Billing → Budgets & alerts → Create budget**: project
    `recipeprinter-staging`, $5 monthly, alerts at 50/90/100%, and under **Manage notifications**
    connect a new Pub/Sub topic `staging-budget`.
