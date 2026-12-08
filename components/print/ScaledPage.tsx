@@ -31,6 +31,7 @@ import {
 import { ZoomControl } from "@/components/print/ZoomControl";
 import { PhotoPlaceholder } from "@/components/print/PhotoPlaceholder";
 import { markImageAvailable, markImageUnavailable } from "@/lib/imageFailure";
+import { fallBackFromPreview, previewSrc, useWantsPhotoPreview } from "@/lib/photoPreview";
 import { PAGE_DIMS } from "@/lib/printGeometry";
 import { usePrintResolution } from "@/lib/printResolution";
 import { recipeTextDirection } from "@/lib/recipeHeadings";
@@ -212,6 +213,7 @@ function ScaledPageBody({
   const bookPreset = getCookbookPreset(preset);
   const quietTheme = useQuietTheme();
   const photoFocus = usePhotoFocus();
+  const wantsPhotoPreview = useWantsPhotoPreview();
   const dims = cookbookMode ? presetCardDims(bookPreset) : PAGE_DIMS[size];
   const cardVars = cookbookMode
     ? (presetCardVars(bookPreset) as CSSProperties)
@@ -354,7 +356,7 @@ function ScaledPageBody({
                       ? "recipe-image-spread__photo--draggable"
                       : ""
                   }`}
-                  src={imageSlot.imageUrl}
+                  src={previewSrc(wantsPhotoPreview, imageSlot.imageUrl) ?? imageSlot.imageUrl}
                   alt=""
                   draggable={false}
                   loading="lazy"
@@ -394,6 +396,7 @@ function ScaledPageBody({
                     setImageCanReposition(cropRatio > 1.015);
                   }}
                   onError={(event) => {
+                    if (fallBackFromPreview(event.currentTarget, imageSlot.imageUrl)) return;
                     setImageCanReposition(false);
                     markImageUnavailable(event.currentTarget);
                   }}

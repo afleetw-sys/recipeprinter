@@ -2,6 +2,7 @@
 
 import { NOT_IN_A_CHAPTER, NOT_IN_A_CHAPTER_LABEL, recipeMoveDestinations } from "@/lib/recipeMoveDestinations";
 import { useNearViewport } from "@/lib/useNearViewport";
+import { fallBackFromPreview, PhotoPreviewContext, previewSrc } from "@/lib/photoPreview";
 import {
   Fragment,
   useCallback,
@@ -135,7 +136,7 @@ export function LazyRailThumb({
   const shown = useNearViewport(ref, scrollRef, { showMargin: RAIL_THUMB_OVERSCAN, hideMargin: RAIL_THUMB_RELEASE });
   return (
     <span ref={ref} className={className}>
-      {shown ? children : placeholder}
+      {shown ? <PhotoPreviewContext.Provider value>{children}</PhotoPreviewContext.Provider> : placeholder}
     </span>
   );
 }
@@ -1950,7 +1951,16 @@ export function PageRail(props: PageRailProps) {
                           const photo = context ? organizerPhoto(context) : undefined;
                           return (
                             <span className="recipe-page-rail__photo" aria-hidden>
-                              {photo && <img src={photo} alt="" loading="lazy" decoding="async" draggable={false} />}
+                              {photo && (
+                                <img
+                                  src={previewSrc(true, photo) ?? photo}
+                                  alt=""
+                                  loading="lazy"
+                                  decoding="async"
+                                  draggable={false}
+                                  onError={(event) => fallBackFromPreview(event.currentTarget, photo)}
+                                />
+                              )}
                             </span>
                           );
                         })()}

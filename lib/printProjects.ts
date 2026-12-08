@@ -932,8 +932,14 @@ async function tidyAfterDelete(
   if (ownUrls.length === 0) return;
   const unused = await photosNothingElseUses(ownerUid, projectId, ownUrls, options.keepUrls);
   // A photo that fails to delete costs a little storage, not a broken book.
+  // A photo's miniature copy (lib/photoPreview) goes with it.
+  const { previewUrlFor } = await import("@/lib/photoPreview");
+  const withPreviews = unused.flatMap((url) => {
+    const preview = previewUrlFor(url);
+    return preview ? [url, preview] : [url];
+  });
   await Promise.all(
-    unused.map((url) =>
+    withPreviews.map((url) =>
       deleteObject(ref(storage, url)).catch((error) => {
         console.warn("RecipePrinter: could not delete a project photo", error);
       }),

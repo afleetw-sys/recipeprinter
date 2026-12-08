@@ -57,7 +57,7 @@ export function fitWithin(
 // Draws `source` onto a canvas capped at PHOTO_MAX_DIMENSION on its long edge —
 // the shared step behind both encoders below. Takes a Blob, not a File, so the
 // save/export sweep can hand it bytes it fetched from a `data:`/`blob:` URL.
-async function blobToScaledCanvas(source: Blob): Promise<HTMLCanvasElement> {
+async function blobToScaledCanvas(source: Blob, max: number = PHOTO_MAX_DIMENSION): Promise<HTMLCanvasElement> {
   // Transcodes HEIC when the browser cannot draw it, which is every browser but
   // Safari. This path used to go straight to `new Image()`, so an iPhone photo
   // picked for a cover, a chapter or a recipe failed outright — and
@@ -65,7 +65,7 @@ async function blobToScaledCanvas(source: Blob): Promise<HTMLCanvasElement> {
   // as us refusing the format rather than never having supported it. The
   // recipe importer has handled HEIC for a long time; this is the same chain.
   const { image } = await loadImageWithHeicFallback(source);
-  const { width, height } = fitWithin(image.naturalWidth, image.naturalHeight);
+  const { width, height } = fitWithin(image.naturalWidth, image.naturalHeight, max);
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -75,8 +75,8 @@ async function blobToScaledCanvas(source: Blob): Promise<HTMLCanvasElement> {
   return canvas;
 }
 
-async function encodeScaledJpeg(source: Blob): Promise<Blob> {
-  const canvas = await blobToScaledCanvas(source);
+async function encodeScaledJpeg(source: Blob, max: number = PHOTO_MAX_DIMENSION): Promise<Blob> {
+  const canvas = await blobToScaledCanvas(source, max);
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("Could not encode image"))),
@@ -120,4 +120,11 @@ export async function normalizePhotoBlob(source: Blob): Promise<Blob> {
   } catch {
     return source;
   }
+}
+
+/** A small copy of a photo for page miniatures (lib/photoPreview), capped at
+    `max` on its long edge. Throws when the photo can't be drawn; the caller
+    then stores the photo without one. */
+export async function encodePreviewJpeg(source: Blob, max: number): Promise<Blob> {
+  return encodeScaledJpeg(source, max);
 }
