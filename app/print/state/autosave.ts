@@ -1,0 +1,245 @@
+"use client";
+
+/**
+ * Keeping the book saved (the `BookSession` owner, docs/print-architecture.md;
+ * roadmap Initiative 1, A-3): the autosave that follows edits, the save that
+ * follows signing in, a retry when the connection comes back, and the flush
+ * when the tab is hidden. Moved out of the page unchanged, as one block: its
+ * effects run in the same order, at the same point in the page, as before.
+ */
+import { Dispatch, MutableRefObject, SetStateAction, useEffect } from "react";
+import type { useProjectMeta } from "@/lib/project";
+import type { useBookIdentity } from "./bookSession";
+import { deletePrintProject, PrintLayoutSettings } from "@/lib/printProjects";
+import { forgetWorkingBase, markWorkingCopyEdited } from "@/lib/workingBase";
+import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
+import { PendingSave, printProjectFingerprint } from "@/lib/printSave";
+import { autosaveVerdict, hasSomethingToSave, LOADED_BASELINE } from "@/lib/printAutosave";
+import { PrintCardSize, QueueItem, RecipePrintTemplate } from "@/types/recipe";
+import { AccountSaveStatus } from "@/components/AccountControl";
+import { ThemeLook } from "@/lib/themeLooks";
+import { User } from "firebase/auth";
+import { AttachedHow } from "@/lib/book/identity";
+
+export interface AutosaveDeps {
+  savedProjectIdRef: MutableRefObject<string | null>;
+  lastSavedFingerprintRef: MutableRefObject<string | null>;
+  items: QueueItem[] | null;
+  projectMeta: ReturnType<typeof useProjectMeta>;
+  cardSize: PrintCardSize;
+  template: RecipePrintTemplate;
+  doubleSided: boolean;
+  showPhoto: boolean;
+  showSourceUrl: boolean;
+  showCutLines: boolean;
+  showDescription: boolean;
+  projectLoading: boolean;
+  projectAttachChecked: boolean;
+  cookbookMode: boolean;
+  autosaveEnabledForCurrentMode: boolean;
+  currentLayoutSettings: () => PrintLayoutSettings;
+  saveStatus: AccountSaveStatus | null;
+  lastAttemptedFingerprintRef: MutableRefObject<string | null>;
+  handleSaveProject: (projectIdOverride?: string) => Promise<void>;
+  themeLooks: Partial<Record<RecipePrintTemplate, ThemeLook>>;
+  cookPilotUser: User | null;
+  savedToProfile: boolean;
+  cookbookBuilding: boolean;
+  jobIds: string[] | null;
+  saveInFlightRef: MutableRefObject<boolean>;
+  queuedSaveRef: MutableRefObject<PendingSave | null>;
+  identity: ReturnType<typeof useBookIdentity>;
+  keptOnItsOwnRef: MutableRefObject<string | null>;
+  setSaveStatus: Dispatch<SetStateAction<AccountSaveStatus | null>>;
+  flushOnHideRef: MutableRefObject<() => void>;
+}
+
+export function useAutosave({ savedProjectIdRef, lastSavedFingerprintRef, items, projectMeta, cardSize, template, doubleSided, showPhoto, showSourceUrl, showCutLines, showDescription, projectLoading, projectAttachChecked, cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, saveStatus, lastAttemptedFingerprintRef, handleSaveProject, themeLooks, cookPilotUser, savedToProfile, cookbookBuilding, jobIds, saveInFlightRef, queuedSaveRef, identity, keptOnItsOwnRef, setSaveStatus, flushOnHideRef }: AutosaveDeps) {
+  // The moment the book changes, record that the working copy is ahead of its
+  // saved revision (lib/workingBase), so a tab closed before the autosave below
+  // lands still knows, when reopened, that its device copy holds edits. Before
+  // the autosave effect on purpose: that effect's first pass after a load turns
+  // LOADED_BASELINE into a real fingerprint, and the load itself is no edit.
+  useEffect(() => {
+    if (!savedProjectIdRef.current) return;
+    if (lastSavedFingerprintRef.current === LOADED_BASELINE || lastSavedFingerprintRef.current === null) return;
+    markWorkingCopyEdited();
+    // savedProjectIdRef/lastSavedFingerprintRef are read as of this change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, projectMeta.meta, cardSize, template, doubleSided, showPhoto, showSourceUrl, showCutLines, showDescription]);
+  useEffect(() => {
+    if (projectLoading || !projectAttachChecked || !items) return;
+    if (!hasSomethingToSave({ itemCount: items.length, cookbook: cookbookMode })) return;
+    // A draft nobody asked to keep, or a mode nobody has saved yet. The
+    // status this project does show is the draft effect's business, below.
+    if (!autosaveEnabledForCurrentMode) return;
+    // Lazily computed — the fingerprint is a JSON.stringify of the whole book, so
+    // it's produced only where actually needed (the load baseline below, and once
+    // per debounce settle inside the timer), never eagerly on every keystroke.
+    const fingerprint = () =>
+      printProjectFingerprint(items, projectMeta.meta, currentLayoutSettings());
+    if (lastSavedFingerprintRef.current === LOADED_BASELINE) {
+      lastSavedFingerprintRef.current = fingerprint();
+      return;
+    }
+    if (saveStatus === "conflict") return;
+    // Debounce the whole change: only when edits settle for 1.5s do we compute the
+    // fingerprint and decide whether to save. The change-detection and retry guard
+    // therefore run inside the timer, against that single settled fingerprint.
+    const timer = window.setTimeout(() => {
+      const fp = fingerprint();
+      // Only autosave once per genuine content change — see `autosaveVerdict`,
+      // which explains the retry storm this stands between the page and.
+      if (
+        autosaveVerdict(fp, lastSavedFingerprintRef.current, lastAttemptedFingerprintRef.current) !==
+        "save"
+      ) {
+        return;
+      }
+      lastAttemptedFingerprintRef.current = fp;
+      void handleSaveProject();
+    }, 1500);
+    return () => window.clearTimeout(timer);
+    // handleSaveProject intentionally reads the latest render state after the debounce.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    items,
+    projectMeta.meta,
+    cardSize,
+    template,
+    doubleSided,
+    showPhoto,
+    showSourceUrl,
+    showCutLines,
+    // Was missing, and the fingerprint reads it: toggling the website blurb on
+    // or off changed what a save WOULD write while leaving nothing to notice
+    // the change, so that setting alone never triggered an autosave. It rode
+    // along silently with the next unrelated edit, or was lost with the tab.
+    showDescription,
+    themeLooks,
+    projectLoading,
+    projectAttachChecked,
+    autosaveEnabledForCurrentMode,
+    saveStatus,
+  ]);
+  /**
+   * A kept card job that has had every recipe removed leaves the account.
+   * (A cookbook doesn't: it is saved empty, see `hasSomethingToSave`.)
+   *
+   * Nothing writes an empty card job (`currentProject` answers null for one, so
+   * neither autosave nor Save can), which left the account holding the LAST
+   * non-empty copy: delete the final recipe, reopen the book, and the recipe
+   * was back. So instead of the empty version being saved, the saved version
+   * goes, and the page is an unsaved draft again. Add a recipe and it is kept
+   * afresh by the effect above, the same way any new book is.
+   *
+   * Narrow on purpose, because this removes a document:
+   *  - `jobIds` empty, not `items`: `jobIds` shrinks only when a recipe is
+   *    removed, while `items` also drops a recipe that is re-importing.
+   *  - A real baseline: a book that OPENED empty never set one past
+   *    `LOADED_BASELINE`, so a bad load can never be taken as a deletion.
+   *  - Never a cookbook, and never a project that is paid for: the purchase
+   *    is tied to that project.
+   *  - Never over a save in flight or waiting, which would write it back.
+   * Photos are kept (`keepAssets`): the cover may still use them when the book
+   * is kept again.
+   */
+  useEffect(() => {
+    if (!cookPilotUser || !savedToProfile) return;
+    if (projectLoading || !projectAttachChecked || cookbookBuilding) return;
+    if (jobIds === null || jobIds.length > 0) return;
+    const baseline = lastSavedFingerprintRef.current;
+    if (baseline === null || baseline === LOADED_BASELINE) return;
+    if (saveStatus === "conflict" || saveStatus === "saving") return;
+    const projectId = savedProjectIdRef.current;
+    if (!projectId) return;
+    // A cookbook is saved empty, so emptying one never takes it away.
+    if (cookbookMode) return;
+    if (isCookbookProjectUnlocked(projectId)) return;
+    const uid = cookPilotUser.uid;
+    const timer = window.setTimeout(() => {
+      if (saveInFlightRef.current || queuedSaveRef.current) return;
+      if (savedProjectIdRef.current !== projectId) return;
+      identity.detach(uid, projectId);
+      forgetWorkingBase();
+      lastSavedFingerprintRef.current = null;
+      lastAttemptedFingerprintRef.current = null;
+      keptOnItsOwnRef.current = null;
+      setSaveStatus(null);
+      deletePrintProject(uid, projectId, { keepAssets: true }).catch((error) => {
+        console.warn("RecipePrinter: could not remove an emptied project", error);
+      });
+    }, 1500);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `identity` and its refs are stable (state/bookSession.ts)
+  }, [
+    cookPilotUser,
+    savedToProfile,
+    projectLoading,
+    projectAttachChecked,
+    cookbookBuilding,
+    jobIds,
+    saveStatus,
+    cookbookMode,
+  ]);
+  // The effect that used to sit here cleared the save status whenever this
+  // project was not autosaving, to stop a stale "Saved" standing after a sign
+  // out. It also cleared the status of the FIRST save — the one press that
+  // turns autosave on — so that press reported neither its progress nor its
+  // failure. Signing out is handled where it happens: the account-change effect
+  // above resets the save identity and the status together, which is the only
+  // event that can make this project's status a lie about somebody else's.
+
+  useEffect(() => {
+    const online = () => {
+      if (saveStatus === "offline") void handleSaveProject();
+    };
+    const offline = () => {
+      // Same reasoning as the debounce effect: a mode that hasn't been
+      // explicitly saved yet has nothing pending to report as "offline."
+      if (autosaveEnabledForCurrentMode) setSaveStatus("offline");
+    };
+    window.addEventListener("online", online);
+    window.addEventListener("offline", offline);
+    return () => {
+      window.removeEventListener("online", online);
+      window.removeEventListener("offline", offline);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveStatus, autosaveEnabledForCurrentMode]);
+  // Flush a pending save when the tab goes away. `pagehide` is the reliable
+  // teardown signal (fires on close/navigation, and on mobile bfcache freeze);
+  // `visibilitychange` → hidden covers backgrounding the tab/app, which on
+  // mobile is often the last callback before the page is discarded. Registered
+  // once — the work is delegated to flushOnHideRef, which always holds the
+  // current book.
+  //
+  // The cleanup flushes too, and that case is not covered by either event.
+  // Every in-app exit from this page — the header logo, "Back to your recipes",
+  // a link to /projects — is a client-side `next/link` navigation, which fires
+  // NEITHER `pagehide` NOR `visibilitychange`: the document never goes away, only
+  // this component does. So the one exit route people actually take was the one
+  // route that never flushed, and an edit made inside the 1.5s autosave debounce
+  // was dropped on the way out. Unmounting is itself a teardown — the same
+  // reasoning (and the same fix) as the meta-write flush in lib/project.ts.
+  //
+  // Safe to fire on every unmount: `flushOnHideRef` no-ops unless autosave is on
+  // and the fingerprint actually differs from the last saved one, and the request
+  // it starts is not tied to this component's lifetime, so it completes after the
+  // page is gone.
+  useEffect(() => {
+    const flush = () => flushOnHideRef.current();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+      flush();
+    };
+    // `flushOnHideRef` is a ref: the same object every render, so this still
+    // runs once.
+  }, [flushOnHideRef]);
+}
