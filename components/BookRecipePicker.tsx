@@ -7,6 +7,7 @@ import { selectableQueueIds, toggleSelection } from "@/lib/importSelection";
 import type { QueueItem } from "@/types/recipe";
 import { RecipeSourceList } from "@/components/import/RecipeSourceList";
 import { BookIcon } from "@/components/icons";
+import { NOT_IN_A_CHAPTER_LABEL } from "@/lib/recipeMoveDestinations";
 
 /** A recipe already in the book, and the chapter it sits in now. */
 export interface BookRecipe {
@@ -34,9 +35,15 @@ export function BookRecipePicker({
   onSelectedIdsChange: (ids: Set<string>) => void;
 }) {
   const [queryText, setQueryText] = useState("");
+  // Recipes in no chapter first: they are the ones a chapter is usually
+  // waiting for. Stable, so each group keeps the book's own order.
+  const ordered = useMemo(
+    () => [...recipes].sort((a, b) => Number(Boolean(a.chapterTitle)) - Number(Boolean(b.chapterTitle))),
+    [recipes],
+  );
   const rows = useMemo<ImportSummary[]>(
     () =>
-      recipes.map(({ item, chapterTitle }) => {
+      ordered.map(({ item, chapterTitle }) => {
         const recipe = item.recipe;
         return {
           id: item.id,
@@ -54,9 +61,23 @@ export function BookRecipePicker({
           ),
         };
       }),
-    [recipes],
+    [ordered],
   );
   const visibleRows = useMemo(() => filterImportSummaries(rows, queryText), [rows, queryText]);
+  const inChapter = useMemo(
+    () => new Set(ordered.filter((recipe) => recipe.chapterTitle).map((recipe) => recipe.item.id)),
+    [ordered],
+  );
+  // Headed only when both kinds are here; one kind alone needs no telling apart.
+  const groups = useMemo(() => {
+    const loose = visibleRows.filter((row) => !inChapter.has(row.queueId));
+    const placed = visibleRows.filter((row) => inChapter.has(row.queueId));
+    if (loose.length === 0 || placed.length === 0) return undefined;
+    return [
+      { heading: NOT_IN_A_CHAPTER_LABEL, summaries: loose },
+      { heading: "In another chapter", summaries: placed },
+    ];
+  }, [visibleRows, inChapter]);
   const noneAdded = useMemo(() => new Set<string>(), []);
   const allVisibleSelected =
     visibleRows.length > 0 && visibleRows.every((row) => selectedIds.has(row.queueId));
@@ -66,6 +87,7 @@ export function BookRecipePicker({
       heading="In this book"
       countLabel={`(${rows.length})`}
       summaries={visibleRows}
+      groups={groups}
       showMeta={false}
       addedIds={noneAdded}
       selectedIds={selectedIds}
