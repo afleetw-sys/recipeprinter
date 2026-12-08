@@ -864,10 +864,12 @@ export interface PrintProject {
    * instructions — is inline in the `printProjects/{id}` document, which is the
    * shape everything was written in before the split. 2 means the recipes live
    * in `printProjects/{id}/content/main` and the parent carries only what the
-   * projects list draws. Readers accept both; writers only ever produce 2, so a
+   * projects list draws. 3 means a book too big for one document, its recipes
+   * in `content/part-0` … `part-N` (lib/projectContentParts.ts). Readers accept
+   * all three; writers produce 2, or 3 past the size threshold, so an inline
    * book migrates the next time it is saved.
    */
-  contentVersion?: 1 | 2;
+  contentVersion?: 1 | 2 | 3;
 }
 
 /**
@@ -916,5 +918,5 @@ export interface PrintProjectSummary {
   /** Up to four recipe photos in book order, for the cover mosaic. */
   coverThumbs: string[];
   sections: SectionMeta[];
-  contentVersion?: 1 | 2;
+  contentVersion?: 1 | 2 | 3;
 }
