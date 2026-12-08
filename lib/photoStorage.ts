@@ -39,6 +39,16 @@ export function hasAccountSession(): boolean {
   }
 }
 
+/**
+ * How long a browser may keep a photo without asking again. Every photo path
+ * is written once and never overwritten (a new photo gets a new path), so a
+ * cached copy can never go stale. Without it Firebase serves
+ * `private, max-age=0` and every photo on every page was re-checked with the
+ * server on each visit (measured on staging, 2026-12-08). `private` keeps the
+ * download URL, which carries its token, out of shared caches.
+ */
+export const PHOTO_CACHE_CONTROL = "private, max-age=31536000, immutable";
+
 function newPhotoPath(uid: string): string {
   const stamp = Date.now();
   const rand = Math.random().toString(36).slice(2, 10);
@@ -66,7 +76,7 @@ async function uploadBlob(blob: Blob): Promise<string> {
   ]);
   const storage = getFirebaseStorage();
   const objectRef = ref(storage, newPhotoPath(uid));
-  await uploadBytes(objectRef, blob, { contentType: blob.type || "image/jpeg" });
+  await uploadBytes(objectRef, blob, { contentType: blob.type || "image/jpeg", cacheControl: PHOTO_CACHE_CONTROL });
   return getDownloadURL(objectRef);
 }
 
