@@ -13,7 +13,8 @@ import type { FieldSwitches } from "@/lib/recipeFields";
 import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY } from "@/lib/linkedRecipes";
 
 /**
- * "Print as recipe cards" from a cookbook lands here on its way to /print.
+ * "Print as recipe cards" from a cookbook lands here on its way to /print, and
+ * so does a landing page's import while a cookbook is open (`?from=landing`).
  *
  * The cards are a new job, so the book has to be set aside first, the same way
  * "New recipe cards" in Projects does it (`releaseWorkingProject`, then a new
@@ -40,6 +41,24 @@ export default function PrintCardsPage() {
     // Reached without the recipes (a reload of this address, Back): there is
     // nothing to print, so the book is left exactly as it was.
     if (!hasPendingImport()) {
+      router.replace("/print");
+      return;
+    }
+    // A landing page's import box (components/seo/SeoCapture) means a page to
+    // print. Only an open cookbook is set aside for it; a card job is left
+    // for /print, which already knows whether the new recipe replaces or
+    // joins it (`captureImportStartsFresh`).
+    if (new URLSearchParams(window.location.search).get("from") === "landing") {
+      if (!(meta.cookbookMode || meta.cookbookIntent)) {
+        router.replace("/print");
+        return;
+      }
+      if (!releaseWorkingProject(items, meta, clear)) {
+        clearPendingImport();
+        router.replace("/print");
+        return;
+      }
+      startNewProject();
       router.replace("/print");
       return;
     }

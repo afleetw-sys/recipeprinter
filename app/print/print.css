@@ -10249,6 +10249,20 @@ textarea.recipe-card__toc-title {
   white-space: pre-wrap;
 }
 
+/* A section title in the notes (lib/noteLines.ts): the steps' section title,
+   over the note lines after it. Straight under "Notes" it needs no room above
+   it, as a list's first section title doesn't. */
+.recipe-card__tail-heading {
+  display: block;
+}
+
+.recipe-card__tail > .recipe-card__label + .recipe-card__tail-heading,
+.recipe-card__tail > .recipe-card__label + .recipe-card__tail-heading-edit > .recipe-card__tail-heading,
+.recipe-card__tail > .recipe-card__tail-heading:first-child,
+.recipe-card__tail > .recipe-card__tail-heading-edit:first-child > .recipe-card__tail-heading {
+  padding-top: 0;
+}
+
 /* A listed note (`Recipe.noteList`): each line an item, in the theme's own
    list design. Numbered, the steps' number badge sits beside the text the
    way a step's does; bulleted, the ingredients' bullet hangs in their indent
