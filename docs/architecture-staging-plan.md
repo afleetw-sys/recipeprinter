@@ -5,12 +5,21 @@ Written 2026-12-08 for Initiative 1 (docs/engineering-roadmap.md, "Now"). This f
 reliability audit of it. The release order, and why, is in the roadmap ("Integration and release
 order"). Environments themselves are docs/environments.md on `claude/environments`.
 
-**Status, 2026-12-08:** on staging. Amelia asked for it there while the final performance runs
-finish. `claude/staging-architecture` (staging's own branch with `claude/p1-access` merged in) was
-pushed to `staging`, so staging.recipeprinter.com runs the architecture with staging's backend. The
-first build failed on Vercel only (a destructured optional parameter in three pane prop types, which
-this machine's type check accepts); fixed in `a58fb448`, and `f508f4f9` built. The baseline run
-means pointing `staging` back at its own commit (`13c2586a`) for that run.
+**Status, 2026-12-08 (afternoon):** E-1 merged to production (PR 481), so every branch's Vercel
+preview now runs against staging, and the guard refuses any build that would pair a preview with
+production's backend. Each branch was refreshed onto production (`32c6394a`) and pushed. Each one
+builds on staging, and nothing was merged:
+
+| Branch | Commit | What it's for | Checked here |
+|---|---|---|---|
+| `staging` (staging.recipeprinter.com) | `5ec70b8b` | The architecture, at a stable URL for the audit (same tree as `claude/p1-access`) | Built on Vercel |
+| `claude/p1-access` | `2bb0a8fd` | The architecture as built | verify (1,914 tests), e2e 116 passed |
+| `claude/release-1` (PR 476) | `28f320ca` | Release 1 | PR checks all green: verify, rules, e2e, sweep, Vercel |
+| `claude/next15-react19` | `9e71aa98` | A-7 alone, for the framework's own run | verify (1,867), e2e 114 passed |
+| `claude/neighbour-ingredient-focus` | `ebebdc90` | The editor-key fix | verify, its e2e spec |
+
+Never mixed: each run is its own branch's preview against the same seed. The baseline run is
+production's own preview, or `staging` pointed back at `13c2586a` for that run.
 
 ## What goes to staging
 
@@ -42,16 +51,13 @@ The combined run waits until A-7 is in production. A trial of it ran locally on 
 
 ## What it waits on (blockers)
 
-| # | Blocker | Whose | Why it blocks |
+| # | Blocker | Whose | State |
 |---|---|---|---|
-| 1 | E-1 steps 2 to 4: staging secrets, the RevenueCat staging project, Vercel Preview variables, domain and protection | Amelia | Until previews point at staging, a pushed branch's preview runs against **production** Firebase and billing |
-| 2 | E-1 merged | Amelia's go-ahead | The environment guard has to be live in the build, so a preview can't pair with production's backend |
-| 3 | Staging seed: test accounts; books at 12, 175 and 400 recipes; legacy-shaped documents (inline v1, `stashedCookbook`, an old `users/{uid}` profile) | Me, once staging is up | The capacity guard, A-5, A-6 and the multi-device checks need real documents of those shapes |
-| 4 | Pushing `claude/p1-access` (and, for its own run, A-7) | Amelia's say-so | A push creates a Vercel Preview: on staging once 1 and 2 are done, but still an outward-facing deploy |
-| 5 | Optional: a stable URL for the audit | Amelia's choice | Either the branch's preview URL (protected), or point the `staging` branch (`staging.recipeprinter.com`) at `claude/p1-access` for the length of the audit |
-
-Nothing else blocks. CookPilot's storage sweep fix (A-5 step 2) is needed only before split writes go
-on, which is not part of this run.
+| 1 | E-1: staging secrets, RevenueCat staging, Vercel Preview variables, domain, protection | Amelia | **Done** (staging tested by Amelia 2026-12-08) |
+| 2 | E-1 merged | Amelia | **Done** (PR 481) |
+| 3 | Staging seed | Me, plus one answer from Amelia | **Built** (`npm run seed:staging`, b8c326c5): 12, 175 and 400-recipe cookbooks, one at 98% of the capacity guard (675 recipes), an inline document from before the content split, a card job with a stashed cookbook. Checked once against the emulator: every book opened from Projects. It creates no accounts. **Waits on:** which staging account the books go to (its uid, from Firebase console > Authentication on `recipeprinter-staging`). The old `users/{uid}` profile for A-6 is not seeded, because its entitlement fields would change what that account may print. That waits for A-6's rehearsal, on a separate account |
+| 4 | Pushing the branches | Amelia | **Done** for staging previews (above). Merging stays Amelia's call, release by release |
+| 5 | A stable URL for the audit | Amelia | **Done**: staging.recipeprinter.com is the architecture |
 
 ## Feature flags and switches on this branch
 
@@ -117,11 +123,11 @@ not a prediction of production.
 
 ## For Amelia's performance and reliability audit
 
-- Compare the architecture run with the baseline run, same seed, same device, alternating. The
-  method that has worked here is in the roadmap's "How to re-measure", and `e2e/perf.spec.ts`
-  measures the active page (fixed 2026-12-07).
-- Earlier local comparisons: "Performance: production vs the refactor" and "Performance after A-3's
-  providers" in the roadmap. No customer-visible change was found either time.
-- One finding to look at on purpose: the deck, rail and config panel still take 95, 64 and 50 props
-  (roadmap, "The architecture audit of 2026-12-06, checked"). The page re-renders as often as
-  before; the gain so far is ownership, not render counts.
+- The baseline is [architecture-report-2026-12.md](architecture-report-2026-12.md), with every raw run
+  in [perf-baseline-2026-12/](perf-baseline-2026-12/README.md). That folder's README maps fields to the
+  open questions: DOM growth, large-book loading, theme switching, the text-size measuring issue and
+  bundle growth.
+- Expected from the architecture against production: timings within the report's spreads, heap 1 to
+  3% higher, `/print` 20 kB more JavaScript. Anything else is new.
+- Real cookbooks with photos, phones and slow networks are outside the local baseline on purpose.
+  They are the audit's own ground.
