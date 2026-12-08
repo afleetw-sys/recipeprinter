@@ -21,12 +21,17 @@ import {
   markCookbookProjectUnlockedLocal,
   markCookbookUnlockPending,
   pendingCookbookUnlock,
+  waitForServerCookbookUnlock,
 } from "@/lib/cookbookUnlocks";
 import { unlockPartnerCookbooks } from "@/lib/partner";
 import { claimAffiliateIfPending } from "@/lib/affiliate";
 
 /** How long a book waits on RevenueCat to learn whether this is a partner, when the page opens. */
 const PARTNER_WAIT_MS = 4000;
+
+/** The longest a download straight after checkout waits for the webhook's unlock (it usually
+    lands within a minute). After that the PDF route's own just-bought retries take over. */
+const JUST_BOUGHT_UNLOCK_WAIT_MS = 2 * 60 * 1000;
 
 interface UseCookbookPurchaseOptions {
   cookPilotUser: User | null;
@@ -195,9 +200,17 @@ export function useCookbookPurchase({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [partnerAccess, projectUnlocked, resolvedUnlockKey, unlockKey]);
 
+  // Checkout closed on this page: RevenueCat's webhook writes the unlock the PDF route reads
+  // seconds to a minute later. Listened for from the moment the payment clears.
+  const justBoughtUnlock = useRef<{ key: string; landed: Promise<boolean> } | null>(null);
+
   /** Whether the server holds this book's unlock: true at once for anyone but a partner whose
-      background unlock hasn't landed yet, which this waits for. Call before downloading. */
+      background unlock hasn't landed yet, or a book bought on this page moments ago, which
+      this waits for (behind the export's own "Preparing…"). Call before downloading. */
   async function cookbookAccessReady(): Promise<boolean> {
+    const justBought = justBoughtUnlock.current;
+    // Waited for, but never a "no": if it still hasn't landed, the PDF route's retries carry on.
+    if (justBought && justBought.key === unlockKey) await justBought.landed;
     if (!partnerAccess || projectUnlocked || isCookbookProjectUnlocked(projectId)) return true;
     return partnerUnlock();
   }
@@ -390,6 +403,12 @@ export function useCookbookPurchase({
       if (result.discountCode) forgetDiscountCode();
       if (result.paid) reportCookbookPurchase(result.paid);
 
+      justBoughtUnlock.current = {
+        key: `${customerId}:${projectId}`,
+        landed: waitForServerCookbookUnlock(customerId, projectId, JUST_BOUGHT_UNLOCK_WAIT_MS).catch(
+          () => false,
+        ),
+      };
       markCookbookUnlockPending(projectId);
       markCookbookProjectUnlockedLocal(projectId);
       setProjectUnlocked(true);

@@ -184,6 +184,30 @@ try {
   report(false, `couldn't list functions (${error.message})`);
 }
 
+console.log("\nFunction identity (sign-in tokens)");
+// Email-code sign-in mints custom tokens, which needs the functions' runtime account (the default
+// compute account) to hold Token Creator on itself. New projects don't grant it; staging was
+// missing it on 2026-12-08 and every code sign-in failed with iam.serviceAccounts.signBlob denied.
+for (const env of ["production", "staging"]) {
+  const project = PROJECTS[env];
+  try {
+    const { projectNumber } = await google(`https://cloudresourcemanager.googleapis.com/v1/projects/${project}`, project);
+    const account = `${projectNumber}-compute@developer.gserviceaccount.com`;
+    const res = await fetch(`https://iam.googleapis.com/v1/projects/-/serviceAccounts/${account}:getIamPolicy`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken()}`, "x-goog-user-project": project },
+    });
+    if (!res.ok) throw new Error(`${res.status}`);
+    const { bindings = [] } = await res.json();
+    const ok = bindings.some(
+      (b) => b.role === "roles/iam.serviceAccountTokenCreator" && b.members?.includes(`serviceAccount:${account}`),
+    );
+    report(ok, `${env} functions can sign sign-in tokens`, ok ? "" : `grant ${account} Token Creator on itself`);
+  } catch (error) {
+    report(false, `${env}: couldn't read the functions' account (${error.message})`);
+  }
+}
+
 console.log("\nVercel variables (names only)");
 try {
   const names = await vercelEnvNames();

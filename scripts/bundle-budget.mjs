@@ -16,9 +16,18 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
-/** kB, gzipped. Measured 2026-12-07: /print 437, /projects 260, / 217. */
+/**
+ * kB, gzipped. Measured 2026-12-07: /print 437, /projects 260, / 217.
+ *
+ * /print raised 445 -> 465 on 2026-12-08 (measured 460), deciding it rather than letting it drift:
+ * the page's own code went from one 9,500-line component to about 60 feature and store modules
+ * (A-3). Names that cross a hook or a pane are object keys the minifier can't shorten, so the same
+ * logic is 54 kB larger minified (16.6 kB gzipped); new domain rules add 4.6 kB. Load and every
+ * interaction measured the same as production at 12 to 400 recipes, at full speed and 4x CPU
+ * (docs/architecture-report-2026-12.md, "Bundle sizes"). Lower it again if the page shrinks.
+ */
 const BUDGETS_KB = {
-  "/print/page": 445,
+  "/print/page": 465,
   "/projects/page": 265,
   "/page": 222,
 };

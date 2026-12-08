@@ -1,0 +1,3 @@
+production: Bundle budgets passed (23 routes). Largest: /print 440 kB (budget 445); /projects 262 kB (budget 265); /account 254 kB (budget 260)
+architecture (before the budget was raised): Bundle budget failed: - /print loads 460 kB of JavaScript, over its 445 kB budget. Find what grew (`ANALYZE` or the build's route table) before raising a budget. 
+a7: Bundle budgets passed (23 routes). Largest: /print 447 kB (budget 450); /projects 270 kB (budget 275); /account 262 kB (budget 266)
