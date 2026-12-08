@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { TEXT_BAR_MAX_SCALE, TOUCH_ZOOM_RANGE, textBarScale, zoomFromPinch, zoomFromWheel } from "./deckZoom";
+import {
+  TEXT_BAR_MAX_SCALE,
+  TOUCH_ZOOM_RANGE,
+  pageOverflowsDeck,
+  textBarScale,
+  zoomFromPinch,
+  zoomFromWheel,
+} from "./deckZoom";
 
 const RANGE = { min: 0.25, max: 4 };
 
@@ -95,5 +102,29 @@ describe("zoomFromPinch", () => {
   it("leaves the zoom alone for a degenerate start or a non-finite distance", () => {
     expect(zoomFromPinch(1.5, 0, 100, TOUCH_ZOOM_RANGE)).toBe(1.5);
     expect(zoomFromPinch(1.5, 100, Number.NaN, TOUCH_ZOOM_RANGE)).toBe(1.5);
+  });
+});
+
+/**
+ * Pinch-zoomed until the page was a few pixels wider than the room for it, a
+ * phone's deck switched free scroll on and off every frame for as long as it
+ * sat there: 5,286 "ResizeObserver loop" errors in 90 seconds in one recording
+ * (Google app on an iPhone, 2026-12-08). Leaving free scroll was judged against
+ * a looser line than entering it, so a page between the two lines left as soon
+ * as it arrived and came straight back.
+ *
+ * The rule: one line, the same both ways. Every page size across the boundary,
+ * on both axes, gets one answer, and an exact fit (100%) is never free scroll.
+ */
+describe("pageOverflowsDeck", () => {
+  it("is free scroll exactly when the page is past the room, on either axis", () => {
+    const room = { width: 366, height: 432 };
+    for (const axis of ["width", "height"] as const) {
+      for (let delta = -40; delta <= 40; delta += 0.25) {
+        const page = { width: room.width - 100, height: room.height - 100 };
+        page[axis] = room[axis] + delta;
+        expect(pageOverflowsDeck(page, room), `${axis} ${delta}px over`).toBe(delta > 1);
+      }
+    }
   });
 });
