@@ -766,39 +766,17 @@ export function projectDisplayTitle(
   return meta.cookbookMode ? "Untitled cookbook" : "Recipe cards";
 }
 
-export function useProjectMeta() {
+/**
+ * Project meta's state and actions without its effects. `useProjectMeta` is
+ * this plus `useProjectMetaLifecycle`; the print page holds the two apart so
+ * its provider can run the effects ahead of the page's own
+ * (app/print/state/stores.tsx).
+ */
+export function useProjectMetaState() {
   const [meta, setMeta] = useState<ProjectMeta>(EMPTY_META);
   const [hydrated, setHydrated] = useState(false);
   const metaRef = useRef<ProjectMeta>(EMPTY_META);
 
-  useEffect(() => {
-    const initial = readMeta();
-    metaRef.current = initial;
-    setMeta(initial);
-    writeMeta(initial);
-    setHydrated(true);
-  }, []);
-
-  // Meta writes are coalesced (see `META_PERSIST_DEBOUNCE_MS`), so the last few
-  // hundred milliseconds of edits can still be in memory when the tab goes
-  // away. `pagehide` is the reliable teardown signal (close, navigation, and
-  // mobile bfcache freeze); `visibilitychange` → hidden covers backgrounding the
-  // app, which on mobile is often the last callback before the page is
-  // discarded. Same pair the print page uses to flush its Firestore save — this
-  // one protects the local recovery mirror, which is the safety net underneath it.
-  useEffect(() => {
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") flushMetaWrites();
-    };
-    window.addEventListener("pagehide", flushMetaWrites);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.removeEventListener("pagehide", flushMetaWrites);
-      document.removeEventListener("visibilitychange", onVisibility);
-      // Unmounting is itself a teardown — don't strand a pending write.
-      flushMetaWrites();
-    };
-  }, []);
 
   const commit = useCallback((next: ProjectMeta) => {
     metaRef.current = next;
@@ -814,23 +792,6 @@ export function useProjectMeta() {
     [commit],
   );
 
-  // A photo picked while signed out is a `blob:` URL (see `putPickedPhoto`),
-  // and it dies with the document that minted it. Whenever meta arrives
-  // holding one from an earlier document (a reload, a phone sign-in redirect,
-  // a book reopened from the shelf), swap in a fresh URL for the same bytes.
-  useEffect(() => {
-    if (!hydrated) return;
-    const urls = blobUrlsIn(meta);
-    if (urls.length === 0) return;
-    let alive = true;
-    void reviveLocalPhotoUrls(urls).then((revived) => {
-      if (!alive || revived.size === 0) return;
-      withoutHistory(() => update((current) => withRevivedUrls(current, revived)));
-    });
-    return () => {
-      alive = false;
-    };
-  }, [hydrated, meta, update]);
 
   /** Call after computing full `Section[]` (via buildSections) so newly
       auto-assigned items and any implicit first section get persisted. */
@@ -1476,7 +1437,7 @@ export function useProjectMeta() {
     [update],
   );
 
-  return {
+  const projectMeta = {
     meta,
     hydrated,
     syncSections,
@@ -1530,4 +1491,67 @@ export function useProjectMeta() {
     adoptUploadedPhotoUrls,
     setProjectId,
   };
+  const lifecycle = { metaRef, setMeta, setHydrated, hydrated, meta, update };
+  return [projectMeta, lifecycle] as const;
+}
+
+type ProjectMetaLifecycle = ReturnType<typeof useProjectMetaState>[1];
+
+/** Project meta's three effects, unchanged and in their order: hydrate from
+    session storage once, flush coalesced writes when the tab goes away, and
+    revive signed-out photos' `blob:` URLs. */
+export function useProjectMetaLifecycle({ metaRef, setMeta, setHydrated, hydrated, meta, update }: ProjectMetaLifecycle) {
+  useEffect(() => {
+    const initial = readMeta();
+    metaRef.current = initial;
+    setMeta(initial);
+    writeMeta(initial);
+    setHydrated(true);
+    // Mount only: the ref and setters are stable.
+  }, [metaRef, setMeta, setHydrated]);
+
+  // Meta writes are coalesced (see `META_PERSIST_DEBOUNCE_MS`), so the last few
+  // hundred milliseconds of edits can still be in memory when the tab goes
+  // away. `pagehide` is the reliable teardown signal (close, navigation, and
+  // mobile bfcache freeze); `visibilitychange` → hidden covers backgrounding the
+  // app, which on mobile is often the last callback before the page is
+  // discarded. Same pair the print page uses to flush its Firestore save — this
+  // one protects the local recovery mirror, which is the safety net underneath it.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushMetaWrites();
+    };
+    window.addEventListener("pagehide", flushMetaWrites);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flushMetaWrites);
+      document.removeEventListener("visibilitychange", onVisibility);
+      // Unmounting is itself a teardown — don't strand a pending write.
+      flushMetaWrites();
+    };
+  }, []);
+
+  // A photo picked while signed out is a `blob:` URL (see `putPickedPhoto`),
+  // and it dies with the document that minted it. Whenever meta arrives
+  // holding one from an earlier document (a reload, a phone sign-in redirect,
+  // a book reopened from the shelf), swap in a fresh URL for the same bytes.
+  useEffect(() => {
+    if (!hydrated) return;
+    const urls = blobUrlsIn(meta);
+    if (urls.length === 0) return;
+    let alive = true;
+    void reviveLocalPhotoUrls(urls).then((revived) => {
+      if (!alive || revived.size === 0) return;
+      withoutHistory(() => update((current) => withRevivedUrls(current, revived)));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [hydrated, meta, update]);
+}
+
+export function useProjectMeta() {
+  const [projectMeta, lifecycle] = useProjectMetaState();
+  useProjectMetaLifecycle(lifecycle);
+  return projectMeta;
 }

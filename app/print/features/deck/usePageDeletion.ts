@@ -79,9 +79,11 @@ export function usePageDeletion({ items, setPendingDelete, setRecipePhotoMode, s
         });
         return;
     }
-    // `queue.remove` and `setRecipePhotoMode` read current state when called.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, itemIdsForSection, sectionTitleForId, setArtPhoto, setArtCaption, projectMeta]);
+    // Every value it reads. `setRecipePhotoMode` reads the active recipe and
+    // the book's photo style from its closure, so this must follow it: before
+    // the stores moved into providers (A-3) `projectMeta` was a new object
+    // every render and rebuilt this regardless, which hid that it was missing.
+  }, [items, itemIdsForSection, sectionTitleForId, setArtPhoto, setArtCaption, projectMeta, setPendingDelete, setRecipePhotoMode, removeFromJob, queue]);
 
   return { requestDeleteNavItem };
 }

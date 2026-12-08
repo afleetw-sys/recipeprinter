@@ -20,7 +20,7 @@ import { type PhotoChoice } from "@/components/print/photoStyle";
 import { WebsitePhotosOption } from "@/components/print/WebsitePhotosOption";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { usePrintSheets } from "@/lib/usePrintSheets";
-import { buildSections, readMeta, useProjectMeta, type PhotoStyle } from "@/lib/project";
+import { buildSections, readMeta, type PhotoStyle } from "@/lib/project";
 import { rememberCookbookPurchaseAfterSignIn, type CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
 import { forgetPendingPrintAfterCheckout, hasPendingPrintAfterCheckout, rememberPendingPrintAfterCheckout } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
@@ -41,14 +41,12 @@ import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 import { computeProLocks, hasProEntitlement } from "@/lib/recipePrinterPurchases";
 import { useAccountAccess } from "@/app/print/state/access";
 import { useSaveState, useBookIdentity } from "@/app/print/state/bookSession";
-import { useBookSettings } from "@/app/print/state/bookSettings";
-import { usePrintJob } from "@/app/print/state/printJob";
 import { useBookSort } from "@/app/print/state/bookSort";
 import { useBookHistory } from "@/app/print/state/bookHistory";
 import { usePrintLinkedRecipes } from "@/app/print/state/linkedRecipes";
 import { useAddTarget, useImportArrival } from "@/app/print/state/importLanding";
 import { useCookbookPurchaseAfterSignIn, useProCheckoutAfterSignIn, useSaveAfterSignIn } from "@/app/print/state/followUps";
-import { deleteDialogText, usePendingDelete } from "@/app/print/state/pendingDelete";
+import { deleteDialogText } from "@/app/print/state/pendingDelete";
 import { renderContext } from "@/lib/render/context";
 import { usePrintOutput, useCookbookExport } from "@/app/print/state/output";
 import { cookbookOfferFor } from "@/lib/cookbookProduct";
@@ -57,8 +55,8 @@ import { useSaleLive } from "@/lib/useSaleLive";
 import { getCookbookPreset, presetCardDims } from "@/lib/cookbookPresets";
 import { track } from "@/lib/analytics";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
-import { useQueue } from "@/lib/queue";
 import { useAccountProfile } from "@/app/print/state/accountProfile";
+import { PrintStoresProvider, useBookSettingsStore, usePendingDeleteStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useToastStore } from "@/app/print/state/stores";
 import { usePrintSettingsPersistence } from "@/lib/printSettings";
 import { useFreeThemeOnOpen } from "@/lib/useFreeThemeOnOpen";
 
@@ -81,7 +79,6 @@ import {
 import { hasPendingImport } from "@/lib/pendingImport";
 import { isWebKitPrinter } from "@/lib/printGesture";
 import { shouldShowPostPrintDialog } from "@/lib/postPrintDialog";
-import { useToast } from "@/lib/useToast";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
@@ -136,7 +133,16 @@ const SIGN_IN_HINT_AFTER_RECIPES = 3;
 /** A book with no uploads yet: one stable empty list for the pickers. */
 const NO_UPLOADS: string[] = [];
 
-export default function PrintPage() {
+/** The print page under its stores (app/print/state/stores.tsx). */
+export default function PrintRoute() {
+  return (
+    <PrintStoresProvider>
+      <PrintPage />
+    </PrintStoresProvider>
+  );
+}
+
+function PrintPage() {
   useEffect(() => {
     const stableTimer = window.setTimeout(markPrintPreviewStable, PRINT_PREVIEW_STABILITY_MS);
     return () => window.clearTimeout(stableTimer);
@@ -153,7 +159,7 @@ export default function PrintPage() {
   const arrivalAddSource = useRef<"paprika" | null>(params.get("add") === "paprika" ? "paprika" : null);
   const activeNavIndexResetRef = useRef<((index: number) => void) | null>(null);
   // The book's print settings and every theme's look (app/print/state/bookSettings.ts).
-  const bookSettings = useBookSettings(params);
+  const bookSettings = useBookSettingsStore();
   const {
     cardSize, setCardSize, template, setTemplate, doubleSided, setDoubleSided,
     showCutLines, setShowCutLines, twoPerSheet, setTwoPerSheet, showPhoto, setShowPhoto,
@@ -261,22 +267,14 @@ export default function PrintPage() {
   // duplicate points back at a recipe already in this deck. `nonce` lets the
   // same recipe re-shake on a repeat import (a bare id wouldn't change).
   const [railShake, setRailShake] = useState<{ recipeId: string; nonce: number } | null>(null);
-  const queue = useQueue();
+  const queue = useQueueStore();
   // Which recipes and book pages the book prints, in order, projected onto the
   // queue's live content (app/print/state/printJob.ts).
-  const printJob = usePrintJob(queue.items);
+  const printJob = usePrintJobStore();
   const { jobIds, items, replaceJob, addToJob, removeFromJob, settlingIds, markSettling } = printJob;
-  const projectMeta = useProjectMeta();
+  const projectMeta = useProjectMetaStore();
   // A delete waiting for its confirm (app/print/state/pendingDelete.ts).
-  const { pendingDelete, askToDelete: setPendingDelete, cancelDelete, confirmDelete, confirmDeleteWithSectionRecipes } = usePendingDelete({
-    removeFromJob,
-    removeItem: (id) => queue.remove(id),
-    deleteSection: projectMeta.deleteSection,
-    setCover: projectMeta.setCover,
-    setBackCover: projectMeta.setBackCover,
-    setDedication: projectMeta.setDedication,
-    setFrontMatter: projectMeta.setFrontMatter,
-  });
+  const { pendingDelete, askToDelete: setPendingDelete, cancelDelete, confirmDelete, confirmDeleteWithSectionRecipes } = usePendingDeleteStore();
   // Whether a recipe has a photo the book draws, in its page or on the full
   // page facing it. The page toolbar's "+" marks Photo "Add" when not.
   const recipeHasPhoto = (recipeId: string) =>
@@ -367,7 +365,7 @@ export default function PrintPage() {
     showToast,
     showErrorToast,
     clearToast,
-  } = useToast();
+  } = useToastStore();
   const {
     user: cookPilotUser,
     ready: cookPilotAuthReady,

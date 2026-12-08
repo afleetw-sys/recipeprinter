@@ -13,7 +13,8 @@ import { jobWithAdded, jobWithout } from "@/lib/book/document";
 import { createCurrentPrintJob, projectPrintJob } from "@/lib/queue";
 import type { QueueItem } from "@/types/recipe";
 
-export function usePrintJob(queueItems: QueueItem[]) {
+/** The job's state and actions without its effects (see `usePrintJob`). */
+export function usePrintJobState(queueItems: QueueItem[]) {
   // The print job is an ordered list of member ids — NOT a second copy of the
   // recipes. `items` (below) projects these ids onto the live queue content, so
   // the queue is the sole content owner. `null` until the job hydrates, which
@@ -37,14 +38,6 @@ export function usePrintJob(queueItems: QueueItem[]) {
     [jobIds, queueItems],
   );
 
-  // Persist the job's id list whenever membership changes, so a reopened tab or
-  // a return to /print restores the same selection. `null` (not yet hydrated)
-  // is skipped so hydration reads the stored job before this can overwrite it;
-  // an emptied job intentionally leaves the last stored ids (parity with the
-  // prior `createCurrentPrintJob`, which no-ops on an empty list).
-  useEffect(() => {
-    if (jobIds) createCurrentPrintJob(jobIds);
-  }, [jobIds]);
 
   /**
    * Recipes that just landed in the job, marked for a beat so each settles
@@ -54,11 +47,6 @@ export function usePrintJob(queueItems: QueueItem[]) {
    * happens to survive.
    */
   const [settlingIds, setSettlingIds] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => {
-    if (settlingIds.size === 0) return;
-    const timer = window.setTimeout(() => setSettlingIds(new Set()), 500);
-    return () => window.clearTimeout(timer);
-  }, [settlingIds]);
 
   // Stable, like the state setters they wrap, so callbacks that use them
   // don't change identity every render.
@@ -66,7 +54,7 @@ export function usePrintJob(queueItems: QueueItem[]) {
   const removeFromJob = useCallback((ids: Iterable<string>) => setJobIds((current) => jobWithout(current, ids)), []);
   const markSettling = useCallback((ids: readonly string[]) => setSettlingIds(new Set(ids)), []);
 
-  return {
+  const printJob = {
     jobIds,
     jobIdsRef,
     items,
@@ -77,4 +65,32 @@ export function usePrintJob(queueItems: QueueItem[]) {
     settlingIds,
     markSettling,
   };
+  return [printJob, { jobIds, settlingIds, setSettlingIds }] as const;
+}
+
+type PrintJobLifecycle = ReturnType<typeof usePrintJobState>[1];
+
+/** The job's two effects, unchanged: persist its ids, and end the settling
+    mark after its animation. */
+export function usePrintJobLifecycle({ jobIds, settlingIds, setSettlingIds }: PrintJobLifecycle) {
+  // Persist the job's id list whenever membership changes, so a reopened tab or
+  // a return to /print restores the same selection. `null` (not yet hydrated)
+  // is skipped so hydration reads the stored job before this can overwrite it;
+  // an emptied job intentionally leaves the last stored ids (parity with the
+  // prior `createCurrentPrintJob`, which no-ops on an empty list).
+  useEffect(() => {
+    if (jobIds) createCurrentPrintJob(jobIds);
+  }, [jobIds]);
+
+  useEffect(() => {
+    if (settlingIds.size === 0) return;
+    const timer = window.setTimeout(() => setSettlingIds(new Set()), 500);
+    return () => window.clearTimeout(timer);
+  }, [settlingIds, setSettlingIds]);
+}
+
+export function usePrintJob(queueItems: QueueItem[]) {
+  const [printJob, lifecycle] = usePrintJobState(queueItems);
+  usePrintJobLifecycle(lifecycle);
+  return printJob;
 }
