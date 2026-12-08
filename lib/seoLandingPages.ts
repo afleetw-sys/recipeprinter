@@ -45,13 +45,6 @@ export type SeoProofKind =
  */
 export type ComparisonValue = boolean | string;
 
-/** Under the import box on the printing pages: what's free, said before the
-    Pro lock is met rather than after (Round 1, R1-03). */
-const FREE_PRINTING_LINE = "Full pages print free. 4×6 cards and printing several recipes at once come with Pro.";
-/** The same on cookbook-group pages that use the import box. Cookbook pages
-    don't mention Pro. */
-const FREE_PAGES_LINE = "Full pages print free.";
-
 /** The glyphs a cookbook guide card can wear. */
 export type CookbookGuideIcon = "book" | "users" | "pencil" | "apps" | "print";
 
@@ -416,7 +409,6 @@ function cookbookLinks(...slugs: CookbookSlug[]): { href: string; label: string 
 export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   {
     slug: "print-recipe-from-website",
-    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-06",
     copyReviewed: "2026-09-02",
     primaryKeyword: "print recipe from website",
@@ -530,7 +522,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-without-ads",
-    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-05",
     imagesReviewed: "2026-10-05",
     copyReviewed: "2026-09-02",
@@ -632,7 +623,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "convert-recipe-to-pdf",
-    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-10",
     imagesReviewed: "2026-10-05",
     copyReviewed: "2026-09-02",
@@ -729,7 +719,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-card-printer",
-    captureReassurance: FREE_PRINTING_LINE,
+    captureReassurance: "4×6 cards come with Pro. Full pages print free.",
     contentUpdated: "2026-10-05",
     copyReviewed: "2026-09-09",
     primaryKeyword: "printable recipe card generator",
@@ -834,7 +824,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-multiple-recipes",
-    captureReassurance: FREE_PRINTING_LINE,
+    captureReassurance: "Printing several recipes at once comes with Pro. Printing one at a time is free.",
     contentUpdated: "2026-10-10",
     copyReviewed: "2026-10-05",
     primaryKeyword: "print multiple recipes",
@@ -929,7 +919,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-from-photo",
-    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-10",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print a recipe from a photo",
@@ -1036,7 +1025,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-recipe-from-screenshot",
-    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-06",
     copyReviewed: "2026-10-02",
     primaryKeyword: "print recipe from screenshot",
@@ -1135,7 +1123,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-pinterest-recipes",
-    captureReassurance: FREE_PRINTING_LINE,
     importFieldLabel: "Pinterest link",
     importPlaceholder: "Paste Pinterest link",
     contentUpdated: "2026-10-06",
@@ -1241,7 +1228,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-instagram-recipes",
-    captureReassurance: FREE_PRINTING_LINE,
     importFieldLabel: "Instagram link",
     importPlaceholder: "Paste Instagram link",
     contentUpdated: "2026-10-06",
@@ -1340,7 +1326,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-facebook-recipes",
-    captureReassurance: FREE_PRINTING_LINE,
     importFieldLabel: "Facebook link",
     importPlaceholder: "Paste Facebook link",
     heroImage: "buffalo-chicken",
@@ -1458,7 +1443,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-tiktok-recipes",
-    captureReassurance: FREE_PRINTING_LINE,
     importFieldLabel: "TikTok link",
     importPlaceholder: "Paste TikTok link",
     heroImage: "crunchwrap",
@@ -1706,7 +1690,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-youtube-recipes",
-    captureReassurance: FREE_PRINTING_LINE,
     importFieldLabel: "YouTube link",
     importPlaceholder: "Paste YouTube link",
     heroImage: "souvlaki",
@@ -1829,7 +1812,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-social-media-recipes",
-    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-11-30",
     primaryKeyword: "print recipes from social media",
     // Not the per-app phrases ("print TikTok recipes" and so on): each is
@@ -1973,7 +1955,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "screen-free-cooking",
-    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-10",
     primaryKeyword: "screen-free cooking",
     secondaryKeywords: [
@@ -2096,7 +2077,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-meal-plan-recipes",
-    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-05",
     primaryKeyword: "print meal plan recipes",
     // The step AFTER planning: RecipePrinter is not a meal planner or grocery
@@ -2213,7 +2193,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "organize-recipes",
-    captureReassurance: FREE_PAGES_LINE,
     contentUpdated: "2026-10-06",
     copyReviewed: "2026-10-02",
     captureHeading: "Start with one recipe",
@@ -2491,7 +2470,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "digitize-recipe-cards",
-    captureReassurance: FREE_PAGES_LINE,
     contentUpdated: "2026-10-10",
     copyReviewed: "2026-10-02",
     primaryKeyword: "digitize recipe cards",
@@ -2612,7 +2590,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "preserve-family-recipes",
-    captureReassurance: FREE_PAGES_LINE,
     importPlaceholder: "Photograph a handwritten card, or drop a scan",
     contentUpdated: "2026-10-10",
     // Signed off on the writing. One image is still owed: "Keep the original,
@@ -4104,7 +4081,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "bridal-shower-recipe-book",
-    captureReassurance: FREE_PAGES_LINE,
     contentUpdated: "2026-12-01",
     primaryKeyword: "bridal shower recipe book",
     // Not "turn handwritten recipes into a cookbook": that is
@@ -4360,7 +4336,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "just-the-recipe-alternative",
-    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-10",
     copyReviewed: "2026-09-02",
     primaryKeyword: "Just the Recipe alternative",
@@ -4485,7 +4460,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "reciscan-alternative",
-    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-10",
     copyReviewed: "2026-09-02",
     primaryKeyword: "ReciScan alternative",
@@ -4600,7 +4574,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "canva-recipe-card-alternative",
-    captureReassurance: FREE_PRINTING_LINE,
     contentUpdated: "2026-10-10",
     primaryKeyword: "Canva recipe card alternative",
     // Not "recipe card maker" / "printable recipe card generator" or
