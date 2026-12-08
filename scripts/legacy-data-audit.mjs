@@ -13,7 +13,8 @@
  *   2. `stashedCookbook`: a whole book set aside by the retired "Print as
  *      recipe cards instead". Nothing creates one any more; six places still
  *      carry or read it (`restoreCookbook` in lib/project.ts brings it back).
- *      Counted in inline documents and in split documents' `content/main`.
+ *      Counted in inline documents and in split documents (`content/main`, or
+ *      `part-0` for a book split across documents, A-5).
  *   3. The old recovery keys in lib/workingDraft.ts (`LEGACY_KEYS`) live in
  *      each browser's localStorage, so no server can count them. They are
  *      migrated and removed the first time a page reads them; the decision is
@@ -34,47 +35,9 @@ const PROJECT_ID = process.env.RP_AUDIT_PROJECT ?? "cookpilot-bbecb";
 
 const NAMESPACE = "products/recipePrinter";
 
-import { createRequire } from "node:module";
-import path from "node:path";
+import { loadFirebaseAdmin } from "./firebaseAdminFromNpx.mjs";
 
-/** `npx --package` puts the package's `.bin` on PATH but nowhere a bare
-    `import` looks, so resolve from those directories when the import misses. */
-function requireFromNpx(name) {
-  for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
-    if (!dir.endsWith(path.join("node_modules", ".bin"))) continue;
-    try {
-      return createRequire(path.join(dir, "..", "noop.js"))(name);
-    } catch {
-      // Not in this one; keep looking.
-    }
-  }
-  throw new Error(`${name} not found`);
-}
-
-let admin;
-try {
-  try {
-    admin = (await import("firebase-admin")).default;
-  } catch {
-    admin = requireFromNpx("firebase-admin");
-  }
-} catch {
-  console.error(
-    "firebase-admin is not resolvable. Run this via:\n\n" +
-      "  GOOGLE_APPLICATION_CREDENTIALS=/path/to/serviceAccount.json npm run audit:legacy-data\n",
-  );
-  process.exit(1);
-}
-
-if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-  console.error(
-    "No credentials found. Set GOOGLE_APPLICATION_CREDENTIALS to a service-account\n" +
-      "key for cookpilot-bbecb (Firebase console > Project settings > Service accounts\n" +
-      "> Generate new private key). Keep the file outside the repo.\n",
-  );
-  process.exit(1);
-}
-
+const admin = await loadFirebaseAdmin("npm run audit:legacy-data");
 admin.initializeApp({ projectId: PROJECT_ID });
 const db = admin.firestore();
 
@@ -88,7 +51,7 @@ const range = (stamps) => {
 const isProject = (path) => path.startsWith(`${NAMESPACE}/users/`) && path.split("/").length === 6;
 /** Inline when not marked split and its first section still holds items (lib/printProjects.ts). */
 const isInline = (data) =>
-  data.contentVersion !== 2 &&
+  data.contentVersion !== 2 && data.contentVersion !== 3 &&
   (!Array.isArray(data.sections) || data.sections.length === 0 || "items" in (data.sections[0] ?? {}));
 
 console.log(`Legacy data audit (A-6) — project ${PROJECT_ID} — read only`);
@@ -101,7 +64,8 @@ const inline = parents.filter((doc) => isInline(doc.data()));
 const inlineStash = inline.filter((doc) => doc.data().stashedCookbook);
 
 const contents = (await db.collectionGroup("content").select("stashedCookbook").get())
-  .docs.filter((doc) => doc.id === "main" && isProject(doc.ref.parent.parent.path));
+  // A split book (A-5) keeps its stash in part-0, beside no content/main.
+  .docs.filter((doc) => (doc.id === "main" || doc.id === "part-0") && isProject(doc.ref.parent.parent.path));
 const splitStash = contents.filter((doc) => doc.data().stashedCookbook);
 const updatedOf = new Map(parents.map((doc) => [doc.ref.path, millis(doc.data().updatedAt)]));
 
@@ -110,10 +74,11 @@ console.log(`  saved projects            ${parents.length}`);
 console.log(`  INLINE (pre-split)        ${inline.length}`);
 console.log(`    last updated            ${range(inline.map((doc) => millis(doc.data().updatedAt)))}`);
 console.log(`    of those, cookbooks     ${inline.filter((doc) => doc.data().kind === "cookbook").length}`);
+console.log(`  split across documents    ${parents.filter((doc) => doc.data().contentVersion === 3).length} (A-5)`);
 
 console.log("\n2. stashedCookbook (a book set aside as recipe cards)");
 console.log(`  in inline documents       ${inlineStash.length}`);
-console.log(`  in split content/main     ${splitStash.length}`);
+console.log(`  in split content          ${splitStash.length}`);
 console.log(
   `    last updated            ${range([
     ...inlineStash.map((doc) => millis(doc.data().updatedAt)),
