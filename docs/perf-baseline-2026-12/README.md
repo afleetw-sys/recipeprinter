@@ -46,15 +46,15 @@ Each line is one scenario on one fresh page: `label` (build), `cpu` (1 or 4), `r
 | DOM growth | `memory after load` and `memory after all`, `domNodes` | 15,000 to 29,000 nodes after load (12 to 400 recipes), 11,000 to 81,000 after visiting pages. Pages stay in the DOM once drawn. Same in every build |
 | Loading large books | `load`, `usableMs` and `settleWallMs`, by `recipes` and `cpu` | 400 recipes: about 4.2 s to usable on this Mac, about 15 s at 4x. Roughly linear in recipe count |
 | Theme switching | `theme switch x6`: `settleWallMs`, `worstInteractionMs`, `componentsRendered`, `RecalcStyleDuration` | Style recalculation, not React, is most of the cost. 400 recipes at 4x: about 50 s to settle six switches. Commit counts depend on timing (see the report) |
-| Text-size measuring | `text size x4`, `settleWallMs` | The page doesn't go idle for seconds after each step, worst on small books (about 37 s for four steps at 12 recipes, 3 s at 400). Same in every build, production included. Being investigated separately |
+| Text-size measuring | `text size x4`: `settleWallMs` against `TaskDuration` | A measurement artifact, not a page problem: after a step down Chrome gives no idle period until the next frame, so `settleWallMs` is mostly the idle wait's 4 s timeouts (12 recipes: 37 s wall, 448 ms of work). Use `TaskDuration` for the work. The harness now asks for a frame first; reruns give about 1.3 s at 12 recipes |
 | Bundle growth | `print-chunk-by-source-*.json`, `bundle-budget-output.txt` | `/print` 440 to 460 kB gzipped: +54 kB minified from the page's split into features and stores, +4.6 kB new `lib/book` rules |
 
 ## Known artifacts
 
 - `deckRenders` in the architecture rows counts `DeckPane` as well as `PrintDeck` (exactly double).
   Fixed in the harness after these runs.
-- Text-size `settleWallMs` measures the idle wait's timeouts more than any work. Don't compare it
-  between builds.
+- Text-size `settleWallMs` measures the idle wait's timeouts more than any work (fixed in the
+  harness after these runs). Don't compare it between builds.
 
 ## Rerunning
 
