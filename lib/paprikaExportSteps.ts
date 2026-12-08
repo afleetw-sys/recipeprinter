@@ -8,8 +8,10 @@
  *
  * Split by device because the menus differ: the Mac app exports from the menu
  * bar (File > Export…, confirmed by Amelia 2026-12-08 and in Paprika 4's own
- * menu). The phone and tablet steps are still the in-app help's original
- * wording; TODO(paprika-export): Amelia to confirm them on iPhone.
+ * menu), and offers the .paprikarecipes file or HTML. RecipePrinter opens both
+ * (lib/paprikaHtmlImport.ts), so the steps don't make anyone choose. The
+ * phone and tablet steps are still the in-app help's original wording;
+ * TODO(paprika-export): Amelia to confirm them on iPhone.
  */
 export const PAPRIKA_EXPORT_GROUPS = [
   {
@@ -17,7 +19,7 @@ export const PAPRIKA_EXPORT_GROUPS = [
     steps: [
       "Open the Paprika app.",
       "In the menu bar, choose File, then Export.",
-      "Save the file it makes.",
+      "Pick either format, then save what it makes.",
     ],
   },
   {

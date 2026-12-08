@@ -18,6 +18,7 @@ import {
   type PaprikaEntry,
   type PaprikaLibrary,
 } from "@/lib/paprikaImport";
+import type { PaprikaExportFile } from "@/lib/paprikaHtmlImport";
 import {
   cachedPaprikaLibrary,
   paprikaImportSummary,
@@ -64,9 +65,26 @@ import { BookIcon, CheckIcon, ChevronDownIcon, ICON_SIZE, PaprikaLogoIcon, Uploa
 export async function readPaprikaExport(
   file: File,
 ): Promise<{ ok: true } | { ok: false; message: string }> {
+  return readIntoLibrary(() => readPaprikaFile(file));
+}
+
+/** The same for Paprika's HTML export, chosen or dropped as its folder. */
+export async function readPaprikaHtmlFolder(
+  files: PaprikaExportFile[],
+  folderName: string,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  return readIntoLibrary(async () => {
+    const { readPaprikaHtmlExport } = await import("@/lib/paprikaHtmlImport");
+    return readPaprikaHtmlExport(files, folderName);
+  });
+}
+
+async function readIntoLibrary(
+  read: () => Promise<PaprikaLibrary>,
+): Promise<{ ok: true } | { ok: false; message: string }> {
   track("recipe_import_started", { source: "paprika" });
   try {
-    setPaprikaLibrary(await readPaprikaFile(file));
+    setPaprikaLibrary(await read());
     return { ok: true };
   } catch (err) {
     const code: ImportFailureCode =
