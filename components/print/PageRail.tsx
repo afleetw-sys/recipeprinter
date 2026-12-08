@@ -1,6 +1,7 @@
 "use client";
 
 import { NOT_IN_A_CHAPTER, NOT_IN_A_CHAPTER_LABEL, recipeMoveDestinations } from "@/lib/recipeMoveDestinations";
+import { useNearViewport } from "@/lib/useNearViewport";
 import {
   Fragment,
   useCallback,
@@ -89,6 +90,9 @@ const RAIL_SCALE: Record<PrintCardSize, number> = {
 // How far outside the rail's scroll viewport a thumbnail starts rendering, so it
 // is ready before it scrolls into view (no visible pop-in).
 const RAIL_THUMB_OVERSCAN = "600px 0px";
+// How far outside it a drawn thumbnail is let go again. Wider than the overscan,
+// so a row near the edge doesn't flicker between the two.
+const RAIL_THUMB_RELEASE = "1800px 0px";
 
 // Re-exported for the print page, which has always imported it from here.
 export { NOT_IN_A_CHAPTER_LABEL } from "@/lib/recipeMoveDestinations";
@@ -109,11 +113,14 @@ const RAIL_SORT_OPTIONS: Array<{ value: RailSortMode; label: string }> = [
 // mounts the real thumbnail only once its row nears the viewport, holding the
 // exact same footprint until then with an empty `.recipe-page-scaler` box (the
 // rail CSS pins that box to a fixed 112×74, independent of content — so row
-// height and drag/hit geometry are unchanged). Reveal-and-keep, NOT windowed:
-// once shown a thumbnail stays mounted, so scrolling never re-runs its
-// measurement. The row shells and every `data-rail-*` hook the drag/selection
-// code reads stay mounted throughout — only the heavy paint is deferred.
-function LazyRailThumb({
+// height and drag/hit geometry are unchanged). Windowed: a thumbnail scrolled
+// well away (RAIL_THUMB_RELEASE) is let go and redrawn the overscan's distance
+// before it comes back, exactly as it was drawn the first time. It used to be
+// kept forever once shown, and a long book's every miniature then made each
+// theme change slower (2.2 s to 5.3 s at 175 recipes; docs/perf-audit-2026-12).
+// The row shells and every `data-rail-*` hook the drag/selection code reads
+// stay mounted throughout — only the heavy paint comes and goes.
+export function LazyRailThumb({
   scrollRef,
   className,
   placeholder,
@@ -125,26 +132,7 @@ function LazyRailThumb({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLSpanElement | null>(null);
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    if (shown) return;
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setShown(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setShown(true);
-          observer.disconnect();
-        }
-      },
-      { root: scrollRef.current ?? null, rootMargin: RAIL_THUMB_OVERSCAN },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [scrollRef, shown]);
+  const shown = useNearViewport(ref, scrollRef, { showMargin: RAIL_THUMB_OVERSCAN, hideMargin: RAIL_THUMB_RELEASE });
   return (
     <span ref={ref} className={className}>
       {shown ? children : placeholder}
