@@ -652,6 +652,9 @@ export async function parseImages(
     const data = await callCookPilotParser("parseRecipeFromImages", {
       images,
       ...(opts?.ocrText ? { ocrText: opts.ocrText } : {}),
+      // A scanned PDF's pages are rendered print, so CookPilot can take its
+      // OCR's reading of them instead of having a slower model retype them.
+      ...(fromPdf ? { fromPdf: true } : {}),
       multiRecipe: true,
       ...(forCookbook ? { forCookbook: true } : {}),
     });
