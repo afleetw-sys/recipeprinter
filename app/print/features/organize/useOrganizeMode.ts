@@ -7,7 +7,7 @@
  * unchanged. Whether it is open stays page state for now: the deck and rail
  * read it before this hook runs.
  */
-import { Dispatch, MutableRefObject, SetStateAction, useEffect, useRef } from "react";
+import { MutableRefObject, useEffect, useRef, useState } from "react";
 import type { useProjectMeta } from "@/lib/project";
 import { flushSync } from "react-dom";
 import { track } from "@/lib/analytics";
@@ -16,17 +16,23 @@ import { Section } from "@/types/recipe";
 
 export interface OrganizeModeDeps {
   railScrollRef: MutableRefObject<HTMLElement | null>;
-  setOrganizeAnimating: Dispatch<SetStateAction<boolean>>;
-  organizeMode: boolean;
-  setOrganizeMode: Dispatch<SetStateAction<boolean>>;
-  setOrganizeWide: Dispatch<SetStateAction<boolean>>;
   markCustomOrder: () => void;
   projectMeta: ReturnType<typeof useProjectMeta>;
   itemIdsForSection: (sectionId: string) => string[];
   sections: Section[];
 }
 
-export function useOrganizeMode({ railScrollRef, setOrganizeAnimating, organizeMode, setOrganizeMode, setOrganizeWide, markCustomOrder, projectMeta, itemIdsForSection, sections }: OrganizeModeDeps) {
+export function useOrganizeMode({ railScrollRef, markCustomOrder, projectMeta, itemIdsForSection, sections }: OrganizeModeDeps) {
+  // The organizer's own state, owned here since A-3 (it sat in the print page).
+  const [organizeMode, setOrganizeMode] = useState(false);
+  // `organizeWide` drives the panel width, `organizeMode` the rail's internal
+  // grid layout. They toggle together, but entering/leaving runs a FLIP first
+  // (see enterOrganizeMode) so the recipe tiles physically slide between their
+  // page-list positions and their organizer-grid positions — a rearrange, not
+  // a fade. `organizeAnimating` marks that window so the width can snap to its
+  // target instantly (the FLIP is what animates), instead of transitioning.
+  const [organizeWide, setOrganizeWide] = useState(false);
+  const [organizeAnimating, setOrganizeAnimating] = useState(false);
   const organizeTimers = useRef<number[]>([]);
   // Organize is now an in-page MODE (the rail expands to a full drag-drop
   // surface, center + right panels collapse), not a modal. Entering it never
@@ -215,5 +221,5 @@ export function useOrganizeMode({ railScrollRef, setOrganizeAnimating, organizeM
     moveRecipesToSection(ids, target);
   }
 
-  return { enterOrganizeMode, exitOrganizeMode, moveRecipesToSection, removeRecipesFromChapter };
+  return { organizeMode, organizeWide, organizeAnimating, enterOrganizeMode, exitOrganizeMode, moveRecipesToSection, removeRecipesFromChapter };
 }

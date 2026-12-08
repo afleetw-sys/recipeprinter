@@ -1,7 +1,7 @@
 "use client";
 
 import { cardLooksCustomized, partTextSized } from "@/lib/access/cardJob";
-import { accessFor, canUse, ON_CARDS, plansInclude } from "@/lib/access/plans";
+import { accessFor, canUse, ON_CARDS } from "@/lib/access/plans";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -25,8 +25,7 @@ import { buildSections, readMeta, useProjectMeta, type PhotoStyle } from "@/lib/
 import { rememberCookbookPurchaseAfterSignIn, type CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
 import { forgetPendingPrintAfterCheckout, hasPendingPrintAfterCheckout, rememberPendingPrintAfterCheckout } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
-import { printIsNative } from "@/lib/browserApp";
-import { requestPrintPass, seedPrintHandoff } from "@/lib/printHandoff";
+import { seedPrintHandoff } from "@/lib/printHandoff";
 import { useRecipeInlineEditor } from "@/lib/useRecipeInlineEditor";
 import { useRailSelection } from "@/lib/useRailSelection";
 import { PAGE_DIMS } from "@/lib/printGeometry";
@@ -36,10 +35,8 @@ import { usePremiumTemplatePurchase } from "@/lib/usePremiumTemplatePurchase";
 import { useCookbookPurchase } from "@/lib/useCookbookPurchase";
 import { useProPurchase } from "@/lib/useProPurchase";
 import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, MULTI_RECIPE_FOUND_TRIGGER, REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
-import { choiceLimit, needsChoice, readRecipeChoice, storeRecipeChoice, type RecipeChoice } from "@/lib/recipeChoice";
-import { clearImportsUnlimited, importsKnownUnlimited, markImportsUnlimited } from "@/lib/importMeter";
-import { readPrintPrimaryAction, rememberPrintPrimaryAction, type PrintPrimaryAction } from "@/lib/printPrimaryAction";
-import { bookRoomLeft } from "@/lib/cookbookFreeSize";
+import { readRecipeChoice, storeRecipeChoice, type RecipeChoice } from "@/lib/recipeChoice";
+import { type PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 
 import { computeProLocks, hasProEntitlement } from "@/lib/recipePrinterPurchases";
@@ -51,18 +48,17 @@ import { useBookSort } from "@/app/print/state/bookSort";
 import { useBookHistory } from "@/app/print/state/bookHistory";
 import { usePrintLinkedRecipes } from "@/app/print/state/linkedRecipes";
 import { useAddTarget, useImportArrival } from "@/app/print/state/importLanding";
-import { useAddAfterBookBought, useCookbookPurchaseAfterSignIn, useProCheckoutAfterSignIn, useSaveAfterSignIn } from "@/app/print/state/followUps";
+import { useCookbookPurchaseAfterSignIn, useProCheckoutAfterSignIn, useSaveAfterSignIn } from "@/app/print/state/followUps";
 import { deleteDialogText, usePendingDelete } from "@/app/print/state/pendingDelete";
 import { renderContext } from "@/lib/render/context";
 import { usePrintOutput, useCookbookExport } from "@/app/print/state/output";
 import { cookbookOfferFor } from "@/lib/cookbookProduct";
 import { wasProBeforeBlackFriday } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
-import { SALE_CLAIM_COOKBOOK_EVENT, SALE_OPEN_BOOK_ATTR } from "@/components/SaleBanner";
 import { getCookbookPreset, presetCardDims } from "@/lib/cookbookPresets";
 import { track } from "@/lib/analytics";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
-import { useQueue, type BookCapInfo } from "@/lib/queue";
+import { useQueue } from "@/lib/queue";
 import { useAccountProfile } from "@/app/print/state/accountProfile";
 import { usePrintSettingsPersistence } from "@/lib/printSettings";
 import { useFreeThemeOnOpen } from "@/lib/useFreeThemeOnOpen";
@@ -84,11 +80,10 @@ import {
   PRINT_PREVIEW_STABILITY_MS,
 } from "@/lib/printErrorRecovery";
 import { hasPendingImport } from "@/lib/pendingImport";
-import { isIOSPrinter, isWebKitPrinter } from "@/lib/printGesture";
+import { isWebKitPrinter } from "@/lib/printGesture";
 import { shouldShowPostPrintDialog } from "@/lib/postPrintDialog";
 import { useToast } from "@/lib/useToast";
 import { printProjectFingerprint } from "@/lib/printSave";
-import { projectFullMessage } from "@/lib/projectCapacity";
 import { shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
 import { bookRecipeImage, hasWebsitePhoto, historyAfterReplacing, arrivesWithOwnPhoto } from "@/lib/bookPhotos";
@@ -96,30 +91,25 @@ import { usePhotoControls } from "@/app/print/features/photos";
 import { useConfigPanelSections } from "@/app/print/features/config/useConfigPanelSections";
 import { useOrganizeMode } from "@/app/print/features/organize/useOrganizeMode";
 import { useCookbookBuild } from "@/app/print/features/cookbook/useCookbookBuild";
-import { useExportActions } from "@/app/print/features/print-button";
+import { useExportActions, usePrintActions, usePrintPrimary, usePrintReadiness } from "@/app/print/features/print-button";
 import { useOpenProject } from "@/app/print/state/openProject";
 import { useAutosave } from "@/app/print/state/autosave";
 import { useSaveActions } from "@/app/print/state/saveActions";
 import { useCoverPages } from "@/app/print/features/cookbook/useCoverPages";
 import { useCardsAndCookbook } from "@/app/print/features/cookbook/useCardsAndCookbook";
-import { useProUpgrade } from "@/app/print/features/upgrade/useProUpgrade";
-import { useAddFlow } from "@/app/print/features/add/useAddFlow";
 import { useHeaderControls } from "@/app/print/features/header/useHeaderControls";
 import { PrintToast } from "@/app/print/features/toast/PrintToast";
-import { AddRecipePane } from "@/app/print/features/add/AddRecipePane";
 import { CardsCookbookDialogs } from "@/app/print/features/cookbook/CardsCookbookDialogs";
 import { CookbookReadyDialogs } from "@/app/print/features/cookbook/CookbookReadyDialogs";
-import { ProUpgradePane } from "@/app/print/features/upgrade/ProUpgradePane";
-import { ImportLimitDialogs } from "@/app/print/features/upgrade/ImportLimitDialogs";
 import { MobileSheets } from "@/app/print/features/mobile/MobileSheets";
 import { MobileToolbar } from "@/app/print/features/mobile/MobileToolbar";
 import { ConfigPane } from "@/app/print/features/config/ConfigPane";
 import { HeaderPane } from "@/app/print/features/header/HeaderPane";
-import { usePrintReadiness } from "@/app/print/features/print-button";
-import { usePrintActions } from "@/app/print/features/print-button";
 import { DeckPane, useDeckModel, useDeckNavigation, usePageDeletion } from "@/app/print/features/deck";
 import { ProjectUnavailable } from "@/app/print/features/gates";
 import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from "@/app/print/features/rail";
+import { AddRecipePane, useAddFlow, useImportGates } from "@/app/print/features/add";
+import { ImportLimitDialogs, ProUpgradePane, useArrivalPass, useProUpgrade } from "@/app/print/features/upgrade";
 
 
 /** This section's own recipe photos, in item order, capped for a collage. Scopes
@@ -242,15 +232,6 @@ export default function PrintPage() {
   /** Set by the scaffold, which runs in a timer; the effect that opens the
       dialog reads this render's gates rather than the timer's stale ones. */
   const [openAddOnArrival, setOpenAddOnArrival] = useState(false);
-  const [organizeMode, setOrganizeMode] = useState(false);
-  // `organizeWide` drives the panel width, `organizeMode` the rail's internal
-  // grid layout. They toggle together, but entering/leaving runs a FLIP first
-  // (see enterOrganizeMode) so the recipe tiles physically slide between their
-  // page-list positions and their organizer-grid positions — a rearrange, not
-  // a fade. `organizeAnimating` marks that window so the width can snap to its
-  // target instantly (the FLIP is what animates), instead of transitioning.
-  const [organizeWide, setOrganizeWide] = useState(false);
-  const [organizeAnimating, setOrganizeAnimating] = useState(false);
   // Pointer drag-to-reorder for the cookbook rail: recipes (within/across
   // sections) and whole sections (carrying their recipes). The rail's
   // scrolling list, which the drag measures against and the organizer
@@ -651,7 +632,7 @@ export default function PrintPage() {
   const previewPhotoScale = previewConfig?.photoScale ?? photoScale;
   const { itemIdsForSection, sectionTitleForId, parsingImportCount, parsingImports, sectionAndIndexForItem, pendingImportItems, railRows, sectionForNavItem, firstNavIndexBySheet, deckPendingImports, replacingRecipe, failedImports } = useDeckModel({ sections, navItems, replacing, queue, isOursToAwait });
 
-  const { enterOrganizeMode, exitOrganizeMode, moveRecipesToSection, removeRecipesFromChapter } = useOrganizeMode({ railScrollRef, setOrganizeAnimating, organizeMode, setOrganizeMode, setOrganizeWide, markCustomOrder, projectMeta, itemIdsForSection, sections });
+  const { organizeMode, organizeWide, organizeAnimating, enterOrganizeMode, exitOrganizeMode, moveRecipesToSection, removeRecipesFromChapter } = useOrganizeMode({ railScrollRef, markCustomOrder, projectMeta, itemIdsForSection, sections });
   const { setArtPhoto, setArtCaption, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, moveRecipeToSection, moveRecipeToNewSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, addSectionDivider, addStructureSection, editingSectionId, editingSectionTitle, newSectionTitleId, editSectionTitle, commitSectionEdit, startSectionEdit } = useChapterEditing({ sections, projectMeta, setPendingFocusNavId, setPendingRailChapterFocusId, sectionTitleForId, showToast, setPendingDelete, itemIdsForSection });
 
   // The single per-recipe photo axis, matching the book-wide "Photos" control:
@@ -879,45 +860,8 @@ export default function PrintPage() {
     arrivedByHandoff: ARRIVED_BY_HANDOFF,
   });
   hasProRef.current = onPaidPlan;
+  const { importsUnlimited, handoffPassRef } = useArrivalPass({ effectiveCustomerInfo, revenueCatUserId, cookPilotUser, owned, customerInfoStatus, setBrandHidden });
 
-  /**
-   * A subscriber's print pass, fetched ahead of the tap for the same
-   * reason as the photos, and renewed well inside its 30-minute life.
-   */
-  const handoffPassRef = useRef<string | null>(null);
-  const handoffHasPaid = Object.keys(effectiveCustomerInfo.customerInfo?.entitlements.active ?? {}).length > 0;
-  useEffect(() => {
-    if (!handoffHasPaid || !isIOSPrinter() || printIsNative()) {
-      handoffPassRef.current = null;
-      return;
-    }
-    let cancelled = false;
-    const renew = () =>
-      void requestPrintPass(revenueCatUserId).then((pass) => {
-        if (!cancelled) handoffPassRef.current = pass;
-      });
-    renew();
-    const timer = window.setInterval(renew, 20 * 60 * 1000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [cookPilotUser, revenueCatUserId, handoffHasPaid]);
-
-  const importsUnlimited = plansInclude(owned, "unlimited_imports");
-  const brandless = plansInclude(owned, "no_branding");
-  // The moment this page knows the cook is Pro (a purchase just finished, or
-  // their entitlement loaded), the free-import count stops applying: clear it
-  // so no banner, ring or paywall goes on treating them as out of imports.
-  useEffect(() => {
-    if (importsUnlimited) markImportsUnlimited();
-    // The purchase SDK has answered, and the answer is "not Pro": the one
-    // place that can switch "unlimited" back off (an expired subscription).
-    else if (customerInfoStatus === "ok") clearImportsUnlimited();
-  }, [importsUnlimited, customerInfoStatus]);
-  useEffect(() => {
-    setBrandHidden(brandless);
-  }, [brandless]);
   const pickTemplate = useFreeThemeOnOpen({
     template,
     setTemplate,
@@ -1085,17 +1029,8 @@ export default function PrintPage() {
       else void handlePrint({ deferred: true });
     },
   });
-  // What the split button's main half does: the last of Print, PDF, PNG and
-  // JPG this browser used (lib/printPrimaryAction). Read after mount, so the
-  // server's Print and the first client render agree.
-  const [storedPrintPrimary, setStoredPrintPrimary] = useState<PrintPrimaryAction>("print");
-  useEffect(() => {
-    setStoredPrintPrimary(readPrintPrimaryAction());
-  }, []);
-  function choosePrintPrimary(action: PrintPrimaryAction) {
-    rememberPrintPrimaryAction(action);
-    setStoredPrintPrimary(action);
-  }
+  const { storedPrintPrimary, choosePrintPrimary } = usePrintPrimary();
+
 
   // Where the cook is working, for every feature gate: cards, or this book
   // (bought, or still a preview). lib/access/plans.ts.
@@ -1151,157 +1086,8 @@ export default function PrintPage() {
       be more than one card and some card has a photo. One card's own photo
       picker is that card's setting. */
   const cardPhotosSheet = !cookbookMode && !singleRecipeOnly && anyRecipeHasImage;
-  // An unbought cookbook's free preview size (lib/cookbookFreeSize): how many
-  // more recipes this book can take, or null when nothing caps it (a bought
-  // book, a card project, or the allowance not live yet).
-  const proBookMember = plansInclude(owned, "large_books");
-  const bookRoom = bookRoomLeft({
-    cookbookMode,
-    locked: cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId),
-    recipeCount,
-    pro: proBookMember,
-  });
-  const bookCapReached = bookRoom === 0;
-  const openBookUnbought = cookbookMode && cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId);
-  /**
-   * Buys the open book without downloading it: the rail's Buy now, beside
-   * "3 of 10 free", and the sale banner's Claim cookbook. For a cook who has
-   * decided to buy but isn't finished. Same checkout as Buy & download, but the
-   * book stays in front of them and the rail's line turns into its recipe
-   * count, which is the confirmation. Signed out, it asks for sign-in and
-   * carries on, still staying, once there is an account.
-   */
-  function buyCookbookAndStay(source: "rail" | "pages" | "sale_banner") {
-    track("cookbook_buy_here", { source, recipeCount, price: cookbookPrice });
-    cookbookPurchaseThenRef.current = "stay";
-    void purchaseCookbookAndContinue((freshPurchase) => {
-      // Buying a book is asking us to keep it (as Buy & download does).
-      if (freshPurchase && cookPilotUser) void handleSaveProject();
-    });
-    cookbookPurchaseThenRef.current = "download";
-  }
-  // The sale banner (components/SaleBanner.tsx) lives in the layout and can't
-  // see the project: this tells it an unbought cookbook is open, so its Claim
-  // cookbook buys THIS book rather than starting another, and leads.
-  const buyCookbookAndStayRef = useRef(buyCookbookAndStay);
-  buyCookbookAndStayRef.current = buyCookbookAndStay;
-  useEffect(() => {
-    if (!openBookUnbought) return;
-    const root = document.documentElement;
-    root.setAttribute(SALE_OPEN_BOOK_ATTR, "");
-    const claim = () => buyCookbookAndStayRef.current("sale_banner");
-    window.addEventListener(SALE_CLAIM_COOKBOOK_EVENT, claim);
-    return () => {
-      root.removeAttribute(SALE_OPEN_BOOK_ATTR);
-      window.removeEventListener(SALE_CLAIM_COOKBOOK_EVENT, claim);
-    };
-  }, [openBookUnbought]);
-  // More recipes arrived than the free preview holds: a dialog that stays
-  // until it's answered (components/print/BookCapDialog), not a toast gone in
-  // seconds. The ones that didn't fit wait in `bookCapWithheldRef` and are
-  // added once the book is bought.
-  const [bookCapDialog, setBookCapDialog] = useState<BookCapInfo | null>(null);
-  function handleBookCapReached(info: BookCapInfo) {
-    track("cookbook_preview_full", { recipeCount, price: cookbookPrice });
-    setBookCapDialog(info);
-  }
-  // Recipes a full free preview held back go in once the book is bought
-  // (app/print/state/followUps.ts).
-  const setAddAfterBookBought = useAddAfterBookBought({ bookRoom, addReadyRecipes: queue.addReadyRecipes, showToast });
-  function handleMultiRecipeBlocked() {
-    // The pickers already refuse to let a locked account select more than
-    // fits (see `libraryLocked`/`librarySingleSelect` below), so this only
-    // fires as a safety net — still worth saying something rather than the
-    // recipes just quietly not being there. A link, photo or paste that finds
-    // several asks instead (`recipeChoice`).
-    showToast("Adding more than one recipe at a time is part of Pro.", {
-      label: "Upgrade",
-      // Same trigger the rail's own `+ Add recipe` gate uses:
-      // `activeProLockReasons` special-cases it to name the multi-recipe
-      // feature outright rather than counting recipes on screen, which would
-      // read as zero right after this toast kept the deck at exactly one.
-      run: () => openProUpgradeDialogRef.current("add_more_recipes"),
-    });
-  }
-  // How many recipes one import can add right now, or null for all of them
-  // (lib/recipeChoice). Counted the way the queue counts, over finished
-  // recipes only: the import being chosen from is still a placeholder.
-  const recipeChoiceLimit = choiceLimit({
-    singleRecipeOnly,
-    bookRoom:
-      bookRoom === null
-        ? null
-        : Math.max(0, FREE_COOKBOOK_RECIPES - queue.items.filter((item) => item.status === "ready").length),
-  });
-  /**
-   * Lands a choice. A Change recipe import whose swap this page no longer
-   * remembers (it reloaded on the way to Pro) still replaces its recipe: the
-   * swap's own arrival effect does that when it is still armed.
-   */
-  function addChosen(choice: RecipeChoice, chosen: Recipe[]): number {
-    const added = queue.addChosenRecipes(choice, chosen);
-    const oldId = choice.replacesId;
-    if (added > 0 && oldId && !swapRef.current && queue.items.some((item) => item.id === oldId)) {
-      removeFromJob([oldId]);
-      queue.remove(oldId);
-    }
-    return added;
-  }
-  const recipeChoiceAnchorPresent =
-    recipeChoice !== null && queue.items.some((item) => item.id === recipeChoice.itemId);
-  // A choice outlives its import only while the import's placeholder is still
-  // in the queue: a deleted placeholder or another project opened drops it,
-  // unadded and uncounted. And once nothing leaves any of them out (Pro or
-  // the book bought from the picker, after checkout or the reload a phone's
-  // sign-in causes), they all go in without asking again.
-  useEffect(() => {
-    if (!recipeChoice || !queue.hydrated) return;
-    if (!recipeChoiceAnchorPresent) {
-      queue.addChosenRecipes(recipeChoice, []);
-      holdRecipeChoice(null);
-      return;
-    }
-    if (needsChoice(recipeChoice.recipes.length, recipeChoiceLimit)) return;
-    const added = addChosen(recipeChoice, recipeChoice.recipes);
-    holdRecipeChoice(null);
-    // Added by itself, after a purchase and maybe a reload: news (rule 4 in
-    // useToast), where a pick the cook made is not.
-    if (added > 1) showToast(`We added all ${added} recipes.`);
-    // The queue's add methods are stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recipeChoice, recipeChoiceAnchorPresent, recipeChoiceLimit, queue.hydrated]);
-  // Called every render (not from an effect — see `configureImportGates`'s
-  // own doc comment): cheap, and keeps the gate correct within the very
-  // render that first resolves entitlement rather than one render behind.
-  queue.configureImportGates({
-    singleRecipeOnly,
-    cookbookMode,
-    bookBought: cookbookMode && openBookBought,
-    // Pro for sure, or remembered as Pro while the purchase SDK is still
-    // loading: a Pro member's first import after a reload must not be metered
-    // (or refused) in the second before their entitlement arrives.
-    clientPro:
-      importsUnlimited ||
-      (customerInfoStatus !== "ok" && importsKnownUnlimited()),
-    onMultiRecipeBlocked: handleMultiRecipeBlocked,
-    // Change recipe's import keeps which recipe it replaces with it.
-    onRecipesFound: (choice) =>
-      holdRecipeChoice(swapRef.current ? { ...choice, replacesId: swapRef.current.oldId } : choice),
-    // Out of free imports, or out of this hour's free photos on recipe cards:
-    // the existing Pro dialog, with that limit's own wording. Nothing the cook
-    // already has is touched.
-    onImportLimitReached: (info) =>
-      openProUpgradeDialog(info.kind === "image_hourly" ? IMAGE_IMPORT_LIMIT_TRIGGER : IMPORT_LIMIT_TRIGGER),
-    bookCap: bookRoom === null ? null : FREE_COOKBOOK_RECIPES,
-    onBookCapReached: handleBookCapReached,
-    // Most of a batch lands off screen (the page shows one recipe, and the
-    // rail is hidden on a phone), so the count is news: rule 4 in useToast.
-    onBatchAdded: (count) => showToast(`Imported ${count} recipes`),
-    onProjectFull: (info) => showErrorToast(projectFullMessage({ ...info, cookbook: cookbookMode, signedIn: Boolean(cookPilotUser) })),
-    importContext: cookbookMode
-      ? { context: "cookbook", ...(cookbookProjectId ? { cookbookId: cookbookProjectId } : {}) }
-      : { context: "recipe_cards" },
-  });
+  const { buyCookbookAndStay, proBookMember, bookRoom, bookCapReached, recipeChoiceAnchorPresent, recipeChoiceLimit, addChosen, bookCapDialog, setBookCapDialog, setAddAfterBookBought } = useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, cookbookPurchaseThenRef, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, queue, showToast, openProUpgradeDialogRef, singleRecipeOnly, swapRef, removeFromJob, recipeChoice, holdRecipeChoice, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog, showErrorToast });
+
 
   /** Starts checkout for `cycle` — called by `ProUpgradeDialog` once it's
    *  known the cook is signed in (immediately, or right after signing in
