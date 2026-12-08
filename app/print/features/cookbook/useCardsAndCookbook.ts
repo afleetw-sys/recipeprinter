@@ -1,0 +1,264 @@
+"use client";
+
+/**
+ * Between recipe cards and a cookbook (the `cookbook` feature,
+ * docs/print-architecture.md; roadmap Initiative 1, A-3): the Make a cookbook
+ * and Print as cards dialogs, the copies a new job starts from, leaving for
+ * it, and filling a new book from the cards it was made from. Moved out of the
+ * page unchanged; its one effect keeps its place among the page's effects.
+ */
+import { MutableRefObject, useEffect, useRef, useState } from "react";
+import type { useQueue } from "@/lib/queue";
+import type { useProjectMeta } from "@/lib/project";
+import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
+import { isBookPage } from "@/lib/bookPages";
+import { waitingRecipesMayArrive } from "@/lib/cookbookFreeSize";
+import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
+import { track } from "@/lib/analytics";
+import { cardSwitchesFromCookbook, FieldSwitchId } from "@/lib/recipeFields";
+import { sessionStore } from "@/lib/storage";
+import type { QueueItem, Recipe } from "@/types/recipe";
+import { stashPendingImport } from "@/lib/pendingImport";
+import { uid as newItemId } from "@/lib/ids";
+import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, recipeToShare } from "@/lib/linkedRecipes";
+import { PendingSave, printProjectFingerprint } from "@/lib/printSave";
+import { shouldSaveOnLeave } from "@/lib/printAutosave";
+import { User } from "firebase/auth";
+import { PrintLayoutSettings } from "@/lib/printProjects";
+import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { ToastAction } from "@/lib/useToast";
+
+export interface CardsAndCookbookDeps {
+  cookPilotUser: User | null;
+  cookbookMode: boolean;
+  projectMeta: ReturnType<typeof useProjectMeta>;
+  recipeCount: number;
+  items: QueueItem[] | null;
+  fieldSwitches: Partial<Record<FieldSwitchId, boolean>> | undefined;
+  proBookMember: boolean;
+  savedToProfile: boolean;
+  cookbookProjectId: string;
+  ownPhotosOnly: boolean;
+  autosaveEnabledForCurrentMode: boolean;
+  queue: ReturnType<typeof useQueue>;
+  saveInFlightRef: MutableRefObject<boolean>;
+  queuedSaveRef: MutableRefObject<PendingSave | null>;
+  lastSavedFingerprintRef: MutableRefObject<string | null>;
+  currentLayoutSettings: () => PrintLayoutSettings;
+  handleSaveProject: (projectIdOverride?: string) => Promise<void>;
+  leavingHomeRef: MutableRefObject<boolean>;
+  router: AppRouterInstance;
+  openBookBought: boolean;
+  showToast: (message: string, action?: ToastAction | null) => void;
+}
+
+export function useCardsAndCookbook({ cookPilotUser, cookbookMode, projectMeta, recipeCount, items, fieldSwitches, proBookMember, savedToProfile, cookbookProjectId, ownPhotosOnly, autosaveEnabledForCurrentMode, queue, saveInFlightRef, queuedSaveRef, lastSavedFingerprintRef, currentLayoutSettings, handleSaveProject, leavingHomeRef, router, openBookBought, showToast }: CardsAndCookbookDeps) {
+  /** Recipe cards offer "Make a cookbook" from their ⋯, unless they were
+      printed from a cookbook in the first place. Signed in only: the recipes a
+      free book can't hold yet wait in the saved card project, and buying the
+      book needs an account anyway. */
+  const makeCookbookOffered =
+    Boolean(cookPilotUser) && !cookbookMode && !projectMeta.meta.cardsFromCookbook && recipeCount > 0;
+  const [makeCookbookOpen, setMakeCookbookOpen] = useState(false);
+  const [printCardsOpen, setPrintCardsOpen] = useState(false);
+  const [printCardsInitialIds, setPrintCardsInitialIds] = useState<string[]>([]);
+  /**
+   * Opens the chosen recipes as a new card job, saved to Projects.
+   *
+   * With `keepInSync` (the dialog's checkbox, on by default) each recipe joins
+   * (or starts) its shared record, so an edit on a card reaches the book and
+   * the other way round. Without it the cards are separate copies, to trim for
+   * a card without touching the book. The copies travel to /print through the ordinary
+   * pending-import hand-off, by way of /print-cards, which sets the book aside
+   * the way "New recipe cards" does. The book is saved on the way out, like
+   * leaving by the logo. Signed out there is no account to share through, so
+   * the cards are plain copies of a book nobody has saved.
+   */
+  async function printRecipesAsCards(itemIds: string[], keepInSync: boolean) {
+    const chosen = itemIds
+      .map((id) => items?.find((item) => item.id === id))
+      .filter((item): item is QueueItem & { recipe: Recipe } => Boolean(item?.recipe) && item?.status === "ready");
+    if (chosen.length === 0) return;
+    const copies = await copiesForNewJob(chosen, keepInSync);
+    // Cards kept in step with the book show the lines the book shows (see
+    // `cardSwitchesFromCookbook`); separate copies start as any new cards do.
+    if (copies.some((copy) => copy.link)) sessionStore.setJson(CARDS_FROM_COOKBOOK_KEY, cardSwitchesFromCookbook(fieldSwitches));
+    else sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
+    sessionStore.remove(BOOK_FROM_CARDS_KEY);
+    track("print_as_cards", { recipeCount: copies.length, linked: copies.some((copy) => copy.link) });
+    await leaveForNewJob(copies);
+  }
+  /**
+   * "Make a cookbook" from a card job: a new cookbook holding these cards'
+   * recipes, linked like "Print as recipe cards" the other way round.
+   *
+   * A free book holds ten (FREE_COOKBOOK_RECIPES): the first ones come in, and the
+   * rest stay where they already are, in this card project. The book remembers
+   * it (`fillFromProjectId`) and takes the rest from it once it is bought, so
+   * nothing is held anywhere new, and nothing waits on a dialog being answered
+   * or survives only in a page that checkout might reload. The welcome every new
+   * book opens with says how many are waiting.
+   */
+  async function makeCookbookFromCards(keepInSync: boolean) {
+    const recipes = (items ?? []).filter(
+      (item): item is QueueItem & { recipe: Recipe } => Boolean(item.recipe) && item.status === "ready" && !isBookPage(item),
+    );
+    if (recipes.length === 0) return;
+    const first = IMPORT_ALLOWANCE_LIVE && !proBookMember ? recipes.slice(0, FREE_COOKBOOK_RECIPES) : recipes;
+    const waitingIds = recipes.slice(first.length).map((item) => item.id);
+    const waiting = waitingIds.length;
+    const copies = await copiesForNewJob(first, keepInSync);
+    sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
+    sessionStore.setJson(BOOK_FROM_CARDS_KEY, {
+      projectId: savedToProfile && cookPilotUser ? cookbookProjectId : null,
+      waitingIds,
+      linked: keepInSync,
+    });
+    track("make_cookbook_from_cards", { recipeCount: recipes.length, waiting, linked: copies.some((copy) => copy.link) });
+    await leaveForNewJob(copies);
+  }
+  /** The new job's copies of these recipes: linked to them when `linked` and
+      signed in (lib/linkedRecipeStore), plain copies otherwise. */
+  async function copiesForNewJob(
+    chosen: Array<QueueItem & { recipe: Recipe }>,
+    linked: boolean,
+  ): Promise<QueueItem[]> {
+    const owner = linked ? (cookPilotUser?.uid ?? null) : null;
+    const { shareRecipe } = await import("@/lib/linkedRecipeStore");
+    return Promise.all(
+      chosen.map(async (item): Promise<QueueItem> => {
+        const shared = recipeToShare(item.recipe, projectMeta.meta.itemPlacements?.[item.id], ownPhotosOnly);
+        const joined = owner
+          ? await shareRecipe(owner, {
+              projectId: cookbookProjectId,
+              member: savedToProfile,
+              itemId: item.id,
+              recipe: item.recipe,
+              shared,
+              link: item.link,
+            })
+          : { recipe: shared, link: undefined };
+        return {
+          id: newItemId(),
+          method: item.method,
+          source: item.source,
+          originalUrl: item.originalUrl,
+          status: "ready",
+          title: joined.recipe.title || item.title,
+          recipe: joined.recipe,
+          ...(joined.link ? { link: joined.link } : {}),
+          localPhotoId: joined.link ? undefined : item.localPhotoId,
+          addedAt: Date.now(),
+        };
+      }),
+    );
+  }
+  /** Hands the copies to a new job by way of /print-cards, which sets this
+      project aside first, and saves this one on the way out, exactly as
+      leaving by the logo does. */
+  async function leaveForNewJob(copies: QueueItem[]) {
+    if (!(await stashPendingImport({ kind: "ready", recipes: copies }))) throw new Error("Hand-off refused");
+    if (autosaveEnabledForCurrentMode && queue.items.some((item) => item.status === "ready" && item.recipe)) {
+      const worthSaving = shouldSaveOnLeave(
+        {
+          saveInFlight: saveInFlightRef.current,
+          saveQueued: queuedSaveRef.current !== null,
+          lastSavedFingerprint: lastSavedFingerprintRef.current,
+        },
+        () => printProjectFingerprint(items, projectMeta.meta, currentLayoutSettings()),
+      );
+      if (worthSaving) void handleSaveProject();
+    }
+    leavingHomeRef.current = true;
+    setPrintCardsOpen(false);
+    setMakeCookbookOpen(false);
+    navigateAfterOverlayHistory(() => router.push("/print-cards"));
+  }
+  /**
+   * A book made from recipe cards, now bought: the recipes that didn't fit the
+   * free book come in from the card project they waited in. Only ever after a
+   * confirmed purchase of THIS book (`isCookbookProjectUnlocked`), never while
+   * the purchase check is still loading, and once: the marker is cleared first.
+   */
+  const fillingFromCardsRef = useRef(false);
+  useEffect(() => {
+    const sourceId = projectMeta.meta.fillFromProjectId;
+    const owner = cookPilotUser?.uid;
+    if (fillingFromCardsRef.current) return;
+    if (!waitingRecipesMayArrive({ waitingIn: sourceId, signedIn: Boolean(owner), cookbookMode, bookBought: openBookBought, pro: proBookMember })) return;
+    if (!sourceId || !owner) return;
+    fillingFromCardsRef.current = true;
+    void (async () => {
+      try {
+        const [{ loadPrintProject }, { linkedRecipeId }] = await Promise.all([
+          import("@/lib/printProjects"),
+          import("@/lib/linkedRecipeStore"),
+        ]);
+        const source = await loadPrintProject(owner, sourceId);
+        // Exactly the ones left out when the book was made, in the cards'
+        // order. One the cook has since added to the book by hand (it is
+        // linked to the same recipe) isn't added twice; one deleted from the
+        // cards is simply gone.
+        const waitingIds = new Set(projectMeta.meta.fillFromItemIds ?? []);
+        const inBook = new Set(queue.getItems().flatMap((item) => (item.link ? [item.link.id] : [])));
+        const rest = (source?.sections ?? [])
+          .flatMap((section) => section.items)
+          .filter(
+            (item): item is QueueItem & { recipe: Recipe } =>
+              waitingIds.has(item.id) && Boolean(item.recipe) && item.status === "ready" && !isBookPage(item),
+          )
+          .filter((item) => !inBook.has(item.link?.id ?? linkedRecipeId(sourceId, item.id)));
+        const { shareRecipe } = await import("@/lib/linkedRecipeStore");
+        // Kept the same as the cards, or separate copies: what the cook chose
+        // when the book was made.
+        const linked = projectMeta.meta.fillFromLinked !== false;
+        const copies = await Promise.all(
+          rest.map(async (item): Promise<QueueItem> => {
+            if (!linked) {
+              return {
+                id: newItemId(),
+                method: item.method,
+                source: item.source,
+                originalUrl: item.originalUrl,
+                status: "ready",
+                title: item.recipe.title || item.title,
+                recipe: item.recipe,
+                addedAt: Date.now(),
+              };
+            }
+            const joined = await shareRecipe(owner, {
+              projectId: sourceId,
+              member: true,
+              itemId: item.id,
+              recipe: item.recipe,
+              shared: item.recipe,
+              link: item.link,
+            });
+            return {
+              id: newItemId(),
+              method: item.method,
+              source: item.source,
+              originalUrl: item.originalUrl,
+              status: "ready",
+              title: joined.recipe.title || item.title,
+              recipe: joined.recipe,
+              link: joined.link,
+              addedAt: Date.now(),
+            };
+          }),
+        );
+        projectMeta.clearFillFrom();
+        const added = copies.length > 0 ? queue.addReadyRecipes(copies, { pickedAsMulti: true }) : 0;
+        if (added > 0) showToast(added === 1 ? "We added your other recipe." : `We added your other ${added} recipes.`);
+      } catch (error) {
+        // Tried again on the next visit: the marker is still there.
+        fillingFromCardsRef.current = false;
+        console.warn("RecipePrinter: could not add the rest of the cards' recipes", error);
+      }
+    })();
+    // The queue and meta setters are stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectMeta.meta.fillFromProjectId, cookPilotUser, cookbookMode, openBookBought, proBookMember]);
+
+  return { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookOffered, setMakeCookbookOpen, makeCookbookOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards };
+}

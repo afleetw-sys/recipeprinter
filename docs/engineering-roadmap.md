@@ -172,6 +172,9 @@ drop with each row; target: a composition root of a few hundred lines)
 | A-3 autosave | 5,394 | 53 | 36 | 35 | The autosave after edits, the save after signing in, the retry when the connection returns and the flush when the tab hides, to `app/print/state/autosave.ts`, moved as one block |
 | A-3 save state has one owner | 5,340 | 50 | 36 | 25 | The save status, the open-by-link outcome and the ten save refs move from page locals (handed to three hooks) to `useSaveState` in `app/print/state/bookSession.ts`; no effects |
 | A-3 save actions | 5,036 | 50 | 35 | 24 | The project as it stands, Save, the write with its queue and generation guard, and conflict overwrite and retry, to `app/print/state/saveActions.ts`; the hide-flush effect joins `useAutosave` (it only republishes a ref read on pagehide) |
+| A-3 chapter editing | 4,850 | 47 | 34 | 22 | Which chapter's name is being edited (the rail's UI state, now owned by the rail), adding, moving, renaming with its debounce, opener pages, moving recipes into a chapter and asking to delete one, to `app/print/features/rail/useChapterEditing.ts` |
+| A-3 cover pages | 4,737 | 47 | 34 | 22 | Reading, writing and adding the front cover, back cover and dedication, and adding a contents page or a page of the cook's own, to `app/print/features/cookbook/useCoverPages.ts` |
+| A-3 cards and cookbook | 4,523 | 44 | 33 | 21 | The Make a cookbook and Print as cards dialogs, the copies a new job starts from and filling a new book from its cards, to `app/print/features/cookbook/useCardsAndCookbook.ts` |
 
 ### Performance: production vs the refactor (measured 2026-12-07)
 

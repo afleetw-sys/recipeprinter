@@ -31,15 +31,15 @@ import { CardPhotosTiles } from "@/components/print/PrintSetupControls";
 import { MobileSheet } from "@/components/print/MobileSheet";
 import { PrintConfigPanel } from "@/components/print/PrintConfigPanel";
 import { isBookPage, isRecipeEntry } from "@/lib/bookPages";
-import { coverSideOf, pageDeletionFor } from "@/lib/pageDeletion";
+import { pageDeletionFor } from "@/lib/pageDeletion";
 import { PrintFormatToggle } from "@/components/print/PrintFormatToggle";
-import { NOT_IN_A_CHAPTER_LABEL, PageRail, type BookPageSlot } from "@/components/print/PageRail";
+import { NOT_IN_A_CHAPTER_LABEL, PageRail } from "@/components/print/PageRail";
 import { PrintDeck } from "@/components/print/PrintDeck";
 import {
   usePrintSheets,
   type NavItem,
 } from "@/lib/usePrintSheets";
-import { buildSections, projectDisplayTitle, readMeta, sectionDisplayTitle, useProjectMeta, type PhotoStyle } from "@/lib/project";
+import { buildSections, projectDisplayTitle, readMeta, useProjectMeta, type PhotoStyle } from "@/lib/project";
 import { rememberCookbookPurchaseAfterSignIn, type CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
 import {
   forgetPendingPrintAfterCheckout,
@@ -88,8 +88,8 @@ import {
 } from "@/lib/importMeter";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
 import { readPrintPrimaryAction, rememberPrintPrimaryAction, type PrintPrimaryAction } from "@/lib/printPrimaryAction";
-import { bookRoomLeft, waitingRecipesMayArrive } from "@/lib/cookbookFreeSize";
-import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
+import { bookRoomLeft } from "@/lib/cookbookFreeSize";
+import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 import { chapterBlankAddRecipeLabel, phoneAddTileLabel, phonePagesAddRecipeLabel } from "@/lib/bookCapAdd";
 import { BookCapDialog } from "@/components/print/BookCapDialog";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -135,8 +135,6 @@ import { accentRootProps } from "@/lib/themeAccent";
 import { fontRootProps, type FontRole, type ThemeFont } from "@/lib/themeFonts";
 import { ThemeArtProvider } from "@/lib/themeArt";
 import { QuietThemeProvider } from "@/lib/bookTheme";
-import { cardSwitchesFromCookbook } from "@/lib/recipeFields";
-import { sessionStore } from "@/lib/storage";
 import { RecipeFieldsProvider } from "@/lib/recipeFieldsContext";
 import { isCustomized, lookFor, showsBackground } from "@/lib/themeLooks";
 import { latestHistoryStep, undoEdit } from "@/lib/editHistory";
@@ -152,9 +150,7 @@ import {
   markPrintPreviewStable,
   PRINT_PREVIEW_STABILITY_MS,
 } from "@/lib/printErrorRecovery";
-import { hasPendingImport, stashPendingImport } from "@/lib/pendingImport";
-import { uid as newItemId } from "@/lib/ids";
-import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, recipeToShare } from "@/lib/linkedRecipes";
+import { hasPendingImport } from "@/lib/pendingImport";
 import { PrintAsCardsDialog } from "@/components/print/PrintAsCardsDialog";
 import { MakeCookbookDialog } from "@/components/print/MakeCookbookDialog";
 import { SavedRecipesContext } from "@/components/import/SavedRecipesSource";
@@ -182,6 +178,9 @@ import { useExportActions } from "@/app/print/features/print-button/useExportAct
 import { useOpenProject } from "@/app/print/state/openProject";
 import { useAutosave } from "@/app/print/state/autosave";
 import { useSaveActions } from "@/app/print/state/saveActions";
+import { useChapterEditing } from "@/app/print/features/rail/useChapterEditing";
+import { useCoverPages } from "@/app/print/features/cookbook/useCoverPages";
+import { useCardsAndCookbook } from "@/app/print/features/cookbook/useCardsAndCookbook";
 
 /** The cookbook settings panel's Page tab, and the phone's This page tile and
     sheet that stand in for it. Off for now; see the PrintConfigPanel call. */
@@ -198,10 +197,6 @@ function sectionRecipeImages(section: Section, imageOf: (item: QueueItem) => str
 }
 
 
-// A ready-made dedication seeded when the page is turned on — real, editable
-// content (not a hidden placeholder), so a cook who likes it can just keep it
-// and it prints as-is.
-const DEFAULT_DEDICATION_BODY = "For the ones who taught us to cook, and who made every table feel like home.";
 
 
 /** Above this many pages a recipe-card deck keeps drawing only the pages near
@@ -404,12 +399,6 @@ export default function PrintPage() {
     // itself is a stable no-op once meta already reflects `sections`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sections]);
-  const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
-  const [editingSectionTitle, setEditingSectionTitle] = useState("");
-  /** A chapter just made: its page opens with "New chapter" selected, so the
-      first key typed replaces it. Cleared by the first edit, so a redraw
-      while typing never selects the name again. */
-  const [newSectionTitleId, setNewSectionTitleId] = useState<string | null>(null);
   // Both side panels fold away together to give the page more room. Session
   // state on purpose, not a stored preference: hiding them is something you do
   // to look at a page, not how you want the workspace set up from now on.
@@ -925,141 +914,7 @@ export default function PrintPage() {
   const sectionTitleForId = useCallback((sectionId: string): string => {
     return sections.find((section) => section.id === sectionId)?.title?.trim() || "chapter";
   }, [sections]);
-
-  // Moves a whole section past its neighbour AS THE COOK SEES THEM, by stored
-  // (meta) index. `sections` drops empty/unnamed sections that the stored list
-  // still holds, so stepping one stored place could land on an invisible one
-  // and look like nothing happened; this moves to the visible neighbour's slot.
-  function moveSectionInBook(sectionId: string, direction: -1 | 1) {
-    const visible = sections.findIndex((section) => section.id === sectionId);
-    const neighbour = visible === -1 ? undefined : sections[visible + direction];
-    if (!neighbour) return;
-    const metaSections = projectMeta.meta.sections;
-    const from = metaSections.findIndex((section) => section.id === sectionId);
-    const to = metaSections.findIndex((section) => section.id === neighbour.id);
-    if (from === -1 || to === -1) return;
-    projectMeta.reorderSections(from, to);
-  }
-
-
-  function addStructureSection() {
-    projectMeta.addSection("New chapter");
-  }
-
-  // Bottom-sheet reorder/structure surface for phones — the touch-native
-  // replacement for the drag-only desktop rail (hidden on mobile). Rendered
-  // only in cookbook mode; the CSS keeps it off desktop entirely.
-
-  function startSectionEdit(sectionId: string) {
-    // Seeded from what's actually printed (which may be hidden, i.e. ""), not
-    // the chapter's organizational name — otherwise clicking in and clicking
-    // straight back out of a hidden title would silently un-hide it by
-    // re-committing the unchanged org name.
-    const section = sections.find((candidate) => candidate.id === sectionId);
-    setEditingSectionId(sectionId);
-    setEditingSectionTitle(section ? sectionDisplayTitle(section) : "");
-  }
-
-  // Typing a chapter name used to write project meta on every character, and a
-  // meta change re-packs every sheet (section grouping, page numbering, the TOC)
-  // and re-renders every page in the deck. The textarea itself is driven by
-  // `editingSectionTitle` — local state — so only the meta write has to wait.
-  //
-  // A throttle, not a resetting debounce: the write always lands within the
-  // window, so a title is saved while it is still being typed rather than only
-  // once the field closes. `commitSectionEdit` writes the final value itself,
-  // so a cancelled trailing write is never the only copy of anything.
-  const SECTION_RENAME_DEBOUNCE_MS = 200;
-  const pendingSectionRenameRef = useRef<{ sectionId: string; value: string } | null>(null);
-  const sectionRenameTimerRef = useRef<number | undefined>(undefined);
-  const updateSection = projectMeta.updateSection;
-  const setArtPhoto = projectMeta.setArtPhoto;
-  const setArtCaption = projectMeta.setArtCaption;
-
-  const cancelPendingSectionRename = useCallback(() => {
-    window.clearTimeout(sectionRenameTimerRef.current);
-    sectionRenameTimerRef.current = undefined;
-    pendingSectionRenameRef.current = null;
-  }, []);
-
-  const flushSectionRename = useCallback(() => {
-    const pending = pendingSectionRenameRef.current;
-    window.clearTimeout(sectionRenameTimerRef.current);
-    sectionRenameTimerRef.current = undefined;
-    pendingSectionRenameRef.current = null;
-    if (!pending) return;
-    const trimmed = pending.value.trim();
-    // A non-empty title renames the chapter (and shows again if it had been
-    // hidden). An emptied field is NOT a request to unname the chapter — that
-    // would drop its opener and rail header out from under the cook mid-edit
-    // — it only hides the printed title, via `titleOverride`; the section's
-    // real name (`title`) is untouched, so the rail/mobile sheet/TOC/running
-    // header keep showing it.
-    if (trimmed) {
-      updateSection(pending.sectionId, { title: trimmed, titleOverride: undefined });
-    } else {
-      updateSection(pending.sectionId, { titleOverride: "" });
-    }
-  }, [updateSection]);
-
-  const editSectionTitle = useCallback(
-    (sectionId: string, value: string) => {
-      setEditingSectionTitle(value);
-      setNewSectionTitleId(null);
-      // Moving to a different section's title must not discard the one still
-      // pending — land it before this one takes over the slot.
-      const pending = pendingSectionRenameRef.current;
-      if (pending && pending.sectionId !== sectionId) flushSectionRename();
-      pendingSectionRenameRef.current = { sectionId, value };
-      if (sectionRenameTimerRef.current !== undefined) return;
-      sectionRenameTimerRef.current = window.setTimeout(flushSectionRename, SECTION_RENAME_DEBOUNCE_MS);
-    },
-    [flushSectionRename],
-  );
-
-  // Never strand a pending rename when the page goes away.
-  useEffect(() => flushSectionRename, [flushSectionRename]);
-
-  function commitSectionEdit() {
-    if (!editingSectionId) return;
-    // Commit writes the authoritative value right here, so a queued trailing
-    // write would only repeat it.
-    cancelPendingSectionRename();
-    // Committing an empty title hides it on the page (`titleOverride`)
-    // without renaming the chapter away — see `flushSectionRename`.
-    const trimmed = editingSectionTitle.trim();
-    if (trimmed) {
-      updateSection(editingSectionId, { title: trimmed, titleOverride: undefined });
-    } else {
-      updateSection(editingSectionId, { titleOverride: "" });
-    }
-    setEditingSectionId(null);
-    setEditingSectionTitle("");
-    setNewSectionTitleId(null);
-  }
-
-  function renameSectionEverywhere(sectionId: string, value: string) {
-    projectMeta.renameSection(sectionId, value || undefined);
-    // A section created from the organizer is also the active opener edit.
-    // Keep that local textarea value synchronized so it cannot mask the title
-    // just written to project metadata when the user returns to the page.
-    if (editingSectionId === sectionId) setEditingSectionTitle(value);
-  }
-
-  function addSectionDivider() {
-    const title = "New chapter";
-    const sectionId = projectMeta.addSection(title);
-    setEditingSectionId(sectionId);
-    setEditingSectionTitle(title);
-    setNewSectionTitleId(sectionId);
-    setPendingFocusNavId(sectionId);
-    setPendingRailChapterFocusId(sectionId);
-  }
-
-
-  function coverSideFromNavItem(navItem: NavItem): "front" | "back" | "dedication" {
-    return coverSideOf(navItem);
-  }
+  const { setArtPhoto, setArtCaption, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, moveRecipeToSection, moveRecipeToNewSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, addSectionDivider, addStructureSection, editingSectionId, editingSectionTitle, newSectionTitleId, editSectionTitle, commitSectionEdit, startSectionEdit } = useChapterEditing({ sections, projectMeta, setPendingFocusNavId, setPendingRailChapterFocusId, sectionTitleForId, showToast, setPendingDelete, itemIdsForSection });
 
   // The single per-recipe photo axis, matching the book-wide "Photos" control:
   // "none" (no photo), "card" (header photo), "full" (a full-page facing photo /
@@ -1101,156 +956,6 @@ export default function PrintPage() {
       return (projectMeta.meta.itemPlacements?.[recipeId]?.photoAbove ?? bookPhotoAbove) ? "above" : "card";
     },
     [photoModeFor, projectMeta.meta.itemPlacements, bookPhotoAbove],
-  );
-
-  function coverForSide(side: "front" | "back" | "dedication"): CoverConfig | undefined {
-    if (side === "back") return projectMeta.meta.backCover;
-    if (side === "dedication") {
-      const frontMatter = projectMeta.meta.frontMatter;
-      if (frontMatter) {
-        return {
-          // No "Dedication"/"Introduction" fallback here: toggleDedication()
-          // already seeds real heading text on a fresh page, so an empty
-          // string only ever means the cook cleared it on purpose. Forcing a
-          // name back in was the bug — clearing the heading looked like it
-          // worked and then un-did itself the next render.
-          title: frontMatter.heading ?? "",
-          blurb: frontMatter.body,
-          author: frontMatter.signature,
-          imageUrl: frontMatter.imageUrl,
-          gridImages: frontMatter.gridImages,
-          layout: frontMatter.layout,
-          photoPlacement: frontMatter.photoPlacement,
-          pageType: frontMatter.pageType,
-          pageImageUrl: frontMatter.pageImageUrl,
-          template,
-        };
-      }
-      return projectMeta.meta.dedication;
-    }
-    return projectMeta.meta.cover;
-  }
-
-  function setCoverForSide(
-    side: "front" | "back" | "dedication",
-    cover: CoverConfig | undefined,
-  ) {
-    if (side === "back") projectMeta.setBackCover(cover);
-    else if (side === "dedication") {
-      projectMeta.setFrontMatter(
-        cover
-          ? {
-              kind: projectMeta.meta.frontMatter?.kind ?? "dedication",
-              heading: cover.title || undefined,
-              body: cover.blurb,
-              // `""` kept: a signature taken off the page stays off.
-              signature: cover.author,
-              imageUrl: cover.imageUrl,
-              gridImages: cover.gridImages,
-              layout: cover.layout,
-              photoPlacement: cover.photoPlacement,
-              pageType: cover.pageType,
-              pageImageUrl: cover.pageImageUrl,
-            }
-          : undefined,
-      );
-    }
-    else {
-      if (cover?.layout && cover.layout !== projectMeta.meta.cover?.layout) {
-        track("cookbook_cover_layout_selected", { layout: cover.layout });
-      }
-      projectMeta.setCover(cover);
-    }
-  }
-
-  function addCover() {
-    const cover = projectMeta.meta.cover ?? defaultCover();
-    projectMeta.setCover(cover);
-    setPendingFocusNavId("cover-front");
-  }
-
-  /** Mirrors the scaffold's own minimal closer (see `buildCookbookScaffoldPatch`):
-      a template band on the theme's paper, no title — the cook adds a blurb or
-      "from the kitchen of" line by editing it once it exists. */
-  function defaultBackCover(): CoverConfig {
-    return { title: "", template };
-  }
-
-  function addBackCover() {
-    const cover = projectMeta.meta.backCover ?? defaultBackCover();
-    projectMeta.setBackCover(cover);
-    setPendingFocusNavId("cover-back");
-  }
-
-  /**
-   * Puts back one of the book's optional pages (front cover, dedication,
-   * contents, back cover) and goes to it. Called from the rail's short "Add …"
-   * buttons, which stand where a deleted page used to be. These replaced the
-   * settings panel's Pages checkboxes: a page is taken out with its own Delete,
-   * like every other page, and comes back from the spot it left.
-   */
-  const missingBookPages: BookPageSlot[] = [
-    !projectMeta.meta.cover && "cover",
-    !(projectMeta.meta.frontMatter || projectMeta.meta.dedication) && "dedication",
-    !projectMeta.meta.tableOfContents && "toc",
-    !projectMeta.meta.backCover && "back-cover",
-  ].filter((page): page is BookPageSlot => Boolean(page));
-
-  function addBookPage(page: BookPageSlot) {
-    if (page === "cover") addCover();
-    else if (page === "back-cover") addBackCover();
-    else if (page === "toc") {
-      projectMeta.setTableOfContents(true);
-      setPendingFocusNavId("toc");
-    } else {
-      projectMeta.setFrontMatter({ kind: "dedication", heading: "Dedication", body: DEFAULT_DEDICATION_BODY });
-      track("cookbook_front_matter_enabled", { kind: "dedication" });
-      setPendingFocusNavId("cover-dedication");
-    }
-  }
-
-  /**
-   * Move one recipe into another chapter, from the page toolbar.
-   *
-   * Appends to the destination rather than asking where in it: from the page
-   * you are looking at, "put this in Desserts" is the whole thought, and a
-   * second question about position would be answered by dragging in the rail
-   * anyway. `moveItems` is the same commit a rail drag makes, so this lands
-   * in the project the same way and gets the same undo.
-   */
-  const moveRecipeToSection = useCallback(
-    (recipeId: string, sectionId: string) => {
-      const destination = projectMeta.meta.sections.find((section) => section.id === sectionId);
-      if (!destination) return;
-      projectMeta.moveItems([recipeId], sectionId, destination.itemIds.length);
-      const name = sectionTitleForId(sectionId);
-      showToast(name ? `Moved to ${name}` : "Moved");
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [projectMeta, sectionTitleForId],
-  );
-
-  /**
-   * Make a chapter and put this recipe in it, from the toolbar's move menu.
-   *
-   * Named "New chapter", the same as "Add chapter" — an UNTITLED chapter is
-   * the implicit ungrouped pool, gets no opener page and shows nothing in the
-   * rail, so creating one here looked like the button had done nothing at all.
-   * The rail opens on its title for renaming.
-   */
-  const moveRecipeToNewSection = useCallback(
-    (recipeId: string) => {
-      const sectionId = projectMeta.addSection("New chapter");
-      projectMeta.moveItems([recipeId], sectionId, 0);
-      setEditingSectionId(sectionId);
-      setEditingSectionTitle("New chapter");
-      // To its page, name selected, like every other way of making one. The
-      // toast that asked for a name is gone: the name is in front of them.
-      setNewSectionTitleId(sectionId);
-      setPendingFocusNavId(sectionId);
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [projectMeta],
   );
 
   const requestDeleteNavItem = useCallback((navItem: NavItem) => {
@@ -1310,15 +1015,6 @@ export default function PrintPage() {
     // `queue.remove` and `setRecipePhotoMode` read current state when called.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, itemIdsForSection, sectionTitleForId, setArtPhoto, setArtCaption, projectMeta]);
-
-  const requestDeleteSection = useCallback((sectionId: string) => {
-    setPendingDelete({
-      kind: "section",
-      id: sectionId,
-      title: sectionTitleForId(sectionId),
-      recipeIds: itemIdsForSection(sectionId),
-    });
-  }, [itemIdsForSection, sectionTitleForId, setPendingDelete]);
 
   const [mobileDrawer, setMobileDrawer] = useState<"template" | null>(null);
 
@@ -1855,6 +1551,8 @@ export default function PrintPage() {
     },
   });
   const { defaultCover, beginCookbookBuild } = useCookbookBuild({ coverPhotoCandidates, template, cardSize, setCardSize, setShowPhoto, projectMeta, items, setTemplate, setShowCookbookOfferDialog, setCookbookBuilding, followImportAfterScaffoldRef, setFollowImportTick, activeNavIndexResetRef, setPendingFocusNavId, setBookHiddenUntilBuilt, arrivalAddSource, setAddDialogPrimarySource, setOpenAddOnArrival, cookbookPrice });
+  const { coverForSide, setCoverForSide, coverSideFromNavItem, missingBookPages, addBookPage } = useCoverPages({ projectMeta, template, defaultCover, setPendingFocusNavId });
+
 
 
   const { proBusy, purchaseProAndContinue } = useProPurchase({
@@ -2496,17 +2194,8 @@ export default function PrintPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [cookPilotUser, swapDialogOpen, cookbookProjectId],
   );
+  const { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookOffered, setMakeCookbookOpen, makeCookbookOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards } = useCardsAndCookbook({ cookPilotUser, cookbookMode, projectMeta, recipeCount, items, fieldSwitches, proBookMember, savedToProfile, cookbookProjectId, ownPhotosOnly, autosaveEnabledForCurrentMode, queue, saveInFlightRef, queuedSaveRef, lastSavedFingerprintRef, currentLayoutSettings, handleSaveProject, leavingHomeRef, router, openBookBought, showToast });
 
-  /** Recipe cards offer "Make a cookbook" from their ⋯, unless they were
-      printed from a cookbook in the first place. Signed in only: the recipes a
-      free book can't hold yet wait in the saved card project, and buying the
-      book needs an account anyway. */
-  const makeCookbookOffered =
-    Boolean(cookPilotUser) && !cookbookMode && !projectMeta.meta.cardsFromCookbook && recipeCount > 0;
-
-  const [makeCookbookOpen, setMakeCookbookOpen] = useState(false);
-  const [printCardsOpen, setPrintCardsOpen] = useState(false);
-  const [printCardsInitialIds, setPrintCardsInitialIds] = useState<string[]>([]);
   /** Opens "Print as recipe cards" with these recipes ticked: the rail's
       selection, or the recipe on screen. */
   function openPrintAsCards(ids?: string[]) {
@@ -2520,208 +2209,6 @@ export default function PrintPage() {
     setPrintCardsInitialIds(initial);
     setPrintCardsOpen(true);
   }
-
-  /**
-   * Opens the chosen recipes as a new card job, saved to Projects.
-   *
-   * With `keepInSync` (the dialog's checkbox, on by default) each recipe joins
-   * (or starts) its shared record, so an edit on a card reaches the book and
-   * the other way round. Without it the cards are separate copies, to trim for
-   * a card without touching the book. The copies travel to /print through the ordinary
-   * pending-import hand-off, by way of /print-cards, which sets the book aside
-   * the way "New recipe cards" does. The book is saved on the way out, like
-   * leaving by the logo. Signed out there is no account to share through, so
-   * the cards are plain copies of a book nobody has saved.
-   */
-  async function printRecipesAsCards(itemIds: string[], keepInSync: boolean) {
-    const chosen = itemIds
-      .map((id) => items?.find((item) => item.id === id))
-      .filter((item): item is QueueItem & { recipe: Recipe } => Boolean(item?.recipe) && item?.status === "ready");
-    if (chosen.length === 0) return;
-    const copies = await copiesForNewJob(chosen, keepInSync);
-    // Cards kept in step with the book show the lines the book shows (see
-    // `cardSwitchesFromCookbook`); separate copies start as any new cards do.
-    if (copies.some((copy) => copy.link)) sessionStore.setJson(CARDS_FROM_COOKBOOK_KEY, cardSwitchesFromCookbook(fieldSwitches));
-    else sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
-    sessionStore.remove(BOOK_FROM_CARDS_KEY);
-    track("print_as_cards", { recipeCount: copies.length, linked: copies.some((copy) => copy.link) });
-    await leaveForNewJob(copies);
-  }
-
-  /**
-   * "Make a cookbook" from a card job: a new cookbook holding these cards'
-   * recipes, linked like "Print as recipe cards" the other way round.
-   *
-   * A free book holds ten (FREE_COOKBOOK_RECIPES): the first ones come in, and the
-   * rest stay where they already are, in this card project. The book remembers
-   * it (`fillFromProjectId`) and takes the rest from it once it is bought, so
-   * nothing is held anywhere new, and nothing waits on a dialog being answered
-   * or survives only in a page that checkout might reload. The welcome every new
-   * book opens with says how many are waiting.
-   */
-  async function makeCookbookFromCards(keepInSync: boolean) {
-    const recipes = (items ?? []).filter(
-      (item): item is QueueItem & { recipe: Recipe } => Boolean(item.recipe) && item.status === "ready" && !isBookPage(item),
-    );
-    if (recipes.length === 0) return;
-    const first = IMPORT_ALLOWANCE_LIVE && !proBookMember ? recipes.slice(0, FREE_COOKBOOK_RECIPES) : recipes;
-    const waitingIds = recipes.slice(first.length).map((item) => item.id);
-    const waiting = waitingIds.length;
-    const copies = await copiesForNewJob(first, keepInSync);
-    sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
-    sessionStore.setJson(BOOK_FROM_CARDS_KEY, {
-      projectId: savedToProfile && cookPilotUser ? cookbookProjectId : null,
-      waitingIds,
-      linked: keepInSync,
-    });
-    track("make_cookbook_from_cards", { recipeCount: recipes.length, waiting, linked: copies.some((copy) => copy.link) });
-    await leaveForNewJob(copies);
-  }
-
-  /** The new job's copies of these recipes: linked to them when `linked` and
-      signed in (lib/linkedRecipeStore), plain copies otherwise. */
-  async function copiesForNewJob(
-    chosen: Array<QueueItem & { recipe: Recipe }>,
-    linked: boolean,
-  ): Promise<QueueItem[]> {
-    const owner = linked ? (cookPilotUser?.uid ?? null) : null;
-    const { shareRecipe } = await import("@/lib/linkedRecipeStore");
-    return Promise.all(
-      chosen.map(async (item): Promise<QueueItem> => {
-        const shared = recipeToShare(item.recipe, projectMeta.meta.itemPlacements?.[item.id], ownPhotosOnly);
-        const joined = owner
-          ? await shareRecipe(owner, {
-              projectId: cookbookProjectId,
-              member: savedToProfile,
-              itemId: item.id,
-              recipe: item.recipe,
-              shared,
-              link: item.link,
-            })
-          : { recipe: shared, link: undefined };
-        return {
-          id: newItemId(),
-          method: item.method,
-          source: item.source,
-          originalUrl: item.originalUrl,
-          status: "ready",
-          title: joined.recipe.title || item.title,
-          recipe: joined.recipe,
-          ...(joined.link ? { link: joined.link } : {}),
-          localPhotoId: joined.link ? undefined : item.localPhotoId,
-          addedAt: Date.now(),
-        };
-      }),
-    );
-  }
-
-  /** Hands the copies to a new job by way of /print-cards, which sets this
-      project aside first, and saves this one on the way out, exactly as
-      leaving by the logo does. */
-  async function leaveForNewJob(copies: QueueItem[]) {
-    if (!(await stashPendingImport({ kind: "ready", recipes: copies }))) throw new Error("Hand-off refused");
-    if (autosaveEnabledForCurrentMode && queue.items.some((item) => item.status === "ready" && item.recipe)) {
-      const worthSaving = shouldSaveOnLeave(
-        {
-          saveInFlight: saveInFlightRef.current,
-          saveQueued: queuedSaveRef.current !== null,
-          lastSavedFingerprint: lastSavedFingerprintRef.current,
-        },
-        () => printProjectFingerprint(items, projectMeta.meta, currentLayoutSettings()),
-      );
-      if (worthSaving) void handleSaveProject();
-    }
-    leavingHomeRef.current = true;
-    setPrintCardsOpen(false);
-    setMakeCookbookOpen(false);
-    navigateAfterOverlayHistory(() => router.push("/print-cards"));
-  }
-
-  /**
-   * A book made from recipe cards, now bought: the recipes that didn't fit the
-   * free book come in from the card project they waited in. Only ever after a
-   * confirmed purchase of THIS book (`isCookbookProjectUnlocked`), never while
-   * the purchase check is still loading, and once: the marker is cleared first.
-   */
-  const fillingFromCardsRef = useRef(false);
-  useEffect(() => {
-    const sourceId = projectMeta.meta.fillFromProjectId;
-    const owner = cookPilotUser?.uid;
-    if (fillingFromCardsRef.current) return;
-    if (!waitingRecipesMayArrive({ waitingIn: sourceId, signedIn: Boolean(owner), cookbookMode, bookBought: openBookBought, pro: proBookMember })) return;
-    if (!sourceId || !owner) return;
-    fillingFromCardsRef.current = true;
-    void (async () => {
-      try {
-        const [{ loadPrintProject }, { linkedRecipeId }] = await Promise.all([
-          import("@/lib/printProjects"),
-          import("@/lib/linkedRecipeStore"),
-        ]);
-        const source = await loadPrintProject(owner, sourceId);
-        // Exactly the ones left out when the book was made, in the cards'
-        // order. One the cook has since added to the book by hand (it is
-        // linked to the same recipe) isn't added twice; one deleted from the
-        // cards is simply gone.
-        const waitingIds = new Set(projectMeta.meta.fillFromItemIds ?? []);
-        const inBook = new Set(queue.getItems().flatMap((item) => (item.link ? [item.link.id] : [])));
-        const rest = (source?.sections ?? [])
-          .flatMap((section) => section.items)
-          .filter(
-            (item): item is QueueItem & { recipe: Recipe } =>
-              waitingIds.has(item.id) && Boolean(item.recipe) && item.status === "ready" && !isBookPage(item),
-          )
-          .filter((item) => !inBook.has(item.link?.id ?? linkedRecipeId(sourceId, item.id)));
-        const { shareRecipe } = await import("@/lib/linkedRecipeStore");
-        // Kept the same as the cards, or separate copies: what the cook chose
-        // when the book was made.
-        const linked = projectMeta.meta.fillFromLinked !== false;
-        const copies = await Promise.all(
-          rest.map(async (item): Promise<QueueItem> => {
-            if (!linked) {
-              return {
-                id: newItemId(),
-                method: item.method,
-                source: item.source,
-                originalUrl: item.originalUrl,
-                status: "ready",
-                title: item.recipe.title || item.title,
-                recipe: item.recipe,
-                addedAt: Date.now(),
-              };
-            }
-            const joined = await shareRecipe(owner, {
-              projectId: sourceId,
-              member: true,
-              itemId: item.id,
-              recipe: item.recipe,
-              shared: item.recipe,
-              link: item.link,
-            });
-            return {
-              id: newItemId(),
-              method: item.method,
-              source: item.source,
-              originalUrl: item.originalUrl,
-              status: "ready",
-              title: joined.recipe.title || item.title,
-              recipe: joined.recipe,
-              link: joined.link,
-              addedAt: Date.now(),
-            };
-          }),
-        );
-        projectMeta.clearFillFrom();
-        const added = copies.length > 0 ? queue.addReadyRecipes(copies, { pickedAsMulti: true }) : 0;
-        if (added > 0) showToast(added === 1 ? "We added your other recipe." : `We added your other ${added} recipes.`);
-      } catch (error) {
-        // Tried again on the next visit: the marker is still there.
-        fillingFromCardsRef.current = false;
-        console.warn("RecipePrinter: could not add the rest of the cards' recipes", error);
-      }
-    })();
-    // The queue and meta setters are stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectMeta.meta.fillFromProjectId, cookPilotUser, cookbookMode, openBookBought, proBookMember]);
 
 
   /**
