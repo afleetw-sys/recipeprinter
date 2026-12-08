@@ -327,6 +327,11 @@ Found and fixed along the way, in the releases above: the card export size (35b4
 
 ## The baseline for the staging audit
 
+- **Raw measurements:** every run behind this report is in
+  [perf-baseline-2026-12/](perf-baseline-2026-12/README.md), with what each field means and where to
+  look for DOM growth, large-book loading, theme switching, the text-size measuring issue and bundle
+  growth.
+
 - **Compare like with like.** Staging runs production's commit (`13c2586a` on branch `staging`, the
   E-1 base) and the architecture (`claude/staging-architecture`, currently on `staging`) on the same
   seed and device, alternating. A difference between them is the architecture. A-7 runs on its own
