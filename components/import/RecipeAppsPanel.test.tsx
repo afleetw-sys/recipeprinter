@@ -8,13 +8,21 @@ vi.mock("@/components/CookPilotAuth", () => ({
   useCookPilotAuth: () => ({ user: null, ready: true }),
 }));
 
+// The Pro upgrade hook starts cookbooks through Next's router, which only a
+// real page mounts.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 afterEach(cleanup);
 
 describe("Opening a Paprika export through the file window", () => {
-  // Kurt (Mac Safari, 2026-12-07) pressed Open file five times and could never
-  // pick his .paprikarecipes export: Upload stayed greyed out. Safari's window
-  // filters by the macOS file type it maps `accept` to, and Paprika installs
-  // claim that extension under their own types, so a real export can fail the
+  // Kurt (Mac Safari, 2026-12-07) opened the file window five times and no
+  // pick ever reached the page. One way that happens: Safari's window filters
+  // by the macOS file type it maps `accept` to, and Paprika installs claim
+  // that extension under their own types, so a real export can fail the
   // filter. Our own file-name check is the only filter, on every way in.
   it("never lets the browser's file-type filter decide, on the card or the drop zone", () => {
     for (const primarySource of [undefined, "paprika"] as const) {
