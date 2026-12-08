@@ -77,6 +77,7 @@ import { importPreview } from "@/lib/importPreviews";
 import { BACK_COVER_NAV_ID } from "@/lib/railPending";
 import { coverSideOf } from "@/lib/pageDeletion";
 import { pendingBookPage } from "@/lib/pendingDeckSlot";
+import { keepCaretKeysInField } from "@/lib/caretKeys";
 import type { CoverConfig, QueueItem, Section } from "@/types/recipe";
 
 type CoverSide = "front" | "back" | "dedication";
@@ -1770,6 +1771,9 @@ export function PrintDeck(props: PrintDeckProps) {
             className={`recipe-page-deck ${cookbookView ? "recipe-page-deck--book" : ""}`}
             id="recipe-page-deck"
             ref={attachDeck}
+            // Home, End and the Page keys move the caret in a field here, not
+            // the deck (lib/caretKeys.ts).
+            onKeyDownCapture={keepCaretKeysInField}
           >
             {previewMeasuring ? (
               /* The import cards stay up through the measure.
