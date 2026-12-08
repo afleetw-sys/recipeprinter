@@ -18,7 +18,6 @@ import { navigateAfterOverlayHistory, useBackDismiss } from "@/lib/useBackDismis
 
 import { type PhotoChoice } from "@/components/print/photoStyle";
 import { WebsitePhotosOption } from "@/components/print/WebsitePhotosOption";
-import { type MobileBookSheet } from "@/components/print/MobileStructureSheet";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { usePrintSheets } from "@/lib/usePrintSheets";
 import { buildSections, readMeta, useProjectMeta, type PhotoStyle } from "@/lib/project";
@@ -87,9 +86,9 @@ import { printProjectFingerprint } from "@/lib/printSave";
 import { shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
 import { bookRecipeImage, hasWebsitePhoto, historyAfterReplacing, arrivesWithOwnPhoto } from "@/lib/bookPhotos";
-import { usePhotoControls } from "@/app/print/features/photos";
+import { usePhotoControls, usePhotoDialog } from "@/app/print/features/photos";
+import { MobileSheets, MobileToolbar, useMobileSheets } from "@/app/print/features/mobile";
 import { useConfigPanelSections } from "@/app/print/features/config/useConfigPanelSections";
-import { useOrganizeMode } from "@/app/print/features/organize/useOrganizeMode";
 import { useCookbookBuild } from "@/app/print/features/cookbook/useCookbookBuild";
 import { useExportActions, usePrintActions, usePrintPrimary, usePrintReadiness } from "@/app/print/features/print-button";
 import { useOpenProject } from "@/app/print/state/openProject";
@@ -101,15 +100,14 @@ import { useHeaderControls } from "@/app/print/features/header/useHeaderControls
 import { PrintToast } from "@/app/print/features/toast/PrintToast";
 import { CardsCookbookDialogs } from "@/app/print/features/cookbook/CardsCookbookDialogs";
 import { CookbookReadyDialogs } from "@/app/print/features/cookbook/CookbookReadyDialogs";
-import { MobileSheets } from "@/app/print/features/mobile/MobileSheets";
-import { MobileToolbar } from "@/app/print/features/mobile/MobileToolbar";
 import { ConfigPane } from "@/app/print/features/config/ConfigPane";
 import { HeaderPane } from "@/app/print/features/header/HeaderPane";
 import { DeckPane, useDeckModel, useDeckNavigation, usePageDeletion } from "@/app/print/features/deck";
 import { ProjectUnavailable } from "@/app/print/features/gates";
 import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from "@/app/print/features/rail";
-import { AddRecipePane, useAddFlow, useImportGates } from "@/app/print/features/add";
+import { AddRecipePane, useAddFlow, useImportGates, useSavedRecipesSource } from "@/app/print/features/add";
 import { ImportLimitDialogs, ProUpgradePane, useArrivalPass, useProUpgrade } from "@/app/print/features/upgrade";
+import { useOrganizeMode, useOrganizeReplace } from "@/app/print/features/organize";
 
 
 /** This section's own recipe photos, in item order, capped for a collage. Scopes
@@ -1220,51 +1218,10 @@ export default function PrintPage() {
     cookbookProjectId,
     showToast,
   });
-  /**
-   * The organizer's Replace (lib/organizeReplace): every changed recipe in one
-   * synchronous burst, so the edit history takes it as ONE step and a linked
-   * recipe syncs out like any edit. The toast carries the only way back from
-   * across the book at once, which is what earns it a toast (lib/useToast).
-   */
-  const replaceInRecipes = useCallback(
-    (changes: Array<{ id: string; recipe: Recipe }>, count: number) => {
-      const before = changes
-        .map(({ id }) => queue.getItems().find((item) => item.id === id))
-        .filter((item): item is QueueItem & { recipe: Recipe } => Boolean(item?.recipe))
-        .map((item) => ({ id: item.id, recipe: item.recipe }));
-      for (const { id, recipe } of changes) queue.updateRecipe(id, recipe);
-      const step = latestHistoryStep();
-      const recipes = changes.length === 1 ? "1 recipe" : `${changes.length} recipes`;
-      const message = count === 1 ? `Replaced 1 match in ${recipes}` : `Replaced ${count} matches in ${recipes}`;
-      showToast(message, {
-        label: "Undo",
-        run: () => {
-          if (step !== null && latestHistoryStep() === step) undoEdit();
-          else for (const { id, recipe } of before) queue.updateRecipe(id, recipe);
-        },
-      });
-    },
-    // `queue.updateRecipe` and `getItems` are stable; the toast setters are state setters.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [queue.updateRecipe, queue.getItems],
-  );
+  const { replaceInRecipes } = useOrganizeReplace({ queue, showToast });
 
-  const savedRecipesSource = useMemo(
-    () =>
-      cookPilotUser && !swapDialogOpen
-        ? {
-            uid: cookPilotUser.uid,
-            currentProjectId: cookbookProjectId,
-            // Recipes the cook already has: previewed in full on any plan, the
-            // same as a book's recipes printed as cards. Printing more than one
-            // card is what asks for Pro; a book's free size still applies.
-            onAdd: (copies: QueueItem[]) => queue.addReadyRecipes(copies, { pickedAsMulti: true }),
-          }
-        : null,
-    // `addReadyRecipes` is stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cookPilotUser, swapDialogOpen, cookbookProjectId],
-  );
+  const { savedRecipesSource } = useSavedRecipesSource({ cookPilotUser, swapDialogOpen, cookbookProjectId, queue });
+
   const { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookOffered, setMakeCookbookOpen, makeCookbookOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards } = useCardsAndCookbook({ cookPilotUser, cookbookMode, projectMeta, recipeCount, items, fieldSwitches, proBookMember, savedToProfile, cookbookProjectId, ownPhotosOnly, autosaveEnabledForCurrentMode, queue, saveInFlightRef, queuedSaveRef, lastSavedFingerprintRef, currentLayoutSettings, handleSaveProject, leavingHomeRef, router, openBookBought, showToast });
 
   /** Opens "Print as recipe cards" with these recipes ticked: the rail's
@@ -1499,64 +1456,10 @@ export default function PrintPage() {
     // Once per arrival: the flag is the only trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openAddOnArrival]);
-  // Set one recipe's photo mode. Picking the book default clears the override so
-  // the page keeps following the book; anything else pins an explicit choice.
-  // The recipe usually moves to a different page (its full-page photo appears or
-  // vanishes), so follow it there and keep it selected — and, if we're mid-edit,
-  // keep it in edit mode across the jump.
-  /**
-   * A placement chosen for a recipe that has no photo yet, as a counter the
-   * card's picker watches. Choosing "In page" or "Full page" IS the request
-   * for a photo — the placement on its own points at nothing, and the cook is
-   * left to find the small button that would have supplied one. The counter
-   * rather than a boolean so choosing the same placement twice still opens it.
-   */
-  const [photoDialog, setPhotoDialog] = useState<{ key: string; tick: number } | null>(null);
-  /**
-   * Open the photo dialog for one page from outside it.
-   *
-   * The dialog belongs to the toolbar button now, so everything else that
-   * should open it — double-clicking the picture, or choosing a placement for a
-   * recipe that has no photo yet — asks through here rather than growing a
-   * second copy of the dialog. A counter rather than a boolean, so asking twice
-   * in a row still opens it.
-   */
-  function openPhotoDialog(key: string) {
-    setPhotoDialog((current) =>
-      current?.key === key ? { key, tick: current.tick + 1 } : { key, tick: 1 },
-    );
-  }
-  const photoDialogSignal = (key: string) =>
-    photoDialog?.key === key ? photoDialog.tick : undefined;
-  /**
-   * Turns the signal back into a one-shot pulse once the picker has acted on
-   * it. Left set, the same tick was still there the next time the deck
-   * scrolled this page's picker back into view — a fresh mount with no memory
-   * of ever having opened it — so the stale signal opened the dialog again on
-   * every arrival, whether or not the cook had since closed it.
-   */
-  const clearPhotoDialogSignal = (key: string) =>
-    setPhotoDialog((current) => (current?.key === key ? null : current));
-  // The bottom bar's Pages and Every recipe tiles: book-wide settings, one
-  // sheet each, kept apart from the structure list above.
-  const [bookSheet, setBookSheet] = useState<MobileBookSheet>(null);
-  // The phone's page overview, from the page count in the top bar. Adding a
-  // chapter or a blank page lives there; the toolbar's Add adds a recipe.
-  const [pagesPanelOpen, setPagesPanelOpen] = useState(false);
-  // A chapter's menu from a phone's long press (lib/useLongPress), the menu
-  // right-click opens in the desktop rail. Recipes are moved in the Pages
-  // view's Organize: tick them, then Move to chapter.
-  const [phoneMenu, setPhoneMenu] = useState<{ kind: "chapter"; x: number; y: number; id: string } | null>(null);
-  const openChapterPhoneMenu = useCallback(
-    (point: { x: number; y: number }, id: string) => setPhoneMenu({ kind: "chapter", ...point, id }),
-    [],
-  );
-  const closePagesPanel = useCallback(() => setPagesPanelOpen(false), []);
-  const togglePagesPanel = () => {
-    setSizeMenuOpen(false);
-    setBookSheet(null);
-    setPagesPanelOpen((open) => !open);
-  };
+  const { photoDialogSignal, clearPhotoDialogSignal, openPhotoDialog } = usePhotoDialog();
+
+  const { bookSheet, setBookSheet, togglePagesPanel, pagesPanelOpen, closePagesPanel, openChapterPhoneMenu, setSizeMenuOpen, sizeMenuOpen, phoneMenu, setPhoneMenu, setPagesPanelOpen } = useMobileSheets();
+
 
   // On a phone the tip lives in the "Every recipe" sheet. Closing the sheet
   // without answering is an answer, and leaving the tip in state would bring
@@ -1590,7 +1493,6 @@ export default function PrintPage() {
    * Back is the close gesture and there is no Escape key to reach for instead.
    */
   useBackDismiss(Boolean(mobileDrawer), () => setMobileDrawer(null));
-  const [sizeMenuOpen, setSizeMenuOpen] = useState(false);
 
 
   /* `<= 1`, not `=== 1`: an empty deck behaves exactly like a one-page deck —

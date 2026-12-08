@@ -312,6 +312,11 @@ export function usePhotoControls({ items, cookbookMode, photoChoiceFor, projectM
       projectMeta.setItemPlacement(recipeId, { photoAbove: above === bookPhotoAbove ? undefined : above });
     }
   }
+  // Set one recipe's photo mode. Picking the book default clears the override so
+  // the page keeps following the book; anything else pins an explicit choice.
+  // The recipe usually moves to a different page (its full-page photo appears or
+  // vanishes), so follow it there and keep it selected — and, if we're mid-edit,
+  // keep it in edit mode across the jump.
   function setRecipePhotoMode(recipeId: string, mode: PhotoStyle) {
     notePhotoChoice(recipeId, mode);
     if (showEmptyFields && activeRecipeId === recipeId) keepEditingRef.current = recipeId;
