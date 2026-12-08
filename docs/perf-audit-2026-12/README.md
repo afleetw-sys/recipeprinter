@@ -33,15 +33,22 @@ In order of how many customers it reaches and how long it costs them.
 2. **Every open measures the whole book from scratch** (production issue,
    fixed). Measured splits lived in memory only. 175 recipes: 2.2-3.3 s on a
    fast laptop, 7.5-8 s at 4x CPU, 9.4 s with iPhone emulation at 4x.
-3. **Every recipe photo is downloaded at full size on every visit** (production
-   issue, **needs a decision**, see below). A deliberate print-speed prefetch
-   (app/print/page.tsx, "Get the print's work done before the click", 2026-10-01)
-   fetches every photo in the book 1.5 s after the page opens. A reopened
-   175-recipe photo book: 175 requests, 89 MB.
+3. **Every recipe photo was downloaded at full size on a cookbook's first
+   visit** (production issue, fixed for cookbooks, bb22eca9). A print-speed
+   prefetch (app/print/page.tsx, "Get the print's work done before the click",
+   2026-10-01, written when cookbooks still printed through the browser) fetched
+   every photo 1.5 s after the page opened. Cookbooks now render their PDF on the
+   server, so for a cookbook it was downloading for a print that never happens.
+   On repeat visits Firebase's default `private, max-age=0` makes each photo a
+   304 revalidation (141 B, measured on the staging bucket), so the 89 MB is per
+   device and per first visit, plus one round trip per photo after that. Recipe
+   cards keep the prefetch: they still print through the browser, and Safari's
+   `print()` waits for the network (see Step 4).
 4. **The hidden measuring copies downloaded every photo too** (production
-   issue, fixed for uploads). They sit in the view (hidden), so their photos
+   issue, fixed, bb22eca9). They sit in the view (hidden), so their photos
    load like visible ones: a print-size photo per recipe, used only to measure
-   a box the theme already sizes.
+   a box the theme already sizes. They now draw a 1x1 placeholder, which gives
+   the same page splits (compared page by page).
 5. **A new theme re-measures the whole book** (production issue, partly
    addressed). 2.2-2.7 s per new theme at 175 recipes, 8-10 s at 4x, 6-7.5 s at
    400 recipes. A theme already used this visit is 0.25-0.4 s. Step 3 makes this
@@ -135,21 +142,72 @@ Stored as row ranges, about 30-60 KB of localStorage per book and theme, keyed
 by build, browser, pixel ratio, every layout setting and a hash of each
 recipe's content. A miss is simply the old behaviour.
 
+### Step 4: a cookbook downloads only the photos near the view (bb22eca9)
+
+| 175-recipe photo cookbook, Storage emulator | before | after |
+|---|---|---|
+| First visit: photo requests / bytes | 262 / 135 MB | 1 preview / 0.1 MB |
+| Reopen: photo requests / bytes | 236 / 120 MB | 4 previews / 0.2 MB |
+| Reopen until laid out | 1.74 s | 0.49 s |
+| Pages differing from the old build (Bistro, Garden x 3 photo layouts) | | 0 |
+
+The emulator sends no cache headers, so its "before" reopen re-downloads what a
+real browser would revalidate. Real photo vs 1x1 placeholder in the measurer:
+identical splits for Heirloom, Typewriter and Keepsake x 3 photo layouts. A
+cook's own Cmd+P on a cookbook still draws every photo (60 of 60, at 4 s and at
+15 s, both builds). Card printing is untouched: `printAttempt.test.ts` (every
+recording) and the quiet-print / print-button specs pass. Raw:
+`raw/firstvisit.jsonl`; probes `probes/firstvisit.mjs`, `probes/cmdp.mjs`,
+`probes/cachevisit2.mjs`. Test: `e2e/photo-downloads.spec.ts` (60 of 60 photos
+before, fewer than half after).
+
+### Step 5: page splits measured in the real fonts (fb4ed4ba)
+
+The measurer trusted `document.fonts.status`, which only covers fonts already
+requested; a theme nothing else on the page draws in reads "loaded" while still
+in the fallback font. That was the Garden long-notes clip. It now loads its own
+text's fonts before its first pass (`lib/measureFonts.ts`). Long-notes harness:
+3 of 8 runs failed before (Garden letter 80 px over, once Winter), 12 of 12 pass
+after; full layout sweep 18 of 18. On /print the theme picker's tiles load
+every theme font at open, which is why customers weren't hit; the harness
+(no picker) was. Raw: `raw/layout-*-fontfix.log`.
+
+### Step 6: older photos get the cache header and a preview, once (e2345f64)
+
+`scripts/photo-storage-backfill.mjs`: sets the one-year immutable header and
+writes a 640 px preview beside each original, once per photo (no resizing
+service, nothing recurring). Dry run by default; production needs
+`--production`. Staging test (three seeded photos): headers set, download-token
+links still 200 with identical bytes, previews 45-64 KB against 613-741 KB
+originals, readable without a token, a second run finds nothing to do.
+Production: 1,378 JPEG originals, 331 MB (read-only count); about 25 minutes
+at six previews at a time. The client asks for those previews only where
+`NEXT_PUBLIC_PHOTO_PREVIEWS_BACKFILLED=1`, set after that environment's run.
+
+Imported website photos stay links to the site they came from; most are
+already web-sized, and copying or resizing them would add storage or a
+per-image bill for little gain. Not changed.
+
 ## Decisions that need Amelia
 
-1. **The print photo prefetch** (item 3). It is why a 175-recipe photo book
-   costs 89 MB per visit, on phones too, and it is Print behaviour, so it only
-   changes with recordings and simulator/emulator presses (CLAUDE.md). Options:
-   prefetch only once the cook heads for Print (opening the print/buy flow), cap
-   it to the next N pages, or keep it and accept the data cost. Not changed.
-2. **Backfill cache-control on existing production photos.** A metadata-only
-   update on `recipeprinter/photos/users/**` in the production bucket. Not done.
-3. **Previews for imported photos and older uploads.** Either a one-off job to
-   write previews for existing uploads, or resizing on the fly (Vercel image
-   optimisation, billed per source image). Not done.
-4. **Staging.** Staging is running the architecture release (5ec70b8b). This
-   branch was never deployed there, to stay out of that release's way. It needs
-   a slot once the architecture release has moved on.
+1. **Run the photo backfill on production** (Step 6). Metadata patch plus a
+   new `….preview.jpg` beside each of 1,378 photos in `cookpilot-bbecb`; nothing
+   deleted or rewritten. Then set `NEXT_PUBLIC_PHOTO_PREVIEWS_BACKFILLED=1` on
+   Production in Vercel. Ready, not done.
+2. **Offline save feedback** (customer-facing). A real "offline" event already
+   shows "Offline, changes pending". When the connection is up but goes nowhere
+   (hotel Wi-Fi), nothing shows until the 45 s save timeout and its retry, then
+   "Couldn't save". Proposed: show the existing "Offline, changes pending" once
+   a save has waited 10 s. No new copy. Not built.
+3. **Retry an import a reload interrupted** (customer-facing). Today the card
+   says the import was interrupted and asks for the link again; that is
+   deliberate (lib/queue.ts). Retrying link imports on their own would bill the
+   parser again and could count against the free import allowance twice; photo
+   imports can't be retried (the file is gone). Not built.
+4. **Staging.** This branch has its own preview (staging Firebase), separate
+   from the architecture release:
+   https://recipeprinter-1zf6-qe2w4togy-amelia-wingers-projects.vercel.app
+   It conflicts with `claude/release-1` only in `lib/analytics.ts` (keep both).
 
 ## Reliability
 

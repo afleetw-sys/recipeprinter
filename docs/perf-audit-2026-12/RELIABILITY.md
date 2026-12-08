@@ -13,18 +13,16 @@ is what this records. Raw output: `raw/e2e-reliability.log`.
 |---|---|---|
 | An edit made while the connection is down | Saved once it's back | **Holds.** Saved 1.9 s after reconnecting. While offline (8 s observed) nothing on screen said the edit wasn't saved yet. |
 | Typing during a slow save (every request delayed 4 s, three edits across two fields while the first save is in flight) | Every edit kept | **Holds.** The server ends with the last value of each field, and a reload shows them. |
-| Two devices editing the same book (phone saves servings, then a laptop opened earlier edits cook time) | Neither edit vanishes silently | **Holds, with a gap.** The laptop shows "Newer version found" and doesn't overwrite the phone's edit. The laptop's own edit stays unsaved until the cook answers, and reloading the laptop without answering drops it. |
+| Two devices editing the same book (phone saves servings, then a laptop opened earlier edits cook time) | Neither edit vanishes silently | **Holds.** The laptop shows "Newer version found" and doesn't overwrite the phone's edit. Reloading before answering used to drop the laptop's edit; it now comes back with the same question (e57b6e9d, `e2e/conflict-reload.spec.ts`). |
 | An import interrupted by a reload (parse held mid-flight) | No stuck "importing" page | **Holds.** No placeholder left behind; the page says the import couldn't finish. The recipe isn't retried, so the cook pastes the link again. |
 | A saved book opened with no connection | Says so, and recovers | **Holds.** "That project didn't load... Your project is safe" with Try again, which recovers once the connection is back. |
 
 ## Layout
 
-- **Garden, long notes, text size 1 clips intermittently** (production issue,
-  not new). The layout harness's long-notes check fails 3 runs in 4 on the
-  current production code (991a3392) as well as on this branch: a Garden letter
-  page with long notes, photo on or off, measured into a split that overflows
-  its card. Intermittent clipping is the bug class the measuring system exists
-  to stop; it needs its own fix, with the harness case as its test.
+- **Garden, long notes, text size 1 clipped intermittently** (production code,
+  fixed in fb4ed4ba). The harness's long-notes check failed 3 runs in 8: the
+  measurer finished in the fallback font because Garden's fonts hadn't been
+  requested yet. It now loads its own fonts first; 12 of 12 runs pass.
 - The rest of the layout harness (every recipe at every text size, at 0.47x, 1x
   and 1.4x, cards and cookbook pages) passes on this branch.
 
@@ -43,9 +41,10 @@ is what this records. Raw output: `raw/e2e-reliability.log`.
 
 ## Worth doing next
 
-1. Say when an edit isn't saved yet because the connection is down (today the
-   cook sees nothing for at least 8 s).
-2. Keep a two-device conflict's unsaved edit across a reload, or ask before the
-   page is left.
-3. Fix the Garden long-notes clipping with the harness case as its test.
-4. Retry an import that a reload interrupted, instead of reporting it failed.
+1. Say when an edit isn't saved yet because the connection goes nowhere
+   (needs approval, README "Decisions" 2). A real offline event already says so.
+2. ~~Keep a two-device conflict's unsaved edit across a reload.~~ Done,
+   e57b6e9d.
+3. ~~Fix the Garden long-notes clipping.~~ Done, fb4ed4ba.
+4. Retry an import that a reload interrupted (needs approval, README
+   "Decisions" 3).
