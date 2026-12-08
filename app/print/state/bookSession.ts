@@ -16,7 +16,7 @@
  * `savedProjectIdRef` and `projectRevisionRef` stay refs for now because the
  * save write (lib/printSaveWrite.ts) runs across awaits and reads them there.
  */
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { AccountSaveStatus } from "@/components/AccountControl";
 import { createPrintProjectId } from "@/lib/printProjects";
 import type { PendingSave } from "@/lib/printSave";
@@ -44,17 +44,17 @@ export function useBookIdentity() {
 
   const model = useRef(NO_IDENTITY);
   const reported = useRef(new Set<string>());
-  const apply = (event: IdentityEvent) => {
+  const apply = useCallback((event: IdentityEvent) => {
     const { state, anomaly } = transition(model.current, event);
     model.current = state;
     if (!anomaly || event.type === "account_changed" || reported.current.has(anomaly)) return;
     reported.current.add(anomaly);
     track("book_identity_anomaly", { anomaly, event: event.type, ...(event.type === "attached" ? { how: event.how } : {}) });
-  };
+  }, []);
 
   /** Signed in, out, or as someone else: the last account's document, check
       and keep are not this one's. */
-  function resetForAccount(account: string | null) {
+  const resetForAccount = useCallback((account: string | null) => {
     savedProjectIdRef.current = null;
     setSavedProjectId(null);
     setLastSavedAt(null);
@@ -62,46 +62,46 @@ export function useBookIdentity() {
     projectRevisionRef.current = 0;
     setProjectAttachChecked(false);
     apply({ type: "account_changed", account });
-  }
+  }, [apply]);
 
   /** This working copy is the account document `id`, at `revision`.
       `updatedAt` is when that document was last written, when known. */
-  function attach(account: string, id: string, revision: number, how: AttachedHow, updatedAt?: number | null) {
+  const attach = useCallback((account: string, id: string, revision: number, how: AttachedHow, updatedAt?: number | null) => {
     projectRevisionRef.current = revision;
     savedProjectIdRef.current = id;
     setSavedProjectId(id);
     setEverKeptProjectId(id);
     if (updatedAt !== undefined) setLastSavedAt(updatedAt);
     apply({ type: "attached", account, id, revision, how });
-  }
+  }, [apply]);
 
   /** A save landed: lib/printSaveWrite.ts has already written the refs. */
-  function noteSaved(id: string, account: string) {
+  const noteSaved = useCallback((id: string, account: string) => {
     setSavedProjectId(id);
     setEverKeptProjectId(id);
     apply({ type: "attached", account, id, revision: projectRevisionRef.current, how: "saved" });
-  }
+  }, [apply]);
 
   /** A conflict is being overwritten: the destination's current revision. */
-  function rereadRevision(account: string, revision: number) {
+  const rereadRevision = useCallback((account: string, revision: number) => {
     projectRevisionRef.current = revision;
     apply({ type: "revision_reread", account, revision });
-  }
+  }, [apply]);
 
   /** An emptied card job's document was deleted: a draft again. */
-  function detach(account: string, id: string) {
+  const detach = useCallback((account: string, id: string) => {
     savedProjectIdRef.current = null;
     setSavedProjectId(null);
     setLastSavedAt(null);
     projectRevisionRef.current = 0;
     apply({ type: "detached", account, id });
-  }
+  }, [apply]);
 
   /** The account's documents have answered for this working copy. */
-  function markChecked(account: string | null) {
+  const markChecked = useCallback((account: string | null) => {
     setProjectAttachChecked(true);
     apply({ type: "checked", account });
-  }
+  }, [apply]);
 
   return {
     savedProjectId,

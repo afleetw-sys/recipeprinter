@@ -8,7 +8,7 @@
  * history still restores. What a saved project's settings become is
  * lib/book/settings.ts.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { settingsFromSaved, type BookSettings } from "@/lib/book/settings";
 import type { FontScale } from "@/lib/fontScale";
 import type { PhotoScale } from "@/lib/photoScale";
@@ -38,7 +38,7 @@ export function useBookSettings(params: { get(name: string): string | null }) {
       size (lib/themeLooks.ts). Each theme keeps its own, so the page shows
       the current theme's. Pro on recipe cards; included in a cookbook. */
   const [themeLooks, setThemeLooks] = useState<ThemeLooks>({});
-  const themeLook = lookFor(themeLooks, template);
+  const themeLook = useMemo(() => lookFor(themeLooks, template), [themeLooks, template]);
 
   /** One change to the current theme's look. */
   const setLook = useCallback(
@@ -58,7 +58,7 @@ export function useBookSettings(params: { get(name: string): string | null }) {
 
   /** A saved project opened: its settings replace the working copy's
       (lib/book/settings.ts says how each one is read). */
-  function applySaved(saved: PrintProjectSettings) {
+  const applySaved = useCallback((saved: PrintProjectSettings) => {
     const current: BookSettings = { cardSize, template, doubleSided, showCutLines, twoPerSheet, showPhoto, showSourceUrl, showDescription, themeLooks };
     const next = settingsFromSaved(current, saved);
     setCardSize(next.cardSize);
@@ -69,7 +69,7 @@ export function useBookSettings(params: { get(name: string): string | null }) {
     setShowDescription(next.showDescription);
     setShowCutLines(next.showCutLines);
     setThemeLooks(next.themeLooks);
-  }
+  }, [cardSize, template, doubleSided, showCutLines, twoPerSheet, showPhoto, showSourceUrl, showDescription, themeLooks]);
 
   return {
     cardSize, setCardSize,

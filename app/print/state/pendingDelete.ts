@@ -6,30 +6,36 @@
  * step 8). Moved out of the page unchanged: the same four kinds, the same
  * dialog, the same removals (lib/book/deletion.ts says what each removes).
  */
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { applyDeleteEdits, deleteEdits, type DeleteTarget, type PendingDelete } from "@/lib/book/deletion";
 
 export function usePendingDelete(target: DeleteTarget) {
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+  // The removals as of this render. They are fresh functions each render, so
+  // the confirms read them here and keep their identity until the pending
+  // delete itself changes.
+  const targetRef = useRef(target);
+  targetRef.current = target;
 
-  function confirmDelete() {
+  const confirmDelete = useCallback(() => {
     if (!pendingDelete) return;
-    applyDeleteEdits(deleteEdits(pendingDelete), target);
+    applyDeleteEdits(deleteEdits(pendingDelete), targetRef.current);
     setPendingDelete(null);
-  }
+  }, [pendingDelete]);
 
   /** A chapter and every recipe in it. */
-  function confirmDeleteWithSectionRecipes() {
+  const confirmDeleteWithSectionRecipes = useCallback(() => {
     if (!pendingDelete || pendingDelete.kind !== "section") return;
-    applyDeleteEdits(deleteEdits(pendingDelete, true), target);
+    applyDeleteEdits(deleteEdits(pendingDelete, true), targetRef.current);
     setPendingDelete(null);
-  }
+  }, [pendingDelete]);
+  const cancelDelete = useCallback(() => setPendingDelete(null), []);
 
   return {
     pendingDelete,
     /** Stable (a state setter), for the callbacks that ask. */
     askToDelete: setPendingDelete,
-    cancelDelete: () => setPendingDelete(null),
+    cancelDelete,
     confirmDelete,
     confirmDeleteWithSectionRecipes,
   };

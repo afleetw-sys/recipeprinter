@@ -11,7 +11,7 @@
  * `print()`, and `beforeprint` / `afterprint`. What to print, what to report
  * and what follows a print stay the page's, handed in.
  */
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { track } from "@/lib/analytics";
@@ -93,12 +93,12 @@ export function usePrintOutputState() {
   /** The cards are being made into a file (the arrow on Print). */
   const [cardDownloadBusy, setCardDownloadBusy] = useState(false);
 
-  const restoreTitle = () => {
+  const restoreTitle = useCallback(() => {
     if (previousDocTitleRef.current !== null) {
       document.title = previousDocTitleRef.current;
       previousDocTitleRef.current = null;
     }
-  };
+  }, []);
 
   // ── Show the spinner before the click, not with it ───────────────────────
   //
@@ -113,7 +113,7 @@ export function usePrintOutputState() {
   // it for a click that opens something else. The timer covers a press that
   // never became a click (dragged off the button).
   const printPressTimerRef = useRef<number | null>(null);
-  function pressPrint(event: ReactPointerEvent, blocked: boolean) {
+  const pressPrint = useCallback((event: ReactPointerEvent, blocked: boolean) => {
     if (event.button !== 0 || blocked) return;
     setPrintAwaitingBrowser(true);
     // Safari will not open the print dialog while any request is loading, and
@@ -126,8 +126,8 @@ export function usePrintOutputState() {
       printPressTimerRef.current = null;
       if (printAttemptRef.current === null) setPrintAwaitingBrowser(false);
     }, 1_500);
-  }
-  function releasePrintPress() {
+  }, []);
+  const releasePrintPress = useCallback(() => {
     // Reopens a task later; `printNow` closes it again in this same task if
     // the click prints, so only a click that opened something else reopens.
     resumeFirestoreAfterPrint();
@@ -136,20 +136,20 @@ export function usePrintOutputState() {
       printPressTimerRef.current = null;
     }
     if (printAttemptRef.current === null) setPrintAwaitingBrowser(false);
-  }
+  }, []);
 
   // Draw the whole deck when the pointer heads for Print, so the click itself
   // finds it already drawn (`flushSync` in `printNow` then has nothing to do).
-  function warmPrint() {
+  const warmPrint = useCallback(() => {
     setRenderAllPages(true);
-  }
-  function coolPrint() {
+  }, []);
+  const coolPrint = useCallback(() => {
     // Not while a print is under way: `afterprint` and the watchdog own that.
     if (printRequestedRef.current) return;
     setRenderAllPages(false);
-  }
+  }, []);
 
-  function printNow({ title, report, handOff }: PrintRequest) {
+  const printNow = useCallback(({ title, report, handOff }: PrintRequest) => {
     printRequestedRef.current = true;
     if (title) {
       previousDocTitleRef.current = document.title;
@@ -192,7 +192,7 @@ export function usePrintOutputState() {
       },
     });
     if (!done) printAttemptRef.current = attempt;
-  }
+  }, [restoreTitle]);
 
   // The latest page callback, so the listener is added once and still reads
   // the page as it is when a print closes. The page sets it as it renders.
