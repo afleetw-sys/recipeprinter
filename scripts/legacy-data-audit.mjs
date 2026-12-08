@@ -20,6 +20,12 @@
  *      migrated and removed the first time a page reads them; the decision is
  *      how long after the last write (the key change) to keep that reader.
  *      Not counted here.
+ *   4. The pre-namespace account profile, `users/{uid}`: the client
+ *      (lib/recipePrinterUserProfile.ts) and the server (lib/server/printPass.ts
+ *      `activeEntitlements`) read it under the namespaced profile on every
+ *      access check, for three fields. Counted: accounts where the old profile
+ *      still holds one of them and the namespaced one doesn't, i.e. where
+ *      deleting that read would change what the account owns.
  *
  * Only namespaced projects are counted (products/recipePrinter/users/...);
  * the pre-namespace copies are scripts/legacy-collections-audit.mjs.
@@ -87,3 +93,16 @@ console.log(
 );
 
 console.log("\n3. Old recovery keys (lib/workingDraft.ts LEGACY_KEYS): in browsers only, not countable here.");
+
+// 4. Only documents that hold a field: `!= null` leaves out documents without it.
+const PROFILE_FIELDS = ["recipePrinterEntitlements", "recipePrinterRevenueCatSyncedAt", "recipePrinterFirstCookbookGrantedAt"];
+const holding = async (ref, field) =>
+  new Set((await ref.where(field, "!=", null).select().get()).docs.map((doc) => doc.ref.path.split("/").at(-1)));
+console.log("\n4. Pre-namespace account profiles (users/{uid}), read under the namespaced one");
+for (const field of PROFILE_FIELDS) {
+  const legacy = await holding(db.collection("users"), field);
+  const namespaced = await holding(db.collection(`${NAMESPACE}/users`), field);
+  const onlyLegacy = [...legacy].filter((uid) => !namespaced.has(uid)).length;
+  console.log(`  ${field.padEnd(38)} old ${legacy.size}, only in the old profile ${onlyLegacy}`);
+}
+

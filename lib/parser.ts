@@ -1,5 +1,10 @@
 "use client";
 
+// The browser's import client, not a recipe parser: it sends a link or photo
+// to /api/parse and turns the answer into queue items. Reading a page is
+// CookPilot's job (CLAUDE.md, "The parser lives in CookPilot"); a page that
+// fails to import is fixed there, not here. The name predates that rule.
+
 import { PARSE_ROUTE_BUDGET_MS } from "@/lib/importBudget";
 import {
   adaptCookPilotRecipe,
