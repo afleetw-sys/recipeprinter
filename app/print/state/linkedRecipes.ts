@@ -11,30 +11,22 @@
 import { useCallback, useRef } from "react";
 import { latestHistoryStep, undoEdit } from "@/lib/editHistory";
 import { applyRemoteFields } from "@/lib/linkedRecipes";
-import type { useQueue } from "@/lib/queue";
 import { useLinkedRecipes } from "@/lib/useLinkedRecipes";
-import type { ToastAction } from "@/lib/useToast";
 import type { QueueItem } from "@/types/recipe";
+import { useQueueStore, useToastStore } from "./stores";
 
-export function usePrintLinkedRecipes({
-  uid,
-  savedProjectId,
-  ready,
-  items,
-  queue,
-  cookbookProjectId,
-  showToast,
-}: {
+export function usePrintLinkedRecipes({ uid, savedProjectId, ready, items, cookbookProjectId }: {
   uid: string | null;
   /** The project's id once it is saved to the account, else null. */
   savedProjectId: string | null;
   ready: boolean;
   items: QueueItem[] | null;
-  queue: ReturnType<typeof useQueue>;
   /** Which project "Updated in … too" was last said for. */
   cookbookProjectId: string | null;
-  showToast: (message: string, action?: ToastAction | null) => void;
 }) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const queue = useQueueStore();
+  const { showToast } = useToastStore();
   /** "Updated in … too" is said once per project, not on every keystroke. */
   const toldLinkedPushRef = useRef<string | null>(null);
   const linkedRecipes = useLinkedRecipes({

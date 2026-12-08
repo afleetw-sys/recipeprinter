@@ -7,8 +7,6 @@
  * settings (its look, photo, fields and Delete). Moved out of the page unchanged.
  */
 import { recipeLinkOn } from "@/lib/recipeLink";
-import type { useQueue } from "@/lib/queue";
-import type { useProjectMeta } from "@/lib/project";
 import { ImagePicker } from "@/components/ImagePicker";
 import { Checkbox } from "@/components/Controls";
 import { type PhotoChoice } from "@/components/print/photoStyle";
@@ -27,22 +25,14 @@ import { ICON_SIZE, InfoIcon } from "@/components/icons";
 import { collagePhotoElement, ownPageAddress } from "@/lib/pageLooks";
 import { coverName, coverSidePlacement } from "@/app/print/features/photos";
 import { FieldSwitchId, RECIPE_FIELDS, fieldShown, fieldValue, usesHeadnote } from "@/lib/recipeFields";
-import type { CoverConfig, SlotPhotoMode, BookPageContent, PrintCardSize, Section, QueueItem } from "@/types/recipe";
-import { Dispatch, SetStateAction } from "react";
+import type { CoverConfig, SlotPhotoMode, BookPageContent, Section, QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
 import { PhotoCrop } from "@/components/PhotoCropEditor";
+import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface ConfigPanelSectionsDeps {
   twoPerSheetOffered: boolean;
-  twoPerSheet: boolean;
-  setTwoPerSheet: Dispatch<SetStateAction<boolean>>;
-  setShowCutLines: Dispatch<SetStateAction<boolean>>;
-  cardSize: PrintCardSize;
-  showCutLines: boolean;
   hasRecipeBackSide: boolean;
-  projectMeta: ReturnType<typeof useProjectMeta>;
-  doubleSided: boolean;
-  setDoubleSided: Dispatch<SetStateAction<boolean>>;
   activeNavItem: NavItem | null;
   coverSideFromNavItem: (navItem: NavItem) => "front" | "back" | "dedication";
   openPhotoDialog: (key: string) => void;
@@ -50,8 +40,6 @@ export interface ConfigPanelSectionsDeps {
   coverForSide: (side: "front" | "back" | "dedication") => CoverConfig | undefined;
   setCoverForSide: (side: "front" | "back" | "dedication", cover: CoverConfig | undefined) => void;
   renderPageImagePicker: (key: string, current: string | undefined, onPick: (url: string | undefined) => void) => JSX.Element;
-  items: QueueItem[] | null;
-  queue: ReturnType<typeof useQueue>;
   coverPhotoCandidates: string[];
   elementPhotoCrop: (page: string, element: string, url: string, fallbackAspect: number) => { aspect: number; value: { focusX: number; focusY: number; zoom: number; }; onChange: (next: PhotoCrop) => void; };
   photoDialogSignal: (key: string) => number | undefined;
@@ -61,19 +49,22 @@ export interface ConfigPanelSectionsDeps {
   bookSectionImages: (section: Section) => string[];
   setArtPhoto: (sectionId: string, mode: SlotPhotoMode, opts?: { photoUrl?: string; gridImages?: string[]; }) => void;
   setArtCaption: (sectionId: string, caption: string | undefined) => void;
-  showDescription: boolean;
   photoModeFor: (recipeId: string) => PhotoStyle;
   photoChoiceFor: (recipeId: string) => PhotoChoice;
   setRecipePhotoChoice: (recipeId: string, choice: PhotoChoice) => void;
   bookImageOf: (item: QueueItem) => string | undefined;
   fieldSwitches: Partial<Record<FieldSwitchId, boolean>> | undefined;
   cookbookMode: boolean;
-  showSourceUrl: boolean;
   moveRecipeToSection: (recipeId: string, sectionId: string) => void;
   moveRecipeToNewSection: (recipeId: string) => void;
 }
 
-export function useConfigPanelSections({ twoPerSheetOffered, twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, hasRecipeBackSide, projectMeta, doubleSided, setDoubleSided, activeNavItem, coverSideFromNavItem, openPhotoDialog, requestDeleteNavItem, coverForSide, setCoverForSide, renderPageImagePicker, items, queue, coverPhotoCandidates, elementPhotoCrop, photoDialogSignal, clearPhotoDialogSignal, sections, photoStyle, bookSectionImages, setArtPhoto, setArtCaption, showDescription, photoModeFor, photoChoiceFor, setRecipePhotoChoice, bookImageOf, fieldSwitches, cookbookMode, showSourceUrl, moveRecipeToSection, moveRecipeToNewSection }: ConfigPanelSectionsDeps) {
+export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, activeNavItem, coverSideFromNavItem, openPhotoDialog, requestDeleteNavItem, coverForSide, setCoverForSide, renderPageImagePicker, coverPhotoCandidates, elementPhotoCrop, photoDialogSignal, clearPhotoDialogSignal, sections, photoStyle, bookSectionImages, setArtPhoto, setArtCaption, photoModeFor, photoChoiceFor, setRecipePhotoChoice, bookImageOf, fieldSwitches, cookbookMode, moveRecipeToSection, moveRecipeToNewSection }: ConfigPanelSectionsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, doubleSided, setDoubleSided, showDescription, showSourceUrl } = useBookSettingsStore();
+  const projectMeta = useProjectMetaStore();
+  const { items } = usePrintJobStore();
+  const queue = useQueueStore();
   // Card-format print settings (behind the "Print settings" trigger). Cookbook
   // book settings are NOT here — they're inline in the panel (see
   // `renderBookSettings`), so a cookbook never opens this at all.

@@ -7,15 +7,14 @@
  * button. Moved out of the page unchanged; no effects.
  */
 import { AccountSaveStatus, SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
-import type { useProjectMeta } from "@/lib/project";
 import { projectDisplayTitle } from "@/lib/project";
 import { track } from "@/lib/analytics";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { PrintMoreMenu } from "@/components/print/PrintMoreMenu";
 import { SaveCloudButton } from "@/components/print/SaveCloudButton";
 import { User } from "firebase/auth";
-import { QueueItem } from "@/types/recipe";
 import { Dispatch, SetStateAction } from "react";
+import { usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface HeaderControlsDeps {
   cookPilotLoginReason: "default" | "purchase" | "save";
@@ -25,9 +24,7 @@ export interface HeaderControlsDeps {
   savedToProfile: boolean;
   lastSavedAt: number | null;
   cookPilotUser: User | null;
-  items: QueueItem[] | null;
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
-  projectMeta: ReturnType<typeof useProjectMeta>;
   recipeCount: number;
   makeCookbookOffered: boolean;
   openPrintAsCards: (ids?: string[]) => void;
@@ -38,7 +35,10 @@ export interface HeaderControlsDeps {
   openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function useHeaderControls({ cookPilotLoginReason, cookbookMode, saveStatus, handleRetrySave, savedToProfile, lastSavedAt, cookPilotUser, items, handleSaveProject, projectMeta, recipeCount, makeCookbookOffered, openPrintAsCards, setMakeCookbookOpen, editHistory, onPaidPlan, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+export function useHeaderControls({ cookPilotLoginReason, cookbookMode, saveStatus, handleRetrySave, savedToProfile, lastSavedAt, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, setMakeCookbookOpen, editHistory, onPaidPlan, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { items } = usePrintJobStore();
+  const projectMeta = useProjectMetaStore();
   /* The Recipe cards / Cookbook segmented control lived here and is gone.
      It put a MODE control where navigation goes, and once the header started
      naming the open document the two answered "where am I?" differently — a

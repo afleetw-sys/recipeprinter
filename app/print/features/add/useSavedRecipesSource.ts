@@ -3,18 +3,19 @@
  * mid-swap (A-3, out of the print page). A memo, no effects.
  */
 import { useMemo } from "react";
-import type { useQueue } from "@/lib/queue";
 import type { QueueItem } from "@/types/recipe";
 import { User } from "firebase/auth";
+import { useQueueStore } from "@/app/print/state/stores";
 
 export interface SavedRecipesSourceDeps {
   cookPilotUser: User | null;
   swapDialogOpen: boolean;
   cookbookProjectId: string;
-  queue: ReturnType<typeof useQueue>;
 }
 
-export function useSavedRecipesSource({ cookPilotUser, swapDialogOpen, cookbookProjectId, queue }: SavedRecipesSourceDeps) {
+export function useSavedRecipesSource({ cookPilotUser, swapDialogOpen, cookbookProjectId }: SavedRecipesSourceDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const queue = useQueueStore();
   const savedRecipesSource = useMemo(
     () =>
       cookPilotUser && !swapDialogOpen

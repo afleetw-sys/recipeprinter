@@ -9,8 +9,6 @@
  * it runs before the deck's effects, as it always has.
  */
 import { NOT_IN_A_CHAPTER_LABEL } from "@/components/print/PageRail";
-import type { useQueue } from "@/lib/queue";
-import type { useProjectMeta } from "@/lib/project";
 import { type NavItem } from "@/lib/usePrintSheets";
 import { addRecipeTarget, replacementTarget } from "@/lib/addRecipeTarget";
 import { proStatusKnown, useRunWhenKnown } from "@/lib/proStatusGate";
@@ -18,12 +16,13 @@ import { IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
 import { importsSpent } from "@/lib/importMeter";
 import { AddTarget, addTargetFrom, chapterEndTarget, Swap } from "@/lib/book/landing";
 import { track } from "@/lib/analytics";
-import { QueueItem, Section } from "@/types/recipe";
+import { Section } from "@/types/recipe";
 import { Access } from "@/lib/access/plans";
 import { User } from "firebase/auth";
 import { CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
 import { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { Replacing } from "@/app/print/state/importLanding";
+import { usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface AddFlowDeps {
   cookbookMode: boolean;
@@ -42,12 +41,9 @@ export interface AddFlowDeps {
   recipeCount: number;
   cookbookPrice: string;
   purchaseCookbookAndContinue: (onUnlocked: (freshPurchase: boolean) => void) => Promise<void>;
-  queue: ReturnType<typeof useQueue>;
-  addToJob: (ids: readonly string[]) => void;
   moveProjectItem: (itemId: string, toSectionId: string, toIndex: number) => void;
   itemIdsForSection: (sectionId: string) => string[];
   setPendingFocusRecipeId: Dispatch<SetStateAction<string | null>>;
-  items: QueueItem[] | null;
   activeRecipeId: string | null;
   startSwap: (oldId: string, target: AddTarget) => void;
   setSwapDialogOpen: Dispatch<SetStateAction<boolean>>;
@@ -56,7 +52,6 @@ export interface AddFlowDeps {
   cancelSwap: () => void;
   effectiveRailSelection: Set<string>;
   orderedRailSelection: (selection?: ReadonlySet<string>) => string[];
-  projectMeta: ReturnType<typeof useProjectMeta>;
   clearRailSelection: () => void;
   setEditingSectionId: Dispatch<SetStateAction<string | null>>;
   setEditingSectionTitle: Dispatch<SetStateAction<string>>;
@@ -64,7 +59,11 @@ export interface AddFlowDeps {
   setPendingFocusNavId: Dispatch<SetStateAction<string | null>>;
 }
 
-export function useAddFlow({ cookbookMode, sections, addTarget, aimAdd, access, openProUpgradeDialog, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, queue, addToJob, moveProjectItem, itemIdsForSection, setPendingFocusRecipeId, items, activeRecipeId, startSwap, setSwapDialogOpen, setShowAddRecipeDialog, landing, cancelSwap, effectiveRailSelection, orderedRailSelection, projectMeta, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, setPendingFocusNavId }: AddFlowDeps) {
+export function useAddFlow({ cookbookMode, sections, addTarget, aimAdd, access, openProUpgradeDialog, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, setPendingFocusRecipeId, activeRecipeId, startSwap, setSwapDialogOpen, setShowAddRecipeDialog, landing, cancelSwap, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, setPendingFocusNavId }: AddFlowDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const queue = useQueueStore();
+  const { addToJob, items } = usePrintJobStore();
+  const projectMeta = useProjectMetaStore();
   /**
    * The one place every "add a recipe" entry point goes through — the rail's
    * header button, the mobile toolbar's Recipe button, and the empty-deck's

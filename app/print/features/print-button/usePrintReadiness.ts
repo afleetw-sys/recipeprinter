@@ -7,20 +7,19 @@
  */
 import { Dispatch, MutableRefObject, SetStateAction, useEffect, useMemo, useRef, useState } from "react";
 import { printIsNative } from "@/lib/browserApp";
-import type { useProjectMeta } from "@/lib/project";
 import { prepareLocalPhotos } from "@/lib/printHandoff";
 import { isIOSPrinter } from "@/lib/printGesture";
 import { loadPostPrintDialogSeenOnAccount, markPostPrintDialogShown, markPostPrintDialogShownOnDevice, shouldShowPostPrintDialog } from "@/lib/postPrintDialog";
 import { QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
+import { usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 /** Above this many pages a recipe-card deck keeps drawing only the pages near
     the reader, like a cookbook, instead of the whole deck up front. */
 const FULL_CARD_DECK_MAX_PAGES = 80;
 
 export interface PrintReadinessDeps {
-  items: QueueItem[] | null;
   bookImageOf: (item: QueueItem) => string | undefined;
   cookbookMode: boolean;
   navItems: NavItem[];
@@ -28,10 +27,12 @@ export interface PrintReadinessDeps {
   cookPilotUser: User | null;
   cookbookModeRef: MutableRefObject<boolean>;
   setShowDonateDialog: Dispatch<SetStateAction<boolean>>;
-  projectMeta: ReturnType<typeof useProjectMeta>;
 }
 
-export function usePrintReadiness({ items, bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, cookbookModeRef, setShowDonateDialog, projectMeta }: PrintReadinessDeps) {
+export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, cookbookModeRef, setShowDonateDialog }: PrintReadinessDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { items } = usePrintJobStore();
+  const projectMeta = useProjectMetaStore();
   // ── Get the print's work done before the click ───────────────────────────
   //
   // Safari shows its print dialog only after the whole deck is drawn AND every

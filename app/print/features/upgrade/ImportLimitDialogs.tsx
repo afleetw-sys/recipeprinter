@@ -2,10 +2,9 @@
 
 /**
  * An import that found more recipes than the account or book can take, and
- * a full book (the `upgrade` feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3); calls no hooks.
+ * a full book (the `upgrade` feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
 import { MULTI_RECIPE_FOUND_TRIGGER } from "@/lib/proUpgradeCopy";
-import type { useQueue } from "@/lib/queue";
 import { needsChoice, RecipeChoice } from "@/lib/recipeChoice";
 import { FoundRecipesDialog } from "@/components/FoundRecipesDialog";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
@@ -14,10 +13,10 @@ import { CookbookOffer, isSaleDiscount } from "@/lib/cookbookProduct";
 import { QueueItem, Recipe } from "@/types/recipe";
 import { BookCapInfo } from "@/lib/queue";
 import { Dispatch, SetStateAction } from "react";
+import { useQueueStore } from "@/app/print/state/stores";
 
 export interface ImportLimitDialogsProps {
   recipeChoice: RecipeChoice | null;
-  queue: ReturnType<typeof useQueue>;
   recipeChoiceAnchorPresent: boolean;
   recipeChoiceLimit: number | null;
   showProUpgradeDialog: boolean;
@@ -36,7 +35,9 @@ export interface ImportLimitDialogsProps {
   setAddAfterBookBought: (recipes: QueueItem[] | null) => void;
 }
 
-export function ImportLimitDialogs({ recipeChoice, queue, recipeChoiceAnchorPresent, recipeChoiceLimit, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, holdRecipeChoice, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }: ImportLimitDialogsProps) {
+export function ImportLimitDialogs({ recipeChoice, recipeChoiceAnchorPresent, recipeChoiceLimit, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, holdRecipeChoice, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }: ImportLimitDialogsProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const queue = useQueueStore();
   return (
     <>
       {/* An import found more recipes than this account or book can take:

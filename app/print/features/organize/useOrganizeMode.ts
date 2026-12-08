@@ -8,21 +8,22 @@
  * read it before this hook runs.
  */
 import { MutableRefObject, useEffect, useRef, useState } from "react";
-import type { useProjectMeta } from "@/lib/project";
 import { flushSync } from "react-dom";
 import { track } from "@/lib/analytics";
 import { organizeFlipProgress } from "@/lib/organizeFlip";
 import { Section } from "@/types/recipe";
+import { useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface OrganizeModeDeps {
   railScrollRef: MutableRefObject<HTMLElement | null>;
   markCustomOrder: () => void;
-  projectMeta: ReturnType<typeof useProjectMeta>;
   itemIdsForSection: (sectionId: string) => string[];
   sections: Section[];
 }
 
-export function useOrganizeMode({ railScrollRef, markCustomOrder, projectMeta, itemIdsForSection, sections }: OrganizeModeDeps) {
+export function useOrganizeMode({ railScrollRef, markCustomOrder, itemIdsForSection, sections }: OrganizeModeDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const projectMeta = useProjectMetaStore();
   // The organizer's own state, owned here since A-3 (it sat in the print page).
   const [organizeMode, setOrganizeMode] = useState(false);
   // `organizeWide` drives the panel width, `organizeMode` the rail's internal

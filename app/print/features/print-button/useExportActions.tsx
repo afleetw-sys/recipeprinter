@@ -8,7 +8,6 @@
  * now. Moved out of the page unchanged.
  */
 import { type PreparedCookbookPages, CookbookPdfError, cookbookExportFailure, cookbookPdfFileName, downloadPreparedFile, prepareCookbookCover, prepareCookbookPages } from "@/lib/cookbookPdfExport";
-import type { useProjectMeta } from "@/lib/project";
 import type { CoverSheetSpec } from "@/types/export";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { buildSections, type ProjectMeta } from "@/lib/project";
@@ -21,30 +20,25 @@ import { getCookbookPreset } from "@/lib/cookbookPresets";
 import { coverStepAfterInterior } from "@/lib/coverWrap";
 import { track } from "@/lib/analytics";
 import { ICON_SIZE, DownloadIcon, SpinnerIcon } from "@/components/icons";
-import type { CookbookPresetId, PrintProject, QueueItem, Section } from "@/types/recipe";
+import type { CookbookPresetId, PrintProject, Section } from "@/types/recipe";
 import { withoutEmptyPhotos } from "@/lib/bookPhotos";
 import { Dispatch, SetStateAction } from "react";
-import { ToastAction, ToastTone } from "@/lib/useToast";
 import { PageSheet } from "@/lib/usePrintSheets";
 import { CookbookExportEvent } from "@/app/print/state/output";
 import { User } from "firebase/auth";
+import { usePrintJobStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
 
 export interface ExportActionsDeps {
   cardDownloadBusy: boolean;
-  items: QueueItem[] | null;
   proLocked: boolean;
   proLockFeature: () => "batch_print" | "card_size" | "font_size" | "theme";
   openProUpgradeDialog: (trigger: string) => void;
   choosePrintPrimary: (action: PrintPrimaryAction) => void;
   setCardDownloadBusy: Dispatch<SetStateAction<boolean>>;
   sections: Section[];
-  projectMeta: ReturnType<typeof useProjectMeta>;
   currentLayoutSettings: () => PrintLayoutSettings;
   revenueCatUserId: string | null;
-  setToastTone: (tone: ToastTone) => void;
-  setToastMessage: (message: string | null) => void;
   offerFeedbackDialog: (delayMs: number) => void;
-  showErrorToast: (message: string, action?: ToastAction | null) => void;
   printBlocked: boolean;
   sheets: PageSheet[];
   dispatchExport: Dispatch<CookbookExportEvent>;
@@ -53,7 +47,11 @@ export interface ExportActionsDeps {
   cookPilotUser: User | null;
 }
 
-export function useExportActions({ cardDownloadBusy, items, proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, setCardDownloadBusy, sections, projectMeta, currentLayoutSettings, revenueCatUserId, setToastTone, setToastMessage, offerFeedbackDialog, showErrorToast, printBlocked, sheets, dispatchExport, cookbookAccessReady, cookbookProjectId, cookPilotUser }: ExportActionsDeps) {
+export function useExportActions({ cardDownloadBusy, proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, setCardDownloadBusy, sections, currentLayoutSettings, revenueCatUserId, offerFeedbackDialog, printBlocked, sheets, dispatchExport, cookbookAccessReady, cookbookProjectId, cookPilotUser }: ExportActionsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { items } = usePrintJobStore();
+  const projectMeta = useProjectMetaStore();
+  const { setToastTone, setToastMessage, showErrorToast } = useToastStore();
   /**
    * The cards as a file, from the arrow on Print.
    *

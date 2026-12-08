@@ -7,25 +7,18 @@
  * settle before it shows. Moved out of the page unchanged.
  */
 import { isRecipeEntry } from "@/lib/bookPages";
-import type { useProjectMeta } from "@/lib/project";
 import { buildSections, namedSectionCount, type ProjectMeta } from "@/lib/project";
 import { type CookbookScaffoldPatch } from "@/lib/projectCopy";
 import { DEFAULT_COOKBOOK_PRESET_ID } from "@/lib/cookbookPresets";
 import { track } from "@/lib/analytics";
 import { reportCookbookCreated } from "@/lib/adTags";
 import { DEFAULT_COOKBOOK_TEMPLATE } from "@/lib/premiumTemplates";
-import type { CookbookFrontMatter, CoverConfig, PrintCardSize, QueueItem, RecipePrintTemplate } from "@/types/recipe";
+import type { CookbookFrontMatter, CoverConfig, QueueItem } from "@/types/recipe";
 import { Dispatch, MutableRefObject, SetStateAction } from "react";
+import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface CookbookBuildDeps {
   coverPhotoCandidates: string[];
-  template: RecipePrintTemplate;
-  cardSize: PrintCardSize;
-  setCardSize: Dispatch<SetStateAction<PrintCardSize>>;
-  setShowPhoto: Dispatch<SetStateAction<boolean>>;
-  projectMeta: ReturnType<typeof useProjectMeta>;
-  items: QueueItem[] | null;
-  setTemplate: Dispatch<SetStateAction<RecipePrintTemplate>>;
   setShowCookbookOfferDialog: Dispatch<SetStateAction<boolean>>;
   setCookbookBuilding: Dispatch<SetStateAction<boolean>>;
   followImportAfterScaffoldRef: MutableRefObject<boolean>;
@@ -39,7 +32,11 @@ export interface CookbookBuildDeps {
   cookbookPrice: string;
 }
 
-export function useCookbookBuild({ coverPhotoCandidates, template, cardSize, setCardSize, setShowPhoto, projectMeta, items, setTemplate, setShowCookbookOfferDialog, setCookbookBuilding, followImportAfterScaffoldRef, setFollowImportTick, activeNavIndexResetRef, setPendingFocusNavId, setBookHiddenUntilBuilt, arrivalAddSource, setAddDialogPrimarySource, setOpenAddOnArrival, cookbookPrice }: CookbookBuildDeps) {
+export function useCookbookBuild({ coverPhotoCandidates, setShowCookbookOfferDialog, setCookbookBuilding, followImportAfterScaffoldRef, setFollowImportTick, activeNavIndexResetRef, setPendingFocusNavId, setBookHiddenUntilBuilt, arrivalAddSource, setAddDialogPrimarySource, setOpenAddOnArrival, cookbookPrice }: CookbookBuildDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { template, cardSize, setCardSize, setShowPhoto, setTemplate } = useBookSettingsStore();
+  const projectMeta = useProjectMetaStore();
+  const { items } = usePrintJobStore();
   function defaultCover(): CoverConfig {
     // Lead with a confident, giftable title instead of exposing an empty-state
     // implementation detail such as "Untitled Cookbook".

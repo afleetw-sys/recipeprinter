@@ -4,31 +4,29 @@
  * The phone's sheets (the `mobile` feature, docs/print-architecture.md): the
  * book's structure, a chapter's long-press menu, the page's settings, recipe
  * cards' photos, and the print format.
- * Moved out of the print page's JSX unchanged (A-3); calls no hooks.
+ * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
 import { PAGE_SETTINGS_TAB_ENABLED } from "@/app/print/features/config";
-import type { useProjectMeta } from "@/lib/project";
 import { MobileBookSheet, MobileStructureSheet, PHOTOS_SHEET_NOTE } from "@/components/print/MobileStructureSheet";
 import { PointMenu } from "@/components/print/PointMenu";
 import { CardPhotosTiles } from "@/components/print/PrintSetupControls";
 import { MobileSheet } from "@/components/print/MobileSheet";
 import { PrintFormatToggle } from "@/components/print/PrintFormatToggle";
 import { ChevronDownIcon, PencilIcon, TrashIcon, ICON_SIZE } from "@/components/icons";
-import { PrintCardSize, Section } from "@/types/recipe";
+import { Section } from "@/types/recipe";
 import { PhotoChoice } from "@/components/print/photoStyle";
 import { PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import { Dispatch, SetStateAction } from "react";
 import { Access } from "@/lib/access/plans";
+import { useBookSettingsStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface MobileSheetsProps {
-  projectMeta: ReturnType<typeof useProjectMeta>;
   sections: Section[];
   bookPhotoStyle: PhotoChoice | null;
   applyBookPhotoStyle: (choice: PhotoChoice) => void;
   photoStyleTip: PhotoStyleTipState | null;
   dismissPhotoStyleTip: () => void;
   websitePhotosField: JSX.Element | null;
-  showSourceUrl: boolean;
   setBookShowSourceUrl: (next: SetStateAction<boolean>) => void;
   bookSheet: MobileBookSheet;
   setBookSheet: Dispatch<SetStateAction<MobileBookSheet>>;
@@ -43,14 +41,15 @@ export interface MobileSheetsProps {
   setAllShowPhoto: (next: SetStateAction<boolean>) => void;
   sizeMenuOpen: boolean;
   setSizeMenuOpen: Dispatch<SetStateAction<boolean>>;
-  cardSize: PrintCardSize;
-  setCardSize: Dispatch<SetStateAction<PrintCardSize>>;
   access: Access;
   hasPrintSettingsFields: boolean;
   renderPrintSettingsFields: () => JSX.Element;
 }
 
-export function MobileSheets({ projectMeta, sections, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, websitePhotosField, showSourceUrl, setBookShowSourceUrl, bookSheet, setBookSheet, phoneMenu, setPhoneMenu, moveSectionInBook, setPagesPanelOpen, requestDeleteSection, cookbookMode, renderPageSettings, cardPhotosSheet, setAllShowPhoto, sizeMenuOpen, setSizeMenuOpen, cardSize, setCardSize, access, hasPrintSettingsFields, renderPrintSettingsFields }: MobileSheetsProps) {
+export function MobileSheets({ sections, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, websitePhotosField, setBookShowSourceUrl, bookSheet, setBookSheet, phoneMenu, setPhoneMenu, moveSectionInBook, setPagesPanelOpen, requestDeleteSection, cookbookMode, renderPageSettings, cardPhotosSheet, setAllShowPhoto, sizeMenuOpen, setSizeMenuOpen, access, hasPrintSettingsFields, renderPrintSettingsFields }: MobileSheetsProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const projectMeta = useProjectMetaStore();
+  const { showSourceUrl, cardSize, setCardSize } = useBookSettingsStore();
   return (
     <>
       <MobileStructureSheet

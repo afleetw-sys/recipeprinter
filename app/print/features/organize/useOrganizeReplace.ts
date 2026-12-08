@@ -3,17 +3,14 @@
  * that carries the way back (A-3, out of the print page). No effects.
  */
 import { useCallback } from "react";
-import type { useQueue } from "@/lib/queue";
 import { latestHistoryStep, undoEdit } from "@/lib/editHistory";
 import type { QueueItem, Recipe } from "@/types/recipe";
-import { ToastAction } from "@/lib/useToast";
+import { useQueueStore, useToastStore } from "@/app/print/state/stores";
 
-export interface OrganizeReplaceDeps {
-  queue: ReturnType<typeof useQueue>;
-  showToast: (message: string, action?: ToastAction | null) => void;
-}
-
-export function useOrganizeReplace({ queue, showToast }: OrganizeReplaceDeps) {
+export function useOrganizeReplace() {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const queue = useQueueStore();
+  const { showToast } = useToastStore();
   /**
    * The organizer's Replace (lib/organizeReplace): every changed recipe in one
    * synchronous burst, so the edit history takes it as ONE step and a linked

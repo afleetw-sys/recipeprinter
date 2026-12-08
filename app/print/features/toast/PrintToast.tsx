@@ -2,20 +2,14 @@
 
 /**
  * The print page's toast (the `Toasts` owner, docs/print-architecture.md):
- * the message, its tone and its one action. Moved out of the print page's JSX unchanged (A-3); calls no hooks.
+ * the message, its tone and its one action. Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
 import { ICON_SIZE, XIcon } from "@/components/icons";
-import { ToastAction, ToastTone } from "@/lib/useToast";
+import { useToastStore } from "@/app/print/state/stores";
 
-export interface PrintToastProps {
-  toastMessage: string | null;
-  toastTone: ToastTone;
-  toastAction: ToastAction | null;
-  clearToast: () => void;
-  setToastMessage: (message: string | null) => void;
-}
-
-export function PrintToast({ toastMessage, toastTone, toastAction, clearToast, setToastMessage }: PrintToastProps) {
+export function PrintToast() {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { toastMessage, toastTone, toastAction, clearToast, setToastMessage } = useToastStore();
   return (
     <>
       {toastMessage && (

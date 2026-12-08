@@ -8,30 +8,19 @@
  * effects run in the same order, at the same point in the page, as before.
  */
 import { Dispatch, MutableRefObject, SetStateAction, useEffect } from "react";
-import type { useProjectMeta } from "@/lib/project";
 import type { useBookIdentity } from "./bookSession";
 import { deletePrintProject, PrintLayoutSettings } from "@/lib/printProjects";
 import { forgetWorkingBase, markWorkingCopyEdited } from "@/lib/workingBase";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { PendingSave, printProjectFingerprint } from "@/lib/printSave";
 import { autosaveVerdict, hasSomethingToSave, LOADED_BASELINE, shouldFlushOnHide } from "@/lib/printAutosave";
-import { PrintCardSize, QueueItem, RecipePrintTemplate } from "@/types/recipe";
 import { AccountSaveStatus } from "@/components/AccountControl";
-import { ThemeLook } from "@/lib/themeLooks";
 import { User } from "firebase/auth";
+import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore } from "./stores";
 
 export interface AutosaveDeps {
   savedProjectIdRef: MutableRefObject<string | null>;
   lastSavedFingerprintRef: MutableRefObject<string | null>;
-  items: QueueItem[] | null;
-  projectMeta: ReturnType<typeof useProjectMeta>;
-  cardSize: PrintCardSize;
-  template: RecipePrintTemplate;
-  doubleSided: boolean;
-  showPhoto: boolean;
-  showSourceUrl: boolean;
-  showCutLines: boolean;
-  showDescription: boolean;
   projectLoading: boolean;
   projectAttachChecked: boolean;
   cookbookMode: boolean;
@@ -40,11 +29,9 @@ export interface AutosaveDeps {
   saveStatus: AccountSaveStatus | null;
   lastAttemptedFingerprintRef: MutableRefObject<string | null>;
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
-  themeLooks: Partial<Record<RecipePrintTemplate, ThemeLook>>;
   cookPilotUser: User | null;
   savedToProfile: boolean;
   cookbookBuilding: boolean;
-  jobIds: string[] | null;
   saveInFlightRef: MutableRefObject<boolean>;
   queuedSaveRef: MutableRefObject<PendingSave | null>;
   identity: ReturnType<typeof useBookIdentity>;
@@ -53,7 +40,11 @@ export interface AutosaveDeps {
   flushOnHideRef: MutableRefObject<() => void>;
 }
 
-export function useAutosave({ savedProjectIdRef, lastSavedFingerprintRef, items, projectMeta, cardSize, template, doubleSided, showPhoto, showSourceUrl, showCutLines, showDescription, projectLoading, projectAttachChecked, cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, saveStatus, lastAttemptedFingerprintRef, handleSaveProject, themeLooks, cookPilotUser, savedToProfile, cookbookBuilding, jobIds, saveInFlightRef, queuedSaveRef, identity, keptOnItsOwnRef, setSaveStatus, flushOnHideRef }: AutosaveDeps) {
+export function useAutosave({ savedProjectIdRef, lastSavedFingerprintRef, projectLoading, projectAttachChecked, cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, saveStatus, lastAttemptedFingerprintRef, handleSaveProject, cookPilotUser, savedToProfile, cookbookBuilding, saveInFlightRef, queuedSaveRef, identity, keptOnItsOwnRef, setSaveStatus, flushOnHideRef }: AutosaveDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { items, jobIds } = usePrintJobStore();
+  const projectMeta = useProjectMetaStore();
+  const { cardSize, template, doubleSided, showPhoto, showSourceUrl, showCutLines, showDescription, themeLooks } = useBookSettingsStore();
   // Best-effort push to Firestore when the tab is being hidden/closed, so a
   // signed-in edit still inside the 1.5s autosave debounce isn't left only in
   // the local recovery mirror until the next visit. The durable localStorage

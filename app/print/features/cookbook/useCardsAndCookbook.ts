@@ -8,8 +8,6 @@
  * page unchanged; its one effect keeps its place among the page's effects.
  */
 import { MutableRefObject, useEffect, useRef, useState } from "react";
-import type { useQueue } from "@/lib/queue";
-import type { useProjectMeta } from "@/lib/project";
 import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
 import { isBookPage } from "@/lib/bookPages";
 import { waitingRecipesMayArrive } from "@/lib/cookbookFreeSize";
@@ -26,21 +24,18 @@ import { shouldSaveOnLeave } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
 import { PrintLayoutSettings } from "@/lib/printProjects";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import { ToastAction } from "@/lib/useToast";
+import { usePrintJobStore, useProjectMetaStore, useQueueStore, useToastStore } from "@/app/print/state/stores";
 
 export interface CardsAndCookbookDeps {
   cookPilotUser: User | null;
   cookbookMode: boolean;
-  projectMeta: ReturnType<typeof useProjectMeta>;
   recipeCount: number;
-  items: QueueItem[] | null;
   fieldSwitches: Partial<Record<FieldSwitchId, boolean>> | undefined;
   proBookMember: boolean;
   savedToProfile: boolean;
   cookbookProjectId: string;
   ownPhotosOnly: boolean;
   autosaveEnabledForCurrentMode: boolean;
-  queue: ReturnType<typeof useQueue>;
   saveInFlightRef: MutableRefObject<boolean>;
   queuedSaveRef: MutableRefObject<PendingSave | null>;
   lastSavedFingerprintRef: MutableRefObject<string | null>;
@@ -49,10 +44,14 @@ export interface CardsAndCookbookDeps {
   leavingHomeRef: MutableRefObject<boolean>;
   router: AppRouterInstance;
   openBookBought: boolean;
-  showToast: (message: string, action?: ToastAction | null) => void;
 }
 
-export function useCardsAndCookbook({ cookPilotUser, cookbookMode, projectMeta, recipeCount, items, fieldSwitches, proBookMember, savedToProfile, cookbookProjectId, ownPhotosOnly, autosaveEnabledForCurrentMode, queue, saveInFlightRef, queuedSaveRef, lastSavedFingerprintRef, currentLayoutSettings, handleSaveProject, leavingHomeRef, router, openBookBought, showToast }: CardsAndCookbookDeps) {
+export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, fieldSwitches, proBookMember, savedToProfile, cookbookProjectId, ownPhotosOnly, autosaveEnabledForCurrentMode, saveInFlightRef, queuedSaveRef, lastSavedFingerprintRef, currentLayoutSettings, handleSaveProject, leavingHomeRef, router, openBookBought }: CardsAndCookbookDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const projectMeta = useProjectMetaStore();
+  const { items } = usePrintJobStore();
+  const queue = useQueueStore();
+  const { showToast } = useToastStore();
   /** Recipe cards offer "Make a cookbook" from their ⋯, unless they were
       printed from a cookbook in the first place. Signed in only: the recipes a
       free book can't hold yet wait in the saved card project, and buying the

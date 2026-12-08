@@ -4,27 +4,27 @@
  * that needs none. No effects.
  */
 import { Dispatch, SetStateAction, useCallback } from "react";
-import type { useQueue } from "@/lib/queue";
-import type { PhotoStyle, useProjectMeta } from "@/lib/project";
+import type { PhotoStyle } from "@/lib/project";
 import { pageDeletionFor } from "@/lib/pageDeletion";
 import { type NavItem } from "@/lib/usePrintSheets";
-import { QueueItem, SlotPhotoMode } from "@/types/recipe";
+import { SlotPhotoMode } from "@/types/recipe";
 import { PendingDelete } from "@/lib/book/deletion";
+import { usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface PageDeletionDeps {
-  items: QueueItem[] | null;
   setPendingDelete: Dispatch<SetStateAction<PendingDelete | null>>;
   setRecipePhotoMode: (recipeId: string, mode: PhotoStyle) => void;
   sectionTitleForId: (sectionId: string) => string;
   itemIdsForSection: (sectionId: string) => string[];
   setArtPhoto: (sectionId: string, mode: SlotPhotoMode, opts?: { photoUrl?: string; gridImages?: string[]; }) => void;
   setArtCaption: (sectionId: string, caption: string | undefined) => void;
-  removeFromJob: (ids: Iterable<string>) => void;
-  queue: ReturnType<typeof useQueue>;
-  projectMeta: ReturnType<typeof useProjectMeta>;
 }
 
-export function usePageDeletion({ items, setPendingDelete, setRecipePhotoMode, sectionTitleForId, itemIdsForSection, setArtPhoto, setArtCaption, removeFromJob, queue, projectMeta }: PageDeletionDeps) {
+export function usePageDeletion({ setPendingDelete, setRecipePhotoMode, sectionTitleForId, itemIdsForSection, setArtPhoto, setArtCaption }: PageDeletionDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { items, removeFromJob } = usePrintJobStore();
+  const queue = useQueueStore();
+  const projectMeta = useProjectMetaStore();
   const requestDeleteNavItem = useCallback((navItem: NavItem) => {
     // Which page this is, decided in one tested place (lib/pageDeletion): a
     // kind not listed there used to fall through to "the front cover".

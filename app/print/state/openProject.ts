@@ -10,8 +10,6 @@
  * the same point in the page, as before.
  */
 import { Dispatch, MutableRefObject, SetStateAction, useEffect, useRef, useState } from "react";
-import type { useQueue } from "@/lib/queue";
-import type { useProjectMeta } from "@/lib/project";
 import type { useBookIdentity } from "./bookSession";
 import { isBookPage } from "@/lib/bookPages";
 import { savedProjectOpensAsCookbook, metaFromProject, loadPrintProject, loadPrintProjectHead } from "@/lib/printProjects";
@@ -22,20 +20,18 @@ import { importsKnownUnlimited } from "@/lib/importMeter";
 import { captureImportStartsFresh } from "@/lib/recipePrinterPurchases";
 import { track } from "@/lib/analytics";
 import { readCurrentPrintJobIds } from "@/lib/queue";
-import type { PrintCardSize, PrintProject, PrintProjectSettings, QueueItem, RecipePrintTemplate } from "@/types/recipe";
+import type { PrintProject, PrintProjectSettings } from "@/types/recipe";
 import { hasPendingImport, takePendingImport } from "@/lib/pendingImport";
 import { hasSomethingToSave, keepsItself, LOADED_BASELINE } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
 import { AccountSaveStatus } from "@/components/AccountControl";
 import { CustomerInfoLoadStatus, EffectiveCustomerInfo } from "@/lib/proAccessFallback";
+import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "./stores";
 
 export interface OpenProjectDeps {
   accountProjectId: string | null;
   setProjectLoading: Dispatch<SetStateAction<boolean>>;
   cookPilotAuthReady: boolean;
-  projectMeta: ReturnType<typeof useProjectMeta>;
-  queue: ReturnType<typeof useQueue>;
-  replaceJob: Dispatch<SetStateAction<string[] | null>>;
   applySavedSettings: (saved: PrintProjectSettings) => void;
   identity: ReturnType<typeof useBookIdentity>;
   cookPilotUser: User | null;
@@ -53,11 +49,8 @@ export interface OpenProjectDeps {
   consumedPendingImportRef: MutableRefObject<boolean>;
   beginCookbookBuild: (options?: { offerAfter?: boolean; followImport?: boolean }) => void;
   effectiveCustomerInfo: EffectiveCustomerInfo;
-  template: RecipePrintTemplate;
-  cardSize: PrintCardSize;
   customerInfoStatus: CustomerInfoLoadStatus;
   savedProjectId: string | null;
-  items: QueueItem[] | null;
   everKeptProjectId: string | null;
   projectLoading: boolean;
   projectAttachChecked: boolean;
@@ -67,7 +60,12 @@ export interface OpenProjectDeps {
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
 }
 
-export function useOpenProject({ accountProjectId, setProjectLoading, cookPilotAuthReady, projectMeta, queue, replaceJob, applySavedSettings, identity, cookPilotUser, projectRevisionRef, lastSavedFingerprintRef, lastAttemptedFingerprintRef, lastSavedCookbookModeRef, setSaveStatus, setProjectAccess, savedProjectIdRef, cookbookProjectId, cookbookMode, initialQueueIdsRef, idsParam, consumedPendingImportRef, beginCookbookBuild, effectiveCustomerInfo, template, cardSize, customerInfoStatus, savedProjectId, items, everKeptProjectId, projectLoading, projectAttachChecked, cookbookBuilding, saveInFlightRef, quietFirstSaveRef, handleSaveProject }: OpenProjectDeps) {
+export function useOpenProject({ accountProjectId, setProjectLoading, cookPilotAuthReady, applySavedSettings, identity, cookPilotUser, projectRevisionRef, lastSavedFingerprintRef, lastAttemptedFingerprintRef, lastSavedCookbookModeRef, setSaveStatus, setProjectAccess, savedProjectIdRef, cookbookProjectId, cookbookMode, initialQueueIdsRef, idsParam, consumedPendingImportRef, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, savedProjectId, everKeptProjectId, projectLoading, projectAttachChecked, cookbookBuilding, saveInFlightRef, quietFirstSaveRef, handleSaveProject }: OpenProjectDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const projectMeta = useProjectMetaStore();
+  const queue = useQueueStore();
+  const { replaceJob, items } = usePrintJobStore();
+  const { template, cardSize } = useBookSettingsStore();
   /**
    * Show the loading state the moment a DIFFERENT project is asked for.
    *

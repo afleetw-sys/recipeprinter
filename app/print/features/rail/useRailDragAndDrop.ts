@@ -8,10 +8,10 @@
  * into view. Moved out of the page unchanged.
  */
 import { Dispatch, MutableRefObject, SetStateAction, useEffect, useRef } from "react";
-import type { useProjectMeta } from "@/lib/project";
 import { useRailDrag, type RailDragKind, type RailDropResolved } from "@/lib/useRailDrag";
 import { QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
+import { useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface RailDragAndDropDeps {
   /** The rail's scrolling list, which every drop is measured against. */
@@ -20,7 +20,6 @@ export interface RailDragAndDropDeps {
   effectiveRailSelection: Set<string>;
   orderedRailSelection: (selection?: ReadonlySet<string>) => string[];
   organizeMode: boolean;
-  projectMeta: ReturnType<typeof useProjectMeta>;
   clearRailSelection: () => void;
   setEditingSectionId: Dispatch<SetStateAction<string | null>>;
   setEditingSectionTitle: Dispatch<SetStateAction<string>>;
@@ -37,7 +36,9 @@ export interface RailDragAndDropDeps {
   setPendingRailChapterFocusId: Dispatch<SetStateAction<string | null>>;
 }
 
-export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, projectMeta, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, setPendingFocusNavId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, markCustomOrder, navItems, pendingImportItems, pendingRailChapterFocusId, setPendingRailChapterFocusId }: RailDragAndDropDeps) {
+export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, setPendingFocusNavId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, markCustomOrder, navItems, pendingImportItems, pendingRailChapterFocusId, setPendingRailChapterFocusId }: RailDragAndDropDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const projectMeta = useProjectMetaStore();
   // ── Rail geometry, measured once per drag rather than once per frame ──────
   // `useRailDrag` re-resolves the drop target on EVERY animation frame, so this
   // ran `querySelectorAll` + `getBoundingClientRect` over every rail row 60

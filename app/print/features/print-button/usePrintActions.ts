@@ -7,7 +7,6 @@
  */
 import { Dispatch, MutableRefObject, SetStateAction, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { printDocumentTitle } from "@/lib/printDocumentTitle";
-import type { useProjectMeta } from "@/lib/project";
 import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
 import { openInSafari, packPrintHandoff, printHandoffUrl } from "@/lib/printHandoff";
 import { track } from "@/lib/analytics";
@@ -15,11 +14,10 @@ import { purchaseGate } from "@/lib/purchaseAccess";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { isIOSPrinter, printNeedsLiveGesture } from "@/lib/printGesture";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
-import { PrintCardSize, QueueItem, RecipePrintTemplate } from "@/types/recipe";
 import { User } from "firebase/auth";
-import { ToastTone } from "@/lib/useToast";
 import { CookbookPreset } from "@/lib/cookbookPresets";
 import type { usePrintOutput } from "@/app/print/state/output";
+import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
 
 export interface PrintActionsDeps {
   /** The page arrived from an app's print hand-off (read once, at module scope, in the page). */
@@ -28,13 +26,6 @@ export interface PrintActionsDeps {
   printBlocked: boolean;
   cookbookMode: boolean;
   choosePrintPrimary: (action: PrintPrimaryAction) => void;
-  projectMeta: ReturnType<typeof useProjectMeta>;
-  items: QueueItem[] | null;
-  template: RecipePrintTemplate;
-  cardSize: PrintCardSize;
-  showPhoto: boolean;
-  doubleSided: boolean;
-  twoPerSheet: boolean;
   twoPerSheetOffered: boolean;
   handoffPhotosRef: MutableRefObject<Map<string, string>>;
   handoffPassRef: MutableRefObject<string | null>;
@@ -50,8 +41,6 @@ export interface PrintActionsDeps {
   purchaseCookbookAndContinue: (onUnlocked: (freshPurchase: boolean) => void) => Promise<void>;
   cookPilotUser: User | null;
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
-  setToastTone: (tone: ToastTone) => void;
-  setToastMessage: (message: string | null) => void;
   setCookbookJustPurchased: Dispatch<SetStateAction<boolean>>;
   proLockFeature: () => "batch_print" | "card_size" | "font_size" | "theme";
   openProUpgradeDialog: (trigger: string) => void;
@@ -61,7 +50,12 @@ export interface PrintActionsDeps {
   printPending: boolean;
 }
 
-export function usePrintActions({ arrivedByHandoff, output, printBlocked, cookbookMode, choosePrintPrimary, projectMeta, items, template, cardSize, showPhoto, doubleSided, twoPerSheet, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, releasePrintPress, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, setPrintPending, cookbookLocked, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, setToastTone, setToastMessage, setCookbookJustPurchased, proLockFeature, openProUpgradeDialog, activePreset, cookbookJustPurchased, setShowCookbookPrintDialog, printPending }: PrintActionsDeps) {
+export function usePrintActions({ arrivedByHandoff, output, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, releasePrintPress, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, setPrintPending, cookbookLocked, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, setCookbookJustPurchased, proLockFeature, openProUpgradeDialog, activePreset, cookbookJustPurchased, setShowCookbookPrintDialog, printPending }: PrintActionsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const projectMeta = useProjectMetaStore();
+  const { items } = usePrintJobStore();
+  const { template, cardSize, showPhoto, doubleSided, twoPerSheet } = useBookSettingsStore();
+  const { setToastTone, setToastMessage } = useToastStore();
   // The press spinner and the warm-up draw are the Output store's
   // (app/print/state/output.ts); a cookbook's Print opens the export screen.
   const pressPrint = (event: ReactPointerEvent) => output.pressPrint(event, printBlocked);

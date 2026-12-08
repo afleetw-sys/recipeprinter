@@ -7,7 +7,6 @@
  * render-time configure call keep their order.
  */
 import { Ownership, plansInclude } from "@/lib/access/plans";
-import type { useQueue } from "@/lib/queue";
 import { MutableRefObject, useEffect, useRef, useState } from "react";
 import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
 import { choiceLimit, needsChoice, type RecipeChoice } from "@/lib/recipeChoice";
@@ -23,9 +22,9 @@ import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { projectFullMessage } from "@/lib/projectCapacity";
 import { CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
 import { User } from "firebase/auth";
-import { ToastAction } from "@/lib/useToast";
 import { Swap } from "@/lib/book/landing";
 import { CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
+import { usePrintJobStore, useQueueStore, useToastStore } from "@/app/print/state/stores";
 
 export interface ImportGatesDeps {
   owned: Ownership;
@@ -38,22 +37,22 @@ export interface ImportGatesDeps {
   purchaseCookbookAndContinue: (onUnlocked: (freshPurchase: boolean) => void) => Promise<void>;
   cookPilotUser: User | null;
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
-  queue: ReturnType<typeof useQueue>;
-  showToast: (message: string, action?: ToastAction | null) => void;
   openProUpgradeDialogRef: MutableRefObject<(trigger: string) => void>;
   singleRecipeOnly: boolean;
   swapRef: MutableRefObject<Swap | null>;
-  removeFromJob: (ids: Iterable<string>) => void;
   recipeChoice: RecipeChoice | null;
   holdRecipeChoice: (next: RecipeChoice | null) => void;
   openBookBought: boolean;
   importsUnlimited: boolean;
   customerInfoStatus: CustomerInfoLoadStatus;
   openProUpgradeDialog: (trigger: string) => void;
-  showErrorToast: (message: string, action?: ToastAction | null) => void;
 }
 
-export function useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, cookbookPurchaseThenRef, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, queue, showToast, openProUpgradeDialogRef, singleRecipeOnly, swapRef, removeFromJob, recipeChoice, holdRecipeChoice, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog, showErrorToast }: ImportGatesDeps) {
+export function useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, cookbookPurchaseThenRef, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, swapRef, recipeChoice, holdRecipeChoice, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog }: ImportGatesDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const queue = useQueueStore();
+  const { showToast, showErrorToast } = useToastStore();
+  const { removeFromJob } = usePrintJobStore();
   // An unbought cookbook's free preview size (lib/cookbookFreeSize): how many
   // more recipes this book can take, or null when nothing caps it (a bought
   // book, a card project, or the allowance not live yet).

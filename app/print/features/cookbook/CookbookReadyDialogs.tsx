@@ -2,7 +2,7 @@
 
 /**
  * Spending a redeemed gift cookbook, and the Cookbook ready dialog (the
- * `cookbook` feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3); calls no hooks.
+ * `cookbook` feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
 import { CookbookReadyDialog } from "@/components/CookbookReadyDialog";
 import { downloadPreparedFile } from "@/lib/cookbookPdfExport";
@@ -12,9 +12,10 @@ import { track } from "@/lib/analytics";
 import { GiftCreditChoice } from "@/lib/useCookbookPurchase";
 import { Dispatch, SetStateAction } from "react";
 import { CookbookExportEvent, CookbookExportState } from "@/app/print/state/output";
-import { CookbookPresetId, QueueItem } from "@/types/recipe";
+import { CookbookPresetId } from "@/types/recipe";
 import { CoverSheetSpec } from "@/types/export";
 import { CookbookPreset } from "@/lib/cookbookPresets";
+import { usePrintJobStore } from "@/app/print/state/stores";
 
 export interface CookbookReadyDialogsProps {
   giftCreditPrompt: { credits: number; } | null;
@@ -28,12 +29,13 @@ export interface CookbookReadyDialogsProps {
   cookbookExport: CookbookExportState;
   downloadCookbookCover: (coverSheet?: CoverSheetSpec) => Promise<void>;
   activePreset: CookbookPreset;
-  items: QueueItem[] | null;
   setCookPilotLoginReason: Dispatch<SetStateAction<"default" | "purchase" | "save">>;
   setShowCookPilotLogin: Dispatch<SetStateAction<boolean>>;
 }
 
-export function CookbookReadyDialogs({ giftCreditPrompt, answerGiftCreditPrompt, showCookbookPrintDialog, cookbookJustPurchased, setShowCookbookPrintDialog, setCookbookJustPurchased, dispatchExport, exportCookbookAs, cookbookExport, downloadCookbookCover, activePreset, items, setCookPilotLoginReason, setShowCookPilotLogin }: CookbookReadyDialogsProps) {
+export function CookbookReadyDialogs({ giftCreditPrompt, answerGiftCreditPrompt, showCookbookPrintDialog, cookbookJustPurchased, setShowCookbookPrintDialog, setCookbookJustPurchased, dispatchExport, exportCookbookAs, cookbookExport, downloadCookbookCover, activePreset, setCookPilotLoginReason, setShowCookPilotLogin }: CookbookReadyDialogsProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { items } = usePrintJobStore();
   return (
     <>
       {/* A redeemed gift cookbook is spent only when the cook says so. The

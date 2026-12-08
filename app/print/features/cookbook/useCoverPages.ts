@@ -8,12 +8,12 @@
  * unchanged; no effects.
  */
 import { coverSideOf } from "@/lib/pageDeletion";
-import type { useProjectMeta } from "@/lib/project";
 import { type BookPageSlot } from "@/components/print/PageRail";
 import { type NavItem } from "@/lib/usePrintSheets";
 import { track } from "@/lib/analytics";
-import type { CoverConfig, RecipePrintTemplate } from "@/types/recipe";
+import type { CoverConfig } from "@/types/recipe";
 import { Dispatch, SetStateAction } from "react";
+import { useBookSettingsStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 
 // A ready-made dedication seeded when the page is turned on — real, editable
@@ -22,13 +22,14 @@ import { Dispatch, SetStateAction } from "react";
 const DEFAULT_DEDICATION_BODY = "For the ones who taught us to cook, and who made every table feel like home.";
 
 export interface CoverPagesDeps {
-  projectMeta: ReturnType<typeof useProjectMeta>;
-  template: RecipePrintTemplate;
   defaultCover: () => CoverConfig;
   setPendingFocusNavId: Dispatch<SetStateAction<string | null>>;
 }
 
-export function useCoverPages({ projectMeta, template, defaultCover, setPendingFocusNavId }: CoverPagesDeps) {
+export function useCoverPages({ defaultCover, setPendingFocusNavId }: CoverPagesDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const projectMeta = useProjectMetaStore();
+  const { template } = useBookSettingsStore();
   function coverSideFromNavItem(navItem: NavItem): "front" | "back" | "dedication" {
     return coverSideOf(navItem);
   }

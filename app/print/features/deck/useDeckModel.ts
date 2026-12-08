@@ -5,20 +5,21 @@
  * effects, so where it is called changes no effect order.
  */
 import { useCallback, useMemo } from "react";
-import type { useQueue } from "@/lib/queue";
 import { type NavItem } from "@/lib/usePrintSheets";
 import { Section } from "@/types/recipe";
 import { Replacing } from "@/app/print/state/importLanding";
+import { useQueueStore } from "@/app/print/state/stores";
 
 export interface DeckModelDeps {
   sections: Section[];
   navItems: NavItem[];
   replacing: Replacing | null;
-  queue: ReturnType<typeof useQueue>;
   isOursToAwait: (id: string) => boolean;
 }
 
-export function useDeckModel({ sections, navItems, replacing, queue, isOursToAwait }: DeckModelDeps) {
+export function useDeckModel({ sections, navItems, replacing, isOursToAwait }: DeckModelDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const queue = useQueueStore();
   // Per-recipe photo now travels baked into each slot's `showPhoto` (resolved
   // in usePrintSheets against the committed frame), so there's no global
   // preview-photo flag to thread to the faces anymore.

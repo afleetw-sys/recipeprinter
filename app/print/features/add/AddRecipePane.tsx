@@ -2,16 +2,15 @@
 
 /**
  * The Add dialog (the `add` feature, docs/print-architecture.md), with
- * "Your recipes" in it for a signed-in cook. Moved out of the print page's JSX unchanged (A-3); calls no hooks.
+ * "Your recipes" in it for a signed-in cook. Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
 import { AddRecipeDialog } from "@/components/AddRecipeDialog";
-import type { useQueue } from "@/lib/queue";
-import type { useProjectMeta } from "@/lib/project";
 import { track } from "@/lib/analytics";
 import { SavedRecipesContext } from "@/components/import/SavedRecipesSource";
 import { QueueItem, Section } from "@/types/recipe";
 import { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { Swap } from "@/lib/book/landing";
+import { useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface AddRecipePaneProps {
   savedRecipesSource: { uid: string; currentProjectId: string; onAdd: (copies: QueueItem[]) => number; } | null;
@@ -26,9 +25,7 @@ export interface AddRecipePaneProps {
   addingFirstRecipe: boolean;
   swapDialogOpen: boolean;
   addDialogPrimarySource: "paprika" | null;
-  queue: ReturnType<typeof useQueue>;
   armSwap: () => void;
-  projectMeta: ReturnType<typeof useProjectMeta>;
   multiRecipeAddLocked: boolean;
   singleRecipeOnly: boolean;
   openProUpgradeDialog: (trigger: string) => void;
@@ -37,7 +34,10 @@ export interface AddRecipePaneProps {
   sections: Section[];
 }
 
-export function AddRecipePane({ savedRecipesSource, showAddRecipeDialog, setShowAddRecipeDialog, setAddDialogFrom, setAddingFirstRecipe, setAddDialogPrimarySource, setSwapDialogOpen, swapRef, cancelSwap, addingFirstRecipe, swapDialogOpen, addDialogPrimarySource, queue, armSwap, projectMeta, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, addDialogFrom, sections }: AddRecipePaneProps) {
+export function AddRecipePane({ savedRecipesSource, showAddRecipeDialog, setShowAddRecipeDialog, setAddDialogFrom, setAddingFirstRecipe, setAddDialogPrimarySource, setSwapDialogOpen, swapRef, cancelSwap, addingFirstRecipe, swapDialogOpen, addDialogPrimarySource, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, addDialogFrom, sections }: AddRecipePaneProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const queue = useQueueStore();
+  const projectMeta = useProjectMetaStore();
   return (
     <>
       {/* "Your recipes" in the Add dialog: signed in only (it reads the

@@ -5,15 +5,13 @@
  * selection, and the selection clears when the book changes. Called where these
  * three effects ran in the page, in the same order.
  */
-import { PendingDelete } from "@/lib/book/deletion";
 import { NavItem } from "@/lib/usePrintSheets";
-import { QueueItem } from "@/types/recipe";
 import { Dispatch, MutableRefObject, SetStateAction, useEffect } from "react";
+import { usePendingDeleteStore, usePrintJobStore } from "@/app/print/state/stores";
 
 export interface RailKeyboardDeps {
   activeNavItem: NavItem | null;
   showAddRecipeDialog: boolean;
-  pendingDelete: PendingDelete | null;
   showDonateDialog: boolean;
   showFeedbackDialog: boolean;
   showCookPilotLogin: boolean;
@@ -24,10 +22,12 @@ export interface RailKeyboardDeps {
   setAddMenuOpen: Dispatch<SetStateAction<boolean>>;
   clearRailSelection: () => void;
   cookbookMode: boolean;
-  items: QueueItem[] | null;
 }
 
-export function useRailKeyboard({ activeNavItem, showAddRecipeDialog, pendingDelete, showDonateDialog, showFeedbackDialog, showCookPilotLogin, requestDeleteNavItem, effectiveRailSelection, addMenuOpen, addMenuRef, setAddMenuOpen, clearRailSelection, cookbookMode, items }: RailKeyboardDeps) {
+export function useRailKeyboard({ activeNavItem, showAddRecipeDialog, showDonateDialog, showFeedbackDialog, showCookPilotLogin, requestDeleteNavItem, effectiveRailSelection, addMenuOpen, addMenuRef, setAddMenuOpen, clearRailSelection, cookbookMode }: RailKeyboardDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { pendingDelete } = usePendingDeleteStore();
+  const { items } = usePrintJobStore();
   // Delete/Backspace on the selected recipe opens a confirm dialog rather
   // than deleting immediately — but only when focus isn't inside an editable
   // field (inline title/ingredient/step editing uses real inputs, where

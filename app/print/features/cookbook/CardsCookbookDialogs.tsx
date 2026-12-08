@@ -2,20 +2,20 @@
 
 /**
  * Make a cookbook from these cards, and Print as cards (the `cookbook`
- * feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3); calls no hooks.
+ * feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
 import { isBookPage } from "@/lib/bookPages";
 import { PrintAsCardsDialog } from "@/components/print/PrintAsCardsDialog";
 import { MakeCookbookDialog } from "@/components/print/MakeCookbookDialog";
 import { Dispatch, SetStateAction } from "react";
-import { QueueItem, Section } from "@/types/recipe";
+import { Section } from "@/types/recipe";
 import { CookbookOffer } from "@/lib/cookbookProduct";
+import { usePrintJobStore } from "@/app/print/state/stores";
 
 export interface CardsCookbookDialogsProps {
   makeCookbookOffered: boolean;
   makeCookbookOpen: boolean;
   setMakeCookbookOpen: Dispatch<SetStateAction<boolean>>;
-  items: QueueItem[] | null;
   cookbookPrice: string;
   cookbookFullPrice: string;
   cookbookOffer: CookbookOffer;
@@ -30,7 +30,9 @@ export interface CardsCookbookDialogsProps {
   printRecipesAsCards: (itemIds: string[], keepInSync: boolean) => Promise<void>;
 }
 
-export function CardsCookbookDialogs({ makeCookbookOffered, makeCookbookOpen, setMakeCookbookOpen, items, cookbookPrice, cookbookFullPrice, cookbookOffer, isPartner, proBookMember, makeCookbookFromCards, cookbookMode, printCardsOpen, setPrintCardsOpen, sections, printCardsInitialIds, printRecipesAsCards }: CardsCookbookDialogsProps) {
+export function CardsCookbookDialogs({ makeCookbookOffered, makeCookbookOpen, setMakeCookbookOpen, cookbookPrice, cookbookFullPrice, cookbookOffer, isPartner, proBookMember, makeCookbookFromCards, cookbookMode, printCardsOpen, setPrintCardsOpen, sections, printCardsInitialIds, printRecipesAsCards }: CardsCookbookDialogsProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { items } = usePrintJobStore();
   return (
     <>
       {makeCookbookOffered && (

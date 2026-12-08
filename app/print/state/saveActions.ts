@@ -8,42 +8,29 @@
  */
 import { Dispatch, MutableRefObject, SetStateAction, useRef } from "react";
 import type { useBookIdentity } from "./bookSession";
-import type { useQueue } from "@/lib/queue";
-import type { useProjectMeta } from "@/lib/project";
 import { materializeProjectPhotos } from "@/lib/photoStorage";
 import { savePrintProject, assemblePrintProject, projectContentFromMeta, type PrintLayoutSettings, loadPrintProjectHead, PrintProjectConflictError } from "@/lib/printProjects";
 import { adoptAnonymousProject, readAdoptionManifest } from "@/lib/anonymousProjectAdoption";
 import { forgetCookbookPurchaseAfterSignIn } from "@/lib/purchaseAfterSignIn";
 import { rememberWorkingBase } from "@/lib/workingBase";
 import { track } from "@/lib/analytics";
-import type { PrintCardSize, PrintProject, QueueItem, RecipePrintTemplate, Section } from "@/types/recipe";
+import type { PrintProject, Section } from "@/types/recipe";
 import { type PendingSave } from "@/lib/printSave";
 import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
 import { PROJECT_SIZE_WARNING_BYTES } from "@/lib/projectCapacity";
 import { hasSomethingToSave } from "@/lib/printAutosave";
-import { ThemeLook } from "@/lib/themeLooks";
 import { User } from "firebase/auth";
 import { AccountSaveStatus } from "@/components/AccountControl";
-import { ToastAction } from "@/lib/useToast";
+import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useToastStore } from "./stores";
 
 export interface SaveActionsDeps {
-  cardSize: PrintCardSize;
-  template: RecipePrintTemplate;
-  doubleSided: boolean;
-  showPhoto: boolean;
-  showSourceUrl: boolean;
-  showDescription: boolean;
-  showCutLines: boolean;
   fontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;
   photoScale: 1 | 1.1 | 0.9;
-  themeLooks: Partial<Record<RecipePrintTemplate, ThemeLook>>;
   cookPilotUser: User | null;
-  items: QueueItem[] | null;
   savedProjectIdRef: MutableRefObject<string | null>;
   cookbookProjectId: string;
   accountProjectId: string | null;
   cookbookMode: boolean;
-  projectMeta: ReturnType<typeof useProjectMeta>;
   sections: Section[];
   projectRevisionRef: MutableRefObject<number>;
   saveFollowUp: { armThroughSignIn: (projectId: string) => void; armUntilAttached: () => void; cancel: () => void; };
@@ -61,13 +48,17 @@ export interface SaveActionsDeps {
   quietFirstSaveRef: MutableRefObject<boolean>;
   setLastSavedAt: Dispatch<SetStateAction<number | null>>;
   identity: ReturnType<typeof useBookIdentity>;
-  showToast: (message: string, action?: ToastAction | null) => void;
-  queue: ReturnType<typeof useQueue>;
   savedProjectId: string | null;
   saveStatus: AccountSaveStatus | null;
 }
 
-export function useSaveActions({ cardSize, template, doubleSided, showPhoto, showSourceUrl, showDescription, showCutLines, fontScale, photoScale, themeLooks, cookPilotUser, items, savedProjectIdRef, cookbookProjectId, accountProjectId, cookbookMode, projectMeta, sections, projectRevisionRef, saveFollowUp, setCookPilotLoginReason, setShowCookPilotLogin, projectAttachChecked, setSaveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, adoptionOverwriteApprovedRef, saveGenerationRef, lastSavedCookbookModeRef, lastSavedFingerprintRef, quietFirstSaveRef, setLastSavedAt, identity, showToast, queue, savedProjectId, saveStatus }: SaveActionsDeps) {
+export function useSaveActions({ fontScale, photoScale, cookPilotUser, savedProjectIdRef, cookbookProjectId, accountProjectId, cookbookMode, sections, projectRevisionRef, saveFollowUp, setCookPilotLoginReason, setShowCookPilotLogin, projectAttachChecked, setSaveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, adoptionOverwriteApprovedRef, saveGenerationRef, lastSavedCookbookModeRef, lastSavedFingerprintRef, quietFirstSaveRef, setLastSavedAt, identity, savedProjectId, saveStatus }: SaveActionsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { cardSize, template, doubleSided, showPhoto, showSourceUrl, showDescription, showCutLines, themeLooks } = useBookSettingsStore();
+  const { items } = usePrintJobStore();
+  const projectMeta = useProjectMetaStore();
+  const { showToast } = useToastStore();
+  const queue = useQueueStore();
   /** What this page has set up on screen, as the layout half of a project's
       settings. The device shelf reads its stored equivalent instead — see
       `PrintLayoutSettings`. */

@@ -3,11 +3,10 @@
 /**
  * The phone's bottom bar (the `mobile` feature, docs/print-architecture.md):
  * its tools, and Print under them.
- * Moved out of the print page's JSX unchanged (A-3); calls no hooks.
+ * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { PAGE_SETTINGS_TAB_ENABLED } from "@/app/print/features/config";
-import type { useProjectMeta } from "@/lib/project";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
 import { phoneAddTileLabel } from "@/lib/bookCapAdd";
 import { PagesIcon, SettingsIcon, CrownIcon, ICON_SIZE, ImageIcon, PlusIcon, PrintIcon, DownloadIcon, SizeIcon, SpinnerIcon, TemplateIcon } from "@/components/icons";
@@ -16,6 +15,7 @@ import { MobileBookSheet } from "@/components/print/MobileStructureSheet";
 import { Dispatch, SetStateAction } from "react";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { ExportOutput } from "@/types/export";
+import { useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface MobileToolbarProps {
   mobileBarRef: (bar: HTMLDivElement | null) => void;
@@ -31,7 +31,6 @@ export interface MobileToolbarProps {
   bookSheet: MobileBookSheet;
   setSizeMenuOpen: Dispatch<SetStateAction<boolean>>;
   setBookSheet: Dispatch<SetStateAction<MobileBookSheet>>;
-  projectMeta: ReturnType<typeof useProjectMeta>;
   sizeMenuOpen: boolean;
   mobileDrawer: "template" | null;
   setMobileDrawer: Dispatch<SetStateAction<"template" | null>>;
@@ -48,7 +47,9 @@ export interface MobileToolbarProps {
   handleDownloadCards: (output: ExportOutput) => Promise<void>;
 }
 
-export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, projectMeta, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, cardDownloadBusy, handleDownloadCards }: MobileToolbarProps) {
+export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, cardDownloadBusy, handleDownloadCards }: MobileToolbarProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const projectMeta = useProjectMetaStore();
   return (
     <div ref={mobileBarRef} className="recipe-mobile-actions no-print">
       {/* No tip line above the tools (Amelia, 2026-11-10): the bar is the

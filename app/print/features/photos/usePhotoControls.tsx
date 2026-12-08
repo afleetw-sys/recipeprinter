@@ -10,11 +10,10 @@
  */
 import { Dispatch, MutableRefObject, useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { ImagePicker } from "@/components/ImagePicker";
-import type { useQueue } from "@/lib/queue";
 import { CHAPTER_PAGE_LAYOUTS, CHAPTER_PHOTO_LAYOUTS, COVER_PHOTO_PLACEMENTS, coverName, coverSidePlacement } from "./photoOptions";
 import { bookPhotoChoice } from "@/lib/bookPhotoChoice";
 import { BOOK_PHOTO_OPTIONS, PHOTO_STYLE_OPTIONS, photoChoiceParts, type PhotoChoice } from "@/components/print/photoStyle";
-import { type PhotoStyle, resolveCardPhotoMode, resolveArtPhotoMode, type useProjectMeta } from "@/lib/project";
+import { type PhotoStyle, resolveCardPhotoMode, resolveArtPhotoMode } from "@/lib/project";
 import { coverShowsPhoto, coverWithPhotoLayout, slotPickerPhoto } from "@/lib/photoChoices";
 import { isDeckMobile } from "@/lib/useDeckScroller";
 import { markPhotoStyleTipSeen, photoStyleTipSeen, recordPhotoChoice, shouldOfferBookPhotoStyle, type PhotoStyleStreak } from "@/lib/photoStyleStreak";
@@ -25,18 +24,14 @@ import type { PhotoCrop } from "@/components/PhotoCropEditor";
 import type { CoverConfig, QueueItem, Recipe, Section } from "@/types/recipe";
 import { heroCrop, historyAfterReplacing, recipePhotoChoices, photoModeForNewPhoto } from "@/lib/bookPhotos";
 import type { MobileBookSheet } from "@/components/print/MobileStructureSheet";
+import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface PhotoControlsDeps {
-  items: QueueItem[] | null;
   cookbookMode: boolean;
   photoChoiceFor: (recipeId: string) => PhotoChoice;
-  projectMeta: ReturnType<typeof useProjectMeta>;
-  showPhoto: boolean;
   bookImageOf: (item: QueueItem) => string | undefined;
   photoStyle: PhotoStyle;
   bookPhotoAbove: boolean;
-  setShowSourceUrl: Dispatch<SetStateAction<boolean>>;
-  setShowPhoto: Dispatch<SetStateAction<boolean>>;
   sections: Section[];
   photoDialogSignal: (key: string) => number | undefined;
   clearPhotoDialogSignal: (key: string) => void;
@@ -47,7 +42,6 @@ export interface PhotoControlsDeps {
   setPendingFocusRecipeId: Dispatch<SetStateAction<string | null>>;
   openPhotoDialog: (key: string) => void;
   ownPhotosOnly: boolean;
-  queue: ReturnType<typeof useQueue>;
   photoModeFor: (recipeId: string) => PhotoStyle;
   setMobileDrawer: Dispatch<SetStateAction<"template" | null>>;
   setBookSheet: Dispatch<SetStateAction<MobileBookSheet>>;
@@ -62,7 +56,12 @@ export interface PhotoControlsDeps {
   setCoverForSide: (side: "front" | "back" | "dedication", cover: CoverConfig | undefined) => void;
 }
 
-export function usePhotoControls({ items, cookbookMode, photoChoiceFor, projectMeta, showPhoto, bookImageOf, photoStyle, bookPhotoAbove, setShowSourceUrl, setShowPhoto, sections, photoDialogSignal, clearPhotoDialogSignal, bookSectionImages, showEmptyFields, activeRecipeId, keepEditingRef, setPendingFocusRecipeId, openPhotoDialog, ownPhotosOnly, queue, photoModeFor, setMobileDrawer, setBookSheet, setSidePanelsHidden, coverPhotoCandidates, previewDims, importedBookPhotoOf, updateRecipeAndRevealPhoto, recipeCount, coverForSide, defaultCover, setCoverForSide }: PhotoControlsDeps) {
+export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, photoStyle, bookPhotoAbove, sections, photoDialogSignal, clearPhotoDialogSignal, bookSectionImages, showEmptyFields, activeRecipeId, keepEditingRef, setPendingFocusRecipeId, openPhotoDialog, ownPhotosOnly, photoModeFor, setMobileDrawer, setBookSheet, setSidePanelsHidden, coverPhotoCandidates, previewDims, importedBookPhotoOf, updateRecipeAndRevealPhoto, recipeCount, coverForSide, defaultCover, setCoverForSide }: PhotoControlsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { items } = usePrintJobStore();
+  const projectMeta = useProjectMetaStore();
+  const { showPhoto, setShowSourceUrl, setShowPhoto } = useBookSettingsStore();
+  const queue = useQueueStore();
   // Which tile the book-wide Photos control shows as chosen: the one every
   // recipe uses, or none when they differ (lib/bookPhotoChoice.ts). A cookbook
   // counts every recipe; recipe cards count the cards with a photo, each one's

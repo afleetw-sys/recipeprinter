@@ -3,11 +3,9 @@
 /**
  * The deck, the large preview of the book's pages (the `deck` feature,
  * docs/print-architecture.md), and the phone's page overview inside it.
- * Moved out of the print page's JSX unchanged (A-3); calls no hooks.
+ * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
 import { MobilePagesPanel } from "@/components/print/MobilePagesPanel";
-import type { useQueue } from "@/lib/queue";
-import type { useProjectMeta } from "@/lib/project";
 import { NOT_IN_A_CHAPTER } from "@/lib/recipeMoveDestinations";
 import { PrintDeck } from "@/components/print/PrintDeck";
 import { IMAGE_IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
@@ -22,6 +20,7 @@ import { BookPageSlot } from "@/components/print/PageRail";
 import { AddTarget } from "@/lib/book/landing";
 import { PendingDelete } from "@/lib/book/deletion";
 import { RecipeCardInlineEdit } from "@/lib/recipeCardLayout";
+import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface DeckPaneProps {
   renderPhoneSaveControl: (historyFolded: boolean) => JSX.Element;
@@ -39,25 +38,18 @@ export interface DeckPaneProps {
   previewFontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;
   previewPhotoScale: 1 | 1.1 | 0.9;
   continueOnBack: boolean;
-  cardSize: PrintCardSize;
-  showCutLines: boolean;
-  twoPerSheet: boolean;
   twoPerSheetOffered: boolean;
-  showSourceUrl: boolean;
   setBookShowSourceUrl: (next: SetStateAction<boolean>) => void;
-  showDescription: boolean;
   fieldSwitches: Partial<Record<FieldSwitchId, boolean>> | undefined;
   setFieldShown: (field: FieldSwitchId, shown: boolean, cookbook: boolean) => void;
   recipeHasPhoto: (recipeId: string) => boolean;
   cookbookMode: boolean;
   photoStyle: PhotoStyle;
-  showPhoto: boolean;
   singleRecipeOnly: boolean;
   sheets: PageSheet[];
   navItems: NavItem[];
   spreads: DeckSpread[];
   sections: Section[];
-  items: QueueItem[] | null;
   navIndexForSheet: Map<number, number>;
   firstNavIndexBySheet: Map<number, number>;
   activeNavIndex: number;
@@ -76,7 +68,6 @@ export interface DeckPaneProps {
   pagesPanelOpen: boolean;
   closePagesPanel: () => void;
   goToPageSlide: (index: number) => void;
-  projectMeta: ReturnType<typeof useProjectMeta>;
   bookRoom: number | null;
   bookStatusLine: (source: "rail" | "pages") => JSX.Element;
   bookCapReached: boolean;
@@ -135,10 +126,8 @@ export interface DeckPaneProps {
   printDifferentRecipe: (recipeId?: string) => void;
   activeImportId: string | null;
   selectImport: (item: QueueItem) => void;
-  settlingIds: ReadonlySet<string>;
   failedImports: QueueItem[];
   tryAnotherImportWay: (id: string) => void;
-  queue: ReturnType<typeof useQueue>;
   importsUnlimited: boolean;
   openProUpgradeDialog: (trigger: string) => void;
   addTarget: AddTarget;
@@ -146,7 +135,12 @@ export interface DeckPaneProps {
   cardDeckDrawn: boolean;
 }
 
-export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpgradeButton, access, singleRecipePrintView, cookbookView, previewMeasuring, previewDims, spreadWidth, stackSpreads, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, cardSize, showCutLines, twoPerSheet, twoPerSheetOffered, showSourceUrl, setBookShowSourceUrl, showDescription, fieldSwitches, setFieldShown, recipeHasPhoto, cookbookMode, photoStyle, showPhoto, singleRecipeOnly, sheets, navItems, spreads, sections, items, navIndexForSheet, firstNavIndexBySheet, activeNavIndex, activeNavItem, activeRecipeItem, focusedSheet, focusSheetInSpread, canvasSide, setCanvasSide, deckScale, deckZoom, requestDeleteNavItem, missingBookPages, addBookPage, togglePagesPanel, pagesPanelOpen, closePagesPanel, goToPageSlide, projectMeta, bookRoom, bookStatusLine, bookCapReached, recipeCount, hasGiftCredit, addBlankPage, itemIdsForSection, setAddDialogFrom, aimAdd, setShowAddRecipeDialog, buyBookThenAdd, openAddRecipeBelow, requestDeleteSection, openChapterPhoneMenu, sectionForNavItem, renameSectionEverywhere, removeRecipesFromChapter, moveRecipesToSection, makeSectionFromSelection, setPendingDelete, addStructureSection, moveRecipeToSection, moveRecipeToNewSection, openPhotoDialog, stepDeckZoom, setDeckZoom, deckRef, slideRefs, goToSlide, showEmptyFields, toggleShowEmptyFields, restoreHeadings, addField, activeInlineEdit, editingSectionId, setEditingSectionId, editingSectionTitle, newSectionTitleId, setEditingSectionTitle, editSectionTitle, commitSectionEdit, startSectionEdit, coverSideFromNavItem, coverForSide, defaultCover, setCoverForSide, coverPhotoCandidates, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, bookSectionImages, renderCoverPhotoControl, renderImagePagePhotoControl, deckPendingImports, replacingRecipe, printDifferentRecipe, activeImportId, selectImport, settlingIds, failedImports, tryAnotherImportWay, queue, importsUnlimited, openProUpgradeDialog, addTarget, renderAllPages, cardDeckDrawn }: DeckPaneProps) {
+export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpgradeButton, access, singleRecipePrintView, cookbookView, previewMeasuring, previewDims, spreadWidth, stackSpreads, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, twoPerSheetOffered, setBookShowSourceUrl, fieldSwitches, setFieldShown, recipeHasPhoto, cookbookMode, photoStyle, singleRecipeOnly, sheets, navItems, spreads, sections, navIndexForSheet, firstNavIndexBySheet, activeNavIndex, activeNavItem, activeRecipeItem, focusedSheet, focusSheetInSpread, canvasSide, setCanvasSide, deckScale, deckZoom, requestDeleteNavItem, missingBookPages, addBookPage, togglePagesPanel, pagesPanelOpen, closePagesPanel, goToPageSlide, bookRoom, bookStatusLine, bookCapReached, recipeCount, hasGiftCredit, addBlankPage, itemIdsForSection, setAddDialogFrom, aimAdd, setShowAddRecipeDialog, buyBookThenAdd, openAddRecipeBelow, requestDeleteSection, openChapterPhoneMenu, sectionForNavItem, renameSectionEverywhere, removeRecipesFromChapter, moveRecipesToSection, makeSectionFromSelection, setPendingDelete, addStructureSection, moveRecipeToSection, moveRecipeToNewSection, openPhotoDialog, stepDeckZoom, setDeckZoom, deckRef, slideRefs, goToSlide, showEmptyFields, toggleShowEmptyFields, restoreHeadings, addField, activeInlineEdit, editingSectionId, setEditingSectionId, editingSectionTitle, newSectionTitleId, setEditingSectionTitle, editSectionTitle, commitSectionEdit, startSectionEdit, coverSideFromNavItem, coverForSide, defaultCover, setCoverForSide, coverPhotoCandidates, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, bookSectionImages, renderCoverPhotoControl, renderImagePagePhotoControl, deckPendingImports, replacingRecipe, printDifferentRecipe, activeImportId, selectImport, failedImports, tryAnotherImportWay, importsUnlimited, openProUpgradeDialog, addTarget, renderAllPages, cardDeckDrawn }: DeckPaneProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { cardSize, showCutLines, twoPerSheet, showSourceUrl, showDescription, showPhoto } = useBookSettingsStore();
+  const { items, settlingIds } = usePrintJobStore();
+  const projectMeta = useProjectMetaStore();
+  const queue = useQueueStore();
   return (
     <>
       {/* Center: large preview of the selected page */}

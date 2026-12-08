@@ -3,10 +3,9 @@
 /**
  * The page rail with its resizers and the side-panels toggle (the `rail`
  * feature, docs/print-architecture.md).
- * Moved out of the print page's JSX unchanged (A-3); calls no hooks.
+ * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
 import { BookPageSlot, PageRail } from "@/components/print/PageRail";
-import type { useProjectMeta } from "@/lib/project";
 import { ICON_SIZE, SidePanelsIcon } from "@/components/icons";
 import { RailResizer } from "@/components/print/RailResizer";
 import { RailWidthMode } from "@/lib/railWidth";
@@ -15,6 +14,7 @@ import { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { RailDragController } from "@/lib/useRailDrag";
 import { DeckSpread, NavItem, PageSheet } from "@/lib/usePrintSheets";
 import { AddTarget } from "@/lib/book/landing";
+import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface RailPaneProps {
   organizeWide: boolean;
@@ -22,7 +22,6 @@ export interface RailPaneProps {
   commitRailWidth: (mode: RailWidthMode, width: number) => void;
   resetRailWidth: (mode: RailWidthMode) => void;
   exitOrganizeMode: () => void;
-  projectMeta: ReturnType<typeof useProjectMeta>;
   enterOrganizeMode: () => void;
   sidePanelsHidden: boolean;
   setSidePanelsHidden: Dispatch<SetStateAction<boolean>>;
@@ -36,12 +35,10 @@ export interface RailPaneProps {
   railDrag: RailDragController;
   railSelection: { selectedRailIds: Set<string>; effectiveRailSelection: Set<string>; setRailAnchorId: Dispatch<SetStateAction<string | null>>; toggleRailSelection: (recipeId: string) => void; selectRailRange: (recipeId: string) => void; clearRailSelection: () => void; orderedRailSelection: (selection?: ReadonlySet<string>) => string[]; };
   previewCardSize: PrintCardSize;
-  cardSize: PrintCardSize;
   previewTemplate: RecipePrintTemplate;
   previewFontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;
   previewPhotoScale: 1 | 1.1 | 0.9;
   continueOnBack: boolean;
-  showDescription: boolean;
   organizeMode: boolean;
   cookbookView: boolean;
   navItems: NavItem[];
@@ -62,7 +59,6 @@ export interface RailPaneProps {
   focusSheetInSpread: (spreadIndex: number, sheetIndex: number | null) => void;
   selectImport: (item: QueueItem) => void;
   activeImportId: string | null;
-  settlingIds: ReadonlySet<string>;
   goToPageSlide: (index: number) => void;
   missingBookPages: BookPageSlot[];
   addBookPage: (page: BookPageSlot) => void;
@@ -89,7 +85,11 @@ export interface RailPaneProps {
   replaceInRecipes: (changes: Array<{ id: string; recipe: Recipe; }>, count: number) => void;
 }
 
-export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailWidth, exitOrganizeMode, projectMeta, enterOrganizeMode, sidePanelsHidden, setSidePanelsHidden, recipeCount, railBookHeader, bookCapReached, hasGiftCredit, buyBookThenAdd, multiRecipeAddLocked, railScrollRef, railDrag, railSelection, previewCardSize, cardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, showDescription, organizeMode, cookbookView, navItems, navIndexForSheet, railRows, sheets, spreads, sections, sectionForNavItem, sectionAndIndexForItem, sectionTitleForId, itemIdsForSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, activeNavIndex, focusedSheet, focusSheetInSpread, selectImport, activeImportId, settlingIds, goToPageSlide, missingBookPages, addBookPage, railShake, addTarget, pendingImportItems, aimAdd, setShowAddRecipeDialog, setAddDialogFrom, openAddRecipeBelow, addSectionDivider, addBlankPage, makeSectionFromSelection, moveRecipesToSection, removeRecipesFromChapter, railSortMode, applyRailSort, addMenuOpen, setAddMenuOpen, addMenuRef, linkedNote, cookbookMode, openPrintAsCards, replaceInRecipes }: RailPaneProps) {
+export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailWidth, exitOrganizeMode, enterOrganizeMode, sidePanelsHidden, setSidePanelsHidden, recipeCount, railBookHeader, bookCapReached, hasGiftCredit, buyBookThenAdd, multiRecipeAddLocked, railScrollRef, railDrag, railSelection, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, organizeMode, cookbookView, navItems, navIndexForSheet, railRows, sheets, spreads, sections, sectionForNavItem, sectionAndIndexForItem, sectionTitleForId, itemIdsForSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, activeNavIndex, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, missingBookPages, addBookPage, railShake, addTarget, pendingImportItems, aimAdd, setShowAddRecipeDialog, setAddDialogFrom, openAddRecipeBelow, addSectionDivider, addBlankPage, makeSectionFromSelection, moveRecipesToSection, removeRecipesFromChapter, railSortMode, applyRailSort, addMenuOpen, setAddMenuOpen, addMenuRef, linkedNote, cookbookMode, openPrintAsCards, replaceInRecipes }: RailPaneProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const projectMeta = useProjectMetaStore();
+  const { cardSize, showDescription } = useBookSettingsStore();
+  const { settlingIds } = usePrintJobStore();
   return (
     <>
       <RailResizer

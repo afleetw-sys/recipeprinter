@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 
 import { replacementTarget } from "@/lib/addRecipeTarget";
 import { addTargetFrom, NO_ADD_TARGET, planLanding, swapOutcome, type AddTarget, type Swap } from "@/lib/book/landing";
 import type { QueueItem } from "@/types/recipe";
+import { usePrintJobStore, useQueueStore } from "./stores";
 
 /**
  * The recipe Change recipe is replacing, while its replacement imports: that
@@ -71,24 +72,8 @@ export function useAddTarget() {
  * still lands here), completes or abandons a swap, and stops the old recipe
  * standing in once its replacement has a page.
  */
-export function useImportArrival({
-  landing,
-  queue,
-  items,
-  sections,
-  navItems,
-  isOursToAwait,
-  itemIdsForSection,
-  moveProjectItem,
-  addToJob,
-  removeFromJob,
-  markSettling,
-  setPendingFocusRecipeId,
-  onArrived,
-}: {
+export function useImportArrival({ landing, sections, navItems, isOursToAwait, itemIdsForSection, moveProjectItem, setPendingFocusRecipeId, onArrived }: {
   landing: ReturnType<typeof useAddTarget>;
-  queue: { items: QueueItem[]; remove: (id: string) => void };
-  items: QueueItem[] | null;
   sections: ReadonlyArray<{ id: string; items: ReadonlyArray<{ id: string }> }>;
   /** The deck's pages, in order. */
   navItems: ReadonlyArray<{ recipeId?: string }>;
@@ -96,13 +81,13 @@ export function useImportArrival({
   isOursToAwait: (id: string) => boolean;
   itemIdsForSection: (sectionId: string) => string[];
   moveProjectItem: (id: string, sectionId: string, index: number) => void;
-  addToJob: (ids: readonly string[]) => void;
-  removeFromJob: (ids: Iterable<string>) => void;
-  markSettling: (ids: readonly string[]) => void;
   setPendingFocusRecipeId: (update: string | null | ((current: string | null) => string | null)) => void;
   /** After the recipes land: anything the page does with them (a cookbook shows a recipe's own photo). */
   onArrived: (arrived: QueueItem[]) => void;
 }) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const queue = useQueueStore();
+  const { items, addToJob, removeFromJob, markSettling } = usePrintJobStore();
   const { addTarget, aimAdd, setAddTarget, swapRef, replacing, setReplacing } = landing;
   const swapRefStable: MutableRefObject<Swap | null> = swapRef;
 

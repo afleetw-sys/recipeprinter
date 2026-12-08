@@ -14,31 +14,23 @@
  * away.
  */
 import { useMemo, useRef } from "react";
-import type { useBookSettings } from "@/app/print/state/bookSettings";
-import type { usePrintJob } from "@/app/print/state/printJob";
 import { changedHistorySettings, type HistorySettings } from "@/lib/book/settings";
 import { useEditHistory } from "@/lib/editHistory";
-import type { ProjectMeta, useProjectMeta } from "@/lib/project";
-import type { useQueue } from "@/lib/queue";
+import type { ProjectMeta } from "@/lib/project";
 import type { QueueItem, RecipePrintTemplate } from "@/types/recipe";
+import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "./stores";
 
-export function useBookHistory({
-  ready,
-  projectMeta,
-  queue,
-  printJob,
-  bookSettings,
-  pickTemplate,
-}: {
+export function useBookHistory({ ready, pickTemplate }: {
   ready: boolean;
-  projectMeta: ReturnType<typeof useProjectMeta>;
-  queue: ReturnType<typeof useQueue>;
-  printJob: ReturnType<typeof usePrintJob>;
-  bookSettings: ReturnType<typeof useBookSettings>;
   /** The theme picker's own setter, so a theme put back by undo counts as
       chosen (see useFreeThemeOnOpen). */
   pickTemplate: (template: RecipePrintTemplate) => void;
 }) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const projectMeta = useProjectMetaStore();
+  const queue = useQueueStore();
+  const printJob = usePrintJobStore();
+  const bookSettings = useBookSettingsStore();
   const { cardSize, template, doubleSided, showCutLines, showPhoto, showSourceUrl, showDescription } = bookSettings;
   const fontScale = bookSettings.themeLook.fontScale;
   const settings = useMemo<HistorySettings>(

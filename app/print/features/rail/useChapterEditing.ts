@@ -8,24 +8,24 @@
  * page unchanged; its one effect keeps its place among the page's effects.
  */
 import { Dispatch, SetStateAction, useCallback, useEffect, useRef, useState } from "react";
-import type { useProjectMeta } from "@/lib/project";
 import { sectionDisplayTitle } from "@/lib/project";
 import { Section } from "@/types/recipe";
-import { ToastAction } from "@/lib/useToast";
 import { PendingDelete } from "@/lib/book/deletion";
+import { useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
 
 export interface ChapterEditingDeps {
   sections: Section[];
-  projectMeta: ReturnType<typeof useProjectMeta>;
   setPendingFocusNavId: Dispatch<SetStateAction<string | null>>;
   setPendingRailChapterFocusId: Dispatch<SetStateAction<string | null>>;
   sectionTitleForId: (sectionId: string) => string;
-  showToast: (message: string, action?: ToastAction | null) => void;
   setPendingDelete: Dispatch<SetStateAction<PendingDelete | null>>;
   itemIdsForSection: (sectionId: string) => string[];
 }
 
-export function useChapterEditing({ sections, projectMeta, setPendingFocusNavId, setPendingRailChapterFocusId, sectionTitleForId, showToast, setPendingDelete, itemIdsForSection }: ChapterEditingDeps) {
+export function useChapterEditing({ sections, setPendingFocusNavId, setPendingRailChapterFocusId, sectionTitleForId, setPendingDelete, itemIdsForSection }: ChapterEditingDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const projectMeta = useProjectMetaStore();
+  const { showToast } = useToastStore();
   const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
   const [editingSectionTitle, setEditingSectionTitle] = useState("");
   /** A chapter just made: its page opens with "New chapter" selected, so the
