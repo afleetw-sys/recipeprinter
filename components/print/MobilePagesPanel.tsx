@@ -77,7 +77,7 @@ export function LazyThumb({ root, ready, children }: { root: HTMLElement | null;
   const shown = useNearViewport(ref, root, { showMargin: "400px 0px", hideMargin: "1600px 0px", enabled: ready });
   return (
     <span ref={ref} className="recipe-pages-view__thumb">
-      {shown ? <PhotoPreviewContext.Provider value>{children}</PhotoPreviewContext.Provider> : null}
+      {shown ? <PhotoPreviewContext.Provider value="preview">{children}</PhotoPreviewContext.Provider> : null}
     </span>
   );
 }

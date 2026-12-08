@@ -52,22 +52,40 @@ export function previewUrlFor(url: string | undefined | null): string | null {
   return `${match[1]}${encodeURIComponent(previewPathFor(path))}?alt=media`;
 }
 
-/** True inside a miniature (PageRail's and MobilePagesPanel's thumbnails). */
-export const PhotoPreviewContext = createContext(false);
+/**
+ * Where a photo is being drawn, when it isn't a page the cook sees at full
+ * size: `"preview"` inside a miniature (PageRail's and MobilePagesPanel's
+ * thumbnails), `"measure"` inside the hidden copies that measure a recipe's
+ * page split (RecipeFaceMeasurer).
+ *
+ * A measuring copy never needs the photo at all. A photo's box is sized by the
+ * theme, not by the file, so the split comes out the same with a blank pixel
+ * in its place (compared page by page in 3 themes and 3 photo layouts,
+ * docs/perf-audit-2026-12; the layout harness already measures with a
+ * placeholder). Those copies are hidden but sit in the view, so before this
+ * every photo in a book downloaded at full size while it was measured.
+ */
+export type PhotoSource = false | "preview" | "measure";
+export const PhotoPreviewContext = createContext<PhotoSource>(false);
 
-export function useWantsPhotoPreview(): boolean {
+export function useWantsPhotoPreview(): PhotoSource {
   return useContext(PhotoPreviewContext);
 }
+
+/** A blank pixel: what a measuring copy draws in a photo's place. */
+export const MEASURE_PLACEHOLDER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 // Previews that failed to load once in this visit aren't asked for again.
 const failedPreviews = new Set<string>();
 
 /**
- * The `src` to draw `url` with here: its preview inside a miniature when it
- * has one, otherwise undefined (keep the original).
+ * The `src` to draw `url` with here: a blank pixel in a measuring copy, its
+ * preview inside a miniature when it has one, otherwise undefined (keep the
+ * original).
  */
-export function previewSrc(wantsPreview: boolean, url: string | undefined): string | undefined {
-  if (!wantsPreview) return undefined;
+export function previewSrc(source: PhotoSource, url: string | undefined): string | undefined {
+  if (!source || !url) return undefined;
+  if (source === "measure") return MEASURE_PLACEHOLDER;
   const preview = previewUrlFor(url);
   return preview && !failedPreviews.has(preview) ? preview : undefined;
 }

@@ -693,10 +693,10 @@ export function RecipeFaceMeasurer({
       className={`recipe-print-preview ${previewSizeClass(size)} recipe-face-measurer`}
     >
       {/* The measuring copy is hidden but sits in the view, so its photos
-          download like visible ones: a full print-size photo per recipe,
-          only to be thrown away. A photo's box is sized by the theme, not
-          the file, so the preview measures the same (lib/photoPreview). */}
-      <PhotoPreviewContext.Provider value>
+          would download like visible ones: a full print-size photo per
+          recipe, only to be thrown away. A photo's box is sized by the theme,
+          not the file, so a blank pixel measures the same (lib/photoPreview). */}
+      <PhotoPreviewContext.Provider value="measure">
       <div className={`recipe-card-set recipe-template--${template}`}>
         {pages.map((page, i) => (
           <div

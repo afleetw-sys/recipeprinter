@@ -136,7 +136,7 @@ export function LazyRailThumb({
   const shown = useNearViewport(ref, scrollRef, { showMargin: RAIL_THUMB_OVERSCAN, hideMargin: RAIL_THUMB_RELEASE });
   return (
     <span ref={ref} className={className}>
-      {shown ? <PhotoPreviewContext.Provider value>{children}</PhotoPreviewContext.Provider> : placeholder}
+      {shown ? <PhotoPreviewContext.Provider value="preview">{children}</PhotoPreviewContext.Provider> : placeholder}
     </span>
   );
 }
@@ -1953,7 +1953,7 @@ export function PageRail(props: PageRailProps) {
                             <span className="recipe-page-rail__photo" aria-hidden>
                               {photo && (
                                 <img
-                                  src={previewSrc(true, photo) ?? photo}
+                                  src={previewSrc("preview", photo) ?? photo}
                                   alt=""
                                   loading="lazy"
                                   decoding="async"
