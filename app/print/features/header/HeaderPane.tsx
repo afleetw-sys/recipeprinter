@@ -4,6 +4,7 @@
  * The print page's top bar (the `header` feature, docs/print-architecture.md).
  * Moved out of the print page's JSX unchanged (A-3); calls no hooks.
  */
+import type { JSX } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";

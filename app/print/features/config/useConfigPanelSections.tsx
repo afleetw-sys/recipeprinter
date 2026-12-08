@@ -6,6 +6,7 @@
  * card print fields (two per sheet, cut lines) and the selected page's own
  * settings (its look, photo, fields and Delete). Moved out of the page unchanged.
  */
+import type { JSX } from "react";
 import { recipeLinkOn } from "@/lib/recipeLink";
 import { ImagePicker } from "@/components/ImagePicker";
 import { Checkbox } from "@/components/Controls";

@@ -5,6 +5,7 @@
  * a sidebar on desktop, a drawer with its scrim on a phone.
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
+import type { JSX } from "react";
 import { PAGE_SETTINGS_TAB_ENABLED } from "./pageSettingsTab";
 import { PrintConfigPanel } from "@/components/print/PrintConfigPanel";
 import { REPEATED_PART_ADDRESSES } from "@/lib/pageLooks";

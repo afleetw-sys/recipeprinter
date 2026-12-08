@@ -6,6 +6,7 @@
  * cards' photos, and the print format.
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
+import type { JSX } from "react";
 import { PAGE_SETTINGS_TAB_ENABLED } from "@/app/print/features/config";
 import { MobileBookSheet, MobileStructureSheet, PHOTOS_SHEET_NOTE } from "@/components/print/MobileStructureSheet";
 import { PointMenu } from "@/components/print/PointMenu";

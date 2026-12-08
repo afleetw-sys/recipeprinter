@@ -5,6 +5,7 @@
  * its tools, and Print under them.
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
+import type { JSX } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { PAGE_SETTINGS_TAB_ENABLED } from "@/app/print/features/config";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";

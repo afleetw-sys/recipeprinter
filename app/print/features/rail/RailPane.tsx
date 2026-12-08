@@ -5,6 +5,7 @@
  * feature, docs/print-architecture.md).
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
+import type { JSX } from "react";
 import { BookPageSlot, PageRail } from "@/components/print/PageRail";
 import { ICON_SIZE, SidePanelsIcon } from "@/components/icons";
 import { RailResizer } from "@/components/print/RailResizer";
