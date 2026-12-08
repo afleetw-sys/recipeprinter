@@ -81,7 +81,7 @@ describe("prices in the visitor's currency", () => {
   });
 
   it.each(PRICED_SEO_PAGES)("/%s shows none of our dollar prices to a visitor in pounds", async (slug) => {
-    render(await SeoLandingPage({ params: { slug } }));
+    render(await SeoLandingPage({ params: Promise.resolve({ slug }) }));
     const text = visibleText();
     expect(text).toMatch(/£\d/);
     expect(text).not.toMatch(OUR_DOLLARS);
