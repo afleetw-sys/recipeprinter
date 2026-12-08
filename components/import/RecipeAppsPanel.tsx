@@ -7,7 +7,6 @@ import { LogoMark } from "@/components/Logo";
 import { CookPilotImportSource, prewarmCookPilotImport } from "@/components/CookPilotRecipePicker";
 import { SavedRecipesSource, useSavedRecipesSource } from "@/components/import/SavedRecipesSource";
 import {
-  PAPRIKA_ACCEPT,
   PaprikaImportSource,
   readPaprikaExport,
 } from "@/components/import/PaprikaImportSource";
@@ -58,8 +57,11 @@ type SourceId = "cookpilot" | "paprika" | "saved";
     the list of apps (see `primarySource`). Paprika is the only one so far. */
 export type PrimaryImportSource = "paprika";
 
-/** What a Paprika export is called on disk. The file dialog filters by
-    `PAPRIKA_ACCEPT` already; a dropped file has had no filter at all. */
+/** What a Paprika export is called on disk, and the only filter a chosen
+    file goes through. The file window gets no `accept`: Safari greys out files
+    by the macOS file type it maps `accept` to, and Paprika installs claim
+    .paprikarecipes under their own types, so a real export could not be picked
+    (Kurt, Mac Safari, 2026-12-07). */
 const PAPRIKA_FILE_NAME = /\.(paprikarecipes?|zip)$/i;
 const NOT_A_PAPRIKA_FILE =
   "That doesn't look like a Paprika export. Look for a file ending in .paprikarecipes.";
@@ -492,7 +494,6 @@ export function RecipeAppsPanel({
     <input
           ref={paprikaInputRef}
           type="file"
-          accept={PAPRIKA_ACCEPT}
           className="sr-only absolute h-px w-px overflow-hidden"
           tabIndex={-1}
           aria-hidden
@@ -508,9 +509,7 @@ export function RecipeAppsPanel({
 
   async function openPaprikaFile(file: File) {
     setPaprikaError(null);
-    // Only the drop zone takes a file the dialog's filter never saw, so only
-    // it names the problem by its extension.
-    if (primarySource && !PAPRIKA_FILE_NAME.test(file.name)) {
+    if (!PAPRIKA_FILE_NAME.test(file.name)) {
       track("recipe_import_started", { source: "paprika" });
       track("recipe_import_failed", {
         source: "paprika",

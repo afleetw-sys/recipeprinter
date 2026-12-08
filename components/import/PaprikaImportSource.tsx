@@ -41,9 +41,6 @@ import { BookIcon, CheckIcon, ChevronDownIcon, ICON_SIZE, PaprikaLogoIcon, Uploa
  * experience is the same as CookPilot's: search the library, add what you want.
  */
 
-/** The card owns the file dialog now; this is what it accepts. */
-export const PAPRIKA_ACCEPT = ".paprikarecipes,.paprikarecipe,.zip";
-
 /**
  * Where the file is.
  *
