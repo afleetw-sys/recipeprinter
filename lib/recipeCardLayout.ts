@@ -801,6 +801,10 @@ export type RecipeCardEditTarget =
   | { kind: "step"; index: number }
   | { kind: "ingredientSection"; index: number }
   | { kind: "instructionSection"; index: number }
+  /** One line of the notes printed after the steps, by its place in the
+      stored note (lib/noteLines.ts), and a line that is a section title. */
+  | { kind: "noteLine"; index: number }
+  | { kind: "noteSection"; index: number }
   | { kind: "ingredientsHeading" }
   | { kind: "stepsHeading" }
   | { kind: "notesHeading" }
@@ -827,15 +831,16 @@ export interface RecipeCardInlineEdit {
   ) => void;
   /** How the recipe being edited marks each of its lists (lib/recipeLists.ts). */
   lists?: Record<RecipeList, ListStyle | null>;
-  /** One list as bullets, numbers or unmarked (null). For the note, saves
-      what's being typed with it (`liveValue`, as `onSetLineKind`) and closes
-      the field, so the list shows at once: a note being typed shows as plain
-      lines. An ingredient or step stays open, its marker beside it. */
+  /** One list as bullets, numbers or unmarked (null). Saves what's being
+      typed with it (`liveValue`, as `onSetLineKind`), and the line stays
+      open, its marker beside it. */
   onSetList: (list: RecipeList, style: ListStyle | null, liveValue?: string) => void;
   onCancel: () => void;
   /** A heading supplies its own section when inserting before its first row. */
   onInsertIngredient: (index: number, section?: string) => void;
   onInsertStep: (index: number, section?: string) => void;
+  /** A blank note line at `index`, open to type in. */
+  onInsertNote: (index: number) => void;
   onSplitLine: (target: RecipeCardEditTarget, before: string, after: string) => void;
   /**
    * Every line a selection ran across, gone in one go.

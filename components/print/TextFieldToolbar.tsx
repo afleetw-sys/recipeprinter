@@ -321,7 +321,7 @@ export function TextFieldToolbar({
     );
   }
 
-  // Only a line has a kind to change. The title, the times, the note and the
+  // Only a line has a kind to change. The title, the times, the description and the
   // link are themselves and cannot become headings.
   const target = inlineEdit?.editingTarget ?? null;
   const lineKind =
@@ -329,11 +329,15 @@ export function TextFieldToolbar({
     (target.kind === "ingredient" ||
       target.kind === "step" ||
       target.kind === "ingredientSection" ||
-      target.kind === "instructionSection")
+      target.kind === "instructionSection" ||
+      target.kind === "noteLine" ||
+      target.kind === "noteSection")
       ? target
       : null;
   const isHeading =
-    lineKind?.kind === "ingredientSection" || lineKind?.kind === "instructionSection";
+    lineKind?.kind === "ingredientSection" ||
+    lineKind?.kind === "instructionSection" ||
+    lineKind?.kind === "noteSection";
   // Bold and italic are `execCommand` on a rich field. A section heading is a
   // plain textarea, where they have nothing to act on.
   const richText = field.isContentEditable;
@@ -356,9 +360,10 @@ export function TextFieldToolbar({
    * belong to this field.
    *
    * The bar is centred on the field, so it now narrows evenly around the line
-   * rather than sliding off to one side. The note and the description have no
-   * line-kind switch either, for the same reason in the other direction: they
-   * are not lines and can never become headings.
+   * rather than sliding off to one side. The description has no line-kind
+   * switch either, for the same reason in the other direction: it is not
+   * lines and can never become a heading. The notes are lines, as the steps
+   * are (lib/noteLines.ts), so a note line has one.
    */
   const styleGroup = richText ? <TextStyleControl /> : null;
 
@@ -374,8 +379,9 @@ export function TextFieldToolbar({
       case "step":
       case "instructionSection":
         return "steps";
-      case "field":
-        return target.field === "note" && field.classList.contains("recipe-card__tail-text") ? "note" : null;
+      case "noteLine":
+      case "noteSection":
+        return "note";
       default:
         return null;
     }
@@ -415,6 +421,13 @@ export function TextFieldToolbar({
         return () => inlineEdit.onInsertIngredient(0);
       case "stepsHeading":
         return () => inlineEdit.onInsertStep(0);
+      // A note's section title is a line of its own, so the new line goes
+      // under it, as under any note.
+      case "noteLine":
+      case "noteSection":
+        return () => inlineEdit.onInsertNote(target.index + 1);
+      case "notesHeading":
+        return () => inlineEdit.onInsertNote(0);
       default:
         return null;
     }

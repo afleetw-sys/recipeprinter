@@ -27,6 +27,7 @@ import { formatRecipeTime } from "@/lib/time";
 import { RichText } from "@/components/RichText";
 import { ICON_SIZE, XIcon } from "@/components/icons";
 import { composeNote } from "@/lib/recipeNote";
+import { isNoteHeading, noteAsParagraph, noteLineText, noteLines, softBreaksAsNewlines } from "@/lib/noteLines";
 import { SAMPLE_LINES } from "@/lib/bookPageSamples";
 import { collagePhotoElement, useElements, usePhotoFocus } from "@/lib/pageLooks";
 import { InlineRichField, type CaretRange } from "@/components/InlineRichField";
@@ -64,7 +65,6 @@ import { useThemeArt } from "@/lib/themeArt";
 import { usePrintResolution } from "@/lib/printResolution";
 import { coverPhotoPlacement, useQuietTheme } from "@/lib/bookTheme";
 import {
-  FIRST_NOTE_PIECE,
   RECIPE_FIELDS,
   bylineFields,
   fieldShown,
@@ -873,6 +873,8 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     if (a.kind === "step" && b.kind === "step") return a.index === b.index;
     if (a.kind === "ingredientSection" && b.kind === "ingredientSection") return a.index === b.index;
     if (a.kind === "instructionSection" && b.kind === "instructionSection") return a.index === b.index;
+    if (a.kind === "noteLine" && b.kind === "noteLine") return a.index === b.index;
+    if (a.kind === "noteSection" && b.kind === "noteSection") return a.index === b.index;
     if (a.kind === "field" && b.kind === "field") return a.field === b.field;
     if (a.kind === "label" && b.kind === "label") return a.label === b.label;
     return true;
@@ -901,6 +903,21 @@ export const RecipeCardFace = memo(function RecipeCardFace({
 
   function commitEdit() {
     inlineEdit?.onCommit();
+  }
+
+  /**
+   * Enter in the middle of a line: the text after the caret becomes the line
+   * below, opened with the caret at its START, as in any text editor. Left
+   * to itself the new field puts the caret at its end, so typing after a
+   * split went after the words just moved down (2026-12-08,
+   * components/splitLineCaret.test.tsx). The new line is the next one of the
+   * same kind, so its caret is waiting for it, keyed to it, when it mounts.
+   */
+  function splitLine(target: RecipeCardEditTarget, before: string, after: string) {
+    if (target.kind === "ingredient" || target.kind === "step" || target.kind === "noteLine") {
+      pendingCaret.current = { target: { kind: target.kind, index: target.index + 1 }, range: { start: 0, end: 0 } };
+    }
+    inlineEdit?.onSplitLine(target, before, after);
   }
 
   /** This field is open in the editor right now. */
@@ -958,7 +975,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           className={`recipe-card__headnote ${canEdit ? "recipe-card__headnote--editable" : ""}`}
           onClick={canEdit ? (event) => startEdit(target, noteText, event) : undefined}
         >
-          <RichText text={noteText} />
+          {/* One paragraph here, so a note's section titles print as its
+              plain lines (lib/noteLines.ts). */}
+          <RichText text={noteAsParagraph(noteText)} />
         </p>
       );
     }
@@ -1202,20 +1221,40 @@ export const RecipeCardFace = memo(function RecipeCardFace({
 
   /**
    * What prints after the steps on this face: the pieces of the note the page
-   * split put here (`RecipeFace.tail`), read back as its paragraphs, under
-   * "Notes" on the face that has its first piece. Each piece is its own span,
-   * so the measurer can move it on alone and a long note runs over as many
-   * pages as it needs. Clicking any of it opens the whole note where it
-   * starts; while it's open, its pieces on later faces step aside. A note "+"
-   * has just opened, empty, has no place in the split yet, so it opens at the
-   * foot of the recipe's first face.
+   * split put here (`RecipeFace.tail`), read back as its lines, under "Notes"
+   * on the face that has its first piece. Each piece is its own element, so
+   * the measurer can move it on alone and a long note runs over as many pages
+   * as it needs.
+   *
+   * The lines are the note's as steps are the method's (lib/noteLines.ts):
+   * clicking one opens that line alone, Enter starts the next, and a line can
+   * be a section title. The open line is drawn on the face that has its
+   * first piece, and its pieces on later faces step aside. A blank line just
+   * made has no pieces yet, so it opens after the line before it (or before
+   * the line after it), and with no note at all, at the foot of the first
+   * face.
    */
   function renderTail() {
     const here = new Set(tail ?? []);
-    const note = fieldValue(recipe, "note");
-    const target: RecipeCardEditTarget = { kind: "field", field: "note" };
-    const editing = editingNow(target);
-    const startsHere = here.has(FIRST_NOTE_PIECE) || (editing && showHeader && !note);
+    const lines = noteLines(recipe.note);
+    const allPieces = notePieces(recipe.note ?? "");
+    const target = inlineEdit?.editingTarget;
+    const editing =
+      canEdit && inlineEdit && target && (target.kind === "noteLine" || target.kind === "noteSection") ? target : null;
+    const hostsLine = (line: number): boolean => {
+      const own = allPieces.filter((piece) => piece.paragraph === line);
+      if (own.length > 0) return here.has(own[0].key);
+      const before = allPieces.filter((piece) => piece.paragraph < line).pop();
+      if (before) return here.has(before.key);
+      const after = allPieces.find((piece) => piece.paragraph > line);
+      if (after) return here.has(after.key);
+      return showHeader;
+    };
+    const editHere = editing ? hostsLine(editing.index) : false;
+    const first = allPieces[0];
+    const startsHere =
+      (first !== undefined && here.has(first.key) && !(editing && editing.index === first.paragraph && !editHere)) ||
+      (editHere && (first === undefined || editing!.index <= first.paragraph));
     // "Notes" where they start; "Notes (continued)" on a face they carry on to,
     // as the steps say where they pick up again.
     // Renamed or removed on the card like Ingredients and Steps.
@@ -1228,70 +1267,123 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       ) : null,
       null,
     );
-    if (editing) {
-      return startsHere ? (
-        <div className="recipe-card__tail">
-          {label}
-          {renderFieldParagraph("note", "recipe-card__tail-text")}
-        </div>
-      ) : null;
+
+    // This face's lines, in order: the pieces it was given, grouped by the
+    // line they're part of, and the line being typed in where it belongs.
+    const rows = new Map<number, typeof allPieces>();
+    for (const piece of allPieces) {
+      if (!here.has(piece.key) || (editing && piece.paragraph === editing.index)) continue;
+      rows.set(piece.paragraph, [...(rows.get(piece.paragraph) ?? []), piece]);
     }
-    const pieces = notePieces(note).filter((piece) => here.has(piece.key));
-    if (pieces.length === 0) return null;
-    const paragraphs: (typeof pieces)[] = [];
-    for (const piece of pieces) {
-      const last = paragraphs[paragraphs.length - 1];
-      if (last && last[0].paragraph === piece.paragraph) last.push(piece);
-      else paragraphs.push([piece]);
-    }
+    if (editing && editHere) rows.set(editing.index, rows.get(editing.index) ?? []);
+    if (rows.size === 0) return null;
+    const order = Array.from(rows.keys()).sort((a, b) => a - b);
+
     // Listed, each line of the note is an item. Its marker goes with its
     // first piece, so the rest of an item carried on to the next face sits
-    // under it unmarked, and an item's number is its line in the whole note,
-    // so numbering carries on there instead of starting again. The markers
-    // are the theme's own: a number is the steps' number badge, beside the
-    // text the way a step's is, and a bullet is the ingredients' bullet
-    // (print.css), so a card has one list design.
+    // under it unmarked, and an item's number is its place in the whole note,
+    // section titles not counted, so numbering carries on there instead of
+    // starting again. The markers are the theme's own: a number is the steps'
+    // number badge, beside the text the way a step's is, and a bullet is the
+    // ingredients' bullet (print.css), so a card has one list design.
     const list = listStyle(recipe, "note");
+    const listClass = `recipe-card__tail-text${list ? ` recipe-card__tail-text--list recipe-card__tail-text--${list}` : ""}`;
+    const numberOf = (line: number) =>
+      allPieces.find((piece) => piece.paragraph === line)?.number ??
+      allPieces.filter((piece) => piece.paragraph < line && !piece.heading).reduce((n, piece) => Math.max(n, piece.number), 0) + 1;
+
     return (
       <div className="recipe-card__tail">
         {label}
-        {paragraphs.map((paragraph) => (
-          <p
-            key={paragraph[0].key}
-            {...el("note")}
-            className={`recipe-card__tail-text${list ? ` recipe-card__tail-text--list recipe-card__tail-text--${list}` : ""} ${canEdit ? "recipe-card__headnote--editable" : ""}`}
-            onClick={canEdit ? (event) => startEdit(target, note, event) : undefined}
-          >
-            {list === "number" && (
+        {order.map((line) => {
+          const pieces = rows.get(line)!;
+          const raw = lines[line] ?? "";
+          const heading = editing && editing.index === line ? editing.kind === "noteSection" : isNoteHeading(raw);
+          const lineTarget: RecipeCardEditTarget = { kind: heading ? "noteSection" : "noteLine", index: line };
+          const open = editing !== null && editing.index === line;
+
+          if (heading) {
+            if (open) {
+              return (
+                <span key={`note-${line}`} {...el("note")} className="recipe-card__section-title-edit recipe-card__tail-heading-edit">
+                  <textarea
+                    ref={focusIfEditing(lineTarget)}
+                    className="recipe-card__inline-textarea recipe-card__section-title recipe-card__tail-heading"
+                    rows={1}
+                    value={inlineEdit!.value}
+                    aria-label="Notes section title"
+                    onChange={(event) => inlineEdit!.onValueChange(event.target.value)}
+                    onBlur={commitEdit}
+                    onKeyDown={(event) => handleEditKeyDown(event, lineTarget)}
+                  />
+                </span>
+              );
+            }
+            return (
+              <h3
+                key={`note-${line}`}
+                {...el("note")}
+                className={`recipe-card__section-title recipe-card__tail-heading recipe-card__tail-item${canEdit ? " recipe-card__section-title--editable" : ""}`}
+                onClick={canEdit ? () => startEdit(lineTarget, noteLineText(raw)) : undefined}
+              >
+                <RichText text={pieces[0]?.text ?? noteLineText(raw)} />
+              </h3>
+            );
+          }
+
+          const marked = open || pieces[0]?.index === 0;
+          const marker =
+            list === "number" ? (
               // Carried over from the last face, the badge holds its place
               // unseen, so the text sits where the first face's does.
               <span
-                className={`recipe-card__step-number recipe-card__tail-marker${paragraph[0].index === 0 ? "" : " recipe-card__tail-marker--held"}`}
+                className={`recipe-card__step-number recipe-card__tail-marker${marked ? "" : " recipe-card__tail-marker--held"}`}
                 aria-hidden
               >
-                {paragraph[0].paragraph + 1}
+                {numberOf(line)}
               </span>
-            )}
-            {list === "bullet" && paragraph[0].index === 0 && (
+            ) : list === "bullet" && marked ? (
               <span className="recipe-card__tail-marker recipe-card__tail-marker--bullet" aria-hidden />
-            )}
-            {list === "number" ? (
-              <span className="recipe-card__tail-body">
-                {paragraph.map((piece) => (
-                  <span key={piece.key} className="recipe-card__tail-item">
-                    <RichText text={piece.text} />
-                  </span>
-                ))}
-              </span>
-            ) : (
-              paragraph.map((piece) => (
-                <span key={piece.key} className="recipe-card__tail-item">
-                  <RichText text={piece.text} />
-                </span>
-              ))
-            )}
-          </p>
-        ))}
+            ) : null;
+
+          if (open) {
+            const field = (
+              <InlineRichField
+                className="recipe-card__inline-textarea recipe-card__inline-textarea--line recipe-card__inline-rich"
+                ariaLabel="Note"
+                value={inlineEdit!.value}
+                caret={takePendingCaret(lineTarget)}
+                onCommit={(next) => inlineEdit!.onCommit(next)}
+                onCancel={() => inlineEdit!.onCancel()}
+                onSplit={(before, after) => splitLine(lineTarget, before, after)}
+                softBreaks
+              />
+            );
+            return (
+              <div key={`note-${line}`} {...el("note")} className={listClass}>
+                {marker}
+                {list === "number" ? <span className="recipe-card__tail-body">{field}</span> : field}
+              </div>
+            );
+          }
+
+          const words = pieces.map((piece) => (
+            <span key={piece.key} className="recipe-card__tail-item">
+              <RichText text={softBreaksAsNewlines(piece.text)} />
+            </span>
+          ));
+          return (
+            <p
+              key={`note-${line}`}
+              {...el("note")}
+              className={`${listClass} ${canEdit ? "recipe-card__headnote--editable" : ""}`}
+              onClick={canEdit ? (event) => startEdit(lineTarget, raw, event) : undefined}
+            >
+              {marker}
+              {list === "number" ? <span className="recipe-card__tail-body">{words}</span> : words}
+            </p>
+          );
+        })}
       </div>
     );
   }
@@ -1313,7 +1405,13 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       if (inlineEdit && target && (target.kind === "ingredient" || target.kind === "step")) {
         const el = event.currentTarget;
         const cursor = el.selectionStart ?? el.value.length;
-        inlineEdit.onSplitLine(target, el.value.slice(0, cursor), el.value.slice(cursor));
+        splitLine(target, el.value.slice(0, cursor), el.value.slice(cursor));
+        return;
+      }
+      // A notes section title is a line of its own, so Enter starts the line
+      // under it, as it does at the end of any note.
+      if (inlineEdit && target?.kind === "noteSection") {
+        inlineEdit.onInsertNote(target.index + 1);
         return;
       }
       event.currentTarget.blur();
@@ -1602,7 +1700,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             caret={takePendingCaret(target)}
             onCommit={(next) => inlineEdit.onCommit(next)}
             onCancel={() => inlineEdit.onCancel()}
-            onSplit={(before, after) => inlineEdit.onSplitLine(target, before, after)}
+            onSplit={(before, after) => splitLine(target, before, after)}
           />
         ) : (
           <span className="recipe-card__line-text" data-edit-text>
@@ -1657,7 +1755,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             caret={takePendingCaret(target)}
             onCommit={(next) => inlineEdit.onCommit(next)}
             onCancel={() => inlineEdit.onCancel()}
-            onSplit={(before, after) => inlineEdit.onSplitLine(target, before, after)}
+            onSplit={(before, after) => splitLine(target, before, after)}
           />
         ) : (
           <span data-edit-text>
