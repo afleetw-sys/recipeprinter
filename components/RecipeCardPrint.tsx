@@ -905,6 +905,21 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     inlineEdit?.onCommit();
   }
 
+  /**
+   * Enter in the middle of a line: the text after the caret becomes the line
+   * below, opened with the caret at its START, as in any text editor. Left
+   * to itself the new field puts the caret at its end, so typing after a
+   * split went after the words just moved down (2026-12-08,
+   * components/splitLineCaret.test.tsx). The new line is the next one of the
+   * same kind, so its caret is waiting for it, keyed to it, when it mounts.
+   */
+  function splitLine(target: RecipeCardEditTarget, before: string, after: string) {
+    if (target.kind === "ingredient" || target.kind === "step" || target.kind === "noteLine") {
+      pendingCaret.current = { target: { kind: target.kind, index: target.index + 1 }, range: { start: 0, end: 0 } };
+    }
+    inlineEdit?.onSplitLine(target, before, after);
+  }
+
   /** This field is open in the editor right now. */
   function editingNow(target: RecipeCardEditTarget): boolean {
     return Boolean(canEdit && inlineEdit && sameTarget(inlineEdit.editingTarget, target));
@@ -1340,7 +1355,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 caret={takePendingCaret(lineTarget)}
                 onCommit={(next) => inlineEdit!.onCommit(next)}
                 onCancel={() => inlineEdit!.onCancel()}
-                onSplit={(before, after) => inlineEdit!.onSplitLine(lineTarget, before, after)}
+                onSplit={(before, after) => splitLine(lineTarget, before, after)}
                 softBreaks
               />
             );
@@ -1390,7 +1405,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       if (inlineEdit && target && (target.kind === "ingredient" || target.kind === "step")) {
         const el = event.currentTarget;
         const cursor = el.selectionStart ?? el.value.length;
-        inlineEdit.onSplitLine(target, el.value.slice(0, cursor), el.value.slice(cursor));
+        splitLine(target, el.value.slice(0, cursor), el.value.slice(cursor));
         return;
       }
       // A notes section title is a line of its own, so Enter starts the line
@@ -1685,7 +1700,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             caret={takePendingCaret(target)}
             onCommit={(next) => inlineEdit.onCommit(next)}
             onCancel={() => inlineEdit.onCancel()}
-            onSplit={(before, after) => inlineEdit.onSplitLine(target, before, after)}
+            onSplit={(before, after) => splitLine(target, before, after)}
           />
         ) : (
           <span className="recipe-card__line-text" data-edit-text>
@@ -1740,7 +1755,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             caret={takePendingCaret(target)}
             onCommit={(next) => inlineEdit.onCommit(next)}
             onCancel={() => inlineEdit.onCancel()}
-            onSplit={(before, after) => inlineEdit.onSplitLine(target, before, after)}
+            onSplit={(before, after) => splitLine(target, before, after)}
           />
         ) : (
           <span data-edit-text>
