@@ -382,7 +382,7 @@ export const FAQ: FaqItem[] = [
     question: "Can I print several recipes at once?",
     group: "cards",
     answer:
-      "Yes, with RecipePrinter Pro. Add as many as you like and print them all at once, which is what most people do for a recipe binder or a week of dinners. Printing one recipe at a time is free, no account needed. Making a book of them? A cookbook holds as many recipes as you like without Pro.",
+      "Yes, with RecipePrinter Pro. Add as many as you like and print them all at once, which is what most people do for a recipe binder or a week of dinners. Printing one recipe at a time is free, no account needed. Making a book of them? Once you buy the cookbook, add as many recipes as you like.",
     guides: [
       "print-multiple-recipes",
       "print-meal-plan-recipes",
