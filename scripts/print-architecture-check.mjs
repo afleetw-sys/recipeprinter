@@ -15,7 +15,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 const BUDGETS = {
-  "app/print/page.tsx": { lines: 5394, useState: 53, useEffect: 36, useRef: 35 },
+  "app/print/page.tsx": { lines: 5036, useState: 50, useEffect: 35, useRef: 24 },
   "components/print/PrintDeck.tsx": { lines: 2440 },
   "components/print/PageRail.tsx": { lines: 2270 },
 };

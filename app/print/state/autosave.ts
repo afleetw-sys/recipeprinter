@@ -14,12 +14,11 @@ import { deletePrintProject, PrintLayoutSettings } from "@/lib/printProjects";
 import { forgetWorkingBase, markWorkingCopyEdited } from "@/lib/workingBase";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { PendingSave, printProjectFingerprint } from "@/lib/printSave";
-import { autosaveVerdict, hasSomethingToSave, LOADED_BASELINE } from "@/lib/printAutosave";
+import { autosaveVerdict, hasSomethingToSave, LOADED_BASELINE, shouldFlushOnHide } from "@/lib/printAutosave";
 import { PrintCardSize, QueueItem, RecipePrintTemplate } from "@/types/recipe";
 import { AccountSaveStatus } from "@/components/AccountControl";
 import { ThemeLook } from "@/lib/themeLooks";
 import { User } from "firebase/auth";
-import { AttachedHow } from "@/lib/book/identity";
 
 export interface AutosaveDeps {
   savedProjectIdRef: MutableRefObject<string | null>;
@@ -55,6 +54,35 @@ export interface AutosaveDeps {
 }
 
 export function useAutosave({ savedProjectIdRef, lastSavedFingerprintRef, items, projectMeta, cardSize, template, doubleSided, showPhoto, showSourceUrl, showCutLines, showDescription, projectLoading, projectAttachChecked, cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, saveStatus, lastAttemptedFingerprintRef, handleSaveProject, themeLooks, cookPilotUser, savedToProfile, cookbookBuilding, jobIds, saveInFlightRef, queuedSaveRef, identity, keptOnItsOwnRef, setSaveStatus, flushOnHideRef }: AutosaveDeps) {
+  // Best-effort push to Firestore when the tab is being hidden/closed, so a
+  // signed-in edit still inside the 1.5s autosave debounce isn't left only in
+  // the local recovery mirror until the next visit. The durable localStorage
+  // mirror (lib/queue, lib/project) is the real safety net; this just narrows
+  // the window where the *cloud* copy is a beat behind. Republished each commit
+  // via an effect (not during render, mirroring handlePrintRef below) so it
+  // closes over the current book. It must never trigger the sign-in modal on the
+  // way out, and must not save when nothing changed — otherwise every tab close
+  // would write and could bump the revision other tabs are editing against.
+  // (Moved here from the page in A-3, ahead of the autosave effects. It only
+  // republishes a ref read on pagehide, so its place among effects is free.)
+  useEffect(() => {
+    flushOnHideRef.current = () => {
+      const worthFlushing = shouldFlushOnHide(
+        {
+          autosaveEnabledForCurrentMode,
+          projectAttachChecked,
+          itemCount: items?.length ?? 0,
+          cookbook: cookbookMode,
+          saveInFlight: saveInFlightRef.current,
+          saveQueued: queuedSaveRef.current !== null,
+          lastSavedFingerprint: lastSavedFingerprintRef.current,
+        },
+        () => printProjectFingerprint(items, projectMeta.meta, currentLayoutSettings()),
+      );
+      if (worthFlushing) void handleSaveProject();
+    };
+  });
+
   // The moment the book changes, record that the working copy is ahead of its
   // saved revision (lib/workingBase), so a tab closed before the autosave below
   // lands still knows, when reopened, that its device copy holds edits. Before

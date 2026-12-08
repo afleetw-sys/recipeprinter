@@ -8,7 +8,6 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
 import { SignInToSaveHint } from "@/components/print/SignInToSaveHint";
-import type { AccountSaveStatus } from "@/components/AccountControl";
 import { FeedbackDialog } from "@/components/FeedbackButton";
 import { PrintDialogs } from "@/components/PrintDialogs";
 import { AddRecipeDialog } from "@/components/AddRecipeDialog";
@@ -41,14 +40,7 @@ import {
   type NavItem,
 } from "@/lib/usePrintSheets";
 import { buildSections, projectDisplayTitle, readMeta, sectionDisplayTitle, useProjectMeta, type PhotoStyle } from "@/lib/project";
-import { materializeProjectPhotos } from "@/lib/photoStorage";
-import { createPrintProjectId, savePrintProject, assemblePrintProject, projectContentFromMeta, type PrintLayoutSettings, loadPrintProjectHead, PrintProjectConflictError } from "@/lib/printProjects";
-import { adoptAnonymousProject, readAdoptionManifest } from "@/lib/anonymousProjectAdoption";
-import {
-  forgetCookbookPurchaseAfterSignIn,
-  rememberCookbookPurchaseAfterSignIn,
-  type CookbookPurchaseThen,
-} from "@/lib/purchaseAfterSignIn";
+import { rememberCookbookPurchaseAfterSignIn, type CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
 import {
   forgetPendingPrintAfterCheckout,
   forgetProUpgradeIntent,
@@ -57,7 +49,6 @@ import {
   rememberProUpgradeIntent,
 } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
-import { rememberWorkingBase } from "@/lib/workingBase";
 import { printDocumentTitle } from "@/lib/printDocumentTitle";
 import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
 import {
@@ -105,7 +96,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 import { activeProLockReasons, computeProLocks, hasProEntitlement, type ProLockReason } from "@/lib/recipePrinterPurchases";
 import { useAccountAccess } from "@/app/print/state/access";
-import { useBookIdentity } from "@/app/print/state/bookSession";
+import { useSaveState, useBookIdentity } from "@/app/print/state/bookSession";
 import { useBookSettings } from "@/app/print/state/bookSettings";
 import { usePrintJob } from "@/app/print/state/printJob";
 import { useBookSort } from "@/app/print/state/bookSort";
@@ -153,7 +144,7 @@ import { HistoryControls } from "@/components/print/HistoryControls";
 import { PrintMoreMenu } from "@/components/print/PrintMoreMenu";
 import { SaveCloudButton } from "@/components/print/SaveCloudButton";
 import { openingPageFor } from "@/lib/frontMatterPage";
-import type { CoverConfig, PrintProject, QueueItem, Recipe, Section } from "@/types/recipe";
+import type { CoverConfig, QueueItem, Recipe, Section } from "@/types/recipe";
 import { postPrintPrompt, purchaseGate, type PostPrintAction } from "@/lib/purchaseAccess";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { hasPartnerEntitlement } from "@/lib/partner";
@@ -175,10 +166,9 @@ import {
   shouldShowPostPrintDialog,
 } from "@/lib/postPrintDialog";
 import { useToast } from "@/lib/useToast";
-import { printProjectFingerprint, type PendingSave } from "@/lib/printSave";
-import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
-import { PROJECT_SIZE_WARNING_BYTES, projectFullMessage } from "@/lib/projectCapacity";
-import { hasSomethingToSave, shouldFlushOnHide, shouldSaveOnLeave } from "@/lib/printAutosave";
+import { printProjectFingerprint } from "@/lib/printSave";
+import { projectFullMessage } from "@/lib/projectCapacity";
+import { shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
 import { RailResizer } from "@/components/print/RailResizer";
 import { bookRecipeImage, hasWebsitePhoto, historyAfterReplacing, arrivesWithOwnPhoto } from "@/lib/bookPhotos";
@@ -191,6 +181,7 @@ import { useCookbookBuild } from "@/app/print/features/cookbook/useCookbookBuild
 import { useExportActions } from "@/app/print/features/print-button/useExportActions";
 import { useOpenProject } from "@/app/print/state/openProject";
 import { useAutosave } from "@/app/print/state/autosave";
+import { useSaveActions } from "@/app/print/state/saveActions";
 
 /** The cookbook settings panel's Page tab, and the phone's This page tile and
     sheet that stand in for it. Off for now; see the PrintConfigPanel call. */
@@ -447,79 +438,26 @@ export default function PrintPage() {
   // Which account document this working copy is (app/print/state/bookSession.ts).
   const identity = useBookIdentity();
   const { savedProjectId, savedProjectIdRef, projectRevisionRef, lastSavedAt, setLastSavedAt, everKeptProjectId, projectAttachChecked } = identity;
-  const [saveStatus, setSaveStatus] = useState<AccountSaveStatus | null>(null);
-  const [projectLoading, setProjectLoading] = useState(Boolean(accountProjectId));
-  /**
-   * How opening a bookmarked `?project=` link turned out.
-   *
-   * Needed because "still loading" and "will never load" looked identical.
-   * `items` stays null until a job's ids land, and the three ways a bookmarked
-   * project fails — signed out, not yours / deleted, request failed — all
-   * returned without ever setting them. The page then sat on "Loading your
-   * project…" forever. A toast fired in two of those cases, which is not a
-   * thing to say to someone staring at a spinner that will never stop.
-   */
-  const [projectAccess, setProjectAccess] = useState<
-    "needs-auth" | "missing" | "failed" | null
-  >(null);
-  const lastSavedFingerprintRef = useRef<string | null>(null);
-  /**
-   * Whether the LAST successful save agreed with the mode being edited right
-   * now — the thing `autosaveEnabled` alone can't tell apart.
-   *
-   * `autosaveEnabled` answers "has this document ever been saved," which is
-   * not the same question as "has THIS MODE of it." A recipe-cards project
-   * that was explicitly saved gives a free pass to a cookbook scaffold that
-   * was never asked to be kept: switch to Cookbook, and `scaffoldCookbook`'s
-   * cover/chapters would autosave within the 1.5s debounce below, with
-   * nobody having pressed anything. Comparing this ref against the current
-   * `cookbookMode` is what tells "an edit to something already agreed to be
-   * kept" apart from "a mode nobody has said yes to yet" — set on every
-   * successful save (`writeProject`) and on load (a reopened project's own
-   * `cookbookMode` IS the last thing it was saved as, so it starts agreeing
-   * with itself).
-   */
-  const lastSavedCookbookModeRef = useRef<boolean>(false);
-  const lastAttemptedFingerprintRef = useRef<string | null>(null);
-  const saveInFlightRef = useRef(false);
-  /** The first save of a new cookbook is made on the cook's behalf and the rail
-      already reports it, so it skips the "Saved to Projects" toast a card job's
-      first save gets. */
-  const quietFirstSaveRef = useRef(false);
-  /**
-   * Which write the page is currently waiting on.
-   *
-   * Bumped when a save starts, so a write that finally answers after it has
-   * been given up on (see `SAVE_TIMEOUT_MS`) or superseded cannot report its
-   * result over a newer one's — it would otherwise set "Saved" on top of a
-   * failure, or hand back a revision that has already moved.
-   */
-  const saveGenerationRef = useRef(0);
-  /**
-   * A save that arrived while another was in flight, held as the finished
-   * DOCUMENT rather than as an intention to build one later.
-   *
-   * This used to be a bare "one more, please" flag replayed through
-   * `latestSaveRef`, which re-read the workspace at replay time — and the one
-   * moment a save is most likely to be queued is also the moment the workspace
-   * is about to be emptied. Leaving the page files the project and then calls
-   * `queue.clear()`; if an autosave was still in flight, the save leaving asked
-   * for was replayed a moment later against the cleared desk, where
-   * `currentProject()` answers null and the save returns having written
-   * nothing. The header's last word was "Saved", and the account had no copy.
-   *
-   * Holding the assembled snapshot means a queued save writes what was on
-   * screen when it was asked for, whatever has happened since.
-   */
-  const queuedSaveRef = useRef<PendingSave | null>(null);
-  const flushOnHideRef = useRef<() => void>(() => undefined);
-  /** The cook answered the "Newer version found" prompt by choosing to
-      overwrite, and this save is that answer. Read once by the adoption path,
-      which otherwise refuses to replace a document it has never written, and
-      cleared as soon as the save it authorized has been attempted — an approval
-      is for one write, not a standing permission. */
-  const adoptionOverwriteApprovedRef = useRef(false);
-  const projectIdRef = useRef<string>(createPrintProjectId());
+  // Where saving stands: its status, the open-by-link outcome and the refs
+  // the save write runs across awaits on (app/print/state/bookSession.ts).
+  const {
+    saveStatus,
+    setSaveStatus,
+    projectLoading,
+    setProjectLoading,
+    projectAccess,
+    setProjectAccess,
+    lastSavedFingerprintRef,
+    lastSavedCookbookModeRef,
+    lastAttemptedFingerprintRef,
+    saveInFlightRef,
+    quietFirstSaveRef,
+    saveGenerationRef,
+    queuedSaveRef,
+    flushOnHideRef,
+    adoptionOverwriteApprovedRef,
+    projectIdRef,
+  } = useSaveState(accountProjectId);
   const {
     toastMessage,
     setToastMessage,
@@ -1601,197 +1539,6 @@ export default function PrintPage() {
     [],
   );
 
-  /** What this page has set up on screen, as the layout half of a project's
-      settings. The device shelf reads its stored equivalent instead — see
-      `PrintLayoutSettings`. */
-  function currentLayoutSettings(): PrintLayoutSettings {
-    return {
-      cardSize,
-      template,
-      doubleSided,
-      showPhoto,
-      showSourceUrl,
-      showDescription,
-      showCutLines,
-      fontScale,
-      photoScale,
-      themeLooks,
-    };
-  }
-
-  function currentProject(idOverride?: string): PrintProject | null {
-    if (!cookPilotUser || !items) return null;
-    const projectId = idOverride ?? savedProjectIdRef.current ?? cookbookProjectId ?? accountProjectId;
-    // A cookbook is kept even before its first recipe (lib/printAutosave).
-    if (!hasSomethingToSave({ itemCount: items.length, cookbook: cookbookMode })) return null;
-    // Cover, front matter, kind and the book's own settings all come from the
-    // working copy's metadata, and a book set aside still counts as a book on
-    // the way through — see `projectContentFromMeta`, which the device shelf
-    // and the PDF export read too.
-    const fromMeta = projectContentFromMeta(projectMeta.meta, currentLayoutSettings());
-    // A name the cook typed outranks any we would derive — the same first rule
-    // `projectDisplayTitle` applies to the device shelf. Without this the
-    // rename lived only in session metadata: the library went on showing the
-    // cover's title, and reopening the project dropped the new name entirely.
-    // Past that first rule the two chains differ: the shelf appends "+ N more"
-    // and ends in a plain label, an account save takes the first recipe's title
-    // as it is and ends in a dated one.
-    const defaultTitle =
-      projectMeta.meta.projectTitle?.trim() ||
-      fromMeta.cover?.title ||
-      items.find((item) => item.recipe)?.recipe?.title ||
-      `Recipe cards — ${new Date().toLocaleDateString()}`;
-    return assemblePrintProject({
-      ...fromMeta,
-      // projectMeta owns the working copy's identity. It can intentionally
-      // differ from the URL after a saved cookbook is converted to cards.
-      // The override wins: when leaving files this content back over an
-      // earlier project, the account copy has to go to that same document or
-      // the library gains the duplicate the shelf just avoided.
-      id: projectId,
-      ownerUid: cookPilotUser.uid,
-      title: defaultTitle,
-      sections,
-      revision: projectRevisionRef.current,
-    });
-  }
-
-  /**
-   * Walking away from the sign-in dialog cancels the save that opened it.
-   *
-   * `handleSaveProject` arms the save before showing the dialog, and
-   * nothing disarmed it: someone who closed the dialog without making an
-   * account left the intent live, so the next sign-in — for anything, any time
-   * later — silently wrote that project to the account they had just declined
-   * to create it for.
-   */
-  function cancelSaveAfterLogin() {
-    saveFollowUp.cancel();
-    // A Buy & download waiting on this sign-in goes with it: closing sign-in
-    // is not agreeing to be sent to checkout the next time they sign in.
-    forgetCookbookPurchaseAfterSignIn();
-  }
-
-  /** `projectIdOverride` points this save at a specific document — used when
-      leaving files the content back over the project it already was. */
-  async function handleSaveProject(projectIdOverride?: string) {
-    if (!cookPilotUser) {
-      // Written down, not just remembered. On a phone the next thing that
-      // happens is `signInWithRedirect` taking the page away — see
-      // `lib/saveIntent`, which is what makes the press survive that.
-      saveFollowUp.armThroughSignIn(cookbookProjectId);
-      setCookPilotLoginReason("save");
-      setShowCookPilotLogin(true);
-      return;
-    }
-    if (!projectAttachChecked) {
-      /**
-       * Signed in, but we do not yet know whether this account already holds
-       * this project — the reattach read is still out.
-       *
-       * Saving into that gap sends the write down the ADOPTION path, because
-       * not having a save identity is what chooses that path, and adoption
-       * replaces the destination rather than writing against its revision. It
-       * refuses a document it has never written, so the cook gets "Newer
-       * version found" about their own book, a second after opening it, for no
-       * reason but our timing. Waiting a round trip turns the same press into
-       * an ordinary save against a known revision.
-       *
-       * The press is not dropped: the save follow-up is the existing "a save
-       * is waiting for the account to be ready" flag, and the effect that
-       * consumes it already waits on exactly this. The status says so, so the
-       * button is never a press that appears to do nothing.
-       */
-      saveFollowUp.armUntilAttached();
-      setSaveStatus("saving");
-      return;
-    }
-    // Assembled BEFORE the in-flight check, so a save that has to wait waits
-    // holding the book it was asked to write. The workspace it came from is
-    // carried with it for the same reason — see `PendingSave`.
-    //
-    // `projectIdOverride` rides along inside the assembled document (it is the
-    // `id` the project was built with), so there is no longer a second thing to
-    // remember to queue beside the intention: a save aimed at a specific
-    // document cannot lose its aim on the way to being replayed.
-    const pending = currentPendingSave(projectIdOverride);
-    if (!pending) {
-      // Nothing to write — an empty workspace, or no account. Whatever the
-      // autosave loop marked as attempted was therefore never attempted at all,
-      // and must not be treated as a change that has had its turn (see
-      // `lastAttemptedFingerprintRef`), or this edit is never offered again.
-      lastAttemptedFingerprintRef.current = null;
-      return;
-    }
-    if (saveInFlightRef.current) {
-      // Newest wins: the queue holds one save because only the latest state is
-      // worth writing, and each snapshot already contains everything before it.
-      queuedSaveRef.current = pending;
-      return;
-    }
-    await writeProject(pending);
-  }
-
-  /** The workspace as a document to write, or null when there is nothing to
-      write — no account, or nothing on the desk. */
-  function currentPendingSave(projectIdOverride?: string): PendingSave | null {
-    const project = currentProject(projectIdOverride);
-    if (!project) return null;
-    return {
-      project,
-      items,
-      meta: projectMeta.meta,
-      layout: currentLayoutSettings(),
-      overwriteApproved: adoptionOverwriteApprovedRef.current,
-    };
-  }
-
-  /**
-   * Writes one assembled document — the body lives in `lib/printSaveWrite`, which
-   * has the latch, the generation and the deadline and is tested on its own.
-   * What stays here is only what belongs to this component: the refs it shares
-   * with the rest of the save path, and the setters and I/O the write reports
-   * through. Built when a write starts and reused for a queued replay, which is
-   * what the closure this replaced did.
-   */
-  /** `project_size_warning` is said once per page load. */
-  const projectSizeWarnedRef = useRef(false);
-  async function writeProject(pending: PendingSave) {
-    await runSaveWrite(pending, {
-      refs: {
-        saveInFlight: saveInFlightRef,
-        saveGeneration: saveGenerationRef,
-        queuedSave: queuedSaveRef,
-        projectRevision: projectRevisionRef,
-        savedProjectId: savedProjectIdRef,
-        lastSavedCookbookMode: lastSavedCookbookModeRef,
-        lastSavedFingerprint: lastSavedFingerprintRef,
-        quietFirstSave: quietFirstSaveRef,
-      },
-      materializePhotos: materializeProjectPhotos,
-      saveProject: savePrintProject,
-      adoptProject: adoptAnonymousProject,
-      isConflictError: (error) => error instanceof PrintProjectConflictError,
-      adoptionFailed: () => readAdoptionManifest()?.status === "failed",
-      setSaveStatus: (status) => {
-        setSaveStatus(status);
-        if (status === "saved") setLastSavedAt(Date.now());
-      },
-      setSavedProjectId: identity.noteSaved,
-      showToast,
-      adoptUploadedPhotos: (uploaded) => queue.adoptUploadedPhotos(uploaded),
-      adoptUploadedMetaPhotos: (uploaded) => projectMeta.adoptUploadedPhotoUrls(uploaded),
-      metaProjectId: () => projectMeta.meta.projectId,
-      setMetaProjectId: (id) => projectMeta.setProjectId(id),
-      reportSaveFailure: (failure) => track("project_save_failed", failure),
-      reportProjectSize: ({ bytes, recipeCount }) => {
-        if (projectSizeWarnedRef.current || bytes < PROJECT_SIZE_WARNING_BYTES) return;
-        projectSizeWarnedRef.current = true;
-        track("project_size_warning", { recipeCount, kb: Math.round(bytes / 1024), cookbook: Boolean(cookbookMode) });
-      },
-    });
-  }
-
   /**
    * Going home: navigate, and let the homepage put this project away.
    *
@@ -1864,113 +1611,6 @@ export default function PrintPage() {
     if (worthSaving) void handleSaveProject();
   }
 
-  // Best-effort push to Firestore when the tab is being hidden/closed, so a
-  // signed-in edit still inside the 1.5s autosave debounce isn't left only in
-  // the local recovery mirror until the next visit. The durable localStorage
-  // mirror (lib/queue, lib/project) is the real safety net; this just narrows
-  // the window where the *cloud* copy is a beat behind. Republished each commit
-  // via an effect (not during render, mirroring handlePrintRef below) so it
-  // closes over the current book. It must never trigger the sign-in modal on the
-  // way out, and must not save when nothing changed — otherwise every tab close
-  // would write and could bump the revision other tabs are editing against.
-  useEffect(() => {
-    flushOnHideRef.current = () => {
-      const worthFlushing = shouldFlushOnHide(
-        {
-          autosaveEnabledForCurrentMode,
-          projectAttachChecked,
-          itemCount: items?.length ?? 0,
-          cookbook: cookbookMode,
-          saveInFlight: saveInFlightRef.current,
-          saveQueued: queuedSaveRef.current !== null,
-          lastSavedFingerprint: lastSavedFingerprintRef.current,
-        },
-        () => printProjectFingerprint(items, projectMeta.meta, currentLayoutSettings()),
-      );
-      if (worthFlushing) void handleSaveProject();
-    };
-  });
-
-  /**
-   * Which document a save conflict is actually about.
-   *
-   * `savedProjectId` is the obvious answer and is null for half of them: a
-   * conflict raised while ADOPTING is raised precisely because this working
-   * copy has no save identity yet. Reading only that state left both of the
-   * cook's choices doing nothing — "load that version" fell through to the
-   * overwrite it was meant to decline, and the overwrite returned early — so
-   * the one prompt the app shows about losing work answered neither way.
-   *
-   * The working copy's own id is the destination adoption was writing to, which
-   * makes it the document under discussion.
-   */
-  const conflictProjectId = savedProjectId ?? cookbookProjectId;
-
-  /**
-   * Conflict recovery. Two tabs on one project, or a toggle in one while the
-   * other saves, and the second write finds a revision it didn't expect.
-   *
-   * "Save as a copy" used to be the fallback here, and on a PURCHASED cookbook
-   * that was a way to lose what you paid for: the entitlement hangs off the
-   * project id, so a copy under a fresh id is a locked book, and the paid one
-   * is left behind under a name the cook is no longer looking at. A purchase
-   * is never worth forking around, so a paid book overwrites instead —
-   * re-reading the remote revision first, since retrying with the stale one
-   * conflicts again forever.
-   */
-  async function resolveConflictByOverwriting() {
-    if (!cookPilotUser || !conflictProjectId) return;
-    setSaveStatus("saving");
-    try {
-      // The remote revision is the only thing this needs; overwriting replaces
-      // the content wholesale, so fetching it first would be a megabyte read
-      // whose result is discarded a line later.
-      const remote = await loadPrintProjectHead(cookPilotUser.uid, conflictProjectId);
-      identity.rereadRevision(cookPilotUser.uid, Number(remote?.revision ?? 0));
-      rememberWorkingBase(conflictProjectId, projectRevisionRef.current);
-      lastAttemptedFingerprintRef.current = null;
-      // A conflict raised by ADOPTION leaves no save identity to advance — not
-      // having one is what sent the save down that path — so the retry goes
-      // back through adoption and needs the cook's answer carried with it.
-      // Without this it would meet the same refusal and the choice they just
-      // made would do nothing at all.
-      adoptionOverwriteApprovedRef.current = true;
-      await handleSaveProject();
-    } catch (error) {
-      console.warn("RecipePrinter: could not resolve the save conflict", error);
-      setSaveStatus("error");
-    } finally {
-      adoptionOverwriteApprovedRef.current = false;
-    }
-  }
-
-  function handleRetrySave() {
-    if (saveStatus !== "conflict") {
-      void handleSaveProject();
-      return;
-    }
-    // Never forked, cookbook or recipe cards.
-    //
-    // The fallback here used to be "save your current edits as a copy", which
-    // mints a fresh project id: a second project in the library holding the
-    // same recipes. Cookbooks stopped doing that first (a paid book could leave
-    // its unlocked original behind under a name nobody was looking at); recipe
-    // cards kept it, and it is how a reopened, reloaded set of cards turned up
-    // twice in the library. A conflict here is almost always this same cook's
-    // own earlier save landing late (a reload, a second tab), so the two honest
-    // choices are the same for both kinds: load that version, or overwrite it
-    // with the edits in front of you.
-    const loadNewer = window.confirm(
-      `${
-        cookbookMode ? "This cookbook" : "This project"
-      } was updated in another tab. Choose OK to load that version, or Cancel to keep the edits in front of you and overwrite it.`,
-    );
-    if (loadNewer && conflictProjectId) {
-      window.location.assign(`/print?project=${encodeURIComponent(conflictProjectId)}`);
-      return;
-    }
-    void resolveConflictByOverwriting();
-  }
 
   /**
    * The save that was waiting on an account, once there is one — and once we
@@ -2010,6 +1650,8 @@ export default function PrintPage() {
     cookbook: cookbookMode,
     save: () => void handleSaveProject(),
   });
+  const { currentLayoutSettings, handleSaveProject, handleRetrySave, cancelSaveAfterLogin } = useSaveActions({ cardSize, template, doubleSided, showPhoto, showSourceUrl, showDescription, showCutLines, fontScale, photoScale, themeLooks, cookPilotUser, items, savedProjectIdRef, cookbookProjectId, accountProjectId, cookbookMode, projectMeta, sections, projectRevisionRef, saveFollowUp, setCookPilotLoginReason, setShowCookPilotLogin, projectAttachChecked, setSaveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, adoptionOverwriteApprovedRef, saveGenerationRef, lastSavedCookbookModeRef, lastSavedFingerprintRef, quietFirstSaveRef, setLastSavedAt, identity, showToast, queue, savedProjectId, saveStatus });
+
   // A Pro plan chosen before a phone's sign-in redirect resumes checkout.
   // The trigger is passed explicitly rather than read from state:
   // `setProUpgradeTrigger` isn't reflected until the next render, and

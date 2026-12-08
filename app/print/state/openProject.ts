@@ -51,7 +51,7 @@ export interface OpenProjectDeps {
   initialQueueIdsRef: MutableRefObject<Set<string>>;
   idsParam: string;
   consumedPendingImportRef: MutableRefObject<boolean>;
-  beginCookbookBuild: ({ offerAfter, followImport, }?: { offerAfter?: boolean; followImport?: boolean; }) => void;
+  beginCookbookBuild: (options?: { offerAfter?: boolean; followImport?: boolean }) => void;
   effectiveCustomerInfo: EffectiveCustomerInfo;
   template: RecipePrintTemplate;
   cardSize: PrintCardSize;
