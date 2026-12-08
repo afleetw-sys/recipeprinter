@@ -130,6 +130,19 @@ export function InlineRichField({
       ref.current?.blur();
       return;
     }
+    // On a Mac, Home, End, Page Up and Page Down don't move the caret: the
+    // browser scrolls the page with them, and the page here is the deck. End
+    // pressed to reach the end of a line scrolled the deck onto another
+    // spread, which closed the line, and the rest of the typing went to the
+    // deck: every Space paged on towards the back cover
+    // (e2e/neighbour-line-keeps-typing.spec.ts). In a field they are caret
+    // keys everywhere, as they already are on Windows.
+    const caretMove = CARET_KEYS[event.key];
+    if (caretMove && !event.altKey) {
+      event.preventDefault();
+      window.getSelection()?.modify(event.shiftKey ? "extend" : "move", ...caretMove);
+      return;
+    }
     // Shift+Return in an ingredient or step used to put a line break inside the
     // row. The card prints a row on one line, so the break vanished on save and
     // the halves ran together; there, any Return starts the next row.
@@ -174,6 +187,16 @@ export function InlineRichField({
     />
   );
 }
+
+/** The keys a browser on a Mac scrolls the page with, as the caret moves they
+    make in a text field elsewhere: Home and End to the ends of the line, Page
+    Up and Page Down to the ends of the field. */
+const CARET_KEYS: Record<string, [direction: "backward" | "forward", granularity: string]> = {
+  Home: ["backward", "lineboundary"],
+  End: ["forward", "lineboundary"],
+  PageUp: ["backward", "documentboundary"],
+  PageDown: ["forward", "documentboundary"],
+};
 
 /** Text length as the reader counts it, ignoring how it is marked up. */
 function plainTextLength(el: HTMLElement): number {
