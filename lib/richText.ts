@@ -119,6 +119,9 @@ export interface NodeLike {
 const TEXT_NODE = 3;
 const BOLD_TAGS = new Set(["B", "STRONG"]);
 const ITALIC_TAGS = new Set(["I", "EM"]);
+/** Elements that sit on lines of their own: what a browser wraps each line
+    of a contentEditable in, and what a pasted page's lines arrive as. */
+const BLOCK_TAGS = new Set(["DIV", "P", "LI", "H1", "H2", "H3", "H4", "H5", "H6", "BLOCKQUOTE", "PRE", "TR"]);
 
 /** Segments → the stored marker string. Adjacent runs of the same style are
     merged, so a browser that split a word across two `<b>` elements (they do)
@@ -144,23 +147,53 @@ export function segmentsToRichText(segments: readonly RichTextSegment[]): string
 
 /** A contentEditable subtree → styled segments. Unknown elements contribute
     their text and nothing else, which is what makes pasted markup harmless. */
-export function nodesToSegments(root: NodeLike): RichTextSegment[] {
+export function nodesToSegments(root: NodeLike, options: RichTextReadOptions = {}): RichTextSegment[] {
+  const br = options.lineBreak ?? "\n";
   const segments: RichTextSegment[] = [];
+  // A block starts its own line, as it does on screen, and whatever follows a
+  // block starts the next one. Chrome turns pasted lines into one <div> each
+  // (a blank line is <div><br></div>), so without this, lines with no blank
+  // between them were stored glued together. The break after a block waits
+  // for something to follow it, so the field never ends on an empty line, and
+  // the <br> a browser leaves at the end of a block lands on a line that has
+  // already ended, so it adds nothing.
+  let breakPending = false;
+  const endsLine = () => segments.length === 0 || segments[segments.length - 1].text.endsWith("\n");
+  const lineBreak = (bold: boolean, italic: boolean) => {
+    if (!endsLine()) segments.push({ text: "\n", bold, italic });
+  };
+  const settle = (bold: boolean, italic: boolean) => {
+    if (breakPending) lineBreak(bold, italic);
+    breakPending = false;
+  };
 
   const walk = (node: NodeLike, bold: boolean, italic: boolean) => {
     if (node.nodeType === TEXT_NODE) {
-      const text = node.textContent ?? "";
-      if (text) segments.push({ text, bold, italic });
+      // A field that keeps white space (`pre-wrap`) takes Shift+Return as a
+      // "\n" in its text rather than a <br> (Chrome does), and it is the
+      // same break.
+      const raw = node.textContent ?? "";
+      const text = options.lineBreak ? raw.split("\n").join(br) : raw;
+      if (!text) return;
+      settle(bold, italic);
+      segments.push({ text, bold, italic });
       return;
     }
     if (node.nodeName === "BR") {
-      segments.push({ text: "\n", bold, italic });
+      settle(bold, italic);
+      segments.push({ text: br, bold, italic });
       return;
+    }
+    const block = BLOCK_TAGS.has(node.nodeName);
+    if (block) {
+      breakPending = false;
+      lineBreak(bold, italic);
     }
     const nextBold = bold || BOLD_TAGS.has(node.nodeName);
     const nextItalic = italic || ITALIC_TAGS.has(node.nodeName);
     const children = node.childNodes ?? [];
     for (let i = 0; i < children.length; i += 1) walk(children[i], nextBold, nextItalic);
+    if (block) breakPending = true;
   };
 
   const children = root.childNodes ?? [];
@@ -168,9 +201,16 @@ export function nodesToSegments(root: NodeLike): RichTextSegment[] {
   return segments;
 }
 
+export interface RichTextReadOptions {
+  /** What a `<br>` is stored as. "\n" by default; a note line keeps it as a
+      break inside the line (`NOTE_SOFT_BREAK`, lib/noteLines.ts), apart from
+      the block breaks that start a new line. */
+  lineBreak?: string;
+}
+
 /** A contentEditable subtree → the stored marker string. */
-export function nodesToRichText(root: NodeLike): string {
-  return segmentsToRichText(nodesToSegments(root));
+export function nodesToRichText(root: NodeLike, options?: RichTextReadOptions): string {
+  return segmentsToRichText(nodesToSegments(root, options));
 }
 
 const HTML_ESCAPES: Record<string, string> = {

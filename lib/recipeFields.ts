@@ -1,4 +1,5 @@
 import type { Recipe } from "@/types/recipe";
+import { isNoteHeading, noteLineText, noteLines } from "@/lib/noteLines";
 
 /**
  * A recipe is made of fields. Every field shows when it holds something, and
@@ -157,10 +158,17 @@ export function bylineFields(
  */
 export interface TailPiece {
   key: string;
+  /** The line of the note it is part of, counted in the stored note
+      (lib/noteLines.ts), blank lines included. */
   paragraph: number;
   /** Its place in the paragraph: 0 starts it (and a listed note's item). */
   index: number;
   text: string;
+  /** The line is a section title: one piece, never split, its mark gone. */
+  heading?: boolean;
+  /** A numbered note's number for this line: its place among the note's
+      lines, section titles and blank lines not counted, as a step's is. */
+  number: number;
 }
 
 /**
@@ -172,30 +180,31 @@ export interface TailPiece {
  */
 export function notePieces(note: string): TailPiece[] {
   const pieces: TailPiece[] = [];
-  note
-    .split("\n")
-    .filter((paragraph) => paragraph.trim())
-    .forEach((paragraph, p) => {
-      const sentences = paragraph.match(/[^.!?]+(?:[.!?]+["')\]]*)?\s*|[.!?]+\s*/g) ?? [paragraph];
-      const merged: string[] = [];
-      // Bold (`**`) and italic (`*`) counted apart: "**" is one marker, so
-      // counting asterisks made a bold run look closed. A stray literal `*`
-      // only means fewer places to split, never a broken run.
-      let bold = 0;
-      let italic = 0;
-      for (const sentence of sentences) {
-        if ((bold % 2 === 1 || italic % 2 === 1) && merged.length > 0) merged[merged.length - 1] += sentence;
-        else merged.push(sentence);
-        bold += sentence.match(/\*\*/g)?.length ?? 0;
-        italic += sentence.replace(/\*\*/g, "").match(/\*/g)?.length ?? 0;
-      }
-      merged.forEach((text, i) => pieces.push({ key: `note:${p}.${i}`, paragraph: p, index: i, text }));
-    });
+  let number = 0;
+  noteLines(note).forEach((paragraph, p) => {
+    if (!paragraph.trim()) return;
+    if (isNoteHeading(paragraph)) {
+      pieces.push({ key: `note:${p}.0`, paragraph: p, index: 0, text: noteLineText(paragraph), heading: true, number });
+      return;
+    }
+    number += 1;
+    const sentences = paragraph.match(/[^.!?]+(?:[.!?]+["')\]]*)?\s*|[.!?]+\s*/g) ?? [paragraph];
+    const merged: string[] = [];
+    // Bold (`**`) and italic (`*`) counted apart: "**" is one marker, so
+    // counting asterisks made a bold run look closed. A stray literal `*`
+    // only means fewer places to split, never a broken run.
+    let bold = 0;
+    let italic = 0;
+    for (const sentence of sentences) {
+      if ((bold % 2 === 1 || italic % 2 === 1) && merged.length > 0) merged[merged.length - 1] += sentence;
+      else merged.push(sentence);
+      bold += sentence.match(/\*\*/g)?.length ?? 0;
+      italic += sentence.replace(/\*\*/g, "").match(/\*/g)?.length ?? 0;
+    }
+    merged.forEach((text, i) => pieces.push({ key: `note:${p}.${i}`, paragraph: p, index: i, text, number }));
+  });
   return pieces;
 }
-
-/** The first piece of the note, which carries its "Notes" label. */
-export const FIRST_NOTE_PIECE = "note:0.0";
 
 /**
  * What prints after the steps, in order: the cook's note, in pieces, when the
