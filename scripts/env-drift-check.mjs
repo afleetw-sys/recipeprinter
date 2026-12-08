@@ -40,7 +40,24 @@ const SHARED_FUNCTIONS = new Set([
   "parsesocialrecipe",
   "extractrecipe",
 ]);
-const isRecipePrinterFunction = (id) => id.startsWith("recipeprinter") || SHARED_FUNCTIONS.has(id);
+const isRecipePrinterFunction = (id) => {
+  const lower = id.toLowerCase();
+  return lower.startsWith("recipeprinter") || SHARED_FUNCTIONS.has(lower);
+};
+
+/** Set by Google or the Firebase CLI, not by us. */
+const PLATFORM_ENV = new Set([
+  "FIREBASE_CONFIG",
+  "GCLOUD_PROJECT",
+  "EVENTARC_CLOUD_EVENT_SOURCE",
+  "LOG_EXECUTION_ID",
+  "FUNCTION_SIGNATURE_TYPE",
+]);
+/**
+ * Staging-only by design (CookPilot functions/.env.recipeprinter-staging): the email allowlist, the
+ * staging site address (production uses the code's own default) and the Vercel protection bypass.
+ */
+const STAGING_ONLY_ENV = new Set(["RECIPEPRINTER_EMAIL_ALLOWLIST", "RECIPEPRINTER_ORIGIN", "VERCEL_PROTECTION_BYPASS"]);
 
 let differences = 0;
 const report = (ok, label, detail = "") => {
@@ -100,7 +117,7 @@ async function liveFunctions(project) {
     map.set(id, {
       runtime: f.buildConfig?.runtime,
       env: Object.keys(sc.environmentVariables ?? {})
-        .filter((k) => !["FIREBASE_CONFIG", "GCLOUD_PROJECT", "EVENTARC_CLOUD_EVENT_SOURCE", "LOG_EXECUTION_ID"].includes(k))
+        .filter((k) => !PLATFORM_ENV.has(k) && !STAGING_ONLY_ENV.has(k))
         .sort(),
       secrets: (sc.secretEnvironmentVariables ?? []).map((s) => s.key).sort(),
     });
@@ -143,6 +160,9 @@ for (const env of ["production", "staging"]) {
 console.log("\nRecipePrinter functions (production vs staging)");
 try {
   const [prod, staging] = await Promise.all([liveFunctions(PROJECTS.production), liveFunctions(PROJECTS.staging)]);
+  // An empty comparison would print "No drift" while checking nothing.
+  if (prod.size === 0) report(false, "no RecipePrinter functions found in production; the filter is wrong");
+  if (staging.size === 0) report(false, "no RecipePrinter functions found in staging");
   for (const id of [...new Set([...prod.keys(), ...staging.keys()])].sort()) {
     const p = prod.get(id);
     const s = staging.get(id);
