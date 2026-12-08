@@ -11,7 +11,7 @@
 import { Dispatch, MutableRefObject, useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { ImagePicker } from "@/components/ImagePicker";
 import type { useQueue } from "@/lib/queue";
-import { CHAPTER_PAGE_LAYOUTS, CHAPTER_PHOTO_LAYOUTS, COVER_PHOTO_PLACEMENTS, coverName, coverSidePlacement } from "@/app/print/features/photos/photoOptions";
+import { CHAPTER_PAGE_LAYOUTS, CHAPTER_PHOTO_LAYOUTS, COVER_PHOTO_PLACEMENTS, coverName, coverSidePlacement } from "./photoOptions";
 import { bookPhotoChoice } from "@/lib/bookPhotoChoice";
 import { BOOK_PHOTO_OPTIONS, PHOTO_STYLE_OPTIONS, photoChoiceParts, type PhotoChoice } from "@/components/print/photoStyle";
 import { type PhotoStyle, resolveCardPhotoMode, resolveArtPhotoMode, type useProjectMeta } from "@/lib/project";
