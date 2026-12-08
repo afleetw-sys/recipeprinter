@@ -27,7 +27,7 @@ import { formatRecipeTime } from "@/lib/time";
 import { RichText } from "@/components/RichText";
 import { ICON_SIZE, XIcon } from "@/components/icons";
 import { composeNote } from "@/lib/recipeNote";
-import { isNoteHeading, noteAsParagraph, noteLineText, noteLines } from "@/lib/noteLines";
+import { isNoteHeading, noteAsParagraph, noteLineText, noteLines, softBreaksAsNewlines } from "@/lib/noteLines";
 import { SAMPLE_LINES } from "@/lib/bookPageSamples";
 import { collagePhotoElement, useElements, usePhotoFocus } from "@/lib/pageLooks";
 import { InlineRichField, type CaretRange } from "@/components/InlineRichField";
@@ -1341,6 +1341,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 onCommit={(next) => inlineEdit!.onCommit(next)}
                 onCancel={() => inlineEdit!.onCancel()}
                 onSplit={(before, after) => inlineEdit!.onSplitLine(lineTarget, before, after)}
+                softBreaks
               />
             );
             return (
@@ -1353,7 +1354,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
 
           const words = pieces.map((piece) => (
             <span key={piece.key} className="recipe-card__tail-item">
-              <RichText text={piece.text} />
+              <RichText text={softBreaksAsNewlines(piece.text)} />
             </span>
           ));
           return (

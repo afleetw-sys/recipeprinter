@@ -15,6 +15,21 @@
  * way to split it (a customer's recording, 2026-12-06).
  */
 
+/**
+ * A line break inside one note: Shift+Return, which keeps the same bullet or
+ * number and carries on underneath (Amelia, 2026-12-08). Stored as Unicode's
+ * LINE SEPARATOR so it can never be read as "\n", which starts the next note.
+ * It is whitespace to `trim()`, so a note that ends on one ends without it.
+ */
+export const NOTE_SOFT_BREAK = "\u2028";
+
+/** A line's text with its soft breaks as "\n", for drawing it where white
+    space is kept (`.recipe-card__tail-text` is `pre-wrap`) and for seeding an
+    editor, which turns "\n" into `<br>`. */
+export function softBreaksAsNewlines(text: string): string {
+  return text.split(NOTE_SOFT_BREAK).join("\n");
+}
+
 /** What starts a section title's line. A "#" with no space after it ("#1
     tip") is an ordinary line. */
 export const NOTE_HEADING_MARK = "# ";
@@ -64,6 +79,6 @@ export function replaceNoteLine(note: string | undefined, index: number, replace
 export function noteAsParagraph(note: string): string {
   return note
     .split("\n")
-    .map((line) => noteLineText(line))
+    .map((line) => softBreaksAsNewlines(noteLineText(line)))
     .join("\n");
 }

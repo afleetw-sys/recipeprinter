@@ -147,7 +147,8 @@ export function segmentsToRichText(segments: readonly RichTextSegment[]): string
 
 /** A contentEditable subtree → styled segments. Unknown elements contribute
     their text and nothing else, which is what makes pasted markup harmless. */
-export function nodesToSegments(root: NodeLike): RichTextSegment[] {
+export function nodesToSegments(root: NodeLike, options: RichTextReadOptions = {}): RichTextSegment[] {
+  const br = options.lineBreak ?? "\n";
   const segments: RichTextSegment[] = [];
   // A block starts its own line, as it does on screen, and whatever follows a
   // block starts the next one. Chrome turns pasted lines into one <div> each
@@ -168,7 +169,11 @@ export function nodesToSegments(root: NodeLike): RichTextSegment[] {
 
   const walk = (node: NodeLike, bold: boolean, italic: boolean) => {
     if (node.nodeType === TEXT_NODE) {
-      const text = node.textContent ?? "";
+      // A field that keeps white space (`pre-wrap`) takes Shift+Return as a
+      // "\n" in its text rather than a <br> (Chrome does), and it is the
+      // same break.
+      const raw = node.textContent ?? "";
+      const text = options.lineBreak ? raw.split("\n").join(br) : raw;
       if (!text) return;
       settle(bold, italic);
       segments.push({ text, bold, italic });
@@ -176,7 +181,7 @@ export function nodesToSegments(root: NodeLike): RichTextSegment[] {
     }
     if (node.nodeName === "BR") {
       settle(bold, italic);
-      segments.push({ text: "\n", bold, italic });
+      segments.push({ text: br, bold, italic });
       return;
     }
     const block = BLOCK_TAGS.has(node.nodeName);
@@ -196,9 +201,16 @@ export function nodesToSegments(root: NodeLike): RichTextSegment[] {
   return segments;
 }
 
+export interface RichTextReadOptions {
+  /** What a `<br>` is stored as. "\n" by default; a note line keeps it as a
+      break inside the line (`NOTE_SOFT_BREAK`, lib/noteLines.ts), apart from
+      the block breaks that start a new line. */
+  lineBreak?: string;
+}
+
 /** A contentEditable subtree → the stored marker string. */
-export function nodesToRichText(root: NodeLike): string {
-  return segmentsToRichText(nodesToSegments(root));
+export function nodesToRichText(root: NodeLike, options?: RichTextReadOptions): string {
+  return segmentsToRichText(nodesToSegments(root, options));
 }
 
 const HTML_ESCAPES: Record<string, string> = {
