@@ -1,0 +1,64 @@
+"use client";
+
+/**
+ * The Pro upgrade dialog (the `upgrade` feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3); calls no hooks.
+ */
+import { forgetProUpgradeIntent } from "@/lib/proUpgradeIntent";
+import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
+import { track } from "@/lib/analytics";
+import { User } from "firebase/auth";
+import { ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { Dispatch, SetStateAction } from "react";
+import { ProBillingCycle } from "@/lib/proProduct";
+
+export interface ProUpgradePaneProps {
+  showProUpgradeDialog: boolean;
+  proBusy: boolean;
+  cookPilotUser: User | null;
+  proUpgradeDialogCopy: ProUpgradeCopy;
+  setShowProUpgradeDialog: Dispatch<SetStateAction<boolean>>;
+  handleProSignInRequired: (cycle: ProBillingCycle) => void;
+  continueProCheckout: (cycle: ProBillingCycle, trigger?: string) => void;
+  cookbookMode: boolean;
+  proUpgradeTrigger: string;
+  makeCookbookOffered: boolean;
+  setMakeCookbookOpen: Dispatch<SetStateAction<boolean>>;
+  beginCookbookBuild: (options?: { offerAfter?: boolean; followImport?: boolean }) => void;
+}
+
+export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered, setMakeCookbookOpen, beginCookbookBuild }: ProUpgradePaneProps) {
+  return (
+    <>
+      {showProUpgradeDialog && (
+        <ProUpgradeDialog
+          busy={proBusy}
+          cookPilotUser={cookPilotUser}
+          {...proUpgradeDialogCopy}
+          onClose={() => {
+            // Closing after picking a plan but before finishing sign-in must
+            // drop the stored intent — otherwise signing in later through an
+            // unrelated flow (e.g. pressing Save) would surprise-launch a
+            // checkout for a plan the cook never actually committed to.
+            forgetProUpgradeIntent();
+            setShowProUpgradeDialog(false);
+          }}
+          onSignInRequired={handleProSignInRequired}
+          onChoose={continueProCheckout}
+          // Building a book instead: this job's recipes into a new cookbook
+          // (the ⋯ menu's "Make a cookbook"), or, with nothing to carry over
+          // or no account to save the cards in, this job becomes the book,
+          // as the homepage's Cookbook tab makes one.
+          onMakeCookbook={
+            cookbookMode
+              ? undefined
+              : () => {
+                  track("pro_dialog_cookbook_clicked", { trigger: proUpgradeTrigger });
+                  if (makeCookbookOffered) setMakeCookbookOpen(true);
+                  else beginCookbookBuild({ offerAfter: true });
+                }
+          }
+        />
+      )}
+    </>
+  );
+}

@@ -178,6 +178,8 @@ drop with each row; target: a composition root of a few hundred lines)
 | A-3 Pro upgrade | 4,412 | 42 | 32 | 20 | Whether the Pro dialog is open and what opened it, which Pro features the book uses, its copy, the print paywall reason, the sale banner's Claim Pro and a plan chosen signed out, to `app/print/features/upgrade/useProUpgrade.ts` |
 | A-3 add flow | 4,208 | 42 | 32 | 20 | Where Add aims, the import paywall and waiting for Pro status, a blank page, Swap recipe, Try another way and a chapter from the selection, to `app/print/features/add/useAddFlow.ts`; the open-on-arrival effect stays in the page so it still runs before the deck's effects |
 | A-3 header controls | 4,028 | 42 | 32 | 20 | The save control on desktop and phone with its sign-in intro, the More menu and the Pro button, to `app/print/features/header/useHeaderControls.tsx` |
+| A-3 dialogs out of the JSX | 3,762 | 42 | 32 | 20 | The overlays the page drew inline, split by owner: found recipes and a full book, and the Pro dialog (`features/upgrade/`), the gift and Cookbook ready dialogs, and Make a cookbook with Print as cards (`features/cookbook/`), the Add dialog (`features/add/`), the toast (`features/toast/`). Panes call no hooks, so no effect moved |
+| A-3 rail, deck, config, mobile and header panes | 2,955 | 42 | 32 | 20 | The JSX return went from 1,213 lines to 155: `RailPane`, `DeckPane`, `ConfigPane`, `MobileToolbar`, `MobileSheets` and `HeaderPane`. Each takes the values it reads as typed props, written on one line at its call, so from here the line count flatters the page: by size it is 156 KB against production's 456 KB. Those prop lists go when features read context |
 
 ### Performance: production vs the refactor (measured 2026-12-07)
 
