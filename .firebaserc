@@ -6,13 +6,22 @@
   "targets": {
     "cookpilot-bbecb": {
       "storage": {
-        "main": ["cookpilot-bbecb.firebasestorage.app"],
-        "legacy": ["cookpilot-bbecb.appspot.com"]
+        "main": [
+          "cookpilot-bbecb.firebasestorage.app"
+        ],
+        "legacy": [
+          "cookpilot-bbecb.appspot.com"
+        ]
       }
     },
     "recipeprinter-staging": {
       "storage": {
-        "main": ["recipeprinter-staging.firebasestorage.app"]
+        "main": [
+          "recipeprinter-staging.firebasestorage.app"
+        ],
+        "legacy": [
+          "recipeprinter-staging.firebasestorage.app"
+        ]
       }
     }
   }
