@@ -146,22 +146,39 @@ part after it.
    `recipeprinter-staging` is taken, note the id you get (I'll update `lib/environmentGuard.mjs`,
    both `.firebaserc` files and the CookPilot guard). Turn **off** Google Analytics.
 2. **Upgrade to Blaze** (needed for functions), on your existing billing account.
-3. **Build → Authentication → Get started.** Enable **Email/Password**, **Google** and **Apple** (if
-   production has Apple on; copy its settings). **Settings → Authorized domains**: add
-   `staging.recipeprinter.com`.
+3. **Build → Authentication → Get started.** Enable **Email/Password**, **Google**, **Apple** (copy
+   production's settings) and **Anonymous** (the app signs every visitor in anonymously first, so
+   staging breaks without it). **Settings → Authorized domains**: add `staging.recipeprinter.com`.
+   Google sign-in also needs `https://staging.recipeprinter.com/__/auth/handler` as an authorized
+   redirect URI on the staging project's OAuth web client (Google Cloud console → APIs & Services →
+   Credentials), and Apple needs the same handler on the staging Services ID.
 4. **Build → Firestore → Create database**, production mode, location **nam5 (us-central)** to match
    production.
 5. **Build → Storage → Get started**, same location.
 6. **Project settings → General → Your apps → Web app** "RecipePrinter Staging". Copy the config
    (it's public) into `.env.staging.local` and send me the values.
-7. **App Check**: register the web app with a **reCAPTCHA Enterprise** key for
-   `staging.recipeprinter.com`; add a debug token for local use.
+7. **App Check**: register the web app with a **reCAPTCHA v3** key (not Enterprise: the app uses
+   `ReCaptchaV3Provider`, `lib/firebase/appCheck.ts`) for `staging.recipeprinter.com` and
+   `localhost`. The site key is public and goes in Vercel Preview; the secret key is pasted into
+   App Check's reCAPTCHA v3 provider. Add a debug token for local use.
 8. **Google Cloud console → Billing → Budgets & alerts → Create budget**: project
    `recipeprinter-staging`, $5 monthly, alerts at 50/90/100%, and under **Manage notifications**
    connect a new Pub/Sub topic `staging-budget`.
 
 Then I deploy the rules and indexes (`scripts/deploy-backend-config.sh staging`) and the budget cap
 (below), and test the cap with a fake notification.
+
+Notes from doing it (2026-12-07):
+
+- Staging has one Storage bucket, so `.firebaserc` maps both storage targets (`main`, `legacy`) to
+  it. Production keeps two.
+- The budget cap runs as `budget-cap@recipeprinter-staging.iam.gserviceaccount.com` with
+  `roles/billing.projectManager` on the billing account (it holds `deleteBillingAssignment`),
+  `roles/browser` on the project (to read the billing status), and `roles/run.invoker` +
+  `roles/eventarc.eventReceiver` for the Pub/Sub trigger. Deploy it with
+  `CLOUDSDK_CORE_PROJECT=recipeprinter-staging CLOUDSDK_BILLING_QUOTA_PROJECT=recipeprinter-staging`
+  set, or gcloud may bill the call to whatever project is configured locally. `DRY_RUN=1` makes it
+  log instead of acting; the live deploy has no `DRY_RUN`.
 
 ### 2. Secrets for the staging functions
 
@@ -177,6 +194,15 @@ each with a **new** value, never the production one:
 | `OPENAI_KEY` | A key from a new OpenAI project "RecipePrinter Staging" with a monthly hard limit (say $5) |
 | `RECIPEPRINTER_REVENUECAT_API_KEY`, `RECIPEPRINTER_REVENUECAT_V2_KEY`, `RECIPEPRINTER_REVENUECAT_WEBHOOK_AUTH` | From the staging RevenueCat project (step 3); the webhook auth is `openssl rand -hex 32` |
 | `RECIPEPRINTER_META_CAPI_TOKEN`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | `unused` (declared by the code, never used in staging) |
+
+Keys a dashboard issues are pasted straight from the clipboard, so they never pass through a chat:
+`pbpaste | tr -d '\n' | gcloud secrets create NAME --project recipeprinter-staging --data-file=-`.
+Generated ones are created the same way from `openssl rand -hex 32`. To copy one into another
+dashboard (Vercel, RevenueCat): `gcloud secrets versions access latest --secret NAME --project
+recipeprinter-staging | pbcopy`.
+
+The Vercel **Protection Bypass for Automation** secret isn't a Secret Manager value; it's appended
+to `functions-pdf/.env.recipeprinter-staging` (gitignored) as `VERCEL_PROTECTION_BYPASS=…`.
 
 I write `functions/.env.recipeprinter-staging` and `functions-pdf/.env.recipeprinter-staging` in
 CookPilot (`RECIPEPRINTER_ORIGIN=https://staging.recipeprinter.com`, sandbox purchases on, Meta
@@ -215,8 +241,9 @@ Until step 4 is done, previews keep pointing at production, so the guard ships o
 |---|---|---|---|
 | Guard, tests, local emulator dev, noindex, script gates, rules/indexes deploy, drift check | Me | Nothing | Built on `claude/environments` (unpushed) |
 | CookPilot functions guard, tests, staging deploy script | Me | Nothing | Built on CookPilot `claude/environments` (unpushed) |
-| 1. Firebase project + budget | Amelia | | |
-| Rules, indexes, budget cap deployed to staging | Me | 1 | |
+| 1. Firebase project + budget | Amelia | | Done 2026-12-07 (App Check v3 key still to make) |
+| Rules, indexes, budget cap deployed to staging | Me | 1 | Done 2026-12-07; cap live, tested |
+| Staging function settings written; `deploy-staging.sh --check` clean | Me | 1 | Done 2026-12-07 |
 | 2. Staging secrets, 3. RevenueCat staging | Amelia | 1 | |
 | Staging functions deployed; drift check clean | Me | 2, 3, your go-ahead | |
 | 4. Vercel Preview variables, domain, protection | Amelia | Staging functions up | |
