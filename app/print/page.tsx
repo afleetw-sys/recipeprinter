@@ -2,7 +2,7 @@
 
 import { cardLooksCustomized, partTextSized } from "@/lib/access/cardJob";
 import { accessFor, canUse, ON_CARDS, plansInclude } from "@/lib/access/plans";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -30,16 +30,8 @@ import { buildSections, readMeta, useProjectMeta, type PhotoStyle } from "@/lib/
 import { rememberCookbookPurchaseAfterSignIn, type CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
 import { forgetPendingPrintAfterCheckout, hasPendingPrintAfterCheckout, rememberPendingPrintAfterCheckout } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
-import { printDocumentTitle } from "@/lib/printDocumentTitle";
-import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
-import {
-  openInSafari,
-  packPrintHandoff,
-  prepareLocalPhotos,
-  printHandoffUrl,
-  requestPrintPass,
-  seedPrintHandoff,
-} from "@/lib/printHandoff";
+import { printIsNative } from "@/lib/browserApp";
+import { requestPrintPass, seedPrintHandoff } from "@/lib/printHandoff";
 import { useRecipeInlineEditor } from "@/lib/useRecipeInlineEditor";
 import { useRailSelection } from "@/lib/useRailSelection";
 import { PAGE_DIMS } from "@/lib/printGeometry";
@@ -93,7 +85,7 @@ import { latestHistoryStep, undoEdit } from "@/lib/editHistory";
 import { HistoryControls } from "@/components/print/HistoryControls";
 import { openingPageFor } from "@/lib/frontMatterPage";
 import type { CoverConfig, QueueItem, Recipe, Section } from "@/types/recipe";
-import { postPrintPrompt, purchaseGate, type PostPrintAction } from "@/lib/purchaseAccess";
+import { postPrintPrompt, type PostPrintAction } from "@/lib/purchaseAccess";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { hasPartnerEntitlement } from "@/lib/partner";
 import {
@@ -101,13 +93,8 @@ import {
   PRINT_PREVIEW_STABILITY_MS,
 } from "@/lib/printErrorRecovery";
 import { hasPendingImport } from "@/lib/pendingImport";
-import { isIOSPrinter, isWebKitPrinter, printNeedsLiveGesture } from "@/lib/printGesture";
-import {
-  loadPostPrintDialogSeenOnAccount,
-  markPostPrintDialogShown,
-  markPostPrintDialogShownOnDevice,
-  shouldShowPostPrintDialog,
-} from "@/lib/postPrintDialog";
+import { isIOSPrinter, isWebKitPrinter } from "@/lib/printGesture";
+import { shouldShowPostPrintDialog } from "@/lib/postPrintDialog";
 import { useToast } from "@/lib/useToast";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { projectFullMessage } from "@/lib/projectCapacity";
@@ -120,7 +107,7 @@ import { useDeckNavigation } from "@/app/print/features/deck/useDeckNavigation";
 import { useConfigPanelSections } from "@/app/print/features/config/useConfigPanelSections";
 import { useOrganizeMode } from "@/app/print/features/organize/useOrganizeMode";
 import { useCookbookBuild } from "@/app/print/features/cookbook/useCookbookBuild";
-import { useExportActions } from "@/app/print/features/print-button/useExportActions";
+import { useExportActions } from "@/app/print/features/print-button";
 import { useOpenProject } from "@/app/print/state/openProject";
 import { useAutosave } from "@/app/print/state/autosave";
 import { useSaveActions } from "@/app/print/state/saveActions";
@@ -142,6 +129,8 @@ import { ConfigPane } from "@/app/print/features/config/ConfigPane";
 import { DeckPane } from "@/app/print/features/deck/DeckPane";
 import { RailPane } from "@/app/print/features/rail/RailPane";
 import { HeaderPane } from "@/app/print/features/header/HeaderPane";
+import { usePrintReadiness } from "@/app/print/features/print-button";
+import { usePrintActions } from "@/app/print/features/print-button";
 
 
 /** This section's own recipe photos, in item order, capped for a collage. Scopes
@@ -156,10 +145,6 @@ function sectionRecipeImages(section: Section, imageOf: (item: QueueItem) => str
 
 
 
-
-/** Above this many pages a recipe-card deck keeps drawing only the pages near
-    the reader, like a cookbook, instead of the whole deck up front. */
-const FULL_CARD_DECK_MAX_PAGES = 80;
 
 /**
  * A deck carried here from an app that cannot print (see lib/printHandoff),
@@ -975,195 +960,7 @@ export default function PrintPage() {
   }, [items, itemIdsForSection, sectionTitleForId, setArtPhoto, setArtCaption, projectMeta]);
 
   const [mobileDrawer, setMobileDrawer] = useState<"template" | null>(null);
-
-  // ── Get the print's work done before the click ───────────────────────────
-  //
-  // Safari shows its print dialog only after the whole deck is drawn AND every
-  // image in it has loaded. The deck normally draws five pages, and a photo on
-  // a page nobody has scrolled to was never fetched, so pressing Print kicked
-  // off the full render plus a download of every remaining recipe photo, and
-  // the dialog waited on all of it (the multi-second delay reported
-  // 2026-10-01). Neither can move after the click — `print()` has to stay
-  // inside it (see `printNow`) — so both move before it.
-
-  // Fetch every recipe photo into the HTTP cache once the deck is up, so the
-  // print decodes from cache instead of waiting on the network. Same
-  // `no-referrer` as the card's own <img>, so hotlink-protected hosts answer
-  // this request exactly as they will answer the card's.
-  const printPhotoUrls = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          (items ?? [])
-            .map(bookImageOf)
-            .filter((src): src is string => Boolean(src) && !src!.startsWith("data:")),
-        ),
-      ),
-    [items, bookImageOf],
-  );
-  useEffect(() => {
-    if (printPhotoUrls.length === 0) return;
-    const warmed: HTMLImageElement[] = [];
-    const idle = window.setTimeout(() => {
-      for (const src of printPhotoUrls) {
-        const img = new Image();
-        img.referrerPolicy = "no-referrer";
-        img.decoding = "async";
-        img.src = src;
-        warmed.push(img);
-      }
-    }, 1_500);
-    return () => {
-      window.clearTimeout(idle);
-      warmed.forEach((img) => img.removeAttribute("src"));
-    };
-  }, [printPhotoUrls]);
-
-  // Every photo in the deck starts loading the moment the whole deck is drawn.
-  // Card photos are `loading="lazy"`, which is right for editing but means a
-  // page just drawn for printing has photos that have not even been requested:
-  // Safari then fetches and decodes them while building the print, and the
-  // dialog waits. Switched in place, not by prop, so the dozens of cards on a
-  // big deck don't re-render for it; `afterprint` redraws the window anyway.
-  /**
-   * Recipe cards: draw the whole deck once its layout has settled.
-   *
-   * The deck draws only the pages near the reader (DECK_WINDOW in PrintDeck),
-   * so every card further away was drawn for the FIRST time at the moment of
-   * printing, mid-click, and printed off a layout that had never once been on
-   * the page. Printing a large set came out differently the first time than
-   * the second, when those cards had been drawn once already. Drawing them all
-   * in the background, a moment after the layout is ready, makes every print a
-   * "second" print. The window exists for 60-recipe cookbooks being edited, so
-   * cookbooks keep it, and so does an unusually large set of cards.
-   */
-  const [cardDeckDrawn, setCardDeckDrawn] = useState(false);
-  const cardDeckDrawable = !cookbookMode && navItems.length <= FULL_CARD_DECK_MAX_PAGES;
-  useEffect(() => {
-    if (!cardDeckDrawable) {
-      setCardDeckDrawn(false);
-      return;
-    }
-    // Once drawn it stays drawn: a settings change re-measures behind the
-    // double buffer, and unmounting the deck for it would only redo the work.
-    if (!printLayoutReady || cardDeckDrawn) return;
-    const timer = window.setTimeout(() => setCardDeckDrawn(true), 600);
-    return () => window.clearTimeout(timer);
-  }, [cardDeckDrawable, printLayoutReady, cardDeckDrawn]);
-
-
-  // The press spinner and the warm-up draw are the Output store's
-  // (app/print/state/output.ts); a cookbook's Print opens the export screen.
-  const pressPrint = (event: ReactPointerEvent) => output.pressPrint(event, printBlocked);
-  function warmPrint() {
-    if (!cookbookMode && !printBlocked) output.warmPrint();
-  }
-
-
-  /**
-   * Whether this account has seen the feedback dialog, read once per sign-in
-   * so a person sees it once wherever they print (lib/postPrintDialog.ts). An
-   * unreadable account counts as seen.
-   */
-  const feedbackSeenOnAccountRef = useRef<{ uid: string; seen: Promise<boolean> } | null>(null);
-  /** Pro as of the latest render, for the dialog's timer to read (Pro can
-      already print several recipes at once, so it isn't asked). */
-  const hasProRef = useRef(false);
-  useEffect(() => {
-    const uid = cookPilotUser?.uid;
-    if (!uid) {
-      feedbackSeenOnAccountRef.current = null;
-      return;
-    }
-    const seen = loadPostPrintDialogSeenOnAccount(uid).catch(() => true);
-    feedbackSeenOnAccountRef.current = { uid, seen };
-    void seen.then((onAccount) => {
-      if (onAccount) markPostPrintDialogShownOnDevice();
-      // Seen here while signed out, now signed in: carry it to the account
-      // so their other devices know.
-      else if (!shouldShowPostPrintDialog()) void markPostPrintDialogShown(uid);
-    });
-  }, [cookPilotUser?.uid]);
-
-  /**
-   * "Ready to print your next one?" (components/PrintDialogs.tsx): once per
-   * person, after the first card print or download. Never after an import.
-   * Not for Pro, who can already put several recipes in one print.
-   */
-  function offerFeedbackDialog(delayMs: number) {
-    window.setTimeout(async () => {
-      if (cookbookModeRef.current || hasProRef.current || !shouldShowPostPrintDialog()) return;
-      const account = feedbackSeenOnAccountRef.current;
-      if (account && (await account.seen)) return;
-      // Another offer may have shown it while the account was read.
-      if (cookbookModeRef.current || hasProRef.current || !shouldShowPostPrintDialog()) return;
-      void markPostPrintDialogShown(account?.uid ?? null);
-      setShowDonateDialog(true);
-    }, delayMs);
-  }
-
-  function printNow() {
-    // A cookbook has one way out, so only cards remember Print as the habit.
-    if (!cookbookMode) choosePrintPrimary("print");
-    output.printNow({
-      // Name the exported PDF after what is in it. The browser seeds the
-      // Save-as-PDF filename from document.title, so this is what turns the
-      // deliverable from "Print preview · RecipePrinter.pdf" into "The Smith
-      // Family Cookbook.pdf" or "Basil Pesto and Korean Beef Bowl.pdf".
-      //
-      // Cookbooks take the book's own title. Everything else is named from the
-      // recipes being printed (see lib/printDocumentTitle): the alternative was
-      // that every plain recipe anyone saved landed in Downloads under the same
-      // generic name, which is exactly the folder our own /convert-recipe-to-pdf
-      // page sends people to.
-      title: cookbookMode
-        ? projectMeta.meta.cover?.title?.trim() || null
-        : printDocumentTitle((items ?? []).filter((item) => item.recipe).map((item) => item.recipe?.title)),
-      report: {
-        template,
-        cardSize,
-        showPhoto,
-        doubleSided,
-        twoPerSheet: twoPerSheet && twoPerSheetOffered,
-        recipeCount: items?.filter((item) => item.recipe).length ?? 0,
-        browserApp: currentBrowserApp(),
-        printIsNative: printIsNative(),
-      },
-      // The Google app's stand-in for print() throws. Still inside the tap,
-      // which is what lets the app open Safari, where the same cards lay out
-      // and print from the first print of a new tab (lib/printHandoff).
-      handOff: (summary) => {
-        if (summary.endedBy !== "threw" || !isIOSPrinter() || !items) return false;
-        openInSafari(
-          printHandoffUrl(
-            packPrintHandoff(items, projectMeta.meta, handoffPhotosRef.current, handoffPassRef.current),
-            window.location.origin,
-          ),
-        );
-        return true;
-      },
-    });
-  }
-
-  /**
-   * Local photos ready to travel to Safari (see lib/printHandoff), kept current
-   * ahead of time on iPhone browsers whose print is not their own: the link
-   * has to open inside the tap, and reading a photo is not instant.
-   */
-  const handoffPhotosRef = useRef<Map<string, string>>(new Map());
-  useEffect(() => {
-    if (!items || !isIOSPrinter() || printIsNative()) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      void prepareLocalPhotos(items, projectMeta.meta, handoffPhotosRef.current).then((photos) => {
-        if (!cancelled) handoffPhotosRef.current = photos;
-      });
-    }, 600);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [items, projectMeta.meta]);
+  const { offerFeedbackDialog, handoffPhotosRef, hasProRef, cardDeckDrawn } = usePrintReadiness({ items, bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, cookbookModeRef, setShowDonateDialog, projectMeta });
 
   /**
    * Say what a drag-delete took, and keep the way back.
@@ -1828,104 +1625,8 @@ export default function PrintPage() {
     });
   }
 
-  /**
-   * `deferred`: this call is not running inside the cook's click — a print
-   * queued while the layout measured, or the `print=1` auto-print. Must stay
-   * free of `await` before `printNow`, or a real click loses its gesture too.
-   */
-  async function handlePrint({ deferred = false }: { deferred?: boolean } = {}) {
-    // The press spinner (see `pressPrint`) is for a click that prints;
-    // `printNow` turns it back on in this same task when that is what happens.
-    releasePrintPress();
-    if (cookbookPurchaseBusy || proBusy) return;
-    // With no recipes there is nothing to measure, so the layout never reports
-    // ready and this waited forever: Buy & download on a brand-new book span and
-    // never reached sign-in or checkout (2026-11-08). A book can be bought
-    // first and filled after.
-    if (!printLayoutReady && recipeCount > 0) {
-      // Remember it and let the effect below fire once the layout settles,
-      // instead of turning them away — the button shows a spinner meanwhile.
-      setPrintPending(true);
-      return;
-    }
-    setPrintPending(false);
-    const gate = purchaseGate({
-      // Consult the freshly-written unlock marker, not just the React-state
-      // `cookbookLocked`: the purchase continuation below re-runs handlePrint
-      // synchronously, before the `projectUnlocked` state has re-rendered, so
-      // the closed-over `cookbookLocked` is still true. Without this second
-      // check the re-run would re-enter the purchase and recurse forever.
-      cookbookLocked: cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId),
-      proLocked,
-    });
-    if (gate === "unlock-cookbook") {
-      // No interstitial paywall dialog — a click on Export goes straight to
-      // checkout, which states the price and collects the email itself (same
-      // shape as the Pro branch below). A completed purchase re-runs
-      // handlePrint, which now clears the gate and exports. Signed out, the
-      // hook asks for sign-in instead of opening checkout.
-      void purchaseCookbookAndContinue((freshPurchase) => {
-        // Bought before it has any recipes: there's nothing to print yet, so
-        // say what comes next instead of opening an empty export.
-        if (recipeCount === 0) {
-          if (freshPurchase && cookPilotUser) void handleSaveProject();
-          setToastTone("info");
-          setToastMessage("Your cookbook is paid for. Add recipes, then print it.");
-          return;
-        }
-        if (freshPurchase) setCookbookJustPurchased(true);
-        // Buying a book is asking us to keep it.
-        //
-        // Saving is otherwise something a cook asks for by pressing Save, and
-        // that is right for a book they are still deciding about — but nobody
-        // pays $19.99 for a copy that lives in one browser.
-        if (freshPurchase && cookPilotUser) void handleSaveProject();
-        void handlePrint();
-      });
-      return;
-    }
-    if (gate === "unlock-pro") {
-      // A real Pro upsell screen, unlike the cookbook's single-purchase
-      // straight-to-checkout flow — Pro unlocks many things at once, so it
-      // earns a dialog instead of firing checkout on the spot. The button
-      // itself never reveals this in its label (always "Print") — pressing
-      // it is what decides whether the job goes straight through or opens
-      // this. See components/ProUpgradeDialog.tsx.
-      track("pro_feature_encountered", {
-        feature: proLockFeature(),
-        source: "print_button",
-      });
-      openProUpgradeDialog("print_button");
-      return;
-    }
-    // An unlocked cookbook export lands on the "Print your cookbook" screen,
-    // where the format is chosen at download time (the $19.99 unlocks every
-    // format forever). Plain cards print immediately, as before.
-    if (cookbookMode) {
-      openCookbookPrintDialog();
-      return;
-    }
-    // A deck handed over from an app opens in a new Safari tab, whose first
-    // print needs no tap: that is the whole point of sending it here.
-    if (deferred && printNeedsLiveGesture() && !ARRIVED_BY_HANDOFF) {
-      // Safari would meet a print fired from here with its "blocked from
-      // automatically printing" alert, or silently drop it. The cards are
-      // ready now, so say so and let the next tap print them for real.
-      setToastTone("info");
-      setToastMessage("Your cards are ready. Tap Print.");
-      return;
-    }
-    printNow();
-  }
-
   // A cookbook's main button is always Print: its downloads are its own dialog.
   const printPrimary: PrintPrimaryAction = cookbookMode ? "print" : storedPrintPrimary;
-
-  function openCookbookPrintDialog() {
-    track("cookbook_print_options_shown", { preset: activePreset.id });
-    track("cookbook_ready_shown", { freshPurchase: cookbookJustPurchased });
-    setShowCookbookPrintDialog(true);
-  }
 
   /** The cover, rendered only once the cook has the size the printer actually
       wants — `coverSheet` comes from the "Cover size" fields shown at that
@@ -1964,6 +1665,8 @@ export default function PrintPage() {
   // that relationship ever changes).
   const nothingToPrint = navItems.length === 0 && spreads.length === 0;
   const printBlocked = proBusy || cookbookPurchaseBusy || nothingToPrint;
+  const { handlePrint, handlePrintRef, pressPrint, warmPrint } = usePrintActions({ arrivedByHandoff: ARRIVED_BY_HANDOFF, output, printBlocked, cookbookMode, choosePrintPrimary, projectMeta, items, template, cardSize, showPhoto, doubleSided, twoPerSheet, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, releasePrintPress, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, setPrintPending, cookbookLocked, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, setToastTone, setToastMessage, setCookbookJustPurchased, proLockFeature, openProUpgradeDialog, activePreset, cookbookJustPurchased, setShowCookbookPrintDialog, printPending });
+
   const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ cardDownloadBusy, items, proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, setCardDownloadBusy, sections, projectMeta, currentLayoutSettings, revenueCatUserId, setToastTone, setToastMessage, offerFeedbackDialog, showErrorToast, printBlocked, sheets, dispatchExport, cookbookAccessReady, cookbookProjectId, cookPilotUser });
 
   // A cookbook with no recipes yet has nothing worth buying, so Buy & download
@@ -1977,31 +1680,6 @@ export default function PrintPage() {
   // `nothingToPrint` — a spinner reads as "working", and a disabled button
   // sitting on an empty deck isn't.
   const printSpinner = proBusy || cookbookPurchaseBusy || printPending || printAwaitingBrowser;
-
-  // Always the current `handlePrint`, for the auto-print effect below.
-  //
-  // That effect fires exactly once, on a 350ms timer, and `handlePrint` is a
-  // fresh closure every render over eight changing values. Listing it as a
-  // dependency — what the lint rule asks for — actively breaks the feature:
-  // the effect re-runs on the very next render, its cleanup clears the pending
-  // timeout, and `autoPrintAttemptedRef` (already true by then) stops it
-  // rescheduling, so the print dialog never opens at all. Reading the latest
-  // function off a ref instead means the effect depends only on the conditions
-  // that should actually re-trigger it, and still calls the current closure.
-  const handlePrintRef = useRef(handlePrint);
-  useEffect(() => {
-    handlePrintRef.current = handlePrint;
-  });
-
-  // Fire a print queued while the layout was still measuring, the moment it's
-  // ready. Guarded on `printPending` so it only runs for a click that's
-  // actually waiting, and `handlePrint` clears the flag as it proceeds so this
-  // fires once, not on every subsequent settle.
-  useEffect(() => {
-    if (printPending && printLayoutReady && !proBusy && !cookbookPurchaseBusy) {
-      void handlePrintRef.current({ deferred: true });
-    }
-  }, [printPending, printLayoutReady, proBusy, cookbookPurchaseBusy]);
 
   const moveProjectItem = projectMeta.moveItem;
   const { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, projectContentPending } = useOpenProject({ accountProjectId, setProjectLoading, cookPilotAuthReady, projectMeta, queue, replaceJob, applySavedSettings, identity, cookPilotUser, projectRevisionRef, lastSavedFingerprintRef, lastAttemptedFingerprintRef, lastSavedCookbookModeRef, setSaveStatus, setProjectAccess, savedProjectIdRef, cookbookProjectId, cookbookMode, initialQueueIdsRef, idsParam, consumedPendingImportRef, beginCookbookBuild, effectiveCustomerInfo, template, cardSize, customerInfoStatus, savedProjectId, items, everKeptProjectId, projectLoading, projectAttachChecked, cookbookBuilding, saveInFlightRef, quietFirstSaveRef, handleSaveProject });
@@ -2259,6 +1937,8 @@ export default function PrintPage() {
     printLayoutReady,
     arrivalPassPending,
     projectMeta.meta.cookbookMode,
+    // A ref, the same object every render (app/print/features/print-button).
+    handlePrintRef,
   ]);
 
   useEffect(() => {
