@@ -209,6 +209,26 @@ per-image bill for little gain. Not changed.
    https://recipeprinter-1zf6-qe2w4togy-amelia-wingers-projects.vercel.app
    It conflicts with `claude/release-1` only in `lib/analytics.ts` (keep both).
 
+## Porting onto the architecture release
+
+Architecture releases 2-4 (`claude/p1-access`) cut app/print/page.tsx to about
+1,700 lines, moving its state into app/print/state/ and app/print/features/.
+Git won't carry inline page edits across, so this branch keeps them to three,
+with the logic in lib/ (which ports as is). Each needs re-homing into whichever
+owner holds that code after A-3:
+
+1. The print photo prefetch (`printPhotoUrls`): return no URLs when
+   `cookbookMode`.
+2. The `?project=` loader: when `newerLocalCopy` finds nothing, open
+   `refusedLocalCopy(project, workingCopy)` as "recovered", with the account
+   head's revision replaced by the refused copy's own base.
+3. "Load that version" in the conflict prompt: `forgetWorkingBase()` before
+   navigating.
+
+Production will be on Next 15 / React 19 (A-7) before then. The architecture
+release's own measurements (12-400 recipes, 1x/4x, production vs architecture
+vs A-7) are in docs/perf-baseline-2026-12/ on that branch.
+
 ## Reliability
 
 See `RELIABILITY.md` (rapid editing, autosave, interrupted imports, network
