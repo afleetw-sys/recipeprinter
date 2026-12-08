@@ -7,40 +7,32 @@
  * when the tab is hidden. Moved out of the page unchanged, as one block: its
  * effects run in the same order, at the same point in the page, as before.
  */
-import { Dispatch, MutableRefObject, SetStateAction, useEffect } from "react";
-import type { useBookIdentity } from "./bookSession";
+import { MutableRefObject, useEffect } from "react";
 import { deletePrintProject, PrintLayoutSettings } from "@/lib/printProjects";
 import { forgetWorkingBase, markWorkingCopyEdited } from "@/lib/workingBase";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
-import { PendingSave, printProjectFingerprint } from "@/lib/printSave";
+import { printProjectFingerprint } from "@/lib/printSave";
 import { autosaveVerdict, hasSomethingToSave, LOADED_BASELINE, shouldFlushOnHide } from "@/lib/printAutosave";
-import { AccountSaveStatus } from "@/components/AccountControl";
 import { User } from "firebase/auth";
 import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore } from "./stores";
+import { useBookIdentityStore, useSaveStateStore } from "./stores";
 
 export interface AutosaveDeps {
-  savedProjectIdRef: MutableRefObject<string | null>;
-  lastSavedFingerprintRef: MutableRefObject<string | null>;
-  projectLoading: boolean;
-  projectAttachChecked: boolean;
   cookbookMode: boolean;
   autosaveEnabledForCurrentMode: boolean;
   currentLayoutSettings: () => PrintLayoutSettings;
-  saveStatus: AccountSaveStatus | null;
-  lastAttemptedFingerprintRef: MutableRefObject<string | null>;
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
   cookPilotUser: User | null;
   savedToProfile: boolean;
   cookbookBuilding: boolean;
-  saveInFlightRef: MutableRefObject<boolean>;
-  queuedSaveRef: MutableRefObject<PendingSave | null>;
-  identity: ReturnType<typeof useBookIdentity>;
   keptOnItsOwnRef: MutableRefObject<string | null>;
-  setSaveStatus: Dispatch<SetStateAction<AccountSaveStatus | null>>;
-  flushOnHideRef: MutableRefObject<() => void>;
 }
 
-export function useAutosave({ savedProjectIdRef, lastSavedFingerprintRef, projectLoading, projectAttachChecked, cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, saveStatus, lastAttemptedFingerprintRef, handleSaveProject, cookPilotUser, savedToProfile, cookbookBuilding, saveInFlightRef, queuedSaveRef, identity, keptOnItsOwnRef, setSaveStatus, flushOnHideRef }: AutosaveDeps) {
+export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, cookPilotUser, savedToProfile, cookbookBuilding, keptOnItsOwnRef }: AutosaveDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const identity = useBookIdentityStore();
+  const { savedProjectIdRef, projectAttachChecked } = useBookIdentityStore();
+  const { lastSavedFingerprintRef, projectLoading, saveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, setSaveStatus, flushOnHideRef } = useSaveStateStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items, jobIds } = usePrintJobStore();
   const projectMeta = useProjectMetaStore();

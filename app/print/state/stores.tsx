@@ -21,9 +21,11 @@
  * change. The page reads all of them, as it always has, so it renders exactly
  * as often as before.
  *
- * Book settings, the pending delete and the toast have no effects that care
- * about order (the toast's one effect starts its own timer), so they are plain
- * hooks here.
+ * Book settings, the pending delete, the toast, BookSession (identity and save
+ * state) and the cookbook export have no effects that care about order (the
+ * toast's one effect starts its own timer), so they are plain hooks here.
+ * Sign-in stays in the page: its hook resolves the phone sign-in redirect in
+ * an effect the page's sign-in follow-ups are ordered against.
  */
 import { createContext, useContext, useRef, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
@@ -33,6 +35,8 @@ import { useToast } from "@/lib/useToast";
 import { useBookSettings } from "@/app/print/state/bookSettings";
 import { usePendingDelete } from "@/app/print/state/pendingDelete";
 import { usePrintJobLifecycle, usePrintJobState, type usePrintJob } from "@/app/print/state/printJob";
+import { useBookIdentity, useSaveState } from "@/app/print/state/bookSession";
+import { useCookbookExport } from "@/app/print/state/output";
 
 type Queue = ReturnType<typeof useQueue>;
 type PrintJob = ReturnType<typeof usePrintJob>;
@@ -40,6 +44,9 @@ type ProjectMeta = ReturnType<typeof useProjectMeta>;
 type BookSettings = ReturnType<typeof useBookSettings>;
 type PendingDeleteStore = ReturnType<typeof usePendingDelete>;
 type Toast = ReturnType<typeof useToast>;
+type BookIdentity = ReturnType<typeof useBookIdentity>;
+type SaveState = ReturnType<typeof useSaveState>;
+type CookbookExportStore = { cookbookExport: ReturnType<typeof useCookbookExport>[0]; dispatchExport: ReturnType<typeof useCookbookExport>[1] };
 
 const QueueContext = createContext<Queue | null>(null);
 const PrintJobContext = createContext<PrintJob | null>(null);
@@ -47,6 +54,9 @@ const ProjectMetaContext = createContext<ProjectMeta | null>(null);
 const BookSettingsContext = createContext<BookSettings | null>(null);
 const PendingDeleteContext = createContext<PendingDeleteStore | null>(null);
 const ToastContext = createContext<Toast | null>(null);
+const BookIdentityContext = createContext<BookIdentity | null>(null);
+const SaveStateContext = createContext<SaveState | null>(null);
+const CookbookExportContext = createContext<CookbookExportStore | null>(null);
 
 function required<T>(value: T | null, name: string): T {
   if (value === null) throw new Error(`${name} is read outside PrintStoresProvider`);
@@ -59,6 +69,9 @@ export const useProjectMetaStore = () => required(useContext(ProjectMetaContext)
 export const useBookSettingsStore = () => required(useContext(BookSettingsContext), "Book settings");
 export const usePendingDeleteStore = () => required(useContext(PendingDeleteContext), "The pending delete");
 export const useToastStore = () => required(useContext(ToastContext), "The toast");
+export const useBookIdentityStore = () => required(useContext(BookIdentityContext), "Book identity");
+export const useSaveStateStore = () => required(useContext(SaveStateContext), "Save state");
+export const useCookbookExportStore = () => required(useContext(CookbookExportContext), "The cookbook export");
 
 /**
  * The same object as last render while every field is the same. The store
@@ -108,7 +121,13 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
     setFrontMatter: projectMeta.setFrontMatter,
   });
   const toast = useToast();
+  const identity = useBookIdentity();
+  const saveState = useSaveState(params.get("project"));
+  const [cookbookExport, dispatchExport] = useCookbookExport();
   const values = {
+    identity: useStableObject(identity),
+    saveState: useStableObject(saveState),
+    cookbookExport: useStableObject({ cookbookExport, dispatchExport }),
     bookSettings: useStableObject(bookSettings),
     queue: useStableObject(queue),
     printJob: useStableObject(printJob),
@@ -123,8 +142,14 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
           <ProjectMetaContext.Provider value={values.projectMeta}>
             <PendingDeleteContext.Provider value={values.pendingDelete}>
               <ToastContext.Provider value={values.toast}>
-                <StoreLifecycles queue={queueLifecycle} printJob={printJobLifecycle} projectMeta={projectMetaLifecycle} />
-                {children}
+                <BookIdentityContext.Provider value={values.identity}>
+                  <SaveStateContext.Provider value={values.saveState}>
+                    <CookbookExportContext.Provider value={values.cookbookExport}>
+                      <StoreLifecycles queue={queueLifecycle} printJob={printJobLifecycle} projectMeta={projectMetaLifecycle} />
+                      {children}
+                    </CookbookExportContext.Provider>
+                  </SaveStateContext.Provider>
+                </BookIdentityContext.Provider>
               </ToastContext.Provider>
             </PendingDeleteContext.Provider>
           </ProjectMetaContext.Provider>

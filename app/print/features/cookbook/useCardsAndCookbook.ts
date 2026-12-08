@@ -19,12 +19,13 @@ import type { QueueItem, Recipe } from "@/types/recipe";
 import { stashPendingImport } from "@/lib/pendingImport";
 import { uid as newItemId } from "@/lib/ids";
 import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, recipeToShare } from "@/lib/linkedRecipes";
-import { PendingSave, printProjectFingerprint } from "@/lib/printSave";
+import { printProjectFingerprint } from "@/lib/printSave";
 import { shouldSaveOnLeave } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
 import { PrintLayoutSettings } from "@/lib/printProjects";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { usePrintJobStore, useProjectMetaStore, useQueueStore, useToastStore } from "@/app/print/state/stores";
+import { useSaveStateStore } from "@/app/print/state/stores";
 
 export interface CardsAndCookbookDeps {
   cookPilotUser: User | null;
@@ -36,9 +37,6 @@ export interface CardsAndCookbookDeps {
   cookbookProjectId: string;
   ownPhotosOnly: boolean;
   autosaveEnabledForCurrentMode: boolean;
-  saveInFlightRef: MutableRefObject<boolean>;
-  queuedSaveRef: MutableRefObject<PendingSave | null>;
-  lastSavedFingerprintRef: MutableRefObject<string | null>;
   currentLayoutSettings: () => PrintLayoutSettings;
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
   leavingHomeRef: MutableRefObject<boolean>;
@@ -46,7 +44,9 @@ export interface CardsAndCookbookDeps {
   openBookBought: boolean;
 }
 
-export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, fieldSwitches, proBookMember, savedToProfile, cookbookProjectId, ownPhotosOnly, autosaveEnabledForCurrentMode, saveInFlightRef, queuedSaveRef, lastSavedFingerprintRef, currentLayoutSettings, handleSaveProject, leavingHomeRef, router, openBookBought }: CardsAndCookbookDeps) {
+export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, fieldSwitches, proBookMember, savedToProfile, cookbookProjectId, ownPhotosOnly, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, leavingHomeRef, router, openBookBought }: CardsAndCookbookDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { saveInFlightRef, queuedSaveRef, lastSavedFingerprintRef } = useSaveStateStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const projectMeta = useProjectMetaStore();
   const { items } = usePrintJobStore();

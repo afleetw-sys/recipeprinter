@@ -9,8 +9,7 @@
  * the page unchanged, as one block: its effects run in the same order, at
  * the same point in the page, as before.
  */
-import { Dispatch, MutableRefObject, SetStateAction, useEffect, useRef, useState } from "react";
-import type { useBookIdentity } from "./bookSession";
+import { MutableRefObject, useEffect, useRef, useState } from "react";
 import { isBookPage } from "@/lib/bookPages";
 import { savedProjectOpensAsCookbook, metaFromProject, loadPrintProject, loadPrintProjectHead } from "@/lib/printProjects";
 import { loadLocalProject, workingCopyAsProject } from "@/lib/localProjects";
@@ -24,24 +23,15 @@ import type { PrintProject, PrintProjectSettings } from "@/types/recipe";
 import { hasPendingImport, takePendingImport } from "@/lib/pendingImport";
 import { hasSomethingToSave, keepsItself, LOADED_BASELINE } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
-import { AccountSaveStatus } from "@/components/AccountControl";
 import { CustomerInfoLoadStatus, EffectiveCustomerInfo } from "@/lib/proAccessFallback";
 import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "./stores";
+import { useBookIdentityStore, useSaveStateStore } from "./stores";
 
 export interface OpenProjectDeps {
   accountProjectId: string | null;
-  setProjectLoading: Dispatch<SetStateAction<boolean>>;
   cookPilotAuthReady: boolean;
   applySavedSettings: (saved: PrintProjectSettings) => void;
-  identity: ReturnType<typeof useBookIdentity>;
   cookPilotUser: User | null;
-  projectRevisionRef: MutableRefObject<number>;
-  lastSavedFingerprintRef: MutableRefObject<string | null>;
-  lastAttemptedFingerprintRef: MutableRefObject<string | null>;
-  lastSavedCookbookModeRef: MutableRefObject<boolean>;
-  setSaveStatus: Dispatch<SetStateAction<AccountSaveStatus | null>>;
-  setProjectAccess: Dispatch<SetStateAction<"needs-auth" | "missing" | "failed" | null>>;
-  savedProjectIdRef: MutableRefObject<string | null>;
   cookbookProjectId: string;
   cookbookMode: boolean;
   initialQueueIdsRef: MutableRefObject<Set<string>>;
@@ -50,17 +40,15 @@ export interface OpenProjectDeps {
   beginCookbookBuild: (options?: { offerAfter?: boolean; followImport?: boolean }) => void;
   effectiveCustomerInfo: EffectiveCustomerInfo;
   customerInfoStatus: CustomerInfoLoadStatus;
-  savedProjectId: string | null;
-  everKeptProjectId: string | null;
-  projectLoading: boolean;
-  projectAttachChecked: boolean;
   cookbookBuilding: boolean;
-  saveInFlightRef: MutableRefObject<boolean>;
-  quietFirstSaveRef: MutableRefObject<boolean>;
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
 }
 
-export function useOpenProject({ accountProjectId, setProjectLoading, cookPilotAuthReady, applySavedSettings, identity, cookPilotUser, projectRevisionRef, lastSavedFingerprintRef, lastAttemptedFingerprintRef, lastSavedCookbookModeRef, setSaveStatus, setProjectAccess, savedProjectIdRef, cookbookProjectId, cookbookMode, initialQueueIdsRef, idsParam, consumedPendingImportRef, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, savedProjectId, everKeptProjectId, projectLoading, projectAttachChecked, cookbookBuilding, saveInFlightRef, quietFirstSaveRef, handleSaveProject }: OpenProjectDeps) {
+export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, initialQueueIdsRef, idsParam, consumedPendingImportRef, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject }: OpenProjectDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { setProjectLoading, lastSavedFingerprintRef, lastAttemptedFingerprintRef, lastSavedCookbookModeRef, setSaveStatus, setProjectAccess, projectLoading, saveInFlightRef, quietFirstSaveRef } = useSaveStateStore();
+  const identity = useBookIdentityStore();
+  const { projectRevisionRef, savedProjectIdRef, savedProjectId, everKeptProjectId, projectAttachChecked } = useBookIdentityStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const projectMeta = useProjectMetaStore();
   const queue = useQueueStore();

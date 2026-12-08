@@ -11,11 +11,11 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { track } from "@/lib/analytics";
 import { GiftCreditChoice } from "@/lib/useCookbookPurchase";
 import { Dispatch, SetStateAction } from "react";
-import { CookbookExportEvent, CookbookExportState } from "@/app/print/state/output";
 import { CookbookPresetId } from "@/types/recipe";
 import { CoverSheetSpec } from "@/types/export";
 import { CookbookPreset } from "@/lib/cookbookPresets";
 import { usePrintJobStore } from "@/app/print/state/stores";
+import { useCookbookExportStore } from "@/app/print/state/stores";
 
 export interface CookbookReadyDialogsProps {
   giftCreditPrompt: { credits: number; } | null;
@@ -24,16 +24,16 @@ export interface CookbookReadyDialogsProps {
   cookbookJustPurchased: boolean;
   setShowCookbookPrintDialog: Dispatch<SetStateAction<boolean>>;
   setCookbookJustPurchased: Dispatch<SetStateAction<boolean>>;
-  dispatchExport: Dispatch<CookbookExportEvent>;
   exportCookbookAs: (presetId: CookbookPresetId, photoFinish?: "standard" | "edge", singleFile?: boolean) => Promise<void>;
-  cookbookExport: CookbookExportState;
   downloadCookbookCover: (coverSheet?: CoverSheetSpec) => Promise<void>;
   activePreset: CookbookPreset;
   setCookPilotLoginReason: Dispatch<SetStateAction<"default" | "purchase" | "save">>;
   setShowCookPilotLogin: Dispatch<SetStateAction<boolean>>;
 }
 
-export function CookbookReadyDialogs({ giftCreditPrompt, answerGiftCreditPrompt, showCookbookPrintDialog, cookbookJustPurchased, setShowCookbookPrintDialog, setCookbookJustPurchased, dispatchExport, exportCookbookAs, cookbookExport, downloadCookbookCover, activePreset, setCookPilotLoginReason, setShowCookPilotLogin }: CookbookReadyDialogsProps) {
+export function CookbookReadyDialogs({ giftCreditPrompt, answerGiftCreditPrompt, showCookbookPrintDialog, cookbookJustPurchased, setShowCookbookPrintDialog, setCookbookJustPurchased, exportCookbookAs, downloadCookbookCover, activePreset, setCookPilotLoginReason, setShowCookPilotLogin }: CookbookReadyDialogsProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { dispatchExport, cookbookExport } = useCookbookExportStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items } = usePrintJobStore();
   return (

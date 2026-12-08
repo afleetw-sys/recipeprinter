@@ -6,8 +6,7 @@
  * its queue and generation guard, and the two ways out of a save conflict
  * (overwrite, retry). Moved out of the page unchanged; no effects.
  */
-import { Dispatch, MutableRefObject, SetStateAction, useRef } from "react";
-import type { useBookIdentity } from "./bookSession";
+import { Dispatch, SetStateAction, useRef } from "react";
 import { materializeProjectPhotos } from "@/lib/photoStorage";
 import { savePrintProject, assemblePrintProject, projectContentFromMeta, type PrintLayoutSettings, loadPrintProjectHead, PrintProjectConflictError } from "@/lib/printProjects";
 import { adoptAnonymousProject, readAdoptionManifest } from "@/lib/anonymousProjectAdoption";
@@ -20,39 +19,27 @@ import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
 import { PROJECT_SIZE_WARNING_BYTES } from "@/lib/projectCapacity";
 import { hasSomethingToSave } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
-import { AccountSaveStatus } from "@/components/AccountControl";
 import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useToastStore } from "./stores";
+import { useBookIdentityStore, useSaveStateStore } from "./stores";
 
 export interface SaveActionsDeps {
   fontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;
   photoScale: 1 | 1.1 | 0.9;
   cookPilotUser: User | null;
-  savedProjectIdRef: MutableRefObject<string | null>;
   cookbookProjectId: string;
   accountProjectId: string | null;
   cookbookMode: boolean;
   sections: Section[];
-  projectRevisionRef: MutableRefObject<number>;
   saveFollowUp: { armThroughSignIn: (projectId: string) => void; armUntilAttached: () => void; cancel: () => void; };
   setCookPilotLoginReason: Dispatch<SetStateAction<"default" | "purchase" | "save">>;
   setShowCookPilotLogin: Dispatch<SetStateAction<boolean>>;
-  projectAttachChecked: boolean;
-  setSaveStatus: Dispatch<SetStateAction<AccountSaveStatus | null>>;
-  lastAttemptedFingerprintRef: MutableRefObject<string | null>;
-  saveInFlightRef: MutableRefObject<boolean>;
-  queuedSaveRef: MutableRefObject<PendingSave | null>;
-  adoptionOverwriteApprovedRef: MutableRefObject<boolean>;
-  saveGenerationRef: MutableRefObject<number>;
-  lastSavedCookbookModeRef: MutableRefObject<boolean>;
-  lastSavedFingerprintRef: MutableRefObject<string | null>;
-  quietFirstSaveRef: MutableRefObject<boolean>;
-  setLastSavedAt: Dispatch<SetStateAction<number | null>>;
-  identity: ReturnType<typeof useBookIdentity>;
-  savedProjectId: string | null;
-  saveStatus: AccountSaveStatus | null;
 }
 
-export function useSaveActions({ fontScale, photoScale, cookPilotUser, savedProjectIdRef, cookbookProjectId, accountProjectId, cookbookMode, sections, projectRevisionRef, saveFollowUp, setCookPilotLoginReason, setShowCookPilotLogin, projectAttachChecked, setSaveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, adoptionOverwriteApprovedRef, saveGenerationRef, lastSavedCookbookModeRef, lastSavedFingerprintRef, quietFirstSaveRef, setLastSavedAt, identity, savedProjectId, saveStatus }: SaveActionsDeps) {
+export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookProjectId, accountProjectId, cookbookMode, sections, saveFollowUp, setCookPilotLoginReason, setShowCookPilotLogin }: SaveActionsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const identity = useBookIdentityStore();
+  const { savedProjectIdRef, projectRevisionRef, projectAttachChecked, setLastSavedAt, savedProjectId } = useBookIdentityStore();
+  const { setSaveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, adoptionOverwriteApprovedRef, saveGenerationRef, lastSavedCookbookModeRef, lastSavedFingerprintRef, quietFirstSaveRef, saveStatus } = useSaveStateStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardSize, template, doubleSided, showPhoto, showSourceUrl, showDescription, showCutLines, themeLooks } = useBookSettingsStore();
   const { items } = usePrintJobStore();

@@ -24,9 +24,9 @@ import type { CookbookPresetId, PrintProject, Section } from "@/types/recipe";
 import { withoutEmptyPhotos } from "@/lib/bookPhotos";
 import { Dispatch, SetStateAction } from "react";
 import { PageSheet } from "@/lib/usePrintSheets";
-import { CookbookExportEvent } from "@/app/print/state/output";
 import { User } from "firebase/auth";
 import { usePrintJobStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
+import { useCookbookExportStore } from "@/app/print/state/stores";
 
 export interface ExportActionsDeps {
   cardDownloadBusy: boolean;
@@ -41,13 +41,14 @@ export interface ExportActionsDeps {
   offerFeedbackDialog: (delayMs: number) => void;
   printBlocked: boolean;
   sheets: PageSheet[];
-  dispatchExport: Dispatch<CookbookExportEvent>;
   cookbookAccessReady: () => Promise<boolean>;
   cookbookProjectId: string;
   cookPilotUser: User | null;
 }
 
-export function useExportActions({ cardDownloadBusy, proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, setCardDownloadBusy, sections, currentLayoutSettings, revenueCatUserId, offerFeedbackDialog, printBlocked, sheets, dispatchExport, cookbookAccessReady, cookbookProjectId, cookPilotUser }: ExportActionsDeps) {
+export function useExportActions({ cardDownloadBusy, proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, setCardDownloadBusy, sections, currentLayoutSettings, revenueCatUserId, offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser }: ExportActionsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { dispatchExport } = useCookbookExportStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items } = usePrintJobStore();
   const projectMeta = useProjectMetaStore();

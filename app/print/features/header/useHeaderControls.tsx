@@ -6,7 +6,7 @@
  * desktop and phone with its sign-in intro, the More menu, and the Pro upgrade
  * button. Moved out of the page unchanged; no effects.
  */
-import { AccountSaveStatus, SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
+import { SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
 import { projectDisplayTitle } from "@/lib/project";
 import { track } from "@/lib/analytics";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
@@ -15,14 +15,13 @@ import { SaveCloudButton } from "@/components/print/SaveCloudButton";
 import { User } from "firebase/auth";
 import { Dispatch, SetStateAction } from "react";
 import { usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
+import { useBookIdentityStore, useSaveStateStore } from "@/app/print/state/stores";
 
 export interface HeaderControlsDeps {
   cookPilotLoginReason: "default" | "purchase" | "save";
   cookbookMode: boolean;
-  saveStatus: AccountSaveStatus | null;
   handleRetrySave: () => void;
   savedToProfile: boolean;
-  lastSavedAt: number | null;
   cookPilotUser: User | null;
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
   recipeCount: number;
@@ -35,7 +34,10 @@ export interface HeaderControlsDeps {
   openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function useHeaderControls({ cookPilotLoginReason, cookbookMode, saveStatus, handleRetrySave, savedToProfile, lastSavedAt, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, setMakeCookbookOpen, editHistory, onPaidPlan, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+export function useHeaderControls({ cookPilotLoginReason, cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, setMakeCookbookOpen, editHistory, onPaidPlan, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { saveStatus } = useSaveStateStore();
+  const { lastSavedAt } = useBookIdentityStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items } = usePrintJobStore();
   const projectMeta = useProjectMetaStore();
