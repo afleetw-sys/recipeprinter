@@ -20,7 +20,11 @@ import { emailCodeStandIn } from "./emailCode.mjs";
 
 const PORT = Number(process.env.COOKPILOT_STUB_PORT ?? 3211);
 const SECRET = process.env.RECIPEPRINTER_PARSER_SECRET ?? "e2e-parser-secret";
-const codes = emailCodeStandIn({ authHost: "127.0.0.1:9199", projectId: "demo-recipeprinter" });
+// `npm run dev` runs its own Auth emulator on another port (firebase.dev.json).
+const codes = emailCodeStandIn({
+  authHost: process.env.COOKPILOT_STUB_AUTH_HOST ?? "127.0.0.1:9199",
+  projectId: "demo-recipeprinter",
+});
 const reply = readFileSync(new URL("../fixtures/cookpilot-reply.json", import.meta.url), "utf8");
 
 // The browser calls the callable cross-origin (app on :3210, this on :3211).

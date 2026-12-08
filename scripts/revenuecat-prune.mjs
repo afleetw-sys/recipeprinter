@@ -31,7 +31,9 @@ const SECRET_KEY = process.env.REVENUECAT_SECRET_KEY;
 const PROJECT_ID = process.env.REVENUECAT_PROJECT_ID;
 
 const args = process.argv.slice(2);
+import { requireProductionFlag } from "./productionWriteGate.mjs";
 const CONFIRM = args.includes("--confirm");
+requireProductionFlag({ revenueCatProject: PROJECT_ID, writing: CONFIRM });
 const maxFlagIndex = args.indexOf("--max");
 const MAX_DELETIONS =
   maxFlagIndex !== -1 ? Number(args[maxFlagIndex + 1]) : Infinity;

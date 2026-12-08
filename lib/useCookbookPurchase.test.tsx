@@ -18,9 +18,10 @@ import { useCookbookPurchase } from "./useCookbookPurchase";
  * guest id, and buying there is the same lost purchase.
  */
 
-const { purchaseRecipePrinterCookbook, unlockPartnerCookbooks } = vi.hoisted(() => ({
+const { purchaseRecipePrinterCookbook, unlockPartnerCookbooks, waitForServerCookbookUnlock } = vi.hoisted(() => ({
   purchaseRecipePrinterCookbook: vi.fn(),
   unlockPartnerCookbooks: vi.fn(),
+  waitForServerCookbookUnlock: vi.fn(() => Promise.resolve(true)),
 }));
 vi.mock("@/lib/partner", () => ({ unlockPartnerCookbooks }));
 vi.mock("@/lib/recipePrinterPurchases", async (importOriginal) => ({
@@ -30,6 +31,7 @@ vi.mock("@/lib/recipePrinterPurchases", async (importOriginal) => ({
 vi.mock("@/lib/cookbookUnlocks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/cookbookUnlocks")>()),
   loadCookbookProjectUnlock: vi.fn().mockResolvedValue(false),
+  waitForServerCookbookUnlock,
 }));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn(), truncateReason: (e: unknown) => String(e) }));
 
@@ -56,6 +58,7 @@ function setup(cookPilotUser: User | null, isPartner: boolean | null = false) {
 afterEach(() => {
   purchaseRecipePrinterCookbook.mockReset();
   unlockPartnerCookbooks.mockReset();
+  waitForServerCookbookUnlock.mockReset().mockResolvedValue(true);
   window.localStorage.clear();
 });
 
@@ -76,6 +79,41 @@ describe("useCookbookPurchase", () => {
     );
     expect(signedIn.onSignInRequired).not.toHaveBeenCalled();
     expect(onUnlocked).toHaveBeenCalledWith(true);
+  });
+
+  // Buy & download went straight from checkout to the PDF route, which reads
+  // only the unlock RevenueCat's webhook writes, seconds to a minute later. It
+  // answered "We couldn't find this cookbook on your account" to someone who
+  // had just paid (Amelia, 2026-12-08). A download after buying now waits for
+  // the server's unlock; one that wasn't just bought here never waits.
+  test("a download straight after buying waits for the server's unlock", async () => {
+    let landUnlock: (landed: boolean) => void = () => undefined;
+    waitForServerCookbookUnlock.mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        landUnlock = resolve;
+      }),
+    );
+
+    const notBought = setup({ uid: "uid-1", email: null } as User);
+    await expect(notBought.result.current.cookbookAccessReady()).resolves.toBe(true);
+    expect(waitForServerCookbookUnlock).not.toHaveBeenCalled();
+    notBought.unmount();
+
+    purchaseRecipePrinterCookbook.mockResolvedValue({ cancelled: false });
+    const buyer = setup({ uid: "uid-1", email: null } as User);
+    await act(() => buyer.result.current.purchaseCookbookAndContinue(vi.fn()));
+    expect(waitForServerCookbookUnlock).toHaveBeenCalledWith("uid-1", "book-1", expect.any(Number));
+
+    let ready = false;
+    const readiness = buyer.result.current.cookbookAccessReady().then((value) => {
+      ready = value;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(ready).toBe(false);
+
+    landUnlock(true);
+    await readiness;
+    expect(ready).toBe(true);
   });
 
   // A partner's new book sat on "Preparing…" forever: the unlock's own state
