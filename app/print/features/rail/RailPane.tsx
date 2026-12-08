@@ -66,7 +66,7 @@ export interface RailPaneProps {
   openAddRecipeBelow: (navItem?: NavItem | null) => void;
   addSectionDivider: () => void;
   addBlankPage: (navItem?: NavItem | null) => void;
-  makeSectionFromSelection: (selection?: ReadonlySet<string>, { editOnPage }?: { editOnPage?: boolean; }) => void;
+  makeSectionFromSelection: (selection?: ReadonlySet<string>, options?: { editOnPage?: boolean; }) => void;
   moveRecipesToSection: (ids: string[], sectionId: string) => void;
   removeRecipesFromChapter: (ids: string[]) => void;
   linkedNote: (itemId: string) => string | null;
