@@ -25,7 +25,7 @@ export interface HeaderPaneProps {
   printBlocked: boolean;
   pressPrint: (event: ReactPointerEvent) => void;
   warmPrint: () => void;
-  handlePrint: ({ deferred }?: { deferred?: boolean; }) => Promise<void>;
+  handlePrint: (options?: { deferred?: boolean; }) => Promise<void>;
   printSpinner: boolean;
   cookbookLocked: boolean;
   hasGiftCredit: boolean;

@@ -83,7 +83,7 @@ export interface DeckPaneProps {
   renameSectionEverywhere: (sectionId: string, value: string) => void;
   removeRecipesFromChapter: (ids: string[]) => void;
   moveRecipesToSection: (ids: string[], sectionId: string) => void;
-  makeSectionFromSelection: (selection?: ReadonlySet<string>, { editOnPage }?: { editOnPage?: boolean; }) => void;
+  makeSectionFromSelection: (selection?: ReadonlySet<string>, options?: { editOnPage?: boolean; }) => void;
   setPendingDelete: Dispatch<SetStateAction<PendingDelete | null>>;
   addStructureSection: () => void;
   moveRecipeToSection: (recipeId: string, sectionId: string) => void;
