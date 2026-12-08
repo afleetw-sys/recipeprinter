@@ -7,13 +7,15 @@
  * and in the organizer's grid; and the rail scrolling a new import or chapter
  * into view. Moved out of the page unchanged.
  */
-import { Dispatch, SetStateAction, useEffect, useRef } from "react";
+import { Dispatch, MutableRefObject, SetStateAction, useEffect, useRef } from "react";
 import type { useProjectMeta } from "@/lib/project";
 import { useRailDrag, type RailDragKind, type RailDropResolved } from "@/lib/useRailDrag";
 import { QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
 
 export interface RailDragAndDropDeps {
+  /** The rail's scrolling list, which every drop is measured against. */
+  railScrollRef: MutableRefObject<HTMLElement | null>;
   organizeAnimating: boolean;
   effectiveRailSelection: Set<string>;
   orderedRailSelection: (selection?: ReadonlySet<string>) => string[];
@@ -35,11 +37,7 @@ export interface RailDragAndDropDeps {
   setPendingRailChapterFocusId: Dispatch<SetStateAction<string | null>>;
 }
 
-export function useRailDragAndDrop({ organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, projectMeta, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, setPendingFocusNavId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, markCustomOrder, navItems, pendingImportItems, pendingRailChapterFocusId, setPendingRailChapterFocusId }: RailDragAndDropDeps) {
-  // Pointer drag-to-reorder for the cookbook rail: recipes (within/across
-  // sections) and whole sections (carrying their recipes). `resolve` reads the
-  // rows' geometry and returns where the drop would land + how to commit it.
-  const railScrollRef = useRef<HTMLElement | null>(null);
+export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, projectMeta, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, setPendingFocusNavId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, markCustomOrder, navItems, pendingImportItems, pendingRailChapterFocusId, setPendingRailChapterFocusId }: RailDragAndDropDeps) {
   // ── Rail geometry, measured once per drag rather than once per frame ──────
   // `useRailDrag` re-resolves the drop target on EVERY animation frame, so this
   // ran `querySelectorAll` + `getBoundingClientRect` over every rail row 60
@@ -396,7 +394,7 @@ export function useRailDragAndDrop({ organizeAnimating, effectiveRailSelection, 
         ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [pendingImportItems.length]);
+  }, [pendingImportItems.length, railScrollRef]);
   // A freshly added chapter's rail row isn't reliably in the DOM by the next
   // frame — same race the pending-page scroll below retries for, since both
   // wait on a row that only exists once the rail has re-rendered off a
@@ -425,7 +423,7 @@ export function useRailDragAndDrop({ organizeAnimating, effectiveRailSelection, 
     };
     frame = window.requestAnimationFrame(tryFocus);
     return () => window.cancelAnimationFrame(frame);
-  }, [pendingRailChapterFocusId, setPendingRailChapterFocusId]);
+  }, [pendingRailChapterFocusId, setPendingRailChapterFocusId, railScrollRef]);
 
-  return { railScrollRef, railDrag };
+  return { railDrag };
 }

@@ -3,7 +3,6 @@
 import { cardLooksCustomized, partTextSized } from "@/lib/access/cardJob";
 import { accessFor, canUse, ON_CARDS, plansInclude } from "@/lib/access/plans";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -49,8 +48,7 @@ import {
   usePrintSheets,
   type NavItem,
 } from "@/lib/usePrintSheets";
-import { buildSections, namedSectionCount, projectDisplayTitle, readMeta, sectionDisplayTitle, useProjectMeta, type ProjectMeta, type PhotoStyle } from "@/lib/project";
-import { type CookbookScaffoldPatch } from "@/lib/projectCopy";
+import { buildSections, projectDisplayTitle, readMeta, sectionDisplayTitle, useProjectMeta, type ProjectMeta, type PhotoStyle } from "@/lib/project";
 import { materializeProjectPhotos } from "@/lib/photoStorage";
 import {
   createPrintProjectId,
@@ -163,16 +161,10 @@ import {
   SALE_CLAIM_PRO_EVENT,
   SALE_OPEN_BOOK_ATTR,
 } from "@/components/SaleBanner";
-import {
-  DEFAULT_COOKBOOK_PRESET_ID,
-  getCookbookPreset,
-  presetCardDims,
-} from "@/lib/cookbookPresets";
+import { getCookbookPreset, presetCardDims } from "@/lib/cookbookPresets";
 import { coverStepAfterInterior } from "@/lib/coverWrap";
 import { track } from "@/lib/analytics";
-import { reportCookbookCreated } from "@/lib/adTags";
 import { BookIcon, ChevronDownIcon, PencilIcon, TrashIcon, PagesIcon, SettingsIcon, CrownIcon, ICON_SIZE, ImageIcon, PlusIcon, PrintIcon, DownloadIcon, SidePanelsIcon, SizeIcon, SpinnerIcon, TemplateIcon, XIcon } from "@/components/icons";
-import { DEFAULT_COOKBOOK_TEMPLATE } from "@/lib/premiumTemplates";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import {
   loadRecipePrinterUserProfile,
@@ -202,7 +194,7 @@ import { HistoryControls } from "@/components/print/HistoryControls";
 import { PrintMoreMenu } from "@/components/print/PrintMoreMenu";
 import { SaveCloudButton } from "@/components/print/SaveCloudButton";
 import { openingPageFor } from "@/lib/frontMatterPage";
-import type { CookbookFrontMatter, CookbookPresetId, CoverConfig, PrintProject, QueueItem, Recipe, Section } from "@/types/recipe";
+import type { CookbookPresetId, CoverConfig, PrintProject, QueueItem, Recipe, Section } from "@/types/recipe";
 import { postPrintPrompt, purchaseGate, type PostPrintAction } from "@/lib/purchaseAccess";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { hasPartnerEntitlement } from "@/lib/partner";
@@ -229,13 +221,14 @@ import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
 import { PROJECT_SIZE_WARNING_BYTES, projectFullMessage } from "@/lib/projectCapacity";
 import { autosaveVerdict, hasSomethingToSave, keepsItself, LOADED_BASELINE, shouldFlushOnHide, shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
-import { organizeFlipProgress } from "@/lib/organizeFlip";
 import { RailResizer } from "@/components/print/RailResizer";
 import { bookRecipeImage, hasWebsitePhoto, historyAfterReplacing, arrivesWithOwnPhoto, withoutEmptyPhotos } from "@/lib/bookPhotos";
 import { usePhotoControls } from "@/app/print/features/photos";
 import { useRailDragAndDrop } from "@/app/print/features/rail/useRailDragAndDrop";
 import { useDeckNavigation } from "@/app/print/features/deck/useDeckNavigation";
 import { useConfigPanelSections } from "@/app/print/features/config/useConfigPanelSections";
+import { useOrganizeMode } from "@/app/print/features/organize/useOrganizeMode";
+import { useCookbookBuild } from "@/app/print/features/cookbook/useCookbookBuild";
 
 /** The cookbook settings panel's Page tab, and the phone's This page tile and
     sheet that stand in for it. Off for now; see the PrintConfigPanel call. */
@@ -378,7 +371,11 @@ export default function PrintPage() {
   // target instantly (the FLIP is what animates), instead of transitioning.
   const [organizeWide, setOrganizeWide] = useState(false);
   const [organizeAnimating, setOrganizeAnimating] = useState(false);
-  const organizeTimers = useRef<number[]>([]);
+  // Pointer drag-to-reorder for the cookbook rail: recipes (within/across
+  // sections) and whole sections (carrying their recipes). The rail's
+  // scrolling list, which the drag measures against and the organizer
+  // animates (app/print/features/rail, features/organize).
+  const railScrollRef = useRef<HTMLElement | null>(null);
   /** The recipes one import found, waiting for the cook to choose which to
       add, or to take Pro or the cookbook for all of them (lib/recipeChoice).
       Kept in session storage so it survives the sign-in redirect and the
@@ -936,6 +933,8 @@ export default function PrintPage() {
   const itemIdsForSection = useCallback((sectionId: string): string[] => {
     return sections.find((section) => section.id === sectionId)?.items.map((item) => item.id) ?? [];
   }, [sections]);
+  const { enterOrganizeMode, exitOrganizeMode, moveRecipesToSection, removeRecipesFromChapter } = useOrganizeMode({ railScrollRef, setOrganizeAnimating, organizeMode, setOrganizeMode, setOrganizeWide, markCustomOrder, projectMeta, itemIdsForSection, sections });
+
 
   /**
    * Change recipe's import, while it runs and until its recipe has a page:
@@ -1160,212 +1159,6 @@ export default function PrintPage() {
 
   function coverSideFromNavItem(navItem: NavItem): "front" | "back" | "dedication" {
     return coverSideOf(navItem);
-  }
-
-  function defaultCover(): CoverConfig {
-    // Lead with a confident, giftable title instead of exposing an empty-state
-    // implementation detail such as "Untitled Cookbook".
-    const images = coverPhotoCandidates;
-    const gridCount = images.length >= 6 ? 6 : images.length >= 4 ? 4 : images.length >= 2 ? 2 : 0;
-    return {
-      title: "Our Favorite Recipes",
-      subtitle: "Recipes worth making again and again",
-      template,
-      style: "photo",
-      creditLabel: "compiled-by",
-      layout: gridCount > 0 ? "collage" : images.length === 1 ? "photo" : "typographic",
-      ...(gridCount > 0
-        ? { gridImages: images.slice(0, gridCount) }
-        : images.length === 1
-          ? { imageUrl: images[0] }
-          : {}),
-    };
-  }
-
-  /**
-   * The defaults that turn a stack of recipes into a book: a cover, a table
-   * of contents, and chapters when there's enough to group. Pure — reads
-   * `meta`/`scaffoldItems`, returns a patch rather than
-   * committing one — which is what lets `scaffoldCookbook` below apply it in
-   * place for a legacy document. Anything already set up (a cover, named
-   * sections) is respected, not overwritten — each field is only returned
-   * when the source doesn't already have one.
-   */
-  function buildCookbookScaffoldPatch(
-    meta: ProjectMeta,
-    scaffoldItems: QueueItem[],
-  ): CookbookScaffoldPatch {
-    const joinedSections = buildSections(scaffoldItems, meta);
-    // Open a fresh book on a premium theme so the first view looks designed.
-    // Never the recipe cards' theme: cards and books keep their own (Amelia,
-    // 2026-12-04), so a theme picked for cards stays with cards.
-    const bookTemplate = DEFAULT_COOKBOOK_TEMPLATE;
-    // Lead with a confident, giftable title instead of exposing an empty-state
-    // implementation detail such as "Untitled Cookbook". The cover starts
-    // typographic: a new book never borrows the recipes' imported photos (see
-    // `ownPhotosOnly`), so there is nothing to make a collage from yet.
-    const cover: CoverConfig | undefined = meta.cover
-      ? undefined
-      : {
-          title: "Our Favorite Recipes",
-          subtitle: "Recipes worth making again and again",
-          template: bookTemplate,
-          style: "photo",
-          creditLabel: "compiled-by",
-          layout: "typographic",
-        };
-    // A minimal closing page (template band on the theme's paper); the cook
-    // can add a blurb / "from the kitchen of" line by editing it.
-    const backCover: CoverConfig | undefined = meta.backCover
-      ? undefined
-      : { title: "", template: bookTemplate };
-    const frontMatter: CookbookFrontMatter | undefined =
-      namedSectionCount(joinedSections) === 0 && !meta.frontMatter && !meta.dedication
-        ? // No body: an unwritten message shows its prompt on the page,
-          // where `""` would be one the cook had removed.
-          { kind: "dedication", heading: "Dedication" }
-        : undefined;
-    return {
-      template: bookTemplate,
-      // Give the book a default print format (US Letter) so export geometry is
-      // set from the start; a returning book keeps whatever it chose.
-      cookbookPreset: meta.cookbookPreset ? undefined : DEFAULT_COOKBOOK_PRESET_ID,
-      // No photos until the cook adds them: a new book does not use the
-      // recipes' imported images (see `ownPhotosOnly`).
-      photoStyle: meta.photoStyle ? undefined : "none",
-      cover,
-      backCover,
-      tableOfContents: true,
-      sectionDividers: false,
-      frontMatter,
-    };
-  }
-
-  // Turning a print job into a cookbook shouldn't drop the cook into an empty
-  // shell — scaffold the book they'd have built by hand. Reached from the
-  // pending-import effect above, for a fresh project born from the homepage's
-  // Cookbook tab.
-  //
-  // Becoming a cookbook is one-way. Imports into a book never use the free
-  // card import allowance (lib/importMeter), which is only sound while no path
-  // moves a book's recipes back into card mode. Any future path that does
-  // (a cards switch, "copy to a new project", a cards export of a book) must
-  // charge those recipes as card imports first. See
-  // docs/import-meter-plan.md, section 1.3.
-  function scaffoldCookbook() {
-    // A cookbook is a bound book, never a 4×6 card, and it wants its photos.
-    // These are component-level (not meta), so they apply whether we restore a
-    // stashed book or scaffold a fresh one.
-    if (cardSize === "card-6x4") setCardSize("letter");
-    setShowPhoto(true);
-    // Coming back from a switch-to-recipe-cards? Restore the exact book the cook
-    // left — cover, chapters, layouts, and settings — in one commit, and skip
-    // the fresh-scaffold defaults below (which would clobber it, since they read
-    // the pre-restore meta snapshot).
-    if (projectMeta.restoreCookbook()) return undefined;
-    projectMeta.setCookbookMode(true);
-    // Every book scaffolded from here on shows only photos the cook adds.
-    projectMeta.setOwnPhotosOnly();
-    // A book made from here on keeps its theme quiet on recipe pages, even
-    // one made from older recipe cards (lib/bookTheme.tsx).
-    projectMeta.setQuietTheme();
-    // And prints the description under the title and the notes after the
-    // steps, as a card does (Amelia, 2026-12-06). Books made before keep the
-    // two stacked under the title until the cook switches either (see
-    // `usesHeadnote`): an intro a cook typed there was saved as the note, and
-    // moving it to the foot would change a book they had already finished.
-    projectMeta.setFieldShown("description", true, true);
-    projectMeta.setFieldShown("note", true, true);
-    const patch = buildCookbookScaffoldPatch(projectMeta.meta, items ?? []);
-    if (patch.template !== template) setTemplate(patch.template);
-    // The recipe link is on by default here, the same as on cards:
-    // the book prints someone else's recipe, so it says where it came from.
-    if (patch.cookbookPreset) projectMeta.setCookbookPreset(patch.cookbookPreset);
-    if (patch.photoStyle) projectMeta.setPhotoStyle(patch.photoStyle);
-    if (patch.cover) projectMeta.setCover(patch.cover);
-    if (patch.backCover) projectMeta.setBackCover(patch.backCover);
-    projectMeta.setTableOfContents(patch.tableOfContents);
-    projectMeta.setSectionDividers(patch.sectionDividers);
-    if (patch.frontMatter) projectMeta.setFrontMatter(patch.frontMatter);
-    projectMeta.setCookbookWelcomeCompleted(true);
-    // Every recipe gets its own full page — no auto-pairing. The cook can turn
-    // an individual recipe into a full-page photo spread from the page controls.
-    return patch.template;
-  }
-
-  /** The scaffolded book's fonts and photos, so it is shown finished rather
-      than filling in. Capped: a slow photo is not worth holding the book for. */
-  function untilBookSettled(): Promise<void> {
-    const images = Array.from(
-      document.querySelectorAll<HTMLImageElement>(".recipe-page-deck img"),
-    ).filter((img) => !img.complete);
-    const settled = Promise.all([
-      document.fonts?.ready,
-      ...images.map((img) => img.decode().catch(() => undefined)),
-    ]).then(() => undefined);
-    return Promise.race([settled, new Promise<void>((resolve) => window.setTimeout(resolve, 700))]);
-  }
-
-  function beginCookbookBuild({
-    offerAfter = false,
-    followImport = false,
-  }: { offerAfter?: boolean; followImport?: boolean } = {}) {
-    setShowCookbookOfferDialog(false);
-    setCookbookBuilding(true);
-    window.setTimeout(() => {
-      const bookTemplate = scaffoldCookbook();
-      if (followImport) {
-        // The homepage's Cookbook tab with a recipe on the way: land on that
-        // recipe, not the cover. The scaffold just put the cover, contents and
-        // dividers in FRONT of the placeholder the deck was already parked on,
-        // so the index it held now names a front-matter page. Ask the
-        // follow-the-import effect to park again against the new layout.
-        followImportAfterScaffoldRef.current = true;
-        setFollowImportTick((tick) => tick + 1);
-      } else {
-        // Otherwise reveal a new cookbook from its cover, regardless of where
-        // the user had scrolled in Recipe Cards.
-        activeNavIndexResetRef.current?.(0);
-        setPendingFocusNavId("cover-front");
-      }
-      track("cookbook_workspace_entered", {
-        recipeCount: items?.filter(isRecipeEntry).length ?? 0,
-        template: bookTemplate ?? template,
-      });
-      // A restored book (undefined from the scaffold) was created before.
-      if (bookTemplate !== undefined) reportCookbookCreated();
-      // Every new book gets the welcome, each time one is started (Amelia,
-      // 2026-11-17), the homepage's Cookbook tab included. That tab used to
-      // count as the welcome and skip this, so a book started there opened
-      // with no onboarding at all. Reopening a book never shows it: only a
-      // new one passes `offerAfter`.
-      if (!offerAfter) {
-        setBookHiddenUntilBuilt(false);
-        return;
-      }
-      // The offer lands on top of the finished book, not in front of an idea of
-      // one: someone should see a book before being asked to pay for one. A
-      // beat is enough for the scaffold to paint behind the scrim. It used to
-      // wait out the full 1650ms build window below, which read as the page
-      // hanging for a second and a half before anything happened.
-      window.setTimeout(() => {
-        void untilBookSettled().then(() => {
-          const arrivalSource = arrivalAddSource.current;
-          if (arrivalSource) {
-            // They came to bring a Paprika export in, so that is what opens.
-            arrivalAddSource.current = null;
-            setBookHiddenUntilBuilt(false);
-            setAddDialogPrimarySource(arrivalSource);
-            setOpenAddOnArrival(true);
-            return;
-          }
-          track("cookbook_welcome_shown", { price: cookbookPrice, recipeCount: items?.filter(isRecipeEntry).length ?? 0 });
-          setBookHiddenUntilBuilt(false);
-          setShowCookbookOfferDialog(true);
-        });
-      }, 120);
-    }, 180);
-    window.setTimeout(() => setCookbookBuilding(false), 1650);
   }
 
   // The single per-recipe photo axis, matching the book-wide "Photos" control:
@@ -1845,201 +1638,6 @@ export default function PrintPage() {
     },
     [],
   );
-
-  // Organize is now an in-page MODE (the rail expands to a full drag-drop
-  // surface, center + right panels collapse), not a modal. Entering it never
-  // computes or applies a suggestion — the user's live sections are the truth.
-  //
-  // Entering/leaving plays a FLIP WHILE the panel expands: the shell's columns
-  // animate (CSS transition, so the rail visibly grows to the right), and every
-  // frame each recipe tile is re-projected from its old page-list position
-  // toward wherever it currently lays out — so the tiles slide and resize into
-  // their new grid cells in step with the expansion, a rearrange rather than a
-  // fade. Chrome that exists in only one mode (the organizer header, add-recipe
-  // cards) fades in behind the moving tiles.
-  const ORGANIZE_FLIP_MS = 460;
-  // The in-flight FLIP (its rAF id + a finalizer that clears the tiles' inline
-  // transforms), so a rapid re-toggle can cancel and clean up before restarting.
-  const organizeFlipRef = useRef<{ raf: number; finalize: () => void } | null>(null);
-
-  useEffect(
-    () => () => {
-      organizeTimers.current.forEach((id) => window.clearTimeout(id));
-      organizeFlipRef.current?.finalize();
-    },
-    [],
-  );
-
-  function clearOrganizeTimers() {
-    organizeTimers.current.forEach((id) => window.clearTimeout(id));
-    organizeTimers.current = [];
-  }
-
-  function organizeReducedMotion() {
-    return (
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    );
-  }
-
-  function runOrganizeFlip(mutate: () => void) {
-    const shell = railScrollRef.current?.closest(".recipe-print-shell") as HTMLElement | null;
-    if (!shell || organizeReducedMotion() || typeof document === "undefined") {
-      mutate();
-      return;
-    }
-    // Cancel + clean up any FLIP still running before measuring the "before".
-    organizeFlipRef.current?.finalize();
-
-    const parseCols = () =>
-      window
-        .getComputedStyle(shell)
-        .gridTemplateColumns.split(" ")
-        .map((v) => parseFloat(v));
-    // Whether we can drive the 3-column expansion (desktop grid layout only).
-    const fromCols = parseCols();
-    const canAnimateWidth = fromCols.length === 3 && fromCols.every((v) => !Number.isNaN(v));
-
-    const selector = "[data-organize-flip]";
-    const firstRects = new Map<string, DOMRect>();
-    shell.querySelectorAll<HTMLElement>(selector).forEach((node) => {
-      firstRects.set(node.dataset.organizeFlip!, node.getBoundingClientRect());
-    });
-
-    // Apply the layout change (grid vs list, plus the --organize-wide end state).
-    flushSync(() => {
-      setOrganizeAnimating(true);
-      mutate();
-    });
-
-    // Read the target column widths, then pin the columns back to their start so
-    // the panel can be widened frame by frame instead of snapping. Done with the
-    // shell's own transition suppressed so neither read nor pin animates.
-    let toCols: number[] = [];
-    const prevShellTransition = shell.style.transition;
-    if (canAnimateWidth) {
-      shell.style.transition = "none";
-      shell.style.gridTemplateColumns = "";
-      toCols = parseCols();
-      shell.style.gridTemplateColumns = fromCols.map((v) => `${v}px`).join(" ");
-      // Commit the pinned start width before the first frame paints.
-      void shell.offsetWidth;
-    }
-
-    const nodes = Array.from(shell.querySelectorAll<HTMLElement>(selector))
-      .map((el) => ({ el, prev: firstRects.get(el.dataset.organizeFlip!) }))
-      .filter(
-        (n): n is { el: HTMLElement; prev: DOMRect } =>
-          Boolean(n.prev) && n.prev!.width > 0 && n.prev!.height > 0,
-      );
-
-    const widthOk = canAnimateWidth && toCols.length === 3 && toCols.every((v) => !Number.isNaN(v));
-    if (nodes.length === 0 && !widthOk) {
-      shell.style.gridTemplateColumns = "";
-      shell.style.transition = prevShellTransition;
-      setOrganizeAnimating(false);
-      return;
-    }
-
-    // Suppress the tiles' own transform transition so our per-frame writes land
-    // immediately instead of lagging behind.
-    nodes.forEach((n) => {
-      n.el.style.transition = "none";
-    });
-
-    const finalize = () => {
-      if (organizeFlipRef.current) window.cancelAnimationFrame(organizeFlipRef.current.raf);
-      // Hand the columns back to CSS (the --organize-wide / base class value).
-      shell.style.gridTemplateColumns = "";
-      shell.style.transition = prevShellTransition;
-      nodes.forEach((n) => {
-        n.el.style.transform = "";
-        n.el.style.transformOrigin = "";
-        n.el.style.transition = "";
-      });
-      organizeFlipRef.current = null;
-      setOrganizeAnimating(false);
-    };
-
-    const start = performance.now();
-
-    const frame = (nowTs: number) => {
-      // One eased progress shared by the width expansion and the tile FLIP.
-      const e = organizeFlipProgress(nowTs, start, ORGANIZE_FLIP_MS);
-      // Widen (or narrow) the panel columns for this frame.
-      if (widthOk) {
-        shell.style.gridTemplateColumns = fromCols
-          .map((from, i) => `${from + (toCols[i] - from) * e}px`)
-          .join(" ");
-      }
-      // Clear transforms first so getBoundingClientRect reads each tile's true
-      // laid-out position at the current (this-frame) width.
-      nodes.forEach((n) => {
-        n.el.style.transform = "";
-      });
-      const nowRects = nodes.map((n) => n.el.getBoundingClientRect());
-      nodes.forEach((n, i) => {
-        const now = nowRects[i];
-        if (now.width === 0 || now.height === 0) return;
-        // Rendered = lerp(old, live, e): exactly the old spot at t=0, the final
-        // cell at t=1, tracking the expanding layout in between.
-        const tx = (1 - e) * (n.prev.left - now.left);
-        const ty = (1 - e) * (n.prev.top - now.top);
-        const sx = e + (1 - e) * (n.prev.width / now.width);
-        const sy = e + (1 - e) * (n.prev.height / now.height);
-        n.el.style.transformOrigin = "top left";
-        n.el.style.transform = `translate(${tx}px, ${ty}px) scale(${sx}, ${sy})`;
-      });
-      if (e < 1) {
-        organizeFlipRef.current = { raf: window.requestAnimationFrame(frame), finalize };
-      } else {
-        finalize();
-      }
-    };
-
-    organizeFlipRef.current = { raf: window.requestAnimationFrame(frame), finalize };
-  }
-
-  function enterOrganizeMode() {
-    if (organizeMode) return;
-    track("relayout_started", {});
-    clearOrganizeTimers();
-    runOrganizeFlip(() => {
-      setOrganizeMode(true);
-      setOrganizeWide(true);
-    });
-  }
-
-  function exitOrganizeMode() {
-    clearOrganizeTimers();
-    runOrganizeFlip(() => {
-      setOrganizeMode(false);
-      setOrganizeWide(false);
-    });
-  }
-
-  // The tile menu's "Move to" — the same commit a drag makes, for cooks who
-  // would rather pick a section than drag across a long book. Moved recipes
-  // land at the end of the receiving section, in book order.
-  function moveRecipesToSection(ids: string[], sectionId: string) {
-    if (ids.length === 0) return;
-    markCustomOrder();
-    const moving = new Set(ids);
-    projectMeta.moveItems(
-      ids,
-      sectionId,
-      itemIdsForSection(sectionId).filter((itemId) => !moving.has(itemId)).length,
-    );
-    track("cookbook_recipes_moved_to_section", { count: ids.length, via: "tile_menu" });
-  }
-
-  /** Out of their chapter, into the recipes in no chapter: the book's group
-      with no name, or a new one at the end when every recipe is in a
-      chapter. */
-  function removeRecipesFromChapter(ids: string[]) {
-    const target = sections.find((section) => !section.title?.trim())?.id ?? projectMeta.addSection();
-    moveRecipesToSection(ids, target);
-  }
 
   /** What this page has set up on screen, as the layout half of a project's
       settings. The device shelf reads its stored equivalent instead — see
@@ -2652,6 +2250,8 @@ export default function PrintPage() {
       setShowCookPilotLogin(true);
     },
   });
+  const { defaultCover, beginCookbookBuild } = useCookbookBuild({ coverPhotoCandidates, template, cardSize, setCardSize, setShowPhoto, projectMeta, items, setTemplate, setShowCookbookOfferDialog, setCookbookBuilding, followImportAfterScaffoldRef, setFollowImportTick, activeNavIndexResetRef, setPendingFocusNavId, setBookHiddenUntilBuilt, arrivalAddSource, setAddDialogPrimarySource, setOpenAddOnArrival, cookbookPrice });
+
 
   const { proBusy, purchaseProAndContinue } = useProPurchase({
     linkCustomer: linkAccountCustomer,
@@ -5240,7 +4840,7 @@ export default function PrintPage() {
     clearRailSelection,
     orderedRailSelection,
   } = railSelection;
-  const { railScrollRef, railDrag } = useRailDragAndDrop({ organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, projectMeta, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, setPendingFocusNavId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, markCustomOrder, navItems, pendingImportItems, pendingRailChapterFocusId, setPendingRailChapterFocusId });
+  const { railDrag } = useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, projectMeta, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, setPendingFocusNavId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, markCustomOrder, navItems, pendingImportItems, pendingRailChapterFocusId, setPendingRailChapterFocusId });
   /**
    * Choosing a photo for one recipe is choosing to SHOW it on that recipe.
    *
