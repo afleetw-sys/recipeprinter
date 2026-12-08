@@ -1,3 +1,15 @@
+import { createHash } from "node:crypto";
+import { appEnvironmentFrom, assertEnvironment } from "./lib/environmentGuard.mjs";
+
+// Which environment this build is (development, staging or production), from VERCEL_ENV, and the
+// check that its backend belongs to it. A preview pointed at production data, or production holding
+// a sandbox key, fails here: on every Vercel build and every `next dev` start. No switch turns it
+// off. See lib/environmentGuard.mjs and docs/environments.md.
+const appEnvironment = appEnvironmentFrom(process.env.VERCEL_ENV);
+assertEnvironment(appEnvironment, process.env, (value) =>
+  createHash("sha256").update(value).digest("hex").slice(0, 16),
+);
+
 
 
 // Remote recipe photos deliberately bypass next/image (raw <img>, since the
@@ -61,6 +73,9 @@ const socialBioRedirects = SOCIAL_BIO_SOURCES.flatMap(({ path, utmSource }) => {
 });
 
 const nextConfig = {
+  // The browser's copy of the environment, read by lib/appEnvironment.ts.
+  env: { NEXT_PUBLIC_APP_ENV: appEnvironment },
+
   // Allows an isolated build dir (e.g. when a second dev server is running
   // against this checkout) via NEXT_DIST_DIR. Defaults to .next, so prod and
   // normal local dev are unaffected.
@@ -133,6 +148,10 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
+      // Staging and every preview stay out of search results, whatever robots.txt a crawler saw.
+      ...(appEnvironment === "production"
+        ? []
+        : [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }]),
     ];
   },
 

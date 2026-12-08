@@ -49,7 +49,9 @@ const PROJECT_ID = process.env.RP_BACKFILL_PROJECT ?? "cookpilot-bbecb";
 const BUCKET = process.env.RP_BACKFILL_BUCKET ?? "cookpilot-bbecb.firebasestorage.app";
 const LIMIT = Number(process.env.RP_BACKFILL_LIMIT ?? 0) || Infinity;
 
+import { requireProductionFlag } from "./productionWriteGate.mjs";
 const APPLY = process.argv.includes("--apply");
+requireProductionFlag({ firebaseProject: PROJECT_ID, writing: APPLY });
 const DELETE = process.argv.includes("--delete");
 
 const ROOTS = ["recipeprinter/debug/failed-imports/", "debug/failed-imports/"];

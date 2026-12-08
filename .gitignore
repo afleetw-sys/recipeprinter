@@ -45,3 +45,7 @@ tmp/
 # Firebase emulator logs (browser tests, rules tests)
 firebase-debug.log
 *-debug.log
+
+# `npm run dev` emulator data (accounts, books, photos), kept between runs
+.firebase-dev-data/
+.firebase-deploys.log

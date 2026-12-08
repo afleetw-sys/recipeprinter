@@ -1,14 +1,15 @@
 {
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
   },
   "storage": [
     {
-      "bucket": "cookpilot-bbecb.appspot.com",
+      "target": "main",
       "rules": "storage.rules"
     },
     {
-      "bucket": "cookpilot-bbecb.firebasestorage.app",
+      "target": "legacy",
       "rules": "storage.rules"
     }
   ],
