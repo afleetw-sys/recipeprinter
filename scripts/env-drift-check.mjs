@@ -170,8 +170,8 @@ try {
   if (!names) {
     console.log("  skip  set VERCEL_TOKEN to compare Production and Preview variable names");
   } else {
-    // Production-only by design: analytics/SEO submission keys that mean nothing on staging.
-    const productionOnly = new Set(["INDEXNOW_KEY", "INDEXNOW_SUBMIT_SECRET"]);
+    // Production-only by design: analytics and search-submission keys that mean nothing on staging.
+    const productionOnly = new Set(["INDEXNOW_KEY", "INDEXNOW_SUBMIT_SECRET", "NEXT_PUBLIC_POSTHOG_KEY"]);
     const onlyProd = [...names.production].filter((k) => !names.preview.has(k) && !productionOnly.has(k));
     const onlyPreview = [...names.preview].filter((k) => !names.production.has(k));
     report(onlyProd.length === 0, "set for Production but not Preview", onlyProd.join(", "));
