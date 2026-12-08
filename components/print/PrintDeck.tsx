@@ -1771,8 +1771,6 @@ export function PrintDeck(props: PrintDeckProps) {
             className={`recipe-page-deck ${cookbookView ? "recipe-page-deck--book" : ""}`}
             id="recipe-page-deck"
             ref={attachDeck}
-            // Home, End and the Page keys move the caret in a field here, not
-            // the deck (lib/caretKeys.ts).
             onKeyDownCapture={keepCaretKeysInField}
           >
             {previewMeasuring ? (
