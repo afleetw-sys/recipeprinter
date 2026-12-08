@@ -3986,6 +3986,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
+        // Seasonal, Round 1 (R1-06): revert this section on Dec 26 and change
+        // nothing else on the page until January.
+        heading: "Is there still time?",
+        body:
+          "Collecting recipes from relatives is usually the slow part. Once you have them, you can build the book and print a copy at home the same day. If you want a bound copy from a print service, check its holiday cutoff first, or print one at home for Christmas and order the bound one after. Buying the cookbook covers any changes and downloads after that.",
+      },
+      {
         heading: "Collect family recipes before Christmas",
         image: "handwritten-card",
         body:
