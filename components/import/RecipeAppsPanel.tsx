@@ -1,6 +1,6 @@
 "use client";
 
-import { PAPRIKA_EXPORT_STEPS } from "@/lib/paprikaExportSteps";
+import { PAPRIKA_EXPORT_GROUPS } from "@/lib/paprikaExportSteps";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
 import { LogoMark } from "@/components/Logo";
@@ -224,6 +224,25 @@ function IntegrationCard({
  * whole box rather than one card among the apps. Drop it here or choose it;
  * the export steps fold open underneath for anyone who hasn't made one yet.
  */
+/** Paprika's export steps, one short list per device. Shared with the
+    Paprika landing pages through lib/paprikaExportSteps.ts. */
+function PaprikaExportSteps() {
+  return (
+    <div className="flex flex-col gap-cp-2 text-cp-caption text-ink-soft">
+      {PAPRIKA_EXPORT_GROUPS.map((group) => (
+        <div key={group.title}>
+          <p className="font-bold text-ink">{group.title}</p>
+          <ol className="paprika-export-steps mt-cp-1">
+            {group.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function PaprikaDropZone({
   reading,
   error,
@@ -290,12 +309,9 @@ function PaprikaDropZone({
           How to export from Paprika
         </button>
         {howOpen && (
-          <ol id="paprika-export-how" className="paprika-export-steps mt-cp-2 text-cp-caption text-ink-soft">
-            {/* Shared with the Paprika landing pages and the card's dialog. */}
-            {PAPRIKA_EXPORT_STEPS.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
+          <div id="paprika-export-how" className="mt-cp-2">
+            <PaprikaExportSteps />
+          </div>
         )}
       </div>
     </div>
@@ -673,12 +689,7 @@ export function RecipeAppsPanel({
           helpOpen={helpOpen}
           onToggleHelp={() => setHelpOpen((value) => !value)}
           help={
-            <ol className="paprika-export-steps text-cp-caption text-ink-soft">
-              {/* Shared with the Paprika landing pages. */}
-              {PAPRIKA_EXPORT_STEPS.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
+            <PaprikaExportSteps />
           }
         />
         {/* The cook's own recipes, from their other RecipePrinter projects:

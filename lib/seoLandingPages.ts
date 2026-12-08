@@ -3,7 +3,7 @@ import { pageMetadata, SITE_NAME } from "@/lib/seo";
 import type { ImportTab } from "@/types/recipe";
 import { PRO_ANNUAL_PRICE_FALLBACK, PRO_MONTHLY_PRICE_FALLBACK } from "@/lib/proProduct";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
-import { PAPRIKA_EXPORT_SENTENCE, PAPRIKA_EXPORT_STEPS } from "@/lib/paprikaExportSteps";
+import { PAPRIKA_EXPORT_GROUPS, PAPRIKA_EXPORT_SENTENCE } from "@/lib/paprikaExportSteps";
 import { FREE_COOKBOOK_RECIPES, FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 
 /** Icon slugs a value-prop chip can use, resolved to real icons in the template. */
@@ -3546,14 +3546,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     // The steps are shared with the app's own "How to export" help and the
     // both Paprika pages' how-to steps (lib/paprikaExportSteps.ts).
-    // TODO(paprika-export): one card for every device until Amelia confirms
-    // the menu names on iPhone and Mac; split by device then if they differ.
     guideSteps: {
       id: "export-from-paprika",
       heading: "How to export your recipes from Paprika",
       intro:
         "RecipePrinter opens your Paprika export, the .paprikarecipes file Paprika saves. A single exported recipe (.paprikarecipe) or a zipped export works too.",
-      groups: [{ title: "In the Paprika app", steps: [...PAPRIKA_EXPORT_STEPS] }],
+      groups: PAPRIKA_EXPORT_GROUPS.map((group) => ({ title: group.title, steps: [...group.steps] })),
     },
     featureSections: [
       {
@@ -3624,7 +3622,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What file do I need from Paprika?",
         answer:
-          "The .paprikarecipes file Paprika saves when you choose Export Recipes with the Paprika Recipe Format. It holds your recipes and their photos.",
+          "The .paprikarecipes file Paprika saves when you export your recipes. It holds your recipes and their photos.",
       },
       {
         question: "Do my Paprika photos come with the recipes?",

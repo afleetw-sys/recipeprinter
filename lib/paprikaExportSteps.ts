@@ -6,17 +6,31 @@
  * The file is the same whichever Paprika version made it, so nothing here (or
  * in the copy that uses it) names a version.
  *
- * TODO(paprika-export): Amelia is confirming the exact menu names on iPhone
- * and Mac. Until then these are the in-app help's steps, worded for any
- * device ("open", "choose" rather than "tap" or "click").
+ * Split by device because the menus differ: the Mac app exports from the menu
+ * bar (File > Export…, confirmed by Amelia 2026-12-08 and in Paprika 4's own
+ * menu). The phone and tablet steps are still the in-app help's original
+ * wording; TODO(paprika-export): Amelia to confirm them on iPhone.
  */
-export const PAPRIKA_EXPORT_STEPS = [
-  "Open the Paprika app.",
-  "Open the menu in the top left.",
-  "Go to Settings.",
-  "Choose Export Recipes, then Export.",
+export const PAPRIKA_EXPORT_GROUPS = [
+  {
+    title: "On a Mac",
+    steps: [
+      "Open the Paprika app.",
+      "In the menu bar, choose File, then Export.",
+      "Save the file it makes.",
+    ],
+  },
+  {
+    title: "On iPhone, iPad or Android",
+    steps: [
+      "Open the Paprika app.",
+      "Open the menu in the top left.",
+      "Go to Settings.",
+      "Choose Export Recipes, then Export.",
+    ],
+  },
 ] as const;
 
 /** The same steps as one sentence, for a how-to step's text. */
 export const PAPRIKA_EXPORT_SENTENCE =
-  "In Paprika, open the menu in the top left, go to Settings, and choose Export Recipes, then Export.";
+  "In Paprika on a Mac, choose File, then Export. On a phone or tablet, open the menu in the top left, go to Settings, and choose Export Recipes, then Export.";
