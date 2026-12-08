@@ -43,6 +43,7 @@ import {
 } from "@/lib/cookbookPresets";
 import { heroCrop, sectionsWithBookPhotos } from "@/lib/bookPhotos";
 import { RecipeFaceMeasurer } from "@/components/RecipeFaceMeasurer";
+import { noteBookLayout } from "@/lib/perfTelemetry";
 import { fieldsKey, tailFields, type FieldSwitches } from "@/lib/recipeFields";
 import { fontsKey, type ThemeFont } from "@/lib/themeFonts";
 import type {
@@ -808,6 +809,12 @@ export function usePrintSheets({
    * will not take is work nobody will ever see.
    */
   const layoutSettled = printLayoutReady || measuredRecipeItems.length === 0;
+
+  // Real-user timing of the waits that grow with a book (lib/perfTelemetry).
+  // Reads only; changes nothing on the page.
+  useEffect(() => {
+    noteBookLayout(printLayoutReady, measuredRecipeItems.length, cookbookLayouts);
+  }, [printLayoutReady, measuredRecipeItems.length, cookbookLayouts]);
 
   const sheets = useMemo<PageSheet[]>(() => {
     // Nothing is paginated while a measurement pass is still running.
