@@ -105,7 +105,8 @@ export async function callCookPilotParser(
     import("@/lib/firebase/functions"),
   ]);
 
-  const callable = httpsCallable(getFns(), name);
+  const timeout = CALLABLE_TIMEOUT_MS[name];
+  const callable = httpsCallable(getFns(), name, timeout ? { timeout } : undefined);
   const payload = withAnonId(data);
   try {
     return (await callable(payload)).data;
@@ -129,6 +130,17 @@ export async function callCookPilotParser(
 }
 
 const RETRY_AFTER_DROP_MS = 1500;
+
+/**
+ * Callables that run longer than the SDK's 70-second default wait. CookPilot's
+ * `parseRecipeFromImages` may take 180 seconds (IMAGE_FUNCTION_TIMEOUT_SECONDS):
+ * a scanned PDF of three dense pages takes about two minutes to read. Waiting
+ * a little longer than that means the page hears CookPilot's own answer,
+ * including its "took too long" reason, instead of giving up first.
+ */
+const CALLABLE_TIMEOUT_MS: Record<string, number> = {
+  parseRecipeFromImages: 185_000,
+};
 
 /**
  * A 401 from a browser that can't get an App Check token. When reCAPTCHA fails
@@ -640,6 +652,9 @@ export async function parseImages(
     const data = await callCookPilotParser("parseRecipeFromImages", {
       images,
       ...(opts?.ocrText ? { ocrText: opts.ocrText } : {}),
+      // A scanned PDF's pages are rendered print, so CookPilot can take its
+      // OCR's reading of them instead of having a slower model retype them.
+      ...(fromPdf ? { fromPdf: true } : {}),
       multiRecipe: true,
       ...(forCookbook ? { forCookbook: true } : {}),
     });
