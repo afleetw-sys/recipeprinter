@@ -6,10 +6,10 @@ import {
   getAuth,
   inMemoryPersistence,
   indexedDBLocalPersistence,
-  initializeAuth,
   type Auth,
 } from "firebase/auth";
 import { ensureAppCheck } from "./appCheck";
+import { startBrowserAuth } from "./startAuth";
 import { FIREBASE_EMULATOR, useFirebaseEmulators } from "./emulators";
 
 // Initializes the same Firebase project CookPilot uses, so RecipePrinter is a
@@ -78,14 +78,12 @@ export function getFirebaseAuth(): Auth {
     // restores no session on the second load, this list restores it from
     // localStorage. In-memory is last so that a browser blocking ALL storage still
     // signs in, for that page.
-    authInstance = initializeAuth(app, {
-      persistence: [
-        indexedDBLocalPersistence,
-        browserLocalPersistence,
-        browserSessionPersistence,
-        inMemoryPersistence,
-      ],
-    });
+    authInstance = startBrowserAuth(app, [
+      indexedDBLocalPersistence,
+      browserLocalPersistence,
+      browserSessionPersistence,
+      inMemoryPersistence,
+    ]);
   } catch {
     authInstance = getAuth(app);
   }
