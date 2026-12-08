@@ -34,7 +34,6 @@ import { usePremiumTemplatePurchase } from "@/lib/usePremiumTemplatePurchase";
 import { useCookbookPurchase } from "@/lib/useCookbookPurchase";
 import { useProPurchase } from "@/lib/useProPurchase";
 import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, MULTI_RECIPE_FOUND_TRIGGER, REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
-import { readRecipeChoice, storeRecipeChoice, type RecipeChoice } from "@/lib/recipeChoice";
 import { type PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 
@@ -225,19 +224,6 @@ function PrintPage() {
   // scrolling list, which the drag measures against and the organizer
   // animates (app/print/features/rail, features/organize).
   const railScrollRef = useRef<HTMLElement | null>(null);
-  /** The recipes one import found, waiting for the cook to choose which to
-      add, or to take Pro or the cookbook for all of them (lib/recipeChoice).
-      Kept in session storage so it survives the sign-in redirect and the
-      checkout reload on the way. Read after mount: session storage isn't
-      there during the server render. */
-  const [recipeChoice, setRecipeChoice] = useState<RecipeChoice | null>(null);
-  useEffect(() => {
-    setRecipeChoice(readRecipeChoice());
-  }, []);
-  function holdRecipeChoice(next: RecipeChoice | null) {
-    storeRecipeChoice(next);
-    setRecipeChoice(next);
-  }
   const queue = useQueueStore();
   // Which recipes and book pages the book prints, in order, projected onto the
   // queue's live content (app/print/state/printJob.ts).
@@ -647,7 +633,7 @@ function PrintPage() {
         },
       });
     },
-    [],
+    [showToast],
   );
 
   /**
@@ -1010,7 +996,7 @@ function PrintPage() {
       recipeCount,
       customized: cardsCustomized,
     });
-  const { setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopy, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, recipeChoice, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale });
+  const { setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopy, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale });
 
   // A free, non-cookbook account can never hold more than one recipe — see
   // "several_recipes" in lib/access/plans.ts (nothing to preview or
@@ -1024,7 +1010,7 @@ function PrintPage() {
       be more than one card and some card has a photo. One card's own photo
       picker is that card's setting. */
   const cardPhotosSheet = !cookbookMode && !singleRecipeOnly && anyRecipeHasImage;
-  const { buyCookbookAndStay, proBookMember, bookRoom, bookCapReached, recipeChoiceAnchorPresent, recipeChoiceLimit, addChosen, bookCapDialog, setBookCapDialog, setAddAfterBookBought } = useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, cookbookPurchaseThenRef, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, swapRef, recipeChoice, holdRecipeChoice, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog });
+  const { buyCookbookAndStay, proBookMember, bookRoom, bookCapReached, recipeChoiceAnchorPresent, recipeChoiceLimit, addChosen, bookCapDialog, setBookCapDialog, setAddAfterBookBought } = useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, cookbookPurchaseThenRef, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, swapRef, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog });
 
 
   /** Starts checkout for `cycle` — called by `ProUpgradeDialog` once it's
@@ -1355,7 +1341,7 @@ function PrintPage() {
 
   useEffect(() => {
     if (cookPilotRedirectError) showErrorToast(cookPilotRedirectError);
-  }, [cookPilotRedirectError]);
+  }, [cookPilotRedirectError, showErrorToast]);
 
   useEffect(() => {
     if (!cookPilotUser || revenueCatUserId !== cookPilotUser.uid) return;
@@ -1712,7 +1698,7 @@ function PrintPage() {
       </main>
     </>
 
-      <ImportLimitDialogs {...{ recipeChoice, recipeChoiceAnchorPresent, recipeChoiceLimit, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, holdRecipeChoice, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }} />
+      <ImportLimitDialogs {...{ recipeChoiceAnchorPresent, recipeChoiceLimit, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }} />
       <PrintDialogs
         showDonateDialog={showDonateDialog}
         onCloseDonateDialog={() => setShowDonateDialog(false)}

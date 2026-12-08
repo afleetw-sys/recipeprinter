@@ -17,14 +17,13 @@ import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
 import { track } from "@/lib/analytics";
 import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
 import { DEFAULT_PHOTO_SCALE } from "@/lib/photoScale";
-import { RecipeChoice } from "@/lib/recipeChoice";
+import { useRecipeChoiceStore } from "@/app/print/state/stores";
 
 export interface ProUpgradeDeps {
   themeLocked: boolean;
   cardSizeLocked: boolean;
   fontScaleLocked: boolean;
   multiRecipeLocked: boolean;
-  recipeChoice: RecipeChoice | null;
   accent: string | null;
   posterColor: number | null;
   utensil: "fork" | "spoon" | "knife" | null;
@@ -34,7 +33,9 @@ export interface ProUpgradeDeps {
   photoScale: 1 | 1.1 | 0.9;
 }
 
-export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, recipeChoice, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale }: ProUpgradeDeps) {
+export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale }: ProUpgradeDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { recipeChoice } = useRecipeChoiceStore();
   const [showProUpgradeDialog, setShowProUpgradeDialog] = useState(false);
   // State, not a ref: the dialog's title read this during render
   // (see `proUpgradeLockReasons` below) to name the actual reason it opened,

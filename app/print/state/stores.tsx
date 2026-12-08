@@ -10,12 +10,11 @@
  * and the page's mount effects read those refs (an arriving import, a book
  * scaffold). On the page the stores' effects ran before the page's own. They
  * still do: `StoreLifecycles` is rendered as the FIRST child, and React runs
- * passive effects child-first and siblings in order, so its effects (queue,
- * print job, project meta, then the print output, as the page called them)
- * run before the page's. The output's are the only print listeners added at
- * mount, so moving them earlier changes no handler's turn. The three page
- * effects that used to come earlier (two timers and the recipe-choice read)
- * touch none of these stores.
+ * passive effects child-first and siblings in order, so its effects (the
+ * import's recipe choice read, queue, print job, project meta, then the print
+ * output, as the page ran them) run before the page's. The output's are the only print listeners added at
+ * mount, so moving them earlier changes no handler's turn. The two page
+ * effects that used to come earlier (timers) touch none of these stores.
  *
  * Re-renders. Each store has its own context, and each context value keeps
  * its identity until one of its fields changes (`useStableObject`), so a
@@ -31,7 +30,7 @@
  * Sign-in stays in the page: its hook resolves the phone sign-in redirect in
  * an effect the page's sign-in follow-ups are ordered against.
  */
-import { createContext, useContext, useRef, type ReactNode } from "react";
+import { createContext, useContext, useRef, type Context, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQueueLifecycle, useQueueState, type useQueue } from "@/lib/queue";
 import { useProjectMetaLifecycle, useProjectMetaState, type useProjectMeta } from "@/lib/project";
@@ -42,6 +41,7 @@ import { usePrintJobLifecycle, usePrintJobState, type usePrintJob } from "@/app/
 import { useBookIdentity, useSaveState } from "@/app/print/state/bookSession";
 import { useCookbookExport, usePrintOutputLifecycle, usePrintOutputState } from "@/app/print/state/output";
 import { useAddDialogState, useDeckFocusState, usePageDialogsState } from "@/app/print/state/uiState";
+import { useRecipeChoiceLifecycle, useRecipeChoiceState } from "@/app/print/state/recipeChoice";
 
 type Queue = ReturnType<typeof useQueue>;
 type PrintJob = ReturnType<typeof usePrintJob>;
@@ -55,6 +55,7 @@ type PrintOutput = ReturnType<typeof usePrintOutputState>[0];
 type AddDialog = ReturnType<typeof useAddDialogState>;
 type PageDialogs = ReturnType<typeof usePageDialogsState>;
 type DeckFocus = ReturnType<typeof useDeckFocusState>;
+type RecipeChoiceStore = ReturnType<typeof useRecipeChoiceState>[0];
 type CookbookExportStore = { cookbookExport: ReturnType<typeof useCookbookExport>[0]; dispatchExport: ReturnType<typeof useCookbookExport>[1] };
 
 const QueueContext = createContext<Queue | null>(null);
@@ -70,6 +71,7 @@ const CookbookExportContext = createContext<CookbookExportStore | null>(null);
 const AddDialogContext = createContext<AddDialog | null>(null);
 const PageDialogsContext = createContext<PageDialogs | null>(null);
 const DeckFocusContext = createContext<DeckFocus | null>(null);
+const RecipeChoiceContext = createContext<RecipeChoiceStore | null>(null);
 
 function required<T>(value: T | null, name: string): T {
   if (value === null) throw new Error(`${name} is read outside PrintStoresProvider`);
@@ -89,6 +91,7 @@ export const useCookbookExportStore = () => required(useContext(CookbookExportCo
 export const useAddDialogStore = () => required(useContext(AddDialogContext), "The Add dialog");
 export const usePageDialogsStore = () => required(useContext(PageDialogsContext), "The page dialogs");
 export const useDeckFocusStore = () => required(useContext(DeckFocusContext), "Deck focus");
+export const useRecipeChoiceStore = () => required(useContext(RecipeChoiceContext), "The recipe choice");
 
 /**
  * The same object as last render while every field is the same. The store
@@ -108,16 +111,19 @@ function useStableObject<T extends object>(next: T): T {
 
 /** The stores' effects, ahead of the page's (see the note at the top). */
 function StoreLifecycles({
+  recipeChoice,
   queue,
   printJob,
   projectMeta,
   output,
 }: {
+  recipeChoice: ReturnType<typeof useRecipeChoiceState>[1];
   queue: ReturnType<typeof useQueueState>[1];
   printJob: ReturnType<typeof usePrintJobState>[1];
   projectMeta: ReturnType<typeof useProjectMetaState>[1];
   output: ReturnType<typeof usePrintOutputState>[1];
 }) {
+  useRecipeChoiceLifecycle(recipeChoice);
   useQueueLifecycle(queue);
   usePrintJobLifecycle(printJob);
   useProjectMetaLifecycle(projectMeta);
@@ -148,6 +154,7 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
   const addDialog = useAddDialogState();
   const pageDialogs = usePageDialogsState();
   const deckFocus = useDeckFocusState();
+  const [recipeChoice, setRecipeChoice] = useRecipeChoiceState();
   const values = {
     identity: useStableObject(identity),
     saveState: useStableObject(saveState),
@@ -162,40 +169,45 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
     addDialog: useStableObject(addDialog),
     pageDialogs: useStableObject(pageDialogs),
     deckFocus: useStableObject(deckFocus),
+    recipeChoice: useStableObject(recipeChoice),
   };
-  return (
-    <BookSettingsContext.Provider value={values.bookSettings}>
-      <QueueContext.Provider value={values.queue}>
-        <PrintJobContext.Provider value={values.printJob}>
-          <ProjectMetaContext.Provider value={values.projectMeta}>
-            <PendingDeleteContext.Provider value={values.pendingDelete}>
-              <ToastContext.Provider value={values.toast}>
-                <BookIdentityContext.Provider value={values.identity}>
-                  <SaveStateContext.Provider value={values.saveState}>
-                    <CookbookExportContext.Provider value={values.cookbookExport}>
-                      <PrintOutputContext.Provider value={values.output}>
-                        <AddDialogContext.Provider value={values.addDialog}>
-                          <PageDialogsContext.Provider value={values.pageDialogs}>
-                            <DeckFocusContext.Provider value={values.deckFocus}>
-                              <StoreLifecycles
-                                queue={queueLifecycle}
-                                printJob={printJobLifecycle}
-                                projectMeta={projectMetaLifecycle}
-                                output={outputLifecycle}
-                              />
-                              {children}
-                            </DeckFocusContext.Provider>
-                          </PageDialogsContext.Provider>
-                        </AddDialogContext.Provider>
-                      </PrintOutputContext.Provider>
-                    </CookbookExportContext.Provider>
-                  </SaveStateContext.Provider>
-                </BookIdentityContext.Provider>
-              </ToastContext.Provider>
-            </PendingDeleteContext.Provider>
-          </ProjectMetaContext.Provider>
-        </PrintJobContext.Provider>
-      </QueueContext.Provider>
-    </BookSettingsContext.Provider>
+  // One provider per store, nested in this order around the lifecycles and
+  // the page. The order doesn't matter (no provider reads another); every
+  // render builds the same tree, so nothing remounts.
+  const lifecyclesAndPage = (
+    <>
+      <StoreLifecycles
+        recipeChoice={setRecipeChoice}
+        queue={queueLifecycle}
+        printJob={printJobLifecycle}
+        projectMeta={projectMetaLifecycle}
+        output={outputLifecycle}
+      />
+      {children}
+    </>
   );
+  const layers = [
+    provide(BookSettingsContext, values.bookSettings),
+    provide(QueueContext, values.queue),
+    provide(PrintJobContext, values.printJob),
+    provide(ProjectMetaContext, values.projectMeta),
+    provide(PendingDeleteContext, values.pendingDelete),
+    provide(ToastContext, values.toast),
+    provide(BookIdentityContext, values.identity),
+    provide(SaveStateContext, values.saveState),
+    provide(CookbookExportContext, values.cookbookExport),
+    provide(PrintOutputContext, values.output),
+    provide(AddDialogContext, values.addDialog),
+    provide(PageDialogsContext, values.pageDialogs),
+    provide(DeckFocusContext, values.deckFocus),
+    provide(RecipeChoiceContext, values.recipeChoice),
+  ];
+  return <>{layers.reduceRight<ReactNode>((inner, wrap) => wrap(inner), lifecyclesAndPage)}</>;
+}
+
+/** Wraps `inner` in one store's provider. */
+function provide<T>(Context: Context<T>, value: T) {
+  return function ProvideStore(inner: ReactNode) {
+    return <Context.Provider value={value}>{inner}</Context.Provider>;
+  };
 }

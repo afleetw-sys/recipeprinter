@@ -13,10 +13,9 @@ import { CookbookOffer, isSaleDiscount } from "@/lib/cookbookProduct";
 import { QueueItem, Recipe } from "@/types/recipe";
 import { BookCapInfo } from "@/lib/queue";
 import { Dispatch, SetStateAction } from "react";
-import { useQueueStore } from "@/app/print/state/stores";
+import { useQueueStore, useRecipeChoiceStore } from "@/app/print/state/stores";
 
 export interface ImportLimitDialogsProps {
-  recipeChoice: RecipeChoice | null;
   recipeChoiceAnchorPresent: boolean;
   recipeChoiceLimit: number | null;
   showProUpgradeDialog: boolean;
@@ -27,7 +26,6 @@ export interface ImportLimitDialogsProps {
   cookbookPurchaseBusy: boolean;
   deckMobile: boolean;
   addChosen: (choice: RecipeChoice, chosen: Recipe[]) => number;
-  holdRecipeChoice: (next: RecipeChoice | null) => void;
   purchaseCookbookAndContinue: (onUnlocked: (freshPurchase: boolean) => void) => Promise<void>;
   openProUpgradeDialog: (trigger: string) => void;
   bookCapDialog: BookCapInfo | null;
@@ -35,7 +33,9 @@ export interface ImportLimitDialogsProps {
   setAddAfterBookBought: (recipes: QueueItem[] | null) => void;
 }
 
-export function ImportLimitDialogs({ recipeChoice, recipeChoiceAnchorPresent, recipeChoiceLimit, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, holdRecipeChoice, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }: ImportLimitDialogsProps) {
+export function ImportLimitDialogs({ recipeChoiceAnchorPresent, recipeChoiceLimit, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }: ImportLimitDialogsProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { recipeChoice, holdRecipeChoice } = useRecipeChoiceStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const queue = useQueueStore();
   return (
