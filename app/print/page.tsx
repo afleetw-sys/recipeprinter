@@ -112,7 +112,7 @@ import {
 } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { loadLocalProject, workingCopyAsProject } from "@/lib/localProjects";
-import { newerLocalCopy } from "@/lib/unsavedLocalCopy";
+import { newerLocalCopy, refusedLocalCopy } from "@/lib/unsavedLocalCopy";
 import { forgetWorkingBase, markWorkingCopyEdited, rememberWorkingBase, unsavedEditsBase } from "@/lib/workingBase";
 import { printDocumentTitle } from "@/lib/printDocumentTitle";
 import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
@@ -3522,6 +3522,7 @@ export default function PrintPage() {
       } was updated in another tab. Choose OK to load that version, or Cancel to keep the edits in front of you and overwrite it.`,
     );
     if (loadNewer && conflictProjectId) {
+      forgetWorkingBase(); // the edits are declined: don't reopen them (refusedLocalCopy)
       window.location.assign(`/print?project=${encodeURIComponent(conflictProjectId)}`);
       return;
     }
@@ -4857,7 +4858,9 @@ export default function PrintPage() {
             track("unsaved_edits_recovered", { source: unsaved === workingCopy ? "working_copy" : "shelf" });
             return;
           }
-          applyProject(project, "account");
+          // Edits the account refused ("Newer version found") reopen at their own base, so the save asks again.
+          const refused = refusedLocalCopy(project, workingCopy);
+          applyProject(refused ?? project, refused ? "recovered" : "account", refused ? { ...project, revision: refused.revision } : undefined);
           return;
         }
         if (shelved) {
