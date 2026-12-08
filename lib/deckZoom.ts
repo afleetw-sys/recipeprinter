@@ -107,3 +107,25 @@ export function textBarScale(zoom: number): number {
   if (!Number.isFinite(zoom) || zoom <= 1) return 1;
   return Math.min(TEXT_BAR_MAX_SCALE, 1 + (zoom - 1) * TEXT_BAR_TRACKING);
 }
+
+/**
+ * Whether the deck should be in free scroll (see `useDeckScroller`): a page
+ * zoomed past what the window holds, on either axis. The pixel keeps an exact
+ * fit, where the binding axis lands on the room to the pixel, from rounding
+ * itself into free scroll and leaving a deck at 100% unsnapped.
+ *
+ * One threshold, and it does not depend on whether free scroll is already on.
+ * It used to: leaving took the page fitting within 16px MORE than the room,
+ * entering took 1px, so a page 2-16px over entered, "fit" by the exit's measure,
+ * left, and entered again, every frame. On a phone pinched to about 115% that
+ * was 5,286 "ResizeObserver loop" errors in 90 seconds (2026-12-08). The slack
+ * was for a scrollbar the toggle might add and change the room with, but the
+ * deck has none (`scrollbar-width: none`) and its padding sits inside
+ * `clientWidth`, so nothing the toggle does moves either side of this.
+ */
+export function pageOverflowsDeck(
+  page: { width: number; height: number },
+  room: { width: number; height: number },
+): boolean {
+  return page.height > room.height + 1 || page.width > room.width + 1;
+}
