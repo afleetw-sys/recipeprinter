@@ -1,7 +1,10 @@
 # The project model — collections, documents, and how you get between them
 
-**Status:** design note, nothing built. Written 2026-08-15 after a day of chasing
-bugs that all turned out to be the same missing idea.
+**Status:** design note, written 2026-08-15 after a day of chasing bugs that all
+turned out to be the same missing idea. Partly built since: "which document am I
+in" is `lib/book/identity.ts` with `app/print/state/bookSession.ts` (roadmap A-1,
+in shadow on `claude/p1-access`). Cookbooks owning their own recipes is still not
+built; it goes with Studio and custom layouts (docs/engineering-roadmap.md).
 
 ---
 

@@ -1,23 +1,23 @@
 "use client";
 
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { CheckboxGroup, SelectTile } from "@/components/Controls";
 import { PrintFormatToggle } from "@/components/print/PrintFormatToggle";
 import type { PrintCardSize } from "@/components/RecipeCardPrint";
 import { BOOK_PHOTO_OPTIONS, PHOTO_STYLE_OPTIONS, PhotoStylePreview, type PhotoChoice } from "@/components/print/photoStyle";
 import { PhotoStyleTip, type PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
-import { hasMultiRecipeEntitlement } from "@/lib/recipePrinterPurchases";
+import type { Access } from "@/lib/access/plans";
 
 interface PrintSetupControlsProps {
   cookbookMode: boolean;
   cardSize: PrintCardSize;
   setCardSize: Dispatch<SetStateAction<PrintCardSize>>;
   /** The live entitlement state, purely to mark a Pro-only size with the
-      shared badge (see `canUseCardSize` in lib/recipePrinterPurchases.ts) —
+      shared badge (see `canUse` in lib/access/plans.ts) —
       a size stays fully selectable and previewable either way; only
       Print/Export enforces the gate. */
-  customerInfo: CustomerInfo | null;
+  /** What the cook may use where they are (lib/access/plans.ts). */
+  access: Access;
   anyRecipeHasImage: boolean;
   anyRecipeHasSourceUrl: boolean;
   /** How many recipes still carry the blurb their website came with. Zero
@@ -55,7 +55,7 @@ export function PrintSetupControls({
   cookbookMode,
   cardSize,
   setCardSize,
-  customerInfo,
+  access,
   anyRecipeHasImage,
   anyRecipeHasSourceUrl,
   bookPhotoStyle,
@@ -80,7 +80,7 @@ export function PrintSetupControls({
           <PrintFormatToggle
             cardSize={cardSize}
             setCardSize={setCardSize}
-            customerInfo={customerInfo}
+            access={access}
           />
           {/* The toggle's own preview is a small illustration, not a scale
               drawing — worth saying so once Card is actually picked, since
@@ -180,7 +180,7 @@ export function PrintSetupControls({
           their photos is the same Photos choice a cookbook has, None or In
           card. With one card possible, that card's own photo picker is the
           setting, so this waits until there can be more. */}
-      {!cookbookMode && hasMultiRecipeEntitlement(customerInfo) && anyRecipeHasImage && (
+      {!cookbookMode && access.can({ kind: "several_recipes" }) && anyRecipeHasImage && (
         <CardPhotosTiles
           showPhoto={bookPhotoStyle === null ? null : bookPhotoStyle === "card"}
           setShowPhoto={(value) => setShowPhoto(value)}

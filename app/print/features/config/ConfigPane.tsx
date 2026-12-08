@@ -1,0 +1,134 @@
+"use client";
+
+/**
+ * The print-setup panel (the `config` feature, docs/print-architecture.md):
+ * a sidebar on desktop, a drawer with its scrim on a phone.
+ * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
+ */
+import type { JSX } from "react";
+import { PAGE_SETTINGS_TAB_ENABLED } from "./pageSettingsTab";
+import { PrintConfigPanel } from "@/components/print/PrintConfigPanel";
+import { REPEATED_PART_ADDRESSES } from "@/lib/pageLooks";
+import { isCustomized, lookFor, showsBackground } from "@/lib/themeLooks";
+import { RecipePrintTemplate } from "@/types/recipe";
+import { Dispatch, RefObject, SetStateAction } from "react";
+import { FontRole, ThemeFont } from "@/lib/themeFonts";
+import { Access } from "@/lib/access/plans";
+import { PhotoChoice } from "@/components/print/photoStyle";
+import { PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
+import { useBookSettingsStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
+
+export interface ConfigPaneProps {
+  mobileDrawer: "template" | null;
+  setMobileDrawer: Dispatch<SetStateAction<"template" | null>>;
+  configPanelRef: RefObject<HTMLElement>;
+  cookbookMode: boolean;
+  fontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;
+  photoScale: 1 | 1.1 | 0.9;
+  accent: string | null;
+  posterColor: number | null;
+  utensil: "fork" | "spoon" | "knife" | null;
+  stacked: boolean;
+  background: boolean;
+  titleFont: "playfair" | "manrope" | "lora" | "fraunces" | "termes" | "courier-prime" | "dm-sans" | "figtree" | "jost" | "nunito" | "nunito-sans" | "shantell-sans" | "cormorant" | "dm-serif-display" | "caprasimo" | "berkshire-swash" | "anton" | "creepster" | null;
+  textFont: "playfair" | "manrope" | "lora" | "fraunces" | "termes" | "courier-prime" | "dm-sans" | "figtree" | "jost" | "nunito" | "nunito-sans" | "shantell-sans" | "cormorant" | "dm-serif-display" | "caprasimo" | "berkshire-swash" | "anton" | "creepster" | null;
+  previewFont: (role: FontRole, font: ThemeFont | null) => void;
+  access: Access;
+  coverPhotoCandidates: string[];
+  anyRecipeHasImage: boolean;
+  anyRecipeHasSourceUrl: boolean;
+  bookPhotoStyle: PhotoChoice | null;
+  applyBookPhotoStyle: (choice: PhotoChoice) => void;
+  photoStyleTip: PhotoStyleTipState | null;
+  dismissPhotoStyleTip: () => void;
+  setAllShowPhoto: (next: SetStateAction<boolean>) => void;
+  setBookShowSourceUrl: (next: SetStateAction<boolean>) => void;
+  pickTemplate: Dispatch<SetStateAction<RecipePrintTemplate>>;
+  hasPrintSettingsFields: boolean;
+  renderPrintSettingsFields: () => JSX.Element;
+  websitePhotosField: JSX.Element | null;
+  renderPageSettings: () => JSX.Element | null;
+}
+
+export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, stacked, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderPageSettings }: ConfigPaneProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { cardSize, setCardSize, setFontScale, setPhotoScale, setAccent, setPosterColor, setUtensil, setStacked, themeLooks, setBackground, setTitleFont, setTextFont, themeLook, resetThemeLook, showPhoto, showSourceUrl, template } = useBookSettingsStore();
+  const projectMeta = useProjectMetaStore();
+  const { setToastMessage } = useToastStore();
+  return (
+    <>
+      {/* Right: print setup */}
+      {mobileDrawer && (
+        <button
+          type="button"
+          className="recipe-mobile-settings-backdrop no-print"
+          aria-label="Close print settings"
+          onClick={() => setMobileDrawer(null)}
+        />
+      )}
+      
+      <PrintConfigPanel
+        configPanelRef={configPanelRef}
+        mobileDrawer={mobileDrawer}
+        setMobileDrawer={setMobileDrawer}
+        cookbookMode={cookbookMode}
+        cardSize={cardSize}
+        setCardSize={setCardSize}
+        fontScale={fontScale}
+        setFontScale={setFontScale}
+        photoScale={photoScale}
+        setPhotoScale={setPhotoScale}
+        accent={accent}
+        setAccent={setAccent}
+        posterColor={posterColor}
+        setPosterColor={setPosterColor}
+        utensil={utensil}
+        setUtensil={setUtensil}
+        stacked={stacked}
+        setStacked={setStacked}
+        background={background}
+        themeBackgroundShown={(id) => showsBackground(lookFor(themeLooks, id), id, cookbookMode)}
+        setBackground={setBackground}
+        titleFont={titleFont}
+        setTitleFont={setTitleFont}
+        textFont={textFont}
+        setTextFont={setTextFont}
+        previewFont={previewFont}
+        themeCustomized={
+          isCustomized(themeLook) ||
+          REPEATED_PART_ADDRESSES.some((address) => Boolean(projectMeta.meta.pageLooks?.[address]))
+        }
+        resetThemeLook={() => {
+          resetThemeLook();
+          for (const address of REPEATED_PART_ADDRESSES) projectMeta.clearPageLook(address);
+        }}
+        partSizes={projectMeta.meta.pageLooks}
+        setPartSize={(address, part, size) => projectMeta.setElementStyle(address, part, { textSize: size })}
+        customizeProMarked={!access.can({ kind: "customize" })}
+        // Offered whenever the book has photos (a book of the cook's own
+        // photos counts only those), whatever its Photos choice is.
+        photosShown={coverPhotoCandidates.length > 0}
+        anyRecipeHasImage={anyRecipeHasImage}
+        anyRecipeHasSourceUrl={anyRecipeHasSourceUrl}
+        bookPhotoStyle={bookPhotoStyle}
+        applyBookPhotoStyle={applyBookPhotoStyle}
+        photoStyleTip={photoStyleTip?.surface === "panel" ? photoStyleTip : null}
+        onDismissPhotoStyleTip={dismissPhotoStyleTip}
+        showPhoto={showPhoto}
+        setShowPhoto={setAllShowPhoto}
+        showSourceUrl={showSourceUrl}
+        setShowSourceUrl={setBookShowSourceUrl}
+        template={template}
+        setTemplate={pickTemplate}
+        access={access}
+        setToastMessage={setToastMessage}
+        hasPrintSettingsFields={hasPrintSettingsFields}
+        cardSettingsFields={renderPrintSettingsFields()}
+        websitePhotosField={websitePhotosField}
+        /* The Page tab is hidden for now: people found the Book/Page split
+           confusing. Restore by passing `renderPageSettings()` in a cookbook. */
+        pageSettings={PAGE_SETTINGS_TAB_ENABLED && cookbookMode ? renderPageSettings() : undefined}
+      />
+    </>
+  );
+}

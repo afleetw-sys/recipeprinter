@@ -133,7 +133,7 @@ describe("a write that lands", () => {
     expect(h.statuses).toEqual(["saving", "saved"]);
     expect(h.toasts).toEqual([FIRST_SAVE_TOAST]);
     expect(h.refs.savedProjectId.current).toBe("proj-1");
-    expect(h.setSavedProjectId).toHaveBeenCalledWith("proj-1");
+    expect(h.setSavedProjectId).toHaveBeenCalledWith("proj-1", "user-1");
     expect(h.refs.projectRevision.current).toBe(1);
   });
 

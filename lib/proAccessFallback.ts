@@ -15,10 +15,10 @@ const LIFETIME_ELIGIBLE_ENTITLEMENT_IDS = new Set<string>(
 
 /**
  * Builds a `CustomerInfo`-shaped object from the Firestore-mirrored
- * entitlement map, so every existing predicate in lib/recipePrinterPurchases.ts
- * (`hasProEntitlement`, `hasTemplateEntitlement`, `hasTemplateOrProEntitlement`,
- * `canUseCardSize`, `hasMultiRecipeEntitlement`, `proSubscriptionDetails`)
- * keeps working completely unchanged, fed either the live SDK's answer or
+ * entitlement map, so everything that reads one in lib/recipePrinterPurchases.ts
+ * (`ownershipFromCustomerInfo` for the plan model's feature gates,
+ * `hasProEntitlement` and `proSubscriptionDetails` for billing) keeps working
+ * completely unchanged, fed either the live SDK's answer or
  * this one — there is exactly one set of "what does this customer own"
  * functions, never two.
  *

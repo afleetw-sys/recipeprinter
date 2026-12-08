@@ -21,8 +21,8 @@ export const PRINT_CARD_SIZE_OPTIONS: Array<{
   id: PrintCardSize;
   label: string;
   detail: string;
-  /** Requires RecipePrinter Pro, no exceptions — see `canUseCardSize` in
-   *  lib/recipePrinterPurchases.ts. The only free size is "letter"; adding
+  /** Requires RecipePrinter Pro, no exceptions — the plan model's
+   *  "large_card_sizes" (lib/access/plans.ts). The only free size is "letter"; adding
    *  or un-gating a size later is a one-line change here, not a new
    *  conditional at each call site. */
   proOnly: boolean;

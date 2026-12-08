@@ -10,7 +10,18 @@ import {
 } from "@/lib/cookbookPdfExport";
 import { getCookbookPreset } from "@/lib/cookbookPresets";
 
-afterEach(() => vi.unstubAllGlobals());
+// Signed out unless a test signs someone in.
+const session = vi.hoisted(() => ({ user: null as null | { getIdToken: () => Promise<string> } }));
+vi.mock("@/lib/firebase/client", () => ({ getFirebaseAuth: () => ({ currentUser: session.user }) }));
+const boughtHere = vi.hoisted(() => ({ recently: false }));
+vi.mock("@/lib/cookbookUnlocks", () => ({ cookbookBoughtHereRecently: () => boughtHere.recently }));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+  session.user = null;
+  boughtHere.recently = false;
+});
 
 describe("trimSizeLabel", () => {
   it("names the physical page size, dropping a trailing .0", () => {
@@ -265,5 +276,52 @@ describe("cookbook_export_failed classification", () => {
     expect(
       await failureOf(() => assertExportPhotosAreRemote(project, async () => ["blob:failed"])),
     ).toEqual({ stage: "photos" });
+  });
+});
+
+// A customer bought a book and pressed Download 15 seconds later, before
+// RevenueCat's webhook had written the unlock the route checks. The route said
+// it couldn't find the book, with a Sign in button that opens nothing for
+// someone already signed in; they pressed it eight times (PostHog replay,
+// 2026-12-05). A retry 25 seconds later worked.
+describe("export straight after buying", () => {
+  const pages = {
+    project: { id: "book-1", sections: [], settings: {} } as unknown as import("@/types/recipe").PrintProject,
+    preset: "hardcover-8x10" as const,
+    file: { name: "pages.pdf", downloadUrl: "https://storage.example/pages.pdf", role: "pages" as const },
+    pageCount: 128,
+  };
+  const notFound = { error: "We couldn't find this cookbook on your account.", needsAuth: true, needsAccount: false };
+
+  function routeRefusesThenServes(refusals: number) {
+    let calls = 0;
+    const fetchMock = vi.fn(async () => {
+      calls += 1;
+      return calls <= refusals
+        ? new Response(JSON.stringify(notFound), { status: 403 })
+        : new Response(JSON.stringify({ downloadUrl: "https://storage.example/cover.pdf", pageCount: 1 }), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it("waits for the unlock to land, and never offers a signed-in cook a sign-in", async () => {
+    vi.useFakeTimers();
+    session.user = { getIdToken: async () => "token" };
+
+    // Bought on this device a moment ago: the refusal is the webhook still on its way.
+    boughtHere.recently = true;
+    const fetchMock = routeRefusesThenServes(3);
+    const waited = prepareCookbookCover(pages);
+    await vi.runAllTimersAsync();
+    await expect(waited).resolves.toMatchObject({ downloadUrl: "https://storage.example/cover.pdf" });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+
+    // Not bought here (another email, say): one ask, and no dead Sign in button.
+    boughtHere.recently = false;
+    routeRefusesThenServes(Infinity);
+    const refused = prepareCookbookCover(pages).catch((error: unknown) => error);
+    await vi.runAllTimersAsync();
+    expect(await refused).toMatchObject({ needsAuth: false, status: 403 });
   });
 });

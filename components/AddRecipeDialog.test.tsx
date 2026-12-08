@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AddRecipeDialog } from "@/components/AddRecipeDialog";
+import { setPaprikaLibrary } from "@/lib/paprikaLibrary";
 import type { ImportTab } from "@/types/recipe";
 
 afterEach(cleanup);
@@ -74,5 +75,53 @@ describe("The Add dialog's button with nothing to add", () => {
     expect(onClose, "book").not.toHaveBeenCalled();
     expect(onMove, "book").not.toHaveBeenCalled();
     expect(screen.queryByRole("alert"), "book").not.toBeNull();
+  });
+});
+
+describe("A recipe-app refusal", () => {
+  // Add with nothing ticked said so after the whole library, at the bottom of
+  // the scroll, so a cook scrolled up the Paprika list saw Add do nothing
+  // (2026-12-06). The reason belongs beside the button that refused, in the
+  // footer that never scrolls: with no app open, and with a library open.
+  it("shows in the footer above the Add button", async () => {
+    const libraries = [
+      null,
+      {
+        fileName: "Export.paprikarecipes",
+        skipped: 0,
+        entries: ["a", "b"].map((id) => ({
+          id,
+          queueId: `paprika:${id}`,
+          recipe: { title: `Recipe ${id}`, ingredients: ["1 egg"], instructions: ["Cook"] } as never,
+        })),
+      },
+    ];
+    for (const library of libraries) {
+      setPaprikaLibrary(library);
+      render(
+        <AddRecipeDialog
+          open
+          onClose={() => {}}
+          items={[]}
+          onAddUrl={() => {}}
+          onAddImageFiles={() => {}}
+          onAddText={() => {}}
+          onAddReadyRecipes={() => 0}
+          lastSource="apps"
+          primarySource={library ? "paprika" : undefined}
+          onSourceUsed={() => {}}
+        />,
+      );
+      const footer = document.querySelector<HTMLElement>(".recipe-add-dialog__footer")!;
+      await act(async () => {
+        fireEvent.click(footer.querySelector("button")!);
+      });
+      const label = library ? "library open" : "no app open";
+      const alerts = screen.getAllByRole("alert");
+      expect(alerts, label).toHaveLength(1);
+      expect(footer.contains(alerts[0]!), label).toBe(true);
+      cleanup();
+    }
+    setPaprikaLibrary(null);
   });
 });

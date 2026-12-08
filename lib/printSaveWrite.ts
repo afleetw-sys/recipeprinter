@@ -7,6 +7,7 @@ import { printProjectFingerprint, SAVE_TIMEOUT_MS, type PendingSave } from "@/li
 import type { PrintProject } from "@/types/recipe";
 import { rememberWorkingBase } from "@/lib/workingBase";
 import { projectContentBytes, projectTooLargeToSave } from "@/lib/projectSize";
+import { contentLimitBytes } from "@/lib/projectContentParts";
 
 /** Why a save didn't land, for `project_save_failed`. */
 export type SaveFailureReason = "too_large" | "timeout" | "conflict" | "offline" | "permission" | "adoption" | "other";
@@ -80,7 +81,9 @@ export interface SaveWriteContext {
   /** Whether the last adoption attempt recorded itself as failed. */
   adoptionFailed: () => boolean;
   setSaveStatus: (status: AccountSaveStatus) => void;
-  setSavedProjectId: (id: string) => void;
+  /** A save landed as document `id` in `ownerUid`'s account (the refs are
+      already written). */
+  setSavedProjectId: (id: string, ownerUid: string) => void;
   /** A confirmation, not a failure: must put the toast back to its informational
       tone, or it would show red right after an error toast. */
   showToast: (message: string) => void;
@@ -177,7 +180,7 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     // of which it used to try on every edit. Still a failure the cook sees and
     // can retry, as before. Splitting the recipes across documents is the real
     // fix (docs/engineering-roadmap.md, A-5).
-    if (projectTooLargeToSave(contentBytes)) {
+    if (projectTooLargeToSave(contentBytes, contentLimitBytes())) {
       console.warn("RecipePrinter: this book is too big to save in one document", { recipeCount, contentBytes });
       reportFailure("too_large");
       ctx.setSaveStatus("error");
@@ -211,7 +214,7 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     refs.projectRevision.current = Number(saved.revision ?? 0);
     refs.savedProjectId.current = saved.id;
     rememberWorkingBase(saved.id, Number(saved.revision ?? 0));
-    ctx.setSavedProjectId(saved.id);
+    ctx.setSavedProjectId(saved.id, ownerUid);
     // This write just made THIS mode the last-agreed one — see
     // `lastSavedCookbookModeRef`'s own comment.
     refs.lastSavedCookbookMode.current = Boolean(project.settings.cookbookMode);
