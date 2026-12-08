@@ -44,7 +44,9 @@
 const PROJECT_ID = process.env.RP_INBOX_PROJECT ?? "cookpilot-bbecb";
 const PRODUCT = process.env.RP_INBOX_PRODUCT ?? "";
 const COLLECTION = "debugInbox";
+import { requireProductionFlag } from "./productionWriteGate.mjs";
 const APPLY = process.argv.includes("--apply");
+requireProductionFlag({ firebaseProject: PROJECT_ID, writing: APPLY });
 
 import { inboxAccessToken } from "./debug-inbox-auth.mjs";
 
