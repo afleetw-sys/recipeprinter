@@ -175,6 +175,9 @@ drop with each row; target: a composition root of a few hundred lines)
 | A-3 chapter editing | 4,850 | 47 | 34 | 22 | Which chapter's name is being edited (the rail's UI state, now owned by the rail), adding, moving, renaming with its debounce, opener pages, moving recipes into a chapter and asking to delete one, to `app/print/features/rail/useChapterEditing.ts` |
 | A-3 cover pages | 4,737 | 47 | 34 | 22 | Reading, writing and adding the front cover, back cover and dedication, and adding a contents page or a page of the cook's own, to `app/print/features/cookbook/useCoverPages.ts` |
 | A-3 cards and cookbook | 4,523 | 44 | 33 | 21 | The Make a cookbook and Print as cards dialogs, the copies a new job starts from and filling a new book from its cards, to `app/print/features/cookbook/useCardsAndCookbook.ts` |
+| A-3 Pro upgrade | 4,412 | 42 | 32 | 20 | Whether the Pro dialog is open and what opened it, which Pro features the book uses, its copy, the print paywall reason, the sale banner's Claim Pro and a plan chosen signed out, to `app/print/features/upgrade/useProUpgrade.ts` |
+| A-3 add flow | 4,208 | 42 | 32 | 20 | Where Add aims, the import paywall and waiting for Pro status, a blank page, Swap recipe, Try another way and a chapter from the selection, to `app/print/features/add/useAddFlow.ts`; the open-on-arrival effect stays in the page so it still runs before the deck's effects |
+| A-3 header controls | 4,028 | 42 | 32 | 20 | The save control on desktop and phone with its sign-in intro, the More menu and the Pro button, to `app/print/features/header/useHeaderControls.tsx` |
 
 ### Performance: production vs the refactor (measured 2026-12-07)
 

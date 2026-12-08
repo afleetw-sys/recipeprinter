@@ -1,0 +1,218 @@
+"use client";
+
+/**
+ * The print page's header controls (the `header` feature,
+ * docs/print-architecture.md; roadmap Initiative 1, A-3): the save control on
+ * desktop and phone with its sign-in intro, the More menu, and the Pro upgrade
+ * button. Moved out of the page unchanged; no effects.
+ */
+import { AccountSaveStatus, SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
+import type { useProjectMeta } from "@/lib/project";
+import { projectDisplayTitle } from "@/lib/project";
+import { track } from "@/lib/analytics";
+import { CrownIcon, ICON_SIZE } from "@/components/icons";
+import { PrintMoreMenu } from "@/components/print/PrintMoreMenu";
+import { SaveCloudButton } from "@/components/print/SaveCloudButton";
+import { User } from "firebase/auth";
+import { QueueItem } from "@/types/recipe";
+import { Dispatch, SetStateAction } from "react";
+
+export interface HeaderControlsDeps {
+  cookPilotLoginReason: "default" | "purchase" | "save";
+  cookbookMode: boolean;
+  saveStatus: AccountSaveStatus | null;
+  handleRetrySave: () => void;
+  savedToProfile: boolean;
+  lastSavedAt: number | null;
+  cookPilotUser: User | null;
+  items: QueueItem[] | null;
+  handleSaveProject: (projectIdOverride?: string) => Promise<void>;
+  projectMeta: ReturnType<typeof useProjectMeta>;
+  recipeCount: number;
+  makeCookbookOffered: boolean;
+  openPrintAsCards: (ids?: string[]) => void;
+  setMakeCookbookOpen: Dispatch<SetStateAction<boolean>>;
+  editHistory: { undo: () => boolean; redo: () => boolean; canUndo: boolean; canRedo: boolean; };
+  onPaidPlan: boolean;
+  saleLive: boolean;
+  openProUpgradeDialog: (trigger: string) => void;
+}
+
+export function useHeaderControls({ cookPilotLoginReason, cookbookMode, saveStatus, handleRetrySave, savedToProfile, lastSavedAt, cookPilotUser, items, handleSaveProject, projectMeta, recipeCount, makeCookbookOffered, openPrintAsCards, setMakeCookbookOpen, editHistory, onPaidPlan, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+  /* The Recipe cards / Cookbook segmented control lived here and is gone.
+     It put a MODE control where navigation goes, and once the header started
+     naming the open document the two answered "where am I?" differently — a
+     book called "Grandma's Book" with a switch beside it insisting the answer
+     was "Cookbook". Worse, a segmented control implies two views of one thing,
+     and a free print job and a paid document with a cover, chapters and an
+     owner are not that.
+
+     Both halves are now what they always were — actions — and live with the
+     other actions in the print panel: the kind control creates, "Print as
+     recipe cards instead" leaves. Creating a SEPARATE book is "New cookbook" in
+     the library. The header is left to say which document you're in and let you
+     get back to the rest of them. */
+
+  /** What the sign-in dialog says above its form when the save cloud opened
+      it: what is being saved, and that it keeps saving after. Anything else
+      keeps the dialog's own wording. */
+  function signInIntro(): { title: string; body: string } | undefined {
+    if (cookPilotLoginReason !== "save") return undefined;
+    return cookbookMode
+      ? {
+          title: "Sign in to save your cookbook",
+          body: "We'll keep it in Projects and save every change after that, so you can open it again on any device.",
+        }
+      : {
+          title: "Sign in to save your recipe cards",
+          body: "We'll keep them in Projects and save every change after that, so you can open them again on any device.",
+        };
+  }
+  /**
+   * How this project stands — shared by the desktop header and the mobile
+   * topbar (see PrintDeck.tsx) so the two can't drift into reporting save
+   * state differently.
+   *
+   * One cloud icon, the same on both layouts (Amelia, 2026-11-22):
+   *
+   * - a failure: the words as a button that retries, in the error colour,
+   *   in the cloud's place, because it has to be read without pressing;
+   * - not saved: a cloud with an arrow into it. Pressing it saves (signed in)
+   *   or opens sign-in (signed out); from then on autosave owns the project;
+   * - saving: the spinner in the same spot;
+   * - saved: a cloud with a check, which says "Changes saved" and when.
+   *
+   * What is kept without pressing is unchanged: from the second recipe, and
+   * from the start for a cookbook, a signed-in cook's job saves on its own
+   * (`keptAutomatically`). A single card waits for the cloud to be pressed.
+   */
+  // `size` is the bar it is drawn in: `SiteHeader`'s 32px controls, the same
+  // as the homepage's header (Amelia, 2026-10-11), or the phone bar's 30px.
+  function renderSaveControl(size: "header" | "compact" = "compact") {
+    if (saveStatus) {
+      // A button only when there is something to retry — a focusable
+      // control that does nothing when activated is worse than plain text.
+      if (SAVE_FAILURES.has(saveStatus)) {
+        return (
+          <button
+            type="button"
+            className="rp-save-state rp-save-state--failed"
+            onClick={handleRetrySave}
+            aria-live="polite"
+          >
+            {SAVE_STATUS_LABEL[saveStatus]}
+          </button>
+        );
+      }
+    }
+    const state = saveStatus === "saving" ? "saving" : savedToProfile ? "saved" : "unsaved";
+    return (
+      <SaveCloudButton
+        state={state}
+        savedAt={lastSavedAt}
+        signedIn={Boolean(cookPilotUser)}
+        // Signed out, an empty job still gets its door to sign-in; signed in,
+        // an empty card job has nothing to write. A cookbook always does.
+        disabled={Boolean(cookPilotUser) && !cookbookMode && !items?.length}
+        onSave={() => void handleSaveProject()}
+        size={size}
+        // The name it goes by in Projects. Renaming sets the project's own
+        // name and leaves a cookbook's cover alone; autosave carries it to the
+        // account like any other edit.
+        name={projectDisplayTitle(projectMeta.meta, items?.find((item) => item.recipe)?.recipe?.title)}
+        onRename={(name) => {
+          projectMeta.setProjectTitle(name);
+          track("project_renamed", { from: "project", kind: cookbookMode ? "cookbook" : "printProject" });
+        }}
+      />
+    );
+  }
+  /** Whole-job actions the "⋯" holds besides folded undo and redo. */
+  const printAsCardsOffered = cookbookMode && recipeCount > 0;
+  /**
+   * The header's "⋯" (`PrintMoreMenu`): Make a cookbook, Print as recipe
+   * cards, and on a phone, undo and redo when they don't fit. Only drawn when
+   * it has one of those to hold; saving is the cloud beside it.
+   */
+  function renderMoreMenu(size: "header" | "compact", historyFolded = false) {
+    if (!historyFolded && !printAsCardsOffered && !makeCookbookOffered) return null;
+    return (
+      <PrintMoreMenu
+        size={size}
+        printAsCards={printAsCardsOffered ? () => openPrintAsCards() : undefined}
+        makeCookbook={makeCookbookOffered ? () => setMakeCookbookOpen(true) : undefined}
+        history={
+          historyFolded
+            ? {
+                canUndo: editHistory.canUndo,
+                canRedo: editHistory.canRedo,
+                onUndo: editHistory.undo,
+                onRedo: editHistory.redo,
+              }
+            : undefined
+        }
+      />
+    );
+  }
+  /** The phone bar: the same save cloud as the desktop header, then the "⋯". */
+  function renderPhoneSaveControl(historyFolded: boolean) {
+    return (
+      <>
+        {renderSaveControl("compact")}
+        {renderMoreMenu("compact", historyFolded)}
+      </>
+    );
+  }
+  /**
+   * The one place Pro is offered as a product, not as a lock icon on
+   * whichever control a cook happened to reach first.
+   *
+   * Every other Pro touchpoint (a theme tile's crown, "Add more recipes"
+   * turning gold, the size picker) marks something ELSE as gated — which
+   * teaches "this one thing needs Pro," not "Pro is a thing I could just
+   * go get." This button is reachable the same way regardless of what a
+   * cook is doing when they think of it, which is the only way "anytime"
+   * actually holds. Reuses the exact same dialog and `openProUpgradeDialog`
+   * every gated control already opens, so nothing here is a second upgrade
+   * flow — only a second door into the one that exists. Hidden once Pro
+   * is actually active; the point is to be found, not to nag someone who
+   * already bought it.
+   *
+   * Also hidden in cookbook mode. Pro and cookbook are two separate
+   * purchases — `computeProLocks` already waives every theme, card-size and
+   * multi-recipe gate the moment `cookbookMode` is true, so there is nothing
+   * left in here for Pro to unlock. A cook who owns neither would otherwise
+   * see an "Upgrade to Pro" door standing open in a room where nothing is
+   * actually locked.
+   */
+  function renderProUpgradeButton(size: "header" | "compact" = "compact") {
+    if (cookbookMode || onPaidPlan) return null;
+    // The crown alone on a phone, the size of the buttons beside it: the bar
+    // has undo, redo, the "⋯" and the account to fit as well.
+    if (size === "compact") {
+      return (
+        <button
+          type="button"
+          className="icon-button rp-history-button rp-history-button--compact rp-upgrade-icon"
+          aria-label={saleLive ? "Claim offer" : "Upgrade to Pro"}
+          title={saleLive ? "Claim offer" : "Upgrade to Pro"}
+          onClick={() => openProUpgradeDialog("topbar_button")}
+        >
+          <CrownIcon size={ICON_SIZE.md} />
+        </button>
+      );
+    }
+    return (
+      <button
+        type="button"
+        className={`btn btn-premium btn-${size}`}
+        onClick={() => openProUpgradeDialog("topbar_button")}
+      >
+        <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
+        <span>{saleLive ? "Claim offer" : "Upgrade to Pro"}</span>
+      </button>
+    );
+  }
+
+  return { signInIntro, renderProUpgradeButton, renderSaveControl, renderMoreMenu, renderPhoneSaveControl };
+}

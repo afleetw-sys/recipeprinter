@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
-import { SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
 import { SignInToSaveHint } from "@/components/print/SignInToSaveHint";
 import { FeedbackDialog } from "@/components/FeedbackButton";
 import { PrintDialogs } from "@/components/PrintDialogs";
@@ -33,21 +32,15 @@ import { PrintConfigPanel } from "@/components/print/PrintConfigPanel";
 import { isBookPage, isRecipeEntry } from "@/lib/bookPages";
 import { pageDeletionFor } from "@/lib/pageDeletion";
 import { PrintFormatToggle } from "@/components/print/PrintFormatToggle";
-import { NOT_IN_A_CHAPTER_LABEL, PageRail } from "@/components/print/PageRail";
+import { PageRail } from "@/components/print/PageRail";
 import { PrintDeck } from "@/components/print/PrintDeck";
 import {
   usePrintSheets,
   type NavItem,
 } from "@/lib/usePrintSheets";
-import { buildSections, projectDisplayTitle, readMeta, useProjectMeta, type PhotoStyle } from "@/lib/project";
+import { buildSections, readMeta, useProjectMeta, type PhotoStyle } from "@/lib/project";
 import { rememberCookbookPurchaseAfterSignIn, type CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
-import {
-  forgetPendingPrintAfterCheckout,
-  forgetProUpgradeIntent,
-  hasPendingPrintAfterCheckout,
-  rememberPendingPrintAfterCheckout,
-  rememberProUpgradeIntent,
-} from "@/lib/proUpgradeIntent";
+import { forgetPendingPrintAfterCheckout, forgetProUpgradeIntent, hasPendingPrintAfterCheckout, rememberPendingPrintAfterCheckout } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { printDocumentTitle } from "@/lib/printDocumentTitle";
 import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
@@ -63,29 +56,15 @@ import { useRecipeInlineEditor } from "@/lib/useRecipeInlineEditor";
 import { useRailSelection } from "@/lib/useRailSelection";
 import { PAGE_DIMS } from "@/lib/printGeometry";
 import { twoPerSheetOffered as isTwoPerSheetOffered } from "@/lib/twoUpPages";
-import { addRecipeTarget, replacementTarget } from "@/lib/addRecipeTarget";
-import { proStatusKnown, useRunWhenKnown } from "@/lib/proStatusGate";
 import { useDeckMobile } from "@/lib/useDeckScroller";
 import { usePremiumTemplatePurchase } from "@/lib/usePremiumTemplatePurchase";
 import { useCookbookPurchase } from "@/lib/useCookbookPurchase";
 import { useProPurchase } from "@/lib/useProPurchase";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
-import {
-  IMAGE_IMPORT_LIMIT_TRIGGER,
-  IMPORT_LIMIT_TRIGGER,
-  MULTI_RECIPE_FOUND_TRIGGER,
-  REMOVE_BRANDING_TRIGGER,
-  proUpgradeCopy,
-} from "@/lib/proUpgradeCopy";
+import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, MULTI_RECIPE_FOUND_TRIGGER, REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
 import { choiceLimit, needsChoice, readRecipeChoice, storeRecipeChoice, type RecipeChoice } from "@/lib/recipeChoice";
 import { FoundRecipesDialog } from "@/components/FoundRecipesDialog";
-import {
-  clearImportsUnlimited,
-  importsKnownUnlimited,
-  importsSpent,
-  markImportsUnlimited,
-  rememberedImportUsage,
-} from "@/lib/importMeter";
+import { clearImportsUnlimited, importsKnownUnlimited, markImportsUnlimited } from "@/lib/importMeter";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
 import { readPrintPrimaryAction, rememberPrintPrimaryAction, type PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { bookRoomLeft } from "@/lib/cookbookFreeSize";
@@ -94,7 +73,7 @@ import { chapterBlankAddRecipeLabel, phoneAddTileLabel, phonePagesAddRecipeLabel
 import { BookCapDialog } from "@/components/print/BookCapDialog";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 
-import { activeProLockReasons, computeProLocks, hasProEntitlement, type ProLockReason } from "@/lib/recipePrinterPurchases";
+import { computeProLocks, hasProEntitlement } from "@/lib/recipePrinterPurchases";
 import { useAccountAccess } from "@/app/print/state/access";
 import { useSaveState, useBookIdentity } from "@/app/print/state/bookSession";
 import { useBookSettings } from "@/app/print/state/bookSettings";
@@ -104,18 +83,13 @@ import { useBookHistory } from "@/app/print/state/bookHistory";
 import { usePrintLinkedRecipes } from "@/app/print/state/linkedRecipes";
 import { useAddTarget, useImportArrival } from "@/app/print/state/importLanding";
 import { useAddAfterBookBought, useCookbookPurchaseAfterSignIn, useProCheckoutAfterSignIn, useSaveAfterSignIn } from "@/app/print/state/followUps";
-import { addTargetFrom, chapterEndTarget } from "@/lib/book/landing";
 import { deleteDialogText, usePendingDelete } from "@/app/print/state/pendingDelete";
 import { renderContext } from "@/lib/render/context";
 import { usePrintOutput, useCookbookExport } from "@/app/print/state/output";
 import { cookbookOfferFor, isSaleDiscount } from "@/lib/cookbookProduct";
 import { wasProBeforeBlackFriday } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
-import {
-  SALE_CLAIM_COOKBOOK_EVENT,
-  SALE_CLAIM_PRO_EVENT,
-  SALE_OPEN_BOOK_ATTR,
-} from "@/components/SaleBanner";
+import { SALE_CLAIM_COOKBOOK_EVENT, SALE_OPEN_BOOK_ATTR } from "@/components/SaleBanner";
 import { getCookbookPreset, presetCardDims } from "@/lib/cookbookPresets";
 import { track } from "@/lib/analytics";
 import { BookIcon, ChevronDownIcon, PencilIcon, TrashIcon, PagesIcon, SettingsIcon, CrownIcon, ICON_SIZE, ImageIcon, PlusIcon, PrintIcon, DownloadIcon, SidePanelsIcon, SizeIcon, SpinnerIcon, TemplateIcon, XIcon } from "@/components/icons";
@@ -127,9 +101,7 @@ import {
 import { useQueue, type BookCapInfo } from "@/lib/queue";
 import { usePrintSettingsPersistence } from "@/lib/printSettings";
 import { useFreeThemeOnOpen } from "@/lib/useFreeThemeOnOpen";
-import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
 import { REPEATED_PART_ADDRESSES } from "@/lib/pageLooks";
-import { DEFAULT_PHOTO_SCALE } from "@/lib/photoScale";
 
 import { accentRootProps } from "@/lib/themeAccent";
 import { fontRootProps, type FontRole, type ThemeFont } from "@/lib/themeFonts";
@@ -139,8 +111,6 @@ import { RecipeFieldsProvider } from "@/lib/recipeFieldsContext";
 import { isCustomized, lookFor, showsBackground } from "@/lib/themeLooks";
 import { latestHistoryStep, undoEdit } from "@/lib/editHistory";
 import { HistoryControls } from "@/components/print/HistoryControls";
-import { PrintMoreMenu } from "@/components/print/PrintMoreMenu";
-import { SaveCloudButton } from "@/components/print/SaveCloudButton";
 import { openingPageFor } from "@/lib/frontMatterPage";
 import type { CoverConfig, QueueItem, Recipe, Section } from "@/types/recipe";
 import { postPrintPrompt, purchaseGate, type PostPrintAction } from "@/lib/purchaseAccess";
@@ -181,6 +151,9 @@ import { useSaveActions } from "@/app/print/state/saveActions";
 import { useChapterEditing } from "@/app/print/features/rail/useChapterEditing";
 import { useCoverPages } from "@/app/print/features/cookbook/useCoverPages";
 import { useCardsAndCookbook } from "@/app/print/features/cookbook/useCardsAndCookbook";
+import { useProUpgrade } from "@/app/print/features/upgrade/useProUpgrade";
+import { useAddFlow } from "@/app/print/features/add/useAddFlow";
+import { useHeaderControls } from "@/app/print/features/header/useHeaderControls";
 
 /** The cookbook settings panel's Page tab, and the phone's This page tile and
     sheet that stand in for it. Off for now; see the PrintConfigPanel call. */
@@ -1593,7 +1566,6 @@ export default function PrintPage() {
       else void handlePrint({ deferred: true });
     },
   });
-  const [showProUpgradeDialog, setShowProUpgradeDialog] = useState(false);
   // What the split button's main half does: the last of Print, PDF, PNG and
   // JPG this browser used (lib/printPrimaryAction). Read after mount, so the
   // server's Print and the first client render agree.
@@ -1605,10 +1577,6 @@ export default function PrintPage() {
     rememberPrintPrimaryAction(action);
     setStoredPrintPrimary(action);
   }
-  // State, not a ref: the dialog's title read this during render
-  // (see `proUpgradeLockReasons` below) to name the actual reason it opened,
-  // which needs a re-render to show up.
-  const [proUpgradeTrigger, setProUpgradeTrigger] = useState<string>("print_button");
 
   // Where the cook is working, for every feature gate: cards, or this book
   // (bought, or still a preview). lib/access/plans.ts.
@@ -1650,6 +1618,8 @@ export default function PrintPage() {
       recipeCount,
       customized: cardsCustomized,
     });
+  const { setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopy, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, recipeChoice, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale });
+
   // A free, non-cookbook account can never hold more than one recipe — see
   // "several_recipes" in lib/access/plans.ts (nothing to preview or
   // grandfather: allowed or it doesn't happen). Unlike `multiRecipeAddLocked`
@@ -1813,91 +1783,6 @@ export default function PrintPage() {
       ? { context: "cookbook", ...(cookbookProjectId ? { cookbookId: cookbookProjectId } : {}) }
       : { context: "recipe_cards" },
   });
-  function proLockFeature(): "batch_print" | "card_size" | "font_size" | "theme" {
-    const reasons = activeProLockReasons(
-      { themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked },
-      "print_button",
-    );
-    if (reasons.includes("multi_recipe")) return "batch_print";
-    if (reasons.includes("card_size")) return "card_size";
-    if (!reasons.includes("theme") && reasons.includes("font_size")) return "font_size";
-    return "theme";
-  }
-  // Names the actual reason(s) this dialog opened rather than a generic
-  // pitch, and says so plainly when more than one applies at once (a locked
-  // theme AND a locked card size, say) instead of silently picking whichever
-  // happens to be checked first.
-  const proUpgradeLockReasons = activeProLockReasons(
-    { themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked },
-    proUpgradeTrigger,
-  );
-  const proUpgradeDialogCopy = proUpgradeCopy(
-    proUpgradeLockReasons,
-    proUpgradeTrigger,
-    // Read when the dialog renders: the refusal that opened it has just
-    // recorded the server's count.
-    proUpgradeTrigger === IMPORT_LIMIT_TRIGGER ? rememberedImportUsage() : null,
-    recipeChoice ? { count: recipeChoice.recipes.length, source: recipeChoice.source } : null,
-    // So a lock's dialog names each Customize theme change that's Pro, in the
-    // panel's order and from the same values `computeProLocks` reads.
-    {
-      customized: [
-        accent !== null && "accent color",
-        posterColor !== null && "band color",
-        utensil !== null && "utensil",
-        stacked && "layout",
-        (fontScale !== DEFAULT_FONT_SCALE || elementTextSized) && "text size",
-        photoScale !== DEFAULT_PHOTO_SCALE && "photo size",
-      ].filter((label): label is string => Boolean(label)),
-    },
-  );
-
-  /**
-   * Which Pro lock a Print press ran into, for `paywall_viewed`. `print_button`
-   * alone lumps a 4×6 print, a premium-theme print and a multi-recipe print
-   * together, and which of those people will pay for is the question the
-   * funnel is there to answer. Only for Print: every other trigger already
-   * names its reason, or has none (the header button), and reading the locks
-   * then would report whatever happened to be selected, not what was asked for.
-   */
-  function printPaywallReason(trigger: string): { reason?: ProLockReason | "several" } {
-    if (trigger !== "print_button") return {};
-    const reasons = activeProLockReasons({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked }, trigger);
-    if (reasons.length === 0) return {};
-    return { reason: reasons.length === 1 ? reasons[0] : "several" };
-  }
-
-  /**
-   * Opens the upgrade dialog — plan choice first, for everyone, signed in or
-   * not. `ProUpgradeDialog` itself turns into sign-in in place if the cook
-   * picks a plan while signed out (see `onSignInRequired`/`onChoose` below);
-   * this function no longer branches on sign-in state at all.
-   */
-  function openProUpgradeDialog(trigger: string) {
-    setProUpgradeTrigger(trigger);
-    track("paywall_viewed", { trigger, ...printPaywallReason(trigger) });
-    setShowProUpgradeDialog(true);
-  }
-
-  // The sale banner's "Claim Pro" (components/SaleBanner.tsx) opens this page's
-  // own dialog, whose purchase updates the workspace, not a second one.
-  const openProUpgradeDialogRef = useRef(openProUpgradeDialog);
-  openProUpgradeDialogRef.current = openProUpgradeDialog;
-  useEffect(() => {
-    const open = () => openProUpgradeDialogRef.current("sale_banner");
-    window.addEventListener(SALE_CLAIM_PRO_EVENT, open);
-    return () => window.removeEventListener(SALE_CLAIM_PRO_EVENT, open);
-  }, []);
-
-  /**
-   * A plan was chosen while signed out — `ProUpgradeDialog` is about to swap
-   * to its own sign-in step, and checkout will start automatically once that
-   * succeeds (see `onAuthenticated` inside the dialog, and the intent-
-   * spending effect below for the case where sign-in reloads the page).
-   */
-  function handleProSignInRequired(cycle: ProBillingCycle) {
-    rememberProUpgradeIntent(proUpgradeTrigger, cycle);
-  }
 
   /** Starts checkout for `cycle` — called by `ProUpgradeDialog` once it's
    *  known the cook is signed in (immediately, or right after signing in
@@ -2311,186 +2196,8 @@ export default function PrintPage() {
   // in a cookbook there's nothing behind this trigger and it stays hidden.
   const hasPrintSettingsFields =
     !projectMeta.meta.cookbookMode && (hasRecipeBackSide || cardSize === "card-6x4");
+  const { signInIntro, renderProUpgradeButton, renderSaveControl, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookPilotLoginReason, cookbookMode, saveStatus, handleRetrySave, savedToProfile, lastSavedAt, cookPilotUser, items, handleSaveProject, projectMeta, recipeCount, makeCookbookOffered, openPrintAsCards, setMakeCookbookOpen, editHistory, onPaidPlan, saleLive, openProUpgradeDialog });
 
-  /* The Recipe cards / Cookbook segmented control lived here and is gone.
-     It put a MODE control where navigation goes, and once the header started
-     naming the open document the two answered "where am I?" differently — a
-     book called "Grandma's Book" with a switch beside it insisting the answer
-     was "Cookbook". Worse, a segmented control implies two views of one thing,
-     and a free print job and a paid document with a cover, chapters and an
-     owner are not that.
-
-     Both halves are now what they always were — actions — and live with the
-     other actions in the print panel: the kind control creates, "Print as
-     recipe cards instead" leaves. Creating a SEPARATE book is "New cookbook" in
-     the library. The header is left to say which document you're in and let you
-     get back to the rest of them. */
-
-  /** What the sign-in dialog says above its form when the save cloud opened
-      it: what is being saved, and that it keeps saving after. Anything else
-      keeps the dialog's own wording. */
-  function signInIntro(): { title: string; body: string } | undefined {
-    if (cookPilotLoginReason !== "save") return undefined;
-    return cookbookMode
-      ? {
-          title: "Sign in to save your cookbook",
-          body: "We'll keep it in Projects and save every change after that, so you can open it again on any device.",
-        }
-      : {
-          title: "Sign in to save your recipe cards",
-          body: "We'll keep them in Projects and save every change after that, so you can open them again on any device.",
-        };
-  }
-
-  /**
-   * How this project stands — shared by the desktop header and the mobile
-   * topbar (see PrintDeck.tsx) so the two can't drift into reporting save
-   * state differently.
-   *
-   * One cloud icon, the same on both layouts (Amelia, 2026-11-22):
-   *
-   * - a failure: the words as a button that retries, in the error colour,
-   *   in the cloud's place, because it has to be read without pressing;
-   * - not saved: a cloud with an arrow into it. Pressing it saves (signed in)
-   *   or opens sign-in (signed out); from then on autosave owns the project;
-   * - saving: the spinner in the same spot;
-   * - saved: a cloud with a check, which says "Changes saved" and when.
-   *
-   * What is kept without pressing is unchanged: from the second recipe, and
-   * from the start for a cookbook, a signed-in cook's job saves on its own
-   * (`keptAutomatically`). A single card waits for the cloud to be pressed.
-   */
-  // `size` is the bar it is drawn in: `SiteHeader`'s 32px controls, the same
-  // as the homepage's header (Amelia, 2026-10-11), or the phone bar's 30px.
-  function renderSaveControl(size: "header" | "compact" = "compact") {
-    if (saveStatus) {
-      // A button only when there is something to retry — a focusable
-      // control that does nothing when activated is worse than plain text.
-      if (SAVE_FAILURES.has(saveStatus)) {
-        return (
-          <button
-            type="button"
-            className="rp-save-state rp-save-state--failed"
-            onClick={handleRetrySave}
-            aria-live="polite"
-          >
-            {SAVE_STATUS_LABEL[saveStatus]}
-          </button>
-        );
-      }
-    }
-    const state = saveStatus === "saving" ? "saving" : savedToProfile ? "saved" : "unsaved";
-    return (
-      <SaveCloudButton
-        state={state}
-        savedAt={lastSavedAt}
-        signedIn={Boolean(cookPilotUser)}
-        // Signed out, an empty job still gets its door to sign-in; signed in,
-        // an empty card job has nothing to write. A cookbook always does.
-        disabled={Boolean(cookPilotUser) && !cookbookMode && !items?.length}
-        onSave={() => void handleSaveProject()}
-        size={size}
-        // The name it goes by in Projects. Renaming sets the project's own
-        // name and leaves a cookbook's cover alone; autosave carries it to the
-        // account like any other edit.
-        name={projectDisplayTitle(projectMeta.meta, items?.find((item) => item.recipe)?.recipe?.title)}
-        onRename={(name) => {
-          projectMeta.setProjectTitle(name);
-          track("project_renamed", { from: "project", kind: cookbookMode ? "cookbook" : "printProject" });
-        }}
-      />
-    );
-  }
-
-  /** Whole-job actions the "⋯" holds besides folded undo and redo. */
-  const printAsCardsOffered = cookbookMode && recipeCount > 0;
-
-  /**
-   * The header's "⋯" (`PrintMoreMenu`): Make a cookbook, Print as recipe
-   * cards, and on a phone, undo and redo when they don't fit. Only drawn when
-   * it has one of those to hold; saving is the cloud beside it.
-   */
-  function renderMoreMenu(size: "header" | "compact", historyFolded = false) {
-    if (!historyFolded && !printAsCardsOffered && !makeCookbookOffered) return null;
-    return (
-      <PrintMoreMenu
-        size={size}
-        printAsCards={printAsCardsOffered ? () => openPrintAsCards() : undefined}
-        makeCookbook={makeCookbookOffered ? () => setMakeCookbookOpen(true) : undefined}
-        history={
-          historyFolded
-            ? {
-                canUndo: editHistory.canUndo,
-                canRedo: editHistory.canRedo,
-                onUndo: editHistory.undo,
-                onRedo: editHistory.redo,
-              }
-            : undefined
-        }
-      />
-    );
-  }
-
-  /** The phone bar: the same save cloud as the desktop header, then the "⋯". */
-  function renderPhoneSaveControl(historyFolded: boolean) {
-    return (
-      <>
-        {renderSaveControl("compact")}
-        {renderMoreMenu("compact", historyFolded)}
-      </>
-    );
-  }
-
-  /**
-   * The one place Pro is offered as a product, not as a lock icon on
-   * whichever control a cook happened to reach first.
-   *
-   * Every other Pro touchpoint (a theme tile's crown, "Add more recipes"
-   * turning gold, the size picker) marks something ELSE as gated — which
-   * teaches "this one thing needs Pro," not "Pro is a thing I could just
-   * go get." This button is reachable the same way regardless of what a
-   * cook is doing when they think of it, which is the only way "anytime"
-   * actually holds. Reuses the exact same dialog and `openProUpgradeDialog`
-   * every gated control already opens, so nothing here is a second upgrade
-   * flow — only a second door into the one that exists. Hidden once Pro
-   * is actually active; the point is to be found, not to nag someone who
-   * already bought it.
-   *
-   * Also hidden in cookbook mode. Pro and cookbook are two separate
-   * purchases — `computeProLocks` already waives every theme, card-size and
-   * multi-recipe gate the moment `cookbookMode` is true, so there is nothing
-   * left in here for Pro to unlock. A cook who owns neither would otherwise
-   * see an "Upgrade to Pro" door standing open in a room where nothing is
-   * actually locked.
-   */
-  function renderProUpgradeButton(size: "header" | "compact" = "compact") {
-    if (cookbookMode || onPaidPlan) return null;
-    // The crown alone on a phone, the size of the buttons beside it: the bar
-    // has undo, redo, the "⋯" and the account to fit as well.
-    if (size === "compact") {
-      return (
-        <button
-          type="button"
-          className="icon-button rp-history-button rp-history-button--compact rp-upgrade-icon"
-          aria-label={saleLive ? "Claim offer" : "Upgrade to Pro"}
-          title={saleLive ? "Claim offer" : "Upgrade to Pro"}
-          onClick={() => openProUpgradeDialog("topbar_button")}
-        >
-          <CrownIcon size={ICON_SIZE.md} />
-        </button>
-      );
-    }
-    return (
-      <button
-        type="button"
-        className={`btn btn-premium btn-${size}`}
-        onClick={() => openProUpgradeDialog("topbar_button")}
-      >
-        <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
-        <span>{saleLive ? "Claim offer" : "Upgrade to Pro"}</span>
-      </button>
-    );
-  }
 
   // "New cookbook" was chosen back in the library. Honour it here, on arrival —
   // otherwise the cook lands in recipe cards after explicitly asking for a
@@ -2620,155 +2327,9 @@ export default function PrintPage() {
     root.classList.add("rp-webkit-print");
     return () => root.classList.remove("rp-webkit-print");
   }, []);
-  /**
-   * The one place every "add a recipe" entry point goes through — the rail's
-   * header button, the mobile toolbar's Recipe button, and the empty-deck's
-   * own Add recipes button all call this rather than opening the dialog
-   * directly, so the multi-recipe Pro gate lives in exactly one place rather
-   * than being re-checked (and possibly re-derived slightly differently) at
-   * each button. The gate only applies once there is already a recipe to add
-   * a second one to — an empty project's first recipe is always free — and
-   * never in cookbook mode, which has always supported many recipes under
-   * its own, separate per-project purchase (see "several_recipes" in
-   * lib/access/plans.ts). A cookbook's own per-chapter "Add recipes" button bypasses
-   * this function entirely (it sets the pending-add state directly), which
-   * is correct for the same reason.
-   */
-  /**
-   * The Add dialog's "Adding to" choice: every chapter, plus the recipes in no
-   * chapter when there are any (or when that is where this add was aimed).
-   * Only in a book with at least one named chapter. Picking one sends the
-   * recipe to the END of that chapter; the default stays wherever
-   * `addRecipeTarget` aimed it from the page on screen.
-   */
-  const addChapterTarget = (() => {
-    if (!cookbookMode || !sections.some((section) => section.title?.trim())) return undefined;
-    let hasUngrouped = false;
-    const options = sections.flatMap((section) => {
-      if (section.title?.trim()) return [{ id: section.id, label: section.title.trim() }];
-      if (hasUngrouped || (section.items.length === 0 && section.id !== addTarget.sectionId)) return [];
-      hasUngrouped = true;
-      return [{ id: section.id, label: NOT_IN_A_CHAPTER_LABEL }];
-    });
-    return {
-      options,
-      value: addTarget.sectionId,
-      onChange: (sectionId: string) => {
-        const section = sections.find((candidate) => candidate.id === sectionId);
-        if (!section) return;
-        aimAdd(chapterEndTarget(section));
-      },
-    };
-  })();
-
-  /**
-   * Opens the import-limit paywall when a free card-mode cook has no imports
-   * left, and says so. Cookbooks and Pro have no allowance to run out of. It
-   * goes by the server's last answer to this browser (refreshed whenever an
-   * import box or the header ring mounts, and after every import), so it is
-   * true from the moment the last import lands.
-   */
-  function importPaywallIfSpent(): boolean {
-    if (access.can({ kind: "unlimited_imports" })) return false;
-    if (!importsSpent()) return false;
-    openProUpgradeDialog(IMPORT_LIMIT_TRIGGER);
-    return true;
-  }
-  // "Add more" and "Try another way" clicked before the account's Pro status
-  // has answered wait for it, rather than showing a Pro member the upgrade
-  // dialog (lib/proStatusGate.ts).
-  const proKnown = proStatusKnown({
-    authReady: cookPilotAuthReady,
-    signedIn: Boolean(cookPilotUser),
-    liveStatus: customerInfoStatus,
-    profileSettled: Boolean(cookPilotUser) && profileSettledUid === cookPilotUser?.uid,
-  });
-  const whenProKnown = useRunWhenKnown<
-    { kind: "add"; navItem: NavItem | null } | { kind: "replace"; id: string } | { kind: "swap" }
-  >(proKnown, (intent) =>
-    intent.kind === "add"
-      ? openAddRecipeBelow(intent.navItem)
-      : intent.kind === "replace"
-        ? tryAnotherImportWay(intent.id)
-        : swapRecipe(),
-  );
-  function openAddRecipeBelow(navItem: NavItem | null = activeNavItem) {
-    if (!proKnown) {
-      whenProKnown({ kind: "add", navItem });
-      return;
-    }
-    // Out of free imports: the paywall, not a form to fill in and be refused
-    // from. Checked first, so the dialog names the limit they actually hit
-    // rather than "print multiple recipes".
-    if (importPaywallIfSpent()) return;
-    if (multiRecipeAddLocked) {
-      track("pro_feature_encountered", { feature: "batch_print", source: "add_more_recipes" });
-      openProUpgradeDialog("add_more_recipes");
-      return;
-    }
-    // A full free preview: straight to this book's checkout, the way Print
-    // reads "Buy & download", and on to the add the cook asked for once it's
-    // bought. Cancelling leaves the book exactly as it was.
-    if (bookCapReached) {
-      buyBookThenAdd(() => openAddRecipeDialogAt(navItem));
-      return;
-    }
-    openAddRecipeDialogAt(navItem);
-  }
-  /** The checkout every add on a full free preview goes through first: this
-      Add button and Organize's chapter Add buttons. */
-  function buyBookThenAdd(then: () => void) {
-    track("cookbook_preview_full", { recipeCount, price: cookbookPrice });
-    void purchaseCookbookAndContinue(then);
-  }
-  /**
-   * A blank page, straight after the page being looked at, where a recipe
-   * added from here would go (`addRecipeTarget`). Not an import and not a
-   * recipe, so no paywall or free-preview cap applies.
-   */
-  function addBlankPage(navItem: NavItem | null = activeNavItem) {
-    const target = addRecipeTarget(navItem, sections);
-    const id = queue.addBlankPage();
-    addToJob([id]);
-    const sectionId = target?.sectionId ?? sections[0]?.id;
-    if (sectionId) moveProjectItem(id, sectionId, target?.index ?? itemIdsForSection(sectionId).length);
-    setPendingFocusRecipeId(id);
-  }
-  /**
-   * Swap recipe: the Add dialog, aimed at the recipe on screen rather than the
-   * slot after it. Nothing is removed when it opens. The current recipe goes
-   * only once the new one has landed (the arrival effect above), so cancelling
-   * or a link that's already here leaves it untouched. A failed import takes
-   * its place, as a successful one would.
-   *
-   * Not behind the multi-recipe gate: the deck still holds one recipe after,
-   * which is why this is the free account's way to a different recipe. It is
-   * still an import, so a spent allowance still meets the paywall.
-   */
-  function swapRecipe(recipeId?: string) {
-    if (!proKnown) {
-      whenProKnown({ kind: "swap" });
-      return;
-    }
-    if (importPaywallIfSpent()) return;
-    // The recipe whose toolbar was pressed, else the one on screen.
-    const named = recipeId && items?.some((item) => item.id === recipeId) ? recipeId : null;
-    const onScreen =
-      named ?? (activeRecipeId && items?.some((item) => item.id === activeRecipeId) ? activeRecipeId : null);
-    const oldId = onScreen ?? items?.find((item) => item.status === "ready" && item.recipe)?.id ?? null;
-    if (!oldId) {
-      openAddRecipeBelow();
-      return;
-    }
-    // The loading card waits beside the recipe it's replacing.
-    startSwap(oldId, addTargetFrom(replacementTarget(oldId, sections)));
-    setSwapDialogOpen(true);
-    setShowAddRecipeDialog(true);
-  }
-  /** Something was committed in a Swap dialog: from here, the next new recipe replaces. */
-  function armSwap() {
-    landing.armSwap(queue.items.map((item) => item.id));
-  }
+  // Opens Add on arrival. `openAddRecipeBelow` comes from useAddFlow further
+  // down (app/print/features/add); this effect is read after render, and stays
+  // here so it runs before the deck's effects, as it always has.
   useEffect(() => {
     if (!openAddOnArrival) return;
     setOpenAddOnArrival(false);
@@ -2782,64 +2343,6 @@ export default function PrintPage() {
     // Once per arrival: the flag is the only trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openAddOnArrival]);
-  function openAddRecipeDialogAt(navItem: NavItem | null) {
-    cancelSwap();
-    setSwapDialogOpen(false);
-    aimAdd(addTargetFrom(addRecipeTarget(navItem, sections), sections[0]?.id ?? null));
-    setShowAddRecipeDialog(true);
-  }
-  /**
-   * A failed parse has no useful same-input retry. Clear its terminal
-   * placeholder and reopen the shared source picker so the cook can choose a
-   * link, recipe app, image, or pasted text without meeting a second recovery
-   * UI. This bypasses the normal "add another" gate only for the failed slot
-   * itself — being replaced isn't being added to. It does NOT bypass the gate
-   * for a free account that already has a real recipe sitting somewhere else:
-   * that recipe was never the failed item, so removing the failed item
-   * doesn't free up anything for it to be replacing.
-   */
-  function tryAnotherImportWay(id: string) {
-    if (!proKnown) {
-      whenProKnown({ kind: "replace", id });
-      return;
-    }
-    if (importPaywallIfSpent()) return;
-    if (multiRecipeAddLocked) {
-      track("pro_feature_encountered", { feature: "batch_print", source: "add_more_recipes" });
-      openProUpgradeDialog("add_more_recipes");
-      return;
-    }
-    cancelSwap();
-    setSwapDialogOpen(false);
-    // Read before the remove, while the failed item still has a place.
-    const target = replacementTarget(id, sections);
-    queue.remove(id);
-    aimAdd(addTargetFrom(target));
-    setShowAddRecipeDialog(true);
-  }
-  // ── Rail multi-select (cookbook) ─────────────────────────────────────────
-  function makeSectionFromSelection(
-    selection: ReadonlySet<string> = effectiveRailSelection,
-    /** Open the new chapter's title on the page. Off from the phone's pages
-        sheet, which opens the chapter and its name itself: the page's title
-        field, behind the sheet, took the focus from it. */
-    { editOnPage = true }: { editOnPage?: boolean } = {},
-  ) {
-    const ids = orderedRailSelection(selection);
-    if (ids.length === 0) return;
-    const sectionId = projectMeta.addSection("New chapter");
-    ids.forEach((id, index) => moveProjectItem(id, sectionId, index));
-    clearRailSelection();
-    if (!editOnPage) {
-      track("cookbook_section_created_from_selection", { count: ids.length });
-      return;
-    }
-    setEditingSectionId(sectionId);
-    setEditingSectionTitle("New chapter");
-    setNewSectionTitleId(sectionId);
-    setPendingFocusNavId(sectionId);
-    track("cookbook_section_created_from_selection", { count: ids.length });
-  }
   // Set one recipe's photo mode. Picking the book default clears the override so
   // the page keeps following the book; anything else pins an explicit choice.
   // The recipe usually moves to a different page (its full-page photo appears or
@@ -2985,6 +2488,8 @@ export default function PrintPage() {
     clearRailSelection,
     orderedRailSelection,
   } = railSelection;
+  const { swapRecipe, openAddRecipeBelow, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget } = useAddFlow({ cookbookMode, sections, addTarget, aimAdd, access, openProUpgradeDialog, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, queue, addToJob, moveProjectItem, itemIdsForSection, setPendingFocusRecipeId, items, activeRecipeId, startSwap, setSwapDialogOpen, setShowAddRecipeDialog, landing, cancelSwap, effectiveRailSelection, orderedRailSelection, projectMeta, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, setPendingFocusNavId });
+
   const { railDrag } = useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, projectMeta, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, setPendingFocusNavId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, markCustomOrder, navItems, pendingImportItems, pendingRailChapterFocusId, setPendingRailChapterFocusId });
   /**
    * Choosing a photo for one recipe is choosing to SHOW it on that recipe.
