@@ -22,9 +22,11 @@ import { track } from "@/lib/analytics";
 import { collagePhotoElement, ownPageElements, recipePageAddress, sectionPageAddress } from "@/lib/pageLooks";
 import type { PhotoCrop } from "@/components/PhotoCropEditor";
 import type { CoverConfig, QueueItem, Recipe, Section } from "@/types/recipe";
-import { heroCrop, historyAfterReplacing, recipePhotoChoices, photoModeForNewPhoto } from "@/lib/bookPhotos";
+import { heroCrop, historyAfterReplacing, recipePhotoChoices } from "@/lib/bookPhotos";
 import type { MobileBookSheet } from "@/components/print/MobileStructureSheet";
 import { useBookSettingsStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { newPhotoWrite } from "@/lib/book/recipeEdit";
+import { applyPlacementWrites } from "@/app/print/state/recipeEdit";
 
 export interface PhotoControlsDeps {
   cookbookMode: boolean;
@@ -288,19 +290,9 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
       gridMax: 9,
     };
   };
-  /**
-   * A photo just landed on a recipe showing none. It takes the book's Photos
-   * (see `photoModeForNewPhoto`): following the book when that is where it
-   * ends up, so a later book-wide change still moves it, and the layout half
-   * only, so the photo it holds stays.
-   */
+  /** A photo just landed on a recipe showing none (`newPhotoWrite`). */
   function showNewPhoto(recipeId: string) {
-    const mode = photoModeForNewPhoto(photoStyle);
-    if (mode === photoStyle) {
-      projectMeta.setItemPlacement(recipeId, { pageLayout: undefined, showPhoto: undefined });
-    } else {
-      projectMeta.setItemPhotoMode(recipeId, mode);
-    }
+    applyPlacementWrites(projectMeta, recipeId, [newPhotoWrite(photoStyle)]);
   }
   /** A recipe's own photo choice: its layout, and for an in-page photo,
       whether it goes across the top. That half is kept only where it differs

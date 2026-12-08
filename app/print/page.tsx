@@ -8,7 +8,6 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SignInToSaveHint } from "@/components/print/SignInToSaveHint";
 import { FeedbackDialog } from "@/components/FeedbackButton";
 import { PrintDialogs } from "@/components/PrintDialogs";
-import { recipeLinkOn } from "@/lib/recipeLink";
 import { CookbookWelcomeDialog } from "@/components/CookbookWelcomeDialog";
 import type { CoverSheetSpec } from "@/types/export";
 import { BookUploadsProvider } from "@/components/ImagePicker";
@@ -22,8 +21,7 @@ import { isRecipeEntry } from "@/lib/bookPages";
 import { usePrintSheets } from "@/lib/usePrintSheets";
 import { buildSections, readMeta, type PhotoStyle } from "@/lib/project";
 import { rememberCookbookPurchaseAfterSignIn, type CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
-import { forgetPendingPrintAfterCheckout, hasPendingPrintAfterCheckout, rememberPendingPrintAfterCheckout } from "@/lib/proUpgradeIntent";
-import type { ProBillingCycle } from "@/lib/proProduct";
+import { forgetPendingPrintAfterCheckout, hasPendingPrintAfterCheckout } from "@/lib/proUpgradeIntent";
 import { seedPrintHandoff } from "@/lib/printHandoff";
 import { useRecipeInlineEditor } from "@/lib/useRecipeInlineEditor";
 import { useRailSelection } from "@/lib/useRailSelection";
@@ -33,7 +31,7 @@ import { useDeckMobile } from "@/lib/useDeckScroller";
 import { usePremiumTemplatePurchase } from "@/lib/usePremiumTemplatePurchase";
 import { useCookbookPurchase } from "@/lib/useCookbookPurchase";
 import { useProPurchase } from "@/lib/useProPurchase";
-import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, MULTI_RECIPE_FOUND_TRIGGER, REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
+import { REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
 import { type PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 
@@ -64,7 +62,7 @@ import { RecipeFieldsProvider } from "@/lib/recipeFieldsContext";
 import { latestHistoryStep, undoEdit } from "@/lib/editHistory";
 import { HistoryControls } from "@/components/print/HistoryControls";
 import { openingPageFor } from "@/lib/frontMatterPage";
-import type { CoverConfig, QueueItem, Recipe, Section } from "@/types/recipe";
+import type { CoverConfig, QueueItem, Section } from "@/types/recipe";
 import { postPrintPrompt, type PostPrintAction } from "@/lib/purchaseAccess";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { hasPartnerEntitlement } from "@/lib/partner";
@@ -78,7 +76,7 @@ import { shouldShowPostPrintDialog } from "@/lib/postPrintDialog";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
-import { bookRecipeImage, hasWebsitePhoto, historyAfterReplacing, arrivesWithOwnPhoto } from "@/lib/bookPhotos";
+import { bookRecipeImage, hasWebsitePhoto, arrivesWithOwnPhoto } from "@/lib/bookPhotos";
 import { usePhotoControls, usePhotoDialog } from "@/app/print/features/photos";
 import { MobileSheets, MobileToolbar, useMobileSheets } from "@/app/print/features/mobile";
 import { useConfigPanelSections } from "@/app/print/features/config/useConfigPanelSections";
@@ -93,6 +91,7 @@ import { useHeaderControls } from "@/app/print/features/header/useHeaderControls
 import { PrintToast } from "@/app/print/features/toast/PrintToast";
 import { CardsCookbookDialogs } from "@/app/print/features/cookbook/CardsCookbookDialogs";
 import { useCookbookInstead } from "@/app/print/features/upgrade/useCookbookInstead";
+import { useRecipeEdit } from "@/app/print/state/recipeEdit";
 import { CookbookReadyDialogs } from "@/app/print/features/cookbook/CookbookReadyDialogs";
 import { ConfigPane } from "@/app/print/features/config/ConfigPane";
 import { HeaderPane } from "@/app/print/features/header/HeaderPane";
@@ -100,7 +99,7 @@ import { DeckPane, useDeckModel, useDeckNavigation, usePageDeletion } from "@/ap
 import { ProjectUnavailable } from "@/app/print/features/gates";
 import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from "@/app/print/features/rail";
 import { AddRecipePane, useAddFlow, useImportGates, useSavedRecipesSource } from "@/app/print/features/add";
-import { ImportLimitDialogs, ProUpgradePane, useArrivalPass, useProUpgrade } from "@/app/print/features/upgrade";
+import { ImportLimitDialogs, ProUpgradePane, useArrivalPass, useProCheckout, useProUpgrade } from "@/app/print/features/upgrade";
 import { useOrganizeMode, useOrganizeReplace } from "@/app/print/features/organize";
 
 
@@ -187,7 +186,7 @@ function PrintPage() {
   const {
     showDonateDialog, setShowDonateDialog, showCookbookOfferDialog, setShowCookbookOfferDialog,
     showFeedbackDialog, setShowFeedbackDialog, showCookPilotLogin, setShowCookPilotLogin,
-    cookPilotLoginReason, setCookPilotLoginReason, setCookbookInsteadOpen,
+    cookPilotLoginReason, setCookPilotLoginReason,
   } = usePageDialogsStore();
   const {
     showAddRecipeDialog, setAddingFirstRecipe, setAddDialogPrimarySource, openAddOnArrival, setOpenAddOnArrival,
@@ -1007,65 +1006,6 @@ function PrintPage() {
   const { buyCookbookAndStay, proBookMember, bookRoom, bookCapReached, recipeChoiceAnchorPresent, recipeChoiceLimit, addChosen, bookCapDialog, setBookCapDialog, setAddAfterBookBought } = useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, cookbookPurchaseThenRef, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog });
 
 
-  /** Starts checkout for `cycle` — called by `ProUpgradeDialog` once it's
-   *  known the cook is signed in (immediately, or right after signing in
-   *  inside the dialog's own sign-in step). Settles to every outcome the
-   *  same way: close the dialog and return to the editor; only a completed
-   *  purchase started from the PRINT button also resumes that print.
-   *
-   *  `trigger` defaults to the current `proUpgradeTrigger` state — right for
-   *  the direct, same-tab path (`ProUpgradeDialog`'s `onChoose`), where
-   *  nothing has reloaded between opening the dialog and choosing a plan.
-   *  The sign-in-redirect resumption effect passes it explicitly instead,
-   *  since it needs the answer synchronously and a `setProUpgradeTrigger`
-   *  call right before this one wouldn't be reflected in state until the
-   *  next render.
-   *
-   *  Every OTHER trigger — "add_more_recipes" chief among them — opens this
-   *  exact same dialog but was never a print attempt, so a completed
-   *  purchase from one of those must not open the system print dialog: a
-   *  cook who clicked "Add more recipes," bought Pro, and landed back on
-   *  /print to find the browser's print sheet already open over it, as if
-   *  they'd clicked Print, is the bug this guards against.
-   *
-   *  Same reasoning applies to the save right below: a completed purchase
-   *  is not a Save click, so it must not be the thing that first writes an
-   *  unsaved project to the account (see the "save then autosave" rule —
-   *  nothing reaches Firestore before an explicit Save). It only continues
-   *  a save that was already agreed to, via `autosaveEnabledForCurrentMode`
-   *  — the same gate the debounced autosave effect uses — so a project
-   *  that's already been saved once keeps saving through a purchase, but
-   *  one that never was doesn't get its first save from a purchase alone. */
-  function continueProCheckout(cycle: ProBillingCycle, trigger: string = proUpgradeTrigger) {
-    // Covers checkout itself being torn down by a reload (a bank redirect, 3-D
-    // Secure) the same way `rememberProUpgradeIntent` covers the sign-in step
-    // before it — see that function's doc comment. Cleared the moment
-    // `onSettled` actually runs, since that only happens when checkout
-    // resolved in this same session and needs no persisted fallback.
-    if (trigger === "print_button") rememberPendingPrintAfterCheckout();
-    void purchaseProAndContinue(cycle, (outcome) => {
-      forgetPendingPrintAfterCheckout();
-      setShowProUpgradeDialog(false);
-      setCookbookInsteadOpen(null);
-      if (outcome !== "purchased" && outcome !== "already-active") return;
-      if (outcome === "purchased") {
-        track("pro_feature_used", {
-          feature:
-            trigger === IMAGE_IMPORT_LIMIT_TRIGGER
-              ? "image_imports"
-              : trigger === IMPORT_LIMIT_TRIGGER
-                ? "imports"
-                : trigger === REMOVE_BRANDING_TRIGGER
-                  ? "no_branding"
-                  : trigger === MULTI_RECIPE_FOUND_TRIGGER
-                    ? "batch_print"
-                    : proLockFeature(),
-        });
-        if (cookPilotUser && autosaveEnabledForCurrentMode) void handleSaveProject();
-      }
-      if (trigger === "print_button") void handlePrint();
-    });
-  }
 
   // A cookbook's main button is always Print: its downloads are its own dialog.
   const printPrimary: PrintPrimaryAction = cookbookMode ? "print" : storedPrintPrimary;
@@ -1125,6 +1065,8 @@ function PrintPage() {
 
   const moveProjectItem = projectMeta.moveItem;
   const { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, projectContentPending } = useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, initialQueueIdsRef, idsParam, consumedPendingImportRef, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject });
+  // Pro checkout from the dialog, the Add more choice and a resumed sign-in (features/upgrade).
+  const continueProCheckout = useProCheckout({ purchaseProAndContinue, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, cookPilotUser, autosaveEnabledForCurrentMode, handleSaveProject, handlePrint });
 
 
   /* ── Linked recipes ──────────────────────────────────────────────────────
@@ -1462,76 +1404,8 @@ function PrintPage() {
   const { swapRecipe, openAddRecipeBelow, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget } = useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, addMoreCookbookOffered: cookbookInstead.addMoreOffered, openAddMoreChoice: cookbookInstead.openAddMore, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId });
 
   const { railDrag } = useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, navItems, pendingImportItems });
-  /**
-   * Choosing a photo for one recipe is choosing to SHOW it on that recipe.
-   *
-   * Photos have a book-wide default and a per-recipe override, and picking a
-   * custom photo only ever wrote the photo — never the override. So with the
-   * book default off, going to the trouble of uploading a picture for one
-   * recipe appeared to do nothing at all: it was stored, and then hidden by a
-   * setting the cook had made before they had a photo to show. The only way to
-   * see it was to turn photos on for the whole book, which is the opposite of
-   * what "just this one" means.
-   *
-   * Only when this recipe is currently showing NO photo. A recipe already set
-   * to a full-page spread has made a more specific choice than this one, and
-   * replacing its picture must not quietly demote it to an in-card thumbnail.
-   */
-  const updateRecipeAndRevealPhoto = useCallback(
-    (id: string, next: Recipe) => {
-      const previous = items?.find((item) => item.id === id)?.recipe;
-      queue.updateRecipe(id, next);
-      /**
-       * Keep the photo being replaced, so it stays pickable.
-       *
-       * The recipe photo picker's candidate list for a recipe is literally
-       * `[recipe.image]`, and choosing a custom photo overwrites that — so the
-       * imported photo left the dialog the moment it was replaced, with no way
-       * back short of re-importing the recipe.
-       */
-      if (previous?.image && previous.image !== next.image) {
-        // Only the photo the recipe arrived with: a photo the cook chose and
-        // is now replacing is changed, not piled up in the picker.
-        const kept = projectMeta.meta.itemPlacements?.[id]?.photoHistory ?? [];
-        const history = historyAfterReplacing(previous, kept);
-        if (history && (kept.length !== 1 || kept[0] !== history[0])) {
-          projectMeta.setItemPlacement(id, { photoHistory: history });
-        }
-      }
-      /**
-       * Typing a link into one recipe is choosing to SHOW it on that recipe,
-       * for the same reason as a photo above: the book-wide "Recipe link"
-       * setting starts off, so a link typed before anyone found the setting
-       * was stored and then hidden. Written as this recipe's own override,
-       * never the book-wide setting, so one recipe's link does not switch
-       * links on for the rest of the book.
-       *
-       * Cookbook only: a recipe card has no per-recipe placement.
-       */
-      if (
-        cookbookMode &&
-        next.sourceUrl &&
-        next.sourceUrl !== previous?.sourceUrl &&
-        !recipeLinkOn(showSourceUrl, true, projectMeta.meta.itemPlacements?.[id])
-      ) {
-        projectMeta.setItemPlacement(id, { showSourceUrl: true });
-      }
-      if (!next.image || next.image === previous?.image) return;
-      if (cookbookMode) {
-        if (photoModeFor(id) === "none") showNewPhoto(id);
-        return;
-      }
-      /* Picking a photo is choosing to show it on THIS card: with "Include
-         recipe photo" off, or this card switched off by itself, it turns on
-         just this card, not every card in the set. */
-      if (!(projectMeta.meta.itemPlacements?.[id]?.showPhoto ?? showPhoto)) {
-        projectMeta.setItemPlacement(id, { showPhoto: true });
-      }
-    },
-    // `setItemPhotoMode` and `updateRecipe` are stable; the rest is read fresh.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [items, photoModeFor, cookbookMode, showPhoto, showSourceUrl, queue.updateRecipe, projectMeta.setItemPhotoMode],
-  );
+  // Editing a recipe, and what the edit reveals on it (app/print/state/recipeEdit.ts).
+  const updateRecipeAndRevealPhoto = useRecipeEdit({ cookbookMode, photoStyle, photoModeFor });
 
   /**
    * The room the phone layout keeps under the deck for the fixed bottom bar,
