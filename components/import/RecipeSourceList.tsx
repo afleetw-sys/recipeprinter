@@ -233,6 +233,7 @@ export function RecipeSourceList({
   singleSelect = false,
   searchable = true,
   thumbnails = true,
+  groups,
 }: {
   heading: string;
   /** e.g. "(120+)" — the source knows whether it has seen its whole library. */
@@ -304,6 +305,9 @@ export function RecipeSourceList({
   /** Each row's picture square; off, a row is one line of title (see
       `RecipeRow`'s `thumbnail`). */
   thumbnails?: boolean;
+  /** `summaries` split into runs, each under its own small heading. Together
+      they hold every summary; counts and Select all still go by `summaries`. */
+  groups?: Array<{ heading: string; summaries: ImportSummary[] }>;
 }) {
   const isSearching = queryText.trim().length > 0;
   const selectedCount = selectedIds.size;
@@ -315,6 +319,22 @@ export function RecipeSourceList({
     !locked &&
     !singleSelect &&
     (allSelectableSelected || summaries.some((summary) => !addedIds.has(summary.queueId)));
+
+  const row = (summary: ImportSummary) => (
+    <li key={summary.queueId}>
+      <RecipeRow
+        showMeta={showMeta}
+        thumbnail={thumbnails}
+        summary={summary}
+        added={addedIds.has(summary.queueId)}
+        selected={selectedIds.has(summary.queueId)}
+        locked={locked}
+        singleSelect={singleSelect}
+        fallbackIcon={fallbackIcon}
+        onToggle={() => onToggle(summary)}
+      />
+    </li>
+  );
 
   return (
     <div className="flex flex-col gap-cp-4">
@@ -426,23 +446,18 @@ export function RecipeSourceList({
            scrolling. Column count comes from the available width (see
            `.import-recipe-list`), so the same markup is three across on the
            front door and one across on a phone. */
-        <ul className="import-recipe-list">
-          {summaries.map((summary) => (
-            <li key={summary.queueId}>
-              <RecipeRow
-                showMeta={showMeta}
-                thumbnail={thumbnails}
-                summary={summary}
-                added={addedIds.has(summary.queueId)}
-                selected={selectedIds.has(summary.queueId)}
-                locked={locked}
-                singleSelect={singleSelect}
-                fallbackIcon={fallbackIcon}
-                onToggle={() => onToggle(summary)}
-              />
-            </li>
-          ))}
-        </ul>
+        groups ? (
+          groups
+            .filter((group) => group.summaries.length > 0)
+            .map((group) => (
+              <section key={group.heading} className="flex flex-col gap-cp-2" aria-label={group.heading}>
+                <h4 className="text-cp-caption font-bold text-ink-soft">{group.heading}</h4>
+                <ul className="import-recipe-list">{group.summaries.map(row)}</ul>
+              </section>
+            ))
+        ) : (
+          <ul className="import-recipe-list">{summaries.map(row)}</ul>
+        )
       )}
 
       {footer}

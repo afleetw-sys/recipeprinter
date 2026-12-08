@@ -2906,7 +2906,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "cookbook-maker",
-    contentUpdated: "2026-12-02",
+    contentUpdated: "2026-12-06",
     copyReviewed: "2026-10-06",
     imagesReviewed: "2026-10-06",
     primaryKeyword: "cookbook maker",
@@ -2921,11 +2921,15 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "cookbook making website",
       "recipe book creator",
       "recipe book maker",
-      "create a cookbook online",
       "cookbook creator",
       "custom cookbook maker",
       "cookbook template",
       "cookbook software",
+      // Same tool, different word: a separate "designer" page would be a
+      // duplicate of this one. The design row below carries it.
+      "cookbook designer",
+      "recipe book designer",
+      "cookbook design software",
     ],
     shortLabel: "Cookbook maker",
     intent: "Organization SEO",
@@ -2982,12 +2986,14 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "That makes it easy to bring recipes from completely different places together in one consistent book.",
       },
       {
-        heading: "Design the whole book",
+        heading: "A cookbook designer where the layout is already done",
         image: "cookbook-cover-wide",
         body:
           "Choose from more than a dozen themes, from clean and modern to a cream-stock keepsake look, plus seasonal themes for fall, Halloween, and Christmas. The theme carries through the cover, chapter openers, and every recipe page.",
-        afterBody:
-          "Add your own cover photo and title, give each chapter opener its own photo, and switch themes at any point.",
+        afterBody: [
+          "Then make it yours. Change the theme's colors and fonts, turn the paper tint on or off, and pick a text size that fits every page, from the cover to the contents. All of it comes with the cookbook.",
+          "Add your own cover photo and title, and give each chapter opener its own photo. On a computer, drag any photo to frame it. Switch themes at any point and every page rearranges to fit, with nothing to lay out by hand.",
+        ],
       },
       {
         heading: "Pay for the book once, print as many copies as you want",

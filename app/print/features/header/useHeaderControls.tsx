@@ -13,7 +13,6 @@ import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { PrintMoreMenu } from "@/components/print/PrintMoreMenu";
 import { SaveCloudButton } from "@/components/print/SaveCloudButton";
 import { User } from "firebase/auth";
-import { Dispatch, SetStateAction } from "react";
 import { useBookIdentityStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useSaveStateStore } from "@/app/print/state/stores";
 
 export interface HeaderControlsDeps {
@@ -25,14 +24,14 @@ export interface HeaderControlsDeps {
   recipeCount: number;
   makeCookbookOffered: boolean;
   openPrintAsCards: (ids?: string[]) => void;
-  setMakeCookbookOpen: Dispatch<SetStateAction<boolean>>;
+  openMakeCookbook: () => void;
   editHistory: { undo: () => boolean; redo: () => boolean; canUndo: boolean; canRedo: boolean; };
   onPaidPlan: boolean;
   saleLive: boolean;
   openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, setMakeCookbookOpen, editHistory, onPaidPlan, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, onPaidPlan, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cookPilotLoginReason } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -142,7 +141,7 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
       <PrintMoreMenu
         size={size}
         printAsCards={printAsCardsOffered ? () => openPrintAsCards() : undefined}
-        makeCookbook={makeCookbookOffered ? () => setMakeCookbookOpen(true) : undefined}
+        makeCookbook={makeCookbookOffered ? openMakeCookbook : undefined}
         history={
           historyFolded
             ? {

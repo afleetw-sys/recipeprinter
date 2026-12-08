@@ -105,6 +105,20 @@ function localUnlockIsRecent(projectId: string): boolean {
   return typeof at === "number" && Date.now() - at < LOCAL_UNLOCK_GRACE_MS;
 }
 
+/**
+ * Bought on this device within the last few minutes.
+ *
+ * RevenueCat's webhook writes the server's unlock a little after checkout
+ * closes (39 seconds in one real purchase), and the PDF route reads only that.
+ * A refusal in this window means "not landed yet", not "not bought".
+ */
+const JUST_BOUGHT_MS = 10 * 60 * 1000;
+
+export function cookbookBoughtHereRecently(projectId: string): boolean {
+  const at = unlocks()[projectId]?.unlockedAt;
+  return typeof at === "number" && Date.now() - at < JUST_BOUGHT_MS;
+}
+
 export function markCookbookUnlockPending(projectId: string): void {
   localStore.set(PENDING_KEY, projectId);
 }

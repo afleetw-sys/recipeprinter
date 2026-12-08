@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { XIcon, ICON_SIZE } from "@/components/icons";
-import { GIFT_BANNER_ATTR, GIFT_BANNER_DISMISSED_KEY, GIFT_BANNER_SEEN_KEY, giftBannerOffPath } from "@/lib/giftBanner";
+import { GIFT_BANNER_ATTR, GIFT_BANNER_DISMISSED_KEY, GIFT_BANNER_SEEN_KEY, GIFT_BANNER_THEME_COLOR, GIFT_BANNER_THEME_META_ID, giftBannerOffPath } from "@/lib/giftBanner";
 import { track } from "@/lib/analytics";
 import { localStore } from "@/lib/storage";
 
@@ -12,11 +12,16 @@ import { localStore } from "@/lib/storage";
  *  can leave room for it. 0 when it's hidden. */
 const GIFT_BANNER_HEIGHT_VAR = "--rp-gift-banner-h";
 
+/** On `<html>` once the page has scrolled (see the effect below). */
+const GIFT_BANNER_SCROLLED_ATTR = "data-gift-banner-scrolled";
+
 /** Hides the strip for good on this browser. Pressing its button does it too:
  *  they've seen it and acted on it. */
 function dismiss() {
   localStore.set(GIFT_BANNER_DISMISSED_KEY, "1");
   document.documentElement.removeAttribute(GIFT_BANNER_ATTR);
+  // Hands the band behind the clock back to the page (Safari re-reads it).
+  document.getElementById(GIFT_BANNER_THEME_META_ID)?.remove();
 }
 
 /**
@@ -58,6 +63,35 @@ export function GiftBanner() {
     };
   }, [off]);
 
+  // The band behind the clock is the strip's blue only where the strip is
+  // drawn: the inline script adds the theme-color on every page, before
+  // React knows which ones stay bare.
+  useEffect(() => {
+    const meta = document.getElementById(GIFT_BANNER_THEME_META_ID);
+    const wanted = !off && document.documentElement.hasAttribute(GIFT_BANNER_ATTR);
+    if (!wanted) {
+      meta?.remove();
+    } else if (!meta) {
+      const added = document.createElement("meta");
+      added.name = "theme-color";
+      added.content = GIFT_BANNER_THEME_COLOR;
+      added.id = GIFT_BANNER_THEME_META_ID;
+      document.head.insertBefore(added, document.head.firstChild);
+    }
+  }, [off]);
+
+  // The line that colours Safari's band behind the clock (globals.css) stops
+  // being fixed on the first scroll, so it leaves with the strip.
+  useEffect(() => {
+    const root = document.documentElement;
+    const unfix = () => root.setAttribute(GIFT_BANNER_SCROLLED_ATTR, "");
+    window.addEventListener("scroll", unfix, { once: true, passive: true });
+    return () => {
+      window.removeEventListener("scroll", unfix);
+      root.removeAttribute(GIFT_BANNER_SCROLLED_ATTR);
+    };
+  }, []);
+
   // Seen: once per browser, so clicks and closes have something to be a share of.
   useEffect(() => {
     if (off || !document.documentElement.hasAttribute(GIFT_BANNER_ATTR)) return;
@@ -70,6 +104,7 @@ export function GiftBanner() {
 
   return (
     <div ref={bannerRef} role="region" aria-label="Gift RecipePrinter" className="rp-gift-banner no-print">
+      <span className="rp-gift-banner__edge" aria-hidden="true" />
       <div className="rp-gift-banner__inner">
         <p className="rp-gift-banner__text">
           <strong>Know a cook who&rsquo;d love RecipePrinter?</strong> Gift a cookbook they can make or a year of Pro.

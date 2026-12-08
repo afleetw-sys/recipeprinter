@@ -8,6 +8,7 @@
  * lifting it moves no effect.
  */
 import { useRef, useState } from "react";
+import type { ProBillingCycle } from "@/lib/proProduct";
 
 /** The Add dialog and the Add menu, and what they're open for. */
 export function useAddDialogState() {
@@ -66,7 +67,18 @@ export function usePageDialogsState() {
    * (`signInIntro`). Pro signs in inside its own dialog (ProUpgradeDialog).
    */
   const [cookPilotLoginReason, setCookPilotLoginReason] = useState<"default" | "purchase" | "save">("default");
+  /** A cookbook instead of Pro on recipe cards: the ⋯ menu's Make a cookbook,
+      or free cards' Add more paywall (features/upgrade/useCookbookInstead). */
+  const [cookbookInsteadOpen, setCookbookInsteadOpen] = useState<"make" | "add-more" | null>(null);
+  /** The plan a signed-out cook picked on the Add more paywall; the Pro dialog
+      opens on sign-in for it rather than on its own plan step. Cleared
+      whenever the Pro dialog opens for anything else. */
+  const [proSignInCycle, setProSignInCycle] = useState<ProBillingCycle | undefined>(undefined);
   return {
+    cookbookInsteadOpen,
+    setCookbookInsteadOpen,
+    proSignInCycle,
+    setProSignInCycle,
     showDonateDialog,
     setShowDonateDialog,
     showCookbookOfferDialog,

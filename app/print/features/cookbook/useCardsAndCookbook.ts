@@ -24,7 +24,7 @@ import { shouldSaveOnLeave } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
 import { PrintLayoutSettings } from "@/lib/printProjects";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import { usePrintJobStore, useProjectMetaStore, useQueueStore, useSaveStateStore, useToastStore } from "@/app/print/state/stores";
+import { usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useSaveStateStore, useToastStore } from "@/app/print/state/stores";
 
 export interface CardsAndCookbookDeps {
   cookPilotUser: User | null;
@@ -51,13 +51,7 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
   const { items } = usePrintJobStore();
   const queue = useQueueStore();
   const { showToast } = useToastStore();
-  /** Recipe cards offer "Make a cookbook" from their ⋯, unless they were
-      printed from a cookbook in the first place. Signed in only: the recipes a
-      free book can't hold yet wait in the saved card project, and buying the
-      book needs an account anyway. */
-  const makeCookbookOffered =
-    Boolean(cookPilotUser) && !cookbookMode && !projectMeta.meta.cardsFromCookbook && recipeCount > 0;
-  const [makeCookbookOpen, setMakeCookbookOpen] = useState(false);
+  const { setCookbookInsteadOpen } = usePageDialogsStore();
   const [printCardsOpen, setPrintCardsOpen] = useState(false);
   const [printCardsInitialIds, setPrintCardsInitialIds] = useState<string[]>([]);
   /**
@@ -169,7 +163,7 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
     }
     leavingHomeRef.current = true;
     setPrintCardsOpen(false);
-    setMakeCookbookOpen(false);
+    setCookbookInsteadOpen(null);
     navigateAfterOverlayHistory(() => router.push("/print-cards"));
   }
   /**
@@ -258,5 +252,5 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectMeta.meta.fillFromProjectId, cookPilotUser, cookbookMode, openBookBought, proBookMember]);
 
-  return { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookOffered, setMakeCookbookOpen, makeCookbookOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards };
+  return { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards };
 }

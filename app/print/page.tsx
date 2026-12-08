@@ -92,6 +92,7 @@ import { useCardsAndCookbook } from "@/app/print/features/cookbook/useCardsAndCo
 import { useHeaderControls } from "@/app/print/features/header/useHeaderControls";
 import { PrintToast } from "@/app/print/features/toast/PrintToast";
 import { CardsCookbookDialogs } from "@/app/print/features/cookbook/CardsCookbookDialogs";
+import { useCookbookInstead } from "@/app/print/features/upgrade/useCookbookInstead";
 import { CookbookReadyDialogs } from "@/app/print/features/cookbook/CookbookReadyDialogs";
 import { ConfigPane } from "@/app/print/features/config/ConfigPane";
 import { HeaderPane } from "@/app/print/features/header/HeaderPane";
@@ -186,7 +187,7 @@ function PrintPage() {
   const {
     showDonateDialog, setShowDonateDialog, showCookbookOfferDialog, setShowCookbookOfferDialog,
     showFeedbackDialog, setShowFeedbackDialog, showCookPilotLogin, setShowCookPilotLogin,
-    cookPilotLoginReason, setCookPilotLoginReason,
+    cookPilotLoginReason, setCookPilotLoginReason, setCookbookInsteadOpen,
   } = usePageDialogsStore();
   const {
     showAddRecipeDialog, setAddingFirstRecipe, setAddDialogPrimarySource, openAddOnArrival, setOpenAddOnArrival,
@@ -989,7 +990,7 @@ function PrintPage() {
       recipeCount,
       customized: cardsCustomized,
     });
-  const { setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopy, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale });
+  const { revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopy, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, pickTemplate });
 
   // A free, non-cookbook account can never hold more than one recipe — see
   // "several_recipes" in lib/access/plans.ts (nothing to preview or
@@ -1045,6 +1046,7 @@ function PrintPage() {
     void purchaseProAndContinue(cycle, (outcome) => {
       forgetPendingPrintAfterCheckout();
       setShowProUpgradeDialog(false);
+      setCookbookInsteadOpen(null);
       if (outcome !== "purchased" && outcome !== "already-active") return;
       if (outcome === "purchased") {
         track("pro_feature_used", {
@@ -1139,7 +1141,8 @@ function PrintPage() {
 
   const { savedRecipesSource } = useSavedRecipesSource({ cookPilotUser, cookbookProjectId });
 
-  const { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookOffered, setMakeCookbookOpen, makeCookbookOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards } = useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, fieldSwitches, proBookMember, savedToProfile, cookbookProjectId, ownPhotosOnly, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, leavingHomeRef, router, openBookBought });
+  const { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards } = useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, fieldSwitches, proBookMember, savedToProfile, cookbookProjectId, ownPhotosOnly, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, leavingHomeRef, router, openBookBought });
+  const cookbookInstead = useCookbookInstead({ cookbookMode, recipeCount, signedIn: Boolean(cookPilotUser), makeCookbook: makeCookbookFromCards, proBusy, setProUpgradeTrigger, continueProCheckout, setShowProUpgradeDialog, price: cookbookPrice, fullPrice: cookbookFullPrice, discount: cookbookOffer.discount, partner: isPartner, pro: proBookMember });
 
   /** Opens "Print as recipe cards" with these recipes ticked: the rail's
       selection, or the recipe on screen. */
@@ -1249,7 +1252,7 @@ function PrintPage() {
   // in a cookbook there's nothing behind this trigger and it stays hidden.
   const hasPrintSettingsFields =
     !projectMeta.meta.cookbookMode && (hasRecipeBackSide || cardSize === "card-6x4");
-  const { signInIntro, renderProUpgradeButton, renderSaveControl, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, setMakeCookbookOpen, editHistory, onPaidPlan, saleLive, openProUpgradeDialog });
+  const { signInIntro, renderProUpgradeButton, renderSaveControl, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, onPaidPlan, saleLive, openProUpgradeDialog });
 
 
   // "New cookbook" was chosen back in the library. Honour it here, on arrival —
@@ -1456,7 +1459,7 @@ function PrintPage() {
     clearRailSelection,
     orderedRailSelection,
   } = railSelection;
-  const { swapRecipe, openAddRecipeBelow, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget } = useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId });
+  const { swapRecipe, openAddRecipeBelow, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget } = useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, addMoreCookbookOffered: cookbookInstead.addMoreOffered, openAddMoreChoice: cookbookInstead.openAddMore, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId });
 
   const { railDrag } = useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, navItems, pendingImportItems });
   /**
@@ -1747,7 +1750,7 @@ function PrintPage() {
           openAddRecipeBelow(null);
         }}
       />
-      <ProUpgradePane {...{ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered, setMakeCookbookOpen, beginCookbookBuild }} />
+      <ProUpgradePane {...{ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered: cookbookInstead.makeOffered, openMakeCookbook: cookbookInstead.openMake, revertToFree, beginCookbookBuild }} />
       <CookbookReadyDialogs {...{ giftCreditPrompt, answerGiftCreditPrompt, exportCookbookAs, downloadCookbookCover, activePreset }} />
       {/* More than three recipes in a book nobody has signed in to keep: point
           at the avatar once, dismissable. Not over a dialog or the build. */}
@@ -1763,7 +1766,8 @@ function PrintPage() {
           !showCookPilotLogin
         }
       />
-      <CardsCookbookDialogs {...{ makeCookbookOffered, makeCookbookOpen, setMakeCookbookOpen, cookbookPrice, cookbookFullPrice, cookbookOffer, isPartner, proBookMember, makeCookbookFromCards, cookbookMode, printCardsOpen, setPrintCardsOpen, sections, printCardsInitialIds, printRecipesAsCards }} />
+      {cookbookInstead.dialogs}
+      <CardsCookbookDialogs {...{ cookbookMode, printCardsOpen, setPrintCardsOpen, sections, printCardsInitialIds, printRecipesAsCards }} />
       <AddRecipePane {...{ savedRecipesSource, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, sections }} />
       <FeedbackDialog
         open={showFeedbackDialog}

@@ -10,6 +10,7 @@ import { User } from "firebase/auth";
 import { ProUpgradeCopy } from "@/lib/proUpgradeCopy";
 import { Dispatch, SetStateAction } from "react";
 import { ProBillingCycle } from "@/lib/proProduct";
+import { usePageDialogsStore } from "@/app/print/state/stores";
 
 export interface ProUpgradePaneProps {
   showProUpgradeDialog: boolean;
@@ -22,11 +23,14 @@ export interface ProUpgradePaneProps {
   cookbookMode: boolean;
   proUpgradeTrigger: string;
   makeCookbookOffered: boolean;
-  setMakeCookbookOpen: Dispatch<SetStateAction<boolean>>;
+  openMakeCookbook: () => void;
+  revertToFree: () => void;
   beginCookbookBuild: (options?: { offerAfter?: boolean; followImport?: boolean }) => void;
 }
 
-export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered, setMakeCookbookOpen, beginCookbookBuild }: ProUpgradePaneProps) {
+export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered, openMakeCookbook, revertToFree, beginCookbookBuild }: ProUpgradePaneProps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { proSignInCycle } = usePageDialogsStore();
   return (
     <>
       {showProUpgradeDialog && (
@@ -53,10 +57,12 @@ export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, p
               ? undefined
               : () => {
                   track("pro_dialog_cookbook_clicked", { trigger: proUpgradeTrigger });
-                  if (makeCookbookOffered) setMakeCookbookOpen(true);
+                  if (makeCookbookOffered) openMakeCookbook();
                   else beginCookbookBuild({ offerAfter: true });
                 }
           }
+          onRevert={revertToFree}
+          signInFor={proSignInCycle}
         />
       )}
     </>

@@ -28,6 +28,9 @@ export interface AddFlowDeps {
   sections: Section[];
   access: Access;
   openProUpgradeDialog: (trigger: string) => void;
+  /** Free cards' Add more offers Pro or a cookbook (features/upgrade/useCookbookInstead). */
+  addMoreCookbookOffered: boolean;
+  openAddMoreChoice: () => void;
   cookPilotAuthReady: boolean;
   cookPilotUser: User | null;
   customerInfoStatus: CustomerInfoLoadStatus;
@@ -49,7 +52,7 @@ export interface AddFlowDeps {
   setNewSectionTitleId: Dispatch<SetStateAction<string | null>>;
 }
 
-export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId }: AddFlowDeps) {
+export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, addMoreCookbookOffered, openAddMoreChoice, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId }: AddFlowDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const landing = useAddTargetStore();
   const { addTarget, aimAdd, startSwap, cancelSwap } = useAddTargetStore();
@@ -142,7 +145,11 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     if (importPaywallIfSpent()) return;
     if (multiRecipeAddLocked) {
       track("pro_feature_encountered", { feature: "batch_print", source: "add_more_recipes" });
-      openProUpgradeDialog("add_more_recipes");
+      // Pro or a cookbook (Amelia, 2026-12-07): a cook who wants more than
+      // one recipe may really want a book. Cards printed from a cookbook
+      // already have one, so they go straight to Pro.
+      if (addMoreCookbookOffered) openAddMoreChoice();
+      else openProUpgradeDialog("add_more_recipes");
       return;
     }
     // A full free preview: straight to this book's checkout, the way Print

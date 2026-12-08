@@ -17,7 +17,9 @@ import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
 import { track } from "@/lib/analytics";
 import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
 import { DEFAULT_PHOTO_SCALE } from "@/lib/photoScale";
-import { useRecipeChoiceStore } from "@/app/print/state/stores";
+import { useBookSettingsStore, usePageDialogsStore, useProjectMetaStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
+import type { RecipePrintTemplate } from "@/components/RecipeCardPrint";
+import { revertProChoices } from "./revertProChoices";
 
 export interface ProUpgradeDeps {
   themeLocked: boolean;
@@ -31,11 +33,16 @@ export interface ProUpgradeDeps {
   fontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;
   elementTextSized: boolean;
   photoScale: 1 | 1.1 | 0.9;
+  pickTemplate: (template: RecipePrintTemplate) => void;
 }
 
-export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale }: ProUpgradeDeps) {
+export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, pickTemplate }: ProUpgradeDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { recipeChoice } = useRecipeChoiceStore();
+  const { setProSignInCycle } = usePageDialogsStore();
+  const { template, cardSize, themeLooks, setCardSize, setThemeLooks } = useBookSettingsStore();
+  const projectMeta = useProjectMetaStore();
+  const { showToast } = useToastStore();
   const [showProUpgradeDialog, setShowProUpgradeDialog] = useState(false);
   // State, not a ref: the dialog's title read this during render
   // (see `proUpgradeLockReasons` below) to name the actual reason it opened,
@@ -69,6 +76,8 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     // So a lock's dialog names each Customize theme change that's Pro, in the
     // panel's order and from the same values `computeProLocks` reads.
     {
+      // Print and download stop on a lock the dialog can clear (features/upgrade).
+      revertable: proUpgradeTrigger === "print_button" || proUpgradeTrigger === "download_button",
       customized: [
         accent !== null && "accent color",
         posterColor !== null && "band color",
@@ -101,6 +110,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
    */
   function openProUpgradeDialog(trigger: string) {
     setProUpgradeTrigger(trigger);
+    setProSignInCycle(undefined);
     track("paywall_viewed", { trigger, ...printPaywallReason(trigger) });
     setShowProUpgradeDialog(true);
   }
@@ -123,5 +133,15 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     rememberProUpgradeIntent(proUpgradeTrigger, cycle);
   }
 
-  return { setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopy, handleProSignInRequired };
+  /** The dialog's "go back to free" link: puts back the Pro choices that
+      stopped Print or download (revertProChoices). */
+  function revertToFree() {
+    revertProChoices({
+      template, cardSize, themeLooks, locks: { themeLocked, cardSizeLocked, fontScaleLocked }, meta: projectMeta.meta,
+      setElementStyle: projectMeta.setElementStyle, pickTemplate, setCardSize, setThemeLooks,
+      trigger: proUpgradeTrigger, close: () => setShowProUpgradeDialog(false), showToast,
+    });
+  }
+
+  return { revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopy, handleProSignInRequired };
 }
