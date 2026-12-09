@@ -158,7 +158,7 @@ RP_PHOTO_BUCKET=cookpilot-bbecb.appspot.com node scripts/photo-storage-backfill.
 ```
 
 ```bash
-gcloud storage objects list "gs://cookpilot-bbecb.firebasestorage.app/recipeprinter/photos/**" --format="value(name,content_type,size,creation_time)" | grep -v '\.jpg	'
+gcloud storage objects list "gs://cookpilot-bbecb.firebasestorage.app/recipeprinter/photos/**" --format="value(name,content_type,size,creation_time)" | awk -F'\t' '$1 !~ /\.jpg$/'
 ```
 
 ```bash
