@@ -1,0 +1,190 @@
+[WebServer]  ⚠ ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+[WebServer] 
+[WebServer] Import trace for requested module:
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/wasm-bundle.js
+[WebServer] ./lib/heicTranscode.ts
+[WebServer] ./lib/imageImport.ts
+[WebServer] ./components/PrinterWorkspace.tsx
+[WebServer] 
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+[WebServer] 
+[WebServer] Import trace for requested module:
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/wasm-bundle.js
+[WebServer] ./lib/heicTranscode.ts
+[WebServer] ./lib/imageImport.ts
+[WebServer] ./components/PrinterWorkspace.tsx
+
+
+Running 8 tests using 6 workers
+
+[1/8] [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1.2
+[2/8] [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1.2
+[3/8] [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1
+[4/8] [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1
+[5/8] [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1
+[6/8] [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1.2
+[WebServer]  ⚠ ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+[WebServer] 
+[WebServer] Import trace for requested module:
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/wasm-bundle.js
+[WebServer] ./lib/heicTranscode.ts
+[WebServer] ./lib/imageImport.ts
+[WebServer] ./components/PrinterWorkspace.tsx
+[WebServer] 
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+[WebServer] 
+[WebServer] Import trace for requested module:
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/wasm-bundle.js
+[WebServer] ./lib/heicTranscode.ts
+[WebServer] ./lib/imageImport.ts
+[WebServer] ./components/PrinterWorkspace.tsx
+
+[WebServer] Browserslist: browsers data (caniuse-lite) is 6 months old. Please run:
+[WebServer]   npx update-browserslist-db@latest
+[WebServer]   Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+[WebServer]  ⚠ ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+[WebServer] 
+[WebServer] Import trace for requested module:
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/wasm-bundle.js
+[WebServer] ./lib/heicTranscode.ts
+[WebServer] ./lib/imageImport.ts
+[WebServer] ./components/PrinterWorkspace.tsx
+[WebServer] 
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+[WebServer] 
+[WebServer] Import trace for requested module:
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/wasm-bundle.js
+[WebServer] ./lib/heicTranscode.ts
+[WebServer] ./lib/imageImport.ts
+[WebServer] ./components/PrinterWorkspace.tsx
+
+[WebServer]  ⚠ Cross origin request detected from 127.0.0.1 to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+[WebServer] Read more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+
+[7/8] [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1
+[8/8] [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1.2
+  1) [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1 
+
+    Error: combos clipped or missing part of the notes
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 6
+
+    - Array []
+    + Array [
+    +   "long-notes|letter|garden|p0|s0: 8i/5s(stacked)@80.4+19tail",
+    +   "long-notes|letter|garden|p0|s1: 8i/5s(stacked)@80.4+19tail",
+    +   "long-notes|letter|winter|p0|s0: 8i/5s(stacked)@3.4+19tail",
+    +   "long-notes|letter|winter|p0|s1: 8i/5s(stacked)@3.4+19tail",
+    + ]
+
+      127 |     expect(results.length, "long-notes combos measured").toBeGreaterThan(0);
+      128 |     const describe = (r: NotesResult) => `${r.id}: ${r.settledShape}`;
+    > 129 |     expect(results.filter((r) => !r.pass).map(describe), "combos clipped or missing part of the notes").toEqual([]);
+          |                                                                                                         ^
+      130 |     expect(results.filter((r) => r.shrunk).map(describe), "combos whose type was shrunk to fit").toEqual([]);
+      131 |     expect(
+      132 |       results.filter((r) => r.id.includes("|card-6x4|") && r.tailFaces < 2).map(describe),
+        at /Users/ameliawinger/Documents/recipeprinter-parent/rp-perf/e2e/layout-harness.spec.ts:129:105
+
+    Error Context: test-results/layout-harness-long-notes--e737f-ut-shrinking-at-text-size-1-layout/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/layout-harness-long-notes--e737f-ut-shrinking-at-text-size-1-layout/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/layout-harness-long-notes--e737f-ut-shrinking-at-text-size-1-layout/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+  2) [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1 
+
+    Error: combos clipped or missing part of the notes
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "long-notes|letter|garden|p0|s0: 8i/5s(stacked)@80.4+19tail",
+    +   "long-notes|letter|garden|p0|s1: 8i/5s(stacked)@80.4+19tail",
+    + ]
+
+      127 |     expect(results.length, "long-notes combos measured").toBeGreaterThan(0);
+      128 |     const describe = (r: NotesResult) => `${r.id}: ${r.settledShape}`;
+    > 129 |     expect(results.filter((r) => !r.pass).map(describe), "combos clipped or missing part of the notes").toEqual([]);
+          |                                                                                                         ^
+      130 |     expect(results.filter((r) => r.shrunk).map(describe), "combos whose type was shrunk to fit").toEqual([]);
+      131 |     expect(
+      132 |       results.filter((r) => r.id.includes("|card-6x4|") && r.tailFaces < 2).map(describe),
+        at /Users/ameliawinger/Documents/recipeprinter-parent/rp-perf/e2e/layout-harness.spec.ts:129:105
+
+    Error Context: test-results/layout-harness-long-notes--e737f-ut-shrinking-at-text-size-1-layout-repeat2/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/layout-harness-long-notes--e737f-ut-shrinking-at-text-size-1-layout-repeat2/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/layout-harness-long-notes--e737f-ut-shrinking-at-text-size-1-layout-repeat2/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+  3) [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1 
+
+    Error: combos clipped or missing part of the notes
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+    - Array []
+    + Array [
+    +   "long-notes|letter|garden|p0|s0: 8i/5s(stacked)@80.4+19tail",
+    +   "long-notes|letter|garden|p0|s1: 8i/5s(stacked)@80.4+19tail",
+    + ]
+
+      127 |     expect(results.length, "long-notes combos measured").toBeGreaterThan(0);
+      128 |     const describe = (r: NotesResult) => `${r.id}: ${r.settledShape}`;
+    > 129 |     expect(results.filter((r) => !r.pass).map(describe), "combos clipped or missing part of the notes").toEqual([]);
+          |                                                                                                         ^
+      130 |     expect(results.filter((r) => r.shrunk).map(describe), "combos whose type was shrunk to fit").toEqual([]);
+      131 |     expect(
+      132 |       results.filter((r) => r.id.includes("|card-6x4|") && r.tailFaces < 2).map(describe),
+        at /Users/ameliawinger/Documents/recipeprinter-parent/rp-perf/e2e/layout-harness.spec.ts:129:105
+
+    Error Context: test-results/layout-harness-long-notes--e737f-ut-shrinking-at-text-size-1-layout-repeat1/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/layout-harness-long-notes--e737f-ut-shrinking-at-text-size-1-layout-repeat1/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/layout-harness-long-notes--e737f-ut-shrinking-at-text-size-1-layout-repeat1/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+  3 failed
+    [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1 
+    [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1 
+    [layout] › e2e/layout-harness.spec.ts:113:7 › long notes run on to the next page without shrinking, at text size 1 
+  5 passed (34.7s)

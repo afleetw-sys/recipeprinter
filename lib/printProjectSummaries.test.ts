@@ -41,8 +41,17 @@ vi.mock("firebase/firestore", () => ({
     return reads.namespaced === "never" ? new Promise<never>(() => {}) : Promise.reject(new Error("unavailable"));
   },
 }));
+// Opening one book reads it in single requests (Firestore Lite), held to the same rule.
+vi.mock("firebase/firestore/lite", () => ({
+  doc: (_db: unknown, ...segments: string[]) => segments.join("/"),
+  getDoc: (path: string) => {
+    reads.paths.push(path);
+    return reads.namespaced === "never" ? new Promise<never>(() => {}) : Promise.reject(new Error("unavailable"));
+  },
+}));
 vi.mock("@/lib/firebase/db", () => ({
   getDb: () => ({}),
+  getOneShotDb: async () => ({}),
   restartFirestoreNetwork: () => {
     network.restarts += 1;
   },
@@ -116,16 +125,17 @@ describe("reading the saved-projects list", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       reads.namespaced = "never";
-      // [name, load, how many reads it sends]
-      const loads: Array<[string, () => Promise<unknown>, number]> = [
-        ["saved projects", () => loadPrintProjectSummaries("user-1"), 1],
-        ["cookbook unlocks", () => loadCookbookProjectUnlockIds("user-1"), 1],
-        ["one saved project", () => loadPrintProject("user-1", "book-a"), 2],
+      // [name, load, how many reads it sends, live-connection restarts]
+      const loads: Array<[string, () => Promise<unknown>, number, number]> = [
+        ["saved projects", () => loadPrintProjectSummaries("user-1"), 1, 1],
+        ["cookbook unlocks", () => loadCookbookProjectUnlockIds("user-1"), 1, 1],
+        // Single requests, not the live connection, so nothing to restart.
+        ["one saved project", () => loadPrintProject("user-1", "book-a"), 2, 0],
         // The print page holds every save, and autosave, until this answers.
-        ["one saved project's identity", () => loadPrintProjectHead("user-1", "book-a"), 1],
-        ["one cookbook's unlock", () => loadCookbookProjectUnlock("user-1", "book-a"), 1],
+        ["one saved project's identity", () => loadPrintProjectHead("user-1", "book-a"), 1, 1],
+        ["one cookbook's unlock", () => loadCookbookProjectUnlock("user-1", "book-a"), 1, 1],
       ];
-      for (const [name, load, readCount] of loads) {
+      for (const [name, load, readCount, restarts] of loads) {
         network.restarts = 0;
         let settled = false;
         void load().then(
@@ -146,7 +156,7 @@ describe("reading the saved-projects list", () => {
         // ...the cook waits half a minute, and the read must have settled.
         await vi.advanceTimersByTimeAsync(30_000);
         expect(settled, `${name} settled`).toBe(true);
-        expect(network.restarts, `${name} restarted the connection`).toBe(1);
+        expect(network.restarts, `${name} restarted the connection`).toBe(restarts);
       }
     } finally {
       vi.useRealTimers();

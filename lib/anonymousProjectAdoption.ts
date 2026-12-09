@@ -12,7 +12,7 @@ import {
 import {
   transferCookbookProjectUnlockLocal,
 } from "@/lib/cookbookUnlocks";
-import { collectProjectPhotoUrls, mapProjectPhotoUrls } from "@/lib/photoStorage";
+import { collectProjectPhotoUrls, mapProjectPhotoUrls, PHOTO_CACHE_CONTROL } from "@/lib/photoStorage";
 
 const MANIFEST_KEY = "recipeprinter:anonymous-adoption:v1";
 
@@ -184,6 +184,8 @@ async function copyAsset(
   // is read for its `contentType`, which the copy has no other way to learn.
   await uploadBytes(destinationRef, blob, {
     contentType: metadata.contentType ?? blob.type ?? "image/jpeg",
+    // The copy's path is fixed by its source, and so is its content.
+    cacheControl: PHOTO_CACHE_CONTROL,
   });
   return getDownloadURL(destinationRef);
 }

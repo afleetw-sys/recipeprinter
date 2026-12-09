@@ -11,6 +11,7 @@ import {
 import { startFocalDrag } from "@/lib/focalDrag";
 import { clampImageZoom } from "@/lib/imageZoom";
 import { markImageAvailable, markImageUnavailable } from "@/lib/imageFailure";
+import { fallBackFromPreview, previewSrc, useWantsPhotoPreview } from "@/lib/photoPreview";
 import type { SheetSlot } from "@/lib/usePrintSheets";
 
 /**
@@ -359,6 +360,9 @@ export function zoomStyle(x: number, y: number, zoom: number): CSSProperties {
 
 /** What a photo `<img>` carries for its crop (`usePhotoFocus`). */
 export interface PhotoFocusProps {
+  /** Only inside a miniature, for a photo with a stored preview
+      (lib/photoPreview): replaces the original as the image's source. */
+  src?: string;
   style: CSSProperties;
   draggable: false;
   "data-photo-drag"?: "true";
@@ -411,6 +415,7 @@ export function photoTravel(image: HTMLImageElement, zoom: number): { x: number;
  */
 export function usePhotoFocus(): (name: string, url: string | undefined) => PhotoFocusProps {
   const { page, elements, setStyle } = useContext(ElementPageContext);
+  const wantsPreview = useWantsPhotoPreview();
   return (name, url) => {
     const style = elements?.[name];
     const own = style?.focusX !== undefined && style.focusY !== undefined && (!style.focusFor || style.focusFor === url);
@@ -418,7 +423,9 @@ export function usePhotoFocus(): (name: string, url: string | undefined) => Phot
     const y = own ? style!.focusY! : 50;
     const zoom = style?.zoom && (!style.focusFor || style.focusFor === url) ? style.zoom : 1;
     const editable = Boolean(setStyle && page && url);
+    const preview = previewSrc(wantsPreview, url);
     return {
+      ...(preview ? { src: preview } : {}),
       style: {
         ...(x === 50 && y === 50 ? {} : { objectPosition: `${x}% ${y}%` }),
         // Zoom magnifies about the point the cook framed; the box clips it
@@ -430,7 +437,9 @@ export function usePhotoFocus(): (name: string, url: string | undefined) => Phot
       ...(page ? { "data-photo-page": page, "data-photo-element": name } : {}),
       ...(editable ? { "data-photo-drag": "true" as const } : {}),
       onLoad: (event) => markImageAvailable(event.currentTarget),
-      onError: (event) => markImageUnavailable(event.currentTarget),
+      onError: (event) => {
+        if (!fallBackFromPreview(event.currentTarget, url)) markImageUnavailable(event.currentTarget);
+      },
       onPointerDown: editable
         ? (event) => {
             if (event.pointerType === "touch" || event.button !== 0) return;

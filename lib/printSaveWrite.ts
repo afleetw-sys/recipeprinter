@@ -5,7 +5,7 @@ import type { materializeProjectPhotos, MaterializedPhotos } from "@/lib/photoSt
 import type { ProjectMeta } from "@/lib/project";
 import { printProjectFingerprint, SAVE_TIMEOUT_MS, type PendingSave } from "@/lib/printSave";
 import type { PrintProject } from "@/types/recipe";
-import { rememberWorkingBase } from "@/lib/workingBase";
+import { markWorkingCopyRefused, rememberWorkingBase } from "@/lib/workingBase";
 import { projectContentBytes, projectTooLargeToSave } from "@/lib/projectSize";
 
 /** Why a save didn't land, for `project_save_failed`. */
@@ -261,6 +261,7 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     const code = typeof error === "object" && error && "code" in error ? String((error as { code: unknown }).code) : undefined;
     if (ctx.isConflictError(error)) {
       reportFailure("conflict", code);
+      markWorkingCopyRefused();
       ctx.setSaveStatus("conflict");
     } else if (ctx.adoptionFailed()) {
       reportFailure("adoption", code);

@@ -1,0 +1,5 @@
+VARIANT=cvrail node probe.mjs 175 1 1 arch
+VARIANT=containmeasurer node probe.mjs 175 1 1 arch
+VARIANT=none node probe.mjs 175 1 1 arch
+VARIANT=containmeasurer node probe.mjs 175 1 1 arch
+VARIANT=cvrail node probe.mjs 175 1 1 arch
