@@ -9,9 +9,9 @@ import { PARTNER_INVITE_COOKIE, normalizePartnerCode } from "@/lib/partner";
  * lands on /partner, so it never sits in a URL PostHog records, and it survives
  * a phone's sign-in redirect.
  */
-export async function GET(request: NextRequest, { params }: { params: Promise<{ code: string }> }) {
+export function GET(request: NextRequest, { params }: { params: { code: string } }) {
   const response = NextResponse.redirect(new URL("/partner", request.url), 302);
-  const code = normalizePartnerCode((await params).code);
+  const code = normalizePartnerCode(params.code);
   if (code) {
     response.cookies.set(PARTNER_INVITE_COOKIE, code, {
       path: "/",

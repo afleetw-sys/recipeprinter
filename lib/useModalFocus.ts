@@ -21,7 +21,7 @@ function focusableElements(root: HTMLElement): HTMLElement[] {
 }
 
 export function useModalFocus(
-  ref: RefObject<HTMLElement | null>,
+  ref: RefObject<HTMLElement>,
   onClose: () => void,
   options: { disabled?: boolean; closeDisabled?: boolean } = {},
 ) {

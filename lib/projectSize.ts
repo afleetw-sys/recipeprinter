@@ -70,7 +70,8 @@ export function projectContentBytes(project: PrintProject): number {
   );
 }
 
-/** Whether a save of this project can't fit its recipes in one document. */
-export function projectTooLargeToSave(bytes: number): boolean {
-  return bytes > FIRESTORE_DOCUMENT_LIMIT_BYTES;
+/** Whether a save of this project can't fit its recipes: in one document, or
+    with split books on, in `limit` (lib/projectContentParts `contentLimitBytes`). */
+export function projectTooLargeToSave(bytes: number, limit = FIRESTORE_DOCUMENT_LIMIT_BYTES): boolean {
+  return bytes > limit;
 }

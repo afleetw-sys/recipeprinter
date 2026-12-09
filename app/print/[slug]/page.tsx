@@ -6,16 +6,15 @@ import { SharedRecipeCardRedirect } from "@/components/SharedRecipeCardRedirect"
 import { fetchSharedRecipeCard } from "@/lib/sharedRecipeCards.server";
 import { absoluteUrl, LOGO_PATH, SITE_NAME } from "@/lib/seo";
 
-type PageProps = { params: Promise<{ slug: string }> };
+type PageProps = { params: { slug: string } };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const card = await fetchSharedRecipeCard(slug).catch(() => null);
+  const card = await fetchSharedRecipeCard(params.slug).catch(() => null);
   if (!card) return {};
 
   const title = card.recipe.title || "Recipe";
   const description = `Print this ${title} recipe card with ${SITE_NAME}.`;
-  const path = `/print/${slug}`;
+  const path = `/print/${params.slug}`;
   const ogTitle = `${title} · ${SITE_NAME}`;
   const image = card.recipe.image && /^https?:\/\//i.test(card.recipe.image)
     ? card.recipe.image
@@ -52,13 +51,12 @@ function NotFoundState() {
 }
 
 export default async function SharedPrintPage({ params }: PageProps) {
-  const { slug } = await params;
   // Reads the recipe exactly as it was saved — never re-parses
   // recipe.sourceUrl or hits the importer, so this stays fast and stable even
   // if the original source page changes or disappears.
   let card: Awaited<ReturnType<typeof fetchSharedRecipeCard>>;
   try {
-    card = await fetchSharedRecipeCard(slug);
+    card = await fetchSharedRecipeCard(params.slug);
   } catch {
     // Couldn't ask. The link may be perfectly good, so say so here rather
     // than send someone home as if it were gone.

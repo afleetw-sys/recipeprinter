@@ -20,7 +20,7 @@ function translate(root: HTMLElement) {
 
 /** The shapes on the print page that sit next to text: an icon that appears
     beside a label, a label that goes away, and a label that changes. */
-const CASES: Record<string, (on: boolean) => React.JSX.Element> = {
+const CASES: Record<string, (on: boolean) => JSX.Element> = {
   "an element inserted before translated text": (on) => <button>{on ? <i data-spinner /> : null}Print</button>,
   "translated text removed": (on) => <p>{on ? null : "Saving"}<b>done</b></p>,
   "translated text swapped for an element": (on) => <p>{on ? <b>Saved</b> : "Saving"}</p>,

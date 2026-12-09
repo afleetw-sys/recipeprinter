@@ -33,12 +33,12 @@ const recipes = (title: string) => JSON.stringify([{ id: "r1", status: "ready", 
 /** A tab: its own sessionStorage and its own copy of the modules, on the shared device storage. */
 async function tab() {
   const session = new MemoryStorage();
-  const enter = () =>
+  const use = () =>
     Object.defineProperty(globalThis, "window", {
       configurable: true,
       value: { localStorage: local, sessionStorage: session },
     });
-  enter();
+  use();
   vi.resetModules();
   const draft = await import("@/lib/workingDraft");
   const queue = await import("@/lib/queue");
@@ -47,21 +47,21 @@ async function tab() {
   return {
     /** Runs `fn` as this tab, since storage is resolved per call. */
     as<T>(fn: () => T): T {
-      enter();
+      use();
       return fn();
     },
-    readQueue: () => (enter(), queue.readQueue()),
-    readMeta: () => (enter(), project.readMeta()),
-    unsavedEditsBase: (id: string) => (enter(), base.unsavedEditsBase(id)),
+    readQueue: () => (use(), queue.readQueue()),
+    readMeta: () => (use(), project.readMeta()),
+    unsavedEditsBase: (id: string) => (use(), base.unsavedEditsBase(id)),
     /** A write through the queue and meta stores, as the hooks make them. */
     work(projectId: string, title: string) {
-      enter();
+      use();
       session.setItem(draft.QUEUE_SESSION_KEY, recipes(title));
       session.setItem(draft.META_SESSION_KEY, book(projectId, title));
       draft.saveWorkingDraft();
     },
     editedFrom(projectId: string, revision: number) {
-      enter();
+      use();
       base.rememberWorkingBase(projectId, revision);
       base.markWorkingCopyEdited();
     },

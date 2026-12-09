@@ -44,7 +44,7 @@ import { activePromoFor } from "@/lib/promos";
 import { PromoBanner } from "@/components/seo/PromoBanner";
 
 type PageProps = {
-  params: Promise<{ slug: string }>;
+  params: { slug: string };
 };
 
 // Hourly, so a promo (lib/promos.ts) leaves the HTML within an hour of its
@@ -55,8 +55,8 @@ export function generateStaticParams() {
   return SEO_LANDING_PAGES.map((page) => ({ slug: page.slug }));
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const page = SEO_LANDING_PAGE_MAP.get((await params).slug);
+export function generateMetadata({ params }: PageProps): Metadata {
+  const page = SEO_LANDING_PAGE_MAP.get(params.slug);
   if (!page) return {};
   return seoLandingPageMetadata(page);
 }
@@ -197,7 +197,7 @@ function withLinks(
 }
 
 export default async function SeoLandingPage({ params }: PageProps) {
-  const page = SEO_LANDING_PAGE_MAP.get((await params).slug);
+  const page = SEO_LANDING_PAGE_MAP.get(params.slug);
   if (!page) notFound();
 
   const isGuide = layoutForPage(page) === "guide-first";

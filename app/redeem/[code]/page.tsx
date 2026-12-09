@@ -7,7 +7,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function Page({ params }: { params: Promise<{ code: string }> }) {
-  const { code } = await params;
-  return <RedeemPage initialCode={decodeURIComponent(code)} />;
+export default function Page({ params }: { params: { code: string } }) {
+  return <RedeemPage initialCode={decodeURIComponent(params.code)} />;
 }

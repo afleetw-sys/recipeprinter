@@ -19,8 +19,8 @@ import {
  * `?to=/some/page` sends the visitor to a page of ours instead of the homepage. Only a path on
  * this site is accepted, so the link can't be used to bounce people elsewhere.
  */
-export async function GET(request: NextRequest, { params }: { params: Promise<{ code: string }> }) {
-  const code = normalizeAffiliateCode((await params).code);
+export function GET(request: NextRequest, { params }: { params: { code: string } }) {
+  const code = normalizeAffiliateCode(params.code);
   const to = request.nextUrl.searchParams.get("to");
   const safePath = to && /^\/(?![/\\])/.test(to) ? to : "/";
   const target = new URL(safePath, request.url);
