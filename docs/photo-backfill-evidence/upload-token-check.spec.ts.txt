@@ -1,0 +1,53 @@
+/* Scratch verification for the photo backfill (2026-12-09): replacing a photo stores a NEW object path. NOT committed. */
+import fs from "node:fs";
+import sharp from "sharp";
+import { expect, test } from "./guarded";
+import { savedProjectText } from "./account";
+import { openRecipePage, selectedPage, startCookbook } from "./workspace";
+
+const OUT = process.env.CHECK_OUT ?? "/tmp";
+const png = (w: number, h: number, color: string) =>
+  sharp({ create: { width: w, height: h, channels: 3, background: color } }).png().toBuffer();
+const storedPhotos = (text: string) => Array.from(new Set(text.match(/https?:\/\/127\.0\.0\.1:9299\/[^"\\]+/g) ?? []));
+
+test("a new upload records its preview's token, and the rail asks for the preview with it", async ({ page, request }) => {
+  test.setTimeout(240_000);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const book = await startCookbook(page, request);
+  const photoDialog = page.getByRole("dialog", { name: "Recipe photo" });
+  await expect(async () => {
+    if (!(await photoDialog.isVisible())) {
+      await openRecipePage(page);
+      await page.locator(".recipe-page-toolbar__photo").filter({ visible: true }).first().click();
+    }
+    await expect(photoDialog).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 30_000 });
+  await photoDialog.locator('input[type="file"]').setInputFiles({ name: "big.png", mimeType: "image/png", buffer: await png(2400, 1600, "#7d3c98") });
+  await page.getByRole("dialog", { name: "Edit photo" }).getByRole("button", { name: "Done" }).click();
+  let saved = "";
+  await expect.poll(async () => (saved = storedPhotos(await savedProjectText(request, book.uid, book.projectId)).find((u) => u.includes(".p.jpg")) ?? "")).not.toBe("");
+  const url = new URL(saved.replace(/\\u0026/g, "&"));
+  const previewToken = url.searchParams.get("previewToken");
+  const originalToken = url.searchParams.get("token");
+  await page.reload();
+  const rail = page.getByRole("navigation", { name: "Pages" });
+  const thumb = rail.locator('img[src*="127.0.0.1:9299/"]').first();
+  await thumb.scrollIntoViewIfNeeded();
+  await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  const railSrc = new URL(await thumb.evaluate((img: HTMLImageElement) => img.currentSrc));
+  const width = await thumb.evaluate((img: HTMLImageElement) => img.naturalWidth);
+  // Fetched with each token directly from the emulator.
+  const status = async (u: URL) => (await request.get(u.toString())).status();
+  await rail.screenshot({ path: `${OUT}/upload-rail.png` });
+  const result = {
+    saved: decodeURIComponent(url.pathname.split("/o/")[1]), savedParams: [...url.searchParams.keys()],
+    previewTokenRecorded: Boolean(previewToken), previewTokenDiffersFromOriginal: previewToken !== originalToken,
+    railPath: decodeURIComponent(railSrc.pathname.split("/o/")[1]), railToken: railSrc.searchParams.get("token") === previewToken ? "previewToken" : railSrc.searchParams.get("token"),
+    railNaturalWidth: width, railStatus: await status(railSrc),
+  };
+  fs.writeFileSync(`${OUT}/upload.json`, JSON.stringify(result, null, 2));
+  expect(result.previewTokenRecorded).toBe(true);
+  expect(result.railPath).toMatch(/\.p\.preview\.jpg$/);
+  expect(result.railToken).toBe("previewToken");
+  expect(width).toBeLessThanOrEqual(640);
+});

@@ -47,7 +47,35 @@ const OLDER_PHOTO = /^recipeprinter\/photos\/users\/.+\.jpg$/;
 
 // A Firebase Storage download URL (production or the emulator): the object's
 // encoded path after `/o/`, then the query.
-const STORAGE_OBJECT = /^(https?:\/\/[^/]+\/v0\/b\/[^/]+\/o\/)([^?#]+)(?:[?#].*)?$/;
+const STORAGE_OBJECT = /^(https?:\/\/[^/]+\/v0\/b\/[^/]+\/o\/)([^?#]+)(\?[^#]*)?/;
+
+/**
+ * The name of the query parameter, on an original's download URL, that holds
+ * its preview's own download token. Recorded at upload (lib/photoStorage); the
+ * Storage server ignores parameters it doesn't know, so the link still opens
+ * the original on every build.
+ */
+export const PREVIEW_TOKEN_PARAM = "previewToken";
+
+/**
+ * The download token to ask for a preview with. Production Storage enforces App
+ * Check, which a plain `<img>` request can't satisfy, so a read without a token
+ * is refused (401): a preview is readable only through a download token, like
+ * its original. Only a secret already kept beside the original is used: the
+ * preview's own token recorded at upload, or else the original's own token,
+ * which scripts/photo-storage-backfill.mjs adds to the preview for photos
+ * uploaded before uploads recorded one. Clients can't set a token themselves
+ * ("Not allowed to set custom metadata for firebaseStorageDownloadTokens").
+ */
+function previewToken(query: string | undefined): string | null {
+  const params = new URLSearchParams(query ?? "");
+  return params.get(PREVIEW_TOKEN_PARAM) || params.get("token") || null;
+}
+
+function previewUrl(base: string, previewPath: string, query: string | undefined): string {
+  const token = previewToken(query);
+  return `${base}${encodeURIComponent(previewPath)}?alt=media${token ? `&token=${encodeURIComponent(token)}` : ""}`;
+}
 
 /**
  * The preview's URL for a photo URL, or null when the photo has none (not one
@@ -59,10 +87,10 @@ export function previewUrlFor(url: string | undefined | null): string | null {
   if (!match) return null;
   const path = decodeURIComponent(match[2]);
   if (path.startsWith("recipeprinter/photos/") && path.endsWith(HAS_PREVIEW_SUFFIX)) {
-    return `${match[1]}${encodeURIComponent(previewPathFor(path))}?alt=media`;
+    return previewUrl(match[1], previewPathFor(path), match[3]);
   }
   if (OLDER_PHOTOS_HAVE_PREVIEWS && OLDER_PHOTO.test(path) && !path.endsWith(".preview.jpg")) {
-    return `${match[1]}${encodeURIComponent(path.replace(/\.jpg$/, ".preview.jpg"))}?alt=media`;
+    return previewUrl(match[1], path.replace(/\.jpg$/, ".preview.jpg"), match[3]);
   }
   return null;
 }

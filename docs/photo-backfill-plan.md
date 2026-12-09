@@ -3,9 +3,9 @@
 > **BLOCKED (2026-12-09, after batch 1).** Previews can't be read in production: App Check is
 > enforced on production Storage and the client asks for previews without a download token, so every
 > preview, including the ones new uploads have written since PR 494, gets HTTP 401. The remaining
-> preview batches are on hold until one of the options in
-> [Batch 1 result and what blocks the rest](#batch-1-result-and-what-blocks-the-rest) is chosen and
-> built. Nothing else is to run against production.
+> preview batches are on hold. A fix is built on this branch
+> ([The preview authorization fix](#the-preview-authorization-fix-built-2026-12-09-on-this-branch))
+> and waits for a check on staging with App Check enforced. Nothing else is to run against production.
 
 Prepared 2026-12-09. **Nothing here has been run against production.** Running it needs Amelia's
 go-ahead in chat, step by step.
@@ -42,7 +42,8 @@ The client only asks for an older photo's preview where `NEXT_PUBLIC_PHOTO_PREVI
 - **Staging rehearsal: done today**, on this build (below).
 - **Production:** batch 1 (25 photos) ran on 2026-12-09 in the codebase audit session, with Amelia's
   approval, and checked clean. Then it showed every preview returns 401 in production (App Check).
-  **Remaining batches blocked**; see the next section.
+  **Remaining batches blocked.** The fix (previews read with a download token) is built and
+  unit, emulator and staging tested. It waits for a check on staging with App Check enforced.
 
 ## The production count, explained
 
@@ -191,7 +192,7 @@ enforcement, and the browser checks ran on emulators, where the app doesn't star
   could go ahead on its own if Amelia wants the caching win without previews. That's a separate
   decision, and it's on hold with everything else.
 
-### Options (not implemented)
+### Options (as first written; the chosen fix is below)
 
 **1. The preview carries the original's download token.** Give each preview the *same* download
 token as its original (`firebaseStorageDownloadTokens` can hold more than one, comma-separated). The
@@ -274,6 +275,139 @@ which needs Amelia's approval, before any more preview batches.
 Not done. The 401 was confirmed with read-only requests. Loading production in a browser needs
 Amelia's approval (and never in a way that reaches PostHog). It adds little beyond what the requests
 showed.
+
+## The preview authorization fix (built 2026-12-09, on this branch)
+
+### The rule it keeps
+
+A photo is readable through its download token, a secret kept in the saved book; tokenless reads
+are refused by App Check in production. **A preview must be readable through exactly the secrets its
+original is, and no others.** No rule, bucket or App Check setting changes.
+
+### What was tested first
+
+- **A client can't set or change a download token.** On staging, both an upload carrying
+  `metadata.firebaseStorageDownloadTokens` and a metadata update setting it were refused by the
+  Firebase Storage API: `400 Not allowed to set custom metadata for firebaseStorageDownloadTokens`.
+  So "give the preview the original's token" works for the backfill (admin, through the Cloud Storage
+  API) but **not for uploads from the browser**. The RecipePrinter server deliberately has no admin
+  credentials (`lib/server/cookbookAccess.ts`), so a server route would change the security model.
+- **The Storage server ignores an unknown query parameter.** A download link with `&previewToken=…`
+  added returns the same 200 and the same bytes, so a saved link can carry one more value and still
+  open the original on every build, the PDF renderer included.
+
+### The design
+
+1. **New uploads** (`lib/photoStorage.ts`): the preview still goes up first. The client then reads the
+   preview's own download link (`getDownloadURL`, one SDK call at upload, App Check attested) and
+   records its token in the original's saved link as `previewToken=`. The token is the preview's own,
+   created by Storage. It's stored only where the original's link is stored, so anyone who can see it
+   can already open the full-size original.
+2. **Older photos** (the backfill): every preview gets its original's download tokens added (added to
+   any it already has, never replacing them). New previews are created with them; existing ones get a
+   metadata patch. No new bytes, and no new secret: only tokens the original already has.
+3. **The client** (`previewUrlFor` in `lib/photoPreview.ts`): asks for the preview with `previewToken`
+   if the link has one, else with the original's `token`. With neither (emulator, local copies), it
+   adds no token, the same access as the original.
+
+**What happens to existing previews:**
+
+- **The 5 `….p.preview.jpg` uploaded since PR 494, and any more until this ships:** their links have
+  no `previewToken`, so the client asks with the original's token. They need the backfill's token
+  step: a metadata patch adding the original's token. Until then, 401 and fallback, as today.
+- **The 25 batch-1 previews:** made by the first version of the backfill, which gave them no token at
+  all. Same metadata patch. No new bytes.
+- **Uploads after this ships:** work at once, nothing to patch.
+
+### Why not the other approaches
+
+- **SDK fetch per thumbnail** (`getDownloadURL` with App Check): one extra Storage round trip before
+  every miniature, on every visit. That's tens per book, a Storage operation each, and the miniature
+  waits on two requests instead of one. It also puts `firebase/storage` in the rail's first render. And
+  memory's Safari rule applies: **Safari holds `print()` until no request is loading**, so preview
+  lookups still in flight when the cook presses Print would delay it. The chosen design adds no
+  request per thumbnail; the one extra call happens at upload.
+- **A Storage trigger in CookPilot** that copies the original's token onto each new preview: a new
+  function on the shared production backend, run for every object in the bucket, with a window where
+  the preview has no token yet. More moving parts across two repos for the same result.
+- **Store the preview's address beside each photo:** a new field on every saved photo and a
+  migration for older books. Amelia chose not to migrate books (A-6).
+- **Keep previews off:** gives up the optimization, which Amelia wants kept.
+
+### Regression test
+
+**`lib/photoPreview.test.ts`, "carry a download token that grants the preview, never one of their own
+making".** Written first and watched fail for the reported reason: the derived preview link had no
+`token` (`token: null`, expected the preview's). It covers the three cases in one test: a recorded
+`previewToken`, the original's token, and no token. The existing expectation in the same file
+changed from a tokenless preview link to one carrying the original's token.
+
+### Validation so far
+
+| Check | Where | Result |
+|---|---|---|
+| Unit tests (new, fallback, existing) | vitest | pass |
+| Client can't set tokens | staging Storage API | confirmed (400 on upload and on update) |
+| Extra `previewToken` parameter harmless | staging, curl | same 200, same bytes |
+| Backfill adds the original's token to an existing preview | staging | `1 preview tokens added`; preview's tokens now equal the original's; re-run finds 0 |
+| Backfill gives a new preview both of a two-token original's tokens | staging | preview's tokens equal the original's two; re-run finds 0 |
+| A new upload records its preview's token and the rail asks with it | emulator, real Chromium | pass: the saved link carries `previewToken` (different from the original's token); the rail fetched the `….p.preview.jpg` with it, 640 px, HTTP 200 (`upload-token.json`, `upload-token-rail.png`; run with `CI=1`, a production build) |
+| `--tokens-only` on staging's two real uploads from 2026-12-08 (the same shape as production's since-494 photos) | staging | their previews now hold the original's token and keep their own; re-run finds 0 |
+
+**What none of these can show: a tokenless read refused and a token-carrying one allowed.** Staging
+doesn't enforce App Check, so tokenless and wrong-token reads there succeed through the open rules,
+and the emulator has no App Check at all. The production-equivalent check needs App Check enforced
+on staging Storage (below).
+
+### Enforcing App Check on staging Storage: what it needs
+
+Scope: **Storage only**, matching the problem found. Whether production enforces it on other
+services too is being compared separately.
+
+**Already in place.** The staging site initializes App Check: `lib/firebase/appCheck.ts` uses
+`ReCaptchaEnterpriseProvider` when `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` is set, and that
+key is in `.env.local.example` (docs/environments.md step 7). So staging pages already send App Check
+tokens; only enforcement is off. Worth confirming in the console before switching: App Check →
+Apps shows the staging web app registered with that Enterprise key, and its metrics show verified
+Storage requests from `staging.recipeprinter.com`.
+
+**The change.** Firebase console → `recipeprinter-staging` → App Check → APIs → Cloud Storage →
+Enforce. It takes effect within minutes and can be switched back the same way.
+
+**What it would break, and the fix for each:**
+
+- **Vercel preview URLs** (`*.vercel.app`): reCAPTCHA Enterprise only attests domains on the key's
+  allow-list. If only `staging.recipeprinter.com` is listed, a branch preview's photo uploads and
+  SDK reads would start failing. Either test on `staging.recipeprinter.com`, or add the preview
+  domain pattern to the key.
+- **Local `next dev` against staging:** needs `NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN` registered
+  under App Check → Apps → Manage debug tokens for the staging app.
+- **e2e:** the default run uses the emulators, which never start App Check, so nothing changes. A run
+  that opts into staging needs the same debug token.
+- **A staging monitor or other browser automation against staging:** a debug token, like the
+  production monitor already has.
+- **Photos shown through download links:** unaffected; token links skip App Check. Tokenless links
+  are refused, as in production, which is the point.
+- **Scripts and functions with admin or IAM credentials** (the backfill, seed scripts, CookPilot
+  functions): unaffected; App Check doesn't apply to them.
+
+### What validation remains, in order
+
+1. **Amelia enforces App Check on staging Storage** (above).
+2. **On `staging.recipeprinter.com`, this branch deployed there or opened from a matching preview
+   domain, signed in to a staging account:**
+   - check with curl that a tokenless preview link is refused and the token-carrying one returns 200;
+   - upload a photo, check its saved link has `previewToken`, the rail's request for its preview
+     returns 200 with that token, and the page and print use the original;
+   - run the backfill's token step on the staging rehearsal previews and check the rail shows them
+     with the original's token.
+3. **Production, each step with Amelia's approval:** ship the client change. Then run the token step
+   on the previews that already exist, the 25 from batch 1 and the 5 since PR 494
+   (`RP_PHOTO_BUCKET=cookpilot-bbecb.firebasestorage.app RP_PHOTO_PREFIX=recipeprinter/photos/users/ node scripts/photo-storage-backfill.mjs --tokens-only --apply --production`:
+   a metadata patch, no new objects; dry run first, which must say 30). Check with curl, never a browser on production, that one of them
+   returns 200 with its original's token and 401 without a token.
+4. **Then, still paused until Amelia says so:** the remaining batches, which now give each new
+   preview its original's token as they make it.
 
 ## Checks before the first production batch (2026-12-09)
 
