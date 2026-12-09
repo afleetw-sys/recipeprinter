@@ -163,6 +163,8 @@ test("a photo added to a recipe is still there after a reload and after leaving"
     mimeType: "image/png",
     buffer: Buffer.from(PHOTO_PNG, "base64"),
   });
+  // A new photo opens in Edit photo; Done finishes the pick.
+  await page.getByRole("dialog", { name: "Edit photo" }).getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("dialog", { name: "Recipe photo" })).toHaveCount(0);
   // Saving uploads it: the account holds the stored copy's address, never the
   // picked file (a blob: or data: URL that dies with the page).
