@@ -15165,3 +15165,17 @@ img[data-photo-zoom] {
   padding-left: 0;
   padding-right: 0;
 }
+
+/* A book opening with recipes waits here until they're laid out (see
+   app/print/state/bookOpening.tsx). The workspace stays mounted behind it. */
+.recipe-print-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--cp-body-background);
+}
+@media print {
+  .recipe-print-opening {
+    display: none;
+  }
+}

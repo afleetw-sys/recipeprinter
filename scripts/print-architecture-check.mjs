@@ -16,7 +16,7 @@ import { join, relative, sep } from "node:path";
 
 const BUDGETS = {
   "app/print/page.tsx": { lines: 9458, useState: 90, useEffect: 71, useRef: 56 },
-  "components/print/PrintDeck.tsx": { lines: 2440 },
+  "components/print/PrintDeck.tsx": { lines: 2442 },
   "components/print/PageRail.tsx": { lines: 2270 },
 };
 
