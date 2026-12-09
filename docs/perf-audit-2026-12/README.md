@@ -172,7 +172,10 @@ after; full layout sweep 18 of 18. On /print the theme picker's tiles load
 every theme font at open, which is why customers weren't hit; the harness
 (no picker) was. Raw: `raw/layout-*-fontfix.log`.
 
-### Step 6: older photos get the cache header and a preview, once (e2345f64)
+### Step 6: older photos get the cache header and a preview, once (branch claude/perf-photo-backfill)
+
+Not part of the performance release: it waits on the production go-ahead, so it
+lives on its own branch.
 
 `scripts/photo-storage-backfill.mjs`: sets the one-year immutable header and
 writes a 640 px preview beside each original, once per photo (no resizing
@@ -190,7 +193,8 @@ per-image bill for little gain. Not changed.
 
 ## Decisions that need Amelia
 
-1. **Run the photo backfill on production** (Step 6). Metadata patch plus a
+1. **Run the photo backfill on production** (Step 6, branch
+   `claude/perf-photo-backfill`). Metadata patch plus a
    new `….preview.jpg` beside each of 1,378 photos in `cookpilot-bbecb`; nothing
    deleted or rewritten. Then set `NEXT_PUBLIC_PHOTO_PREVIEWS_BACKFILLED=1` on
    Production in Vercel. Ready, not done.
