@@ -25,9 +25,12 @@ import type { PrintProjectContent, Section } from "@/types/recipe";
  * hold a book this size (see `SPLIT_CONTENT_LIMIT_BYTES`).
  */
 
-/** Off until the rollout above is done. While off, nothing writes parts; the
-    reader still understands them. */
-export const SPLIT_CONTENT_WRITES = false;
+/** On since 2026-12-09, when a customer's 681-recipe Paprika book (1,120 KB)
+    couldn't save (lib/bigBookSave.test.ts). CookPilot's sweep reading every
+    content document was deployed first. The reader ships in the same release:
+    an older tab finds no `content/main` in a split book and refuses to open it,
+    as described above. */
+export const SPLIT_CONTENT_WRITES = true;
 
 /** Written as parts once the recipes would pass this (about 72% of a document). */
 export const SPLIT_ABOVE_BYTES = 750_000;

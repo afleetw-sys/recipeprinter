@@ -5513,8 +5513,9 @@ export default function PrintPage() {
   useEffect(() => {
     const sourceId = projectMeta.meta.fillFromProjectId;
     const owner = cookPilotUser?.uid;
+    const bookBought = cookbookAccessStatus === "unlocked" || isCookbookProjectUnlocked(cookbookProjectId);
     if (fillingFromCardsRef.current) return;
-    if (!waitingRecipesMayArrive({ waitingIn: sourceId, signedIn: Boolean(owner), cookbookMode, bookBought: openBookBought, pro: proBookMember })) return;
+    if (!waitingRecipesMayArrive({ waitingIn: sourceId, signedIn: Boolean(owner), cookbookMode, bookBought, pro: proBookMember })) return;
     if (!sourceId || !owner) return;
     fillingFromCardsRef.current = true;
     void (async () => {
@@ -5587,7 +5588,7 @@ export default function PrintPage() {
     })();
     // The queue and meta setters are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectMeta.meta.fillFromProjectId, cookPilotUser, cookbookMode, openBookBought, proBookMember]);
+  }, [projectMeta.meta.fillFromProjectId, cookPilotUser, cookbookMode, cookbookAccessStatus, cookbookProjectId, proBookMember]);
 
 
   /**

@@ -823,7 +823,21 @@ async function loadPrintProjectOneShot(
     ]),
     onTimeout,
   );
-  return snap.exists() ? hydrate(snap.data(), contentSnap) : null;
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  if (data.contentVersion !== 3) return hydrate(data, contentSnap);
+  // A book too big for one document (lib/projectContentParts): its parts, once
+  // the parent has said how many, each one request. A part that can't be read
+  // throws, which falls back to the live read; never a book with a gap in it.
+  const count = Number(data.contentParts ?? 0);
+  const partSnaps = await withServerReadDeadline(
+    Promise.all(Array.from({ length: count }, (_, index) => getDoc(doc(db, ...projectPath, "content", contentPartId(index))))),
+    onTimeout,
+  );
+  return hydrateParts(
+    data,
+    partSnaps.map((part) => (part.exists() ? (part.data() as ContentPart) : undefined)),
+  );
 }
 
 /** The read every book used before `loadPrintProjectOneShot`, kept as its fallback. */

@@ -3,7 +3,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { flushQueueWrites, useQueue } from "@/lib/queue";
 import { PROJECT_CAPACITY_BYTES, projectItemBytes } from "@/lib/projectCapacity";
-import { FIRESTORE_DOCUMENT_LIMIT_BYTES } from "@/lib/projectSize";
+import { contentLimitBytes } from "@/lib/projectContentParts";
 import type { QueueItem } from "@/types/recipe";
 
 /**
@@ -65,7 +65,7 @@ test("a project stops taking recipes at its capacity, every way they come in, an
   act(() => result.current.configureImportGates({ singleRecipeOnly: false, cookbookMode: true, bookBought: true, onProjectFull }));
 
   // A library or Paprika batch keeps the recipes that fit, in order.
-  const batch = Array.from({ length: 30 }, (_, index) => readyItem(index));
+  const batch = Array.from({ length: 70 }, (_, index) => readyItem(index));
   let landed = 0;
   act(() => {
     landed = result.current.addReadyRecipes(batch);
@@ -83,7 +83,7 @@ test("a project stops taking recipes at its capacity, every way they come in, an
   await vi.waitFor(() => expect(result.current.items.every((item) => item.status === "ready")).toBe(true));
   const full = result.current.items;
   expect(projectItemBytes(full)).toBeGreaterThanOrEqual(PROJECT_CAPACITY_BYTES);
-  expect(projectItemBytes(full)).toBeLessThan(FIRESTORE_DOCUMENT_LIMIT_BYTES);
+  expect(projectItemBytes(full)).toBeLessThan(contentLimitBytes());
 
   // Full: every import is refused before it's parsed or metered, and a batch
   // adds nothing. What was there stays.
