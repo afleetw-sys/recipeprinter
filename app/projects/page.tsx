@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -218,6 +218,11 @@ export default function ProjectsPage() {
   } | null>(null);
   const [libraryLoading, setLibraryLoading] = useState(false);
   const [libraryError, setLibraryError] = useState<string | null>(null);
+  /** Deletes made on this page, for a load still under way to keep applying. */
+  const libraryEditsRef = useRef<{ gone: Set<string>; hidden: Array<LibraryRecipeDoc & { id: string }> }>({
+    gone: new Set(),
+    hidden: [],
+  });
 
   useEffect(() => {
     setView(storedView());
@@ -344,7 +349,17 @@ export default function ProjectsPage() {
     setLibraryLoading(true);
     setLibraryError(null);
     try {
-      setLibrary(await loadLibrary(user.uid, accountProjectIds ? accountProjectIds.split(",") : []));
+      // Shows what has arrived as it arrives. A delete made while the rest
+      // load is applied to each later part too, so it doesn't come back.
+      libraryEditsRef.current = { gone: new Set(), hidden: [] };
+      await loadLibrary(user.uid, accountProjectIds ? accountProjectIds.split(",") : [], (part) => {
+        const { gone, hidden } = libraryEditsRef.current;
+        const replaced = new Set(hidden.map((entry) => entry.id));
+        setLibrary({
+          docs: [...part.docs.filter((entry) => !gone.has(entry.id) && !replaced.has(entry.id)), ...hidden],
+          projects: part.projects,
+        });
+      });
     } catch {
       setLibraryError("We couldn’t load your recipes. Try again.");
     } finally {
@@ -409,6 +424,8 @@ export default function ProjectsPage() {
     try {
       const { deletedIds, hidden } = await removeLibraryRows(user.uid, rows);
       const gone = new Set(deletedIds);
+      deletedIds.forEach((id) => libraryEditsRef.current.gone.add(id));
+      libraryEditsRef.current.hidden.push(...hidden);
       setLibrary((current) =>
         current ? { ...current, docs: [...current.docs.filter((entry) => !gone.has(entry.id)), ...hidden] } : current,
       );
@@ -556,7 +573,8 @@ export default function ProjectsPage() {
         {showingRecipes ? (
           <RecipeLibrary
             rows={libraryRows}
-            loading={loading || libraryLoading || (!library && !libraryError)}
+            loading={loading || (!library && !libraryError)}
+            loadingMore={libraryLoading}
             error={libraryError}
             onRetry={() => {
               setLibraryError(null);
