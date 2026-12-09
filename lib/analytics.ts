@@ -751,6 +751,9 @@ type EventProps = {
     longTaskMs?: number;
     minutes: number;
   };
+  /** Adding stopped because the project's saved copy is full (lib/projectCapacity.ts):
+      `found` arrived, `kept` of them landed. Also a trigger for A-5. */
+  project_capacity_reached: { found: number; kept: number; cookbook: boolean };
   /** This tab's working copy couldn't be backed up to the device
       (lib/workingDraft.ts), once per page load: storage full or unavailable.
       `kb` is the size of the backup that didn't fit. */

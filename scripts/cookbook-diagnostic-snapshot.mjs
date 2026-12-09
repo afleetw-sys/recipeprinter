@@ -94,7 +94,26 @@ async function main() {
   // The split-storage model (lib/printProjects.ts): a large book's real recipe
   // content lives in a subdocument, not the parent. READ ONLY, same as above.
   let content = null;
-  if (data.contentVersion === 2) {
+  if (data.contentVersion === 3) {
+    // Split across documents (lib/projectContentParts, A-5): no content/main.
+    const count = Number(data.contentParts ?? 0);
+    const parts = await Promise.all(
+      Array.from({ length: count }, (_, index) => db.doc([...path.split("/"), "content", `part-${index}`].join("/")).get()),
+    );
+    const missing = parts.flatMap((snap, index) => (snap.exists ? [] : [index]));
+    const foreign = parts.flatMap((snap, index) => (snap.exists && snap.data().contentWriteId !== data.contentWriteId ? [index] : []));
+    const recipes = parts.reduce(
+      (sum, snap) => sum + (snap.exists ? (snap.data().sections ?? []).reduce((n, s) => n + (Array.isArray(s.items) ? s.items.length : 0), 0) : 0),
+      0,
+    );
+    console.log(`\nsplit book: ${count} parts, ${recipes} recipes`);
+    parts.forEach((snap, index) => {
+      if (snap.exists) console.log(`  part-${index}: ${(JSON.stringify(snap.data()).length / 1024).toFixed(1)} KB`);
+    });
+    if (missing.length) console.log(`  MISSING parts: ${missing.join(", ")}`);
+    if (foreign.length) console.log(`  parts from another save: ${foreign.join(", ")}`);
+    content = { parts: parts.map((snap) => (snap.exists ? snap.data() : null)) };
+  } else if (data.contentVersion === 2) {
     const contentPath = [...path.split("/"), ...CONTENT_SUFFIX];
     const contentSnap = await db.doc(contentPath.join("/")).get();
     if (contentSnap.exists) {

@@ -7,6 +7,7 @@ import { printProjectFingerprint, SAVE_TIMEOUT_MS, type PendingSave } from "@/li
 import type { PrintProject } from "@/types/recipe";
 import { markWorkingCopyRefused, rememberWorkingBase } from "@/lib/workingBase";
 import { projectContentBytes, projectTooLargeToSave } from "@/lib/projectSize";
+import { contentLimitBytes } from "@/lib/projectContentParts";
 
 /** Why a save didn't land, for `project_save_failed`. */
 export type SaveFailureReason = "too_large" | "timeout" | "conflict" | "offline" | "permission" | "adoption" | "other";
@@ -177,7 +178,7 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     // of which it used to try on every edit. Still a failure the cook sees and
     // can retry, as before. Splitting the recipes across documents is the real
     // fix (docs/engineering-roadmap.md, A-5).
-    if (projectTooLargeToSave(contentBytes)) {
+    if (projectTooLargeToSave(contentBytes, contentLimitBytes())) {
       console.warn("RecipePrinter: this book is too big to save in one document", { recipeCount, contentBytes });
       reportFailure("too_large");
       ctx.setSaveStatus("error");
