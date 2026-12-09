@@ -1,5 +1,12 @@
 # Photo backfill: the safest way to run it
 
+> **BLOCKED (2026-12-09, after batch 1).** Previews can't be read in production: App Check is
+> enforced on production Storage and the client asks for previews without a download token, so every
+> preview, including the ones new uploads have written since PR 494, gets HTTP 401. The remaining
+> preview batches are on hold until one of the options in
+> [Batch 1 result and what blocks the rest](#batch-1-result-and-what-blocks-the-rest) is chosen and
+> built. Nothing else is to run against production.
+
 Prepared 2026-12-09. **Nothing here has been run against production.** Running it needs Amelia's
 go-ahead in chat, step by step.
 
@@ -33,8 +40,9 @@ The client only asks for an older photo's preview where `NEXT_PUBLIC_PHOTO_PREVI
 
   `npm run verify` passes.
 - **Staging rehearsal: done today**, on this build (below).
-- **Production:** read-only count done. Nothing written. The first batch is prepared below and waits
-  for Amelia's approval.
+- **Production:** batch 1 (25 photos) ran on 2026-12-09 in the codebase audit session, with Amelia's
+  approval, and checked clean. Then it showed every preview returns 401 in production (App Check).
+  **Remaining batches blocked**; see the next section.
 
 ## The production count, explained
 
@@ -143,9 +151,136 @@ On `recipeprinter-staging.firebasestorage.app`, with 43 throwaway photos (genera
 The earlier rehearsal (2026-12-08, three seeded photos) is why staging's two real uploads already
 had everything.
 
+## Batch 1 result and what blocks the rest
+
+### What happened (2026-12-09)
+
+Batch 1 ran in the codebase audit session with Amelia's approval: `RP_PHOTO_LIMIT=25` under
+`recipeprinter/photos/users/`, `--apply --production`. It reported **25 headers set, 25 previews made,
+0 failed**. All 25 were checked: bytes, download tokens and content type unchanged, header set,
+preview present, nothing else touched, and each original still returns 200 through its token link.
+
+Then the unexpected part: **every preview returns 401 in production when fetched without a token**,
+the 25 new ones and also every `….p.preview.jpg` that uploads have written since PR 494. A tokenless
+original is refused the same way. Confirmed read only:
+
+- **App Check is enforced on production Storage** (since 2025-10-13) and **not enforced on
+  `recipeprinter-staging`**.
+- `previewUrlFor` (`lib/photoPreview.ts`) builds `…/o/<preview path>?alt=media`, with **no `token=`**.
+  It relies on `storage.rules` (`allow get: if true`), but with App Check enforced a request also needs an
+  App Check token, which a plain `<img>` request can't send. A URL carrying the object's download token
+  skips both rules and App Check, which is why every saved photo link (`getDownloadURL`, with
+  `token=`) works.
+- The live Storage ruleset matches the repo, so the rules aren't the cause.
+
+**Why nothing caught it.** The staging rehearsal read previews from a bucket without App Check
+enforcement, and the browser checks ran on emulators, where the app doesn't start App Check
+(`lib/firebase/client.ts`). No test reads production.
+
+**What it means for customers today:**
+
+- **PR 494's previews have probably never loaded in production.** For a photo uploaded since then, each
+  miniature asks for its preview, gets 401, and falls back to the original (`fallBackFromPreview`). So
+  the thumbnails are right, but each costs one wasted request and a short delay first, once per visit.
+  That's a little worse than before PR 494. It's small because it only affects photos uploaded since
+  then.
+- **The 25 batch-1 previews are inert.** Production's switch is off, so nothing asks for them. They're
+  harmless to leave.
+- **The cache header half of the backfill isn't affected.** Originals are read through token links,
+  which App Check doesn't block, and the header was verified on all 25. A `--headers-only` run
+  could go ahead on its own if Amelia wants the caching win without previews. That's a separate
+  decision, and it's on hold with everything else.
+
+### Options (not implemented)
+
+**1. The preview carries the original's download token.** Give each preview the *same* download
+token as its original (`firebaseStorageDownloadTokens` can hold more than one, comma-separated). The
+client then copies the `token=` from the original's URL onto the preview's
+(`previewUrlFor` keeps the query instead of dropping it).
+
+- *Cost per thumbnail:* none. Still one plain image request, cached by the browser.
+- *Security:* the token opens the preview, a smaller copy of a photo it already opens. Nothing new
+  is exposed.
+- *Since-494 uploads:* their previews have their own, different token, so they need a one-off
+  metadata patch: add the original's token to the preview. A production write, but metadata only,
+  idempotent (skip if already present), and the backfill script can do it beside its other work.
+  The 25 batch-1 previews get the same patch.
+- *New uploads:* the client must give the preview that token. Upload the original first, read its
+  token (`getMetadata` or `getDownloadURL`), then upload the preview with
+  `customMetadata: { firebaseStorageDownloadTokens: <token> }`. **Unverified:** whether the
+  Storage backend accepts a client-set token. That needs a staging test before anything else, because
+  if it refuses, this option needs a server step (a Cloud Function on finalize, or the backfill run
+  regularly) and gets much less attractive. It also turns the upload order around (today the preview
+  goes first so an original named `.p.jpg` always has one), so the failure handling changes too.
+- *Older builds:* unaffected. They never ask for previews of plain `.jpg` files, and today's
+  build asks for `.p.preview.jpg` without a token (still 401, still falling back) until it's replaced.
+- **Recommended**, if the client-set token works on staging.
+
+**2. The app asks for preview addresses through the SDK, with App Check.** The miniature calls
+`getDownloadURL(ref(previewPath))`. The SDK sends the App Check token, and the answer is a URL with the
+preview's own token, which the `<img>` then loads.
+
+- *Cost per thumbnail:* one extra metadata round trip to Storage before each preview (charged as a
+  Storage operation), so first paint of a miniature waits on two requests instead of one. A
+  175-recipe book loads the miniatures near the view, so tens of extra requests per visit. Answers
+  can be kept in memory for the visit, not across visits unless stored. A missing preview costs a
+  404 on that call instead of on the image.
+- `getBlob` instead would fetch the bytes through the SDK into a `blob:` URL. That loses the
+  browser's HTTP cache, so the one-year header is wasted, and it's slower. Not worth it.
+- It also brings `firebase/storage` into the rail's first render, where it's deliberately lazy today.
+- *Since-494 uploads:* work as they are, no data change (each preview already has its own token).
+  Same for batch 1 and the rest of the backfill.
+- *Older builds:* unaffected.
+- Workable, but it gives back much of what previews were for: fewer, faster requests.
+
+**3. Store the preview's address in the book.** At upload, save the preview's `getDownloadURL`
+beside the photo's URL. The client uses it when present.
+
+- No extra request per thumbnail. But it adds a field to every saved photo (one more shape the
+  compatibility paths carry), and backfilled photos would need their saved books rewritten to point
+  at their previews, which is a Firestore migration across customers' books. Amelia just chose not
+  to migrate books unnecessarily (A-6). **Not recommended.**
+
+**4. Keep previews off.** Make `previewUrlFor` stop deriving previews (or leave the switch off and
+also stop deriving for `.p.jpg`). Uploads can keep writing previews or stop.
+
+- *Cost:* none. Miniatures go back to downloading originals, exactly as before PR 494.
+- *Since-494 uploads:* the wasted 401 per thumbnail goes away. Their previews sit unused.
+- **Worth doing now whatever is chosen**, as a small fix that stops the wasted request. A fix gets
+  its test: it fails today because a `.p.jpg` derives a tokenless preview. Then option 1 or 2 turns
+  previews back on properly.
+
+(A server proxy route that reads previews with admin credentials was considered and set aside. It
+moves photo bandwidth onto Vercel and works around App Check rather than with it.)
+
+### Should staging enforce App Check like production?
+
+**Yes, for Storage**, and for anything else production enforces. This failure exists only because
+staging was looser than production. With enforcement on, staging needs:
+
+- a reCAPTCHA Enterprise key for staging;
+- App Check **debug tokens** for anything that reads staging from a machine (local `next dev` against
+  staging, the staging monitor, e2e runs that opt into staging), as the production monitor already
+  needs;
+- a check after switching it on that `staging.recipeprinter.com` still loads photos and signs in.
+
+It's a console setting on the staging project, so no customer is affected, but it changes how every
+session tests against staging. Amelia decides when. Whichever option is chosen, its rehearsal must
+run on staging *with enforcement on*, and with one real browser read of a production preview,
+which needs Amelia's approval, before any more preview batches.
+
+### Confirming the 401 in a browser
+
+Not done. The 401 was confirmed with read-only requests. Loading production in a browser needs
+Amelia's approval (and never in a way that reaches PostHog). It adds little beyond what the requests
+showed.
+
 ## Checks before the first production batch (2026-12-09)
 
-Amelia asked for three things before any production write. All three **pass**.
+Amelia asked for three things before any production write. All three **pass**, but the browser
+check ran without App Check (emulators, and a staging bucket that doesn't enforce it), so it couldn't
+see the production 401 described above. The fallback it proved is what has kept production's
+thumbnails correct since PR 494.
 
 | Check | Result | Evidence |
 |---|---|---|
@@ -215,7 +350,7 @@ No app code does, and the only person who'd see a stale copy is that account's o
 `allow create` with `resource == null` would have the platform enforce write-once; it's a rules
 deploy to the shared bucket, so it's Amelia's call.
 
-## First production batch (prepared, NOT run)
+## First production batch (ran 2026-12-09 as batch 1; later batches BLOCKED)
 
 Writes run from Amelia's machine with her `gcloud` sign-in. Every step waits for her go-ahead.
 
@@ -275,9 +410,10 @@ than before the batch.
 so there's nothing customer-facing to undo; a bad preview is deleted by name with
 `gcloud storage rm` (a production delete: its own go-ahead).
 
-## After the first batch
+## After the first batch (BLOCKED, see above)
 
-Each step waits for a go-ahead.
+On hold until a preview option is chosen, built and rehearsed on staging with App Check enforced.
+Each step then waits for a go-ahead.
 
 1. Previews for the rest of the account photos:
    `RP_PHOTO_PREFIX=recipeprinter/photos/users/ … --apply --production`.
