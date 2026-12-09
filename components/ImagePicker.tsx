@@ -137,9 +137,15 @@ export function ImagePicker({
   const [open, setOpen] = useState(false);
   // The photo the crop editor is open on, or null for the picker itself.
   const [editing, setEditing] = useState<string | null>(null);
+  // The crop editor was opened by uploading a photo to a single-photo picker,
+  // so its Done finishes the whole pick (closes) rather than going back to it.
+  const [editingUpload, setEditingUpload] = useState(false);
   useEffect(() => {
     if (!open) setEditing(null);
   }, [open]);
+  useEffect(() => {
+    if (!editing) setEditingUpload(false);
+  }, [editing]);
   const onOpenChangeRef = useRef(onOpenChange);
   onOpenChangeRef.current = onOpenChange;
   useEffect(() => {
@@ -308,11 +314,20 @@ export function ImagePicker({
         for (const file of files.slice(0, room)) added.push(await storePickedPhotoFile(file));
         keepUploads(added);
         onGridChange([...selectedGrid, ...added]);
+        // One new photo goes straight to Edit photo; Done comes back here.
+        if (added.length === 1 && gridCrop) setEditing(added[0]);
       } else {
         const url = await storePickedPhotoFile(files[0]);
         keepUploads([url, current]);
         onSelect(url);
-        setOpen(false);
+        // A recipe photo can be cropped, so a new one opens in Edit photo
+        // and Done closes the picker. Others close as choosing a tile does.
+        if (recipeMode) {
+          setEditing(url);
+          setEditingUpload(true);
+        } else {
+          setOpen(false);
+        }
       }
     } catch (uploadError) {
       console.warn("RecipePrinter: image upload failed", uploadError);
@@ -389,6 +404,11 @@ export function ImagePicker({
       : editing === current
         ? crop
         : undefined;
+  // The upload landed but the page offers no crop for it: nothing to edit, so
+  // finish the pick as before.
+  useEffect(() => {
+    if (editingUpload && editing && editing === current && !editTarget) setOpen(false);
+  }, [editingUpload, editing, current, editTarget]);
   const editorContent =
     editing && editTarget ? (
       <PhotoCropEditor url={editing} aspect={editTarget.aspect} crop={editTarget.value} onChange={editTarget.onChange} />
@@ -752,7 +772,7 @@ export function ImagePicker({
       >
         Reset
       </button>
-      <button type="button" className="btn btn-primary btn-compact" onClick={() => setEditing(null)}>
+      <button type="button" className="btn btn-primary btn-compact" onClick={() => (editingUpload ? setOpen(false) : setEditing(null))}>
         Done
       </button>
     </div>
