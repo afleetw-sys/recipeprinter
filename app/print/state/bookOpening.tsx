@@ -43,15 +43,53 @@ export function useBookOpening({
   return Boolean(openingWithRecipes && !layoutCurrent);
 }
 
+/** When the page began waiting to show its book, for `PrintLoadingScreen`'s
+    "still loading". Once per page, so the loading screens share one count. */
+export function useWaitingSince(): number {
+  const [since] = useState(() => Date.now());
+  return since;
+}
+
+/** How long the loading screen waits before saying it's still going. */
+const STILL_LOADING_AFTER_MS = 10_000;
+
+/** What the loading screen says, and what it says once it has run long. */
+export function loadingLabels(accountProject: boolean): { label: string; slowLabel: string } {
+  return accountProject
+    ? { label: "Loading your project…", slowLabel: "Still loading. Big books take a little longer…" }
+    : { label: "Preparing…", slowLabel: "Still preparing…" };
+}
+
 /**
  * The page's loading screen. `over` lays it over the workspace, which stays
  * mounted underneath laying the book out, so the two waits read as one.
+ *
+ * Past 10 seconds it says it's still going, so a long wait (a first open of a
+ * 700-recipe book lays every page out, about 20 s on a laptop) doesn't look
+ * stuck. `since` is when the page started waiting, shared by both screens, so
+ * the count doesn't restart when one hands over to the other.
  */
-export function PrintLoadingScreen({ label, over = false }: { label: string; over?: boolean }) {
+export function PrintLoadingScreen({
+  label,
+  slowLabel,
+  since,
+  over = false,
+}: {
+  label: string;
+  slowLabel: string;
+  since: number;
+  over?: boolean;
+}) {
+  const [slow, setSlow] = useState(() => Date.now() - since >= STILL_LOADING_AFTER_MS);
+  useEffect(() => {
+    if (slow) return;
+    const timer = window.setTimeout(() => setSlow(true), Math.max(0, since + STILL_LOADING_AFTER_MS - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [slow, since]);
   return (
     <div className={`h-full flex flex-col${over ? " recipe-print-opening" : ""}`}>
       <SiteHeader sticky chrome />
-      <RecipeLoadingState className="flex-1" label={label} />
+      <RecipeLoadingState className="flex-1" label={slow ? slowLabel : label} />
     </div>
   );
 }
