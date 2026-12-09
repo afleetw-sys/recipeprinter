@@ -10,6 +10,7 @@ import { FeatureCards } from "@/components/seo/FeatureCards";
 import { PickerRow } from "@/components/seo/PickerRow";
 import { LandingClose } from "@/components/seo/LandingClose";
 import { Breadcrumb } from "@/components/seo/Breadcrumb";
+import { SeoCapture } from "@/components/seo/SeoCapture";
 import { absoluteUrl, breadcrumbNode, pageMetadata } from "@/lib/seo";
 import { SEO_LANDING_PAGES } from "@/lib/seoLandingPages";
 import { IMPORT_CARDS, PRINT_CARDS, YOURS_CARDS } from "@/lib/seoFeatureCards";
@@ -68,7 +69,14 @@ export default function FeaturesPage() {
         h1="A recipe printer for the ones worth keeping"
         lede="Recipes live on screens and get cooked in kitchens. RecipePrinter turns them into clean pages and recipe cards you can print, save, and keep."
         above={<Breadcrumb trail={TRAIL} />}
-        actions={<LandingCta href="/" label="Start printing for free" />}
+        // The import box itself, where the button used to send visitors to
+        // the homepage to find it (Round 1, R1-04). This page ranks for
+        // "recipe printer", so the printer belongs on its first screen.
+        actions={
+          <div className="mx-auto w-full max-w-xl text-left">
+            <SeoCapture />
+          </div>
+        }
       />
 
       <LandingSection

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImportPanel } from "@/components/ImportPanel";
 import { stashPendingImport } from "@/lib/pendingImport";
+import { useProjectMeta } from "@/lib/project";
 import { track } from "@/lib/analytics";
 import type { ImportTab, QueueItem } from "@/types/recipe";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
@@ -34,6 +35,7 @@ import { handoffDedupeInput, refuseImportIfSpent } from "@/lib/importMeter";
  */
 function useHandoff() {
   const router = useRouter();
+  const { meta, hydrated } = useProjectMeta();
   const [busy, setBusy] = useState(false);
   const [handoffError, setHandoffError] = useState<string | null>(null);
 
@@ -65,7 +67,14 @@ function useHandoff() {
       setHandoffError("We couldn't open that recipe. Please try again.");
       return;
     }
-    router.push("/print");
+    // /print reopens whatever this browser last had open. When that is a
+    // cookbook, the recipe was added to the book instead of opening a page to
+    // print (Round 1, R1-01), so the book is set aside first, on the way, the
+    // same way the homepage sets it aside: it stays on this device's shelf
+    // and in the account. Until this page has read the working copy, take the
+    // careful way: the stop on the way checks for itself.
+    const bookOpen = !hydrated || Boolean(meta.cookbookMode || meta.cookbookIntent);
+    router.push(bookOpen ? "/print-cards?from=landing" : "/print");
   }
 
   return { busy, handoff, handoffError };
@@ -113,6 +122,8 @@ export function SeoCapture({
         // show — see PrinterWorkspace, which does the same.
         items={[]}
         workspace
+        // Not on the Paprika page, which leads with its own export.
+        mostSites={!primarySource}
         initialMode={initialMode}
         primarySource={primarySource}
         fieldCopy={{ mode: initialMode, label: fieldLabel, placeholder, uploadTitle }}

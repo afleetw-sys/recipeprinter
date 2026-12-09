@@ -9,7 +9,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import { TOUCH_ZOOM_RANGE, zoomFromPinch, zoomFromWheel } from "@/lib/deckZoom";
+import { TOUCH_ZOOM_RANGE, pageOverflowsDeck, zoomFromPinch, zoomFromWheel } from "@/lib/deckZoom";
 
 /** A recipe card's 100% on a desktop, as a share of the window fit. */
 const CARD_FIT_SHARE = 0.75;
@@ -25,10 +25,6 @@ const DECK_SCROLL_PADDING_TOP = 72;
     enough to ride out the gaps between events in a slow pinch, short enough
     that the settle still feels like part of the same movement. */
 const ZOOM_SETTLE_MS = 140;
-/** How far inside the window a page has to come back before snapping resumes.
-    Wider than any scrollbar the toggle itself adds, so leaving free scroll can
-    never immediately re-enter it. */
-const FREE_SCROLL_EXIT_SLACK = 16;
 
 /**
  * Which layout /print uses: the phone one (a page per screen, the top bar and
@@ -465,30 +461,19 @@ export function useDeckScroller({
        * putting scrollbars on a deck at rest.
        */
       /**
-       * Hysteresis, and never re-snapping mid-pinch.
+       * Never re-snapping mid-pinch.
        *
-       * Crossing this threshold flips three things in one frame:
-       * `scroll-snap-type` between `y mandatory` and `none`, 20px of inline
-       * padding, and the scrollbars. The third feeds back into the first —
-       * a scrollbar appearing changes `clientWidth`, which changes `availW`,
-       * which is one side of this very comparison. Sat exactly on the
-       * boundary, that is an oscillator, and the zoom that used to be rounded
-       * to whole percents now lands there and stays.
-       *
-       * So the thresholds differ by direction. Free scroll starts the moment a
-       * page genuinely overflows, and ends only once it fits with room to
-       * spare — a gap wider than any scrollbar the toggle itself can add.
-       *
-       * And snapping never comes BACK during a live pinch. Turning it off
-       * mid-gesture is what someone zooming in wants; turning it on makes the
-       * browser re-snap under fingers that are still moving, which is the
-       * lurch that reads as the zoom fighting you.
+       * Crossing the threshold flips `scroll-snap-type` between `y mandatory`
+       * and `none` and 20px of inline padding in one frame. Turning snapping
+       * off mid-gesture is what someone zooming in wants; turning it back on
+       * makes the browser re-snap under fingers that are still moving, which
+       * is the lurch that reads as the zoom fighting you. The threshold itself
+       * is `pageOverflowsDeck`, which says why it has no hysteresis.
        */
-      const free = el.dataset.freeScroll === "true";
-      const margin = free ? FREE_SCROLL_EXIT_SLACK : 1;
-      const overflows =
-        pageHeight * scale > (mobile ? availH : snapportHeight) + margin ||
-        pageWidth * scale > availW + margin;
+      const overflows = pageOverflowsDeck(
+        { width: pageWidth * scale, height: pageHeight * scale },
+        { width: availW, height: mobile ? availH : snapportHeight },
+      );
       if (overflows) {
         el.dataset.freeScroll = "true";
       } else if (!zoomGestureRef.current) {

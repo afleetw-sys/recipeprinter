@@ -3,7 +3,7 @@ import { pageMetadata, SITE_NAME } from "@/lib/seo";
 import type { ImportTab } from "@/types/recipe";
 import { PRO_ANNUAL_PRICE_FALLBACK, PRO_MONTHLY_PRICE_FALLBACK } from "@/lib/proProduct";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
-import { PAPRIKA_EXPORT_SENTENCE, PAPRIKA_EXPORT_STEPS } from "@/lib/paprikaExportSteps";
+import { PAPRIKA_EXPORT_GROUPS, PAPRIKA_EXPORT_SENTENCE } from "@/lib/paprikaExportSteps";
 import { FREE_COOKBOOK_RECIPES, FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 
 /** Icon slugs a value-prop chip can use, resolved to real icons in the template. */
@@ -249,6 +249,9 @@ export type SeoLandingPage = {
   howTo?: { name: string; text: string; links?: { phrase: string; href: string }[] }[];
   /** Heading over the how-to section. Defaults to "How it works". */
   howToHeading?: string;
+  /** One line straight after the how-to steps, with phrases linked like
+      `howTo`'s: the gift pages offer the gift there (Round 1, R1-07). */
+  howToAfter?: { text: string; links?: { phrase: string; href: string }[] };
   /**
    * "Other ways to …" section: the ways to get the same result without
    * RecipePrinter. Sits after the feature rows and before the FAQ. Neutral
@@ -336,7 +339,9 @@ export type SeoLandingPage = {
         by where we look best. */
     groups: {
       title: string;
-      rows: { feature: string; us: ComparisonValue; them: ComparisonValue }[];
+      /** `plain`: the row's values are facts, not answers to a yes-or-no
+          question ("Nothing, any browser"), so they show without a tick. */
+      rows: { feature: string; us: ComparisonValue; them: ComparisonValue; plain?: boolean }[];
     }[];
   };
   /** Real printed-card photo keys (PRINTED_CARDS) for the examples gallery. */
@@ -717,6 +722,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-card-printer",
+    captureReassurance: "4×6 cards come with Pro. Full pages print free.",
     contentUpdated: "2026-10-05",
     copyReviewed: "2026-09-09",
     primaryKeyword: "printable recipe card generator",
@@ -821,6 +827,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "print-multiple-recipes",
+    captureReassurance: "Printing several recipes at once comes with Pro. Printing one at a time is free.",
     contentUpdated: "2026-10-10",
     copyReviewed: "2026-10-05",
     primaryKeyword: "print multiple recipes",
@@ -972,6 +979,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Keep the card, cook from a copy",
         body:
           "A handwritten recipe card holds more than the recipe: the handwriting, the notes in the margin, the marks from every time it was made. Digitize it from a photo and you get a typed copy to cook from, print again, and share with family, while the original stays safe in the recipe box.",
+        afterBody: "Have a whole box of them? You can turn a box of handwritten cards into a cookbook.",
+        links: [{ phrase: "turn a box of handwritten cards into a cookbook", href: "/handwritten-recipes-to-cookbook" }],
         image: "handwritten-to-printed",
       },
       {
@@ -1174,7 +1183,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "The pin itself is enough",
         image: "steps",
         body:
-          "Plenty of pins never link out to a recipe at all. Some have it typed into the description, and some have it only in the image. Paste the pin's link either way. RecipePrinter follows the link when there's one, reads the description when there'sn't, and reads the pin's own image when that's all there is.",
+          "Plenty of pins never link out to a recipe at all. Some have it typed into the description, and some have it only in the image. Paste the pin's link either way. RecipePrinter follows the link when there's one, reads the description when there isn't, and reads the pin's own image when that's all there is.",
       },
       {
         heading: "A board is for saving, a card is for cooking",
@@ -1202,7 +1211,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         // already run into.
         question: "Why are so many of my older pins dead links?",
         answer:
-          "Blogs move, close, or get reorganised, and the pin keeps its photograph long after the recipe behind it is gone. A printed card doesn't depend on any of that. Once it's in the box, it stays whatever happens to the site it came from.",
+          "Blogs move, close, or get reorganized, and the pin keeps its photograph long after the recipe behind it is gone. A printed card doesn't depend on any of that. Once it's in the box, it stays whatever happens to the site it came from.",
       },
       {
         question: "Can I print a whole board at once?",
@@ -1407,7 +1416,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I print recipes from Facebook Reels?",
         answer:
-          "Yes. Paste the Reel link into RecipePrinter. It can read the recipe from the Reel caption, a linked recipe, or the image when needed.",
+          "Yes. Paste the Reel link into RecipePrinter. It reads the recipe from the caption, the creator's own comment, a recipe site the post links to, or text in the post's photo.",
       },
       {
         question: "What if the recipe is only shown in a photo?",
@@ -1610,7 +1619,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Open the export in RecipePrinter",
-        text: "Drop the .paprikarecipes file into RecipePrinter. It's read in your browser, never uploaded.",
+        text: "Drop the .paprikarecipes file, or the folder an HTML export makes, into RecipePrinter. It's read in your browser, never uploaded.",
       },
       {
         name: "Choose recipes",
@@ -1639,7 +1648,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "bound-cookbook",
         body:
           "Export a large Paprika collection and decide what to print after you open it in RecipePrinter. Choose just a few recipes, or use RecipePrinter Pro to print several recipes at once for a recipe box or binder.",
-        afterBody: "Want them all in one bound book? Make a cookbook from your Paprika recipes.",
+        afterBody: "Want them all in one cookbook? Make a cookbook from your Paprika recipes.",
         links: [{ phrase: "Make a cookbook from your Paprika recipes", href: "/paprika-to-cookbook" }],
       },
     ],
@@ -1648,7 +1657,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What file does Paprika export?",
         answer:
-          "Paprika can export recipes in a .paprikarecipes file that contains the recipes and their saved details. Open that export in RecipePrinter to browse and print the recipes inside.",
+          "Paprika exports in two formats: a .paprikarecipes file, or HTML, which saves a folder with a page for each recipe. RecipePrinter opens either one, so you can browse and print the recipes inside.",
       },
       {
         question: "Does my Paprika library get uploaded?",
@@ -1938,7 +1947,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "Is it free?",
-        answer: `Yes, for full-page recipes. Importing from a link, editing, and printing or saving a full-page recipe are free, with no account. RecipePrinter Pro (${PRO_MONTHLY_PRICE_FALLBACK} or ${PRO_ANNUAL_PRICE_FALLBACK}) adds 4×6 recipe cards, premium themes, and printing several recipes at once.`,
+        answer:
+          "Yes, printing full pages is free. Without Pro you can import 10 recipes every 30 days. Pro gives unlimited link and text imports, 4×6 cards and printing several recipes at once.",
       },
     ],
     links: [
@@ -2045,7 +2055,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I print recipes I've saved on Instagram or TikTok?",
         answer:
-          "Yes. Paste the post's link into RecipePrinter. On Instagram, it reads the recipe from the caption. On TikTok, it checks the caption and, when the video has them, its spoken captions and on-screen text. Some posts don't include the full recipe, so check it before you print.",
+          "Yes. Paste the post's link into RecipePrinter. On Instagram, it reads the recipe from the caption, the creator's own comment, a recipe site the post links to, or text in the post's photo. On TikTok, it checks the caption and, when the video has them, its spoken captions and on-screen text. Some posts don't include the full recipe, so check it before you print.",
         links: [
           { href: "/print-instagram-recipes", label: "Print Instagram recipes" },
           { href: "/print-tiktok-recipes", label: "Print TikTok recipes" },
@@ -2242,6 +2252,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "cookpilot-export",
         body:
           "Recipes tend to end up everywhere: browser bookmarks, Pinterest boards, saved social posts, recipe apps, screenshots, photos, and handwritten cards. RecipePrinter brings those different sources into one workflow so you can turn the recipes you want to keep into a consistent printed collection.",
+        afterBody: "If your recipes are in Paprika, you can print them or make a cookbook from your export.",
+        links: [
+          { phrase: "print them", href: "/print-paprika-recipes" },
+          { phrase: "make a cookbook from your export", href: "/paprika-to-cookbook" },
+        ],
       },
       {
         heading: "Organize printed recipes in a recipe box or binder",
@@ -2366,8 +2381,14 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "No template to fill in",
         body:
           "Printable binder kits give you blank pages to write on or retype into. Here you bring the recipe in from its link, app, photo, or card, and the page is laid out for you, ingredients and steps already in place.",
-        afterBody:
+        afterBody: [
           "A food blog, a recipe app, a screenshot from a group chat, a handwritten card: every recipe binder page comes out in the same layout and the same type, so the binder reads as one collection instead of a stack of printouts.",
+          "If your recipes are in Paprika, you can print them or make a cookbook from your export.",
+        ],
+        links: [
+          { phrase: "print them", href: "/print-paprika-recipes" },
+          { phrase: "make a cookbook from your export", href: "/paprika-to-cookbook" },
+        ],
         image: "addrecipes-cookbook",
         imageAlt:
           "The Add recipes dialog with its four sources: a recipe link, a recipe app, an image, or pasted text.",
@@ -2534,6 +2555,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "card-in-box",
         body:
           "Keep the handwritten recipe card somewhere safe and use the clean RecipePrinter version for everyday cooking. You can print a fresh copy for a recipe box or binder while preserving the original handwriting, notes, stains, and history.",
+        afterBody: "Have a whole box of them? You can turn a box of handwritten cards into a cookbook.",
+        links: [{ phrase: "turn a box of handwritten cards into a cookbook", href: "/handwritten-recipes-to-cookbook" }],
       },
     ],
     cookbookPitch: true,
@@ -2937,6 +2960,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     layout: "capture-first",
     heroImage: "bound-cookbook",
     importSubmitLabel: "Start a cookbook",
+    // Round 1, R1-05: what the button does, said under it.
+    importHint: "Opens the cookbook builder. Add your first recipe from a link, photo or screenshot.",
     title: "Online Cookbook Maker That Skips the Retyping",
     description:
       "Paste links, screenshots or photos of handwritten cards and they're laid out as your own cookbook. Try it free; $19.99 covers every recipe, copy and edit.",
@@ -2955,6 +2980,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         { slug: "handwritten-recipes-to-cookbook", description: "Photograph a stack of handwritten cards and make them into one book.", icon: "pencil" },
         { slug: "paprika-to-cookbook", description: "Open your Paprika export and sort those recipes into chapters.", icon: "apps" },
         { slug: "how-to-print-a-cookbook", description: "Print at home, at a copy shop, or with Lulu or Blurb.", icon: "print" },
+        { slug: "printable-cookbook-pdf", description: "Download the finished book as a PDF and print it wherever you like.", icon: "book" },
       ],
     },
     howToHeading: "How the cookbook maker works",
@@ -3528,7 +3554,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       // server (see lib/paprikaImport.ts and /print-paprika-recipes' FAQ).
       {
         name: "Open the file in your cookbook",
-        text: "Start a cookbook, choose Add recipes, then Recipe apps and Paprika, and pick the .paprikarecipes file. It's read in your browser.",
+        text: "Start a cookbook, choose Add recipes, then Recipe apps and Paprika, and pick the .paprikarecipes file or the HTML export's folder. It's read in your browser.",
       },
       {
         name: "Build the chapters",
@@ -3541,14 +3567,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     // The steps are shared with the app's own "How to export" help and the
     // both Paprika pages' how-to steps (lib/paprikaExportSteps.ts).
-    // TODO(paprika-export): one card for every device until Amelia confirms
-    // the menu names on iPhone and Mac; split by device then if they differ.
     guideSteps: {
       id: "export-from-paprika",
       heading: "How to export your recipes from Paprika",
       intro:
-        "RecipePrinter opens your Paprika export, the .paprikarecipes file Paprika saves. A single exported recipe (.paprikarecipe) or a zipped export works too.",
-      groups: [{ title: "In the Paprika app", steps: [...PAPRIKA_EXPORT_STEPS] }],
+        "RecipePrinter opens your Paprika export in either format: the .paprikarecipes file, or the folder an HTML export makes. A single exported recipe (.paprikarecipe) or a zipped export works too.",
+      groups: PAPRIKA_EXPORT_GROUPS.map((group) => ({ title: group.title, steps: [...group.steps] })),
     },
     featureSections: [
       {
@@ -3619,7 +3643,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What file do I need from Paprika?",
         answer:
-          "The .paprikarecipes file Paprika saves when you choose Export Recipes with the Paprika Recipe Format. It holds your recipes and their photos.",
+          "Either export Paprika makes: the .paprikarecipes file, or the folder its HTML export saves. Both hold your recipes and their photos.",
       },
       {
         question: "Do my Paprika photos come with the recipes?",
@@ -3710,6 +3734,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         text: "Download the PDF to print at home or send to a print shop for binding.",
       },
     ],
+    howToAfter: {
+      text: "Short on time? Give them the cookbook to make themselves, with a printable gift card.",
+      links: [{ phrase: "Give them the cookbook to make themselves", href: "/gift" }],
+    },
     featureSections: [
       {
         heading: "Make a cookbook gift from family recipes",
@@ -3984,7 +4012,18 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         text: "Print it at home, or send the PDF to a print service that binds and ships it.",
       },
     ],
+    howToAfter: {
+      text: "Short on time? Give them the cookbook to make themselves, with a printable gift card.",
+      links: [{ phrase: "Give them the cookbook to make themselves", href: "/gift" }],
+    },
     featureSections: [
+      {
+        // Seasonal, Round 1 (R1-06): revert this section on Dec 26 and change
+        // nothing else on the page until January.
+        heading: "Is there still time?",
+        body:
+          "Collecting recipes from relatives is usually the slow part. Once you have them, you can build the book and print a copy at home the same day. If you want a bound copy from a print service, check its holiday cutoff first, or print one at home for Christmas and order the bound one after. Buying the cookbook covers any changes and downloads after that.",
+      },
       {
         heading: "Collect family recipes before Christmas",
         image: "handwritten-card",
@@ -4412,7 +4451,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           title: "Keeping them",
           rows: [
             { feature: "Saving recipes to come back to", us: "Unlimited with a free account", them: "20 free, then paid" },
-            { feature: "Bound cookbook with a cover and chapters", us: "10-recipe preview free; $19.99 to download or add more", them: false },
+            { feature: "Cookbook with a cover and chapters", us: "10-recipe preview free; $19.99 to download or add more", them: false },
           ],
         },
         {
@@ -4484,7 +4523,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "A card, a page, or the whole cookbook",
         proof: "card",
         body:
-          "ReciScan ends in a bound book from its own press, starting at $18 for fifty pages. RecipePrinter hands you the file: a 4×6 card for the box by the stove, a full page for a binder, or a bound cookbook with a cover and chapters. Printing one card tonight doesn't rule out the cookbook.",
+          "ReciScan ends in a bound book from its own press, starting at $18 for fifty pages. RecipePrinter hands you the file: a 4×6 card for the box by the stove, a full page for a binder, or a cookbook with a cover and chapters. Printing one card tonight doesn't rule out the cookbook.",
       },
       {
         heading: "Nothing to install",
@@ -4526,8 +4565,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         {
           title: "Getting started",
           rows: [
-            { feature: "What you have to install", us: "Nothing, any browser", them: "The iPhone or Android app" },
-            { feature: "What it costs to start", us: "Free, no account", them: "Free app, $\u20604.99 a month for extras" },
+            { feature: "What you have to install", us: "Nothing, any browser", them: "The iPhone or Android app", plain: true },
+            { feature: "What it costs to start", us: "Free, no account", them: "Free app, $\u20604.99 a month for extras", plain: true },
           ],
         },
       ],
@@ -4945,7 +4984,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Is it hard to get the book printed myself?",
         answer:
-          "No. When you download, RecipePrinter suggests a printer for the binding you picked, such as Lulu for a spiral-bound book or Blurb for a hardcover. You upload the file there, and they print, bind and ship it to you. For a simple copy, a home printer or a local copy shop works too.",
+          "No. Choose where you'll print it, and RecipePrinter sizes the pages and cover for that printer. Lulu does coil-bound and hardcover books: you upload the file there, and they print, bind and ship it to you. For a simple copy, a home printer or a local copy shop works too.",
         links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
       },
       {
