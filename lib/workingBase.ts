@@ -112,3 +112,14 @@ export function unsavedEditsBase(projectId: string | undefined): number | null {
   const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
   return isWorkingBase(base) && base.projectId === projectId && base.unsaved ? base.revision : null;
 }
+
+/**
+ * Whether the account already holds this tab's working copy of `projectId`
+ * exactly as it stands: it was loaded or saved there and hasn't changed since.
+ * Setting such a copy aside loses nothing, so it needs no shelf copy first.
+ */
+export function accountHoldsWorkingCopy(projectId: string | undefined): boolean {
+  if (!projectId) return false;
+  const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
+  return isWorkingBase(base) && base.projectId === projectId && !base.unsaved;
+}

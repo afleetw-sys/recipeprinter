@@ -9,6 +9,7 @@ import { useHomeKind, type ImportKind } from "@/components/HomeKind";
 import { useQueue } from "@/lib/queue";
 import { useProjectMeta } from "@/lib/project";
 import { fileProjectLocally } from "@/lib/localProjects";
+import { accountHoldsWorkingCopy } from "@/lib/workingBase";
 import { purchaseReturnPath } from "@/lib/purchaseAfterSignIn";
 import { stashPendingImport, type PendingImport } from "@/lib/pendingImport";
 import { imageLabel, validateImageFiles } from "@/lib/imageImport";
@@ -158,7 +159,9 @@ export function PrinterWorkspace({
     //
     // An empty project has nothing to file and nothing to lose, so it just
     // releases.
-    if (hasPrintable && !fileProjectLocally(items, meta)) return;
+    // A book the account already holds as it is loses nothing by being
+    // released, even when it is too big for the shelf.
+    if (hasPrintable && !fileProjectLocally(items, meta) && !accountHoldsWorkingCopy(meta.projectId)) return;
     leftCookbookRef.current = true;
     clear();
     startNewProject();
