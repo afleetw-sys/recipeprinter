@@ -23,7 +23,7 @@ import { RenameProjectDialog } from "@/components/RenameProjectDialog";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { useProjectMeta } from "@/lib/project";
 import { useQueue } from "@/lib/queue";
-import { releaseWorkingProject } from "@/lib/releaseWorkingProject";
+import { startInPlaceOfWorkingProject } from "@/lib/releaseWorkingProject";
 import { useRouter } from "next/navigation";
 import { BookIcon, CheckIcon, ChevronRightIcon, ICON_SIZE, PencilIcon, PlusIcon, SortIcon, SpinnerIcon, TrashIcon } from "@/components/icons";
 import {
@@ -55,6 +55,9 @@ import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
 type LibraryView = "recipes" | "projects";
 type ProjectSort = "updated" | "oldest" | "az";
 const VIEW_KEY = "recipeprinter:library-view:v1";
+
+/** Why a new project didn't start: the open one couldn't be set aside yet. */
+const OPEN_PROJECT_STILL_SAVING = "Your open project is still saving. Try again in a moment.";
 
 function storedView(): LibraryView {
   try {
@@ -160,10 +163,11 @@ export default function ProjectsPage() {
    * cards, and a second saved copy of the book once autosave ran. The open
    * project is filed to the on-device shelf first, so it stays in the library
    * under its own id and its own purchase (see `releaseWorkingProject`). If the
-   * shelf cannot be written to, the queue is left alone rather than lose the
-   * book.
+   * shelf cannot be written to and the account doesn't hold the book as it is,
+   * nothing starts and the page says so: the queue is left alone rather than
+   * lose the book, and a new id over it would save it a second time.
    *
-   * Always opens the workspace, empty-handed or not.
+   * Otherwise always opens the workspace, empty-handed or not.
    *
    * It used to send a cook with no recipes to the importer at `/` instead, with
    * `cookbookIntent` carrying the choice across that detour. The detour never
@@ -184,8 +188,12 @@ export default function ProjectsPage() {
     // Both stores must have read the device before they are filed or emptied;
     // until then `meta` is the blank default and would file the book as one.
     if (!queueHydrated || !metaHydrated) return;
-    releaseWorkingProject(items, meta, clearQueue);
-    startNewProject({ cookbook });
+    // Only once the open book is out of the queue: a new id over its recipes
+    // saved it again as a second book (lib/releaseWorkingProject).
+    if (!startInPlaceOfWorkingProject(items, meta, clearQueue, () => startNewProject({ cookbook }))) {
+      setError(OPEN_PROJECT_STILL_SAVING);
+      return;
+    }
     router.push("/print");
   }
   const [accountProjects, setAccountProjects] = useState<PrintProjectSummary[]>([]);
@@ -410,13 +418,12 @@ export default function ProjectsPage() {
   /** Opens a new cookbook or set of cards holding copies of the chosen recipes. */
   async function startFromRecipes(chosen: LibraryRow[], cookbook: boolean) {
     if (!queueHydrated || !metaHydrated || chosen.length === 0) return;
-    if (!releaseWorkingProject(items, meta, clearQueue)) {
+    if (!startInPlaceOfWorkingProject(items, meta, clearQueue, () => startNewProject({ cookbook }))) {
       // The open project has edits its save hasn't caught up with, and the
       // device can't hold a copy. Say so rather than leave the button dead.
-      setLibraryError("Your open project is still saving. Try again in a moment.");
+      setLibraryError(OPEN_PROJECT_STILL_SAVING);
       return;
     }
-    startNewProject({ cookbook });
     if (!(await stashPendingImport({ kind: "ready", recipes: copiesOfLibraryRows(chosen) }))) {
       setLibraryError("We couldn’t open those recipes. Try again.");
       return;
