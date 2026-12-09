@@ -38,6 +38,10 @@ export function useBookSettings(params: { get(name: string): string | null }) {
       size (lib/themeLooks.ts). Each theme keeps its own, so the page shows
       the current theme's. Pro on recipe cards; included in a cookbook. */
   const [themeLooks, setThemeLooks] = useState<ThemeLooks>({});
+  /** Pro prints without the brand line (and without the space it held), on
+      the free themes too. Not saved with the book: it follows the account,
+      and is set once the purchase state loads (features/upgrade/useArrivalPass). */
+  const [brandHidden, setBrandHidden] = useState(false);
   const themeLook = useMemo(() => lookFor(themeLooks, template), [themeLooks, template]);
 
   /** One change to the current theme's look. */
@@ -82,6 +86,7 @@ export function useBookSettings(params: { get(name: string): string | null }) {
     showDescription, setShowDescription,
     themeLooks, setThemeLooks,
     themeLook,
+    brandHidden, setBrandHidden,
     setFontScale, setPhotoScale, setAccent, setPosterColor, setUtensil, setStacked, setBackground, setTitleFont, setTextFont, resetThemeLook,
     applySaved,
   };

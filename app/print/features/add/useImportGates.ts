@@ -20,10 +20,9 @@ import { type BookCapInfo } from "@/lib/queue";
 import type { Recipe } from "@/types/recipe";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { projectFullMessage } from "@/lib/projectCapacity";
-import { CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
 import { User } from "firebase/auth";
 import { CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
-import { useAddTargetStore, usePrintJobStore, useQueueStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
+import { useAddTargetStore, usePageDialogsStore, usePrintJobStore, useQueueStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
 
 export interface ImportGatesDeps {
   owned: Ownership;
@@ -32,7 +31,6 @@ export interface ImportGatesDeps {
   cookbookProjectId: string;
   recipeCount: number;
   cookbookPrice: string;
-  cookbookPurchaseThenRef: MutableRefObject<CookbookPurchaseThen>;
   purchaseCookbookAndContinue: (onUnlocked: (freshPurchase: boolean) => void) => Promise<void>;
   cookPilotUser: User | null;
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
@@ -44,9 +42,10 @@ export interface ImportGatesDeps {
   openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, cookbookPurchaseThenRef, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog }: ImportGatesDeps) {
+export function useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog }: ImportGatesDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { swapRef } = useAddTargetStore();
+  const { cookbookPurchaseThenRef } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { recipeChoice, holdRecipeChoice } = useRecipeChoiceStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
