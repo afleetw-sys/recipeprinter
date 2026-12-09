@@ -249,6 +249,9 @@ export type SeoLandingPage = {
   howTo?: { name: string; text: string; links?: { phrase: string; href: string }[] }[];
   /** Heading over the how-to section. Defaults to "How it works". */
   howToHeading?: string;
+  /** One line straight after the how-to steps, with phrases linked like
+      `howTo`'s: the gift pages offer the gift there (Round 1, R1-07). */
+  howToAfter?: { text: string; links?: { phrase: string; href: string }[] };
   /**
    * "Other ways to …" section: the ways to get the same result without
    * RecipePrinter. Sits after the feature rows and before the FAQ. Neutral
@@ -976,6 +979,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Keep the card, cook from a copy",
         body:
           "A handwritten recipe card holds more than the recipe: the handwriting, the notes in the margin, the marks from every time it was made. Digitize it from a photo and you get a typed copy to cook from, print again, and share with family, while the original stays safe in the recipe box.",
+        afterBody: "Have a whole box of them? You can turn a box of handwritten cards into a cookbook.",
+        links: [{ phrase: "turn a box of handwritten cards into a cookbook", href: "/handwritten-recipes-to-cookbook" }],
         image: "handwritten-to-printed",
       },
       {
@@ -2247,6 +2252,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "cookpilot-export",
         body:
           "Recipes tend to end up everywhere: browser bookmarks, Pinterest boards, saved social posts, recipe apps, screenshots, photos, and handwritten cards. RecipePrinter brings those different sources into one workflow so you can turn the recipes you want to keep into a consistent printed collection.",
+        afterBody: "If your recipes are in Paprika, you can print them or make a cookbook from your export.",
+        links: [
+          { phrase: "print them", href: "/print-paprika-recipes" },
+          { phrase: "make a cookbook from your export", href: "/paprika-to-cookbook" },
+        ],
       },
       {
         heading: "Organize printed recipes in a recipe box or binder",
@@ -2371,8 +2381,14 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "No template to fill in",
         body:
           "Printable binder kits give you blank pages to write on or retype into. Here you bring the recipe in from its link, app, photo, or card, and the page is laid out for you, ingredients and steps already in place.",
-        afterBody:
+        afterBody: [
           "A food blog, a recipe app, a screenshot from a group chat, a handwritten card: every recipe binder page comes out in the same layout and the same type, so the binder reads as one collection instead of a stack of printouts.",
+          "If your recipes are in Paprika, you can print them or make a cookbook from your export.",
+        ],
+        links: [
+          { phrase: "print them", href: "/print-paprika-recipes" },
+          { phrase: "make a cookbook from your export", href: "/paprika-to-cookbook" },
+        ],
         image: "addrecipes-cookbook",
         imageAlt:
           "The Add recipes dialog with its four sources: a recipe link, a recipe app, an image, or pasted text.",
@@ -2539,6 +2555,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "card-in-box",
         body:
           "Keep the handwritten recipe card somewhere safe and use the clean RecipePrinter version for everyday cooking. You can print a fresh copy for a recipe box or binder while preserving the original handwriting, notes, stains, and history.",
+        afterBody: "Have a whole box of them? You can turn a box of handwritten cards into a cookbook.",
+        links: [{ phrase: "turn a box of handwritten cards into a cookbook", href: "/handwritten-recipes-to-cookbook" }],
       },
     ],
     cookbookPitch: true,
@@ -2942,6 +2960,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     layout: "capture-first",
     heroImage: "bound-cookbook",
     importSubmitLabel: "Start a cookbook",
+    // Round 1, R1-05: what the button does, said under it.
+    importHint: "Opens the cookbook builder. Add your first recipe from a link, photo or screenshot.",
     title: "Online Cookbook Maker That Skips the Retyping",
     description:
       "Paste links, screenshots or photos of handwritten cards and they're laid out as your own cookbook. Try it free; $19.99 covers every recipe, copy and edit.",
@@ -2960,6 +2980,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         { slug: "handwritten-recipes-to-cookbook", description: "Photograph a stack of handwritten cards and make them into one book.", icon: "pencil" },
         { slug: "paprika-to-cookbook", description: "Open your Paprika export and sort those recipes into chapters.", icon: "apps" },
         { slug: "how-to-print-a-cookbook", description: "Print at home, at a copy shop, or with Lulu or Blurb.", icon: "print" },
+        { slug: "printable-cookbook-pdf", description: "Download the finished book as a PDF and print it wherever you like.", icon: "book" },
       ],
     },
     howToHeading: "How the cookbook maker works",
@@ -3713,6 +3734,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         text: "Download the PDF to print at home or send to a print shop for binding.",
       },
     ],
+    howToAfter: {
+      text: "Short on time? Give them the cookbook to make themselves, with a printable gift card.",
+      links: [{ phrase: "Give them the cookbook to make themselves", href: "/gift" }],
+    },
     featureSections: [
       {
         heading: "Make a cookbook gift from family recipes",
@@ -3987,6 +4012,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         text: "Print it at home, or send the PDF to a print service that binds and ships it.",
       },
     ],
+    howToAfter: {
+      text: "Short on time? Give them the cookbook to make themselves, with a printable gift card.",
+      links: [{ phrase: "Give them the cookbook to make themselves", href: "/gift" }],
+    },
     featureSections: [
       {
         // Seasonal, Round 1 (R1-06): revert this section on Dec 26 and change
