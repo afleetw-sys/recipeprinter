@@ -127,6 +127,8 @@ features were built in their owners rather than the page.
 
 On watch with their triggers, not deferred: M1b, A-10, F3/F9/F11, S4, C1.
 
+> **Source of truth for releasing (2026-12-08):** the release checklist at https://claude.ai/artifact/5MBt633tJavY9AnZjbJfAC. Five releases in this order: F (small fixes), P (performance), A-7 (framework), R1 (purchase rules, PR 476), R2 (the rest of the architecture as one release: A-4, Output store, A-3, split-book reader). Gates are evidence-based per release, with 24 hours only after R2. The per-release rows in the table below (1 to 5, 24-hour reports) are the earlier plan, kept as history.
+
 **Releases: staging first** (reassessed 2026-12-07, late, when the environments initiative was close to done; Amelia: keep PR 476 open, hold deployment until it can be tested in staging)
 
 Staging (`docs/environments.md` on `claude/environments`) changes what each release can be checked against before customers see it: isolated Firebase data, sandbox billing, seeded test accounts and books, and a private URL. It does not replace production observation where the point is real traffic (the A-1 shadow's quiet week, each release's 24-hour report). So every release now goes **branch, then staging rehearsal, then production**, and the 24-hour report gate between releases stays.
