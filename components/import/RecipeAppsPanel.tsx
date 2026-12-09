@@ -84,7 +84,7 @@ const PAPRIKA_ACCEPT = ".paprikarecipes,.paprikarecipe,.zip";
 const NOT_A_PAPRIKA_FILE =
   "That doesn't look like a Paprika export. Look for a file ending in .paprikarecipes, or the folder Paprika's HTML export makes.";
 /** The second half of every Paprika open button. */
-const OPEN_HTML_FOLDER = "Open HTML export folder";
+const CHOOSE_FOLDER = "Choose folder";
 /** One page out of an HTML export: its recipes and photos are in the folder
     around it, which a single file can't reach. Shown with a button that opens
     that folder, so the next step is right there. */
@@ -483,7 +483,7 @@ function PaprikaDropZone({
             icon={<UploadIcon size={ICON_SIZE.md} />}
             onOpen={onChoose}
             busy={reading}
-            more={onChooseFolder ? { label: OPEN_HTML_FOLDER, onSelect: onChooseFolder } : undefined}
+            more={onChooseFolder ? { label: CHOOSE_FOLDER, onSelect: onChooseFolder } : undefined}
             variant="primary"
           />
         </div>
@@ -964,7 +964,7 @@ export function RecipeAppsPanel({
           moreAction={
             paprikaLibrary || !choosePaprikaFolder
               ? undefined
-              : { label: OPEN_HTML_FOLDER, onSelect: choosePaprikaFolder("card") }
+              : { label: CHOOSE_FOLDER, onSelect: choosePaprikaFolder("card") }
           }
           busy={paprikaReading}
           error={paprikaError}
