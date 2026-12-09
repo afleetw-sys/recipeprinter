@@ -130,6 +130,9 @@ lines and a handful of effects (route and handoff only).
     one caller, and most of their props are handed down from the page through a pane. New work
     (Studio's included) reads the stores it needs inside them, or in a child, instead of adding a
     prop; a prop that moves to a store lowers the budget in the same commit.
+  - Raised once: `PrintDeck` 2440 to 2442 (2026-12-08), for the editor-key fix. The deck element is
+    `PrintDeck`'s own, so the capture handler has to be attached there. The behaviour lives in
+    `lib/caretKeys.ts`, and the deck gets only the import and the attribute.
   - a domain module imports React, Firebase, the DOM or app code, or a feature imports another
     feature's internals.
 - CLAUDE.md says where new print-page code goes.
