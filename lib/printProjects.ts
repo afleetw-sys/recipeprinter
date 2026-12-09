@@ -1,5 +1,6 @@
 "use client";
 
+import { inBackground } from "@/lib/backgroundWork";
 import type {
   CookbookFrontMatter,
   CoverConfig,
@@ -636,7 +637,7 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
   if (committed.created) projectLibraryChanged(project.ownerUid);
   // Its recipes are kept in Your recipes too, so they stay there after they
   // leave this project. Not awaited: it never holds a save (or a print).
-  void import("@/lib/recipeLibrary").then(({ keepProjectRecipes }) => keepProjectRecipes([committed.project]));
+  void inBackground(import("@/lib/recipeLibrary").then(({ keepProjectRecipes }) => keepProjectRecipes([committed.project])));
   return committed.project;
 }
 
