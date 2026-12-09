@@ -112,3 +112,15 @@ export function replayMaskingOptions() {
     blockSelector: CUSTOMER_IMAGE_SELECTOR,
   };
 }
+
+/**
+ * Drops the page title from an event sent from a private page. Posthog copies
+ * `document.title` onto events, and there it can be the cook's recipe (a
+ * shared card's /print/<slug> page is titled with it) or book (printing swaps
+ * the title to the book's name for the file name). Our public pages keep it.
+ */
+export function withoutPrivatePageTitle<T extends { properties?: Record<string, unknown> } | null>(event: T): T {
+  if (!event?.properties || !isPrivateRoute(currentPath())) return event;
+  const { title: _title, $title: _$title, ...rest } = event.properties;
+  return { ...event, properties: rest };
+}

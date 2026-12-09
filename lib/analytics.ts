@@ -3,7 +3,7 @@ import { isProductionRuntime } from "@/lib/appEnvironment";
 import { currentBrowserApp, type BrowserApp } from "@/lib/browserApp";
 import type { PrintAttemptEnd } from "@/lib/printAttempt";
 import { sessionStore } from "@/lib/storage";
-import { replayMaskingOptions } from "@/lib/replayPrivacy";
+import { replayMaskingOptions, withoutPrivatePageTitle } from "@/lib/replayPrivacy";
 import {
   type Attribution,
   type AttributionInput,
@@ -1112,6 +1112,8 @@ function bootPostHog(
     // the first recording on: see lib/replayPrivacy for the rule. Set here,
     // these win over the project's own masking settings.
     session_recording: replayMaskingOptions(),
+    // Nor a page title naming their recipe or book (lib/replayPrivacy).
+    before_send: withoutPrivatePageTitle,
 
     // A Safari tab opened by the Google app's print hand-off carries on the
     // cook's own person and session instead of starting a new one per press.

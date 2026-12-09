@@ -51,6 +51,13 @@ async function replayOptions(): Promise<Record<string, unknown>> {
   return config.session_recording ?? {};
 }
 
+type SentEvent = { event: string; properties: Record<string, unknown> };
+/** The hook posthog runs on every event before it leaves the browser. */
+function beforeSend(): ((event: SentEvent) => SentEvent | null) | undefined {
+  const config = posthogInit.mock.calls[0]?.[1] as { before_send?: (event: SentEvent) => SentEvent | null };
+  return config.before_send;
+}
+
 /** What rrweb would upload for the page as it stands: its full snapshot. */
 async function recordPage(options: Record<string, unknown>): Promise<string> {
   const { record } = await import("posthog-js/dist/rrweb");
@@ -216,5 +223,22 @@ describe("session replay privacy", () => {
         expect(readFileSync(file, "utf8"), `${file} does not mark its customer text`).toMatch(/\{\.\.\.REPLAY_PRIVATE\}|data-replay-private=""/);
       }
     }
+  });
+
+  /* A shared card's page (/print/<slug>) is titled with the recipe, and a
+     printing book swaps its title to the book's name; posthog copies the
+     page title onto events. On private pages it's dropped; elsewhere kept. */
+  test("events from private pages don't carry a page title naming the cook's recipe", async () => {
+    await replayOptions();
+    const send = beforeSend();
+    expect(send, "no before_send hook").toBeTypeOf("function");
+    for (const path of ["/print/lemon-drizzle-abc123", "/print", "/projects", "/account"]) {
+      window.history.replaceState(null, "", path);
+      const sent = send!({ event: "$pageview", properties: { title: MINE.title, $title: MINE.title, $pathname: path } });
+      expect(JSON.stringify(sent), `${path}: the title was sent`).not.toContain(MINE.title);
+    }
+    window.history.replaceState(null, "", "/how-to-print-recipe-cards");
+    const ours = send!({ event: "$pageview", properties: { title: OURS.heading } });
+    expect(ours?.properties.title).toBe(OURS.heading);
   });
 });
