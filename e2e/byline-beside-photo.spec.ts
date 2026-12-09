@@ -34,6 +34,12 @@ const recipe = {
 };
 
 async function openDeck(page: Page, deck: (typeof decks)[number], theme: string) {
+  // Seeded from a page that isn't the app. An empty /print sends the page on
+  // to the homepage, which files and clears what's stored when it arrives, and
+  // a running /print rewrites storage as it goes: either way, on a slow WebKit
+  // run the seeded book was gone or no longer new, so no walkthrough (CI,
+  // 2026-12-09).
+  await page.goto("/robots.txt");
   await page.evaluate(
     ({ item, book }) => {
       sessionStorage.clear();
@@ -92,7 +98,6 @@ function strays(page: Page) {
 test("a long contributor, source or category stays beside the photo", async ({ page }) => {
   test.setTimeout(900_000);
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.goto("/print");
 
   const failures: string[] = [];
   for (const deck of decks) {
