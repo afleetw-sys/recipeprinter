@@ -33,7 +33,7 @@ const recipe = (n: number) => ({
     title: `Recipe ${n}`,
     ingredients: [{ raw: "1 cup flour" }, { raw: "2 eggs" }],
     instructions: [{ step: 1, text: "Mix and bake." }],
-    image: `http://localhost:9/e2e-photos/recipe-${n}.jpg`,
+    image: `http://localhost:4599/e2e-photos/recipe-${n}.jpg`,
   },
 });
 
@@ -41,7 +41,7 @@ test("a cookbook with photos downloads only the photos near the view", async ({ 
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   const requested = new Set<string>();
-  await page.route("http://localhost:9/e2e-photos/**", (route) => {
+  await page.route("http://localhost:4599/e2e-photos/**", (route) => {
     requested.add(route.request().url());
     return route.fulfill({ contentType: "image/jpeg", body: PHOTO });
   });
