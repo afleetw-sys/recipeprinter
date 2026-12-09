@@ -9,7 +9,7 @@
  * the page unchanged, as one block: its effects run in the same order, at
  * the same point in the page, as before.
  */
-import { MutableRefObject, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isBookPage } from "@/lib/bookPages";
 import { savedProjectOpensAsCookbook, metaFromProject, loadPrintProject, loadPrintProjectHead } from "@/lib/printProjects";
 import { loadLocalProject, workingCopyAsProject } from "@/lib/localProjects";
@@ -33,9 +33,7 @@ export interface OpenProjectDeps {
   cookPilotUser: User | null;
   cookbookProjectId: string;
   cookbookMode: boolean;
-  initialQueueIdsRef: MutableRefObject<Set<string>>;
   idsParam: string;
-  consumedPendingImportRef: MutableRefObject<boolean>;
   beginCookbookBuild: (options?: { offerAfter?: boolean; followImport?: boolean }) => void;
   effectiveCustomerInfo: EffectiveCustomerInfo;
   customerInfoStatus: CustomerInfoLoadStatus;
@@ -43,7 +41,7 @@ export interface OpenProjectDeps {
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
 }
 
-export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, initialQueueIdsRef, idsParam, consumedPendingImportRef, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject }: OpenProjectDeps) {
+export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject }: OpenProjectDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setProjectLoading, lastSavedFingerprintRef, lastAttemptedFingerprintRef, lastSavedCookbookModeRef, setSaveStatus, setProjectAccess, projectLoading, saveInFlightRef, quietFirstSaveRef } = useSaveStateStore();
   const identity = useBookIdentityStore();
@@ -51,7 +49,9 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
   // Read from the print page's stores (app/print/state/stores.tsx).
   const projectMeta = useProjectMetaStore();
   const queue = useQueueStore();
-  const { replaceJob, items } = usePrintJobStore();
+  const { replaceJob, items, initialQueueIdsRef } = usePrintJobStore();
+  /** The capture handoff is taken once per mount: see the effect that reads it. */
+  const consumedPendingImportRef = useRef(false);
   const { template, cardSize } = useBookSettingsStore();
   /**
    * Show the loading state the moment a DIFFERENT project is asked for.

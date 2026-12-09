@@ -9,6 +9,7 @@
  */
 import { useRef, useState } from "react";
 import type { ProBillingCycle } from "@/lib/proProduct";
+import type { CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
 
 /** The Add dialog and the Add menu, and what they're open for. */
 export function useAddDialogState() {
@@ -74,7 +75,16 @@ export function usePageDialogsState() {
       opens on sign-in for it rather than on its own plan step. Cleared
       whenever the Pro dialog opens for anything else. */
   const [proSignInCycle, setProSignInCycle] = useState<ProBillingCycle | undefined>(undefined);
+  /**
+   * Where a cookbook purchase that has to stop for sign-in goes once it's
+   * bought: Buy & download carries on to the download; the rail's Buy now and
+   * the sale banner's Claim cookbook stay on the book. Read synchronously when
+   * the purchase asks for sign-in, before its first await, so it's set just
+   * for the one call (see `buyCookbookAndStay`, features/add/useImportGates).
+   */
+  const cookbookPurchaseThenRef = useRef<CookbookPurchaseThen>("download");
   return {
+    cookbookPurchaseThenRef,
     cookbookInsteadOpen,
     setCookbookInsteadOpen,
     proSignInCycle,
