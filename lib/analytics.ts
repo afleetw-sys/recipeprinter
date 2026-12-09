@@ -755,7 +755,7 @@ type EventProps = {
       `found` arrived, `kept` of them landed. Also a trigger for A-5. */
   project_capacity_reached: { found: number; kept: number; cookbook: boolean };
   /** The book-identity model (lib/book/identity.ts), running in shadow, met an
-      event it says can't happen: once per kind per page load. The A-1 switch
+      event it says can't happen: once per kind and document per page load. The A-1 switch
       waits on this staying quiet. */
   book_identity_anomaly: {
     anomaly: "other_account" | "switched_document" | "detached_other" | "saved_unchecked";
