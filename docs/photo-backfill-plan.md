@@ -48,8 +48,8 @@ d6cd3f8e (clean, no conflicts), plus two small changes from this review:
    (preview upload failed in the browser) is either listed and given a preview, or caught by the
    next run.
 4. **Rate.** Headers: one `gcloud storage objects update` per 100 objects. Previews: six at a time,
-   each a download, a sharp resize and an upload. On 2026-12-08 production held 1,378 JPEG
-   originals (331 MB), which is minutes of work and far under Storage's per-bucket limits (about
+   each a download, a sharp resize and an upload. On 2026-12-09 production held 1,424 JPEG
+   originals (331 MB on 2026-12-08, for 1,378), which is minutes of work and far under Storage's per-bucket limits (about
    1,000 object writes a second, and one write per object here). No extra throttle is needed; use
    `RP_PHOTO_LIMIT` for the first slice instead.
 5. **Previews are open by path, like originals.** `storage.rules` allows reading
@@ -58,6 +58,24 @@ d6cd3f8e (clean, no conflicts), plus two small changes from this review:
 6. **The immutable header assumes a path is never rewritten.** True for every app upload (new
    timestamp and random suffix each time). Nothing in the app overwrites a photo path, so a cached
    copy can't go stale.
+
+## Count (production, read only, 2026-12-09)
+
+Dry run (no `--apply`) on `cookpilot-bbecb.firebasestorage.app`, prefix `recipeprinter/photos/`, run
+by the codebase audit session with Amelia's approval:
+
+| | |
+|---|---|
+| `.jpg` originals | 1,424 |
+| cache header to set | 1,419 |
+| previews to make | 1,419 |
+| not `.jpg`, left alone | 36 |
+
+The 5 originals that need nothing are new uploads with their own preview. **Not yet counted:** the
+other bucket, `cookpilot-bbecb.appspot.com`; count it before the run. **The 36 non-`.jpg` objects
+need a look** (read only) before the run: if they are photos (PNG or WebP uploads, or HEIC from an
+older picker), their miniatures keep downloading originals after the backfill, and the script would
+need to handle them; if they are something else, nothing changes.
 
 ## The run, in order
 

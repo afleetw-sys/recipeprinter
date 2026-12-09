@@ -4,7 +4,18 @@ Prepared 2026-12-09. Read-only work only: nothing has been migrated.
 
 ## Counts (production, `npm run audit:legacy-data`)
 
-COUNTS_PENDING: the read-only run against `cookpilot-bbecb` is waiting on Amelia's go-ahead in chat.
+Run read-only on 2026-12-09 by the codebase audit session, with Amelia's approval in that session.
+
+| Category | Count |
+|---|---|
+| Saved projects (namespaced) | 108 |
+| 1. Inline, pre-split | **3** (last updated 2026-08-05 to 2026-08-27), 0 of them cookbooks |
+| Split across documents (A-5) | 0 |
+| 2. `stashedCookbook` | **2** in split content (last updated 2026-09-13 to 2026-09-14), 0 in inline documents |
+| 3. Old recovery keys | in browsers only, not countable |
+| 4. Old profile `recipePrinterEntitlements` | 36 hold it, **2 only in the old profile** |
+| 4. Old profile `recipePrinterRevenueCatSyncedAt` | 36 hold it, **2 only in the old profile** |
+| 4. Old profile `recipePrinterFirstCookbookGrantedAt` | 13 hold it, **0 only in the old profile** |
 
 ## Recommendation in one line
 
@@ -31,8 +42,9 @@ is the old recovery-key reader, and that's a deletion with no data to move.
   shapes real old books have and the seed doesn't: cards (not cookbooks), books with photos stored
   inline as base64 from before Storage, books near 1 MiB, empty books. A rehearsal would need copies
   of those shapes first.
-- **Verdict:** keep the reader. Revisit only if the count is a handful of books, all untouched for
-  months, and the split code is changing anyway.
+- **Verdict:** keep the reader. The count is 3 card jobs, none a cookbook, untouched since August.
+  Each becomes a split document the moment its cook saves it, and the reader is 10 lines. A
+  migration for 3 documents costs more care than it saves.
 
 ### 2. `stashedCookbook` (a book set aside by the retired "Print as recipe cards instead")
 
@@ -50,9 +62,12 @@ is the old recovery-key reader, and that's a deletion with no data to move.
   to customer data, and the first adds a project they didn't make.
 - **Staging dry run:** the seed has one card job holding a stash (`seed-stashed-cookbook`). It
   covers the read path, not a migration, because there's no migration script for stashes yet.
-- **Verdict:** if the count is 0, delete the code in an ordinary release (no data change; keep the
-  type optional for a release in case a device shelf still holds one). If it's above 0, keep it.
-  Our mistakes aren't the cook's chore, so no "restore your old book" prompt either.
+- **Verdict:** the count is 2 (both last saved 2026-09-13/14, the day after the stash's last
+  feature change). Two cooks can still restore a set-aside book through `restoreCookbook`, so keep
+  the code. Our mistakes aren't the cook's chore, so no "restore your old book" prompt either. If
+  the code ever has to go, the gentle route is restoring each of the two stashes as its own project
+  (two documents, staging-rehearsed on `seed-stashed-cookbook`, with Amelia's go-ahead), not
+  dropping them.
 
 ### 3. Old recovery keys in browsers (`LEGACY_KEYS` in `lib/workingDraft.ts`)
 
@@ -79,9 +94,39 @@ is the old recovery-key reader, and that's a deletion with no data to move.
   a customer paid for, which is the worst failure in this list.
 - **Staging dry run:** the seed doesn't create old-location profiles, so a rehearsal would need one
   added.
-- **Verdict:** keep the read. One extra small read per access check isn't worth putting purchases at
-  risk. If the "only in the old profile" counts are all 0, the read can be deleted with no data
-  change (a deletion, not a migration).
+- **Verdict:** keep the read, at least until the pricing work has decided how entitlements are
+  stored. One extra small read per access check isn't worth putting purchases at risk.
+
+#### The 2 accounts whose entitlements are only in the old profile
+
+For 2 accounts, `recipePrinterEntitlements` (and `recipePrinterRevenueCatSyncedAt`) exist only in
+`users/{uid}`, with nothing in the namespaced profile. The audit counts that the field is there, not
+whether anything in it is active, so these may be live Pro subscriptions, lifetime theme purchases
+(the four legacy templates), or expired entries.
+
+**What the fallback read does for them today:** both readers merge the two profiles, namespaced over
+old (`{ ...legacy, ...namespaced }`), so the old mirror is the *only* mirror these accounts have. It
+is what decides, for them:
+
+- the server-gated exports (`app/api/cookbook-pdf`, `app/api/card-export`) and the signed print
+  pass that carries Pro into Safari (`app/api/print-pass`), all through `activeEntitlements` in
+  `lib/server/printPass.ts`;
+- the client's fallback when RevenueCat can't be reached (`lib/proAccessFallback.ts`, via
+  `lib/recipePrinterUserProfile.ts`).
+
+**If that read is deleted before the pricing work:** the server would see no entitlement for them.
+Whatever they own would stop working everywhere the mirror decides it: exports gated as if they were
+free, no print pass in Safari, and no fallback when RevenueCat is slow, while the app (asking
+RevenueCat directly) might still say they own it. That's a paying customer losing what they paid
+for, with a confusing half-working state on top. A renewing subscription would heal on its next
+webhook event if the webhook now writes the namespaced profile, but a lifetime theme purchase never
+renews, so nothing would ever rewrite it.
+
+**What to do before ever deleting it:** look the two accounts up read-only in RevenueCat (Amelia's
+call) to see what they own; if anything is active, the pricing work should carry their entitlement
+into wherever it stores entitlements (a CookPilot webhook resync for those two customers, not a
+hand-written Firestore edit). Only after both show up in the namespaced profile, and the
+"only in the old profile" count reads 0, can the read go, as a plain deletion with no data change.
 
 ## What would change this
 
