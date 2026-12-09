@@ -33,7 +33,8 @@
  *
  * Production needs `--production` as well (scripts/productionWriteGate.mjs), and
  * Amelia's go-ahead. Optional: RP_PHOTO_PREFIX (default `recipeprinter/photos/`)
- * to try it on one folder, RP_PHOTO_LIMIT to stop after N originals,
+ * to try it on one folder, RP_PHOTO_LIMIT to do only the next N originals that still need
+ * something (so each limited run moves on to new ones),
  * `--headers-only` / `--previews-only`.
  *
  * Uses the gcloud CLI as whoever is signed in to it (`gcloud auth login`), and
@@ -93,16 +94,24 @@ const previewOf = (name) => name.replace(/\.jpg$/, ".preview.jpg");
 /** @type {Array<{ name: string, cache_control?: string, size?: number }>} */
 const objects = JSON.parse(gcloud(["objects", "list", `gs://${BUCKET}/${PREFIX}**`, "--format=json"]).toString() || "[]");
 const names = new Set(objects.map((o) => o.name));
-const originals = objects.filter((o) => o.name.endsWith(".jpg") && !isPreview(o.name)).slice(0, LIMIT);
+const originals = objects.filter((o) => o.name.endsWith(".jpg") && !isPreview(o.name));
 
-const needHeader = HEADERS ? originals.filter((o) => o.cache_control !== PHOTO_CACHE_CONTROL) : [];
-const needPreview = PREVIEWS ? originals.filter((o) => !names.has(previewOf(o.name))) : [];
+/** @param {{ name: string, cache_control?: string }} o */
+const wantsHeader = (o) => HEADERS && o.cache_control !== PHOTO_CACHE_CONTROL;
+/** @param {{ name: string }} o */
+const wantsPreview = (o) => PREVIEWS && !names.has(previewOf(o.name));
+// The batch: the next LIMIT originals that still need something. Done ones are skipped.
+const batch = originals.filter((o) => wantsHeader(o) || wantsPreview(o)).slice(0, LIMIT);
+const needHeader = batch.filter(wantsHeader);
+const needPreview = batch.filter(wantsPreview);
 
 const other = objects.filter((o) => !o.name.endsWith(".jpg")).length;
-console.log(`${BUCKET}/${PREFIX}: ${originals.length} originals${LIMIT < Infinity ? ` (limited to ${LIMIT})` : ""}`);
+console.log(`${BUCKET}/${PREFIX}: ${originals.length} originals, ${batch.length} in this run${LIMIT < Infinity ? ` (limit ${LIMIT})` : ""}`);
 if (other) console.log(`  not .jpg, left alone: ${other}`);
 console.log(`  cache header to set: ${needHeader.length}`);
 console.log(`  previews to make:    ${needPreview.length}`);
+// A limited batch names what it touches, so those objects can be checked afterwards.
+if (LIMIT < Infinity) for (const o of batch) console.log(`    ${o.name}`);
 if (!APPLY) {
   console.log("Dry run. Re-run with --apply to write.");
   process.exit(0);

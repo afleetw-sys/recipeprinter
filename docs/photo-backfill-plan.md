@@ -21,48 +21,25 @@ of an older book, and the browser re-checks each one with Storage on every visit
 The client only asks for an older photo's preview where `NEXT_PUBLIC_PHOTO_PREVIEWS_BACKFILLED=1`
 (`lib/photoPreview.ts`). Unset, nothing the app does changes, whether or not the backfill has run.
 
-## State of the branch
+## Where it stands (2026-12-09)
 
-`claude/perf-photo-backfill` held the script as it was before PR 494 took it out (commit d6cd3f8e).
-That commit is now in production, so the branch was redone on top of production as a revert of
-d6cd3f8e (clean, no conflicts), plus two small changes from this review:
+- **Branch:** `claude/a6-backfill-review`, on top of production. The script and its client switch
+  are a clean revert of d6cd3f8e (which took them out of PR 494), plus four review changes:
+  1. the dry run reports objects that aren't `.jpg` (left alone);
+  2. a run where any preview failed exits 1, so a partial run can't look finished;
+  3. `RP_PHOTO_LIMIT=N` means **the next N originals that still need something** (before, it took
+     the first N in the listing whether done or not, so a second limited batch did nothing);
+  4. a limited run prints the names it touches, so those exact objects can be checked afterwards.
 
-- The dry run also reports how many objects under the prefix are *not* `.jpg` (left alone), so a
-  count that misses a photo format shows up before anything is written.
-- The script exits 1 when any preview failed, so a partial run can't look like a finished one.
+  `npm run verify` passes.
+- **Staging rehearsal: done today**, on this build (below).
+- **Production:** read-only count done. Nothing written. The first batch is prepared below and waits
+  for Amelia's approval.
 
-`npm run verify` passes on it.
+## The production count, explained
 
-## Review findings
-
-1. **Two production buckets.** `storage.rules` names both `cookpilot-bbecb.appspot.com` and
-   `cookpilot-bbecb.firebasestorage.app`. The script does one bucket per run, and the client builds
-   a preview address in whatever bucket the original's URL names, so the read-only count must cover
-   both, and the run must cover every bucket that holds photos. The production gate
-   (`requireProductionFlag`) recognises both names.
-2. **Idempotent by construction.** An original is skipped when it already has the header, or when
-   its preview's name already exists. New-style `….p.jpg` originals already have both and are
-   skipped. A preview upload is one object write, so there's no half-written preview to trip over.
-3. **No race with live uploads.** The app uploads a new photo's preview *before* its original, so a
-   listing never sees a new `….p.jpg` without its preview. A plain `.jpg` uploaded during the run
-   (preview upload failed in the browser) is either listed and given a preview, or caught by the
-   next run.
-4. **Rate.** Headers: one `gcloud storage objects update` per 100 objects. Previews: six at a time,
-   each a download, a sharp resize and an upload. On 2026-12-09 production held 1,424 JPEG
-   originals (331 MB on 2026-12-08, for 1,378), which is minutes of work and far under Storage's per-bucket limits (about
-   1,000 object writes a second, and one write per object here). No extra throttle is needed; use
-   `RP_PHOTO_LIMIT` for the first slice instead.
-5. **Previews are open by path, like originals.** `storage.rules` allows reading
-   `recipeprinter/photos/users/{uid}/…` by path, which is how the client fetches previews without a
-   token. A preview reveals nothing an original at the neighbouring path doesn't.
-6. **The immutable header assumes a path is never rewritten.** True for every app upload (new
-   timestamp and random suffix each time). Nothing in the app overwrites a photo path, so a cached
-   copy can't go stale.
-
-## Count (production, read only, 2026-12-09)
-
-Dry run (no `--apply`) on `cookpilot-bbecb.firebasestorage.app`, prefix `recipeprinter/photos/`, run
-by the codebase audit session with Amelia's approval:
+Dry run on `cookpilot-bbecb.firebasestorage.app`, prefix `recipeprinter/photos/`, read only, run by
+the codebase audit session with Amelia's approval:
 
 | | |
 |---|---|
@@ -71,69 +48,197 @@ by the codebase audit session with Amelia's approval:
 | previews to make | 1,419 |
 | not `.jpg`, left alone | 36 |
 
-The 5 originals that need nothing are new uploads with their own preview. **Not yet counted:** the
-other bucket, `cookpilot-bbecb.appspot.com`; count it before the run. **The 36 non-`.jpg` objects
-need a look** (read only) before the run: if they are photos (PNG or WebP uploads, or HEIC from an
-older picker), their miniatures keep downloading originals after the backfill, and the script would
-need to handle them; if they are something else, nothing changes.
+**The 1,424 "originals"** are every object under `recipeprinter/photos/` whose name ends `.jpg` and
+not `.preview.jpg`. From the code, that's:
 
-## The run, in order
+- account uploads, `photos/users/{uid}/<time>-<random>.jpg` (before PR 494) or `….p.jpg` (since);
+- adopted copies, `photos/users/{uid}/adopted/{project}/<hash>.jpg`: a signed-out draft's photos
+  copied into the account when the cook signed in (`lib/anonymousProjectAdoption.ts`);
+- photos from older builds at `photos/anonymous/…` and the pre-July legacy roots
+  (`photos/{owner}/…`), read-only under `storage.rules`.
 
-Every step stops for a go-ahead before the next one. Writes run from Amelia's machine with her
-`gcloud` sign-in.
+**The 5 that need nothing** already have both the one-year header and a preview. Only an upload
+made since PR 494 shipped (`….p.jpg`) gets both at upload time, so these are the 5 photos uploaded
+since then. Both counts being 1,419 fits that: no older photo had either. (Confirmable read only:
+the bucket should hold exactly 5 names ending `.p.jpg`.)
 
-1. **Read-only count (production, needs approval).** Per bucket:
+**The 36 non-`.jpg` objects:** no code since July 2026 writes anything under `recipeprinter/photos/`
+whose name doesn't end `.jpg` (`newPhotoPath` in `lib/photoStorage.ts`, and adoption's
+`stableName`, both always end `.jpg`; checked through the history of every writer). So they predate
+that, or weren't written by the app (a console upload, a zero-byte "folder" placeholder). Their
+names are needed to say which; that's one more read-only listing (below, step 0).
 
-   ```bash
-   RP_PHOTO_BUCKET=cookpilot-bbecb.firebasestorage.app node scripts/photo-storage-backfill.mjs
-   ```
+**Does anything use them?** For the backfill, no way it matters: the client never asks for a preview
+of a name that doesn't end `.jpg`, with or without the switch (proved below with a `.png`). So the
+backfill and the switch leave them exactly as they are today: if a saved book points at one, it's
+drawn from the original, as now. Whether a saved book still points at any of them is a Firestore
+question the bucket listing can't answer; it doesn't change this plan.
 
-   ```bash
-   RP_PHOTO_BUCKET=cookpilot-bbecb.appspot.com node scripts/photo-storage-backfill.mjs
-   ```
+**Previews nobody will ask for:** the client only derives a preview for
+`photos/users/{uid}/….jpg` (`OLDER_PHOTO` in `lib/photoPreview.ts`). Anonymous and legacy-root photos
+would get previews that are never requested. So the plan below makes previews under
+`recipeprinter/photos/users/` only, and sets the cache header across the whole prefix (that helps
+every photo).
 
-   Without `--apply` it only lists objects and prints: originals, headers to set, previews to make,
-   objects not `.jpg`. Nothing is written. A bucket with 0 originals needs no run.
-2. **Staging rehearsal.** Seed photos on staging (`scripts/staging-seed.mts` plus a few uploads made
-   on staging *before* this build, i.e. plain `.jpg`), then:
-   - dry run, `--apply`, dry run again: the second dry run must say 0 and 0;
-   - open a seeded book on staging with `NEXT_PUBLIC_PHOTO_PREVIEWS_BACKFILLED=1` and confirm the
-     rail's network requests are `….preview.jpg` (about 50 KB each), the deck and the PDF still use
-     originals, and old download links still return the same bytes;
-   - interrupt one `--apply` run part way (Ctrl-C) and re-run it to prove the resume.
+## The fallback to the original
 
-   This was done once on 2026-12-08 with three seeded photos; repeat it on this rebased build.
-3. **Production, a slice first.** `--apply --production` with `RP_PHOTO_LIMIT=25`, then spot-check
-   three of those originals: download link still 200 with identical bytes, preview present, header
-   set. Then the rest, without the limit, one bucket at a time.
-4. **Dry run again.** It must report 0 headers and 0 previews left. Anything left over is listed by
-   name in the run's warnings; re-run to retry them.
-5. **Turn the client on.** Set `NEXT_PUBLIC_PHOTO_PREVIEWS_BACKFILLED=1` in Vercel Production and
-   ship this branch's `lib/photoPreview.ts`. Only after step 4 says 0: before that, every older
-   photo's miniature asks for a preview that may not exist and falls back to the original one
-   request later.
+**Code path.** Previews are drawn in one place: `usePhotoFocus` in `lib/pageLooks.tsx`.
+
+1. `previewSrc(source, url)` (`lib/photoPreview.ts`) returns a preview only inside a miniature (the
+   rail and the phone's Pages view set `PhotoPreviewContext` to `"preview"`), only when
+   `previewUrlFor(url)` names one, and only if that preview hasn't already failed in this visit.
+   Otherwise it returns nothing, and the `<img>` keeps the original. The page in the deck, print and
+   the PDF never ask for a preview.
+2. `previewUrlFor` names a preview for a `….p.jpg` upload always, and for an older
+   `photos/users/{uid}/….jpg` only when `NEXT_PUBLIC_PHOTO_PREVIEWS_BACKFILLED=1`. Never for
+   anything else.
+3. The image's `onError` (`lib/pageLooks.tsx`, in `usePhotoFocus`) calls
+   `fallBackFromPreview(img, original)`: when the image that failed was the preview, it sets the
+   `src` back to the original and remembers the failed preview, so this visit never asks for it
+   again. Only if the *original* then fails is the photo marked unavailable, exactly as before
+   previews existed.
+
+**Proof, at the cheapest layer that shows it** (a jsdom test of `lib/photoPreview` with a real
+`<img>` element, run 2026-12-09, passing):
+
+- switch off (production today): an old plain `.jpg`, an adopted copy, an anonymous photo and a
+  `.png` get no preview; a `….p.jpg` gets its `.p.preview.jpg`;
+- switch on: an old `.jpg`, an adopted copy and a `….p.jpg` each ask for their preview; an error on
+  that preview puts the original back in `src`, the preview isn't asked for again in the visit, and
+  an error on the original is reported as a real failure; anonymous, `.png` and full-size pages still
+  never get a preview.
+
+The test is kept at `/private/tmp/claude-501/s/562992295695/scratchpad/previewFallback.test.ts`
+and not committed: under CLAUDE.md, features get no new tests unless Amelia asks for one. Say the
+word and it goes in as `lib/photoPreviewFallback.test.ts`. The existing `lib/photoPreview.test.ts`
+already pins the switch-off behaviour ("are never invented for anything else"). Not done: a
+real-browser run against staging with the switch on. jsdom can't fire a real 404 on an image,
+so the test calls the same `onError` handler directly; that `onError` fires on a failed image load
+is the browser's standard behaviour.
+
+**An older build after the backfill.** Today's production build has no switch: `previewUrlFor`
+only derives a preview from a `….p.jpg` name, so it never asks for a backfilled `….preview.jpg` of
+a plain `.jpg`. Builds before PR 494 have no previews at all. For both, the only change they can see
+is the cache header on the original, served through the same link with the same bytes (proved on
+staging below), which just lets the browser keep it longer. One side effect: a build without the
+switch on (today's production, or after a rollback) that deletes a project's photos leaves their
+backfilled previews behind, a few KB each; with the switch on, deletion takes the preview too
+(`lib/printProjects.ts`, `previewUrlFor` in the photo sweep). Adopted copies are removed by folder,
+previews included.
+
+## Staging rehearsal (2026-12-09, this build)
+
+On `recipeprinter-staging.firebasestorage.app`, with 43 throwaway photos (generated, 20 KB to
+660 KB, plus one `.png`) uploaded without a cache header under
+`recipeprinter/photos/users/rehearsal-2026-12-09*/`. They're still there to look at.
+
+| Check | Result |
+|---|---|
+| Dry run | 30 originals, 30 headers and 30 previews to do, 1 non-`.jpg` reported and left alone |
+| `RP_PHOTO_LIMIT=25 … --apply` | 25 headers, 25 previews, 0 failed, exit 0 |
+| Dry run after | 5 left |
+| Originals' bytes | MD5 of all 31 objects identical before and after |
+| Previews | 3.7 to 11 KB (originals up to 660 KB), `image/jpeg`, one-year header, HTTP 200 through the public Firebase URL **without a token** (how the client fetches them) |
+| Re-run, no limit | did only the remaining 5 |
+| Dry run after | 0 and 0, here and across the whole staging bucket |
+| Download-token link | a plain `.jpg` uploaded with a `firebaseStorageDownloadTokens` token: before, 200 with `max-age=0`; after the run, 200 with the one-year header, same bytes, same token |
+| Two batches in a row | 12 photos, `RP_PHOTO_LIMIT=5` twice: 5 done, then the next 5, then 2 left |
+
+The earlier rehearsal (2026-12-08, three seeded photos) is why staging's two real uploads already
+had everything.
+
+## First production batch (prepared, NOT run)
+
+Writes run from Amelia's machine with her `gcloud` sign-in. Every step waits for her go-ahead.
+
+**Step 0: read only (needs approval).** Count the other bucket, name the 36, and list the batch:
+
+```bash
+RP_PHOTO_BUCKET=cookpilot-bbecb.appspot.com node scripts/photo-storage-backfill.mjs
+```
+
+```bash
+gcloud storage objects list "gs://cookpilot-bbecb.firebasestorage.app/recipeprinter/photos/**" --format="value(name,content_type,size,creation_time)" | grep -v '\.jpg	'
+```
+
+```bash
+RP_PHOTO_BUCKET=cookpilot-bbecb.firebasestorage.app RP_PHOTO_PREFIX=recipeprinter/photos/users/ RP_PHOTO_LIMIT=25 node scripts/photo-storage-backfill.mjs | tee batch1-plan.txt
+```
+
+The last one prints the 25 names the batch will touch. Then record their state before (read only):
+
+```bash
+gcloud storage objects list "gs://cookpilot-bbecb.firebasestorage.app/recipeprinter/photos/users/**" --format="value(name,md5_hash,cache_control)" > before.txt
+```
+
+**Step 1: the batch (needs approval).**
+
+```bash
+RP_PHOTO_BUCKET=cookpilot-bbecb.firebasestorage.app RP_PHOTO_PREFIX=recipeprinter/photos/users/ RP_PHOTO_LIMIT=25 node scripts/photo-storage-backfill.mjs --apply --production | tee batch1.txt
+```
+
+It must end `Done: 25 headers set, 25 previews made, 0 failed.` and exit 0. Without `--production`
+it refuses; without `--apply` it only lists.
+
+**Step 2: check those 25 (read only).**
+
+```bash
+gcloud storage objects list "gs://cookpilot-bbecb.firebasestorage.app/recipeprinter/photos/users/**" --format="value(name,md5_hash,cache_control)" > after.txt
+```
+
+For each of the 25 names in `batch1.txt`:
+
+- **bytes unchanged:** its MD5 is the same in `before.txt` and `after.txt`;
+- **header set:** `cache_control` is `private, max-age=31536000, immutable`;
+- **preview there:** `after.txt` has its `….preview.jpg`, with the same header;
+- **still loading:** for three of them, the original's download-token link (the token from
+  `gcloud storage objects describe … --format=json`, `custom_fields`) returns 200, and the preview's
+  public URL returns 200, checked with `curl -s -o /dev/null -w '%{http_code}'` so no customer
+  photo is saved to disk.
+
+Nothing in the app changes yet: the switch is still off, so no customer is asking for these
+previews, and the header is invisible except as a longer browser cache.
+
+**Step 3: proof that a re-run skips them.** Run the step 0 dry run again. It must list 25
+*different* names, and "previews to make" across `recipeprinter/photos/users/` must be 25 lower
+than before the batch.
+
+**If the batch goes wrong:** stop. The originals' bytes and tokens aren't touched by the script,
+so there's nothing customer-facing to undo; a bad preview is deleted by name with
+`gcloud storage rm` (a production delete: its own go-ahead).
+
+## After the first batch
+
+Each step waits for a go-ahead.
+
+1. Previews for the rest of the account photos:
+   `RP_PHOTO_PREFIX=recipeprinter/photos/users/ … --apply --production`.
+2. The cache header across the whole prefix (anonymous and legacy photos too, no previews):
+   `RP_PHOTO_PREFIX=recipeprinter/photos/ … --apply --production --headers-only`.
+3. The same on `cookpilot-bbecb.appspot.com` if step 0 found photos there.
+4. Dry run on each bucket: 0 headers, and 0 previews under `photos/users/`. A failed preview is
+   named in the run's output and the run exits 1; re-running retries only what's missing.
+5. Only then set `NEXT_PUBLIC_PHOTO_PREVIEWS_BACKFILLED=1` in Vercel Production and ship this
+   branch's `lib/photoPreview.ts`. Before step 4 says 0, an older photo's miniature could ask for a
+   preview that isn't there yet; it would still fall back to the original, one request later.
 
 ## A partial run
 
-There's no state file to manage. The script works out what's left from the bucket itself every
-time, so resuming is re-running the same command. A crash in the header step stops the run (the
-next run starts from whatever still lacks the header); a failed preview is logged by name, counted,
-and the run exits 1.
+There's no state file. The script works out what's left from the bucket itself every time, so
+resuming is running the same command again. A crash in the header step stops the run; a failed
+preview is logged by name, counted, and the run exits 1.
 
 ## Rolling back
 
 - **Client:** unset `NEXT_PUBLIC_PHOTO_PREVIEWS_BACKFILLED` and redeploy. Miniatures go back to
-  originals. The production build today, and any older build, never asks for a `….preview.jpg`
-  of a plain `.jpg` (it only derives previews from `….p.jpg` names), so the new objects are simply
-  ignored. No Firestore document or saved book refers to them.
-- **Previews:** harmless to leave. If they ever had to go, they are exactly the objects ending
-  `.preview.jpg` whose name without `.preview` is a plain `.jpg` (not `.p.jpg`), deletable with
-  `gcloud storage rm`. That would be a production delete and needs its own go-ahead.
-- **Cache header:** can be set back with `gcloud storage objects update --cache-control=…`, but
-  there's no reason to: browsers that cached a photo keep it up to a year either way, and since
-  photo paths are never rewritten, a cached copy is always the right one.
+  originals. No Firestore document or saved book refers to the new objects.
+- **Previews:** harmless to leave. If they ever had to go, they're exactly the `.preview.jpg`
+  objects whose name without `.preview` is a plain `.jpg` (not `.p.jpg`). Deleting them is a
+  production delete and needs its own go-ahead.
+- **Cache header:** could be set back with `gcloud storage objects update --cache-control=…`, but
+  there's no reason to. Photo paths are never rewritten, so a cached copy is always the right one.
 
 ## Cost
 
-About 1,400 previews at roughly 50 KB is around 70 MB of extra storage, a few cents a month. The
-one-off download of 331 MB to the machine running it is on Amelia's network.
+About 1,400 previews at 4 to 50 KB is well under 70 MB of extra storage, a few cents a month. The
+one-off download of the originals (about 330 MB) is on the machine running it.

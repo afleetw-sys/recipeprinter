@@ -2,6 +2,15 @@
 
 Prepared 2026-12-09. Read-only work only: nothing has been migrated.
 
+## Decision (Amelia, 2026-12-09)
+
+**No migration. Keep every compatibility path**, including the browser recovery-key reader. In her
+words: "I'd prefer to retain legacy data compatibility rather than migrate existing projects or
+purchase records unnecessarily" and "Retain existing browser recovery support as well".
+
+So none of the deletions below is scheduled. The analysis stays as the record of what each path
+costs and protects, for whenever one of them is next touched.
+
 ## Counts (production, `npm run audit:legacy-data`)
 
 Run read-only on 2026-12-09 by the codebase audit session, with Amelia's approval in that session.
@@ -17,12 +26,12 @@ Run read-only on 2026-12-09 by the codebase audit session, with Amelia's approva
 | 4. Old profile `recipePrinterRevenueCatSyncedAt` | 36 hold it, **2 only in the old profile** |
 | 4. Old profile `recipePrinterFirstCookbookGrantedAt` | 13 hold it, **0 only in the old profile** |
 
-## Recommendation in one line
+## Recommendation in one line (adopted)
 
 Keep every compatibility path for now. Each one is small and already tested. Each migration would
 mean writing to customers' books or account documents, which is where a bug costs the most, in
-exchange for deleting a few dozen lines that nobody has to touch. The only path worth a dated plan
-is the old recovery-key reader, and that's a deletion with no data to move.
+exchange for deleting a few dozen lines that nobody has to touch. The recovery-key reader was the
+one path with a possible deletion date; Amelia chose to keep that too.
 
 ## Per category
 
@@ -79,8 +88,8 @@ is the old recovery-key reader, and that's a deletion with no data to move.
 - **Risk of deleting:** that draft is lost silently. Nothing server-side is touched.
 - **Staging dry run:** doesn't apply (no server data). The existing `lib/workingDraft` tests cover
   the reader.
-- **Verdict:** keep it until about 2027-05-19 (six months after the last write), then delete it in
-  an ordinary release. No migration exists or is needed.
+- **Verdict:** keep it. (This write-up first suggested deleting it around 2027-05-19, six months
+  after the last write; Amelia decided to retain browser recovery support, so there's no date.)
 
 ### 4. Pre-namespace account profiles (`users/{uid}`)
 
