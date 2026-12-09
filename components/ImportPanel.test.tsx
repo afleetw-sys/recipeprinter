@@ -184,3 +184,72 @@ describe("loading the recipe-apps code in the background", () => {
     }
   });
 });
+
+describe("pressing the tab you are on", () => {
+  // A phone replay (Galaxy A13, Chrome, 2026-12-08) pressed the Link tab to
+  // get into the box, every time. The press puts the cursor in the box and
+  // brings the keyboard up, and the page lifts the box and its button above
+  // the keyboard as it arrives. It only watched for one second, and on a slow
+  // phone the keyboard takes longer than that (1.1s on the Pixel emulator), so
+  // the box was left underneath the keyboard. However long the keyboard takes,
+  // the page lifts the box while it still has the cursor, and stops once the
+  // cook has left it.
+  it("lifts the box above the keyboard whenever the keyboard arrives", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response())));
+    const scrollBy = vi.fn();
+    vi.stubGlobal("scrollBy", scrollBy);
+    const viewport = Object.assign(new EventTarget(), { height: 784, offsetTop: 0 });
+    vi.stubGlobal("visualViewport", viewport);
+    // Measured on the Pixel emulator: the box sits at 489-539 and its button
+    // ends at 635 in a 784px page, which the keyboard shrinks to 471.
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const button = this.classList.contains("rp-import-submit");
+      const [top, bottom] = button ? [587, 635] : [489, 539];
+      return { top, bottom, left: 0, right: 300, width: 300, height: bottom - top, x: 0, y: top, toJSON: () => ({}) };
+    });
+    try {
+      for (const [mode, tab] of [["url", "Link"], ["text", "Text"]] as const) {
+        for (const keyboardAfter of [300, 1_200, 2_500]) {
+          const label = `${tab} tab, keyboard after ${keyboardAfter}ms`;
+          viewport.height = 784;
+          scrollBy.mockClear();
+          render(
+            <ImportPanel
+              items={[]}
+              initialMode={mode}
+              onAddUrl={vi.fn()}
+              onAddText={vi.fn()}
+              onAddImageFiles={vi.fn()}
+              onAddReadyRecipes={vi.fn(() => 0)}
+            />,
+          );
+          fireEvent.click(screen.getByRole("button", { name: tab }));
+          const field = screen.getByRole("textbox");
+          expect(document.activeElement, label).toBe(field);
+          expect(scrollBy, label).not.toHaveBeenCalled();
+
+          vi.advanceTimersByTime(keyboardAfter);
+          viewport.height = 471;
+          viewport.dispatchEvent(new Event("resize"));
+          expect(scrollBy, label).toHaveBeenCalledTimes(1);
+
+          // Out of the box, a later change of the visible area (a toolbar
+          // sliding, the keyboard going) is not a reason to move the page.
+          field.blur();
+          viewport.height = 784;
+          viewport.dispatchEvent(new Event("resize"));
+          viewport.height = 471;
+          viewport.dispatchEvent(new Event("resize"));
+          expect(scrollBy, label).toHaveBeenCalledTimes(1);
+          cleanup();
+        }
+      }
+    } finally {
+      cleanup();
+      rect.mockRestore();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+});

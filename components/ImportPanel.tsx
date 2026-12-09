@@ -49,6 +49,7 @@ import { ButtonToggle } from "@/components/ButtonToggle";
 import type { LibraryCommitRef } from "@/components/import/RecipeSourceList";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
+import { readKeyboard } from "@/lib/keyboard";
 
 /** The apps the "Works with…" line names, each linked to its guide on the
     homepage. Every one has its own page in lib/seoLandingPages. */
@@ -85,6 +86,10 @@ const OVERFLOW_MODES = MODES.filter((mode) => mode.id === "image" || mode.id ===
     header at the top, and a breath off the keyboard at the bottom. */
 const REVEAL_TOP_GAP = 72;
 const REVEAL_BOTTOM_GAP = 16;
+/** How long after the keyboard is up the page still follows it, and the most
+    it waits for a keyboard at all. */
+const REVEAL_SETTLE = 600;
+const REVEAL_WATCH_MAX = 5_000;
 
 /**
  * Scrolls `target` (a tab's submit button) up into the part of the screen you
@@ -94,7 +99,16 @@ const REVEAL_BOTTOM_GAP = 16;
  * Measured against the visual viewport, not the window: Safari lays the
  * keyboard over the page, so a button can be inside the window and still be
  * under the keyboard. Focusing a field brings the keyboard up a moment later,
- * so it measures again each time the visible area changes in the next second.
+ * so it measures again each time the visible area changes until the keyboard
+ * has settled.
+ *
+ * "A moment" is the phone's, not ours. This used to watch for one second, and
+ * the keyboard took 1.1s on the Pixel emulator's Chrome, so a cook pressing the
+ * Link tab on a slow phone (a Galaxy A13 replay, 2026-12-08) got the box left
+ * under the keyboard. Chrome only scrolls a field into view itself when it was
+ * tapped; this one was focused for them. So it watches for as long as the
+ * field has the cursor, until shortly after the keyboard is up, and never past
+ * `REVEAL_WATCH_MAX`, so a toolbar sliding later can't pull the page back.
  */
 function revealAction(target: HTMLElement | null, anchor: HTMLElement | null) {
   if (!target) return;
@@ -117,8 +131,25 @@ function revealAction(target: HTMLElement | null, anchor: HTMLElement | null) {
   reveal();
   const viewport = window.visualViewport;
   if (!viewport) return;
-  viewport.addEventListener("resize", reveal);
-  window.setTimeout(() => viewport.removeEventListener("resize", reveal), 1_000);
+  const field = anchor ?? target;
+  let settled = 0;
+  const onResize = () => {
+    reveal();
+    // The keyboard slides in over a few frames; give it a moment to finish.
+    if (readKeyboard().open) {
+      window.clearTimeout(settled);
+      settled = window.setTimeout(stop, REVEAL_SETTLE);
+    }
+  };
+  const stop = () => {
+    viewport.removeEventListener("resize", onResize);
+    field.removeEventListener("blur", stop);
+    window.clearTimeout(settled);
+    window.clearTimeout(cap);
+  };
+  viewport.addEventListener("resize", onResize);
+  field.addEventListener("blur", stop);
+  const cap = window.setTimeout(stop, REVEAL_WATCH_MAX);
 }
 
 const loadRecipeApps = () => retryChunkLoad(() => import("@/components/import/RecipeAppsPanel"));

@@ -440,6 +440,11 @@ export default async function SeoLandingPage({ params }: PageProps) {
               )}
             />
           </div>
+          {page.howToAfter && (
+            <p className="mt-cp-6 text-cp-body-lg text-ink-soft leading-relaxed">
+              {withLinks(page.howToAfter.text, page.howToAfter.links)}
+            </p>
+          )}
         </section>
       )}
 
