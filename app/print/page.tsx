@@ -30,7 +30,7 @@ import {
 import type { CoverSheetSpec } from "@/types/export";
 import { BookUploadsProvider, ImagePicker } from "@/components/ImagePicker";
 import { Checkbox } from "@/components/Controls";
-import { PrintLoadingScreen, useBookOpening } from "@/app/print/state/bookOpening";
+import { loadingLabels, PrintLoadingScreen, useBookOpening, useWaitingSince } from "@/app/print/state/bookOpening";
 import { useModalFocus } from "@/lib/useModalFocus";
 import { navigateAfterOverlayHistory, useBackDismiss } from "@/lib/useBackDismiss";
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
@@ -467,6 +467,7 @@ const SIGN_IN_HINT_AFTER_RECIPES = 3;
 const NO_UPLOADS: string[] = [];
 
 export default function PrintPage() {
+  const waitingSince = useWaitingSince();
   useEffect(() => {
     const stableTimer = window.setTimeout(markPrintPreviewStable, PRINT_PREVIEW_STABILITY_MS);
     return () => window.clearTimeout(stableTimer);
@@ -8281,7 +8282,7 @@ export default function PrintPage() {
     projectContentPending ||
     cookbookAccessStatus === "loading"
   ) {
-    return <PrintLoadingScreen label={accountProjectId ? "Loading your project…" : "Preparing…"} />;
+    return <PrintLoadingScreen {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />;
   }
 
   /**
@@ -8311,7 +8312,7 @@ export default function PrintPage() {
       style={{ ...accentRoot.style, ...fontRoot.style }}
     >
       {measurers}
-      {bookOpening && <PrintLoadingScreen over label={accountProjectId ? "Loading your project…" : "Preparing…"} />}
+      {bookOpening && <PrintLoadingScreen over {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />}
       {/* The header sits in its own wrapper so `.recipe-print-page` stays a
           two-row grid (topbar, then the deck's `1fr` row). Keep it to two
           children. A signed-out cook is asked to make an account when they
