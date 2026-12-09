@@ -62,6 +62,11 @@ vi.mock("firebase/firestore", () => ({
 }));
 
 vi.mock("@/lib/firebase/db", () => ({ getDb: () => ({}) }));
+// Every save hands its recipes to Your recipes in the background (`savePrintProject`
+// doesn't wait: lib/printProjects.ts). Loading that module could still be under way
+// when this file ended, and the test environment then reported it as errors
+// (EnvironmentTeardownError) under the full suite's load. Not what this file tests.
+vi.mock("@/lib/recipeLibrary", () => ({ keepProjectRecipes: async () => undefined }));
 
 import { PrintProjectConflictError, savePrintProject } from "@/lib/printProjects";
 
