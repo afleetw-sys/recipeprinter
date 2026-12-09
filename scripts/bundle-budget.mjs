@@ -16,14 +16,18 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
-/** kB, gzipped. Measured 2026-12-07: /print 437, /projects 260, / 217. */
+/** kB, gzipped. Measured 2026-12-07: /print 437, /projects 260, / 217.
+    Raised with A-7 (Next 15.5, React 19): the framework chunks every page shares
+    went from 88.7 to 104 kB while the pages' own chunks stayed the same size, so
+    every route grew 5 to 9 kB. Measured after it: /print 446, /projects 270,
+    / 226, /account 262. */
 const BUDGETS_KB = {
-  "/print/page": 445,
-  "/projects/page": 265,
-  "/page": 222,
+  "/print/page": 450,
+  "/projects/page": 275,
+  "/page": 230,
 };
-/** Every other route. The largest today is /account at 253. */
-const DEFAULT_BUDGET_KB = 260;
+/** Every other route. The largest today is /account at 262. */
+const DEFAULT_BUDGET_KB = 266;
 
 const dir = process.env.NEXT_DIST_DIR || ".next";
 const manifestPath = join(dir, "app-build-manifest.json");

@@ -68,7 +68,7 @@ jobs:
     # each run was ~200 MB from Ubuntu's and Microsoft's servers, and a slow
     # mirror once took 19 minutes and timed the whole job out (2026-10-02).
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
       options: --user 1001
 
     steps:
