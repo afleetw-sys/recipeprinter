@@ -7,9 +7,9 @@ import { PARTNER_INVITE_COOKIE, normalizePartnerCode } from "@/lib/partner";
  * code never sits in a URL PostHog records and it survives a phone's sign-in redirect; only the
  * page it lands on, and so the starting wording, differs.
  */
-export function GET(request: NextRequest, { params }: { params: { code: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const response = NextResponse.redirect(new URL("/welcome", request.url), 302);
-  const code = normalizePartnerCode(params.code);
+  const code = normalizePartnerCode((await params).code);
   if (code) {
     response.cookies.set(PARTNER_INVITE_COOKIE, code, {
       path: "/",

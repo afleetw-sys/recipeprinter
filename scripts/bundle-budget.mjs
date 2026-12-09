@@ -28,14 +28,19 @@ import { gzipSync } from "node:zlib";
  * production measured 262 and the release made it 267. lib/printProjects now
  * carries the split-book save, read and delete (lib/projectContentParts,
  * lib/projectSize), and /projects deletes books, which must remove every part.
+ *
+ * Raised again with A-7 (Next 15.5, React 19): the framework chunks every page
+ * shares went from 88.7 to 104 kB while the pages' own chunks stayed the same
+ * size, so every route grows by about the same amount. Measured on the merged
+ * build (2026-12-09): /print 457, /projects 275, / 226, /account 266.
  */
 const BUDGETS_KB = {
-  "/print/page": 450,
-  "/projects/page": 270,
-  "/page": 222,
+  "/print/page": 460,
+  "/projects/page": 278,
+  "/page": 230,
 };
-/** Every other route. The largest today is /account at 253. */
-const DEFAULT_BUDGET_KB = 260;
+/** Every other route. The largest today is /account at 266. */
+const DEFAULT_BUDGET_KB = 270;
 
 const dir = process.env.NEXT_DIST_DIR || ".next";
 const manifestPath = join(dir, "app-build-manifest.json");

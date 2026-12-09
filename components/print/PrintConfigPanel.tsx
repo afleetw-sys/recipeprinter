@@ -18,7 +18,7 @@ import type { FontRole, ThemeFont } from "@/lib/themeFonts";
 import type { PageLooks } from "@/lib/pageLooks";
 
 interface PrintConfigPanelProps {
-  configPanelRef: RefObject<HTMLElement>;
+  configPanelRef: RefObject<HTMLElement | null>;
   mobileDrawer: "template" | null;
   setMobileDrawer: Dispatch<SetStateAction<"template" | null>>;
   cookbookMode: boolean;
