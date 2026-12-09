@@ -1,0 +1,160 @@
+{
+  "railImgs": [
+    {
+      "src": "rehearsal-2026-12-09/1700000000000-reh0.preview.jpg",
+      "ok": true,
+      "w": 640
+    },
+    {
+      "src": "rehearsal-2026-12-09/1700000000000-reh0.preview.jpg",
+      "ok": true,
+      "w": 640
+    },
+    {
+      "src": "rehearsal-2026-12-09/1700000000001-reh1.preview.jpg",
+      "ok": true,
+      "w": 640
+    },
+    {
+      "src": "rehearsal-2026-12-09/1700000000002-reh2.preview.jpg",
+      "ok": true,
+      "w": 640
+    },
+    {
+      "src": "rehearsal-2026-12-09/1700000000003-reh3.preview.jpg",
+      "ok": true,
+      "w": 640
+    },
+    {
+      "src": "rehearsal-2026-12-09/1700000000004-reh4.preview.jpg",
+      "ok": true,
+      "w": 640
+    },
+    {
+      "src": "rehearsal-2026-12-09-batches/1700000000010-reh10.jpg",
+      "ok": true,
+      "w": 1800
+    },
+    {
+      "src": "rehearsal-2026-12-09-batches/1700000000011-reh11.jpg",
+      "ok": true,
+      "w": 1820
+    },
+    {
+      "src": "rehearsal-2026-12-09-broken/1700000002000-broken.jpg",
+      "ok": true,
+      "w": 1660
+    }
+  ],
+  "deckImgs": [
+    {
+      "src": "rehearsal-2026-12-09/1700000000000-reh0.jpg",
+      "ok": true,
+      "w": 1600
+    },
+    {
+      "src": "rehearsal-2026-12-09/1700000000000-reh0.jpg",
+      "ok": true,
+      "w": 1600
+    }
+  ],
+  "printImgs": [
+    "rehearsal-2026-12-09/1700000000003-reh3.jpg",
+    "rehearsal-2026-12-09/1700000000004-reh4.jpg",
+    "rehearsal-2026-12-09-batches/1700000000010-reh10.jpg",
+    "rehearsal-2026-12-09-batches/1700000000011-reh11.jpg",
+    "rehearsal-2026-12-09-broken/1700000002000-broken.jpg"
+  ],
+  "opened": [
+    {
+      "photo": "rehearsal-2026-12-09-batches/1700000000010-reh10.jpg",
+      "deck": [
+        "rehearsal-2026-12-09/1700000000001-reh1.jpg",
+        "rehearsal-2026-12-09/1700000000002-reh2.jpg",
+        "rehearsal-2026-12-09/1700000000003-reh3.jpg",
+        "rehearsal-2026-12-09/1700000000004-reh4.jpg",
+        "rehearsal-2026-12-09-batches/1700000000010-reh10.jpg",
+        "rehearsal-2026-12-09-batches/1700000000011-reh11.jpg",
+        "rehearsal-2026-12-09-broken/1700000002000-broken.jpg"
+      ]
+    },
+    {
+      "photo": "rehearsal-2026-12-09-broken/1700000002000-broken.jpg",
+      "deck": [
+        "rehearsal-2026-12-09/1700000000003-reh3.jpg",
+        "rehearsal-2026-12-09/1700000000004-reh4.jpg",
+        "rehearsal-2026-12-09-batches/1700000000010-reh10.jpg",
+        "rehearsal-2026-12-09-batches/1700000000011-reh11.jpg",
+        "rehearsal-2026-12-09-broken/1700000002000-broken.jpg"
+      ]
+    }
+  ],
+  "network": [
+    {
+      "url": "rehearsal-2026-12-09/1700000000000-reh0.preview.jpg",
+      "status": 200
+    },
+    {
+      "url": "rehearsal-2026-12-09/1700000000000-reh0.jpg",
+      "status": 200
+    },
+    {
+      "url": "rehearsal-2026-12-09/1700000000001-reh1.preview.jpg",
+      "status": 200
+    },
+    {
+      "url": "rehearsal-2026-12-09/1700000000002-reh2.preview.jpg",
+      "status": 200
+    },
+    {
+      "url": "rehearsal-2026-12-09/1700000000003-reh3.preview.jpg",
+      "status": 200
+    },
+    {
+      "url": "rehearsal-2026-12-09/1700000000004-reh4.preview.jpg",
+      "status": 200
+    },
+    {
+      "url": "rehearsal-2026-12-09-batches/1700000000010-reh10.preview.jpg",
+      "status": 0,
+      "failure": "net::ERR_BLOCKED_BY_ORB"
+    },
+    {
+      "url": "rehearsal-2026-12-09-batches/1700000000010-reh10.jpg",
+      "status": 200
+    },
+    {
+      "url": "rehearsal-2026-12-09-batches/1700000000011-reh11.preview.jpg",
+      "status": 0,
+      "failure": "net::ERR_BLOCKED_BY_ORB"
+    },
+    {
+      "url": "rehearsal-2026-12-09-batches/1700000000011-reh11.jpg",
+      "status": 200
+    },
+    {
+      "url": "rehearsal-2026-12-09-broken/1700000002000-broken.preview.jpg",
+      "status": 200
+    },
+    {
+      "url": "rehearsal-2026-12-09-broken/1700000002000-broken.jpg",
+      "status": 200
+    },
+    {
+      "url": "rehearsal-2026-12-09/1700000000003-reh3.jpg",
+      "status": 200
+    },
+    {
+      "url": "rehearsal-2026-12-09/1700000000004-reh4.jpg",
+      "status": 200
+    },
+    {
+      "url": "rehearsal-2026-12-09/1700000000001-reh1.jpg",
+      "status": 200
+    },
+    {
+      "url": "rehearsal-2026-12-09/1700000000002-reh2.jpg",
+      "status": 200
+    }
+  ]
+}

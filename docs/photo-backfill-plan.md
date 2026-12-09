@@ -108,13 +108,9 @@ every photo).
   an error on the original is reported as a real failure; anonymous, `.png` and full-size pages still
   never get a preview.
 
-The test is kept at `/private/tmp/claude-501/s/562992295695/scratchpad/previewFallback.test.ts`
-and not committed: under CLAUDE.md, features get no new tests unless Amelia asks for one. Say the
-word and it goes in as `lib/photoPreviewFallback.test.ts`. The existing `lib/photoPreview.test.ts`
-already pins the switch-off behaviour ("are never invented for anything else"). Not done: a
-real-browser run against staging with the switch on. jsdom can't fire a real 404 on an image,
-so the test calls the same `onError` handler directly; that `onError` fires on a failed image load
-is the browser's standard behaviour.
+This is now committed as `lib/photoPreviewFallback.test.ts` (Amelia asked for it to be covered
+permanently). It fails if `fallBackFromPreview` stops putting the original back (checked by breaking
+that line). The existing `lib/photoPreview.test.ts` already pins the switch-off behaviour.
 
 **An older build after the backfill.** Today's production build has no switch: `previewUrlFor`
 only derives a preview from a `….p.jpg` name, so it never asks for a backfilled `….preview.jpg` of
@@ -146,6 +142,78 @@ On `recipeprinter-staging.firebasestorage.app`, with 43 throwaway photos (genera
 
 The earlier rehearsal (2026-12-08, three seeded photos) is why staging's two real uploads already
 had everything.
+
+## Checks before the first production batch (2026-12-09)
+
+Amelia asked for three things before any production write. All three **pass**.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Fallback-to-original regression test committed | **Pass** | `lib/photoPreviewFallback.test.ts` |
+| Switch on, real browser: thumbnails, missing and failed previews, full-page images, print, PDF export | **Pass** | below, `docs/photo-backfill-evidence/` |
+| Replacing or editing a photo can't leave a stale image under the one-year cache | **Pass** | below |
+
+### Switch on, in a real browser
+
+**How it ran.** A local build of this branch with `NEXT_PUBLIC_PHOTO_PREVIEWS_BACKFILLED=1`, in the
+e2e harness (Playwright's Chromium, Firebase emulators, the CookPilot stub; nothing billed, no
+production, no shared deployment touched). The book's photos are the **real staging rehearsal
+photos** in `recipeprinter-staging.firebasestorage.app`, read by path the way the app reads them:
+
+- 5 backfilled photos (`rehearsal-2026-12-09/…reh0-4.jpg`, previews made by the backfill);
+- 2 with **no preview** (`rehearsal-2026-12-09-batches/…reh10, reh11`, deliberately left undone);
+- 1 whose preview **exists but fails** (`rehearsal-2026-12-09-broken/…`, its `.preview.jpg` is not
+  an image).
+
+Not a Vercel preview: a branch-scoped Vercel env var is a change to the shared project's settings,
+which needs Amelia's own go-ahead, and there's no staging sign-in to use. The app code and the
+staging objects are the same either way. The specs that ran are kept beside the evidence
+(`*.spec.ts.txt`) and not committed (features get no new tests).
+
+| What | Result |
+|---|---|
+| Desktop rail | the 5 backfilled photos drew their `.preview.jpg` (640 px, HTTP 200); `desktop-rail.png` |
+| Missing preview | rail asked for `reh10.preview.jpg` and `reh11.preview.jpg`; Storage's 404 (blocked by Chrome as `ERR_BLOCKED_BY_ORB`, which an `<img>` sees as an error); the rail then drew the originals (1,800 and 1,820 px wide) |
+| Failed preview | rail asked for `broken.preview.jpg` (HTTP 200, not an image), then drew the original (1,660 px) |
+| Full-page images in the deck | every deck image was an original, never a preview, including the missing- and broken-preview pages opened from the rail; `desktop-deck-1700000002000-broken.png` |
+| Print | with print media emulated, every visible photo was an original (the rail is `no-print`); `desktop-print-media.png` |
+| Cookbook PDF export page | `/export` driven the way the PDF renderer drives it (`window.__RP_EXPORT__`): `data-export-ready`, every image an original, **no preview requested at all**; `export.png` |
+| Phone Pages view (Pixel 7 size) | thumbnails drew previews (HTTP 200); `phone-pages.png`. The view shows the first 4 pages of a chapter, so the missing/failed cases were exercised on desktop only (the same code path, `usePhotoFocus`) |
+
+Raw network log: `docs/photo-backfill-evidence/desktop-network.json`.
+
+**Not covered:** the real browser print dialog (print media was emulated), and the hosted PDF
+renderer itself (the export page it loads was checked instead). Neither has a path to a preview:
+both render outside the rail and the Pages view, the only places a preview is asked for
+(`PhotoPreviewContext` is set to `"preview"` only in `PageRail` and `MobilePagesPanel`).
+
+### No stale images under the one-year cache
+
+Every writer under `recipeprinter/photos/`, in this repo and CookPilot's (`functions`,
+`functions-pdf`):
+
+| Writer | Path | Overwrites with different bytes? |
+|---|---|---|
+| Upload: every new photo, replace, cover, chapter art, dedication, imported photos, the save/export materialize sweep (`lib/photoStorage.ts` `uploadBlob`) | `newPhotoPath`: `photos/users/{uid}/<Date.now()>-<8 random>.jpg` or `.p.jpg` | **No.** New name every call |
+| Its preview (`lib/photoStorage.ts`) | `….p.preview.jpg`, from that new name | **No.** Written once, before its original; if it fails the original takes another new name |
+| Adoption copies (`lib/anonymousProjectAdoption.ts`) | `photos/users/{uid}/adopted/{project}/<hash of source URL>.jpg` | **No in practice.** Re-adoption rewrites the same bytes (the sources are closed to writes). Only a 32-bit hash collision between two photos in one project could differ (about 1 in 200,000 for a 200-photo book), and both would already show the same image |
+| The backfill | `….preview.jpg` | **No.** Skips any name that exists |
+| Crop, focus, zoom | none: `focusX`/`focusY`/`zoom` saved on the book | No bytes written |
+| Rotate, other editing | none exists | n/a |
+| CookPilot server writers | `recipeprinter/exports/` (PDFs), `recipe-images/` | not under `photos/` |
+
+**In the browser:** signed in to an emulator account, a recipe photo was added (landscape, red) and
+then replaced (portrait, blue). The saved book's photo changed from
+`…/1796857005625-8tqzf3jh.p.jpg` to `…/1796857013718-3cxjzd55.p.jpg`, the page showed the portrait
+image after a reload, and the saved book holds only the new address (`replace.json`,
+`replace-1-first.png`, `replace-2-second.png`). A different address can't be answered from a cached
+copy of the old one.
+
+**One hardening option, not a blocker:** `storage.rules` allows `create, update` on
+`photos/users/{uid}/**`, so an account could overwrite its own photo with a hand-written SDK call.
+No app code does, and the only person who'd see a stale copy is that account's owner. Making it
+`allow create` with `resource == null` would have the platform enforce write-once; it's a rules
+deploy to the shared bucket, so it's Amelia's call.
 
 ## First production batch (prepared, NOT run)
 

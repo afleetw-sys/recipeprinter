@@ -1,0 +1,156 @@
+/* Scratch verification for the photo backfill (2026-12-09). NOT committed. */
+import { devices, expect, test, type Page } from "@playwright/test";
+import fs from "node:fs";
+import fixture from "../monitoring/export-fixture.json";
+import { closeCookbookWalkthrough, deckSettled } from "./workspace";
+
+const OUT = process.env.CHECK_OUT ?? "/tmp";
+const BASE = "https://firebasestorage.googleapis.com/v0/b/recipeprinter-staging.firebasestorage.app/o/";
+const obj = (path: string) => `${BASE}${encodeURIComponent(`recipeprinter/photos/users/${path}`)}?alt=media`;
+const PHOTOS = {
+  backfilled: [0, 1, 2, 3, 4].map((n) => obj(`rehearsal-2026-12-09/170000000000${n}-reh${n}.jpg`)),
+  missing: [obj("rehearsal-2026-12-09-batches/1700000000010-reh10.jpg"), obj("rehearsal-2026-12-09-batches/1700000000011-reh11.jpg")],
+  broken: [obj("rehearsal-2026-12-09-broken/1700000002000-broken.jpg")],
+};
+const ALL = [...PHOTOS.backfilled, ...PHOTOS.missing, ...PHOTOS.broken];
+const short = (u: string) => decodeURIComponent(u.replace(BASE, "").split("?")[0]).replace("recipeprinter/photos/users/", "");
+const previewOf = (u: string) => u.replace(encodeURIComponent(".jpg"), encodeURIComponent(".preview.jpg")).replace(/\.jpg\?/, ".preview.jpg?");
+
+const recipe = (url: string, n: number) => ({
+  id: `r${n}`, method: "manual", source: "test", status: "ready", title: `Photo ${n} ${short(url).split("/")[0].replace("rehearsal-2026-12-09", "r")}`, addedAt: n,
+  recipe: { title: `Photo ${n}`, ingredients: [{ raw: "1 cup flour" }], instructions: [{ step: 1, text: "Mix." }], image: url },
+});
+
+function log(page: Page) {
+  const seen: { url: string; status: number }[] = [];
+  page.on("response", (r) => { if (r.url().startsWith(BASE)) seen.push({ url: short(r.url()), status: r.status() }); });
+  // A 404 from Storage is a JSON body, which Chrome's ORB blocks for an <img>: that is a failed request, not a response.
+  page.on("requestfailed", (r) => { if (r.url().startsWith(BASE)) seen.push({ url: short(r.url()), status: 0, failure: r.failure()?.errorText } as never); });
+  return seen;
+}
+async function seedBook(page: Page) {
+  await page.addInitScript((items) => {
+    if (sessionStorage.getItem("recipeprinter:queue:v1")) return;
+    const queue = JSON.parse(items) as Array<{ id: string }>;
+    sessionStorage.setItem("recipeprinter:queue:v1", items);
+    sessionStorage.setItem("recipeprinter:print-job:current:v1", JSON.stringify({ ids: queue.map((i) => i.id) }));
+    sessionStorage.setItem("recipeprinter:project-meta:v1", JSON.stringify({
+      cookbookIntent: true, photoStyle: "card", websitePhotos: true,
+      sections: [{ id: "s1", title: "Photos", itemIds: queue.map((i) => i.id) }],
+    }));
+  }, JSON.stringify(ALL.map(recipe)));
+}
+/** src of every photo <img> under `root`, with whether it actually decoded. */
+const imgs = (page: Page, root: string, exclude = "") =>
+  page.$$eval(`${root} img`, (els, ex) => els
+    .filter((e) => (e as HTMLImageElement).src.includes("firebasestorage") && !(ex && e.closest(ex)))
+    .map((e) => ({ src: (e as HTMLImageElement).currentSrc || (e as HTMLImageElement).src, ok: (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0, w: (e as HTMLImageElement).naturalWidth })), exclude);
+
+
+/** Brings every thumbnail under `root` into view in turn, so lazy ones load. */
+async function scrollThrough(page: Page, root: string) {
+  const count = await page.locator(`${root} img`).count();
+  for (let i = 0; i < count; i++) {
+    await page.locator(`${root} img`).nth(i).scrollIntoViewIfNeeded().catch(() => {});
+    await page.waitForTimeout(400);
+  }
+  await page.waitForTimeout(3000);
+}
+
+test("desktop: rail uses previews, falls back on missing/broken; deck and print use originals", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const seen = log(page);
+  await seedBook(page);
+  await page.goto("/print");
+  await closeCookbookWalkthrough(page);
+  await deckSettled(page);
+  const rail = page.getByRole("navigation", { name: "Pages" });
+  await expect(rail).toBeVisible();
+  await page.waitForTimeout(3000);
+  await scrollThrough(page, 'nav[aria-label="Pages"]');
+  const railImgs = (await imgs(page, 'nav[aria-label="Pages"]')).map((i) => ({ ...i, src: short(i.src) }));
+  const deckImgs = (await imgs(page, "body", 'nav[aria-label="Pages"]')).map((i) => ({ ...i, src: short(i.src) }));
+  await rail.screenshot({ path: `${OUT}/desktop-rail.png` });
+  // Open the missing- and broken-preview pages in the deck from the rail: the deck draws originals.
+  const opened: { photo: string; deck: string[] }[] = [];
+  for (const u of [PHOTOS.missing[0], PHOTOS.broken[0]]) {
+    const thumb = page.locator(`nav[aria-label="Pages"] img[src="${u}"]`).first();
+    await thumb.scrollIntoViewIfNeeded();
+    await thumb.click();
+    await page.waitForTimeout(2500);
+    const deck = (await imgs(page, "body", 'nav[aria-label="Pages"]')).filter((i) => i.w > 0).map((i) => short(i.src));
+    opened.push({ photo: short(u), deck });
+    await page.screenshot({ path: `${OUT}/desktop-deck-${short(u).split("/")[1].replace(".jpg", "")}.png` });
+    expect(deck, `deck shows ${short(u)}`).toContain(short(u));
+    for (const src of deck) expect(src).not.toMatch(/preview/);
+  }
+  await page.screenshot({ path: `${OUT}/desktop-deck.png` });
+  await page.emulateMedia({ media: "print" });
+  const printImgs = await page.$$eval("img", (els) => els.filter((e) => (e as HTMLImageElement).src.includes("firebasestorage") && (e as HTMLElement).offsetParent !== null && getComputedStyle(e).visibility !== "hidden").map((e) => (e as HTMLImageElement).currentSrc));
+  await page.screenshot({ path: `${OUT}/desktop-print-media.png`, fullPage: false });
+  await page.emulateMedia({ media: "screen" });
+  fs.writeFileSync(`${OUT}/desktop.json`, JSON.stringify({ railImgs, deckImgs, printImgs: printImgs.map(short), opened, network: seen }, null, 2));
+
+  // Rail: previews for backfilled photos that it drew.
+  const railBackfilled = railImgs.filter((i) => PHOTOS.backfilled.some((u) => i.src.startsWith(short(u).replace(".jpg", ""))));
+  expect(railBackfilled.length).toBeGreaterThan(0);
+  for (const i of railBackfilled) { expect(i.src).toMatch(/\.preview\.jpg$/); expect(i.w).toBeGreaterThan(0); }
+  // Missing and broken previews: asked for, failed, original drawn instead.
+  for (const u of [...PHOTOS.missing, ...PHOTOS.broken]) {
+    const s = short(u);
+    const inRail = railImgs.filter((i) => i.src.replace(".preview", "") === s);
+    expect(inRail.length, `rail drew ${s}`).toBeGreaterThan(0);
+    expect(seen.some((r) => r.url === s.replace(".jpg", ".preview.jpg")), `preview asked for ${s}`).toBe(true);
+    for (const i of inRail) { expect(i.src).toBe(s); expect(i.w).toBeGreaterThan(0); }
+  }
+  // Deck and print: never a preview.
+  expect(deckImgs.length).toBeGreaterThan(0);
+  for (const i of deckImgs) expect(i.src).not.toMatch(/preview/);
+  expect(printImgs.length).toBeGreaterThan(0);
+  for (const s of printImgs) expect(s).not.toMatch(/preview/);
+});
+
+test.describe("phone", () => {
+  const { defaultBrowserType: _b, ...pixel } = devices["Pixel 7"];
+  test.use(pixel);
+  test("Pages view uses previews and falls back", async ({ page }) => {
+    test.setTimeout(180_000);
+    const seen = log(page);
+    await seedBook(page);
+    await page.goto("/print");
+    await closeCookbookWalkthrough(page);
+    await deckSettled(page);
+    await page.getByRole("button", { name: "Pages", exact: true }).click();
+    const panel = page.locator("section.recipe-pages-view");
+    await expect(panel).toBeVisible();
+    await page.waitForTimeout(3000);
+    await scrollThrough(page, "section.recipe-pages-view");
+    const panelImgs = (await page.$$eval("section.recipe-pages-view img", (els) => els.filter((e) => (e as HTMLImageElement).src.includes("firebasestorage")).map((e) => ({ src: (e as HTMLImageElement).currentSrc, ok: (e as HTMLImageElement).naturalWidth > 0 })))).map((i) => ({ ...i, src: short(i.src) }));
+    await page.screenshot({ path: `${OUT}/phone-pages.png` });
+    fs.writeFileSync(`${OUT}/phone.json`, JSON.stringify({ panelImgs, network: seen }, null, 2));
+    expect(panelImgs.length).toBeGreaterThan(0);
+    for (const i of panelImgs) {
+      expect(i.ok, i.src).toBe(true);
+      const isFallbackCase = [...PHOTOS.missing, ...PHOTOS.broken].map(short).includes(i.src.replace(".preview", ""));
+      if (isFallbackCase) expect(i.src).not.toMatch(/preview/); else expect(i.src).toMatch(/\.preview\.jpg$/);
+    }
+  });
+});
+
+test("cookbook PDF export page uses originals only", async ({ page }) => {
+  test.setTimeout(120_000);
+  const seen = log(page);
+  const payload = structuredClone(fixture) as typeof fixture;
+  (payload.project.settings as Record<string, unknown>).showPhoto = true;
+  payload.project.sections.forEach((s) => s.items.forEach((item, n) => { (item.recipe as Record<string, unknown>).image = ALL[n % ALL.length]; }));
+  await page.addInitScript((p) => { (window as unknown as { __RP_EXPORT__: unknown }).__RP_EXPORT__ = p; }, payload);
+  await page.goto("/export");
+  await expect(page.locator("html")).toHaveAttribute("data-export-ready", "true", { timeout: 60_000 });
+  const exportImgs = (await imgs(page, "body")).map((i) => ({ ...i, src: short(i.src) }));
+  await page.screenshot({ path: `${OUT}/export.png`, fullPage: true });
+  fs.writeFileSync(`${OUT}/export.json`, JSON.stringify({ exportImgs, network: seen }, null, 2));
+  expect(exportImgs.length).toBeGreaterThan(0);
+  for (const i of exportImgs) { expect(i.src).not.toMatch(/preview/); expect(i.ok).toBe(true); }
+  expect(seen.filter((r) => r.url.includes("preview"))).toEqual([]);
+});
