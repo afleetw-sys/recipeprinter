@@ -17,6 +17,8 @@ import { getCookbookPreset, presetCardDims } from "@/lib/cookbookPresets";
 import type { FontScale } from "@/lib/fontScale";
 import { NOT_IN_A_CHAPTER, NOT_IN_A_CHAPTER_LABEL, recipeMoveDestinations } from "@/lib/recipeMoveDestinations";
 import { useLongPress } from "@/lib/useLongPress";
+import { useNearViewport } from "@/lib/useNearViewport";
+import { PhotoPreviewContext } from "@/lib/photoPreview";
 import type { NavItem, PageSheet } from "@/lib/usePrintSheets";
 import type { CookbookPresetId, Section } from "@/types/recipe";
 
@@ -66,33 +68,16 @@ const SLOT_ORDER: Record<BookPageSlot, number> = { cover: 0, dedication: 1, toc:
 
 /** Mounts a page only once it scrolls near the view: a long book would
     otherwise draw every page the moment the view opens. */
-function LazyThumb({ root, ready, children }: { root: HTMLElement | null; ready: boolean; children: ReactNode }) {
+export function LazyThumb({ root, ready, children }: { root: HTMLElement | null; ready: boolean; children: ReactNode }) {
   const ref = useRef<HTMLSpanElement | null>(null);
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    // Not while the sheet is still opening: drawing a screenful of pages
-    // took the frames the opening needed, so it stalled and then jumped.
-    if (shown || !ready) return;
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === "undefined") {
-      setShown(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setShown(true);
-          observer.disconnect();
-        }
-      },
-      { root, rootMargin: "400px 0px" },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [root, shown, ready]);
+  // Not while the sheet is still opening: drawing a screenful of pages
+  // took the frames the opening needed, so it stalled and then jumped.
+  // Let go again once well out of view, so scrolling a long book doesn't
+  // leave every page drawn behind it (docs/perf-audit-2026-12).
+  const shown = useNearViewport(ref, root, { showMargin: "400px 0px", hideMargin: "1600px 0px", enabled: ready });
   return (
     <span ref={ref} className="recipe-pages-view__thumb">
-      {shown ? children : null}
+      {shown ? <PhotoPreviewContext.Provider value="preview">{children}</PhotoPreviewContext.Provider> : null}
     </span>
   );
 }

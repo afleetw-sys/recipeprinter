@@ -1,0 +1,187 @@
+[WebServer]  ⚠ Compiled with warnings
+[WebServer] 
+
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+[WebServer] 
+[WebServer] Import trace for requested module:
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/wasm-bundle.js
+[WebServer] ./lib/heicTranscode.ts
+[WebServer] ./lib/imageImport.ts
+[WebServer] ./components/PrinterWorkspace.tsx
+[WebServer] 
+
+[WebServer]  ⚠ Compiled with warnings
+[WebServer] 
+
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] Critical dependency: require function is used in a way in which dependencies cannot be statically extracted
+[WebServer] 
+[WebServer] Import trace for requested module:
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/libheif-wasm/libheif-bundle.js
+[WebServer] ../rp-prodcheck/node_modules/libheif-js/wasm-bundle.js
+[WebServer] ./lib/heicTranscode.ts
+[WebServer] ./lib/imageImport.ts
+[WebServer] ./components/PrinterWorkspace.tsx
+[WebServer] 
+
+
+Running 154 tests using 6 workers
+
+[1/154] [chromium] › e2e/audit-reliability.spec.ts:36:5 › an edit made while the connection is down is saved once it comes back
+[2/154] [chromium] › e2e/audit-reliability.spec.ts:53:5 › typing during a slow save keeps both edits
+[3/154] [chromium] › e2e/audit-reliability.spec.ts:80:5 › two devices editing the same book at the same time: neither edit vanishes silently
+[4/154] [chromium] › e2e/audit-reliability.spec.ts:122:5 › an import interrupted by a reload doesn't leave a stuck page behind
+[5/154] [chromium] › e2e/audit-reliability.spec.ts:150:5 › a book opened with no connection says so and recovers
+[6/154] [chromium] › e2e/christmas-print.spec.ts:14:5 › Christmas's hats go into Chrome's PDF at full resolution
+[7/154] [chromium] › e2e/config-panel-scroll.spec.ts:48:5 › the print settings scroll to the panel's edges on desktop
+[8/154] [chromium] › e2e/chapter-background-photo.spec.ts:29:5 › a Background chapter photo fills the page in every theme
+[9/154] [chromium] › e2e/chapter-photo-drag.spec.ts:78:5 › a chapter photo drags to a new crop in every theme, both placements, however it's stored
+[10/154] [chromium] › e2e/change-recipe-failure.spec.ts:17:5 › a Change recipe that fails replaces the recipe with the failure
+[11/154] [chromium] › e2e/book-line-caret.spec.ts:16:5 › clicking a book page's line puts the caret where it was clicked
+[12/154] [chromium] › e2e/confirm-dialog.spec.ts:51:9 › a delete dialog keeps a long name inside itself at 375px (a link)
+[13/154] [chromium] › e2e/confirm-dialog.spec.ts:51:9 › a delete dialog keeps a long name inside itself at 375px (a long title)
+[14/154] [chromium] › e2e/confirm-dialog.spec.ts:51:9 › a delete dialog keeps a long name inside itself at 1280px (a link)
+[15/154] [chromium] › e2e/confirm-dialog.spec.ts:51:9 › a delete dialog keeps a long name inside itself at 1280px (a long title)
+[16/154] [chromium] › e2e/conflict-reload.spec.ts:24:5 › a refused edit is still there, and still asked about, after a reload
+[17/154] [chromium] › e2e/cookbook-welcome.spec.ts:11:5 › the new-cookbook welcome's Start adding recipes opens Add recipes
+[18/154] [chromium] › e2e/cookbook-welcome.spec.ts:30:5 › a new signed-out cookbook offers Save at every width
+[19/154] [chromium] › e2e/cookbook.spec.ts:30:5 › a signed-in cook's new cookbook is saved to their account without pressing Save
+[20/154] [chromium] › e2e/cookbook.spec.ts:36:5 › a cookbook that hasn't been paid for can't be exported for free
+[21/154] [chromium] › e2e/cookbook.spec.ts:50:5 › a cookbook the account has paid for exports
+[22/154] [chromium] › e2e/cookbook.spec.ts:65:5 › an empty cookbook can be bought before it has any recipes, signed out or in
+[23/154] [chromium] › e2e/cover-edition.spec.ts:18:5 › a cover's edition line reads like its author line on every theme
+[24/154] [chromium] › e2e/export.spec.ts:39:5 › the monitor's fixture book lays out every recipe, inside its pages
+[25/154] [chromium] › e2e/export.spec.ts:50:5 › a recipe too long for one page continues onto the next instead of being cut off
+[26/154] [chromium] › e2e/export.spec.ts:106:5 › a chapter opener's photo sits centred on the page in every band theme
+[27/154] [chromium] › e2e/export.spec.ts:127:5 › a cover's band never lies over its theme's art
+[28/154] [chromium] › e2e/export.spec.ts:165:5 › the contents heading starts where a recipe title does, in every theme
+[29/154] [chromium] › e2e/export.spec.ts:268:5 › a cookbook at the biggest text size exports the pages its preview shows, inside them
+[30/154] [chromium] › e2e/export.spec.ts:299:5 › every photo on the book's pages has loaded by the time it says ready
+[31/154] [chromium] › e2e/export.spec.ts:341:5 › a cover wrap's front panel draws the cover the book prints, in every theme and format
+[32/154] [chromium] › e2e/font-scale-coverage.spec.ts:65:7 › every text and photo on a card grows with the text size
+[33/154] [chromium] › e2e/font-scale-coverage.spec.ts:65:7 › every text and photo on a cookbook page grows with the text size
+[34/154] [chromium] › e2e/footer.spec.ts:12:5 › the footer reaches the bottom of the window on every page, however short
+[35/154] [chromium] › e2e/framed-chapter-page.spec.ts:61:7 › heirloom's chapter ornament is its own, not a quotation mark
+[36/154] [chromium] › e2e/framed-chapter-page.spec.ts:69:7 › heirloom's chapter frame is a frame or nothing, never a stray mark
+[37/154] [chromium] › e2e/framed-chapter-page.spec.ts:61:7 › keepsake's chapter ornament is its own, not a quotation mark
+[38/154] [chromium] › e2e/framed-chapter-page.spec.ts:69:7 › keepsake's chapter frame is a frame or nothing, never a stray mark
+[39/154] [chromium] › e2e/gift-card-name.spec.ts:14:5 › a gift card shows every name whole, in every design
+[40/154] [chromium] › e2e/google-tag-in-html.spec.ts:12:5 › every kind of page carries the Google tag loader in its own HTML
+[41/154] [chromium] › e2e/halloween-hand.spec.ts:48:9 › Halloween's hand sits under the photo: short, card-6x4
+[42/154] [chromium] › e2e/halloween-hand.spec.ts:48:9 › Halloween's hand sits under the photo: long, card-6x4
+[43/154] [chromium] › e2e/halloween-hand.spec.ts:48:9 › Halloween's hand sits under the photo: ingredients only, card-6x4
+[44/154] [chromium] › e2e/halloween-hand.spec.ts:48:9 › Halloween's hand sits under the photo: short, letter
+[45/154] [chromium] › e2e/halloween-hand.spec.ts:48:9 › Halloween's hand sits under the photo: long, letter
+[46/154] [chromium] › e2e/halloween-hand.spec.ts:48:9 › Halloween's hand sits under the photo: ingredients only, letter
+[47/154] [chromium] › e2e/heic-photos.spec.ts:21:5 › three HEIC photos picked together are all sent to the parser, as JPEGs
+[48/154] [chromium] › e2e/import.spec.ts:30:5 › a pasted link becomes a printable recipe with every ingredient and step
+[49/154] [chromium] › e2e/import.spec.ts:43:5 › importing never opens the post-print dialog, however many cards came before
+[50/154] [chromium] › e2e/import.spec.ts:58:5 › a link with nothing behind it says so, and offers another way in
+[51/154] [chromium] › e2e/landing-import-fresh.spec.ts:32:5 › a printing page's import opens a printable page, not the open cookbook
+[52/154] [chromium] › e2e/linked-recipes.spec.ts:33:5 › a book's recipe printed as a card stays the same recipe, and the cards are kept in Projects
+[53/154] [chromium] › e2e/mobile-bar.spec.ts:36:5 › the deck reaches the phone's bottom bar, with no band between them
+[54/154] [chromium] › e2e/mobile-bar.spec.ts:59:5 › every phone tool's label fits inside its tile, whatever its length
+[55/154] [chromium] › e2e/mobile-bar.spec.ts:98:5 › a phone offers a page's own settings only when the desktop panel does
+[56/154] [chromium] › e2e/mobile-bar.spec.ts:148:5 › a phone shows text size only under Customize theme, for cards and cookbooks
+[57/154] [chromium] › e2e/new-chapter.spec.ts:65:7 › a chapter made from the rail's add menu opens with its name selected on its page
+[58/154] [chromium] › e2e/new-chapter.spec.ts:65:7 › a chapter made from a recipe's move menu opens with its name selected on its page
+[59/154] [chromium] › e2e/note-list-markers.spec.ts:54:5 › a note's bullets and numbers match the theme's ingredients and steps
+[60/154] [chromium] › e2e/open-field-keeps-typing.spec.ts:24:5 › an open line keeps what was typed when the card redraws
+[61/154] [chromium] › e2e/organize.spec.ts:68:5 › an active toolbar button looks active
+[62/154] [chromium] › e2e/organize.spec.ts:104:5 › a recipe dropped anywhere in a chapter lands in that chapter
+[63/154] [chromium] › e2e/organize.spec.ts:142:5 › a book's only recipe can be dragged into a chapter
+[64/154] [chromium] › e2e/organize.spec.ts:170:5 › a recipe found by search can be dragged into a chapter with no match
+[65/154] [chromium] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 320px, with nothing lost
+[66/154] [chromium] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 360px, with nothing lost
+[67/154] [chromium] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 375px, with nothing lost
+[68/154] [chromium] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 390px, with nothing lost
+[69/154] [chromium] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 430px, with nothing lost
+[70/154] [chromium] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 600px, with nothing lost
+[71/154] [chromium] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 820px, with nothing lost
+[72/154] [chromium] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 1280px, with nothing lost
+[73/154] [chromium] › e2e/page-toolbar.spec.ts:102:5 › the page toolbar stays on screen while a zoomed-in page is scrolled
+[74/154] [chromium] › e2e/page-toolbar.spec.ts:167:5 › the page toolbar can be wider than a small page
+[75/154] [chromium] › e2e/page-toolbar.spec.ts:220:5 › a cookbook page's bar stays on a phone's screen, whichever side of the spread
+[76/154] [chromium] › e2e/page-toolbar.spec.ts:261:5 › a phone's page name stands clear of the bar's edge, on every kind of page
+[77/154] [chromium] › e2e/page-toolbar.spec.ts:316:5 › pressing a page's toolbar keeps the deck on that page, at any window height
+[78/154] [chromium] › e2e/paprika-select-all.spec.ts:61:5 › a Pro member's Select all brings every Paprika recipe, from the home page and from /print
+[79/154] [chromium] › e2e/paste-before-load.spec.ts:18:5 › a link pasted before the page has finished loading is still there to import
+[80/154] [chromium] › e2e/photo-downloads.spec.ts:40:5 › a cookbook with photos downloads only the photos near the view
+[81/154] [chromium] › e2e/photo-title-alignment.spec.ts:36:5 › a title beside a photo starts at the same height with or without a source link
+[82/154] [chromium] › e2e/preview-watermark.spec.ts:112:7 › a locked cookbook page prints its unlock line clear of the footer, on every theme
+[83/154] [chromium] › e2e/preview-watermark.spec.ts:112:7 › a locked card prints its unlock line clear of the footer, on every theme
+[84/154] [chromium] › e2e/print-button.spec.ts:64:5 › Print calls window.print() inside the click
+[85/154] [chromium] › e2e/print-button.spec.ts:80:5 › pressing Print's icon prints on the first click
+[86/154] [chromium] › e2e/print-matches-preview.spec.ts:133:7 › every card-6x4 card prints laid out as its preview, the far ones included
+[87/154] [chromium] › e2e/print-matches-preview.spec.ts:133:7 › every letter card prints laid out as its preview, the far ones included
+[88/154] [chromium] › e2e/print-matches-preview.spec.ts:168:5 › at the biggest text size, the PDF has as many sheets as the preview
+[89/154] [chromium] › e2e/print-matches-preview.spec.ts:180:5 › Chromium's PDF has exactly one sheet per printed page box
+[90/154] [chromium] › e2e/print-overflow.spec.ts:16:7 › a long recipe prints inside every card at card-6x4, backs included
+[91/154] [chromium] › e2e/print-overflow.spec.ts:16:7 › a long recipe prints inside every card at letter, backs included
+[92/154] [chromium] › e2e/print-overflow.spec.ts:25:9 › a long recipe prints inside every card at card-6x4, text size 0.85, backs included
+[93/154] [chromium] › e2e/print-overflow.spec.ts:25:9 › a long recipe prints inside every card at letter, text size 0.85, backs included
+[94/154] [chromium] › e2e/print-overflow.spec.ts:25:9 › a long recipe prints inside every card at card-6x4, text size 1.2, backs included
+[95/154] [chromium] › e2e/print-overflow.spec.ts:25:9 › a long recipe prints inside every card at letter, text size 1.2, backs included
+[96/154] [chromium] › e2e/print-sizing.spec.ts:79:7 › a card-6x4 card's printed page is sheet-sized whatever the window height
+[97/154] [chromium] › e2e/print-sizing.spec.ts:79:7 › a letter card's printed page is sheet-sized whatever the window height
+[98/154] [chromium] › e2e/pro.spec.ts:40:5 › a free account asking for a second recipe is offered Pro
+[99/154] [chromium] › e2e/pro.spec.ts:52:5 › a Pro subscriber adds a second recipe without being asked to pay
+[100/154] [chromium] › e2e/projects-header.spec.ts:14:5 › the Recipes / Projects switch sits beside the title when it fits, below it when it doesn't
+[101/154] [chromium] › e2e/projects-tile-actions.spec.ts:43:5 › a tile's rename and delete are no bigger than the page's own buttons
+[102/154] [chromium] › e2e/quiet-print.spec.ts:134:5 › nothing is loading when Print calls print()
+[103/154] [chromium] › e2e/quiet-print.spec.ts:143:5 › signed in, Firestore's open stream is closed before print()
+[104/154] [chromium] › e2e/recipe-photo-dialog.spec.ts:91:5 › one press in a recipe's Photo dialog sets that recipe's layout, from any layout
+[105/154] [chromium] › e2e/reveal-never-prints.spec.ts:53:7 › nothing "show what's missing" adds is printed, on cards
+[106/154] [chromium] › e2e/reveal-never-prints.spec.ts:53:7 › nothing "show what's missing" adds is printed, on cookbook pages
+[107/154] [chromium] › e2e/seasonal-link-bottom.spec.ts:16:5 › the recipe link sits on the bottom line of every seasonal card
+[108/154] [chromium] › e2e/signin.spec.ts:13:5 › a returning user signs in with their password
+[109/154] [chromium] › e2e/signin.spec.ts:24:5 › the sign-in survives a reload
+[110/154] [chromium] › e2e/signin.spec.ts:35:5 › a wrong password is refused with a message that doesn't blame anyone
+[111/154] [chromium] › e2e/spread-photo-drag.spec.ts:42:5 › every photo on a chapter's spread drags to reposition
+[112/154] [chromium] › e2e/try-another-way.spec.ts:35:5 › a failed import's replacement lands in its place, and the deck stays there
+[113/154] [chromium] › e2e/two-up-print.spec.ts:110:5 › two cards on a sheet carry every theme's edge past the cut line, front and back
+[114/154] [chromium] › e2e/work-survives.spec.ts:108:5 › a cookbook's edits are all there after a reload, after leaving, and on another device
+[115/154] [chromium] › e2e/work-survives.spec.ts:128:5 › starting a second cookbook leaves the first one alone
+[116/154] [chromium] › e2e/work-survives.spec.ts:144:5 › a photo added to a recipe is still there after a reload and after leaving
+[117/154] [chromium] › e2e/work-survives.spec.ts:189:5 › an edit made just before leaving is kept
+[118/154] [chromium] › e2e/work-survives.spec.ts:233:5 › an edit made just before the tab closes is there when the book is reopened
+[119/154] [chromium] › e2e/work-survives.spec.ts:247:5 › an edit the tab closed on survives a visit to the home page before reopening
+[120/154] [chromium] › e2e/work-survives.spec.ts:265:5 › a newer save from another device wins over edits this device never sent
+[121/154] [chromium] › e2e/work-survives.spec.ts:292:5 › opening a book with no unsaved edits doesn't save it again
+[122/154] [chromium] › e2e/work-survives.spec.ts:312:5 › a library that fails to load says so, instead of showing no projects
+[123/154] [iphone] › e2e/cookbook-welcome.spec.ts:11:5 › the new-cookbook welcome's Start adding recipes opens Add recipes
+[124/154] [iphone] › e2e/cookbook-welcome.spec.ts:30:5 › a new signed-out cookbook offers Save at every width
+[125/154] [iphone] › e2e/cookbook.spec.ts:30:5 › a signed-in cook's new cookbook is saved to their account without pressing Save
+[126/154] [iphone] › e2e/cookbook.spec.ts:36:5 › a cookbook that hasn't been paid for can't be exported for free
+[127/154] [iphone] › e2e/cookbook.spec.ts:50:5 › a cookbook the account has paid for exports
+[128/154] [iphone] › e2e/cookbook.spec.ts:65:5 › an empty cookbook can be bought before it has any recipes, signed out or in
+[129/154] [iphone] › e2e/mobile-bar.spec.ts:59:5 › every phone tool's label fits inside its tile, whatever its length
+[130/154] [iphone] › e2e/mobile-bar.spec.ts:148:5 › a phone shows text size only under Customize theme, for cards and cookbooks
+[131/154] [iphone] › e2e/mobile-bar.spec.ts:36:5 › the deck reaches the phone's bottom bar, with no band between them
+[132/154] [iphone] › e2e/mobile-bar.spec.ts:98:5 › a phone offers a page's own settings only when the desktop panel does
+[133/154] [iphone] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 320px, with nothing lost
+[134/154] [iphone] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 360px, with nothing lost
+[135/154] [iphone] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 375px, with nothing lost
+[136/154] [iphone] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 390px, with nothing lost
+[137/154] [iphone] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 430px, with nothing lost
+[138/154] [iphone] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 600px, with nothing lost
+[139/154] [iphone] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 820px, with nothing lost
+[140/154] [iphone] › e2e/page-toolbar.spec.ts:67:7 › the page toolbar is one row at 1280px, with nothing lost
+[141/154] [iphone] › e2e/page-toolbar.spec.ts:102:5 › the page toolbar stays on screen while a zoomed-in page is scrolled
+[142/154] [iphone] › e2e/page-toolbar.spec.ts:167:5 › the page toolbar can be wider than a small page
+[143/154] [iphone] › e2e/page-toolbar.spec.ts:220:5 › a cookbook page's bar stays on a phone's screen, whichever side of the spread
+[144/154] [iphone] › e2e/page-toolbar.spec.ts:261:5 › a phone's page name stands clear of the bar's edge, on every kind of page
+[145/154] [iphone] › e2e/page-toolbar.spec.ts:316:5 › pressing a page's toolbar keeps the deck on that page, at any window height
+[146/154] [iphone] › e2e/paste-before-load.spec.ts:18:5 › a link pasted before the page has finished loading is still there to import
+[147/154] [iphone] › e2e/print-button.spec.ts:64:5 › Print calls window.print() inside the click
+[148/154] [iphone] › e2e/print-button.spec.ts:80:5 › pressing Print's icon prints on the first click
+[149/154] [iphone] › e2e/quiet-print.spec.ts:134:5 › nothing is loading when Print calls print()
+[150/154] [iphone] › e2e/quiet-print.spec.ts:143:5 › signed in, Firestore's open stream is closed before print()
+[151/154] [iphone] › e2e/signin.spec.ts:13:5 › a returning user signs in with their password
+[152/154] [iphone] › e2e/signin.spec.ts:24:5 › the sign-in survives a reload
+[153/154] [iphone] › e2e/signin.spec.ts:35:5 › a wrong password is refused with a message that doesn't blame anyone
+[154/154] [iphone] › e2e/try-another-way.spec.ts:35:5 › a failed import's replacement lands in its place, and the deck stays there
+  9 skipped
+  145 passed (2.8m)

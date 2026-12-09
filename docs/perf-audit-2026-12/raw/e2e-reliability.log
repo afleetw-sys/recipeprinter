@@ -1,0 +1,22 @@
+AUDIT offline: status after 8 s: ""
+AUDIT offline: toasts: ["Print preview · RecipePrinter","",""]
+AUDIT slow save: status: "Saved to Projects"
+AUDIT offline: saved this long after reconnecting (ms): 1936
+AUDIT offline: status after: "Saved to Projects"
+AUDIT two devices: saved: {"servings6":true,"cookTime40":false}
+AUDIT two devices: laptop sees: ["PhotosThis applies to every recipe. Change just one from its toolbar.PhotosNoneNext to titleAbove recipeFull page","SizeFull pageLetter4×6Card"]
+AUDIT two devices: laptop status: ""
+AUDIT open offline: page says: "RecipePrinter\nUpgrade to Pro\nR\n\nThat project didn't load\n\nSomething went wrong on the way to your account. Your project is safe, so it's worth another try.\n\nTry again\nBack to your recipes"
+AUDIT open offline: recovered: true
+AUDIT interrupted import: pending placeholders after reload: 0
+AUDIT interrupted import: recipes in rail: 1
+AUDIT interrupted import: visible text: ["Couldn't import wikipedia.org"]
+  1 flaky
+  22 passed (4.1m)
+# Re-run of the two-device probe after its check was corrected (the first
+# run counted the settings panels as dialogs):
+AUDIT two devices: saved: {"servings6":true,"cookTime40":false,"afterMs":45097}
+AUDIT two devices: laptop warned: "Newer version found"
+AUDIT two devices: laptop status: ""
+AUDIT two devices: laptop after reload: {"servings":"6","cookTime":"25 min"}
+  1 passed (1.6m)

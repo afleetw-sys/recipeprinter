@@ -112,7 +112,7 @@ import {
 } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { loadLocalProject, workingCopyAsProject } from "@/lib/localProjects";
-import { newerLocalCopy } from "@/lib/unsavedLocalCopy";
+import { newerLocalCopy, refusedLocalCopy } from "@/lib/unsavedLocalCopy";
 import { forgetWorkingBase, markWorkingCopyEdited, rememberWorkingBase, unsavedEditsBase } from "@/lib/workingBase";
 import { printDocumentTitle } from "@/lib/printDocumentTitle";
 import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
@@ -2597,18 +2597,14 @@ export default function PrintPage() {
   // Fetch every recipe photo into the HTTP cache once the deck is up, so the
   // print decodes from cache instead of waiting on the network. Same
   // `no-referrer` as the card's own <img>, so hotlink-protected hosts answer
-  // this request exactly as they will answer the card's.
-  const printPhotoUrls = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          (items ?? [])
-            .map(bookImageOf)
-            .filter((src): src is string => Boolean(src) && !src!.startsWith("data:")),
-        ),
-      ),
-    [items, bookImageOf],
-  );
+  // this request exactly as they will answer the card's. Cards only: a
+  // cookbook's PDF renders on the server, so this was 89 MB of photos for a
+  // print that never happens (docs/perf-audit-2026-12).
+  const printPhotoUrls = useMemo(() => {
+    if (cookbookMode) return [];
+    const urls = (items ?? []).map(bookImageOf).filter((src): src is string => Boolean(src) && !src!.startsWith("data:"));
+    return Array.from(new Set(urls));
+  }, [items, bookImageOf, cookbookMode]);
   useEffect(() => {
     if (printPhotoUrls.length === 0) return;
     const warmed: HTMLImageElement[] = [];
@@ -3526,6 +3522,7 @@ export default function PrintPage() {
       } was updated in another tab. Choose OK to load that version, or Cancel to keep the edits in front of you and overwrite it.`,
     );
     if (loadNewer && conflictProjectId) {
+      forgetWorkingBase(); // the edits are declined: don't reopen them (refusedLocalCopy)
       window.location.assign(`/print?project=${encodeURIComponent(conflictProjectId)}`);
       return;
     }
@@ -4861,7 +4858,9 @@ export default function PrintPage() {
             track("unsaved_edits_recovered", { source: unsaved === workingCopy ? "working_copy" : "shelf" });
             return;
           }
-          applyProject(project, "account");
+          // Edits the account refused ("Newer version found") reopen at their own base, so the save asks again.
+          const refused = refusedLocalCopy(project, workingCopy);
+          applyProject(refused ?? project, refused ? "recovered" : "account", refused ? { ...project, revision: refused.revision } : undefined);
           return;
         }
         if (shelved) {

@@ -1,6 +1,7 @@
 import type { PrintProject } from "@/types/recipe";
 import { stripUndefined } from "@/lib/firebase/stripUndefined";
 import { slimIngredients } from "@/lib/printProjects";
+import { workingCopyRefused } from "@/lib/workingBase";
 
 /**
  * Which device copy of a book, if any, should open instead of the account's.
@@ -36,6 +37,28 @@ export function newerLocalCopy(
     if (bookContent(candidate) !== accountContent) return candidate;
   }
   return null;
+}
+
+/**
+ * This tab's working copy when it holds edits the account refused: edited from
+ * an older revision than the account now has, because another tab or device
+ * saved first. That is the "Newer version found" state, and it must survive a
+ * reload until the cook answers it; opening the account copy instead dropped
+ * the edit (docs/perf-audit-2026-12/RELIABILITY.md).
+ *
+ * Only a save that was actually refused, so the cook has been asked. Edits a
+ * closed tab never got to send are a branch nobody was told about, and the
+ * newer save wins over those (e2e/work-survives.spec.ts). Only the live
+ * working copy of this tab, never the shelf.
+ */
+export function refusedLocalCopy(
+  account: PrintProject,
+  workingCopy: PrintProject | null | undefined,
+): PrintProject | null {
+  if (!workingCopy || workingCopy.id !== account.id || !workingCopyRefused(account.id)) return null;
+  const base = Number(workingCopy.revision ?? 0);
+  if (!(base > 0) || base >= Number(account.revision ?? 0)) return null;
+  return bookContent(workingCopy) !== bookContent(account) ? workingCopy : null;
 }
 
 /**
