@@ -35,6 +35,16 @@ export function previewPathFor(path: string): string {
   return path.endsWith(HAS_PREVIEW_SUFFIX) ? path.slice(0, -HAS_PREVIEW_SUFFIX.length) + PREVIEW_SUFFIX : path;
 }
 
+/**
+ * Photos uploaded before previews have one too, once
+ * scripts/photo-storage-backfill.mjs has run on this environment's bucket (it
+ * writes `….jpg` → `….preview.jpg`). Set per environment, after that run: on
+ * before it, every older photo's miniature would ask for a preview that isn't
+ * there yet and fall back to the original one request later.
+ */
+const OLDER_PHOTOS_HAVE_PREVIEWS = process.env.NEXT_PUBLIC_PHOTO_PREVIEWS_BACKFILLED === "1";
+const OLDER_PHOTO = /^recipeprinter\/photos\/users\/.+\.jpg$/;
+
 // A Firebase Storage download URL (production or the emulator): the object's
 // encoded path after `/o/`, then the query.
 const STORAGE_OBJECT = /^(https?:\/\/[^/]+\/v0\/b\/[^/]+\/o\/)([^?#]+)(?:[?#].*)?$/;
@@ -48,8 +58,13 @@ export function previewUrlFor(url: string | undefined | null): string | null {
   const match = STORAGE_OBJECT.exec(url);
   if (!match) return null;
   const path = decodeURIComponent(match[2]);
-  if (!path.startsWith("recipeprinter/photos/") || !path.endsWith(HAS_PREVIEW_SUFFIX)) return null;
-  return `${match[1]}${encodeURIComponent(previewPathFor(path))}?alt=media`;
+  if (path.startsWith("recipeprinter/photos/") && path.endsWith(HAS_PREVIEW_SUFFIX)) {
+    return `${match[1]}${encodeURIComponent(previewPathFor(path))}?alt=media`;
+  }
+  if (OLDER_PHOTOS_HAVE_PREVIEWS && OLDER_PHOTO.test(path) && !path.endsWith(".preview.jpg")) {
+    return `${match[1]}${encodeURIComponent(path.replace(/\.jpg$/, ".preview.jpg"))}?alt=media`;
+  }
+  return null;
 }
 
 /**
