@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { ICON_SIZE, PlusIcon, PrintIcon } from "@/components/icons";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 /** A chapter a recipe can be moved into. */
 export interface MoveToSectionOption {
@@ -75,7 +76,7 @@ export function MoveToSectionMenu({
   useMenuDismiss(ref, onClose);
 
   return createPortal(
-    <div
+    <div {...REPLAY_PRIVATE}
       ref={ref}
       className="cp-menu rail-tile-menu"
       role="menu"

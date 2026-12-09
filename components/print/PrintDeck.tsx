@@ -1657,7 +1657,7 @@ export function PrintDeck(props: PrintDeckProps) {
   })();
 
   return (
-        <section
+        <section data-replay-private="" /* never in session replay: lib/replayPrivacy */
           className="recipe-page-canvas"
           aria-label="Selected page"
           // A one-card deck. Never a cookbook: a book with one recipe still

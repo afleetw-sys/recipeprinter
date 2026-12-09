@@ -15,6 +15,7 @@ import {
   SpinnerIcon,
   UsersIcon,
 } from "@/components/icons";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 /**
  * The browse-and-choose list every library source shares.
@@ -337,7 +338,7 @@ export function RecipeSourceList({
   );
 
   return (
-    <div className="flex flex-col gap-cp-4">
+    <div {...REPLAY_PRIVATE} className="flex flex-col gap-cp-4">
       <div className="flex items-center justify-between gap-cp-3">
         <h3 className="field-label mb-0">
           {heading}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 export interface DataTableColumn<T> {
   id: string;
@@ -142,7 +143,7 @@ export function DataTable<T>({
             )}
           </tr>
         </thead>
-        <tbody>
+        <tbody {...REPLAY_PRIVATE}>
           {rows.map((row) => {
             const key = rowKey(row);
             const chosen = Boolean(selection?.selected.has(key));

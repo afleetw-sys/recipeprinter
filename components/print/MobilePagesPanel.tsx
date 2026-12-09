@@ -21,6 +21,7 @@ import { useNearViewport } from "@/lib/useNearViewport";
 import { PhotoPreviewContext } from "@/lib/photoPreview";
 import type { NavItem, PageSheet } from "@/lib/usePrintSheets";
 import type { CookbookPresetId, Section } from "@/types/recipe";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 /** Puts the page count back in the top bar once the sheet has gone. */
 function clearPagesLift() {
@@ -1012,7 +1013,7 @@ export function MobilePagesPanel({
       aria-label="Close pages"
       onClick={requestClose}
     />
-    <section
+    <section {...REPLAY_PRIVATE}
       ref={viewRef}
       className={`recipe-pages-view no-print ${open ? "" : "is-closing"}`}
       style={

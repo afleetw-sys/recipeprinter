@@ -26,6 +26,7 @@ import {
 import { fontScaleVars, type FontScale } from "@/lib/fontScale";
 import { photoScaleVars, type PhotoScale } from "@/lib/photoScale";
 import type { Recipe } from "@/types/recipe";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 // getRecipeFaces' character-count budget is a guess, not a measurement, so it
 // can miss in both directions: a face can come out too full (prints
@@ -694,7 +695,7 @@ export function RecipeFaceMeasurer({
   }, [pages, fontsReady, ownFontsLoaded]);
 
   return (
-    <div
+    <div {...REPLAY_PRIVATE}
       aria-hidden
       style={{
         position: "fixed",

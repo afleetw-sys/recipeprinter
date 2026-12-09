@@ -50,6 +50,7 @@ import type { LibraryCommitRef } from "@/components/import/RecipeSourceList";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
 import { readKeyboard } from "@/lib/keyboard";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 /** The apps the "Works with…" line names, each linked to its guide on the
     homepage. Every one has its own page in lib/seoLandingPages. */
@@ -869,7 +870,7 @@ export function ImportPanel({
               onDrop={onDrop}
             >
               {imagePreviews.map((preview, index) => (
-                <span key={preview.url} className="dropzone__preview-wrap">
+                <span {...REPLAY_PRIVATE} key={preview.url} className="dropzone__preview-wrap">
                   {preview.failed ? (
                     <span className="dropzone__preview dropzone__preview--name">{preview.name}</span>
                   ) : (

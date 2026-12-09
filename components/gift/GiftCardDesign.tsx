@@ -1,5 +1,6 @@
 import type React from "react";
 import type { GiftCardFaceContent } from "@/types/recipe";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 /**
  * RecipePrinter's gift card, after Amelia's design (Frame 155, 1500x900), set
@@ -14,7 +15,7 @@ import type { GiftCardFaceContent } from "@/types/recipe";
 export function GiftCardDesign({ face, className = "" }: { face: GiftCardFaceContent; className?: string }) {
   return (
     <div className={`rp-gift-card-frame ${className}`}>
-      <div className={`rp-gift-card rp-gift-card--${face.design ?? "classic"}`}>
+      <div {...REPLAY_PRIVATE} className={`rp-gift-card rp-gift-card--${face.design ?? "classic"}`}>
         {/* The 5:3 layout. On screen it is the whole card; printed at
             4.5x2.8in the card (and its paper) fills it and this sits centred. */}
         <div className="rp-gift-card__stage">

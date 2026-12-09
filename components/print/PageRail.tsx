@@ -75,6 +75,7 @@ import {
   type OrganizeFilter,
   type OrganizeRecipeContext,
 } from "@/lib/organizeFilter";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 // Rail thumbnails target a fixed width so they always fit the rail column,
 // regardless of page aspect ratio (letter portrait vs. 6x4 landscape).
@@ -811,7 +812,7 @@ export function PageRail(props: PageRailProps) {
   const showBookPageAdds = Boolean(projectMeta.meta.cookbookMode) && !organizeMode;
 
   return (
-        <nav
+        <nav {...REPLAY_PRIVATE}
           ref={railScrollRef}
           className={`recipe-page-rail recipe-page-rail--${previewCardSize} no-print ${
             railDrag.draggingId ? "recipe-page-rail--dragging" : ""

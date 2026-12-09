@@ -55,6 +55,7 @@ import {
 } from "@/lib/pageLooks";
 import { photoScaleVars, type PhotoScale } from "@/lib/photoScale";
 import { useQuietTheme } from "@/lib/bookTheme";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 /**
  * A physical sheet rendered at true page size, scaled down by `scale` on
@@ -728,7 +729,7 @@ function ScaledPageBody({
   const lastGroupIsFront = isLastSheet && !sheet.backGroupNeeded;
 
   return (
-    <div
+    <div {...REPLAY_PRIVATE}
       className="recipe-page-scaler"
       style={
         {

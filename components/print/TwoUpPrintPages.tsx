@@ -7,6 +7,7 @@ import { pairCardsOnLetter, type TwoUpCard } from "@/lib/twoUpPages";
 import { fontScaleVars, type FontScale } from "@/lib/fontScale";
 import { ElementPageProvider, pageAddressForSlot, type PageLooks } from "@/lib/pageLooks";
 import { photoScaleVars, type PhotoScale } from "@/lib/photoScale";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 /**
  * What prints when 4x6 cards go two to a Letter sheet (see lib/twoUpPages.ts).
@@ -53,7 +54,7 @@ export const TwoUpPrintPages = memo(function TwoUpPrintPages({
   const lastIndex = pages.length - 1;
 
   return (
-    <div
+    <div {...REPLAY_PRIVATE}
       className={`rp-twoup recipe-print-preview recipe-print-preview--card-6x4 ${
         showCutLines ? "recipe-print-preview--cut-lines" : ""
       }`}

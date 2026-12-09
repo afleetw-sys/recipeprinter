@@ -43,6 +43,7 @@ import type { PrintProjectSummary } from "@/types/recipe";
 import type { AuthProvider, User } from "firebase/auth";
 import type { ReactNode } from "react";
 import { IconButton } from "@/components/Controls";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 const ROW_CLASS =
   "flex w-full items-center gap-2 rounded-lg px-cp-2 py-1.5 text-left text-cp-small font-semibold text-ink hover:bg-page";
@@ -311,7 +312,7 @@ export default function AccountAvatarButton({
         }}
       >
         {user && accountInitials(user) ? (
-          <span aria-hidden>{accountInitials(user)}</span>
+          <span {...REPLAY_PRIVATE} aria-hidden>{accountInitials(user)}</span>
         ) : (
           <SignedOutAccountGlyph />
         )}
@@ -472,7 +473,7 @@ function MenuIdentity({ user }: { user: User }) {
   const email = user.email?.trim();
   const initials = accountInitials(user);
   return (
-    <div className="mb-cp-1 flex items-center gap-cp-3 border-b border-line px-cp-2 pb-cp-2 pt-cp-1">
+    <div {...REPLAY_PRIVATE} className="mb-cp-1 flex items-center gap-cp-3 border-b border-line px-cp-2 pb-cp-2 pt-cp-1">
       {/* The button's colours, a size smaller (Amelia, 2026-12-01). */}
       <span aria-hidden data-rp-avatar="menu" className={`grid shrink-0 place-items-center ${SIGNED_IN_AVATAR_CLASS}`}>
         {initials}

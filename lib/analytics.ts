@@ -3,6 +3,7 @@ import { isProductionRuntime } from "@/lib/appEnvironment";
 import { currentBrowserApp, type BrowserApp } from "@/lib/browserApp";
 import type { PrintAttemptEnd } from "@/lib/printAttempt";
 import { sessionStore } from "@/lib/storage";
+import { replayMaskingOptions } from "@/lib/replayPrivacy";
 import {
   type Attribution,
   type AttributionInput,
@@ -1106,11 +1107,11 @@ function bootPostHog(
     // PostHog shows. Setting it true captures pageleave independently.
     capture_pageleave: true,
 
-    // Session replay is off unless enabled in project settings; this just
-    // guarantees typed text is masked from the first recording if it ever is.
-    session_recording: {
-      maskAllInputs: true,
-    },
+    // Session replay is off unless enabled in project settings. If it is, it
+    // records none of a cook's recipes, books, photos or account details from
+    // the first recording on: see lib/replayPrivacy for the rule. Set here,
+    // these win over the project's own masking settings.
+    session_recording: replayMaskingOptions(),
 
     // A Safari tab opened by the Google app's print hand-off carries on the
     // cook's own person and session instead of starting a new one per press.

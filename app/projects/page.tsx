@@ -51,6 +51,7 @@ import { libraryProjects, projectDeletable, projectListTitle } from "@/lib/proje
 import { storeProjectCount } from "@/lib/projectCount";
 import { photoGridLayout } from "@/lib/photoGrid";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 type LibraryView = "recipes" | "projects";
 type ProjectSort = "updated" | "oldest" | "az";
@@ -723,7 +724,7 @@ export default function ProjectsPage() {
                         {/* A card title sits UNDER the section heading in the
                             hierarchy, so it takes --cp-fs-body, not the section
                             heading's size. */}
-                        <h3 className="line-clamp-2 text-cp-body font-bold leading-snug sm:mt-cp-1">
+                        <h3 {...REPLAY_PRIVATE} className="line-clamp-2 text-cp-body font-bold leading-snug sm:mt-cp-1">
                           {projectListTitle(project)}
                         </h3>
                       </div>

@@ -5,6 +5,7 @@ import { Checkbox, SelectTile } from "@/components/Controls";
 import { ChevronDownIcon, ICON_SIZE, TrashIcon } from "@/components/icons";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
 import type { NavItem } from "@/lib/usePrintSheets";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 /**
  * The right panel's Page tab: everything the page in front of the cook can do,
@@ -179,7 +180,7 @@ function ChapterPicker({ chapter, what }: { chapter: ChapterChoice; what?: strin
   return (
     <div className="recipe-config-section">
       <span className="recipe-config-label">Chapter</span>
-      <button
+      <button {...REPLAY_PRIVATE}
         type="button"
         className="field field--compact recipe-page-chapter"
         aria-haspopup="menu"

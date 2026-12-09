@@ -10,6 +10,7 @@ import { accountInitials } from "@/components/AccountAvatarButton";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { AccountIcon, ICON_SIZE, PencilIcon, SpinnerIcon } from "@/components/icons";
 import { friendlyAuthError } from "@/lib/friendlyErrors";
+import { REPLAY_PRIVATE } from "@/lib/replayPrivacy";
 
 /**
  * Identity: the same avatar the header uses, your name above your email,
@@ -85,7 +86,7 @@ export function AccountPersonalDetails({ user }: { user: User }) {
       {/* One line, Sign out at its end; it wraps only while the name is being
           edited, when the field and Save/Cancel need the room. */}
       <div className={`flex items-center justify-between gap-cp-3 ${editingName ? "flex-wrap" : ""}`}>
-        <div className="flex min-w-0 flex-1 items-center gap-cp-3">
+        <div {...REPLAY_PRIVATE} className="flex min-w-0 flex-1 items-center gap-cp-3">
           <span
             aria-hidden
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--cp-radius-control)] bg-[var(--cp-accent)] text-cp-body font-bold text-[var(--cp-on-accent)] sm:h-12 sm:w-12 sm:text-cp-h2"
