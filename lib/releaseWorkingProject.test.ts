@@ -3,6 +3,7 @@ import { loadLocalProjects } from "@/lib/localProjects";
 import { releaseWorkingProject } from "@/lib/releaseWorkingProject";
 import type { ProjectMeta } from "@/lib/project";
 import type { QueueItem } from "@/types/recipe";
+import { BASE_SESSION_KEY } from "@/lib/workingDraft";
 
 class MemoryStorage {
   private values = new Map<string, string>();
@@ -83,6 +84,43 @@ describe("releaseWorkingProject", () => {
 
     expect(released).toBe(false);
     expect(clear).not.toHaveBeenCalled();
+  });
+
+  it("releases a book too big for the shelf only when the account already holds it as it is", () => {
+    // A 1,400-recipe book is millions of characters; Safari's localStorage
+    // holds about 2.5 million. The shelf can never take it, and Make a
+    // cookbook / Recipe cards on /projects did nothing at all, every time.
+    const session = new MemoryStorage();
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        sessionStorage: session,
+        localStorage: {
+          getItem: (key: string) => memory.getItem(key),
+          removeItem: (key: string) => memory.removeItem(key),
+          setItem: (key: string, value: string) => {
+            if (value.length > 2_000) throw new Error("QuotaExceededError");
+            memory.setItem(key, value);
+          },
+        },
+      },
+    });
+    const bigBook = Array.from({ length: 40 }, (_, i) => recipeItem(`r${i}`, `Recipe ${i} `.repeat(20)));
+
+    const cases = [
+      { base: { projectId: "book-a", revision: 3 }, releases: true }, // in step with the account
+      { base: { projectId: "book-a", revision: 3, unsaved: true }, releases: false }, // edits not yet saved
+      { base: { projectId: "another-book", revision: 3 }, releases: false }, // account holds some other book
+      { base: null, releases: false }, // never saved to an account
+    ];
+    for (const { base, releases } of cases) {
+      session.clear();
+      if (base) session.setItem(BASE_SESSION_KEY, JSON.stringify(base));
+      const clear = vi.fn();
+
+      expect(releaseWorkingProject(bigBook, bookMeta, clear), JSON.stringify(base)).toBe(releases);
+      expect(clear).toHaveBeenCalledTimes(releases ? 1 : 0);
+    }
   });
 
   it("does nothing to an empty queue beyond reporting it is clear", () => {
