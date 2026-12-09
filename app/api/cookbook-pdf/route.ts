@@ -3,9 +3,11 @@ import {
   bearerToken,
   cookbookAccessConfigured,
   hasCookbookUnlock,
+  mayDownloadCookbook,
   projectIdFromPayload,
   checkIdToken,
 } from "@/lib/server/cookbookAccess";
+import { activeEntitlements } from "@/lib/server/printPass";
 import { callerKey, rateLimit } from "@/lib/server/rateLimit";
 import { randomUUID } from "node:crypto";
 
@@ -174,7 +176,10 @@ export async function POST(request: Request) {
 
   let unlocked: boolean;
   try {
-    unlocked = await hasCookbookUnlock(uid, bookProjectId, idToken);
+    unlocked = await mayDownloadCookbook({
+      bookUnlocked: () => hasCookbookUnlock(uid, bookProjectId, idToken),
+      entitlementIds: async () => (await activeEntitlements(uid, idToken)).ent,
+    });
   } catch (error) {
     // Couldn't ask. That is not the same as "no", and a paying customer must
     // never be told their purchase doesn't exist because a lookup failed.

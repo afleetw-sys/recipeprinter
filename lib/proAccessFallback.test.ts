@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import type { CustomerInfo } from "@revenuecat/purchases-js";
 import {
   hasProEntitlement,
-  hasTemplateOrProEntitlement,
+  ownershipFromCustomerInfo,
   proSubscriptionDetails,
 } from "./recipePrinterPurchases";
 import {
@@ -9,6 +10,13 @@ import {
   synthesizeCustomerInfoFromMirror,
 } from "./proAccessFallback";
 import type { RecipePrinterMirroredEntitlement } from "./recipePrinterUserProfile";
+import { canUse, ON_CARDS, type Feature } from "@/lib/access/plans";
+
+/** A feature gate as the print page asks it (lib/access/plans.ts), from
+    RevenueCat's customer info through the browser's ownership adapter. */
+function can(customerInfo: CustomerInfo | null, feature: Feature): boolean {
+  return canUse(ownershipFromCustomerInfo(customerInfo), feature, ON_CARDS);
+}
 
 const NOW = Date.parse("2026-06-01T00:00:00Z");
 
@@ -64,7 +72,7 @@ describe("synthesizeCustomerInfoFromMirror", () => {
       { template_heirloom: mirrorEntry({ active: true, expiresAtMs: null, productIdentifier: "rp_template_heirloom" }) },
       NOW,
     );
-    expect(hasTemplateOrProEntitlement(info, "heirloom")).toBe(true);
+    expect(can(info, { kind: "theme", template: "heirloom" })).toBe(true);
   });
 
   test("willRenew round-trips so proSubscriptionDetails reads 'canceled but active' correctly in fallback mode", () => {
@@ -180,7 +188,7 @@ describe("resolveEffectiveCustomerInfo", () => {
       nowMs: NOW,
     });
     expect(result.source).toBe("mirror-fallback");
-    expect(hasTemplateOrProEntitlement(result.customerInfo, "bistro")).toBe(true);
+    expect(can(result.customerInfo, { kind: "theme", template: "bistro" })).toBe(true);
     expect(hasProEntitlement(result.customerInfo)).toBe(false);
   });
 

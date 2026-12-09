@@ -1,9 +1,10 @@
 "use client";
 
+import { canUse, ON_CARDS } from "@/lib/access/plans";
 import { useEffect, useState } from "react";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
 import {
-  hasMultiRecipeEntitlement,
+  ownershipFromCustomerInfo,
   loadRecipePrinterCustomerInfo,
 } from "@/lib/recipePrinterPurchases";
 import { resolveEffectiveCustomerInfo } from "@/lib/proAccessFallback";
@@ -61,7 +62,7 @@ export function useSingleRecipeOnly(): boolean {
         mirrorSyncedAtMs: profile?.syncedAtMs ?? null,
         nowMs: Date.now(),
       });
-      if (alive) setHasMultiRecipe(hasMultiRecipeEntitlement(customerInfo));
+      if (alive) setHasMultiRecipe(canUse(ownershipFromCustomerInfo(customerInfo), { kind: "several_recipes" }, ON_CARDS));
     })();
     return () => {
       alive = false;

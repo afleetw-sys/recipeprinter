@@ -55,6 +55,10 @@ vi.mock("firebase/firestore/lite", () => ({
   getDoc: async (ref: string) => ({ exists: () => store.has(ref), data: () => structuredClone(store.get(ref)) }),
 }));
 vi.mock("@/lib/firebase/client", () => ({ getFirebaseApp: () => ({}) }));
+// A save files its recipes in the library in the background (lib/printProjects,
+// not awaited). Left real, that import can land after this file is torn down
+// and fail the run (EnvironmentTeardownError) with every test passed.
+vi.mock("@/lib/recipeLibrary", () => ({ keepProjectRecipes: vi.fn() }));
 
 import { loadPrintProject, savePrintProject } from "@/lib/printProjects";
 import { contentLimitBytes } from "@/lib/projectContentParts";

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { ScaledPage } from "@/components/print/ScaledPage";
 import { usePrintSheets } from "@/lib/usePrintSheets";
-import { bookRecipeImage } from "@/lib/bookPhotos";
 import { cardPhotoUrls, withoutUnavailablePhotos } from "@/lib/exportSkippedPhotos";
 import {
   getCookbookPreset,
@@ -11,17 +10,13 @@ import {
   presetSheetInches,
 } from "@/lib/cookbookPresets";
 import { openingPageFor } from "@/lib/frontMatterPage";
-import { isPrintCardSize, isRecipePrintTemplate } from "@/lib/printSettings";
-import { fontScaleVars, normalizeFontScale } from "@/lib/fontScale";
-import { normalizePageLooks } from "@/lib/pageLooks";
-import { normalizePhotoScale } from "@/lib/photoScale";
+import { fontScaleVars } from "@/lib/fontScale";
+import { renderContext, renderSettingsFromSaved } from "@/lib/render/context";
 import { accentRootProps } from "@/lib/themeAccent";
 import { fontRootProps } from "@/lib/themeFonts";
-import { lookFor, showsBackground, normalizeThemeLooks } from "@/lib/themeLooks";
 import { ThemeArtProvider } from "@/lib/themeArt";
 import { QuietThemeProvider } from "@/lib/bookTheme";
 import { RecipeFieldsProvider } from "@/lib/recipeFieldsContext";
-import { normalizeFieldSwitches } from "@/lib/recipeFields";
 import {
   coverWrapGeometry,
   coverWrapGeometryFromSheet,
@@ -346,11 +341,10 @@ function useExportReady(contentReady: boolean): void {
 function CoverWrapDocument({ payload }: { payload: ExportPayload }) {
   const { project } = payload;
   const preset = getCookbookPreset(payload.preset);
-  const template = isRecipePrintTemplate(project.settings.template)
-    ? project.settings.template
-    : "classic";
-  // The cook's accent for this theme, as the interior has it.
-  const look = lookFor(normalizeThemeLooks(project.settings.themeLooks, project.settings), template);
+  // The book as the interior draws it (lib/render/context.ts). A wrap is only
+  // ever a book's, so it's drawn as one whatever the stored flag says.
+  const render = renderContext({ ...renderSettingsFromSaved(project.settings), cookbookMode: true }, []);
+  const { template, look } = render;
   const accentRoot = accentRootProps(look.accent, template);
   const fontRoot = fontRootProps(look.titleFont, look.textFont, template);
   // The printer's own numbers when we have them, ours only as a fallback.
@@ -386,7 +380,7 @@ function CoverWrapDocument({ payload }: { payload: ExportPayload }) {
    */
   const bookPageVars = {
     ...presetCardVars(preset),
-    ...fontScaleVars(normalizeFontScale(project.settings.fontScale)),
+    ...fontScaleVars(look.fontScale),
   } as CSSProperties;
 
   // No cover means no wrap to draw. Guarded after the hook so the hook order is
@@ -396,10 +390,10 @@ function CoverWrapDocument({ payload }: { payload: ExportPayload }) {
 
   return (
     // The front panel places its photo as the book does (lib/bookTheme.tsx).
-    <QuietThemeProvider quiet={Boolean(project.settings.quietTheme)}>
+    <QuietThemeProvider quiet={render.quiet}>
     <div
       className={`recipe-page-deck rp-exporting rp-page-cover-wrap recipe-print-preview recipe-print-preview--letter recipe-print-preview--book-preset recipe-print-preview--book-art ${accentRoot.className} ${fontRoot.className}${
-        showsBackground(look, template, true) ? "" : " recipe-background-off"
+        render.background ? "" : " recipe-background-off"
       }`}
       style={{ ...bookPageVars, ...wrapStyle, ...accentRoot.style, ...fontRoot.style }}
       data-export-root="true"
@@ -464,36 +458,23 @@ function InteriorDocument({ payload }: { payload: ExportPayload }) {
     [project.sections],
   );
 
-  const cardSize = isPrintCardSize(settings.cardSize) ? settings.cardSize : "letter";
-  const template = isRecipePrintTemplate(settings.template) ? settings.template : "document";
-  // Measured here again, in the renderer's own browser, so the book's text
-  // size has to reach this measurement as well as the pages: handed only to
-  // the pages, the book would be paginated at Normal and printed bigger.
-  const fontScale = normalizeFontScale(settings.fontScale);
-  const pageLooks = useMemo(() => normalizePageLooks(settings.pageLooks), [settings.pageLooks]);
-  const photoScale = normalizePhotoScale(settings.photoScale);
-  // The cook's accent for this theme (lib/themeAccent.ts), as on screen.
-  const look = lookFor(normalizeThemeLooks(settings.themeLooks, settings), template);
-  // Which recipe fields the book shows (lib/recipeFields.ts), as on screen.
-  const fieldSwitches = useMemo(() => normalizeFieldSwitches(settings.fieldSwitches), [settings.fieldSwitches]);
+  // Everything the pages are drawn with, by the same rules as the print page
+  // (lib/render/context.ts): the theme's look, its fonts and accent, which
+  // fields show, and which switches the content can honour. The layout engine
+  // must be handed the resolved answers, not the raw preferences, or it
+  // paginates for photos that aren't there. Measured here again, in the
+  // renderer's own browser, so the text size reaches the measurement too.
+  const render = useMemo(
+    () => renderContext(renderSettingsFromSaved(settings), items, project.itemPlacements),
+    [settings, items, project.itemPlacements],
+  );
+  const { cardSize, template, cookbookMode, look, fieldSwitches, pageLooks } = render;
+  const { fontScale, photoScale } = look;
   const accentRoot = accentRootProps(look.accent, template);
   // And its fonts, on the root over the pages and the measurers alike.
   const fontRoot = fontRootProps(look.titleFont, look.textFont, template);
   // One band color or utensil for every recipe, as on screen (lib/themeArt.tsx).
   const themeArt = useMemo(() => ({ posterColor: look.posterColor, utensil: look.utensil }), [look.posterColor, look.utensil]);
-  const cookbookMode = Boolean(settings.cookbookMode);
-  // Mirrors the derivations the workspace makes (see `photosOn` / `sourceUrlOn`
-  // in app/print/page.tsx): a toggle only takes effect if the content can honour
-  // it, and the layout engine must be handed the resolved answer, not the raw
-  // preference, or it paginates for photos that aren't there.
-  const ownPhotosOnly = cookbookMode && Boolean(settings.ownPhotosOnly);
-  const websitePhotos = Boolean(settings.websitePhotos);
-  const anyRecipeHasImage = items.some((item) =>
-    Boolean(bookRecipeImage(item, project.itemPlacements?.[item.id], ownPhotosOnly, websitePhotos)),
-  );
-  const anyRecipeHasSourceUrl = items.some((item) => Boolean(item.recipe?.sourceUrl));
-  const photoStyle = settings.photoStyle ?? "card";
-  const headerPhotosOn = cookbookMode ? photoStyle === "card" : settings.showPhoto;
 
   // A format that ships a separate cover wrap must NOT also bind the cover into
   // the pages. Lulu says so outright ("Your cover should be completely separate
@@ -525,23 +506,23 @@ function InteriorDocument({ payload }: { payload: ExportPayload }) {
     cover: coversAreSeparate ? undefined : project.cover,
     backCover: coversAreSeparate ? undefined : project.backCover,
     dedication: openingPage,
-    tableOfContents: cookbookMode ? settings.tableOfContents : false,
+    tableOfContents: render.tableOfContents,
     bookTitle: project.cover?.title,
     cookbookMode,
     itemPlacements: project.itemPlacements,
-    defaultFullPage: cookbookMode && photoStyle === "full",
+    defaultFullPage: render.defaultFullPage,
     // Chapter openers follow the book's Photos choice — the export has to be
     // handed the same one the editor previewed, or a derived opener (a facing
     // collage, an in-card band) would exist on screen and not on paper.
-    photoStyle: cookbookMode ? photoStyle : undefined,
-    photoAbove: Boolean(settings.photoAbove),
-    ownPhotosOnly,
-    websitePhotos,
+    photoStyle: cookbookMode ? render.photoStyle : undefined,
+    photoAbove: render.photoAbove,
+    ownPhotosOnly: render.ownPhotosOnly,
+    websitePhotos: render.websitePhotos,
     cardSize,
-    doubleSided: settings.doubleSided,
-    photosOn: headerPhotosOn && (anyRecipeHasImage || ownPhotosOnly),
-    sourceUrlOn: settings.showSourceUrl && anyRecipeHasSourceUrl,
-    descriptionOn: settings.showDescription ?? true,
+    doubleSided: render.doubleSided,
+    photosOn: render.photosOn,
+    sourceUrlOn: render.sourceUrlOn,
+    descriptionOn: render.descriptionOn,
     template,
     fontScale,
     photoScale,
@@ -590,12 +571,12 @@ function InteriorDocument({ payload }: { payload: ExportPayload }) {
   return (
     <ThemeArtProvider value={themeArt}>
     <RecipeFieldsProvider value={fieldSwitches}>
-    <QuietThemeProvider quiet={cookbookMode && Boolean(settings.quietTheme)}>
+    <QuietThemeProvider quiet={render.quiet}>
     <div
       className={`recipe-page-deck rp-exporting ${preset.pageClass}${preset.coilBound ? " rp-coil" : ""} ${
         cookbookMode ? "recipe-page-deck--book" : ""
       }${payload.brandHidden ? " recipe-print-page--pro" : ""} ${accentRoot.className} ${fontRoot.className}${
-        showsBackground(look, template, cookbookMode) ? "" : " recipe-background-off"
+        render.background ? "" : " recipe-background-off"
       }`}
       style={{ ...exportStyle, ...accentRoot.style, ...fontRoot.style }}
       data-export-root="true"
@@ -622,9 +603,9 @@ function InteriorDocument({ payload }: { payload: ExportPayload }) {
             pageLooks={pageLooks}
             sampleLines={Boolean(settings.sampleLines)}
             photoScale={photoScale}
-            doubleSided={settings.doubleSided}
+            doubleSided={render.doubleSided}
             cookbookMode={cookbookMode}
-            showDescription={settings.showDescription ?? true}
+            showDescription={render.descriptionOn}
             showCutLines={settings.showCutLines && cardSize === "card-6x4"}
             tocKicker={settings.tocKicker}
             tocTitle={settings.tocTitle}

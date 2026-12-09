@@ -561,7 +561,12 @@ export interface ImportLimitInfo {
   kind?: "image_hourly";
 }
 
-export function useQueue() {
+/**
+ * The queue's state and actions without its effects. `useQueue` is this plus
+ * `useQueueLifecycle`; the print page holds the two apart so its provider can
+ * run the effects ahead of the page's own (app/print/state/stores.tsx).
+ */
+export function useQueueState() {
   // Latest-value refs, not state: entitlement (customerInfo, cookbookMode)
   // isn't known yet at the point a caller calls `useQueue()` — it's computed
   // later in the same render, from state this hook doesn't own — so it
@@ -609,8 +614,8 @@ export function useQueue() {
   /**
    * True for an account with neither Pro nor cookbook mode: outside a
    * cookbook, printing more than one recipe at a time is the premium action
-   * itself (see `hasMultiRecipeEntitlement`'s doc comment in
-   * lib/recipePrinterPurchases.ts) — "there is nothing to grandfather or
+   * itself (see "several_recipes" in
+   * lib/access/plans.ts) — "there is nothing to grandfather or
    * preview here." So this isn't recipe-count-dependent the way
    * `multiRecipeAddLocked` is: a free/non-cookbook account can never end up
    * with more than one recipe, full stop, whether it already has one or is
@@ -775,43 +780,6 @@ export function useQueue() {
     },
     [commit],
   );
-
-  // Hydrate from sessionStorage on mount (client only).
-  useEffect(() => {
-    const initial = readQueue();
-    itemsRef.current = initial;
-    lastWrittenQueueJson = serializeQueue(initial);
-    setItems(initial);
-    setHydratedWithItems(initial.length > 0);
-    setHydrated(true);
-    void rehydrateLocalPhotos(initial);
-    // Mount only: `rehydrateLocalPhotos` is stable, and re-running this would
-    // overwrite the live queue with whatever storage held at the time.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Queue writes are coalesced (see `QUEUE_PERSIST_THROTTLE_MS`), so the last
-  // fraction of a second of edits can still be in memory when the tab goes
-  // away. Without this the throttle would be a straight downgrade in
-  // durability: today's write is synchronous and therefore never behind.
-  //
-  // Same pair lib/project.ts uses to protect the meta mirror, for the same
-  // reason. `pagehide` is the reliable teardown signal (close, navigation, and
-  // mobile bfcache freeze); `visibilitychange` → hidden covers backgrounding,
-  // which on mobile is often the last callback before the page is discarded.
-  useEffect(() => {
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") flushQueueWrites();
-    };
-    window.addEventListener("pagehide", flushQueueWrites);
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      window.removeEventListener("pagehide", flushQueueWrites);
-      document.removeEventListener("visibilitychange", onVisibility);
-      // Unmounting is itself a teardown — don't strand a pending write.
-      flushQueueWrites();
-    };
-  }, []);
 
   /** Undo and redo's way in (lib/editHistory), alongside `commit` itself. */
   const getItems = useCallback(() => itemsRef.current, []);
@@ -1629,7 +1597,7 @@ export function useQueue() {
     [commit, rehydrateLocalPhotos],
   );
 
-  return {
+  const queue = {
     items,
     focusedItemId,
     focusNonce,
@@ -1653,4 +1621,55 @@ export function useQueue() {
     updateRecipe,
     configureImportGates,
   };
+  const lifecycle = { itemsRef, setItems, setHydratedWithItems, setHydrated, rehydrateLocalPhotos };
+  return [queue, lifecycle] as const;
+}
+
+type QueueLifecycle = ReturnType<typeof useQueueState>[1];
+
+/** The queue's two effects: hydrate from session storage once, and flush
+    coalesced writes when the tab goes away. Moved here unchanged. */
+export function useQueueLifecycle({ itemsRef, setItems, setHydratedWithItems, setHydrated, rehydrateLocalPhotos }: QueueLifecycle) {
+  // Hydrate from sessionStorage on mount (client only).
+  useEffect(() => {
+    const initial = readQueue();
+    itemsRef.current = initial;
+    lastWrittenQueueJson = serializeQueue(initial);
+    setItems(initial);
+    setHydratedWithItems(initial.length > 0);
+    setHydrated(true);
+    void rehydrateLocalPhotos(initial);
+    // Mount only: `rehydrateLocalPhotos` is stable, and re-running this would
+    // overwrite the live queue with whatever storage held at the time.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Queue writes are coalesced (see `QUEUE_PERSIST_THROTTLE_MS`), so the last
+  // fraction of a second of edits can still be in memory when the tab goes
+  // away. Without this the throttle would be a straight downgrade in
+  // durability: today's write is synchronous and therefore never behind.
+  //
+  // Same pair lib/project.ts uses to protect the meta mirror, for the same
+  // reason. `pagehide` is the reliable teardown signal (close, navigation, and
+  // mobile bfcache freeze); `visibilitychange` → hidden covers backgrounding,
+  // which on mobile is often the last callback before the page is discarded.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushQueueWrites();
+    };
+    window.addEventListener("pagehide", flushQueueWrites);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flushQueueWrites);
+      document.removeEventListener("visibilitychange", onVisibility);
+      // Unmounting is itself a teardown — don't strand a pending write.
+      flushQueueWrites();
+    };
+  }, []);
+}
+
+export function useQueue() {
+  const [queue, lifecycle] = useQueueState();
+  useQueueLifecycle(lifecycle);
+  return queue;
 }

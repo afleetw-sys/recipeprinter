@@ -5,9 +5,8 @@ import type { RecipePrintTemplate } from "@/types/recipe";
 // RecipePrinter Pro subscription (lib/proProduct.ts), which includes every
 // theme — but these ids stay exactly as they are so an existing owner's
 // entitlement keeps resolving. Only the checkout path for buying one of
-// these on its own was removed (see `hasTemplateOrProEntitlement` in
-// lib/recipePrinterPurchases.ts, which is now what every theme-lock check
-// calls instead of `hasTemplateEntitlement` directly).
+// these on its own was removed (every theme-lock check asks `canUse` in
+// lib/access/plans.ts, which honours an owned theme alongside Pro).
 export const PREMIUM_TEMPLATE_ENTITLEMENTS = {
   heirloom: "template_heirloom",
   bistro: "template_bistro",

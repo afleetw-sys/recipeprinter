@@ -1,9 +1,8 @@
 "use client";
 
-import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { SelectTile } from "@/components/Controls";
 import { ProBadge } from "@/components/ProBadge";
-import { canUseCardSize } from "@/lib/recipePrinterPurchases";
+import type { Access } from "@/lib/access/plans";
 import { PRINT_CARD_SIZE_OPTIONS } from "@/lib/printTemplates";
 import type { PrintCardSize } from "@/types/recipe";
 
@@ -43,24 +42,25 @@ function PrintFormatPreview({ id }: { id: PrintCardSize }) {
  * Every option stays selectable regardless of entitlement — a locked size
  * only ever gets a `ProBadge`, never a disabled state (see the
  * cross-cutting Pro-visibility principle: mark, never hide). This component
- * makes no gating decision of its own; `canUseCardSize` is the
+ * makes no gating decision of its own; `access` (lib/access/plans.ts) is the
  * single source of truth it reads, unchanged by this being a toggle instead
  * of a dropdown.
  */
 export function PrintFormatToggle({
   cardSize,
   setCardSize,
-  customerInfo,
+  access,
 }: {
   cardSize: PrintCardSize;
   setCardSize: (size: PrintCardSize) => void;
-  customerInfo: CustomerInfo | null;
+  /** What the cook may use where they are (lib/access/plans.ts). */
+  access: Access;
 }) {
   return (
     <div className="print-format-toggle" role="radiogroup" aria-label="Size">
       {PRINT_CARD_SIZE_OPTIONS.map((option) => {
         const selected = cardSize === option.id;
-        const locked = !canUseCardSize(customerInfo, option.id);
+        const locked = !access.can({ kind: "card_size", cardSize: option.id });
         return (
           <SelectTile key={option.id} selected={selected} className="print-format-toggle__tile">
             <input
