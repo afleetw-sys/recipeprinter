@@ -65,8 +65,6 @@ export interface SaveWriteRefs {
   saveInFlight: SaveRef<boolean>;
   saveGeneration: SaveRef<number>;
   queuedSave: SaveRef<PendingSave | null>;
-  projectRevision: SaveRef<number>;
-  savedProjectId: SaveRef<string | null>;
   lastSavedCookbookMode: SaveRef<boolean>;
   lastSavedFingerprint: SaveRef<string | null>;
 }
@@ -81,9 +79,11 @@ export interface SaveWriteContext {
   /** Whether the last adoption attempt recorded itself as failed. */
   adoptionFailed: () => boolean;
   setSaveStatus: (status: AccountSaveStatus) => void;
-  /** A save landed as document `id` in `ownerUid`'s account (the refs are
-      already written). */
-  setSavedProjectId: (id: string, ownerUid: string) => void;
+  /** The account document this working copy is, read when the write starts
+      (`lib/book/identity.ts`). Null for a draft: the write adopts instead. */
+  attachedId: () => string | null;
+  /** A save landed as document `id` at `revision` in `ownerUid`'s account. */
+  noteSaved: (id: string, revision: number, ownerUid: string) => void;
   adoptUploadedPhotos: (uploaded: MaterializedPhotos["uploadedRecipeImages"]) => void;
   /** Swaps uploaded local URLs for their Storage URLs in project meta (cover,
       chapters, placements), so the next save has nothing left to upload. */
@@ -236,7 +236,7 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     // The photos are in; from here on only the write itself is timed.
     stopWatchingUploads?.();
     const project: PrintProject = { ...pending.project, ...photos };
-    const saved = refs.savedProjectId.current
+    const saved = ctx.attachedId()
       ? await ctx.saveProject(project)
       : await ctx.adoptProject(ownerUid, project, {
           overwriteExisting: pending.overwriteApproved,
@@ -246,10 +246,8 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     // overtook it, and adopting it here would send the next save into a
     // conflict over a document nothing is actually fighting for.
     if (!current() || !sameBook()) return;
-    refs.projectRevision.current = Number(saved.revision ?? 0);
-    refs.savedProjectId.current = saved.id;
+    ctx.noteSaved(saved.id, Number(saved.revision ?? 0), ownerUid);
     rememberWorkingBase(saved.id, Number(saved.revision ?? 0));
-    ctx.setSavedProjectId(saved.id, ownerUid);
     // This write just made THIS mode the last-agreed one — see
     // `lastSavedCookbookModeRef`'s own comment.
     refs.lastSavedCookbookMode.current = Boolean(project.settings.cookbookMode);
