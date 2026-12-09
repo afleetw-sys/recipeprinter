@@ -23,10 +23,15 @@ import { gzipSync } from "node:zlib";
  * already measured 445, and the release adds 2.6 kB on purpose (remembered page
  * splits, one-request reads of big books and lists, unloading far thumbnails),
  * compared chunk by chunk against a production build. Nothing else grew.
+ *
+ * /projects raised 265 -> 270 on 2026-12-09 for the big-book release (A-5):
+ * production measured 262 and the release made it 267. lib/printProjects now
+ * carries the split-book save, read and delete (lib/projectContentParts,
+ * lib/projectSize), and /projects deletes books, which must remove every part.
  */
 const BUDGETS_KB = {
   "/print/page": 450,
-  "/projects/page": 265,
+  "/projects/page": 270,
   "/page": 222,
 };
 /** Every other route. The largest today is /account at 253. */
