@@ -43,7 +43,7 @@ function cardExport(count: number, cardSize: "letter" | "card-6x4" = "letter") {
 }
 
 const cardLocks = (recipeCount: number, customerInfo: CustomerInfo, cardSize: "letter" | "card-6x4" = "letter") =>
-  computeProLocks({ customerInfo, cookbookMode: false, template: "document", selectedPremiumTemplate: null, cardSize, recipeCount });
+  computeProLocks({ customerInfo, cookbookMode: false, template: "document", cardSize, recipeCount });
 
 describe("cards printed from a cookbook are gated like any other cards", () => {
   it("one full-page recipe on a free template prints free", () => {

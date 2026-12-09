@@ -9,7 +9,7 @@ export type PurchaseGate =
  * `"unlock-pro"` gate. There is no `"unlock-template"` branch: a single
  * premium-template purchase is retired for new sales, so nothing reaches
  * this function locked on a theme it doesn't also consider Pro-unlockable
- * (see `hasTemplateOrProEntitlement` in lib/recipePrinterPurchases.ts) — an
+ * (see `canUse` in lib/access/plans.ts) — an
  * already-owned legacy theme is simply not locked in the first place.
  */
 export function purchaseGate({

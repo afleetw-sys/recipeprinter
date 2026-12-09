@@ -53,6 +53,23 @@ describe("planCardExport", () => {
     expect(proPlan.ok && proPlan.payload.brandHidden).toBe(true);
   });
 
+  // The Pro check reads the theme's look; the download must print the same
+  // sizes. A request whose top-level size disagrees with its look passed the
+  // check at Normal and printed at its own size (found during A-4).
+  it("prints a free card at the sizes its Pro check saw, whatever else the request says", () => {
+    const looks = { document: { fontScale: 1, photoScale: 1 } };
+    for (const [fontScale, photoScale] of [
+      [1.2, 1],
+      [1, 1.1],
+      [0.85, 0.9],
+    ]) {
+      const plan = planCardExport(request({ themeLooks: looks, fontScale, photoScale }), []);
+      expect(plan.ok, `${fontScale}/${photoScale}`).toBe(true);
+      const settings = plan.ok ? plan.payload.project.settings : null;
+      expect([settings?.fontScale, settings?.photoScale], `${fontScale}/${photoScale}`).toEqual([1, 1]);
+    }
+  });
+
   // A website that blocks the renderer costs a card its photo, not the
   // download. Only this route asks for that; a cookbook export never does.
   it("lets a card download leave off photos the renderer cannot load", () => {

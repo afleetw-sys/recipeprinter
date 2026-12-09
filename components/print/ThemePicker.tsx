@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import type { CustomerInfo } from "@revenuecat/purchases-js";
 import {
   RECIPE_PRINT_TEMPLATE_OPTIONS,
   type RecipePrintTemplate,
@@ -11,14 +10,14 @@ import { ProBadge } from "@/components/ProBadge";
 import { ChevronDownIcon, ChevronRightIcon, ICON_SIZE } from "@/components/icons";
 import { arrangeThemes } from "@/lib/seasonalThemes";
 import { isPremiumTemplate } from "@/lib/premiumTemplates";
-import { hasTemplateOrProEntitlement } from "@/lib/recipePrinterPurchases";
+import type { Access } from "@/lib/access/plans";
 import { track } from "@/lib/analytics";
 
 interface ThemePickerProps {
-  cookbookMode: boolean;
   template: RecipePrintTemplate;
   setTemplate: Dispatch<SetStateAction<RecipePrintTemplate>>;
-  customerInfo: CustomerInfo | null;
+  /** What the cook may use where they are (lib/access/plans.ts). */
+  access: Access;
   setToastMessage: (message: string | null) => void;
   setMobileDrawer: Dispatch<SetStateAction<"template" | null>>;
   onCustomize: () => void;
@@ -30,8 +29,9 @@ interface ThemePickerProps {
 /**
  * The theme grid in the Print-setup / Book-settings panel. Each option renders
  * the real card (via TemplateThumbnail) so previews can't drift from output.
- * Premium themes show a crown outside cookbook mode; inside a cookbook every
- * theme is included, so nothing reads as locked. There's no separate "owned"
+ * A premium theme shows a crown where the cook can't use it yet
+ * (`access`); inside a cookbook every theme is included, so nothing reads as
+ * locked. There's no separate "owned"
  * mark for one you already have (a legacy single-theme purchase or Pro) — the
  * crown's absence already says that, and a check next to it on top said the
  * same thing twice while implying a distinction ("this one specifically is
@@ -46,10 +46,9 @@ interface ThemePickerProps {
  * one only the group shows, so the current theme never looks missing.
  */
 export function ThemePicker({
-  cookbookMode,
   template,
   setTemplate,
-  customerInfo,
+  access,
   setToastMessage,
   setMobileDrawer,
   onCustomize,
@@ -85,12 +84,9 @@ export function ThemePicker({
 
   function renderOption(option: (typeof RECIPE_PRINT_TEMPLATE_OPTIONS)[number]) {
     const premiumTemplate = isPremiumTemplate(option.id) ? option.id : null;
-    // In cookbook mode every theme comes with the cookbook, so none
-    // read as locked (no badge, no paywall).
-    const locked =
-      premiumTemplate !== null &&
-      !hasTemplateOrProEntitlement(customerInfo, option.id) &&
-      !cookbookMode;
+    // In a cookbook every theme comes with the book, so none read as locked
+    // (no badge, no paywall): the book's access includes them.
+    const locked = premiumTemplate !== null && !access.can({ kind: "theme", template: option.id });
     // A real card renders <div>s, which aren't valid inside a
     // <button> (its content model is phrasing only) — so the option
     // is a role="button" div with matching keyboard behavior.

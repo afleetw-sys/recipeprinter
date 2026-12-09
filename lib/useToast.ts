@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /** How long a toast stays up before it dismisses itself. */
 export const TOAST_DURATION_MS = 5200;
@@ -53,29 +53,29 @@ export function useToast() {
   }, [toast.message]);
 
   /** A new message with no action: whatever action the last one had goes. */
-  function setToastMessage(message: string | null) {
+  const setToastMessage = useCallback((message: string | null) => {
     setToast((current) => ({ ...current, message, action: null }));
-  }
+  }, []);
 
   /** Only the colour and announcement; the message and its action stay. */
-  function setToastTone(tone: ToastTone) {
+  const setToastTone = useCallback((tone: ToastTone) => {
     setToast((current) => ({ ...current, tone }));
-  }
+  }, []);
 
-  function showToast(message: string, action: ToastAction | null = null) {
+  const showToast = useCallback((message: string, action: ToastAction | null = null) => {
     setToast({ message, tone: "info", action });
-  }
+  }, []);
 
   /** A failure the cook needs to notice: red, and announced assertively to
       screen readers. Import failures do not come through here (they hold their
       own page); sign-in and purchase failures do. */
-  function showErrorToast(message: string, action: ToastAction | null = null) {
+  const showErrorToast = useCallback((message: string, action: ToastAction | null = null) => {
     setToast({ message, tone: "error", action });
-  }
+  }, []);
 
-  function clearToast() {
+  const clearToast = useCallback(() => {
     setToast((current) => ({ ...current, message: null, action: null }));
-  }
+  }, []);
 
   return {
     toastMessage: toast.message,

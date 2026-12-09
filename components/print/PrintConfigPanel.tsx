@@ -1,7 +1,7 @@
 "use client";
 
+import type { Access } from "@/lib/access/plans";
 import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
-import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { ChevronLeftIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { ProBadge } from "@/components/ProBadge";
 import { SegmentedControl } from "@/components/Controls";
@@ -80,7 +80,8 @@ interface PrintConfigPanelProps {
   // Theme picker
   template: RecipePrintTemplate;
   setTemplate: Dispatch<SetStateAction<RecipePrintTemplate>>;
-  customerInfo: CustomerInfo | null;
+  /** What the cook may use where they are (lib/access/plans.ts). */
+  access: Access;
   setToastMessage: (message: string | null) => void;
   /** Whether there's a card-format setting to offer at all (cut lines, a
       back side to toggle) — see `hasPrintSettingsFields` in app/print/page.tsx.
@@ -151,7 +152,7 @@ export function PrintConfigPanel({
   setShowSourceUrl,
   template,
   setTemplate,
-  customerInfo,
+  access,
   setToastMessage,
   hasPrintSettingsFields,
   cardSettingsFields,
@@ -299,7 +300,7 @@ export function PrintConfigPanel({
           cookbookMode={cookbookMode}
           cardSize={cardSize}
           setCardSize={setCardSize}
-          customerInfo={customerInfo}
+          access={access}
           anyRecipeHasImage={anyRecipeHasImage}
           anyRecipeHasSourceUrl={anyRecipeHasSourceUrl}
           bookPhotoStyle={bookPhotoStyle}
@@ -316,10 +317,9 @@ export function PrintConfigPanel({
         />
 
         <ThemePicker
-          cookbookMode={cookbookMode}
           template={template}
           setTemplate={setTemplate}
-          customerInfo={customerInfo}
+          access={access}
           setToastMessage={setToastMessage}
           setMobileDrawer={setMobileDrawer}
           onCustomize={() => setCustomizing(true)}

@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import { AddMoreChoiceDialog } from "@/components/print/AddMoreChoiceDialog";
 import { MakeCookbookDialog } from "@/components/print/MakeCookbookDialog";
 import { track } from "@/lib/analytics";
@@ -7,23 +5,21 @@ import { isBookPage } from "@/lib/bookPages";
 import type { CookbookDiscount } from "@/lib/cookbookProduct";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { rememberProUpgradeIntent } from "@/lib/proUpgradeIntent";
-import type { QueueItem } from "@/types/recipe";
-
-type Item = Pick<QueueItem, "recipe" | "status" | "pageKind">;
+import { usePageDialogsStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 /**
  * A cookbook instead of Pro, on recipe cards: the ⋯ menu's "Make a cookbook"
  * (MakeCookbookDialog) and free cards' "Add more" paywall, which offers Pro or
- * a cookbook (AddMoreChoiceDialog, Amelia 2026-12-07). Owns both dialogs and
- * the plan a signed-out cook picked on the paywall, which the Pro dialog then
- * opens on sign-in for rather than on its own plan step.
+ * a cookbook (AddMoreChoiceDialog, Amelia 2026-12-07). Draws both dialogs.
+ * Which one is open, and the plan a signed-out cook picked on the paywall
+ * (which the Pro dialog then opens on sign-in for rather than on its own plan
+ * step), are the page dialogs store's, because the Pro dialog's open and its
+ * checkout close them too (app/print/state/uiState.ts).
  */
 export function useCookbookInstead({
   cookbookMode,
-  cardsFromCookbook,
   recipeCount,
   signedIn,
-  items,
   makeCookbook,
   proBusy,
   setProUpgradeTrigger,
@@ -36,10 +32,8 @@ export function useCookbookInstead({
   pro,
 }: {
   cookbookMode: boolean;
-  cardsFromCookbook: boolean;
   recipeCount: number;
   signedIn: boolean;
-  items: Item[] | null | undefined;
   makeCookbook: (keepInSync: boolean) => Promise<void>;
   proBusy: boolean;
   setProUpgradeTrigger: (trigger: string) => void;
@@ -51,6 +45,9 @@ export function useCookbookInstead({
   partner: boolean;
   pro: boolean;
 }) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { items } = usePrintJobStore();
+  const cardsFromCookbook = Boolean(useProjectMetaStore().meta.cardsFromCookbook);
   const offeredOnCards = !cookbookMode && !cardsFromCookbook && recipeCount > 0;
   /** The ⋯ menu's "Make a cookbook". Signed in only: the recipes a free book
       can't hold yet wait in the saved card project, and buying the book needs
@@ -60,8 +57,7 @@ export function useCookbookInstead({
       recipes than a free book, so none are left waiting in a card project
       nobody saved. */
   const addMoreOffered = offeredOnCards;
-  const [open, setOpen] = useState<"make" | "add-more" | null>(null);
-  const [signInCycle, setSignInCycle] = useState<ProBillingCycle | undefined>(undefined);
+  const { cookbookInsteadOpen: open, setCookbookInsteadOpen: setOpen, setProSignInCycle: setSignInCycle } = usePageDialogsStore();
   const close = () => setOpen(null);
   const shownFullPrice = fullPrice !== price ? fullPrice : undefined;
 
@@ -114,9 +110,6 @@ export function useCookbookInstead({
     addMoreOffered,
     openMake: () => setOpen("make"),
     openAddMore: () => setOpen("add-more"),
-    close,
-    signInCycle,
-    clearSignInCycle: () => setSignInCycle(undefined),
     dialogs,
   };
 }

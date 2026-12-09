@@ -33,9 +33,15 @@ import { gzipSync } from "node:zlib";
  * shares went from 88.7 to 104 kB while the pages' own chunks stayed the same
  * size, so every route grows by about the same amount. Measured on the merged
  * build (2026-12-09): /print 457, /projects 275, / 226, /account 266.
+ *
+ * /print raised 460 -> 480 on 2026-12-09 for the architecture release (R1+R2, A-3): measured 475.
+ * The page went from one 9,500-line component to about 60 feature and store modules; names that
+ * cross a hook or a pane are object keys the minifier can't shorten (about 17 kB), plus new domain
+ * rules (about 5 kB). Load and interactions measured the same as production at 12 to 400 recipes
+ * (docs/architecture-report-2026-12.md, "Bundle sizes"). Lower it again if the page shrinks.
  */
 const BUDGETS_KB = {
-  "/print/page": 460,
+  "/print/page": 480,
   "/projects/page": 278,
   "/page": 230,
 };
