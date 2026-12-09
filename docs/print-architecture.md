@@ -43,7 +43,7 @@ lib/ (existing services)        Firestore, Storage, RevenueCat, PostHog adapters
 | `lib/book/identity.ts` (A-1) | Which document this is: a state machine with states draft, loading, attached (id, revision), conflicted, and events open, first save, saved, conflict, account changed, leave | The 8 identity notions and the fallback chain in `currentProject` |
 | `lib/book/savePlan.ts` | Given the identity state and the book, what a save should do (nothing, first save, update, refuse as too large, ask about a conflict) | Decisions inside `printSaveWrite.ts` and the page's save effects |
 | `lib/access/` (P-1) | What this account may do: entitlements and cookbook unlocks → capabilities. Used by the browser **and** the API routes | ~15 files checking entitlements their own way |
-| `lib/render/` (A-4) | One render context (theme, fonts, scales, page looks, field switches) built from book settings, used by `/print`, `/export`, the harness and `/api/card-export` | Four hand-built assemblies |
+| `lib/render/` (A-4) | One render context (theme, fonts, scales, page looks, field switches) built from book settings: `renderContext` in `lib/render/context.ts`, read by `/print` and `/export` (card downloads render through `/export`; the harness sweeps sizes on purpose) | Four hand-built assemblies |
 | `lib/usePrintSheets` layout core | Pagination, already mostly separate | Stays; only its inputs change to the render context |
 
 ### Stores and services (`app/print/state/`)
@@ -52,13 +52,33 @@ Plain TypeScript classes with a `subscribe` / `getSnapshot` pair, read in React 
 `useSyncExternalStore` and provided by context. No new dependency. Each can be driven in a unit test
 without rendering anything.
 
+**How they're provided (built).** `PrintStoresProvider` (`app/print/state/stores.tsx`) creates
+every store above the page and gives each its own context and read hook (`useQueueStore`,
+`useProjectMetaStore`, `usePrintJobStore`, `useBookSettingsStore`, `usePendingDeleteStore`,
+`useToastStore`, `useBookIdentityStore`, `useSaveStateStore`, `useCookbookExportStore`,
+`usePrintOutputStore`, and the page's UI state in `app/print/state/uiState.ts`: `useAddDialogStore`,
+`usePageDialogsStore`, `useDeckFocusStore`). A feature calls the hook for the store it uses and
+nothing else. Two rules keep it behaving as it did inside the page:
+
+- **Effect order.** A provider's own effects run after its children's, so stores with effects are
+  split: `useXState` (state, called in the provider) and `useXLifecycle` (effects, called in a
+  `StoreLifecycles` component rendered as the provider's first child). Passive effects run
+  child-first and siblings in order, so the stores' effects still run before the page's, in the
+  page's old order (queue, print job, project meta, output). Sign-in stays in the page: its
+  redirect effect orders the page's sign-in follow-ups.
+- **Re-renders.** Each context value keeps its identity until one of its fields changes, so a pane
+  that reads project meta doesn't re-render for a queue change.
+
+The old `useQueue`, `useProjectMeta`, `usePrintJob` and `usePrintOutput` still compose both halves
+for the other routes that use them.
+
 | Store | Owns | Today in the page |
 |---|---|---|
-| `BookStore` | The working book and its undo history; applies `lib/book/document.ts` operations; writes the working copy (same keys and shapes as today) | `useQueue`, `useProjectMeta`, `useEditHistory`, `useLinkedRecipes`, `jobIds`, `settlingIds`, `lineDeleteUndo`, `customOrderUndo`, `pendingDelete` and the settings states (`cardSize`, `template`, `doubleSided`, `showCutLines`, `twoPerSheet`, `showPhoto`, `showSourceUrl`, `showDescription`, `themeLooks`, `brandHidden`) |
-| `BookSession` | Identity (runs `lib/book/identity.ts`; started as `useBookIdentity` in app/print/state/bookSession.ts, A-1 shadow), autosave, attach and reattach, conflicts, sign-in changes, the save write | `savedProjectId`, `saveStatus`, `lastSavedAt`, `everKeptProjectId`, `projectLoading`, `projectAccess`, `projectAttachChecked`, `mirrorSyncedAtMs`, and about 16 refs (`savedProjectIdRef`, `projectRevisionRef`, `lastSavedFingerprintRef`, `saveInFlightRef`, `queuedSaveRef`, `saveGenerationRef`, `projectIdRef`, `loadedProjectIdRef`, `appliedProjectIdRef`, ...) |
+| `BookStore` | The working book and its undo history (settings: `useBookSettings` in app/print/state/bookSettings.ts with `lib/book/settings.ts`; the print job: `usePrintJob` in app/print/state/printJob.ts with `lib/book/document.ts`; pending deletes: `usePendingDelete` in app/print/state/pendingDelete.ts with `lib/book/deletion.ts`; the sort: `useBookSortState` with its standing A–Z effect in `useBookSortLifecycle`, app/print/state/bookSort.ts with `lib/book/sort.ts`; undo and redo: `useBookHistory` in app/print/state/bookHistory.ts; linked recipes: `usePrintLinkedRecipes` in app/print/state/linkedRecipes.ts; editing a recipe and what the edit reveals on it: `useRecipeEdit` in app/print/state/recipeEdit.ts with `lib/book/recipeEdit.ts`); applies `lib/book/document.ts` operations; writes the working copy (same keys and shapes as today) | `useQueue`, `useProjectMeta`, `useEditHistory`, `useLinkedRecipes`, `jobIds`, `settlingIds`, `customOrderUndo`, `pendingDelete` and the settings states (`cardSize`, `template`, `doubleSided`, `showCutLines`, `twoPerSheet`, `showPhoto`, `showSourceUrl`, `showDescription`, `themeLooks`, `brandHidden`) |
+| `BookSession` | Identity (runs `lib/book/identity.ts`; started as `useBookIdentity` in app/print/state/bookSession.ts, A-1 shadow). Where saving stands (status, the open-by-link outcome, the save refs) is `useSaveState`, beside it. Opening a project and the autosave policy are `useOpenProject` (app/print/state/openProject.ts); Save, the write and conflict recovery are `useSaveActions` (app/print/state/saveActions.ts); keeping it saved is `useAutosave` (app/print/state/autosave.ts). The account's profile (the Pro fallback, the first-cookbook marker) is `useAccountProfile` (app/print/state/accountProfile.ts). Autosave, attach and reattach, conflicts, sign-in changes, the save write | `savedProjectId`, `saveStatus`, `lastSavedAt`, `everKeptProjectId`, `projectLoading`, `projectAccess`, `projectAttachChecked`, `mirrorSyncedAtMs`, and about 16 refs (`savedProjectIdRef`, `projectRevisionRef`, `lastSavedFingerprintRef`, `saveInFlightRef`, `queuedSaveRef`, `saveGenerationRef`, `projectIdRef`, `loadedProjectIdRef`, `appliedProjectIdRef`, ...) |
 | `Access` | The current account's capabilities, from `lib/access/`. Built as `useAccountAccess` (app/print/state/access.ts): a hook, not a class, because every input already arrives through one (RevenueCat, the Firestore mirror, the hand-off pass); it owns the pass | `useProPurchase` / `useCookbookPurchase` results read ad hoc, `hasProRef`, `firstCookbookGrantedAt` (`arrivalPass` moved) |
-| `Output` | Print (wrapping `lib/printAttempt.ts` unchanged), cookbook export, card download: their progress and errors | `printAwaitingBrowser`, `printPending`, `renderAllPages`, `exportingPreset`, `lastCookbookExport`, `cookbookExportError`, `cookbookExportNeeds*`, `cardDownloadBusy`, the print refs |
-| `Workflows` (A-2) | Intents that outlive one handler: print after checkout, add after buying, open on arrival, focus after import, swap, replace. Each is a serializable value, so the ones that must survive mobile sign-in (a redirect, the page dies) are kept in sessionStorage | `openAddOnArrival`, `pendingFocus*`, `pendingAdd*`, `followImportTick`, `multiRecipeUpsellPending`, `addAfterBookBought`, `cookbookPurchaseThenRef`, `saveAfterLoginRef`, `postPrintActionRef` and the effects that fire them |
+| `Output` | Print (wrapping `lib/printAttempt.ts` unchanged), cookbook export, card download: their progress and errors. Built as `usePrintOutput` and `useCookbookExport` (app/print/state/output.ts); the page hands in the title, the report and what follows a print | (moved) `printAwaitingBrowser`, `printPending`, `renderAllPages`, `exportingPreset`, `lastCookbookExport`, `cookbookExportError`, `cookbookExportNeeds*`, `cardDownloadBusy`, the print refs |
+| `Workflows` (A-2) | Intents that outlive one handler: print after checkout, add after buying, open on arrival, focus after import, swap, replace. Each is a serializable value, so the ones that must survive mobile sign-in (a redirect, the page dies) are kept in sessionStorage | `pendingAdd*` (`openAddOnArrival`, `pendingFocus*` and `followImportTick` are provided state in `uiState.ts` until they become workflows), `multiRecipeUpsellPending`, `addAfterBookBought`, `cookbookPurchaseThenRef`, `saveAfterLoginRef`, `postPrintActionRef` and the effects that fire them |
 | `Toasts` (A-12) | One `{ message, tone, action? }` value | `useToast` plus `linkedToast` and text-matched actions |
 
 ### Features (`app/print/features/<feature>/`)
@@ -67,8 +87,9 @@ Each feature owns its own UI state, reads stores through hooks, and changes thin
 store actions. The deck, rail and config panel stop taking 50 to 95 props.
 
 `rail`, `deck`, `config`, `add` (the add dialog and import following), `cookbook` (make, welcome,
-ready, export dialogs), `print-button` (primary action, download menu), `upgrade` (Pro and cookbook
-purchase dialogs, book cap), `mobile` (sheets, drawer, pages panel), `organize`.
+ready, export dialogs), `print-button` (primary action, download menu), `upgrade` (Pro checkout, the Pro dialog and "a cookbook instead", the cookbook
+purchase dialogs, book cap), `mobile` (sheets, drawer, pages panel), `organize`, `photos` (every
+page's photo control and picker, the book-wide Photos choice; built first, as `usePhotoControls`).
 
 UI-only state moves with its feature: `addMenuOpen`, `editingSectionId`, `railShake` and
 `railWidths` belong to the rail; `deckZoom` and `focusedSheetIndex` to the deck; `phoneMenu`,
@@ -105,6 +126,10 @@ lines and a handful of effects (route and handoff only).
   - `app/print/page.tsx` has more `useState`, `useEffect`, `useRef` or lines than its budget, or
     `PrintDeck` / `PageRail` have more lines than theirs. Budgets only go down: the PR that moves
     state out lowers them in the same commit (a ratchet).
+  - `PrintDeck`, `PageRail` or `PrintConfigPanel` take more props than today (95, 64, 50). Each has
+    one caller, and most of their props are handed down from the page through a pane. New work
+    (Studio's included) reads the stores it needs inside them, or in a child, instead of adding a
+    prop; a prop that moves to a store lowers the budget in the same commit.
   - Raised once: `PrintDeck` 2440 to 2442 (2026-12-08), for the editor-key fix. The deck element is
     `PrintDeck`'s own, so the capture handler has to be attached there. The behaviour lives in
     `lib/caretKeys.ts`, and the deck gets only the import and the attribute.

@@ -6,6 +6,11 @@
  *    that moves state out of the page lowers these numbers in the same commit,
  *    so they only ever go down (a ratchet). Raising one needs a reason in
  *    docs/print-architecture.md, not a quiet edit here.
+ *    The deck, rail and settings panel also have a props budget: each has one
+ *    caller, and most of what they take is handed down from the page through
+ *    its pane. New work reads the stores it needs inside them instead of
+ *    adding a prop (docs/architecture-report-2026-12.md, "The deck, rail and
+ *    settings panel").
  * 2. Boundaries: the domain imports no React, Firebase, DOM or app code;
  *    features don't reach into each other; nothing imports the page.
  *
@@ -15,10 +20,18 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 const BUDGETS = {
-  "app/print/page.tsx": { lines: 9458, useState: 90, useEffect: 71, useRef: 56 },
-  "components/print/PrintDeck.tsx": { lines: 2442 },
-  "components/print/PageRail.tsx": { lines: 2270 },
+  "app/print/page.tsx": { lines: 1669, useState: 7, useEffect: 15, useRef: 12 },
+  "components/print/PrintDeck.tsx": { lines: 2442, props: 95 },
+  "components/print/PageRail.tsx": { lines: 2270, props: 64 },
+  "components/print/PrintConfigPanel.tsx": { props: 50 },
 };
+
+/** Members of the file's `<Component>Props` interface, counted one per line
+    that starts a member (`  name:` or `  name?:`). */
+function propCount(source) {
+  const body = source.match(/\ninterface \w+Props \{\n([\s\S]*?)\n\}/);
+  return body ? (body[1].match(/^  (?:readonly )?[A-Za-z_$][\w$]*\??:/gm) ?? []).length : 0;
+}
 
 const DOMAIN_DIRS = ["lib/book", "lib/access", "lib/render"];
 const DOMAIN_FORBIDDEN = [/^react(-dom)?(\/|$)/, /^next(\/|$)/, /^firebase(\/|$)/, /^@\/(app|components)\//, /^@\/lib\/firebase\//];
@@ -35,6 +48,7 @@ for (const [file, budget] of Object.entries(BUDGETS)) {
   const source = readFileSync(file, "utf8");
   const actual = { lines: source.split("\n").length - (source.endsWith("\n") ? 1 : 0) };
   for (const hook of ["useState", "useEffect", "useRef"]) actual[hook] = count(source, hook);
+  actual.props = propCount(source);
   for (const [measure, limit] of Object.entries(budget)) {
     if (actual[measure] > limit) {
       problems.push(

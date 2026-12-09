@@ -1,5 +1,6 @@
 "use client";
 
+import type { AddTarget } from "@/lib/book/landing";
 import { NOT_IN_A_CHAPTER, NOT_IN_A_CHAPTER_LABEL, recipeMoveDestinations } from "@/lib/recipeMoveDestinations";
 import { useNearViewport } from "@/lib/useNearViewport";
 import { fallBackFromPreview, PhotoPreviewContext, previewSrc } from "@/lib/photoPreview";
@@ -244,9 +245,8 @@ interface PageRailProps {
       yet to sit under. See `pendingAnchorRowIndex`. */
   pendingAddSectionId: string | null;
   pendingImportItems: QueueItem[];
-  setPendingAddSectionId: Dispatch<SetStateAction<string | null>>;
-  setPendingAddIndex: Dispatch<SetStateAction<number | null>>;
-  setPendingAddAfterRecipeId: Dispatch<SetStateAction<string | null>>;
+  /** Where the next import lands (lib/book/landing.ts). */
+  aimAdd: (target: AddTarget) => void;
   setShowAddRecipeDialog: Dispatch<SetStateAction<boolean>>;
   /** Which way the Add dialog opens: new imports, or this book's recipes. */
   setAddDialogFrom: (from: ChapterAddFrom) => void;
@@ -337,9 +337,7 @@ export function PageRail(props: PageRailProps) {
     pendingAddAfterRecipeId,
     pendingAddSectionId,
     pendingImportItems,
-    setPendingAddSectionId,
-    setPendingAddIndex,
-    setPendingAddAfterRecipeId,
+    aimAdd,
     setShowAddRecipeDialog,
     setAddDialogFrom,
     openAddRecipeBelow,
@@ -569,15 +567,17 @@ export function PageRail(props: PageRailProps) {
   /** Opens the Add recipe dialog aimed at the end of one chapter. */
   const openAddToSection = (sectionId: string, from: ChapterAddFrom = "new") => {
     setAddDialogFrom(from);
-    setPendingAddSectionId(sectionId);
-    setPendingAddIndex(itemIdsForSection(sectionId).length);
     // Anchor to the LAST recipe already in the chapter, same as everywhere else
     // a recipe lands — but a chapter with none yet has no recipe to anchor to,
     // and falling back to `null` reads as "no anchor at all", which drops the
     // incoming loading/error placeholder at the very end of the book (behind
     // the back cover) instead of in this chapter. The chapter's own opener is
     // anchor enough (see `addRecipeTarget`'s divider case, which this mirrors).
-    setPendingAddAfterRecipeId(itemIdsForSection(sectionId).at(-1) ?? sectionId);
+    aimAdd({
+      sectionId,
+      index: itemIdsForSection(sectionId).length,
+      afterRecipeId: itemIdsForSection(sectionId).at(-1) ?? sectionId,
+    });
     setShowAddRecipeDialog(true);
   };
   /** The search options menu (Figma's find): choosing Replace, or narrowing

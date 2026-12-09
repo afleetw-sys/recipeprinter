@@ -1,0 +1,147 @@
+"use client";
+
+/**
+ * The Pro upgrade dialog (the `upgrade` feature, docs/print-architecture.md;
+ * roadmap Initiative 1, A-3): whether it is open and what opened it, which
+ * Pro features the book is using, what the dialog says, the print paywall's
+ * reason, the sale banner's Claim Pro, and a plan chosen signed out. Moved out
+ * of the page unchanged; its one effect only registers a window listener.
+ */
+import { useEffect, useRef, useState } from "react";
+import { rememberProUpgradeIntent } from "@/lib/proUpgradeIntent";
+import type { ProBillingCycle } from "@/lib/proProduct";
+import { IMPORT_LIMIT_TRIGGER, proUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { rememberedImportUsage } from "@/lib/importMeter";
+import { activeProLockReasons, type ProLockReason } from "@/lib/recipePrinterPurchases";
+import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
+import { track } from "@/lib/analytics";
+import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
+import { DEFAULT_PHOTO_SCALE } from "@/lib/photoScale";
+import { useBookSettingsStore, usePageDialogsStore, useProjectMetaStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
+import type { RecipePrintTemplate } from "@/components/RecipeCardPrint";
+import { revertProChoices } from "./revertProChoices";
+
+export interface ProUpgradeDeps {
+  themeLocked: boolean;
+  cardSizeLocked: boolean;
+  fontScaleLocked: boolean;
+  multiRecipeLocked: boolean;
+  accent: string | null;
+  posterColor: number | null;
+  utensil: "fork" | "spoon" | "knife" | null;
+  stacked: boolean;
+  fontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;
+  elementTextSized: boolean;
+  photoScale: 1 | 1.1 | 0.9;
+  pickTemplate: (template: RecipePrintTemplate) => void;
+}
+
+export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, pickTemplate }: ProUpgradeDeps) {
+  // Read from the print page's stores (app/print/state/stores.tsx).
+  const { recipeChoice } = useRecipeChoiceStore();
+  const { setProSignInCycle } = usePageDialogsStore();
+  const { template, cardSize, themeLooks, setCardSize, setThemeLooks } = useBookSettingsStore();
+  const projectMeta = useProjectMetaStore();
+  const { showToast } = useToastStore();
+  const [showProUpgradeDialog, setShowProUpgradeDialog] = useState(false);
+  // State, not a ref: the dialog's title read this during render
+  // (see `proUpgradeLockReasons` below) to name the actual reason it opened,
+  // which needs a re-render to show up.
+  const [proUpgradeTrigger, setProUpgradeTrigger] = useState<string>("print_button");
+  function proLockFeature(): "batch_print" | "card_size" | "font_size" | "theme" {
+    const reasons = activeProLockReasons(
+      { themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked },
+      "print_button",
+    );
+    if (reasons.includes("multi_recipe")) return "batch_print";
+    if (reasons.includes("card_size")) return "card_size";
+    if (!reasons.includes("theme") && reasons.includes("font_size")) return "font_size";
+    return "theme";
+  }
+  // Names the actual reason(s) this dialog opened rather than a generic
+  // pitch, and says so plainly when more than one applies at once (a locked
+  // theme AND a locked card size, say) instead of silently picking whichever
+  // happens to be checked first.
+  const proUpgradeLockReasons = activeProLockReasons(
+    { themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked },
+    proUpgradeTrigger,
+  );
+  const proUpgradeDialogCopy = proUpgradeCopy(
+    proUpgradeLockReasons,
+    proUpgradeTrigger,
+    // Read when the dialog renders: the refusal that opened it has just
+    // recorded the server's count.
+    proUpgradeTrigger === IMPORT_LIMIT_TRIGGER ? rememberedImportUsage() : null,
+    recipeChoice ? { count: recipeChoice.recipes.length, source: recipeChoice.source } : null,
+    // So a lock's dialog names each Customize theme change that's Pro, in the
+    // panel's order and from the same values `computeProLocks` reads.
+    {
+      // Print and download stop on a lock the dialog can clear (features/upgrade).
+      revertable: proUpgradeTrigger === "print_button" || proUpgradeTrigger === "download_button",
+      customized: [
+        accent !== null && "accent color",
+        posterColor !== null && "band color",
+        utensil !== null && "utensil",
+        stacked && "layout",
+        (fontScale !== DEFAULT_FONT_SCALE || elementTextSized) && "text size",
+        photoScale !== DEFAULT_PHOTO_SCALE && "photo size",
+      ].filter((label): label is string => Boolean(label)),
+    },
+  );
+  /**
+   * Which Pro lock a Print press ran into, for `paywall_viewed`. `print_button`
+   * alone lumps a 4×6 print, a premium-theme print and a multi-recipe print
+   * together, and which of those people will pay for is the question the
+   * funnel is there to answer. Only for Print: every other trigger already
+   * names its reason, or has none (the header button), and reading the locks
+   * then would report whatever happened to be selected, not what was asked for.
+   */
+  function printPaywallReason(trigger: string): { reason?: ProLockReason | "several" } {
+    if (trigger !== "print_button") return {};
+    const reasons = activeProLockReasons({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked }, trigger);
+    if (reasons.length === 0) return {};
+    return { reason: reasons.length === 1 ? reasons[0] : "several" };
+  }
+  /**
+   * Opens the upgrade dialog — plan choice first, for everyone, signed in or
+   * not. `ProUpgradeDialog` itself turns into sign-in in place if the cook
+   * picks a plan while signed out (see `onSignInRequired`/`onChoose` below);
+   * this function no longer branches on sign-in state at all.
+   */
+  function openProUpgradeDialog(trigger: string) {
+    setProUpgradeTrigger(trigger);
+    setProSignInCycle(undefined);
+    track("paywall_viewed", { trigger, ...printPaywallReason(trigger) });
+    setShowProUpgradeDialog(true);
+  }
+  // The sale banner's "Claim Pro" (components/SaleBanner.tsx) opens this page's
+  // own dialog, whose purchase updates the workspace, not a second one.
+  const openProUpgradeDialogRef = useRef(openProUpgradeDialog);
+  openProUpgradeDialogRef.current = openProUpgradeDialog;
+  useEffect(() => {
+    const open = () => openProUpgradeDialogRef.current("sale_banner");
+    window.addEventListener(SALE_CLAIM_PRO_EVENT, open);
+    return () => window.removeEventListener(SALE_CLAIM_PRO_EVENT, open);
+  }, []);
+  /**
+   * A plan was chosen while signed out — `ProUpgradeDialog` is about to swap
+   * to its own sign-in step, and checkout will start automatically once that
+   * succeeds (see `onAuthenticated` inside the dialog, and the intent-
+   * spending effect below for the case where sign-in reloads the page).
+   */
+  function handleProSignInRequired(cycle: ProBillingCycle) {
+    rememberProUpgradeIntent(proUpgradeTrigger, cycle);
+  }
+
+  /** The dialog's "go back to free" link: puts back the Pro choices that
+      stopped Print or download (revertProChoices). */
+  function revertToFree() {
+    revertProChoices({
+      template, cardSize, themeLooks, locks: { themeLocked, cardSizeLocked, fontScaleLocked }, meta: projectMeta.meta,
+      setElementStyle: projectMeta.setElementStyle, pickTemplate, setCardSize, setThemeLooks,
+      trigger: proUpgradeTrigger, close: () => setShowProUpgradeDialog(false), showToast,
+    });
+  }
+
+  return { revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopy, handleProSignInRequired };
+}

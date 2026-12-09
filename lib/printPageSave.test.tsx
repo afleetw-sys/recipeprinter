@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createElement, isValidElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resetPostPrintDialogForTest } from "@/lib/postPrintDialog";
 
 /* Characterizes the save EFFECTS in app/print/page.tsx by rendering the real page
    in jsdom. lib/printSaveWrite and lib/printAutosave cover the write and the
@@ -227,7 +228,7 @@ vi.mock("@/components/FeedbackButton", () => ({ FeedbackDialog: nullComponent })
     the way a cook deletes one, the deck's delete and then the dialog's confirm. */
 const surfaces = vi.hoisted(() => ({
   deck: {} as { onRequestDelete?: (navItem: { kind: string; recipeId: string }) => void },
-  dialogs: {} as { onConfirmDeleteRecipe?: () => void },
+  dialogs: {} as { onConfirmDeleteRecipe?: () => void; showDonateDialog?: boolean },
 }));
 vi.mock("@/components/PrintDialogs", () => ({
   PrintDialogs: (props: typeof surfaces.dialogs) => {
@@ -367,6 +368,8 @@ beforeEach(() => {
   io.loadPrintProjectHead.mockReset().mockResolvedValue(null);
   io.loadPrintProject.mockReset().mockResolvedValue(null);
   io.deletePrintProject.mockReset().mockResolvedValue(undefined);
+  // Once per page by design; each test here is a fresh page.
+  resetPostPrintDialogForTest();
   analytics.events = [];
   io.materializeProjectPhotos
     .mockReset()
@@ -844,6 +847,33 @@ describe("Firestore's connection around a print", () => {
       window.dispatchEvent(new Event("afterprint"));
     });
     expect(printNet.calls).toEqual(["resume", "resume"]);
+  });
+
+  // The Output store (app/print/state/output.ts) took over the print's
+  // mechanics from the page; what follows a print stays the page's.
+  it("names the PDF after its recipe, gives the tab its name back, then offers the feedback prompt once", async () => {
+    seedRecipes(1);
+    await renderPrintPage();
+    await settle(100);
+    const pageTitle = document.title;
+
+    act(() => {
+      fireEvent.click(printButton());
+    });
+    expect(document.title).toBe("Fixture 1");
+    act(() => {
+      window.dispatchEvent(new Event("afterprint"));
+    });
+    expect(document.title).toBe(pageTitle);
+    await settle(1000);
+    expect(surfaces.dialogs.showDonateDialog).toBe(true);
+
+    // A print the page didn't start (the cook's own Ctrl+P) is left alone.
+    act(() => {
+      window.dispatchEvent(new Event("beforeprint"));
+      window.dispatchEvent(new Event("afterprint"));
+    });
+    expect(document.title).toBe(pageTitle);
   });
 
   /** The spinner on the Print button, or null once it has stopped. */

@@ -1,4 +1,5 @@
-import { FIRESTORE_DOCUMENT_LIMIT_BYTES, firestoreValueSize } from "@/lib/projectSize";
+import { firestoreValueSize } from "@/lib/projectSize";
+import { contentLimitBytes } from "@/lib/projectContentParts";
 import { slimRecipe } from "@/lib/slimIngredients";
 import type { QueueItem, Recipe } from "@/types/recipe";
 
@@ -21,12 +22,13 @@ import type { QueueItem, Recipe } from "@/types/recipe";
  * documents (A-5) lifts the ceiling; this guard stays as its backstop.
  */
 
-/** Where adding stops: 80% of one document. */
-export const PROJECT_CAPACITY_BYTES = Math.floor(FIRESTORE_DOCUMENT_LIMIT_BYTES * 0.8);
+/** Where adding stops: 80% of what a save can hold (one document until split
+    books are on, lib/projectContentParts). */
+export const PROJECT_CAPACITY_BYTES = Math.floor(contentLimitBytes() * 0.8);
 
 /** A book this far toward the limit is reported once (`project_size_warning`),
     well before adding stops. */
-export const PROJECT_SIZE_WARNING_BYTES = FIRESTORE_DOCUMENT_LIMIT_BYTES * 0.6;
+export const PROJECT_SIZE_WARNING_BYTES = contentLimitBytes() * 0.6;
 
 const itemBytesCache = new WeakMap<QueueItem, number>();
 
