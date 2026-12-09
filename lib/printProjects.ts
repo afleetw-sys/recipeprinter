@@ -725,6 +725,28 @@ export async function loadPrintProject(ownerUid: string, projectId: string): Pro
   // One request per document (Firestore Lite), never the live connection: the
   // live one hands back a big book slowly enough that a 400-recipe cookbook
   // failed to open on an iPhone (lib/firebase/db, `getOneShotDb`).
+  //
+  // If that request fails outright (not slowly: a miss of the deadline is a
+  // real answer), the book is read the way it always was, over the live
+  // connection. Production differs from staging in ways staging can't show
+  // (its App Check, its real books, every customer's network), and a book that
+  // opened before this change must never stop opening because of it.
+  let timedOut = false;
+  try {
+    return await loadPrintProjectOneShot(ownerUid, projectId, () => {
+      timedOut = true;
+    });
+  } catch (error) {
+    if (timedOut) throw error;
+    return loadPrintProjectLive(ownerUid, projectId);
+  }
+}
+
+async function loadPrintProjectOneShot(
+  ownerUid: string,
+  projectId: string,
+  onTimeout: () => void,
+): Promise<PrintProject | null> {
   const [{ doc, getDoc }, db] = await Promise.all([
     import("firebase/firestore/lite"),
     import("@/lib/firebase/db").then(({ getOneShotDb }) => getOneShotDb()),
@@ -732,19 +754,35 @@ export async function loadPrintProject(ownerUid: string, projectId: string): Pro
   const projectPath = recipePrinterProjectPath(ownerUid, projectId);
   // Never unanswered: /print waits on this behind "Loading your project…", and
   // a request that hangs without failing would leave it there for good (see
-  // lib/serverReadDeadline). A miss throws, which the page shows as a failed
-  // open. There is no connection to restart: each try is a new request.
+  // lib/serverReadDeadline). There is no connection to restart: each try is a
+  // new request.
   const [snap, contentSnap] = await withServerReadDeadline(
     Promise.all([
       getDoc(doc(db, ...projectPath)),
       // The ONE read still allowed to fail quietly, because `hydrate` decides
       // what its absence means: an inline document does not need it, and a split
-      // one throws rather than hand back a book with no recipes in it. Either way
-      // the parent has already been read successfully, so "I don't know" is still
-      // said — by the throw, not by a null.
+      // one throws rather than hand back a book with no recipes in it.
       getDoc(doc(db, ...projectPath, ...CONTENT_DOC)).catch(() => null),
     ]),
-    () => undefined,
+    onTimeout,
+  );
+  return snap.exists() ? hydrate(snap.data(), contentSnap) : null;
+}
+
+/** The read every book used before `loadPrintProjectOneShot`, kept as its fallback. */
+async function loadPrintProjectLive(ownerUid: string, projectId: string): Promise<PrintProject | null> {
+  const [{ doc, getDoc }, { getDb, restartFirestoreNetwork }] = await Promise.all([
+    import("firebase/firestore"),
+    import("@/lib/firebase/db"),
+  ]);
+  const db = getDb();
+  const projectPath = recipePrinterProjectPath(ownerUid, projectId);
+  const [snap, contentSnap] = await withServerReadDeadline(
+    Promise.all([
+      getDoc(doc(db, ...projectPath)),
+      getDoc(doc(db, ...projectPath, ...CONTENT_DOC)).catch(() => null),
+    ]),
+    restartFirestoreNetwork,
   );
   return snap.exists() ? hydrate(snap.data(), contentSnap) : null;
 }
