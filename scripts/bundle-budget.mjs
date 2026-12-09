@@ -16,9 +16,16 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
-/** kB, gzipped. Measured 2026-12-07: /print 437, /projects 260, / 217. */
+/**
+ * kB, gzipped. Measured 2026-12-07: /print 437, /projects 260, / 217.
+ *
+ * /print raised 445 -> 450 on 2026-12-09 for the performance release: production
+ * already measured 445, and the release adds 2.6 kB on purpose (remembered page
+ * splits, one-request reads of big books and lists, unloading far thumbnails),
+ * compared chunk by chunk against a production build. Nothing else grew.
+ */
 const BUDGETS_KB = {
-  "/print/page": 445,
+  "/print/page": 450,
   "/projects/page": 265,
   "/page": 222,
 };
