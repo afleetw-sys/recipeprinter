@@ -342,11 +342,62 @@ making".** Written first and watched fail for the reported reason: the derived p
 `previewToken`, the original's token, and no token. The existing expectation in the same file
 changed from a tokenless preview link to one carrying the original's token.
 
+### Access, privacy, replacement and deletion (Amelia's requirement, 2026-12-09)
+
+**(a) A replaced photo's new preview can't show the old one, or carry its token.** Replacing uploads a
+new photo at a new path (`newPhotoPath`: time + random), so its preview is a new object at a new
+path, with a new token Storage creates, recorded only in the new photo's link. `previewUrlFor` derives
+the preview's path from the link's own path, so a link can only ever name its own photo's preview
+(held by the regression test: the derived path is that original's preview). The backfill copies
+tokens only from an original to its own preview's name, never between photos. Seen in a browser
+earlier: replacing a photo stored a new address and showed the new image (`replace.json`).
+
+**(b) Deleting a photo, a project or an account removes the preview.**
+
+- **A project's photos, deleted from the app** (`lib/printProjects.ts`): each photo nothing else uses
+  goes with its preview. **This had a gap, now fixed:** with the client switch off (production today),
+  an older photo's backfilled preview was *not* deleted, and once it carries the original's token the
+  deleted photo's old link would still open it. `photoObjectsToDelete` (`lib/photoPreview.ts`) now
+  includes an older photo's preview whatever the switch says. A not-found on a preview that was never
+  made is ignored instead of logged. The same regression test holds it: it failed first (the older
+  photo's preview was missing from what gets deleted), then passed.
+- **Adopted copies:** removed by folder (`…/adopted/{project}/`), previews included.
+- **An account** (`recipePrinterAccountPhotoCleanup` → `deleteAccountPhotos`, CookPilot
+  `functions-pdf/src/storageSweeps.ts`): deletes everything under `recipeprinter/photos/users/{uid}/`,
+  so previews go with originals. Unchanged; its tests are in `storageSweeps.test.ts`.
+- **The daily sweep** only removes signed-out (`photos/anonymous/`, `photos/anon/`) photos, and the
+  plan makes no previews there (previews under `photos/users/` only).
+
+**(c) A preview is never readable by anyone who can't already read its original.**
+
+- Tokenless reads of a preview are refused by App Check, exactly like an original's. `storage.rules`,
+  buckets and App Check are untouched.
+- The only tokens a preview accepts are its original's (added by the backfill) and its own, created
+  by Storage at upload and kept **only inside the original's saved link**. Whoever has that link
+  can already open the original.
+- When the original is deleted, so is the preview (b).
+- One caveat, outside the app: revoking an original's token by hand in the Firebase console would not
+  revoke the preview's own token. Nothing in the app revokes tokens. If anyone ever does it by hand,
+  do the preview too.
+
+### A production read without a production write
+
+**Possible for half of it.** Each `….p.preview.jpg` uploaded since PR 494 already has its *own*
+download token (Storage made one at upload). A read-only check with Amelia's approval would show the
+App Check rule this fix relies on, on a real production object: tokenless → 401, with the preview's own
+token → 200. That's exactly how a new upload's preview will be read (`previewToken`). It needs the
+token, which is in the object's metadata (`gcloud storage objects describe …`, read only), and must
+use `curl -o /dev/null` so no customer photo is saved. Not run here: it's a production read, and that
+approval sits with the audit session.
+
+**Not possible without a write:** reading a preview with its *original's* token. No production preview
+carries its original's token until `--tokens-only` runs, so before that it can only show the 401.
+
 ### Validation so far
 
 | Check | Where | Result |
 |---|---|---|
-| Unit tests (new, fallback, existing) | vitest | pass |
+| Unit tests (new, fallback, existing), incl. deletion taking older previews | vitest | pass |
 | Client can't set tokens | staging Storage API | confirmed (400 on upload and on update) |
 | Extra `previewToken` parameter harmless | staging, curl | same 200, same bytes |
 | Backfill adds the original's token to an existing preview | staging | `1 preview tokens added`; preview's tokens now equal the original's; re-run finds 0 |

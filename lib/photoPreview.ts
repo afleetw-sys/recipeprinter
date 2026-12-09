@@ -82,6 +82,10 @@ function previewUrl(base: string, previewPath: string, query: string | undefined
  * of our uploads, or uploaded before previews).
  */
 export function previewUrlFor(url: string | undefined | null): string | null {
+  return previewOf(url, OLDER_PHOTOS_HAVE_PREVIEWS);
+}
+
+function previewOf(url: string | undefined | null, olderPhotos: boolean): string | null {
   if (!url) return null;
   const match = STORAGE_OBJECT.exec(url);
   if (!match) return null;
@@ -89,10 +93,22 @@ export function previewUrlFor(url: string | undefined | null): string | null {
   if (path.startsWith("recipeprinter/photos/") && path.endsWith(HAS_PREVIEW_SUFFIX)) {
     return previewUrl(match[1], previewPathFor(path), match[3]);
   }
-  if (OLDER_PHOTOS_HAVE_PREVIEWS && OLDER_PHOTO.test(path) && !path.endsWith(".preview.jpg")) {
+  if (olderPhotos && OLDER_PHOTO.test(path) && !path.endsWith(".preview.jpg")) {
     return previewUrl(match[1], path.replace(/\.jpg$/, ".preview.jpg"), match[3]);
   }
   return null;
+}
+
+/**
+ * Every stored object that goes when the photo at `url` is deleted: the photo
+ * and its preview, if it may have one. An older photo's preview is included
+ * whether or not this build asks for it (the switch above): the backfill may
+ * have made one, and left behind it would still open with the deleted photo's
+ * token. Deleting a preview that was never made is a harmless not-found.
+ */
+export function photoObjectsToDelete(url: string): string[] {
+  const preview = previewOf(url, true);
+  return preview ? [url, preview] : [url];
 }
 
 /**
