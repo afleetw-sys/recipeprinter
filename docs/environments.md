@@ -104,10 +104,43 @@ Same files, separate credentials, one command per environment, staging first.
   codebase deploy).
 - **`node scripts/env-drift-check.mjs`** (read-only, your own `gcloud` login) compares what's
   actually deployed: each environment's rules and indexes against this checkout, the RecipePrinter
-  functions in both projects (present, runtime, and the names of their settings and secrets), and,
-  with `VERCEL_TOKEN` set, which Vercel variables exist for Production but not Preview. Exit code 1
+  functions in both projects (present, runtime, and the names of their settings and secrets), App
+  Check enforcement on the services the site calls, and, with `VERCEL_TOKEN` set, which Vercel variables exist for Production but not Preview. Exit code 1
   on any difference. Run it after every backend deploy.
 - **RevenueCat products** are created in both projects with the same identifiers. When a product,
+
+### Differences on purpose
+
+The drift check reports every difference. These ones are meant to be there; anything else is drift.
+
+| Difference | Why |
+|---|---|
+| Vercel `NEXT_PUBLIC_POSTHOG_KEY`, `INDEXNOW_SUBMIT_SECRET` production only (`INDEXNOW_KEY` on both, unused on staging) | Analytics and search submission mean nothing on a site nobody can find. The check skips them |
+| Vercel `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` (v3) in production, `NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY` in staging | Firebase stopped registering new v3 keys, so staging attests with reCAPTCHA Enterprise. Same App Check gate, different provider. The check reports it as one pair |
+| Functions `RECIPEPRINTER_EMAIL_ALLOWLIST`, `RECIPEPRINTER_ORIGIN`, `VERCEL_PROTECTION_BYPASS` staging only | Staging emails only the allowlist, renders its own site, and gets past Vercel protection. The check skips them |
+| A setting "only in staging" on a function production last deployed earlier | Firebase writes every declared setting into each function it deploys, and staging redeploys all of them from one commit while production deploys one function at a time. The check prints both deploy dates. Read it as age, then check whether that function's own code changed since. On 2026-12-09 `getImageImportQuota` (production 2026-10-10) and the two email-code functions (2026-10-20) lacked the Meta, PostHog and RevenueCat project settings for this reason alone. The quota function's code, helpers and limits were unchanged and it never calls RevenueCat; it reads the purchase mirror in Firestore |
+| Values differ everywhere | Separate projects, keys, RevenueCat projects and sandboxes. The check compares names, never values |
+
+### App Check
+
+Production enforces App Check on Storage and Auth (sign-in): a request without a valid attestation
+token is refused. Photo download URLs carry their own token and are let through; a URL without one
+(as photo previews were built until 2026-12-09) is refused, in production only. Firestore isn't
+enforced in either project.
+
+Staging doesn't enforce anything yet, so the drift check reports Storage and Auth until it does.
+Before switching it on:
+
+- **PR previews can't attest.** The staging reCAPTCHA keys allow `staging.recipeprinter.com` and
+  `localhost` only, so on a `*.vercel.app` preview sign-in and photo uploads would be refused. Test
+  signed-in flows on `staging.recipeprinter.com` (the `staging` branch), which is where releases are
+  tested already.
+- **Automated browsers** can't pass reCAPTCHA. Register a debug token for the staging web app
+  (App Check console, recipeprinter-staging, Manage debug tokens) and put it in that browser's
+  `localStorage` under `rpStagingAppCheckDebugToken`. Only a staging build reads it.
+- **Not affected:** CI and `npm run dev` (emulators), `scripts/staging-seed.mts` and other admin
+  scripts (the Admin SDK isn't subject to App Check), the production monitor (production only).
+
   entitlement or offering is added to production, add it to staging the same day.
 
 ## Spending limits
