@@ -410,7 +410,12 @@ export default function ProjectsPage() {
   /** Opens a new cookbook or set of cards holding copies of the chosen recipes. */
   async function startFromRecipes(chosen: LibraryRow[], cookbook: boolean) {
     if (!queueHydrated || !metaHydrated || chosen.length === 0) return;
-    if (!releaseWorkingProject(items, meta, clearQueue)) return;
+    if (!releaseWorkingProject(items, meta, clearQueue)) {
+      // The open project has edits its save hasn't caught up with, and the
+      // device can't hold a copy. Say so rather than leave the button dead.
+      setLibraryError("Your open project is still saving. Try again in a moment.");
+      return;
+    }
     startNewProject({ cookbook });
     if (!(await stashPendingImport({ kind: "ready", recipes: copiesOfLibraryRows(chosen) }))) {
       setLibraryError("We couldn’t open those recipes. Try again.");

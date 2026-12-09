@@ -1,5 +1,6 @@
 import { fileProjectLocally } from "@/lib/localProjects";
 import type { ProjectMeta } from "@/lib/project";
+import { accountHoldsWorkingCopy } from "@/lib/workingBase";
 import type { QueueItem } from "@/types/recipe";
 
 /**
@@ -19,7 +20,10 @@ import type { QueueItem } from "@/types/recipe";
  * deleted, and a slightly stale queue is the far better failure.
  *
  * A queue with nothing printable in it has nothing to file and nothing to lose,
- * so it is simply cleared.
+ * so it is simply cleared. Nor does a book the account already holds exactly as
+ * it is: a big one (a 1,400-recipe library) is more than the shelf can ever
+ * take, and refusing to release it left every way of starting something new
+ * doing nothing at all.
  */
 export function releaseWorkingProject(
   items: QueueItem[],
@@ -27,7 +31,7 @@ export function releaseWorkingProject(
   clear: () => void,
 ): boolean {
   const hasPrintable = items.some((item) => item.status === "ready" && item.recipe);
-  if (hasPrintable && !fileProjectLocally(items, meta)) return false;
+  if (hasPrintable && !fileProjectLocally(items, meta) && !accountHoldsWorkingCopy(meta.projectId)) return false;
   if (items.length > 0) clear();
   return true;
 }
