@@ -608,7 +608,9 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
       if (parts.length > MAX_CONTENT_PARTS) throw new Error("This project is too large to save.");
       written = { contentVersion: 3, contentParts: parts.length, contentWriteId: saveId };
       for (const part of parts) {
-        contentWrites.push(() => transaction.set(partRef(part.index), part as unknown as Record<string, unknown>));
+        // Firestore refuses a field set to `undefined` (part 0 carries the
+        // book-wide fields, which a book may not have): stripped like `main`.
+        contentWrites.push(() => transaction.set(partRef(part.index), stripUndefined(part) as unknown as Record<string, unknown>));
       }
       for (let index = parts.length; index < storedParts; index += 1) contentWrites.push(() => transaction.delete(partRef(index)));
       // No `content/main` beside parts: an older release, finding none, refuses
