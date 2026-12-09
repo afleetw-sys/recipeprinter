@@ -72,12 +72,15 @@ type SourceId = "cookpilot" | "paprika" | "saved";
     the list of apps (see `primarySource`). Paprika is the only one so far. */
 export type PrimaryImportSource = "paprika";
 
-/** What a Paprika export is called on disk, and the only filter a chosen
-    file goes through. The file window gets no `accept`: Safari greys out files
-    by the macOS file type it maps `accept` to, and Paprika installs claim
-    .paprikarecipes under their own types, so a real export could not be picked
-    (Kurt, Mac Safari, 2026-12-07). */
+/** What a Paprika export is called on disk. A dropped file has had no filter,
+    so every file goes through this check too. */
 const PAPRIKA_FILE_NAME = /\.(paprikarecipes?|zip)$/i;
+/** Open file shows only exports (and a zipped HTML export); the HTML export
+    folder is the arrow's other way in. Safari can grey out a real
+    .paprikarecipes when Paprika claims the extension under its own file type
+    (Kurt, Mac Safari, 2026-12-07); the HTML export folder is that person's way
+    in now. */
+const PAPRIKA_ACCEPT = ".paprikarecipes,.paprikarecipe,.zip";
 const NOT_A_PAPRIKA_FILE =
   "That doesn't look like a Paprika export. Look for a file ending in .paprikarecipes, or the folder Paprika's HTML export makes.";
 /** The second half of every Paprika open button. */
@@ -687,6 +690,7 @@ export function RecipeAppsPanel({
     <input
           ref={paprikaInputRef}
           type="file"
+          accept={PAPRIKA_ACCEPT}
           className="sr-only absolute h-px w-px overflow-hidden"
           tabIndex={-1}
           aria-hidden
