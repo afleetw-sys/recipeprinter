@@ -4,14 +4,13 @@ import { cardLooksCustomized, partTextSized } from "@/lib/access/cardJob";
 import { accessFor, canUse, ON_CARDS } from "@/lib/access/plans";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { SiteHeader } from "@/components/SiteHeader";
+import { PrintLoadingScreen, useBookOpening } from "@/app/print/state/bookOpening";
 import { SignInToSaveHint } from "@/components/print/SignInToSaveHint";
 import { FeedbackDialog } from "@/components/FeedbackButton";
 import { PrintDialogs } from "@/components/PrintDialogs";
 import { CookbookWelcomeDialog } from "@/components/CookbookWelcomeDialog";
 import type { CoverSheetSpec } from "@/types/export";
 import { BookUploadsProvider } from "@/components/ImagePicker";
-import { RecipeLoadingState } from "@/components/RecipeLoadingState";
 import { useModalFocus } from "@/lib/useModalFocus";
 import { navigateAfterOverlayHistory, useBackDismiss } from "@/lib/useBackDismiss";
 
@@ -1452,7 +1451,7 @@ function PrintPage() {
 
   const { renderPrintSettingsFields, renderPageSettings } = useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, activeNavItem, coverSideFromNavItem, openPhotoDialog, requestDeleteNavItem, coverForSide, setCoverForSide, renderPageImagePicker, coverPhotoCandidates, elementPhotoCrop, photoDialogSignal, clearPhotoDialogSignal, sections, photoStyle, bookSectionImages, setArtPhoto, setArtCaption, photoModeFor, photoChoiceFor, setRecipePhotoChoice, bookImageOf, fieldSwitches, cookbookMode, moveRecipeToSection, moveRecipeToNewSection });
   useRailKeyboard({ activeNavItem, requestDeleteNavItem, effectiveRailSelection, clearRailSelection, cookbookMode });
-
+  const bookOpening = useBookOpening({ items, waiting: projectLoading || projectContentPending, importInbound, layoutCurrent });
 
   /**
    * A bookmarked project link that cannot be opened. Must come BEFORE the
@@ -1488,15 +1487,7 @@ function PrintPage() {
     projectContentPending ||
     cookbookAccessStatus === "loading"
   ) {
-    return (
-      <div className="h-full flex flex-col">
-        <SiteHeader sticky chrome />
-        <RecipeLoadingState
-          className="flex-1"
-          label={accountProjectId ? "Loading your project…" : "Preparing…"}
-        />
-      </div>
-    );
+    return <PrintLoadingScreen label={accountProjectId ? "Loading your project…" : "Preparing…"} />;
   }
 
   /**
@@ -1528,6 +1519,7 @@ function PrintPage() {
       style={{ ...accentRoot.style, ...fontRoot.style }}
     >
       {measurers}
+      {bookOpening && <PrintLoadingScreen over label={accountProjectId ? "Loading your project…" : "Preparing…"} />}
       <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, hasGiftCredit, handleDownloadCards, handleNavigateHome }} />
 
       {/* Print preview / printed content */}
