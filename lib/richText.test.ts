@@ -132,7 +132,20 @@ describe("what browsers actually emit", () => {
     expect(nodesToRichText(dom)).toBe("**5 lbs** **rump** roast");
   });
 
-  it("survives the wrapper divs a browser leaves behind on Enter", () => {
-    expect(nodesToRichText(el("DIV", el("DIV", t("a")), el("DIV", t("b"))))).toBe("ab");
+  it("reads each block a browser makes as its own line", () => {
+    // A note pasted into Chrome arrives as one <div> per line, and a blank
+    // line as <div><br></div> (recorded from a customer's paste, 2026-12-06).
+    // Lines with no blank between them were glued: "salad.Add beluga lentils".
+    for (const block of ["DIV", "P", "LI"]) {
+      expect(nodesToRichText(el("DIV", el(block, t("a")), el(block, t("b"))))).toBe("a\nb");
+      expect(nodesToRichText(el("DIV", t("a"), el(block, t("b")), el(block, t("c"))))).toBe("a\nb\nc");
+      // A blank line between two is kept as a blank line.
+      expect(nodesToRichText(el("DIV", t("a"), el(block, el("BR")), el(block, t("b"))))).toBe("a\n\nb");
+      // The <br> a browser leaves at the end of a block is not an extra line.
+      expect(nodesToRichText(el("DIV", el(block, t("a"), el("BR")), el(block, t("b"))))).toBe("a\nb");
+      // Each bold line closes on its own line, so a note split into lines
+      // never leaves a marker open across the break.
+      expect(nodesToRichText(el("DIV", el(block, el("B", t("a"))), el(block, el("B", t("b")))))).toBe("**a**\n**b**");
+    }
   });
 });

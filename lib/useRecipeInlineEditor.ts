@@ -6,6 +6,14 @@ import { printableRecipe } from "@/lib/queue";
 import { storedRecipeHeading, withRecipeLabel } from "@/lib/recipeHeadings";
 import { ingredientText } from "@/lib/recipeCardLayout";
 import { splitNote } from "@/lib/recipeNote";
+import {
+  isNoteHeading,
+  joinNoteLines,
+  noteHeadingLine,
+  noteLineText,
+  noteLines,
+  replaceNoteLine,
+} from "@/lib/noteLines";
 import { fieldValue } from "@/lib/recipeFields";
 import type {
   RecipeCardEditTarget,
@@ -312,6 +320,20 @@ export function applyRecipeTargetEdit(
   if (target.kind === "label") {
     return printableRecipe(withRecipeLabel(recipe, target.label, value));
   }
+  if (target.kind === "noteLine") {
+    // One line of the notes. Emptied, it goes; typed or pasted with line
+    // breaks in it, it is that many lines (lib/noteLines.ts).
+    return printableRecipe({ ...recipe, note: replaceNoteLine(recipe.note, target.index, value) });
+  }
+  if (target.kind === "noteSection") {
+    // A section title is a line of its own, not a label on the lines under
+    // it, so emptying it takes only the title away.
+    const title = trimmed.replace(/\s*\n\s*/g, " ");
+    return printableRecipe({
+      ...recipe,
+      note: replaceNoteLine(recipe.note, target.index, title ? noteHeadingLine(title) : ""),
+    });
+  }
   if (target.kind === "ingredientsHeading" || target.kind === "stepsHeading" || target.kind === "notesHeading") {
     // Emptied is removed (`""`), the default typed back follows the default
     // again: see lib/recipeHeadings.ts.
@@ -466,7 +488,8 @@ export function useRecipeInlineEditor({
       recipe &&
       editingRecipeItem &&
       ((target?.kind === "ingredient" && !ingredientText(recipe.ingredients[target.index]).trim()) ||
-        (target?.kind === "step" && !recipe.instructions[target.index]?.text.trim()))
+        (target?.kind === "step" && !recipe.instructions[target.index]?.text.trim()) ||
+        (target?.kind === "noteLine" && !noteLines(recipe.note)[target.index]?.trim()))
     ) {
       updateRecipe(editingRecipeItem.id, applyRecipeTargetEdit(recipe, target, "", includeDescription));
     }
@@ -546,12 +569,24 @@ export function useRecipeInlineEditor({
           printableRecipe({ ...recipe, instructions: [{ step: 1, text: "" }, ...recipe.instructions] }),
         );
         setEditingEdit({ recipeId, target: { kind: "step", index: 0 } });
+      } else if (field === "note") {
+        // Notes are lines, as steps are: the first one opens, or a first blank
+        // line when there are none.
+        const lines = noteLines(recipe.note);
+        const first = lines.findIndex((line) => line.trim());
+        if (first >= 0) {
+          const line = lines[first];
+          setEditingEdit({ recipeId, target: { kind: isNoteHeading(line) ? "noteSection" : "noteLine", index: first } });
+          setEditValue(noteLineText(line));
+          return;
+        }
+        applyRecipeUpdate(recipeId, printableRecipe({ ...recipe, note: "" }));
+        setEditingEdit({ recipeId, target: { kind: "noteLine", index: 0 } });
       } else if (
         field === "description" ||
         field === "contributedBy" ||
         field === "contributor" ||
-        field === "category" ||
-        field === "note"
+        field === "category"
       ) {
         // A field of its own (lib/recipeFields.ts). It may already hold
         // words the theme was hiding, so it opens with them.
@@ -610,6 +645,25 @@ export function useRecipeInlineEditor({
         editingEdit?.recipeId === activeRecipeItem.id
           ? applyRecipeTargetEdit(activeRecipeItem.recipe, editingEdit.target, inProgress, includeDescription)
           : activeRecipeItem.recipe;
+
+      // A note line is its own title, so turning it into one, or back, only
+      // marks the line (lib/noteLines.ts): nothing under it moves.
+      if (
+        (kind === "heading" && target.kind === "noteLine") ||
+        (kind === "body" && target.kind === "noteSection")
+      ) {
+        const line = noteLineText(noteLines(recipe.note)[target.index] ?? "").trim();
+        if (!line) return;
+        const lines = noteLines(recipe.note);
+        lines[target.index] = kind === "heading" ? noteHeadingLine(line) : line;
+        applyRecipeUpdate(activeRecipeItem.id, printableRecipe({ ...recipe, note: joinNoteLines(lines) }));
+        setEditingEdit({
+          recipeId: activeRecipeItem.id,
+          target: { kind: kind === "heading" ? "noteSection" : "noteLine", index: target.index },
+        });
+        setEditValue(line);
+        return;
+      }
 
       if (kind === "heading" && (target.kind === "ingredient" || target.kind === "step")) {
         const list = target.kind === "ingredient" ? recipe.ingredients : recipe.instructions;
@@ -698,15 +752,9 @@ export function useRecipeInlineEditor({
       const recipe = editing
         ? applyRecipeTargetEdit(activeRecipeItem.recipe, editing.target, inProgress, includeDescription)
         : activeRecipeItem.recipe;
-      // An ingredient or step stays open, its marker beside it. A note closes,
-      // so its list shows: a note being typed is plain lines. Set before the
-      // recipe, whose update can redraw the field at once.
-      if (list !== "note") {
-        if (editing) setEditValue(inProgress);
-      } else {
-        setEditingEdit(null);
-        setEditValue("");
-      }
+      // The line stays open, its marker beside it. Set before the recipe,
+      // whose update can redraw the field at once.
+      if (editing) setEditValue(inProgress);
       closedByListRef.current = true;
       window.setTimeout(() => {
         closedByListRef.current = false;
@@ -772,6 +820,30 @@ export function useRecipeInlineEditor({
     [activeRecipeItem, editValue, editingEdit, applyRecipeUpdate, includeDescription],
   );
 
+  const insertNoteAt = useCallback(
+    (index: number) => {
+      if (!activeRecipeItem?.recipe) return;
+      // Built from the line being typed, as `insertStepAt` is, so the save of
+      // that line and the insert can't race. A blank line being typed in is
+      // dropped by that save, which moves the lines after it up one.
+      const editing = editingEdit?.recipeId === activeRecipeItem.id ? editingEdit.target : null;
+      const recipe = editing
+        ? applyRecipeTargetEdit(activeRecipeItem.recipe, editing, editValue, includeDescription)
+        : activeRecipeItem.recipe;
+      const before = noteLines(activeRecipeItem.recipe.note).length;
+      const after = noteLines(recipe.note).length;
+      const at = editing && (editing.kind === "noteLine" || editing.kind === "noteSection") && editing.index < index
+        ? Math.max(0, index + (after - before))
+        : index;
+      const lines = noteLines(recipe.note);
+      lines.splice(Math.min(at, lines.length), 0, "");
+      applyRecipeUpdate(activeRecipeItem.id, printableRecipe({ ...recipe, note: lines.join("\n") }));
+      setEditingEdit({ recipeId: activeRecipeItem.id, target: { kind: "noteLine", index: Math.min(at, lines.length - 1) } });
+      setEditValue("");
+    },
+    [activeRecipeItem, editValue, editingEdit, applyRecipeUpdate, includeDescription],
+  );
+
   // Enter mid-ingredient/mid-step splits the line at the cursor: the text
   // before the cursor stays put, the text after becomes a new line right
   // below it (focused, ready to keep typing) — like hitting Enter in any
@@ -796,6 +868,14 @@ export function useRecipeInlineEditor({
         applyRecipeUpdate(activeRecipeItem.id, nextRecipe);
         setEditingEdit({ recipeId: activeRecipeItem.id, target: { kind: "ingredient", index: target.index + 1 } });
         setEditValue(after);
+        return;
+      }
+      if (target.kind === "noteLine") {
+        const lines = noteLines(recipe.note);
+        lines.splice(target.index, 1, before.trim(), after.trim());
+        applyRecipeUpdate(activeRecipeItem.id, printableRecipe({ ...recipe, note: lines.join("\n") }));
+        setEditingEdit({ recipeId: activeRecipeItem.id, target: { kind: "noteLine", index: target.index + 1 } });
+        setEditValue(after.trim());
         return;
       }
       if (target.kind === "step") {
@@ -878,6 +958,7 @@ export function useRecipeInlineEditor({
       onCancel: cancelEditTarget,
       onInsertIngredient: insertIngredientAt,
       onInsertStep: insertStepAt,
+      onInsertNote: insertNoteAt,
       onSplitLine: splitEditLine,
       onDeleteLines: deleteLines,
       onRemoveBranding: brandingRemovable ? removeBranding : undefined,
@@ -893,6 +974,7 @@ export function useRecipeInlineEditor({
     cancelEditTarget,
     insertIngredientAt,
     insertStepAt,
+    insertNoteAt,
     splitEditLine,
     deleteLines,
     brandingRemovable,

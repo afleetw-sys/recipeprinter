@@ -45,10 +45,10 @@ export class PaprikaImportError extends Error {
    any real library — a thousand recipes with photos lands well under them. */
 
 const MAX_FILE_BYTES = 250 * 1024 * 1024;
-const MAX_ENTRIES = 5_000;
+export const MAX_ENTRIES = 5_000;
 /** One recipe's JSON, photo included. A 4MB photo is ~5.5MB of base64. */
-const MAX_ENTRY_BYTES = 32 * 1024 * 1024;
-const MAX_TOTAL_BYTES = 400 * 1024 * 1024;
+export const MAX_ENTRY_BYTES = 32 * 1024 * 1024;
+export const MAX_TOTAL_BYTES = 400 * 1024 * 1024;
 
 const UNREADABLE =
   "That file isn't a Paprika export we can read. In Paprika, choose Export Recipes and " +
@@ -56,7 +56,12 @@ const UNREADABLE =
 const NO_RECIPES =
   "We opened that file but didn't find any recipes in it. If it came from Paprika's " +
   "Export Recipes, try exporting again with the Paprika Recipe Format selected.";
-const TOO_BIG = "That file is larger than we can open in the browser.";
+export const TOO_BIG = "That file is larger than we can open in the browser.";
+
+/** A page of Paprika's HTML export, by its name. */
+export function isHtmlPath(path: string): boolean {
+  return /\.html?$/i.test(path);
+}
 
 /* ── The shape a Paprika export uses ─────────────────────────────────────── */
 
@@ -182,6 +187,16 @@ export async function readPaprikaArchive(
     } catch (error) {
       if (error instanceof PaprikaImportError) throw error;
       throw new PaprikaImportError(UNREADABLE);
+    }
+    // A zipped HTML export (one recipe page per file, photos beside them) is
+    // read as the folder it was.
+    const names = Object.keys(unzipped);
+    if (names.some(isHtmlPath)) {
+      const { readPaprikaHtmlExport } = await import("@/lib/paprikaHtmlImport");
+      return readPaprikaHtmlExport(
+        names.map((path) => ({ path, blob: new Blob([unzipped[path] as Uint8Array<ArrayBuffer>]) })),
+        fileName,
+      );
     }
     for (const entry of Object.values(unzipped)) {
       documents.push(await entryJson(entry));
@@ -447,7 +462,14 @@ function firstListedPhoto(value: unknown): Uint8Array<ArrayBuffer> | null {
   return null;
 }
 
-function toEntry(value: unknown): PaprikaEntry | null {
+/**
+ * One export record → an entry, or null if it holds no recipe.
+ *
+ * `photo` is for a record that didn't carry its photo inside it: the HTML
+ * export (lib/paprikaHtmlImport.ts) keeps each photo as a file beside the page,
+ * and hands it over already read.
+ */
+export function toEntry(value: unknown, photo?: Blob): PaprikaEntry | null {
   const recipe = adaptPaprikaRecipe(value);
   if (!recipe) return null;
   const data = value as AnyRecord;
@@ -457,9 +479,10 @@ function toEntry(value: unknown): PaprikaEntry | null {
   // its `photos` list (the pictures Paprika places in the text with
   // `[photo:Name]`, the cook's own and embedded the same way), then the
   // website's photo (`image_url`), which is only a link and the site's.
-  const photoBytes =
-    (typeof data.photo_data === "string" ? decodeBase64(data.photo_data) : null) ?? firstListedPhoto(data.photos);
-  const websiteImage = photoBytes ? undefined : bestRecipeImageFrom(data.image_url);
+  const photoBytes = photo
+    ? null
+    : (typeof data.photo_data === "string" ? decodeBase64(data.photo_data) : null) ?? firstListedPhoto(data.photos);
+  const websiteImage = photo || photoBytes ? undefined : bestRecipeImageFrom(data.image_url);
 
   return {
     id,
@@ -468,7 +491,7 @@ function toEntry(value: unknown): PaprikaEntry | null {
     // The type is a guess in the same way every Paprika photo is a JPEG: the
     // browser sniffs the real one when it renders, and Storage re-reads it on
     // upload, so a wrong guess here costs nothing.
-    photo: photoBytes ? new Blob([photoBytes], { type: "image/jpeg" }) : undefined,
+    photo: photo ?? (photoBytes ? new Blob([photoBytes], { type: "image/jpeg" }) : undefined),
   };
 }
 

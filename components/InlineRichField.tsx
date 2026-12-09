@@ -2,7 +2,8 @@
 
 import type { ElementProps } from "@/lib/pageLooks";
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { nodesToRichText, richTextToHtml } from "@/lib/richText";
+import { nodesToRichText, richTextToHtml, type RichTextReadOptions } from "@/lib/richText";
+import { NOTE_SOFT_BREAK, softBreaksAsNewlines } from "@/lib/noteLines";
 
 /**
  * An inline field that shows bold and italic as bold and italic.
@@ -37,6 +38,7 @@ export function InlineRichField({
   onCommit,
   onCancel,
   onSplit,
+  softBreaks = false,
   elementProps,
 }: {
   /** Marker text. Read ONCE — see the ref below. */
@@ -51,6 +53,10 @@ export function InlineRichField({
   /** Enter splits the line here, for ingredients and steps. Absent = Enter
       finishes the edit, which is what the single-value fields want. */
   onSplit?: (before: string, after: string) => void;
+  /** Shift+Return breaks the line here and stays in it, kept as
+      `NOTE_SOFT_BREAK` (lib/noteLines.ts): a note's next line under the same
+      bullet or number, while Return alone still splits (`onSplit`). */
+  softBreaks?: boolean;
   /** A page part's marker and size (lib/pageLooks.tsx), when the field IS
       the part rather than a line inside one. */
   elementProps?: ElementProps;
@@ -61,7 +67,10 @@ export function InlineRichField({
   // fresh `{ __html }` on each render put the field back to where the edit
   // began whenever the card redrew around it, losing what was typed
   // (e2e/open-field-keeps-typing.spec.ts).
-  const initialHtml = useRef({ __html: richTextToHtml(value) });
+  const initialHtml = useRef({ __html: richTextToHtml(softBreaks ? softBreaksAsNewlines(value) : value) });
+  // A `<br>` is a break inside the line where those are kept, and a block
+  // (a pasted line) is still a line of its own.
+  const readOptions = softBreaks ? { lineBreak: NOTE_SOFT_BREAK } : undefined;
   // Escape must not let the blur that follows it commit the abandoned text.
   const cancelled = useRef(false);
   // The mount-only listener below has to call the CURRENT `onSplit`, and a
@@ -96,13 +105,16 @@ export function InlineRichField({
     const onBeforeInput = (event: InputEvent) => {
       const paragraph = event.inputType === "insertParagraph";
       // A row that splits can't show a break inside it (see handleKeyDown), so
-      // Shift only keeps a line break in the fields that print one.
+      // Shift only keeps a line break in the fields that print one: a note
+      // line, and the fields Return finishes.
       const lineBreak =
-        event.inputType === "insertLineBreak" && (Boolean(onSplitRef.current) || !shiftDown.current);
+        event.inputType === "insertLineBreak" &&
+        !(shiftDown.current && softBreaks) &&
+        (Boolean(onSplitRef.current) || !shiftDown.current);
       if (!paragraph && !lineBreak) return;
       event.preventDefault();
       const split = onSplitRef.current;
-      if (split) split(...splitAtCaret(el));
+      if (split) split(...splitAtCaret(el, readOptions));
       else el.blur();
     };
     el.addEventListener("beforeinput", onBeforeInput);
@@ -111,7 +123,7 @@ export function InlineRichField({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const read = () => (ref.current ? nodesToRichText(ref.current) : value);
+  const read = () => (ref.current ? nodesToRichText(ref.current, readOptions) : value);
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     shiftDown.current = event.shiftKey;
@@ -133,11 +145,13 @@ export function InlineRichField({
     // Shift+Return in an ingredient or step used to put a line break inside the
     // row. The card prints a row on one line, so the break vanished on save and
     // the halves ran together; there, any Return starts the next row.
+    // Shift+Return in a note line is the browser's own line break, kept.
+    if (event.key === "Enter" && event.shiftKey && softBreaks) return;
     if (event.key === "Enter" && (!event.shiftKey || onSplit)) {
       event.preventDefault();
       const el = ref.current;
       if (onSplit && el) {
-        onSplit(...splitAtCaret(el));
+        onSplit(...splitAtCaret(el, readOptions));
         return;
       }
       el?.blur();
@@ -213,9 +227,9 @@ function placeSelection(el: HTMLElement, start: number, end: number): void {
 
 /** The line either side of the caret, each as marker text — so a split keeps
     the formatting that was on each half. */
-function splitAtCaret(el: HTMLElement): [string, string] {
+function splitAtCaret(el: HTMLElement, options?: RichTextReadOptions): [string, string] {
   const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0) return [nodesToRichText(el), ""];
+  if (!selection || selection.rangeCount === 0) return [nodesToRichText(el, options), ""];
   const caret = selection.getRangeAt(0);
 
   const before = document.createRange();
@@ -229,7 +243,7 @@ function splitAtCaret(el: HTMLElement): [string, string] {
   // `cloneContents` hands back a fragment, whose `childNodes` is exactly what
   // the serializer walks.
   const asText = (range: Range) =>
-    nodesToRichText({ nodeType: 1, nodeName: "DIV", childNodes: range.cloneContents().childNodes });
+    nodesToRichText({ nodeType: 1, nodeName: "DIV", childNodes: range.cloneContents().childNodes }, options);
 
   return [asText(before), asText(after)];
 }

@@ -53,7 +53,7 @@ export function ComparisonTable({
   competitor: string;
   groups: {
     title: string;
-    rows: { feature: string; us: ComparisonValue; them: ComparisonValue }[];
+    rows: { feature: string; us: ComparisonValue; them: ComparisonValue; plain?: boolean }[];
   }[];
 }) {
   const stripRef = useRef<HTMLDivElement>(null);
@@ -90,14 +90,20 @@ export function ComparisonTable({
   const pad = "px-cp-4 max-sm:px-cp-3";
   const nameCell = `${pad} pb-cp-3 pt-cp-4 text-cp-body font-extrabold tracking-[-0.02em] text-ink max-sm:pt-cp-3 max-sm:text-cp-small`;
 
-  const cell = (v: ComparisonValue, mine: boolean) => (
+  // `plain`: a row of facts ("Nothing, any browser") answers no yes-or-no
+  // question, so its text stands alone, without a tick or a spoken "Yes".
+  const cell = (v: ComparisonValue, mine: boolean, plain = false) => (
     <td className={`${pad} py-cp-4 align-middle ${mine ? ours : ""}`}>
       {/* The column header is hidden on a phone (the pinned strip shows the
           names instead), so each cell names its product for a screen reader. */}
       <span className="hidden max-sm:sr-only max-sm:inline">
         {mine ? "RecipePrinter: " : `${competitor}: `}
       </span>
-      {v === false ? (
+      {plain && typeof v === "string" ? (
+        <span className="text-cp-small font-medium leading-snug text-ink">
+          {mine ? <PriceText>{v}</PriceText> : v}
+        </span>
+      ) : v === false ? (
         <span className="inline-flex items-center">
           <span className="h-px w-4 rounded bg-line-strong" aria-hidden />
           <span className="sr-only">No</span>
@@ -200,8 +206,8 @@ export function ComparisonTable({
                   >
                     {row.feature}
                   </th>
-                  {cell(row.us, true)}
-                  {cell(row.them, false)}
+                  {cell(row.us, true, row.plain)}
+                  {cell(row.them, false, row.plain)}
                 </tr>
               ))}
             </tbody>

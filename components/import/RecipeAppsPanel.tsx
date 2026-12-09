@@ -1,16 +1,18 @@
 "use client";
 
-import { PAPRIKA_EXPORT_STEPS } from "@/lib/paprikaExportSteps";
+import { PAPRIKA_EXPORT_GROUPS } from "@/lib/paprikaExportSteps";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
 import { LogoMark } from "@/components/Logo";
 import { CookPilotImportSource, prewarmCookPilotImport } from "@/components/CookPilotRecipePicker";
 import { SavedRecipesSource, useSavedRecipesSource } from "@/components/import/SavedRecipesSource";
 import {
-  PAPRIKA_ACCEPT,
   PaprikaImportSource,
   readPaprikaExport,
+  readPaprikaHtmlFolder,
 } from "@/components/import/PaprikaImportSource";
+import type { PaprikaExportFile } from "@/lib/paprikaHtmlImport";
+import { isHtmlPath } from "@/lib/paprikaImport";
 import type { LibraryCommitRef } from "@/components/import/RecipeSourceList";
 import {
   getCachedCookPilotTotal,
@@ -22,6 +24,7 @@ import { useStandaloneProUpgrade } from "@/lib/useStandaloneProUpgrade";
 import { Dialog } from "@/components/Dialog";
 import type { QueueItem } from "@/types/recipe";
 import {
+  ChevronDownIcon,
   ChevronLeftIcon,
   CookPilotLogoIcon,
   ICON_SIZE,
@@ -31,6 +34,17 @@ import {
   UploadIcon,
 } from "@/components/icons";
 import { track } from "@/lib/analytics";
+import { AnchoredMenu } from "@/components/AnchoredMenu";
+import {
+  magicOf,
+  pickerDropped,
+  pickerOpened,
+  pickerPicked,
+  pickerRead,
+  type PaprikaPickerKind,
+  type PaprikaPickerSurface,
+} from "@/lib/paprikaPickerLog";
+import type { PaprikaReadResult } from "@/components/import/PaprikaImportSource";
 
 const COOKPILOT_SITE_URL = "https://cookpilotapp.com/";
 
@@ -58,17 +72,181 @@ type SourceId = "cookpilot" | "paprika" | "saved";
     the list of apps (see `primarySource`). Paprika is the only one so far. */
 export type PrimaryImportSource = "paprika";
 
-/** What a Paprika export is called on disk. The file dialog filters by
-    `PAPRIKA_ACCEPT` already; a dropped file has had no filter at all. */
+/** What a Paprika export is called on disk, and the only filter a chosen
+    file goes through. The file window gets no `accept`: Safari greys out files
+    by the macOS file type it maps `accept` to, and Paprika installs claim
+    .paprikarecipes under their own types, so a real export could not be picked
+    (Kurt, Mac Safari, 2026-12-07). */
 const PAPRIKA_FILE_NAME = /\.(paprikarecipes?|zip)$/i;
 const NOT_A_PAPRIKA_FILE =
-  "That doesn't look like a Paprika export. Look for a file ending in .paprikarecipes.";
+  "That doesn't look like a Paprika export. Look for a file ending in .paprikarecipes, or the folder Paprika's HTML export makes.";
+/** The second half of every Paprika open button. */
+const OPEN_HTML_FOLDER = "Open HTML export folder";
+/** One page out of an HTML export: its recipes and photos are in the folder
+    around it, which a single file can't reach. Shown with a button that opens
+    that folder, so the next step is right there. */
+const ONE_HTML_PAGE = "That's one page of Paprika's HTML export. Its recipes are in the folder it came in.";
+const OPEN_THE_FOLDER = "Open the whole folder";
+const ONE_HTML_PAGE_NO_FOLDERS =
+  "That's one page of Paprika's HTML export. Open the whole folder on a computer, or zip the folder and open the zip.";
+
+/**
+ * Whether this browser can pick a folder: desktops can, phones can't (iOS
+ * has no folder choosing at all). Checked after mount, so the server's HTML
+ * and the first render agree.
+ */
+function useCanPickFolder(): boolean {
+  const [can, setCan] = useState(false);
+  useEffect(() => {
+    const input = document.createElement("input");
+    setCan("webkitdirectory" in input && window.matchMedia?.("(pointer: fine)").matches === true);
+  }, []);
+  return can;
+}
+
+/** A folder dropped from Finder or Explorer, or null for files. Read during
+    the drop event itself: the browser takes the items away once it ends. */
+function droppedFolder(dataTransfer: DataTransfer): FileSystemDirectoryEntry | null {
+  const items = dataTransfer.items;
+  if (!items) return null;
+  for (let i = 0; i < items.length; i += 1) {
+    const entry = items[i].webkitGetAsEntry?.();
+    if (entry?.isDirectory) return entry as FileSystemDirectoryEntry;
+  }
+  return null;
+}
+
+/** A dropped folder's files, with paths inside it. Stops at a size no export
+    reaches, so dropping a whole Documents folder by mistake can't hang the tab. */
+async function filesInFolder(folder: FileSystemDirectoryEntry): Promise<PaprikaExportFile[]> {
+  const files: PaprikaExportFile[] = [];
+  const readAll = (reader: FileSystemDirectoryReader) =>
+    new Promise<FileSystemEntry[]>((resolve, reject) => {
+      const all: FileSystemEntry[] = [];
+      // A reader hands entries over in batches until it hands over none.
+      const next = () =>
+        reader.readEntries((batch) => {
+          if (batch.length === 0) resolve(all);
+          else {
+            all.push(...batch);
+            next();
+          }
+        }, reject);
+      next();
+    });
+  const walk = async (directory: FileSystemDirectoryEntry, prefix: string) => {
+    for (const entry of await readAll(directory.createReader())) {
+      if (files.length > 20_000) return;
+      if (entry.isDirectory) {
+        await walk(entry as FileSystemDirectoryEntry, `${prefix}${entry.name}/`);
+      } else {
+        const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));
+        files.push({ path: `${prefix}${entry.name}`, blob: file });
+      }
+    }
+  };
+  await walk(folder, `${folder.name}/`);
+  return files;
+}
 
 // Which source was last open, so returning to this tab picks up where the cook
 // left off instead of making them re-enter it every time. Module-scoped for the
 // same reason the libraries themselves are: the panel unmounts on every tab
 // change.
 let lastOpenSource: SourceId | null = null;
+
+/**
+ * One open button, split the way Print and Download are: the main half opens
+ * the file, the arrow offers the other way in. Paprika's HTML export is a
+ * folder, and a browser's file window can open files or folders but never
+ * both, so the folder needs its own window; this keeps that one button
+ * rather than two side by side (Amelia, 2026-12-08). Without `more` it's a
+ * plain button.
+ */
+function SplitOpenButton({
+  label,
+  ariaLabel,
+  icon,
+  onOpen,
+  more,
+  busy = false,
+  variant,
+}: {
+  label: string;
+  ariaLabel?: string;
+  icon?: ReactNode;
+  onOpen: () => void;
+  more?: { label: string; onSelect: () => void };
+  busy?: boolean;
+  variant: "primary" | "secondary";
+}) {
+  const [open, setOpen] = useState(false);
+  const anchorRef = useRef<HTMLButtonElement | null>(null);
+  const className = variant === "primary" ? "btn btn-primary" : "btn btn-secondary btn-compact";
+  const main = (
+    <button
+      type="button"
+      onClick={onOpen}
+      disabled={busy}
+      aria-busy={busy || undefined}
+      aria-label={ariaLabel}
+      className={className}
+    >
+      {busy ? <SpinnerIcon size={variant === "primary" ? ICON_SIZE.md : ICON_SIZE.sm} /> : icon}
+      {label}
+    </button>
+  );
+  if (!more) return main;
+  return (
+    <span className="recipe-print-split">
+      {main}
+      <button
+        ref={anchorRef}
+        type="button"
+        className={className}
+        disabled={busy}
+        aria-label="More ways to open"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <ChevronDownIcon size={variant === "primary" ? ICON_SIZE.md : ICON_SIZE.sm} />
+      </button>
+      {open && (
+        <AnchoredMenu anchorRef={anchorRef} onClose={() => setOpen(false)} label="Ways to open" align="end">
+          <button
+            type="button"
+            role="menuitem"
+            className="cp-menu__item"
+            onClick={() => {
+              setOpen(false);
+              more.onSelect();
+            }}
+          >
+            {more.label}
+          </button>
+        </AnchoredMenu>
+      )}
+    </span>
+  );
+}
+
+/** A field error with, when there is one, the button that does what it says
+    to do next. */
+function ErrorWithAction({ error, action }: { error: string; action?: { label: string; onSelect: () => void } }) {
+  return (
+    <div className="flex flex-col items-start gap-cp-2">
+      <p className="field-error" role="alert">
+        {error}
+      </p>
+      {action && (
+        <button type="button" className="btn btn-secondary btn-compact" onClick={action.onSelect}>
+          {action.label}
+        </button>
+      )}
+    </div>
+  );
+}
 
 function IntegrationCard({
   name,
@@ -78,11 +256,13 @@ function IntegrationCard({
   icon,
   action,
   onOpen,
+  moreAction,
   help,
   helpLabel,
   helpOpen = false,
   onToggleHelp,
   error,
+  errorAction,
   busy = false,
 }: {
   name: string;
@@ -103,6 +283,9 @@ function IntegrationCard({
       and "Connect" describes neither of those honestly. */
   action: string;
   onOpen: () => void;
+  /** A second way in, under the action's arrow: Paprika's HTML export is a
+      folder, which the file window can't pick. */
+  moreAction?: { label: string; onSelect: () => void };
   /** An explainer folded into the card, opened by the ⓘ beside the action.
       Paprika's export steps used to live on the screen the button reached;
       there is no such screen any more, so they live here. */
@@ -112,6 +295,8 @@ function IntegrationCard({
   onToggleHelp?: () => void;
   /** Shown under the action, where the thing that failed was started. */
   error?: string | null;
+  /** The next step the error points to, as a button beside it. */
+  errorAction?: { label: string; onSelect: () => void };
   /** Whether the action is mid-flight. */
   busy?: boolean;
 }) {
@@ -165,25 +350,19 @@ function IntegrationCard({
               {helpLabel}
             </button>
           )}
-          <button
-            type="button"
-            onClick={onOpen}
-            disabled={busy}
+          <SplitOpenButton
+            label={action}
+            onOpen={onOpen}
+            busy={busy}
             // Opens with the product's name, and keeps the visible words inside
             // the accessible name so voice control can say what it reads.
-            aria-label={`${action} from ${name}`}
-            className="btn btn-secondary btn-compact"
-          >
-            {busy && <SpinnerIcon size={ICON_SIZE.sm} />}
-            {action}
-          </button>
+            ariaLabel={`${action} from ${name}`}
+            more={moreAction}
+            variant="secondary"
+          />
         </div>
 
-        {error && (
-          <p className="field-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <ErrorWithAction error={error} action={errorAction} />}
       </div>
 
       {/* Over the page, not a step on the way to it. These are instructions
@@ -224,16 +403,42 @@ function IntegrationCard({
  * whole box rather than one card among the apps. Drop it here or choose it;
  * the export steps fold open underneath for anyone who hasn't made one yet.
  */
+/** Paprika's export steps, one short list per device. Shared with the
+    Paprika landing pages through lib/paprikaExportSteps.ts. */
+function PaprikaExportSteps() {
+  return (
+    <div className="flex flex-col gap-cp-2 text-cp-caption text-ink-soft">
+      {PAPRIKA_EXPORT_GROUPS.map((group) => (
+        <div key={group.title}>
+          <p className="font-bold text-ink">{group.title}</p>
+          <ol className="paprika-export-steps mt-cp-1">
+            {group.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function PaprikaDropZone({
   reading,
   error,
+  errorAction,
   onChoose,
+  onChooseFolder,
   onDropFile,
+  onDropFolder,
 }: {
   reading: boolean;
   error: string | null;
+  errorAction?: { label: string; onSelect: () => void };
   onChoose: () => void;
+  /** Only where a folder can be picked (see `useCanPickFolder`). */
+  onChooseFolder?: () => void;
   onDropFile: (file: File) => void;
+  onDropFolder: (folder: FileSystemDirectoryEntry) => void;
 }) {
   const [dragging, setDragging] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
@@ -253,6 +458,11 @@ function PaprikaDropZone({
         onDrop={(event) => {
           event.preventDefault();
           setDragging(false);
+          const folder = droppedFolder(event.dataTransfer);
+          if (folder) {
+            onDropFolder(folder);
+            return;
+          }
           const file = event.dataTransfer.files?.[0];
           if (file) onDropFile(file);
         }}
@@ -260,24 +470,22 @@ function PaprikaDropZone({
         <PaprikaLogoIcon size={32} />
         <h3 className="text-cp-body font-extrabold">Open your Paprika export</h3>
         <p className="text-cp-caption font-medium text-ink-soft">
-          Drop your .paprikarecipes file here, or choose it from your computer.
+          {onChooseFolder
+            ? "Drop your .paprikarecipes file or HTML export folder here, or choose it from your computer."
+            : "Drop your .paprikarecipes file here, or choose it from your computer."}
         </p>
-        <button
-          type="button"
-          className="btn btn-primary mt-cp-1"
-          onClick={onChoose}
-          disabled={reading}
-          aria-busy={reading || undefined}
-        >
-          {reading ? <SpinnerIcon size={ICON_SIZE.md} /> : <UploadIcon size={ICON_SIZE.md} />}
-          Open Paprika export
-        </button>
+        <div className="mt-cp-1">
+          <SplitOpenButton
+            label="Open Paprika export"
+            icon={<UploadIcon size={ICON_SIZE.md} />}
+            onOpen={onChoose}
+            busy={reading}
+            more={onChooseFolder ? { label: OPEN_HTML_FOLDER, onSelect: onChooseFolder } : undefined}
+            variant="primary"
+          />
+        </div>
       </div>
-      {error && (
-        <p className="field-error" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <ErrorWithAction error={error} action={errorAction} />}
       <div>
         <button
           type="button"
@@ -290,12 +498,9 @@ function PaprikaDropZone({
           How to export from Paprika
         </button>
         {howOpen && (
-          <ol id="paprika-export-how" className="paprika-export-steps mt-cp-2 text-cp-caption text-ink-soft">
-            {/* Shared with the Paprika landing pages and the card's dialog. */}
-            {PAPRIKA_EXPORT_STEPS.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
+          <div id="paprika-export-how" className="mt-cp-2">
+            <PaprikaExportSteps />
+          </div>
         )}
       </div>
     </div>
@@ -369,8 +574,14 @@ export function RecipeAppsPanel({
   // screen is the recipes in the file you picked. It used to take you to a
   // page whose only content was a second button saying the same thing.
   const paprikaInputRef = useRef<HTMLInputElement>(null);
+  const paprikaFolderInputRef = useRef<HTMLInputElement>(null);
+  const canPickFolder = useCanPickFolder();
   const [paprikaReading, setPaprikaReading] = useState(false);
   const [paprikaError, setPaprikaError] = useState<string | null>(null);
+  // Set with the one-page error: the folder button goes beside it.
+  const [paprikaOfferFolder, setPaprikaOfferFolder] = useState(false);
+  // Which button opened the window, for lib/paprikaPickerLog.ts.
+  const paprikaSurfaceRef = useRef<PaprikaPickerSurface>("card");
   const [helpOpen, setHelpOpen] = useState(false);
 
   // Skips the first run: the count arrives as 0 on mount, and reacting to that
@@ -476,37 +687,115 @@ export function RecipeAppsPanel({
     <input
           ref={paprikaInputRef}
           type="file"
-          accept={PAPRIKA_ACCEPT}
           className="sr-only absolute h-px w-px overflow-hidden"
           tabIndex={-1}
           aria-hidden
           onChange={(event) => {
-            const file = event.target.files?.[0];
+            const files = Array.from(event.target.files ?? []);
+            pickerPicked(files, "file", paprikaSurfaceRef.current);
             // Reset first: choosing the SAME file again has to fire onChange, or
             // a retry after a failed read looks like nothing happened.
             event.target.value = "";
-            if (file) void openPaprikaFile(file);
+            if (files[0]) void openPaprikaFile(files[0]);
           }}
         />
   );
+  // Paprika's other export format is a folder, which a file input can't pick.
+  // `webkitdirectory` isn't in React's types, hence the spread.
+  const paprikaFolderInput = canPickFolder ? (
+    <input
+      ref={paprikaFolderInputRef}
+      type="file"
+      className="sr-only absolute h-px w-px overflow-hidden"
+      tabIndex={-1}
+      aria-hidden
+      {...{ webkitdirectory: "" }}
+      onChange={(event) => {
+        const files = Array.from(event.target.files ?? []);
+        pickerPicked(files, "folder", paprikaSurfaceRef.current);
+        event.target.value = "";
+        if (files.length === 0) return;
+        const paths = files.map((file) => ({ path: file.webkitRelativePath || file.name, blob: file as Blob }));
+        void openPaprikaFolder(paths, paths[0].path.split("/")[0] || "Paprika export");
+      }}
+    />
+  ) : null;
+  function openPaprikaWindow(kind: PaprikaPickerKind, surface: PaprikaPickerSurface) {
+    const input = kind === "file" ? paprikaInputRef.current : paprikaFolderInputRef.current;
+    paprikaSurfaceRef.current = surface;
+    pickerOpened(input, kind, surface);
+    input?.click();
+  }
+  const choosePaprikaFile = (surface: PaprikaPickerSurface) => () => openPaprikaWindow("file", surface);
+  const choosePaprikaFolder = canPickFolder
+    ? (surface: PaprikaPickerSurface) => () => openPaprikaWindow("folder", surface)
+    : undefined;
+  const paprikaErrorAction =
+    paprikaOfferFolder && choosePaprikaFolder
+      ? { label: OPEN_THE_FOLDER, onSelect: () => openPaprikaWindow("folder", paprikaSurfaceRef.current) }
+      : undefined;
+
+  function clearPaprikaError() {
+    setPaprikaError(null);
+    setPaprikaOfferFolder(false);
+  }
 
   async function openPaprikaFile(file: File) {
-    setPaprikaError(null);
-    // Only the drop zone takes a file the dialog's filter never saw, so only
-    // it names the problem by its extension.
-    if (primarySource && !PAPRIKA_FILE_NAME.test(file.name)) {
+    clearPaprikaError();
+    if (!PAPRIKA_FILE_NAME.test(file.name)) {
+      const htmlPage = isHtmlPath(file.name);
+      const reason = htmlPage ? "one page of an HTML export" : "not a Paprika export file name";
       track("recipe_import_started", { source: "paprika" });
-      track("recipe_import_failed", {
-        source: "paprika",
-        category: "unreadable_file",
-        reason: "not a Paprika export file name",
-      });
-      setPaprikaError(NOT_A_PAPRIKA_FILE);
+      track("recipe_import_failed", { source: "paprika", category: "unreadable_file", reason });
+      void magicOf(file).then((magic) => pickerRead({ ok: false, category: "unreadable_file", reason, magic }));
+      setPaprikaError(htmlPage ? (canPickFolder ? ONE_HTML_PAGE : ONE_HTML_PAGE_NO_FOLDERS) : NOT_A_PAPRIKA_FILE);
+      setPaprikaOfferFolder(htmlPage && canPickFolder);
       return;
     }
     setPaprikaReading(true);
     const result = await readPaprikaExport(file);
     setPaprikaReading(false);
+    afterPaprikaRead(result, file);
+  }
+
+  async function openPaprikaFolder(files: PaprikaExportFile[], name: string) {
+    clearPaprikaError();
+    setPaprikaReading(true);
+    const result = await readPaprikaHtmlFolder(files, name);
+    setPaprikaReading(false);
+    afterPaprikaRead(result);
+  }
+
+  function openDroppedPaprikaFile(file: File) {
+    paprikaSurfaceRef.current = "dropzone";
+    pickerDropped([file], "file");
+    void openPaprikaFile(file);
+  }
+
+  async function openDroppedPaprikaFolder(folder: FileSystemDirectoryEntry) {
+    paprikaSurfaceRef.current = "dropzone";
+    clearPaprikaError();
+    setPaprikaReading(true);
+    let files: PaprikaExportFile[] = [];
+    try {
+      files = await filesInFolder(folder);
+    } catch {
+      // Unreadable is unreadable: the reader below says so in its own words.
+    }
+    pickerDropped(
+      files.map((file) => file.blob as File),
+      "folder",
+      folder.name,
+    );
+    const result = await readPaprikaHtmlFolder(files, folder.name);
+    setPaprikaReading(false);
+    afterPaprikaRead(result);
+  }
+
+  function afterPaprikaRead(result: PaprikaReadResult, file?: File) {
+    if (result.ok) pickerRead(result);
+    else if (file) void magicOf(file).then((magic) => pickerRead({ ...result, magic }));
+    else pickerRead(result);
     if (!result.ok) {
       // Stays on the card. A file that will not read has nothing to show
       // on the next screen, and sending someone there to read the reason
@@ -576,7 +865,7 @@ export function RecipeAppsPanel({
             // Remounts when a new file is read, which is what clears the
             // selection made against the old one.
             key={libraryNonce}
-            onChooseAnotherFile={() => paprikaInputRef.current?.click()}
+            onChooseAnotherFile={choosePaprikaFile("library")}
             // A replacement chosen from in here fails in here. The card is not
             // on screen to carry the message.
             replaceError={paprikaError}
@@ -593,6 +882,7 @@ export function RecipeAppsPanel({
           />
         )}
         {paprikaFileInput}
+        {paprikaFolderInput}
         {proMessage && (
           <p className="text-cp-caption text-ink-soft" role="status">
             {proMessage}
@@ -618,8 +908,11 @@ export function RecipeAppsPanel({
         <PaprikaDropZone
           reading={paprikaReading}
           error={paprikaError}
-          onChoose={() => paprikaInputRef.current?.click()}
-          onDropFile={(file) => void openPaprikaFile(file)}
+          errorAction={paprikaErrorAction}
+          onChoose={choosePaprikaFile("dropzone")}
+          onChooseFolder={choosePaprikaFolder?.("dropzone")}
+          onDropFile={openDroppedPaprikaFile}
+          onDropFolder={(folder) => void openDroppedPaprikaFolder(folder)}
         />
         {/* The cook's own recipes stay a press away when signed in, but
             quietly: the export is what this page is for. */}
@@ -630,6 +923,7 @@ export function RecipeAppsPanel({
           </button>
         )}
         {paprikaFileInput}
+        {paprikaFolderInput}
         {proMessage && (
           <p className="text-cp-caption text-ink-soft" role="status">
             {proMessage}
@@ -662,23 +956,20 @@ export function RecipeAppsPanel({
           // one that had already been given: picking again was the only route
           // back to recipes that were sitting there the whole time.
           action={paprikaLibrary ? "Choose recipes" : "Open file"}
-          onOpen={
-            paprikaLibrary
-              ? () => open("paprika")
-              : () => paprikaInputRef.current?.click()
+          onOpen={paprikaLibrary ? () => open("paprika") : choosePaprikaFile("card")}
+          moreAction={
+            paprikaLibrary || !choosePaprikaFolder
+              ? undefined
+              : { label: OPEN_HTML_FOLDER, onSelect: choosePaprikaFolder("card") }
           }
           busy={paprikaReading}
           error={paprikaError}
+          errorAction={paprikaErrorAction}
           helpLabel="How to export"
           helpOpen={helpOpen}
           onToggleHelp={() => setHelpOpen((value) => !value)}
           help={
-            <ol className="paprika-export-steps text-cp-caption text-ink-soft">
-              {/* Shared with the Paprika landing pages. */}
-              {PAPRIKA_EXPORT_STEPS.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
+            <PaprikaExportSteps />
           }
         />
         {/* The cook's own recipes, from their other RecipePrinter projects:
@@ -711,6 +1002,7 @@ export function RecipeAppsPanel({
         />
       </ul>
       {paprikaFileInput}
+        {paprikaFolderInput}
       {proMessage && (
         <p className="text-cp-caption text-ink-soft" role="status">
           {proMessage}
