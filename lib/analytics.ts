@@ -825,12 +825,6 @@ type EventProps = {
   cookbook_ready_shown: { freshPurchase: boolean };
   relayout_started: {};
 
-  /** Stale forks of a book that an old autosave bug saved into an account, then
-      silently deleted on the cook's next visit to Projects (lib/duplicateProjects).
-      Watched to know when the backlog is drained — a count that keeps arriving
-      from accounts already swept would mean something is still forking. */
-  duplicate_projects_cleaned: { count: number };
-
   /** A cook renamed a project: from its card in Projects, or from the saved
       menu inside the open project. */
   project_renamed: { from: "projects" | "project"; kind: "cookbook" | "printProject" };
