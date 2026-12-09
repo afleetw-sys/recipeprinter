@@ -722,16 +722,18 @@ async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProject
  * case and is the only way to say "I don't know" out loud.
  */
 export async function loadPrintProject(ownerUid: string, projectId: string): Promise<PrintProject | null> {
-  const [{ doc, getDoc }, { getDb, restartFirestoreNetwork }] = await Promise.all([
-    import("firebase/firestore"),
-    import("@/lib/firebase/db"),
+  // One request per document (Firestore Lite), never the live connection: the
+  // live one hands back a big book slowly enough that a 400-recipe cookbook
+  // failed to open on an iPhone (lib/firebase/db, `getOneShotDb`).
+  const [{ doc, getDoc }, db] = await Promise.all([
+    import("firebase/firestore/lite"),
+    import("@/lib/firebase/db").then(({ getOneShotDb }) => getOneShotDb()),
   ]);
-  const db = getDb();
   const projectPath = recipePrinterProjectPath(ownerUid, projectId);
   // Never unanswered: /print waits on this behind "Loading your project…", and
-  // a connection that hangs without dropping left it there for good (see
+  // a request that hangs without failing would leave it there for good (see
   // lib/serverReadDeadline). A miss throws, which the page shows as a failed
-  // open, with the connection restarted for the next try.
+  // open. There is no connection to restart: each try is a new request.
   const [snap, contentSnap] = await withServerReadDeadline(
     Promise.all([
       getDoc(doc(db, ...projectPath)),
@@ -742,7 +744,7 @@ export async function loadPrintProject(ownerUid: string, projectId: string): Pro
       // said — by the throw, not by a null.
       getDoc(doc(db, ...projectPath, ...CONTENT_DOC)).catch(() => null),
     ]),
-    restartFirestoreNetwork,
+    () => undefined,
   );
   return snap.exists() ? hydrate(snap.data(), contentSnap) : null;
 }
@@ -802,7 +804,7 @@ export async function loadPrintProjectHead(
  */
 function hydrate(
   data: Record<string, unknown>,
-  contentSnap: import("firebase/firestore").DocumentSnapshot | null,
+  contentSnap: { exists(): boolean; data(): unknown } | null,
 ): PrintProject {
   if (isInlineDocument(data)) return data as unknown as PrintProject;
   if (!contentSnap?.exists()) {
