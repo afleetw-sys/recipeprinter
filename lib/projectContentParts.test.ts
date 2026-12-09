@@ -65,11 +65,12 @@ describe("splitContent and joinContent", () => {
 });
 
 describe("chooseContentForm", () => {
-  it("writes parts only when on and over the line, and a split book stays split until well under it", () => {
+  it("writes parts only when on and over the line (on as shipped), and a split book stays split until well under it", () => {
     const over = SPLIT_ABOVE_BYTES + 1;
     const between = JOIN_BELOW_BYTES + 1;
     const under = JOIN_BELOW_BYTES - 1;
-    expect(chooseContentForm({ bytes: over, storedVersion: 2 })).toBe("main"); // off, as shipped
+    expect(chooseContentForm({ bytes: over, storedVersion: 2 })).toBe("parts"); // on, as shipped
+    expect(chooseContentForm({ bytes: over, storedVersion: 2, enabled: false })).toBe("main");
     expect(chooseContentForm({ bytes: over, storedVersion: 2, enabled: true })).toBe("parts");
     expect(chooseContentForm({ bytes: between, storedVersion: 2, enabled: true })).toBe("main");
     expect(chooseContentForm({ bytes: between, storedVersion: 3, enabled: true })).toBe("parts");

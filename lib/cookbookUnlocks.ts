@@ -302,19 +302,34 @@ function isPartnerUnlock(data: unknown): boolean {
 export async function loadCookbookProjectUnlocks(
   ownerUid: string,
 ): Promise<{ ids: Set<string>; partnerIds: Set<string> }> {
-  const [{ collection, getDocsFromServer }, { getDb, restartFirestoreNetwork }] =
-    await Promise.all([
+  // From the server, never the cache: offline, a cached list read answers from an
+  // empty cache as if nothing had been bought, instead of failing. With a
+  // deadline, because /projects waits on this too (lib/serverReadDeadline).
+  // One plain request (Firestore Lite), not the live connection, which left
+  // /projects waiting about 10 s on an iPhone (lib/projectsPageReads.test.ts);
+  // read the old way only if that request fails outright.
+  let timedOut = false;
+  const path = recipePrinterUnlocksPath(ownerUid);
+  const oneShot = async () => {
+    const { readCollectionOnce } = await import("@/lib/firebase/db");
+    const snapshot = await withServerReadDeadline(readCollectionOnce(path), () => {
+      timedOut = true;
+    });
+    return { forEach: (fn: (entry: { id: string; data(): unknown }) => void) => snapshot.docs.forEach(fn) };
+  };
+  const liveRead = async () => {
+    const [{ collection, getDocsFromServer }, { getDb, restartFirestoreNetwork }] = await Promise.all([
       import("firebase/firestore"),
       import("@/lib/firebase/db"),
     ]);
-  const db = getDb();
-  // From the server, never the cache: offline, plain `getDocs` answers from an
-  // empty cache as if nothing had been bought, instead of failing. With a
-  // deadline, because /projects waits on this too (lib/serverReadDeadline).
-  const snapshot = await withServerReadDeadline(
-    getDocsFromServer(collection(db, ...recipePrinterUnlocksPath(ownerUid))),
-    restartFirestoreNetwork,
-  ).catch(() => null);
+    return withServerReadDeadline(getDocsFromServer(collection(getDb(), ...path)), restartFirestoreNetwork);
+  };
+  const snapshot: { forEach(fn: (entry: { id: string; data(): unknown }) => void): void } | null = await oneShot()
+    .catch((error: unknown) => {
+      if (timedOut) throw error;
+      return liveRead();
+    })
+    .catch(() => null);
   const ids = new Set<string>();
   const partnerIds = new Set<string>();
   snapshot?.forEach((entry) => {

@@ -1178,8 +1178,12 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     );
   }
 
-  /** Contributor and Category, one labelled fact each, the way a cookbook's
-      cook time and servings are. */
+  /** Contributor, Source and Category, one labelled fact each, the way a
+      cookbook's cook time and servings are. Words until clicked, then a field
+      only while it is the one being typed in, as the title is: a name runs
+      long, and a single-line input cannot wrap, so a long Source ran on
+      behind the photo (a customer, 2026-12-07;
+      e2e/byline-beside-photo.spec.ts). */
   function renderByline() {
     const facts = bylineFields(fieldSwitches, cookbookMode).filter(
       (field) => fieldValue(recipe, field) || editingNow({ kind: "field", field }),
@@ -1196,21 +1200,26 @@ export const RecipeCardFace = memo(function RecipeCardFace({
               className={`recipe-card__fact ${canEdit && inlineEdit ? "recipe-card__fact--editable" : ""}`}
             >
               {factLabel(field, "recipe-card__fact-label")}
-              {canEdit && inlineEdit ? (
-                <input
+              {inlineEdit && editingNow(target) ? (
+                <textarea
                   ref={focusIfEditing(target)}
-                  className="recipe-card__inline-input recipe-card__fact-value"
+                  className="recipe-card__inline-textarea recipe-card__fact-value"
+                  rows={1}
                   dir="auto"
-                  value={sameTarget(inlineEdit.editingTarget, target) ? inlineEdit.value : value}
+                  value={inlineEdit.value}
                   placeholder={`Add ${RECIPE_FIELDS[field].name.toLowerCase()}`}
                   aria-label={RECIPE_FIELDS[field].name}
-                  onFocus={() => startEdit(target, value)}
                   onChange={(event) => inlineEdit.onValueChange(event.target.value)}
                   onBlur={commitEdit}
                   onKeyDown={handleEditKeyDown}
                 />
               ) : (
-                <strong className="recipe-card__fact-value">{value}</strong>
+                <strong
+                  className="recipe-card__fact-value"
+                  onClick={canEdit ? (event) => startEdit(target, value, event) : undefined}
+                >
+                  {value}
+                </strong>
               )}
             </span>
           );

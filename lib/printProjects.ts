@@ -608,7 +608,9 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
       if (parts.length > MAX_CONTENT_PARTS) throw new Error("This project is too large to save.");
       written = { contentVersion: 3, contentParts: parts.length, contentWriteId: saveId };
       for (const part of parts) {
-        contentWrites.push(() => transaction.set(partRef(part.index), part as unknown as Record<string, unknown>));
+        // Firestore refuses a field set to `undefined` (part 0 carries the
+        // book-wide fields, which a book may not have): stripped like `main`.
+        contentWrites.push(() => transaction.set(partRef(part.index), stripUndefined(part) as unknown as Record<string, unknown>));
       }
       for (let index = parts.length; index < storedParts; index += 1) contentWrites.push(() => transaction.delete(partRef(index)));
       // No `content/main` beside parts: an older release, finding none, refuses
@@ -699,12 +701,6 @@ export function loadPrintProjectSummaries(ownerUid: string): Promise<PrintProjec
 }
 
 async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProjectSummary[]> {
-  const [{ collection, getDocsFromServer, orderBy, query }, { getDb, restartFirestoreNetwork }] =
-    await Promise.all([
-      import("firebase/firestore"),
-      import("@/lib/firebase/db"),
-    ]);
-  const db = getDb();
   /**
    * A failed read is not an empty library. Resolving `[]` here made the two
    * indistinguishable: the caller cached the empty list, the account menu hid
@@ -712,31 +708,41 @@ async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProject
    * dropdown that quietly said they had none. Rejecting hands them the
    * "couldn't load / try again" both callers already know how to render.
    *
-   * What it looked like: open the account menu on a cold page, the `getDocs`
-   * rejects (`unavailable` while the Firestore connection is still coming up),
-   * and the dropdown reports an empty library. Go to /projects and the same
-   * read succeeds, which makes it read as a caching quirk rather than a failed
-   * read.
+   * From the server, never a cache: offline, it fails rather than answering
+   * "No saved projects yet". And never unanswered (lib/serverReadDeadline).
    *
-   * From the server, never the cache. Offline, plain `getDocs` doesn't reject:
-   * it answers from the local cache, which in a fresh session is empty, so a
-   * dropped connection read as "No saved projects yet" instead of failing.
-   *
-   * And never unanswered: a connection that hangs without dropping left this
-   * read pending forever, and /projects on "Loading projects…" with it. See
-   * lib/serverReadDeadline.
+   * One plain request (Firestore Lite), not the live connection: after a big
+   * book on an iPhone, the live connection left Projects on "Loading projects…"
+   * for about 10 seconds (lib/projectsPageReads.test.ts). If that request fails
+   * outright, the list is read the old way, as with `loadPrintProject`.
    */
-  const snapshot = await withServerReadDeadline(
-    getDocsFromServer(
-      query(collection(db, ...recipePrinterProjectsPath(ownerUid)), orderBy("updatedAt", "desc")),
-    ),
-    restartFirestoreNetwork,
-  ).catch(() => null);
+  let timedOut = false;
+  const onTimeout = () => {
+    timedOut = true;
+  };
+  const oneShot = async () => {
+    const { readCollectionOnce } = await import("@/lib/firebase/db");
+    return withServerReadDeadline(readCollectionOnce(recipePrinterProjectsPath(ownerUid), "updatedAt"), onTimeout);
+  };
+  const liveRead = async () => {
+    const [{ collection, getDocsFromServer, orderBy, query }, { getDb, restartFirestoreNetwork }] =
+      await Promise.all([import("firebase/firestore"), import("@/lib/firebase/db")]);
+    return withServerReadDeadline(
+      getDocsFromServer(query(collection(getDb(), ...recipePrinterProjectsPath(ownerUid)), orderBy("updatedAt", "desc"))),
+      restartFirestoreNetwork,
+    );
+  };
+  const snapshot: { docs: Array<{ data(): unknown }> } | null = await oneShot()
+    .catch((error: unknown) => {
+      if (timedOut) throw error;
+      return liveRead();
+    })
+    .catch(() => null);
   if (!snapshot) {
     throw new Error("Couldn't read saved projects.");
   }
   return snapshot.docs
-    .map((snap) => summaryOf(snap.data()))
+    .map((snap) => summaryOf(snap.data() as Record<string, unknown>))
     .sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt));
 }
 
@@ -775,24 +781,78 @@ async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProject
  * case and is the only way to say "I don't know" out loud.
  */
 export async function loadPrintProject(ownerUid: string, projectId: string): Promise<PrintProject | null> {
+  // One request per document (Firestore Lite), never the live connection: the
+  // live one hands back a big book slowly enough that a 400-recipe cookbook
+  // failed to open on an iPhone (lib/firebase/db, `getOneShotDb`).
+  //
+  // If that request fails outright (not slowly: a miss of the deadline is a
+  // real answer), the book is read the way it always was, over the live
+  // connection. Production differs from staging in ways staging can't show
+  // (its App Check, its real books, every customer's network), and a book that
+  // opened before this change must never stop opening because of it.
+  let timedOut = false;
+  try {
+    return await loadPrintProjectOneShot(ownerUid, projectId, () => {
+      timedOut = true;
+    });
+  } catch (error) {
+    if (timedOut) throw error;
+    return loadPrintProjectLive(ownerUid, projectId);
+  }
+}
+
+async function loadPrintProjectOneShot(
+  ownerUid: string,
+  projectId: string,
+  onTimeout: () => void,
+): Promise<PrintProject | null> {
+  const [{ doc, getDoc }, db] = await Promise.all([
+    import("firebase/firestore/lite"),
+    import("@/lib/firebase/db").then(({ getOneShotDb }) => getOneShotDb()),
+  ]);
+  const projectPath = recipePrinterProjectPath(ownerUid, projectId);
+  // Never unanswered: /print waits on this behind "Loading your project…", and
+  // a request that hangs without failing would leave it there for good (see
+  // lib/serverReadDeadline). There is no connection to restart: each try is a
+  // new request.
+  const [snap, contentSnap] = await withServerReadDeadline(
+    Promise.all([
+      getDoc(doc(db, ...projectPath)),
+      // The ONE read still allowed to fail quietly, because `hydrate` decides
+      // what its absence means: an inline document does not need it, and a split
+      // one throws rather than hand back a book with no recipes in it.
+      getDoc(doc(db, ...projectPath, ...CONTENT_DOC)).catch(() => null),
+    ]),
+    onTimeout,
+  );
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  if (data.contentVersion !== 3) return hydrate(data, contentSnap);
+  // A book too big for one document (lib/projectContentParts): its parts, once
+  // the parent has said how many, each one request. A part that can't be read
+  // throws, which falls back to the live read; never a book with a gap in it.
+  const count = Number(data.contentParts ?? 0);
+  const partSnaps = await withServerReadDeadline(
+    Promise.all(Array.from({ length: count }, (_, index) => getDoc(doc(db, ...projectPath, "content", contentPartId(index))))),
+    onTimeout,
+  );
+  return hydrateParts(
+    data,
+    partSnaps.map((part) => (part.exists() ? (part.data() as ContentPart) : undefined)),
+  );
+}
+
+/** The read every book used before `loadPrintProjectOneShot`, kept as its fallback. */
+async function loadPrintProjectLive(ownerUid: string, projectId: string): Promise<PrintProject | null> {
   const [{ doc, getDoc }, { getDb, restartFirestoreNetwork }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
   ]);
   const db = getDb();
   const projectPath = recipePrinterProjectPath(ownerUid, projectId);
-  // Never unanswered: /print waits on this behind "Loading your project…", and
-  // a connection that hangs without dropping left it there for good (see
-  // lib/serverReadDeadline). A miss throws, which the page shows as a failed
-  // open, with the connection restarted for the next try.
   const [snap, contentSnap] = await withServerReadDeadline(
     Promise.all([
       getDoc(doc(db, ...projectPath)),
-      // The ONE read still allowed to fail quietly, because `hydrate` decides
-      // what its absence means: an inline document does not need it, and a split
-      // one throws rather than hand back a book with no recipes in it. Either way
-      // the parent has already been read successfully, so "I don't know" is still
-      // said — by the throw, not by a null.
       getDoc(doc(db, ...projectPath, ...CONTENT_DOC)).catch(() => null),
     ]),
     restartFirestoreNetwork,
@@ -870,7 +930,7 @@ export async function loadPrintProjectHead(
  */
 function hydrate(
   data: Record<string, unknown>,
-  contentSnap: import("firebase/firestore").DocumentSnapshot | null,
+  contentSnap: { exists(): boolean; data(): unknown } | null,
 ): PrintProject {
   if (isInlineDocument(data)) return data as unknown as PrintProject;
   if (!contentSnap?.exists()) {

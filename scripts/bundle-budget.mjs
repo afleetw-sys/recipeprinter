@@ -19,23 +19,34 @@ import { gzipSync } from "node:zlib";
 /**
  * kB, gzipped. Measured 2026-12-07: /print 437, /projects 260, / 217.
  *
- * /print raised 445 -> 465 on 2026-12-08 (measured 460), deciding it rather than letting it drift:
- * the page's own code went from one 9,500-line component to about 60 feature and store modules
- * (A-3). Names that cross a hook or a pane are object keys the minifier can't shorten, so the same
- * logic is 54 kB larger minified (16.6 kB gzipped); new domain rules add 4.6 kB. Load and every
- * interaction measured the same as production at 12 to 400 recipes, at full speed and 4x CPU
- * (docs/architecture-report-2026-12.md, "Bundle sizes"). Lower it again if the page shrinks.
+ * /print raised 445 -> 450 on 2026-12-09 for the performance release: production
+ * already measured 445, and the release adds 2.6 kB on purpose (remembered page
+ * splits, one-request reads of big books and lists, unloading far thumbnails),
+ * compared chunk by chunk against a production build. Nothing else grew.
  *
- * /projects and / raised with A-7 (Next 15.5, React 19), whose shared framework chunks grew every
- * route 5 to 9 kB: measured /projects 270, / 226.
+ * /projects raised 265 -> 270 on 2026-12-09 for the big-book release (A-5):
+ * production measured 262 and the release made it 267. lib/printProjects now
+ * carries the split-book save, read and delete (lib/projectContentParts,
+ * lib/projectSize), and /projects deletes books, which must remove every part.
+ *
+ * Raised again with A-7 (Next 15.5, React 19): the framework chunks every page
+ * shares went from 88.7 to 104 kB while the pages' own chunks stayed the same
+ * size, so every route grows by about the same amount. Measured on the merged
+ * build (2026-12-09): /print 457, /projects 275, / 226, /account 266.
+ *
+ * /print raised 460 -> 480 on 2026-12-09 for the architecture release (R1+R2, A-3): measured 475.
+ * The page went from one 9,500-line component to about 60 feature and store modules; names that
+ * cross a hook or a pane are object keys the minifier can't shorten (about 17 kB), plus new domain
+ * rules (about 5 kB). Load and interactions measured the same as production at 12 to 400 recipes
+ * (docs/architecture-report-2026-12.md, "Bundle sizes"). Lower it again if the page shrinks.
  */
 const BUDGETS_KB = {
-  "/print/page": 465,
-  "/projects/page": 275,
+  "/print/page": 480,
+  "/projects/page": 278,
   "/page": 230,
 };
-/** Every other route. The largest today is /account at 262. */
-const DEFAULT_BUDGET_KB = 266;
+/** Every other route. The largest today is /account at 266. */
+const DEFAULT_BUDGET_KB = 270;
 
 const dir = process.env.NEXT_DIST_DIR || ".next";
 const manifestPath = join(dir, "app-build-manifest.json");

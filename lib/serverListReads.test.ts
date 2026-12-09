@@ -9,6 +9,9 @@ import { describe, expect, it } from "vitest";
 // a permanent "legacy collection is empty" marker off the back of it. List
 // reads use `getDocsFromServer`, which rejects when it can't reach the server,
 // so the caller can say it couldn't load.
+//
+// The one exception is lib/firebase/db's `readCollectionOnce`, which uses
+// Firestore Lite: Lite keeps no cache, so its getDocs always asks the server.
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -22,6 +25,7 @@ describe("Firestore list reads", () => {
   it("come from the server, so a dropped connection can't read as an empty list", () => {
     const offenders = ["app", "components", "lib"]
       .flatMap(sourceFiles)
+      .filter((file) => file !== join("lib", "firebase", "db.ts"))
       .filter((file) => /\bgetDocs\s*\(|\{[^}]*\bgetDocs\b[^}]*\}\s*=/.test(readFileSync(file, "utf8")));
     expect(offenders).toEqual([]);
   });

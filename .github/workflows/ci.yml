@@ -4,13 +4,13 @@ name: CI
 # failing on `main` for long enough that the failure itself went unnoticed,
 # which is roughly the whole argument for having this file.
 #
-# Pull requests, plus pushes to the default branch (what Vercel deploys, and
-# where commits sometimes land without one). Pushes to every branch ran each
-# PR's commits twice, identically. Any other branch can still be run by hand
-# from the Actions tab. Update the name here if the default branch changes.
+# Pull requests only. Since 2026-12-09 the default branch requires these checks
+# and requires a pull request to be up to date with it before merging, so a
+# merge lands exactly the commit its pull request tested; running it again
+# after the merge tested the same code twice. A commit pushed straight to the
+# default branch (an admin can) gets no run: run it by hand from the Actions
+# tab. Any other branch can be run by hand the same way.
 on:
-  push:
-    branches: ["claude/wizardly-brahmagupta-w9htl1"]
   pull_request:
   workflow_dispatch:
 

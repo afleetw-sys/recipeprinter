@@ -10125,15 +10125,29 @@ textarea.recipe-card__toc-title {
   font-size: calc(var(--recipe-card-body-size) * var(--recipe-title-fit, 1));
 }
 
-/* Contributor and Category (lib/recipeFields.ts): the cookbook's facts on
-   any page, under the time and servings. They may wrap: a name runs longer
-   than a cook time. */
+/* Contributor, Source and Category (lib/recipeFields.ts): the cookbook's
+   facts on any page, under the time and servings. They wrap inside the
+   column beside the photo, printed and while typed in: a name runs longer
+   than a cook time, and a pasted address has no spaces to break at
+   (e2e/byline-beside-photo.spec.ts). */
 .recipe-card__byline .recipe-card__fact {
+  min-width: 0;
+  max-width: 100%;
   white-space: normal;
 }
 
 .recipe-card__byline .recipe-card__fact-value {
-  max-width: none;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* The one being typed in hugs its words like the printed value it replaces,
+   and wraps at the column's edge rather than running past it. */
+.recipe-card__byline .recipe-card__inline-textarea.recipe-card__fact-value {
+  width: auto;
+  min-width: 4ch;
+  field-sizing: content;
 }
 
 .recipe-card__fact-label {

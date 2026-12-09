@@ -394,11 +394,12 @@ describe("a write that fails", () => {
   // document. A book past that failed every save, and each attempt first
   // uploaded the photos not yet in Storage again, for a write that could not
   // land. It stops before both, and says why, so the failure can be seen.
-  it("doesn't upload or write a book too big for one document, and reports why", async () => {
+  it("doesn't upload or write a book too big to save, and reports why", async () => {
     const reportSaveFailure = vi.fn();
     const h = makeHarness(makeRefs(), { reportSaveFailure } as Partial<SaveWriteContext>);
     const big = "Stir. ".repeat(4_000);
-    const items = Array.from({ length: 60 }, (_, i) => ({
+    // Past the most a book may hold across documents (lib/projectContentParts).
+    const items = Array.from({ length: 160 }, (_, i) => ({
       id: `r${i}`,
       recipe: { title: `Recipe ${i}`, ingredients: [], instructions: [{ text: big }] },
     }));

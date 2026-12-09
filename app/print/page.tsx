@@ -10,7 +10,7 @@ import { PrintDialogs } from "@/components/PrintDialogs";
 import { CookbookWelcomeDialog } from "@/components/CookbookWelcomeDialog";
 import type { CoverSheetSpec } from "@/types/export";
 import { BookUploadsProvider } from "@/components/ImagePicker";
-import { PrintLoadingScreen, useBookOpening } from "@/app/print/state/bookOpening";
+import { loadingLabels, PrintLoadingScreen, useBookOpening, useWaitingSince } from "@/app/print/state/bookOpening";
 import { useModalFocus } from "@/lib/useModalFocus";
 import { navigateAfterOverlayHistory, useBackDismiss } from "@/lib/useBackDismiss";
 
@@ -138,6 +138,7 @@ export default function PrintRoute() {
 }
 
 function PrintPage() {
+  const waitingSince = useWaitingSince();
   useEffect(() => {
     const stableTimer = window.setTimeout(markPrintPreviewStable, PRINT_PREVIEW_STABILITY_MS);
     return () => window.clearTimeout(stableTimer);
@@ -1490,7 +1491,7 @@ function PrintPage() {
     projectContentPending ||
     cookbookAccessStatus === "loading"
   ) {
-    return <PrintLoadingScreen label={accountProjectId ? "Loading your project…" : "Preparing…"} />;
+    return <PrintLoadingScreen {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />;
   }
 
   /**
@@ -1522,7 +1523,7 @@ function PrintPage() {
       style={{ ...accentRoot.style, ...fontRoot.style }}
     >
       {measurers}
-      {bookOpening && <PrintLoadingScreen over label={accountProjectId ? "Loading your project…" : "Preparing…"} />}
+      {bookOpening && <PrintLoadingScreen over {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />}
       <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, hasGiftCredit, handleDownloadCards, handleNavigateHome }} />
 
       {/* Print preview / printed content */}

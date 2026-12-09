@@ -705,10 +705,16 @@ function keptCopiesFor(uid: string, projects: PrintProject[], existing: KeptDoc[
   return Array.from(copies.values());
 }
 
-/** Every saved project in full, a few at a time, plus the kept copies. */
+/**
+ * Every saved project in full, a few at a time, plus the kept copies.
+ * `onProgress` hears what has arrived so far: first once the kept imports and
+ * the first few projects are in, then after each later few, so the Recipes
+ * list can show its first rows without waiting for every project.
+ */
 export async function loadLibrary(
   uid: string,
   projectIds: string[],
+  onProgress?: (part: { docs: Array<LibraryRecipeDoc & { id: string }>; projects: PrintProject[] }) => void,
 ): Promise<{ docs: Array<LibraryRecipeDoc & { id: string }>; projects: PrintProject[] }> {
   const { loadPrintProject } = await import("@/lib/printProjects");
   const projects: PrintProject[] = [];
@@ -719,17 +725,29 @@ export async function loadLibrary(
     if (error?.code === "permission-denied") return [];
     throw error;
   });
-  for (let index = 0; index < projectIds.length; index += 4) {
+  let index = 0;
+  do {
     const batch = await Promise.all(
       projectIds.slice(index, index + 4).map((id) => loadPrintProject(uid, id).catch(() => null)),
     );
     batch.forEach((project) => project && projects.push(project));
-  }
+    index += 4;
+    onProgress?.(withKeptCopies(uid, await docsPromise, [...projects]));
+  } while (index < projectIds.length);
   const docs = await docsPromise;
   // Every project recipe kept, including ones saved before projects kept
   // them. Not awaited: the list shows the copies now, so a project deleted on
   // this page leaves its recipes listed, and the writes finish behind it.
-  const kept = new Map(keptCopiesFor(uid, projects, docs).map((entry) => [entry.id, entry]));
   void keepProjectRecipes(projects, { uid, existing: docs });
+  return withKeptCopies(uid, docs, projects);
+}
+
+/** The kept docs with these projects' copies folded in, as the list reads them. */
+function withKeptCopies(
+  uid: string,
+  docs: KeptDoc[],
+  projects: PrintProject[],
+): { docs: Array<LibraryRecipeDoc & { id: string }>; projects: PrintProject[] } {
+  const kept = new Map(keptCopiesFor(uid, projects, docs).map((entry) => [entry.id, entry]));
   return { docs: [...docs.filter((entry) => !kept.has(entry.id)), ...Array.from(kept.values())], projects };
 }
