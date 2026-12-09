@@ -61,3 +61,25 @@ export function restartFirestoreNetwork(): void {
     .then(() => (firestorePausedForPrint() ? undefined : enableNetwork(db)))
     .catch(() => undefined);
 }
+
+/**
+ * A whole collection in one request (Firestore Lite), optionally newest first.
+ *
+ * Always from the server: Lite keeps no cache, so offline this rejects rather
+ * than answering "there are none" (the reason lib/serverListReads.test.ts bans
+ * the full SDK's plain getDocs everywhere else). Used where a page waits on a
+ * list, because the live connection can leave it waiting about 10 s
+ * (lib/projectsPageReads.test.ts).
+ */
+export async function readCollectionOnce(
+  segments: readonly string[],
+  newestFirstBy?: string,
+): Promise<{ docs: Array<{ id: string; data(): Record<string, unknown> }> }> {
+  // One after the other: getOneShotDb has already loaded the module, so the
+  // second import costs nothing.
+  const db = await getOneShotDb();
+  const { collection, getDocs, orderBy, query } = await import("firebase/firestore/lite");
+  const [first, ...rest] = segments;
+  const ref = collection(db, first, ...rest);
+  return getDocs(newestFirstBy ? query(ref, orderBy(newestFirstBy, "desc")) : ref);
+}
