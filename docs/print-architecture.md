@@ -105,6 +105,9 @@ lines and a handful of effects (route and handoff only).
   - `app/print/page.tsx` has more `useState`, `useEffect`, `useRef` or lines than its budget, or
     `PrintDeck` / `PageRail` have more lines than theirs. Budgets only go down: the PR that moves
     state out lowers them in the same commit (a ratchet).
+  - Raised once: `PrintDeck` 2440 to 2442 (2026-12-08), for the editor-key fix. The deck element is
+    `PrintDeck`'s own, so the capture handler has to be attached there. The behaviour lives in
+    `lib/caretKeys.ts`, and the deck gets only the import and the attribute.
   - a domain module imports React, Firebase, the DOM or app code, or a feature imports another
     feature's internals.
 - CLAUDE.md says where new print-page code goes.

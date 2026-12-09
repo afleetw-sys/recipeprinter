@@ -30,7 +30,7 @@ import {
 import type { CoverSheetSpec } from "@/types/export";
 import { BookUploadsProvider, ImagePicker } from "@/components/ImagePicker";
 import { Checkbox } from "@/components/Controls";
-import { RecipeLoadingState } from "@/components/RecipeLoadingState";
+import { PrintLoadingScreen, useBookOpening } from "@/app/print/state/bookOpening";
 import { useModalFocus } from "@/lib/useModalFocus";
 import { navigateAfterOverlayHistory, useBackDismiss } from "@/lib/useBackDismiss";
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
@@ -8193,6 +8193,9 @@ export default function PrintPage() {
     clearRailSelection();
   }, [clearRailSelection, cookbookMode, items]);
 
+  // A book holding recipes waits on the loading screen until it is drawn (app/print/state/bookOpening.tsx).
+  const bookOpening = useBookOpening({ items, waiting: projectLoading || projectContentPending, importInbound, layoutCurrent });
+
   /**
    * A bookmarked project link that cannot be opened. Must come BEFORE the
    * loading gate below: `items` is still null in every one of these cases, so
@@ -8281,15 +8284,7 @@ export default function PrintPage() {
     projectContentPending ||
     cookbookAccessStatus === "loading"
   ) {
-    return (
-      <div className="h-full flex flex-col">
-        <SiteHeader sticky chrome />
-        <RecipeLoadingState
-          className="flex-1"
-          label={accountProjectId ? "Loading your project…" : "Preparing…"}
-        />
-      </div>
-    );
+    return <PrintLoadingScreen label={accountProjectId ? "Loading your project…" : "Preparing…"} />;
   }
 
   /**
@@ -8319,6 +8314,7 @@ export default function PrintPage() {
       style={{ ...accentRoot.style, ...fontRoot.style }}
     >
       {measurers}
+      {bookOpening && <PrintLoadingScreen over label={accountProjectId ? "Loading your project…" : "Preparing…"} />}
       {/* The header sits in its own wrapper so `.recipe-print-page` stays a
           two-row grid (topbar, then the deck's `1fr` row). Keep it to two
           children. A signed-out cook is asked to make an account when they
