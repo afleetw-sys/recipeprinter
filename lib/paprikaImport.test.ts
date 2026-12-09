@@ -353,3 +353,30 @@ describe("what a Paprika file holds reaches the printed recipe", () => {
     expect(recipe?.note).toBe("**Storage**\nKeeps three days.");
   });
 });
+
+// Cindy (2026-12-08) writes her own Paprika files with a `contributor` key and
+// tested one recipe six ways, each of Contributor, Source, Description and URL
+// filled or blank. No Contributor ever arrived, and whenever the URL was
+// filled, Source and Description were dropped too: a hand-written record was
+// read as a website save. Every combination of the four, each field she filled
+// lands where she wrote it.
+describe("a hand-written record keeps every field it fills, with or without a link", () => {
+  it("Contributor, Source, Description and URL in every combination", () => {
+    const filled = {
+      contributor: "Grandma Jo",
+      source: "Our church cookbook, 1987, page 42, the Wednesday supper section",
+      description: "The one everybody asks for at Christmas.",
+      source_url: "https://example.com/fudge",
+    };
+    const keys = Object.keys(filled) as Array<keyof typeof filled>;
+    for (let mask = 0; mask < 1 << keys.length; mask++) {
+      const fields = Object.fromEntries(keys.map((key, i) => [key, mask & (1 << i) ? filled[key] : ""]));
+      const recipe = adaptPaprikaRecipe(record(fields));
+      const label = keys.filter((_, i) => mask & (1 << i)).join("+") || "none";
+      expect(recipe?.contributedBy, label).toBe(fields.contributor || undefined);
+      expect(recipe?.contributor, label).toBe(fields.source || undefined);
+      expect(recipe?.description, label).toBe(fields.description || undefined);
+      expect(recipe?.sourceUrl, label).toBe(fields.source_url || undefined);
+    }
+  });
+});
