@@ -27,6 +27,15 @@ import {
   recipePrinterUserPhotoRoot,
 } from "@/lib/firebase/recipePrinterPaths";
 import { withServerReadDeadline } from "@/lib/serverReadDeadline";
+import { firestoreValueSize } from "@/lib/projectSize";
+import {
+  chooseContentForm,
+  contentPartId,
+  joinContent,
+  MAX_CONTENT_PARTS,
+  splitContent,
+  type ContentPart,
+} from "@/lib/projectContentParts";
 import { shareInFlight } from "@/lib/shareInFlight";
 
 /** The subdocument holding the recipes. One per project; see `PrintProjectContent`. */
@@ -43,9 +52,18 @@ function recipeCountOf(sections: Section[]): number {
   return sections.reduce((count, section) => count + section.items.filter((item) => !item.pageKind).length, 0);
 }
 
+/** Where a split book's recipes are, on its parent (lib/projectContentParts). */
+interface StoredContentForm {
+  contentVersion?: number;
+  contentParts?: number;
+  contentWriteId?: string;
+}
+
 /** Splits a project into the document that gets listed and the one that does not. */
 function splitProject(project: PrintProject): { parent: Record<string, unknown>; content: PrintProjectContent } {
-  const { sections, itemPlacements, stashedCookbook, ...rest } = project;
+  // The content form's own fields are decided per save, never carried in.
+  const { sections, itemPlacements, stashedCookbook, contentParts: _parts, contentWriteId: _writeId, ...rest } =
+    project as PrintProject & StoredContentForm;
   return {
     parent: {
       ...rest,
@@ -60,7 +78,7 @@ function splitProject(project: PrintProject): { parent: Record<string, unknown>;
 
 /** True for a document written before the split, which still carries its recipes inline. */
 function isInlineDocument(data: Record<string, unknown>): boolean {
-  if (data.contentVersion === 2) return false;
+  if (data.contentVersion === 2 || data.contentVersion === 3) return false;
   const sections = data.sections;
   if (!Array.isArray(sections) || sections.length === 0) return true;
   return "items" in (sections[0] as Record<string, unknown>);
@@ -516,6 +534,8 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
   const db = getDb();
   const ref = doc(db, ...recipePrinterProjectPath(project.ownerUid, project.id));
   const contentRef = doc(db, ...recipePrinterProjectPath(project.ownerUid, project.id), ...CONTENT_DOC);
+  const projectPath = recipePrinterProjectPath(project.ownerUid, project.id);
+  const partRef = (index: number) => doc(db, ...projectPath, "content", contentPartId(index));
   const writeKey = contentWriteKey(project.ownerUid, project.id);
   const saveId = uid();
   const saveOrder = rememberOwnSave(writeKey, saveId);
@@ -535,7 +555,7 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
     // described exactly as that attempt wrote it.
     const alreadyLanded = storedOrder === saveOrder;
     const created = !stored;
-    const next = stripUndefined(slimIngredients({
+    let next = stripUndefined(slimIngredients({
       ...project,
       saveId,
       revision: alreadyLanded ? remoteRevision : remoteRevision + 1,
@@ -549,22 +569,57 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
     // ever being half-written — a parent claiming 40 recipes with content from
     // an older save would be worse than either document alone.
     const { parent, content } = splitProject(next);
-    if (alreadyLanded) return { project: next, signature: contentSignature(stripUndefined(content)), created };
-    transaction.set(ref, stripUndefined(parent));
+    const strippedContent = stripUndefined(content);
+    const signature = contentSignature(strippedContent);
+    if (alreadyLanded) {
+      const landed = stored as StoredContentForm;
+      return { project: { ...next, contentVersion: landed.contentVersion === 3 ? 3 : 2 } as PrintProject, signature, created };
+    }
+
+    // One document, or parts (lib/projectContentParts): by size, and by the
+    // form already stored so a book near the line doesn't switch every save.
+    const storedForm = (stored ?? {}) as StoredContentForm;
+    const form = chooseContentForm({ bytes: firestoreValueSize(strippedContent), storedVersion: storedForm.contentVersion });
 
     // …and the recipes only when they are not already there. See
     // `lastContentWrites`: a match means THIS tab wrote this exact content at
     // the revision the document still carries, so the write would be a
-    // half-megabyte restatement of what is in front of it.
-    const strippedContent = stripUndefined(content);
-    const signature = contentSignature(strippedContent);
+    // half-megabyte restatement of what is in front of it. The same content at
+    // the same revision was stored in the same form, so the parent keeps it.
     const lastWrite = lastContentWrites.get(writeKey);
     const contentAlreadyStored =
       lastWrite !== undefined &&
       lastWrite.revision === remoteRevision &&
       lastWrite.signature === signature;
-    if (!contentAlreadyStored) transaction.set(contentRef, strippedContent);
-
+    const storedParts = storedForm.contentVersion === 3 ? Number(storedForm.contentParts ?? 0) : 0;
+    let written: StoredContentForm;
+    const contentWrites: Array<() => void> = [];
+    if (form === "main") {
+      written = { contentVersion: 2 };
+      // A skip only holds if `content/main` is what's stored.
+      if (!contentAlreadyStored || storedParts > 0) contentWrites.push(() => transaction.set(contentRef, strippedContent));
+      // Back from parts: the parent stops naming them, and they go.
+      for (let index = 0; index < storedParts; index += 1) contentWrites.push(() => transaction.delete(partRef(index)));
+    } else if (contentAlreadyStored && storedParts > 0) {
+      written = { contentVersion: 3, contentParts: storedParts, contentWriteId: storedForm.contentWriteId };
+    } else {
+      const parts: ContentPart[] = splitContent(strippedContent, saveId);
+      // Past what a delete knows to remove; never reached under the size limit.
+      if (parts.length > MAX_CONTENT_PARTS) throw new Error("This project is too large to save.");
+      written = { contentVersion: 3, contentParts: parts.length, contentWriteId: saveId };
+      for (const part of parts) {
+        // Firestore refuses a field set to `undefined` (part 0 carries the
+        // book-wide fields, which a book may not have): stripped like `main`.
+        contentWrites.push(() => transaction.set(partRef(part.index), stripUndefined(part) as unknown as Record<string, unknown>));
+      }
+      for (let index = parts.length; index < storedParts; index += 1) contentWrites.push(() => transaction.delete(partRef(index)));
+      // No `content/main` beside parts: an older release, finding none, refuses
+      // to open the book instead of showing part of it (lib/projectContentParts).
+      contentWrites.push(() => transaction.delete(contentRef));
+    }
+    transaction.set(ref, stripUndefined({ ...parent, ...written }));
+    contentWrites.forEach((write) => write());
+    next = { ...next, contentVersion: written.contentVersion } as PrintProject;
     return { project: next, signature, created };
   });
 
@@ -646,12 +701,6 @@ export function loadPrintProjectSummaries(ownerUid: string): Promise<PrintProjec
 }
 
 async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProjectSummary[]> {
-  const [{ collection, getDocsFromServer, orderBy, query }, { getDb, restartFirestoreNetwork }] =
-    await Promise.all([
-      import("firebase/firestore"),
-      import("@/lib/firebase/db"),
-    ]);
-  const db = getDb();
   /**
    * A failed read is not an empty library. Resolving `[]` here made the two
    * indistinguishable: the caller cached the empty list, the account menu hid
@@ -659,31 +708,41 @@ async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProject
    * dropdown that quietly said they had none. Rejecting hands them the
    * "couldn't load / try again" both callers already know how to render.
    *
-   * What it looked like: open the account menu on a cold page, the `getDocs`
-   * rejects (`unavailable` while the Firestore connection is still coming up),
-   * and the dropdown reports an empty library. Go to /projects and the same
-   * read succeeds, which makes it read as a caching quirk rather than a failed
-   * read.
+   * From the server, never a cache: offline, it fails rather than answering
+   * "No saved projects yet". And never unanswered (lib/serverReadDeadline).
    *
-   * From the server, never the cache. Offline, plain `getDocs` doesn't reject:
-   * it answers from the local cache, which in a fresh session is empty, so a
-   * dropped connection read as "No saved projects yet" instead of failing.
-   *
-   * And never unanswered: a connection that hangs without dropping left this
-   * read pending forever, and /projects on "Loading projects…" with it. See
-   * lib/serverReadDeadline.
+   * One plain request (Firestore Lite), not the live connection: after a big
+   * book on an iPhone, the live connection left Projects on "Loading projects…"
+   * for about 10 seconds (lib/projectsPageReads.test.ts). If that request fails
+   * outright, the list is read the old way, as with `loadPrintProject`.
    */
-  const snapshot = await withServerReadDeadline(
-    getDocsFromServer(
-      query(collection(db, ...recipePrinterProjectsPath(ownerUid)), orderBy("updatedAt", "desc")),
-    ),
-    restartFirestoreNetwork,
-  ).catch(() => null);
+  let timedOut = false;
+  const onTimeout = () => {
+    timedOut = true;
+  };
+  const oneShot = async () => {
+    const { readCollectionOnce } = await import("@/lib/firebase/db");
+    return withServerReadDeadline(readCollectionOnce(recipePrinterProjectsPath(ownerUid), "updatedAt"), onTimeout);
+  };
+  const liveRead = async () => {
+    const [{ collection, getDocsFromServer, orderBy, query }, { getDb, restartFirestoreNetwork }] =
+      await Promise.all([import("firebase/firestore"), import("@/lib/firebase/db")]);
+    return withServerReadDeadline(
+      getDocsFromServer(query(collection(getDb(), ...recipePrinterProjectsPath(ownerUid)), orderBy("updatedAt", "desc"))),
+      restartFirestoreNetwork,
+    );
+  };
+  const snapshot: { docs: Array<{ data(): unknown }> } | null = await oneShot()
+    .catch((error: unknown) => {
+      if (timedOut) throw error;
+      return liveRead();
+    })
+    .catch(() => null);
   if (!snapshot) {
     throw new Error("Couldn't read saved projects.");
   }
   return snapshot.docs
-    .map((snap) => summaryOf(snap.data()))
+    .map((snap) => summaryOf(snap.data() as Record<string, unknown>))
     .sort((a, b) => Number(b.updatedAt) - Number(a.updatedAt));
 }
 
@@ -722,29 +781,98 @@ async function readPrintProjectSummaries(ownerUid: string): Promise<PrintProject
  * case and is the only way to say "I don't know" out loud.
  */
 export async function loadPrintProject(ownerUid: string, projectId: string): Promise<PrintProject | null> {
+  // One request per document (Firestore Lite), never the live connection: the
+  // live one hands back a big book slowly enough that a 400-recipe cookbook
+  // failed to open on an iPhone (lib/firebase/db, `getOneShotDb`).
+  //
+  // If that request fails outright (not slowly: a miss of the deadline is a
+  // real answer), the book is read the way it always was, over the live
+  // connection. Production differs from staging in ways staging can't show
+  // (its App Check, its real books, every customer's network), and a book that
+  // opened before this change must never stop opening because of it.
+  let timedOut = false;
+  try {
+    return await loadPrintProjectOneShot(ownerUid, projectId, () => {
+      timedOut = true;
+    });
+  } catch (error) {
+    if (timedOut) throw error;
+    return loadPrintProjectLive(ownerUid, projectId);
+  }
+}
+
+async function loadPrintProjectOneShot(
+  ownerUid: string,
+  projectId: string,
+  onTimeout: () => void,
+): Promise<PrintProject | null> {
+  const [{ doc, getDoc }, db] = await Promise.all([
+    import("firebase/firestore/lite"),
+    import("@/lib/firebase/db").then(({ getOneShotDb }) => getOneShotDb()),
+  ]);
+  const projectPath = recipePrinterProjectPath(ownerUid, projectId);
+  // Never unanswered: /print waits on this behind "Loading your project…", and
+  // a request that hangs without failing would leave it there for good (see
+  // lib/serverReadDeadline). There is no connection to restart: each try is a
+  // new request.
+  const [snap, contentSnap] = await withServerReadDeadline(
+    Promise.all([
+      getDoc(doc(db, ...projectPath)),
+      // The ONE read still allowed to fail quietly, because `hydrate` decides
+      // what its absence means: an inline document does not need it, and a split
+      // one throws rather than hand back a book with no recipes in it.
+      getDoc(doc(db, ...projectPath, ...CONTENT_DOC)).catch(() => null),
+    ]),
+    onTimeout,
+  );
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  if (data.contentVersion !== 3) return hydrate(data, contentSnap);
+  // A book too big for one document (lib/projectContentParts): its parts, once
+  // the parent has said how many, each one request. A part that can't be read
+  // throws, which falls back to the live read; never a book with a gap in it.
+  const count = Number(data.contentParts ?? 0);
+  const partSnaps = await withServerReadDeadline(
+    Promise.all(Array.from({ length: count }, (_, index) => getDoc(doc(db, ...projectPath, "content", contentPartId(index))))),
+    onTimeout,
+  );
+  return hydrateParts(
+    data,
+    partSnaps.map((part) => (part.exists() ? (part.data() as ContentPart) : undefined)),
+  );
+}
+
+/** The read every book used before `loadPrintProjectOneShot`, kept as its fallback. */
+async function loadPrintProjectLive(ownerUid: string, projectId: string): Promise<PrintProject | null> {
   const [{ doc, getDoc }, { getDb, restartFirestoreNetwork }] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
   ]);
   const db = getDb();
   const projectPath = recipePrinterProjectPath(ownerUid, projectId);
-  // Never unanswered: /print waits on this behind "Loading your project…", and
-  // a connection that hangs without dropping left it there for good (see
-  // lib/serverReadDeadline). A miss throws, which the page shows as a failed
-  // open, with the connection restarted for the next try.
   const [snap, contentSnap] = await withServerReadDeadline(
     Promise.all([
       getDoc(doc(db, ...projectPath)),
-      // The ONE read still allowed to fail quietly, because `hydrate` decides
-      // what its absence means: an inline document does not need it, and a split
-      // one throws rather than hand back a book with no recipes in it. Either way
-      // the parent has already been read successfully, so "I don't know" is still
-      // said — by the throw, not by a null.
       getDoc(doc(db, ...projectPath, ...CONTENT_DOC)).catch(() => null),
     ]),
     restartFirestoreNetwork,
   );
-  return snap.exists() ? hydrate(snap.data(), contentSnap) : null;
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  if (data.contentVersion !== 3) return hydrate(data, contentSnap);
+  // A book too big for one document (lib/projectContentParts): its parts, once
+  // the parent has said how many. A second round trip, for the few books this
+  // size; every other book opens exactly as before. A part that can't be read
+  // throws, like the parent: "I don't know", never a book with a gap in it.
+  const count = Number(data.contentParts ?? 0);
+  const partSnaps = await withServerReadDeadline(
+    Promise.all(Array.from({ length: count }, (_, index) => getDoc(doc(db, ...projectPath, "content", contentPartId(index))))),
+    restartFirestoreNetwork,
+  );
+  return hydrateParts(
+    data,
+    partSnaps.map((part) => (part.exists() ? (part.data() as ContentPart) : undefined)),
+  );
 }
 
 /**
@@ -802,7 +930,7 @@ export async function loadPrintProjectHead(
  */
 function hydrate(
   data: Record<string, unknown>,
-  contentSnap: import("firebase/firestore").DocumentSnapshot | null,
+  contentSnap: { exists(): boolean; data(): unknown } | null,
 ): PrintProject {
   if (isInlineDocument(data)) return data as unknown as PrintProject;
   if (!contentSnap?.exists()) {
@@ -813,6 +941,28 @@ function hydrate(
   return {
     ...(parent as unknown as PrintProject),
     sections: content.sections ?? [],
+    itemPlacements: content.itemPlacements,
+    stashedCookbook: content.stashedCookbook,
+  };
+}
+
+/** Rejoins a split parent with its parts (lib/projectContentParts). Throws on
+    a missing part or one from another save. */
+function hydrateParts(data: Record<string, unknown>, parts: (ContentPart | undefined)[]): PrintProject {
+  const content = joinContent(parts, {
+    count: Number(data.contentParts ?? 0),
+    contentWriteId: String(data.contentWriteId ?? ""),
+  });
+  const {
+    recipeCount: _count,
+    coverThumbs: _thumbs,
+    contentParts: _parts,
+    contentWriteId: _writeId,
+    ...parent
+  } = data as Record<string, unknown>;
+  return {
+    ...(parent as unknown as PrintProject),
+    sections: content.sections,
     itemPlacements: content.itemPlacements,
     stashedCookbook: content.stashedCookbook,
   };
@@ -877,7 +1027,14 @@ export async function deletePrintProject(
   // here to avoid. Deleting a document that was never there succeeds in
   // Firestore, so an inline project with no content subdocument still passes
   // straight through this.
-  await deleteDoc(doc(db, ...recipePrinterProjectPath(ownerUid, projectId), ...CONTENT_DOC));
+  // A split book's parts go with it (lib/projectContentParts). Every id a part
+  // can have, without reading which exist: a read here is what held deletes on
+  // a slow phone line (2026-11-29), and deleting a document that isn't there
+  // succeeds. Together, and before the parent, for the same reason as above.
+  const contentDocs = [CONTENT_DOC, ...Array.from({ length: MAX_CONTENT_PARTS }, (_, index) => ["content", contentPartId(index)])];
+  await Promise.all(
+    contentDocs.map((path) => deleteDoc(doc(db, ...recipePrinterProjectPath(ownerUid, projectId), ...path))),
+  );
   await deleteDoc(doc(db, ...recipePrinterProjectPath(ownerUid, projectId)));
   // Gone from the account: the menu's count re-reads (see savePrintProject).
   projectLibraryChanged(ownerUid);
@@ -932,8 +1089,14 @@ async function tidyAfterDelete(
   if (ownUrls.length === 0) return;
   const unused = await photosNothingElseUses(ownerUid, projectId, ownUrls, options.keepUrls);
   // A photo that fails to delete costs a little storage, not a broken book.
+  // A photo's miniature copy (lib/photoPreview) goes with it.
+  const { previewUrlFor } = await import("@/lib/photoPreview");
+  const withPreviews = unused.flatMap((url) => {
+    const preview = previewUrlFor(url);
+    return preview ? [url, preview] : [url];
+  });
   await Promise.all(
-    unused.map((url) =>
+    withPreviews.map((url) =>
       deleteObject(ref(storage, url)).catch((error) => {
         console.warn("RecipePrinter: could not delete a project photo", error);
       }),

@@ -25,6 +25,7 @@ import {
   setPaprikaLibrary,
 } from "@/lib/paprikaLibrary";
 import type { QueueItem } from "@/types/recipe";
+import { SplitOpenButton } from "@/components/import/SplitOpenButton";
 import {
   RecipeSourceList,
   type LibraryCommitRef,
@@ -145,6 +146,7 @@ export function PaprikaImportSource({
   commitRef,
   onLibraryChange,
   onChooseAnotherFile,
+  onChooseAnotherFolder,
   replaceError,
   locked = false,
   singleSelect = false,
@@ -163,6 +165,9 @@ export function PaprikaImportSource({
   onLibraryChange?: () => void;
   /** Opens the file dialog again, which lives on the card. */
   onChooseAnotherFile: () => void;
+  /** Opens the folder window instead, for an HTML export. Absent where the
+      browser can't pick a folder. */
+  onChooseAnotherFolder?: () => void;
   /** A file chosen from in here that would not read. Shown under the banner
       naming the file it failed to replace. */
   replaceError?: string | null;
@@ -338,14 +343,17 @@ export function PaprikaImportSource({
                     {entries.length} {entries.length === 1 ? "recipe" : "recipes"} found
                   </span>
                 </span>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact flex-shrink-0"
-                  onClick={onChooseAnotherFile}
-                >
-                  <UploadIcon size={ICON_SIZE.sm} />
-                  Change
-                </button>
+                {/* Split like the card's Open file: a file, or the HTML
+                    export folder under the arrow. */}
+                <span className="flex-shrink-0">
+                  <SplitOpenButton
+                    label="Change"
+                    icon={<UploadIcon size={ICON_SIZE.sm} />}
+                    onOpen={onChooseAnotherFile}
+                    more={onChooseAnotherFolder ? { label: "Choose folder", onSelect: onChooseAnotherFolder } : undefined}
+                    variant="secondary"
+                  />
+                </span>
               </div>
               {/* Under the file whose Change caused it. The library on screen
                   is still the old one, so this says what did not happen

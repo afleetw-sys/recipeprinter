@@ -30,7 +30,7 @@ import {
 import type { CoverSheetSpec } from "@/types/export";
 import { BookUploadsProvider, ImagePicker } from "@/components/ImagePicker";
 import { Checkbox } from "@/components/Controls";
-import { PrintLoadingScreen, useBookOpening } from "@/app/print/state/bookOpening";
+import { loadingLabels, PrintLoadingScreen, useBookOpening, useWaitingSince } from "@/app/print/state/bookOpening";
 import { useModalFocus } from "@/lib/useModalFocus";
 import { navigateAfterOverlayHistory, useBackDismiss } from "@/lib/useBackDismiss";
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
@@ -112,7 +112,7 @@ import {
 } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { loadLocalProject, workingCopyAsProject } from "@/lib/localProjects";
-import { newerLocalCopy } from "@/lib/unsavedLocalCopy";
+import { newerLocalCopy, refusedLocalCopy } from "@/lib/unsavedLocalCopy";
 import { forgetWorkingBase, markWorkingCopyEdited, rememberWorkingBase, unsavedEditsBase } from "@/lib/workingBase";
 import { printDocumentTitle } from "@/lib/printDocumentTitle";
 import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
@@ -323,7 +323,7 @@ import {
 import { useToast } from "@/lib/useToast";
 import { printProjectFingerprint, type PendingSave } from "@/lib/printSave";
 import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
-import { FIRESTORE_DOCUMENT_LIMIT_BYTES } from "@/lib/projectSize";
+import { PROJECT_SIZE_WARNING_BYTES, projectFullMessage } from "@/lib/projectCapacity";
 import { autosaveVerdict, hasSomethingToSave, keepsItself, LOADED_BASELINE, shouldFlushOnHide, shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
 import { organizeFlipProgress } from "@/lib/organizeFlip";
@@ -365,9 +365,6 @@ const DECK_ZOOM_MIN = 0.5;
 const DECK_ZOOM_MAX = 2;
 /** The same bounds, as the object the pinch gesture wants. */
 const DECK_ZOOM_BOUNDS = { min: DECK_ZOOM_MIN, max: DECK_ZOOM_MAX };
-/** A book this far toward Firestore's one-document limit is reported once. */
-const PROJECT_SIZE_WARNING_BYTES = FIRESTORE_DOCUMENT_LIMIT_BYTES * 0.6;
-
 /** Above this many pages a recipe-card deck keeps drawing only the pages near
     the reader, like a cookbook, instead of the whole deck up front. */
 const FULL_CARD_DECK_MAX_PAGES = 80;
@@ -470,6 +467,7 @@ const SIGN_IN_HINT_AFTER_RECIPES = 3;
 const NO_UPLOADS: string[] = [];
 
 export default function PrintPage() {
+  const waitingSince = useWaitingSince();
   useEffect(() => {
     const stableTimer = window.setTimeout(markPrintPreviewStable, PRINT_PREVIEW_STABILITY_MS);
     return () => window.clearTimeout(stableTimer);
@@ -2597,18 +2595,14 @@ export default function PrintPage() {
   // Fetch every recipe photo into the HTTP cache once the deck is up, so the
   // print decodes from cache instead of waiting on the network. Same
   // `no-referrer` as the card's own <img>, so hotlink-protected hosts answer
-  // this request exactly as they will answer the card's.
-  const printPhotoUrls = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          (items ?? [])
-            .map(bookImageOf)
-            .filter((src): src is string => Boolean(src) && !src!.startsWith("data:")),
-        ),
-      ),
-    [items, bookImageOf],
-  );
+  // this request exactly as they will answer the card's. Cards only: a
+  // cookbook's PDF renders on the server, so this was 89 MB of photos for a
+  // print that never happens (docs/perf-audit-2026-12).
+  const printPhotoUrls = useMemo(() => {
+    if (cookbookMode) return [];
+    const urls = (items ?? []).map(bookImageOf).filter((src): src is string => Boolean(src) && !src!.startsWith("data:"));
+    return Array.from(new Set(urls));
+  }, [items, bookImageOf, cookbookMode]);
   useEffect(() => {
     if (printPhotoUrls.length === 0) return;
     const warmed: HTMLImageElement[] = [];
@@ -3526,6 +3520,7 @@ export default function PrintPage() {
       } was updated in another tab. Choose OK to load that version, or Cancel to keep the edits in front of you and overwrite it.`,
     );
     if (loadNewer && conflictProjectId) {
+      forgetWorkingBase(); // the edits are declined: don't reopen them (refusedLocalCopy)
       window.location.assign(`/print?project=${encodeURIComponent(conflictProjectId)}`);
       return;
     }
@@ -4145,6 +4140,7 @@ export default function PrintPage() {
     // Most of a batch lands off screen (the page shows one recipe, and the
     // rail is hidden on a phone), so the count is news: rule 4 in useToast.
     onBatchAdded: (count) => showToast(`Imported ${count} recipes`),
+    onProjectFull: (info) => showErrorToast(projectFullMessage({ ...info, cookbook: cookbookMode })),
     importContext: cookbookMode
       ? { context: "cookbook", ...(cookbookProjectId ? { cookbookId: cookbookProjectId } : {}) }
       : { context: "recipe_cards" },
@@ -4861,7 +4857,9 @@ export default function PrintPage() {
             track("unsaved_edits_recovered", { source: unsaved === workingCopy ? "working_copy" : "shelf" });
             return;
           }
-          applyProject(project, "account");
+          // Edits the account refused ("Newer version found") reopen at their own base, so the save asks again.
+          const refused = refusedLocalCopy(project, workingCopy);
+          applyProject(refused ?? project, refused ? "recovered" : "account", refused ? { ...project, revision: refused.revision } : undefined);
           return;
         }
         if (shelved) {
@@ -8284,7 +8282,7 @@ export default function PrintPage() {
     projectContentPending ||
     cookbookAccessStatus === "loading"
   ) {
-    return <PrintLoadingScreen label={accountProjectId ? "Loading your project…" : "Preparing…"} />;
+    return <PrintLoadingScreen {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />;
   }
 
   /**
@@ -8314,7 +8312,7 @@ export default function PrintPage() {
       style={{ ...accentRoot.style, ...fontRoot.style }}
     >
       {measurers}
-      {bookOpening && <PrintLoadingScreen over label={accountProjectId ? "Loading your project…" : "Preparing…"} />}
+      {bookOpening && <PrintLoadingScreen over {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />}
       {/* The header sits in its own wrapper so `.recipe-print-page` stays a
           two-row grid (topbar, then the deck's `1fr` row). Keep it to two
           children. A signed-out cook is asked to make an account when they

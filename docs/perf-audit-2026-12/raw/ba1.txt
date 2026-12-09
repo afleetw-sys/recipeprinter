@@ -1,0 +1,10 @@
+BASE=http://127.0.0.1:3220 VARIANT=none node probe.mjs 175 1 1 before
+BASE=http://127.0.0.1:3221 VARIANT=none node probe.mjs 175 1 1 after
+BASE=http://127.0.0.1:3221 VARIANT=none node probe.mjs 175 1 1 after
+BASE=http://127.0.0.1:3220 VARIANT=none node probe.mjs 175 1 1 before
+BASE=http://127.0.0.1:3220 VARIANT=none node probe.mjs 175 1 1 before
+BASE=http://127.0.0.1:3221 VARIANT=none node probe.mjs 175 1 1 after
+BASE=http://127.0.0.1:3221 VARIANT=none node probe.mjs 175 1 4 after
+BASE=http://127.0.0.1:3220 VARIANT=none node probe.mjs 175 1 4 before
+BASE=http://127.0.0.1:3220 VARIANT=none node probe.mjs 400 1 1 before
+BASE=http://127.0.0.1:3221 VARIANT=none node probe.mjs 400 1 1 after

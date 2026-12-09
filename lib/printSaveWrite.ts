@@ -5,8 +5,9 @@ import type { materializeProjectPhotos, MaterializedPhotos } from "@/lib/photoSt
 import type { ProjectMeta } from "@/lib/project";
 import { printProjectFingerprint, SAVE_TIMEOUT_MS, type PendingSave } from "@/lib/printSave";
 import type { PrintProject } from "@/types/recipe";
-import { rememberWorkingBase } from "@/lib/workingBase";
+import { markWorkingCopyRefused, rememberWorkingBase } from "@/lib/workingBase";
 import { projectContentBytes, projectTooLargeToSave } from "@/lib/projectSize";
+import { contentLimitBytes } from "@/lib/projectContentParts";
 
 /** Why a save didn't land, for `project_save_failed`. */
 export type SaveFailureReason = "too_large" | "timeout" | "conflict" | "offline" | "permission" | "adoption" | "other";
@@ -177,7 +178,7 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     // of which it used to try on every edit. Still a failure the cook sees and
     // can retry, as before. Splitting the recipes across documents is the real
     // fix (docs/engineering-roadmap.md, A-5).
-    if (projectTooLargeToSave(contentBytes)) {
+    if (projectTooLargeToSave(contentBytes, contentLimitBytes())) {
       console.warn("RecipePrinter: this book is too big to save in one document", { recipeCount, contentBytes });
       reportFailure("too_large");
       ctx.setSaveStatus("error");
@@ -261,6 +262,7 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     const code = typeof error === "object" && error && "code" in error ? String((error as { code: unknown }).code) : undefined;
     if (ctx.isConflictError(error)) {
       reportFailure("conflict", code);
+      markWorkingCopyRefused();
       ctx.setSaveStatus("conflict");
     } else if (ctx.adoptionFailed()) {
       reportFailure("adoption", code);

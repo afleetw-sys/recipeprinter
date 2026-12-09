@@ -406,6 +406,11 @@ export function adaptPaprikaRecipe(value: unknown): Recipe | null {
   const servings = asString(data.servings);
   const source = asString(data.source);
   const tags = toTags(data.categories);
+  // `contributor` is not Paprika's: a customer who writes her own files adds
+  // it (2026-12-07). A record carrying it, even empty, was written by hand,
+  // so its Source, Link and Description are taken as written rather than
+  // guessed at as a website save. Paprika's own exports never have it.
+  const handWritten = "contributor" in data;
 
   return {
     title: title ?? "Untitled recipe",
@@ -413,14 +418,16 @@ export function adaptPaprikaRecipe(value: unknown): Recipe | null {
     // which we never keep (see `withoutWebsiteDescription` in lib/cookpilot.ts);
     // without a source link it is the cook's own. `notes` is always theirs, so
     // it lands in their own field rather than behind the website toggle.
-    description: sourceUrl ? undefined : paragraphText(data.description),
+    description: sourceUrl && !handWritten ? undefined : paragraphText(data.description),
     note: paragraphText(data.notes),
     sourceUrl,
     sourceName: source ?? (sourceUrl ? hostnameOf(sourceUrl) : undefined),
     // Paprika's Source, typed by the cook with no link saved alongside, is who
     // the recipe came from ("Aunt Ruth"): the card's own Source. One saved
     // from a website names the site, and its link prints instead.
-    contributor: source && !sourceUrl && !looksLikeSite(source) ? source : undefined,
+    contributor: handWritten || (source && !sourceUrl && !looksLikeSite(source)) ? source : undefined,
+    // Stored as `contributedBy`, shown as "Contributor" (lib/recipeFields.ts).
+    contributedBy: asString(data.contributor),
     // The cook's own groupings, so the printed Category shows them all.
     category: tags?.join(", "),
     prepTime: asString(data.prep_time),

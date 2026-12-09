@@ -253,6 +253,11 @@ above are on the safe side. `project_size_warning` reports the real figure.
    one is why it gets a design pass first.
 3. **Watch:** start A-5 as soon as any `project_size_warning` appears, or a book passes 300
    recipes.
+4. **Done (Initiative 1, step 3):** the capacity guard (`lib/projectCapacity.ts`). Adding stops at
+   80% of the document, in the queue, for every way a recipe gets in: an import is refused before
+   it's metered or parsed, a batch keeps what fits, and the cook is told the book has reached its
+   current capacity and their recipes are saved. Nothing already in a book is taken out. `project_capacity_reached` reports each
+   stop, and is a second A-5 trigger.
 
 ---
 

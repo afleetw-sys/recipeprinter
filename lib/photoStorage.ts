@@ -1,5 +1,6 @@
 import { getFirebaseAuth, firebaseConfigured } from "./firebase/client";
-import { fileToCoverBlob, normalizePhotoBlob } from "./coverPhoto";
+import { encodePreviewJpeg, fileToCoverBlob, normalizePhotoBlob } from "./coverPhoto";
+import { HAS_PREVIEW_SUFFIX, PREVIEW_MAX_DIMENSION, previewPathFor } from "./photoPreview";
 import type {
   CookbookFrontMatter,
   CoverConfig,
@@ -39,10 +40,34 @@ export function hasAccountSession(): boolean {
   }
 }
 
-function newPhotoPath(uid: string): string {
+/**
+ * How long a browser may keep a photo without asking again. Every photo path
+ * is written once and never overwritten (a new photo gets a new path), so a
+ * cached copy can never go stale. Without it Firebase serves
+ * `private, max-age=0` and every photo on every page was re-checked with the
+ * server on each visit (measured on staging, 2026-12-08). `private` keeps the
+ * download URL, which carries its token, out of shared caches.
+ */
+export const PHOTO_CACHE_CONTROL = "private, max-age=31536000, immutable";
+
+function newPhotoPath(uid: string, withPreview: boolean): string {
   const stamp = Date.now();
   const rand = Math.random().toString(36).slice(2, 10);
-  return `${recipePrinterUserPhotoRoot(uid)}/${stamp}-${rand}.jpg`;
+  return `${recipePrinterUserPhotoRoot(uid)}/${stamp}-${rand}${withPreview ? HAS_PREVIEW_SUFFIX : ".jpg"}`;
+}
+
+/**
+ * The miniature copy of `blob` (lib/photoPreview), or null when there's no
+ * point (already small) or it can't be made. Never stops the photo itself
+ * from being stored.
+ */
+async function previewOf(blob: Blob): Promise<Blob | null> {
+  try {
+    const preview = await encodePreviewJpeg(blob, PREVIEW_MAX_DIMENSION);
+    return preview.size > 0 && preview.size < blob.size * 0.8 ? preview : null;
+  } catch {
+    return null;
+  }
 }
 
 async function uploadBlob(blob: Blob): Promise<string> {
@@ -65,8 +90,20 @@ async function uploadBlob(blob: Blob): Promise<string> {
     import("./firebase/storage"),
   ]);
   const storage = getFirebaseStorage();
-  const objectRef = ref(storage, newPhotoPath(uid));
-  await uploadBytes(objectRef, blob, { contentType: blob.type || "image/jpeg" });
+  // The preview goes up first, so an original whose name says it has one
+  // always does. If it can't be stored the original goes up without the mark,
+  // and miniatures draw it as before.
+  const preview = await previewOf(blob);
+  let path = newPhotoPath(uid, Boolean(preview));
+  if (preview) {
+    try {
+      await uploadBytes(ref(storage, previewPathFor(path)), preview, { contentType: "image/jpeg", cacheControl: PHOTO_CACHE_CONTROL });
+    } catch {
+      path = newPhotoPath(uid, false);
+    }
+  }
+  const objectRef = ref(storage, path);
+  await uploadBytes(objectRef, blob, { contentType: blob.type || "image/jpeg", cacheControl: PHOTO_CACHE_CONTROL });
   return getDownloadURL(objectRef);
 }
 

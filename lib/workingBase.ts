@@ -40,6 +40,9 @@ interface WorkingBase {
   revision: number;
   /** The working copy has changed since `revision` was loaded or saved. */
   unsaved?: boolean;
+  /** Its save was refused because the account had moved on ("Newer version
+      found"), and the cook hasn't answered yet. */
+  refused?: boolean;
 }
 
 function isWorkingBase(value: unknown): value is WorkingBase {
@@ -76,6 +79,23 @@ export function markWorkingCopyEdited(): void {
   const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
   if (!isWorkingBase(base) || base.unsaved) return;
   writeWorkingBase({ ...base, unsaved: true });
+}
+
+/** The account refused this working copy's save because another tab or device
+    saved first. Kept until the cook answers, through a reload
+    (lib/unsavedLocalCopy `refusedLocalCopy`). Any later base clears it. */
+export function markWorkingCopyRefused(): void {
+  const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
+  if (!isWorkingBase(base) || !base.unsaved || base.refused) return;
+  writeWorkingBase({ ...base, refused: true });
+}
+
+/** Whether this tab's working copy of `projectId` holds edits the account
+    refused and the cook hasn't answered about. */
+export function workingCopyRefused(projectId: string | undefined): boolean {
+  if (!projectId) return false;
+  const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
+  return isWorkingBase(base) && base.projectId === projectId && Boolean(base.unsaved && base.refused);
 }
 
 /** The working copy has no saved version behind it any more (a new project). */

@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { IconButton } from "@/components/Controls";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -25,7 +26,8 @@ import {
   type LibrarySort,
 } from "@/lib/recipeLibrary";
 
-const PAGE_SIZE = 100;
+/** Rows drawn at first, and added each time the list nears its end. */
+const PAGE_SIZE = 50;
 
 function shortDate(timestamp: number): string {
   return Number.isFinite(timestamp) && timestamp > 0
@@ -96,7 +98,14 @@ const COLUMNS: Array<DataTableColumn<LibraryRow>> = [
       const [first, ...rest] = row.projects;
       return (
         <span className="block truncate" title={row.projects.map((ref) => ref.title).join(", ")}>
-          {first.title}
+          {/* Opens the project. Plain text at rest; the colour and underline
+              on hover or press say it's a link. */}
+          <Link
+            href={`/print?project=${encodeURIComponent(first.id)}`}
+            className="rounded-sm text-ink underline-offset-2 hover:text-accent-ink hover:underline active:text-accent-ink active:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-accent)]"
+          >
+            {first.title}
+          </Link>
           {rest.length > 0 && <span className="text-ink-soft"> and {rest.length} more</span>}
         </span>
       );
@@ -122,6 +131,7 @@ const COLUMNS: Array<DataTableColumn<LibraryRow>> = [
 export function RecipeLibrary({
   rows,
   loading,
+  loadingMore = false,
   error,
   onRetry,
   onStart,
@@ -129,6 +139,8 @@ export function RecipeLibrary({
 }: {
   rows: LibraryRow[];
   loading: boolean;
+  /** The rest of the projects are still being read. */
+  loadingMore?: boolean;
   error: string | null;
   onRetry: () => void;
   onStart: (chosen: LibraryRow[], cookbook: boolean) => void;
@@ -158,6 +170,22 @@ export function RecipeLibrary({
 
   const visible = useMemo(() => visibleLibraryRows(rows, { query, filter, sort }), [rows, query, filter, sort]);
   const chosen = useMemo(() => rows.filter((row) => selected.has(row.key)), [rows, selected]);
+
+  // Infinite scroll: more rows join as the end of the list nears.
+  const endRef = useRef<HTMLDivElement | null>(null);
+  const hasMore = visible.length > shown;
+  useEffect(() => {
+    const end = endRef.current;
+    if (!end || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setShown((count) => count + PAGE_SIZE);
+      },
+      { rootMargin: "0px 0px 800px 0px" },
+    );
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [hasMore, shown]);
 
   function toggle(key: string) {
     setSelected((current) => {
@@ -236,7 +264,14 @@ export function RecipeLibrary({
         <MenuChoiceButton
           label="Sort recipes"
           icon={<SortIcon size={ICON_SIZE.md} />}
-          sections={[{ options: SORT_OPTIONS, value: sort, onChange: setSort }]}
+          sections={[{
+            options: SORT_OPTIONS,
+            value: sort,
+            onChange: (next: LibrarySort) => {
+              setSort(next);
+              setShown(PAGE_SIZE);
+            },
+          }]}
         />
         <MenuChoiceButton
           label="Filter recipes"
@@ -289,11 +324,11 @@ export function RecipeLibrary({
         />
       )}
 
-      {visible.length > shown && (
-        <div className="flex justify-center">
-          <button type="button" className="btn btn-secondary btn-compact" onClick={() => setShown((count) => count + PAGE_SIZE)}>
-            Show more
-          </button>
+      {hasMore && <div ref={endRef} aria-hidden className="h-px" />}
+      {loadingMore && !hasMore && (
+        <div className="recipe-loading-state">
+          <SpinnerIcon size={ICON_SIZE.md} />
+          <span>Loading more recipes…</span>
         </div>
       )}
 
