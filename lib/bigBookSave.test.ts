@@ -16,6 +16,14 @@ import type { PrintProject, QueueItem, Section } from "@/types/recipe";
    in-memory map shared by the full SDK's transaction and Firestore Lite. */
 
 const store = vi.hoisted(() => new Map<string, Record<string, unknown>>());
+/** Firestore refuses a field set to `undefined`; an in-memory map doesn't. */
+const assertNoUndefined = vi.hoisted(() => {
+  const check = (value: unknown, path: string): void => {
+    if (value === undefined) throw new Error(`Unsupported field value: undefined (found in field ${path})`);
+    if (value && typeof value === "object") for (const [key, entry] of Object.entries(value)) check(entry, path ? `${path}.${key}` : key);
+  };
+  return (data: unknown) => check(data, "");
+});
 const live = vi.hoisted(() => ({ reads: 0 }));
 
 vi.mock("firebase/firestore", () => ({
@@ -28,6 +36,7 @@ vi.mock("firebase/firestore", () => ({
     body({
       get: async (ref: string) => ({ exists: () => store.has(ref), data: () => structuredClone(store.get(ref)) }),
       set: (ref: string, data: Record<string, unknown>) => {
+        assertNoUndefined(data);
         store.set(ref, structuredClone(data));
       },
       delete: (ref: string) => {
