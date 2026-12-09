@@ -1,53 +1,50 @@
 "use client";
 
 /**
- * The book's identity on the print page (A-1, step 1 of the `BookSession`
- * store in docs/print-architecture.md): which account document this working
- * copy is, the revision its next save must find, whether the account has been
- * checked for it, and which document it has ever been kept as.
+ * The book's identity on the print page (the `BookSession` store in
+ * docs/print-architecture.md; roadmap A-1): which account document this
+ * working copy is, the revision its next save must find, whether the account
+ * has been checked for it, and which document it has ever been kept as.
  *
- * Each change is one named call that writes the page's fields exactly as the
- * page wrote them inline before, so nothing a cook sees or saves changes. Each
- * call is also an event for `lib/book/identity.ts`, running in shadow: an
- * event the model calls impossible is reported once per kind and document
- * (`book_identity_anomaly`), so an early report never hides a later one about
- * another book. When that report has stayed quiet, the switch
- * makes saves read the model, and the refs go.
+ * `lib/book/identity.ts` is the one owner. Every change is one named call that
+ * applies an event to it, and everything else here is read from it: the save
+ * write reads `attachedId()` and `revision()` across its awaits, and the page
+ * renders from `savedProjectId`, `everKeptProjectId` and
+ * `projectAttachChecked`, a snapshot of the same state. An event the model
+ * calls impossible is still reported, once per kind and document
+ * (`book_identity_anomaly`), and the state still follows it, as the page's
+ * own fields did before the switch.
  *
- * `savedProjectIdRef` and `projectRevisionRef` stay refs for now because the
- * save write (lib/printSaveWrite.ts) runs across awaits and reads them there.
+ * The working copy's id (`workingId`) is the stored `meta.projectId`, or until
+ * the working copy has one, an id minted for this page load.
  */
 import { useCallback, useRef, useState } from "react";
 import type { AccountSaveStatus } from "@/components/AccountControl";
 import { createPrintProjectId } from "@/lib/printProjects";
 import type { PendingSave } from "@/lib/printSave";
 import { track } from "@/lib/analytics";
-import { NO_IDENTITY, transition, type AttachedHow, type IdentityEvent } from "@/lib/book/identity";
+import { NO_IDENTITY, saveTarget, transition, type AttachedHow, type BookIdentity, type IdentityEvent } from "@/lib/book/identity";
+
+function sameIdentity(a: BookIdentity, b: BookIdentity): boolean {
+  return a.account === b.account && a.attachedId === b.attachedId && a.revision === b.revision && a.checked === b.checked && a.everKept === b.everKept;
+}
 
 export function useBookIdentity() {
-  const [savedProjectId, setSavedProjectId] = useState<string | null>(null);
-  /** The authoritative id inside queued async saves, which can run before
-      React commits the state. State drives the UI. */
-  const savedProjectIdRef = useRef<string | null>(null);
-  const projectRevisionRef = useRef(0);
+  /** The identity itself. A ref because a queued save can run before React
+      commits; `shown` is what renders. */
+  const model = useRef(NO_IDENTITY);
+  const [shown, setShown] = useState(NO_IDENTITY);
   /** When the account copy was last written: a save landing here, or the
       saved document's own `updatedAt` when it was opened (`SaveCloudButton`). */
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
-  /** The project this page has saved to the account at least once. It
-      outlives the account copy: emptying a kept card job deletes that copy,
-      and when a recipe comes back the job is kept again rather than left
-      unsaved because it now holds a single card. */
-  const [everKeptProjectId, setEverKeptProjectId] = useState<string | null>(null);
-  /** Whether the working copy has been matched against this account's saved
-      documents yet. Autosave waits for it, so it can never mistake an
-      already-saved book for a brand-new one. */
-  const [projectAttachChecked, setProjectAttachChecked] = useState(false);
+  /** The id this working copy goes by until its metadata holds one. */
+  const [draftId] = useState(createPrintProjectId);
 
-  const model = useRef(NO_IDENTITY);
   const reported = useRef(new Set<string>());
   const apply = useCallback((event: IdentityEvent) => {
     const { state, anomaly } = transition(model.current, event);
     model.current = state;
+    setShown((previous) => (sameIdentity(previous, state) ? previous : state));
     if (!anomaly || event.type === "account_changed") return;
     const key = `${anomaly}:${"id" in event ? event.id : (state.attachedId ?? "")}`;
     if (reported.current.has(key)) return;
@@ -58,62 +55,58 @@ export function useBookIdentity() {
   /** Signed in, out, or as someone else: the last account's document, check
       and keep are not this one's. */
   const resetForAccount = useCallback((account: string | null) => {
-    savedProjectIdRef.current = null;
-    setSavedProjectId(null);
     setLastSavedAt(null);
-    setEverKeptProjectId(null);
-    projectRevisionRef.current = 0;
-    setProjectAttachChecked(false);
     apply({ type: "account_changed", account });
   }, [apply]);
 
   /** This working copy is the account document `id`, at `revision`.
       `updatedAt` is when that document was last written, when known. */
   const attach = useCallback((account: string, id: string, revision: number, how: AttachedHow, updatedAt?: number | null) => {
-    projectRevisionRef.current = revision;
-    savedProjectIdRef.current = id;
-    setSavedProjectId(id);
-    setEverKeptProjectId(id);
     if (updatedAt !== undefined) setLastSavedAt(updatedAt);
     apply({ type: "attached", account, id, revision, how });
   }, [apply]);
 
-  /** A save landed: lib/printSaveWrite.ts has already written the refs. */
-  const noteSaved = useCallback((id: string, account: string) => {
-    setSavedProjectId(id);
-    setEverKeptProjectId(id);
-    apply({ type: "attached", account, id, revision: projectRevisionRef.current, how: "saved" });
+  /** A save landed (lib/printSaveWrite.ts): `id` at `revision`. */
+  const noteSaved = useCallback((id: string, revision: number, account: string) => {
+    apply({ type: "attached", account, id, revision, how: "saved" });
   }, [apply]);
 
   /** A conflict is being overwritten: the destination's current revision. */
   const rereadRevision = useCallback((account: string, revision: number) => {
-    projectRevisionRef.current = revision;
     apply({ type: "revision_reread", account, revision });
   }, [apply]);
 
   /** An emptied card job's document was deleted: a draft again. */
   const detach = useCallback((account: string, id: string) => {
-    savedProjectIdRef.current = null;
-    setSavedProjectId(null);
     setLastSavedAt(null);
-    projectRevisionRef.current = 0;
     apply({ type: "detached", account, id });
   }, [apply]);
 
   /** The account's documents have answered for this working copy. */
   const markChecked = useCallback((account: string | null) => {
-    setProjectAttachChecked(true);
     apply({ type: "checked", account });
   }, [apply]);
 
+  /** The account document this working copy is right now, read at call time
+      (across a save's awaits). */
+  const attachedId = useCallback(() => model.current.attachedId, []);
+  /** The revision the next write must find, read at call time. */
+  const revision = useCallback(() => model.current.revision, []);
+  /** The working copy's id: its stored `meta.projectId`, else this page's. */
+  const workingId = useCallback((metaProjectId: string | null | undefined) => metaProjectId ?? draftId, [draftId]);
+  /** Where a save of this working copy goes, read at call time. */
+  const saveTargetFor = useCallback((workingCopyId: string) => saveTarget(model.current, workingCopyId), []);
+
   return {
-    savedProjectId,
-    savedProjectIdRef,
-    projectRevisionRef,
+    savedProjectId: shown.attachedId,
+    everKeptProjectId: shown.everKept,
+    projectAttachChecked: shown.checked,
     lastSavedAt,
     setLastSavedAt,
-    everKeptProjectId,
-    projectAttachChecked,
+    attachedId,
+    revision,
+    workingId,
+    saveTargetFor,
     resetForAccount,
     attach,
     noteSaved,
@@ -128,7 +121,7 @@ export function useBookIdentity() {
  * the save's status, how opening a bookmarked project turned out, and the
  * refs the save write and autosave read across awaits. Moved out of the page
  * unchanged; these have one owner now instead of being page locals handed to
- * three hooks. They go when A-1's switch makes saves read the model.
+ * three hooks. Which document the book is lives in `useBookIdentity`.
  */
 export function useSaveState(accountProjectId: string | null) {
   const [saveStatus, setSaveStatus] = useState<AccountSaveStatus | null>(null);
@@ -203,7 +196,6 @@ export function useSaveState(accountProjectId: string | null) {
       cleared as soon as the save it authorized has been attempted — an approval
       is for one write, not a standing permission. */
   const adoptionOverwriteApprovedRef = useRef(false);
-  const projectIdRef = useRef<string>(createPrintProjectId());
   return {
     saveStatus,
     setSaveStatus,
@@ -220,6 +212,5 @@ export function useSaveState(accountProjectId: string | null) {
     queuedSaveRef,
     flushOnHideRef,
     adoptionOverwriteApprovedRef,
-    projectIdRef,
   };
 }
