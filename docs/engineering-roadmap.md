@@ -49,19 +49,25 @@ see, data that can outgrow its storage, and a print page whose state has no clea
 
 ---
 
-## Now: the 2026-12-07 plan
+## Now: two initiatives, architecture first
 
-Approved by Amelia 2026-12-07, with three decisions: new tests wherever judgment says (CLAUDE.md
-updated), A-5 before Studio launches rather than on its trigger, and A-7 after A-1 to A-3. The
-reliability release (N-1 to N-9) shipped as PR #472; see "Done".
+Decided by Amelia 2026-12-07 (evening). There are two separate initiatives, and the first is finished
+before the second resumes:
 
-**Why the order.** The print page (9,600 lines, 76 effects, 102 pieces of state, identity in 8
-places) is where recurring bugs come from, and Studio will be built on it. Plan checks are spread
-over about 15 files (`lib/purchaseAccess.ts` covers Pro; cookbook access is checked separately in
-`cookbookProduct`, `cookbookAccess`, the cookbook PDF route and Black Friday code), so a third plan
-needs one answer to "what can this account do" first. Custom designs need one renderer (A-4).
+1. **Architecture, infrastructure, reliability and technical debt** (this section). Scoped by what a
+   clean, reliable, maintainable RecipePrinter needs, not by what any one feature depends on. No
+   dates; each step done properly, in dependency order, each its own PR with its tests, under the
+   release rules above.
+2. **Studio: pricing, entitlements, billing and features.** Paused. Its decisions and its build plan
+   live on branch `claude/studio` (commits 69518a5c, 849751f1, the plan model with `STUDIO_LIVE` in
+   db5238ee) and in the "Pro and Studio: the plan" Claude Doc. It resumes on top of the finished
+   foundation, so its plan, intents, stores and features have owners waiting for them.
 
-**Wave 1: small, contained, each its own commit**
+Earlier the same day: the waves plan (approved with three decisions: tests wherever judgment says,
+A-5 before Studio, A-7 after A-1 to A-3), then a Studio-first re-plan that deferred most of this to
+January. The Studio-first re-plan is withdrawn.
+
+**Wave 1: small, contained, each its own commit** (SHIPPED 2026-12-07 10:46 ET, PR 474, merge 9836df8f; every row below is live. Shipped about 2 hours after the reliability release on Amelia's say-so, not after the usual 24 hours, with #472 clean at its 2-hour check)
 
 | Item | Status |
 |---|---|
@@ -101,22 +107,28 @@ Done when: `app/print/page.tsx` holds no domain state (a few hundred lines, effe
 hand-off only), every row of the ownership tables in the architecture doc has one owner, and Studio's
 features were built in their owners rather than the page.
 
-**Wave 2: foundations before Studio, each in shippable steps**
+**Initiative 1: the order** (architecture steps are in docs/print-architecture.md)
 
-| # | Item | Steps |
+| # | Step | Status |
 |---|---|---|
-| P-1 | **One module for what each plan allows** (new 2026-12-07) | A pure function from entitlements and unlocks to capabilities, used by browser and server. 1) A characterization table of every current combination of purchases → what it allows today. 2) Move callers over with no behaviour change, the table proving it. Studio then becomes mostly data |
-| A-1 | One owner for "which document is this" | 1) Pure state machine with every transition tested, running in shadow (reports disagreements only). 2) The save reads from it (the one risky switch). 3) Delete the 8 refs |
-| A-4 | One render context for every renderer | Checked with the harness sweep, card export tests and a cookbook PDF comparison; mostly different files from A-1 |
-| A-2/A-3 | Workflows as steps; fewer props | Moved to architecture steps 6 and 7 (Wave 3) |
+| 1 | P-1 step 1: Print and card downloads ask one rule (`lib/access/cardJob.ts`, parity test) | Built on `claude/p1-access` (52cfb989); not shipped |
+| 2 | P-1: a data-driven plan model for today's products (Pro, single themes, per-book unlocks, gift credits, partners); server routes, then every browser purchase check, then the `Access` store. Studio later adds a plan row, not logic | Built on `claude/p1-access`: plan model (b03947a9), server routes (74b9e8ac), browser gates and `app/print/state/access.ts` (03fd30a6); not shipped |
+| 3 | Book capacity guard: adding recipes stops with a clear message before a book would pass ~80% of one document; every way a recipe gets in | Built on `claude/p1-access` (lib/projectCapacity.ts); not shipped |
+| 4 | A-1: one owner for "which document is this" (shadow, switch, delete the refs) | Shadow built on `claude/p1-access`: `lib/book/identity.ts` (attachment, revision, check, kept) runs beside the page's fields in `app/print/state/bookSession.ts` and reports `book_identity_anomaly`; zero anomalies across the real-page save tests, and every identity event (including emptying a kept card job and opening a link over newer device edits) now has a real-page test that fails if the model disagrees. Ships after P-1's report. Then, in its own release once production stays quiet: model opening (`projectLoading`, `loadedProjectIdRef`, `appliedProjectIdRef`, `projectAccess`), the working id (`projectIdRef`, `meta.projectId`), conflicts (`conflictProjectId`) and `currentProject`'s fallback chain; switch saves to read the model; delete the refs |
+| 5 | A-5: split large books across documents (after A-1, which gives the save one owner), with the device backup moved off shared localStorage | |
+| 6 | A-4: one render context for every renderer | |
+| 7 | `Output` store (the rest of A-12) | |
+| 8 | `lib/book/document.ts` + `BookStore`: settings, then content and undo | |
+| 9 | A-2: workflows | |
+| 10 | A-3: features read stores; the page becomes a composition root, budgets at their floor | |
+| 11 | A-6: legacy data cleanup (production count, dry run, go-ahead) | |
+| 12 | A-7: Next 15 / React 19 and the dependency refresh | |
+| 13 | S7 `frame-ancestors`; M9 recheck | |
 
-**Wave 3: before Studio launches**
+On watch with their triggers, not deferred: M1b, A-10, F3/F9/F11, S4, C1.
 
-| # | Item | Notes |
-|---|---|---|
-| A-5 | Split large books | Design pass first (the older-tab guard). Only books over ~350 recipes use the new form; existing books keep their exact format. Must be live before Collect recipes ships in Studio |
-| A-6 | Legacy data cleanup | Read-only production count now; deleting read paths after A-1 |
-| M2 | localStorage edit lifts the preview cap | Folded into Studio's preview-first build |
+**`/print` as it shrinks** (`app/print/page.tsx`; budgets in `scripts/print-architecture-check.mjs`
+drop with each row; target: a composition root of a few hundred lines)
 
 **Later, on the merits:** A-10, S4, F3/F9/F11, M1b, and "Leave alone". A-7 (Next 15 / React 19)
 was built early, on its own branch from production; it ships only after a staging rehearsal (report
@@ -198,6 +210,14 @@ remaining 26 advisories including the two image optimizer RCEs (15.5.29).
 - HEIC photo import on an iPhone (libheif-js 1.23).
 - Print on a real iPhone and Android phone, and Mac Safari (the Firestore pause before print).
 - Analytics on staging's own PostHog project: events still arrive with posthog-js 1.457.
+| Step | Lines | useState | useEffect | useRef | What left the page |
+|---|---|---|---|---|---|
+| Ratchet set (a86a5fe8) | 9,594 | 100 | 76 | 58 | |
+| Production 2026-12-07 (Wave 1, 9836df8f) | 9,542 | 97 | 73 | 58 | Toasts carry their own action; reliability fixes |
+| P-1 step 1 (52cfb989) | 9,529 | 97 | 73 | 58 | The card job's Pro locks, to `lib/access/cardJob.ts` |
+| P-1 browser gates, `Access` store (03fd30a6) | 9,500 | 95 | 72 | 58 | Every feature gate, to `lib/access/plans.ts`; the hand-off pass and effective customer info, to `app/print/state/access.ts` |
+| Capacity guard (d365bfa3) | 9,497 | 95 | 72 | 58 | The size warning threshold, to `lib/projectCapacity.ts` (the guard itself lives in the queue) |
+| A-1 shadow | 9,458 | 91 | 71 | 56 | Book identity (saved id, revision, last saved, ever kept, attach check), to `app/print/state/bookSession.ts`, with `lib/book/identity.ts` in shadow |
 
 ### Shipped 2026-12-07: the reliability release
 
@@ -245,7 +265,7 @@ above are on the safe side. `project_size_warning` reports the real figure.
    belongs with A-5, when there is something better to tell them. Every other save failure is reported with its
    reason too, and books past 60% of the limit report `project_size_warning` once per session,
    which is the trigger below.
-2. **Wave 3 (A-5), before Studio launches:** split recipe content across several documents in the same transaction
+2. **Initiative 1, step 5 (A-5):** split recipe content across several documents in the same transaction
    (`content/main` + `content/part-N`). Only books over the threshold use the new form, so every
    existing book keeps its exact format. Needs: a reader that understands both forms, deletion of
    stale parts when a book shrinks, a Firestore rules check for the new document ids, and a
@@ -253,6 +273,11 @@ above are on the safe side. `project_size_warning` reports the real figure.
    one is why it gets a design pass first.
 3. **Watch:** start A-5 as soon as any `project_size_warning` appears, or a book passes 300
    recipes.
+4. **Done (Initiative 1, step 3):** the capacity guard (`lib/projectCapacity.ts`). Adding stops at
+   80% of the document, in the queue, for every way a recipe gets in: an import is refused before
+   it's metered or parsed, a batch keeps what fits, and the cook is told the book has reached its
+   current capacity and their recipes are saved. Nothing already in a book is taken out. `project_capacity_reached` reports each
+   stop, and is a second A-5 trigger.
 
 ---
 
@@ -271,7 +296,7 @@ Every security finding from every audit, current state verified 2026-12-06.
 | — | Other dependency advisories (`npm audit --omit=dev`, triaged 2026-12-07) | None reachable. `@grpc/grpc-js` (via firebase): a gRPC *server* auth flaw, we are a client. `dompurify` (via posthog-js only): needs `IN_PLACE` mode with a node-removing hook. `websocket-driver`: a WebSocket *server* flaw, we are a client. `protobufjs`: parsing attacker `.proto` files, never done. `postcss`, `source-map-js`: build time. `nanoid`: negative or zero sizes, never passed. `npm audit fix` would move the Firebase SDK 12.15 → 12.19 and `re2js` a major version, so it goes with A-7's dependency refresh, tested with sign-in, not as a lockfile tidy-up. **Re-run with A-7 (2026-12-07):** six left, none reachable; see "A-7" under "Now" |
 | S7 | No security headers | `X-Content-Type-Options` and `Referrer-Policy` done `16351d55`. Later: `frame-ancestors`. Not now because `frame-ancestors` has to allow PostHog's heatmap view (it frames the site) and any partner embeds, and a wrong header on every response is a bad holiday surprise. CSP report-only first |
 | C1 | Cookbook PDF prints whatever is sent | Decided (Amelia, 2026-11-30): no rule. Optional hardening (refuse an id with no saved project) later |
-| M2 | localStorage edit lifts the cookbook preview cap and watermark (the PDF stays protected) | Wave 3, with Studio preview-first |
+| M2 | localStorage edit lifts the cookbook preview cap and watermark (the PDF stays protected) | With Studio (its preview rules decide it); downloads stay gated on the server |
 | — | `sharedRecipes` readable and listable by anyone (`firestore.rules:172`) | Done 2026-12-07: `get` only, deployed (Wave 1 notes). Was: check whether anything still reads it; then restrict to `get` or remove. Rules deploy needs a go-ahead |
 | — | `/api/pro/manage` has no rate limit or origin check | Wave 1 (it only returns the caller's own portal link) |
 | — | Signed-out RevenueCat lookups still live in `/api/card-export` and `/api/print-pass` | Wave 1 (purchases need sign-in now) |
@@ -290,7 +315,7 @@ Measured runtime is fine; the order is by how many recurring bugs each item remo
 | A-2 | **Workflows as explicit steps, not state + effects** | About 10 "pending" states and refs (print after checkout, add after buying, open on arrival, swap, replace, focus after import) fire from effects; 35 effects have hand-kept dependencies and depend on source order | Convert the ones with bug history first; `untilBookSettled` is the pattern |
 | A-3 | **Domain contexts with stable actions** | PrintDeck takes 95 props, PageRail 66, the config panel 50; every commit re-renders 6–9k components. Not slow yet, but nothing can be reasoned about alone | Falls out of A-1 and A-2. Don't split files for line count |
 | A-4 | **One render context for every renderer** | `/print`, `/export`, the harness and `/api/card-export` each assemble theme, fonts, scales and page looks by hand; N2 came from that | N-3 fixed today's gap: downloads send every `BOOK_SETTING_KEYS` setting, and the pure page-look rules moved to `lib/pageLookRules.ts` so a route can use them. This removes the pattern |
-| A-5 | **Split large books across documents** | See "Large cookbooks" | Wave 3, before Studio launches (decided 2026-12-07) |
+| A-5 | **Split large books across documents** | See "Large cookbooks" | Initiative 1, step 5 (after A-1) |
 | A-6 | **Legacy data cleanup** | `stashedCookbook` (nothing writes it, six readers), pre-split v1 project documents, old recovery keys in `lib/workingDraft.ts` | Count in production first (`scripts/legacy-collections-audit.mjs` pattern), dry run, go-ahead, then delete the read paths |
 | A-7 | **Next 15.5 / React upgrade and dependency refresh** | Remaining Next advisories, including two critical Image Optimization RCEs with no 14.x fix (fixed in 15.5.28+); Next 14 is out of support | Built on `claude/next15-react19` (Next 15.5.29, React 19.2), not shipped: waits on a staging rehearsal. See "A-7" under "Now" |
 | A-8 | **Bundle budget in CI** | `/print` own chunk 58 → 125 kB gzipped in three months | A failing size check, not a refactor |

@@ -190,7 +190,7 @@ interface PageRailProps {
   buyBookThenAdd: (then: () => void) => void;
   /** Whether the NEXT recipe added here would be the one that requires Pro —
       true once a project already has a recipe and the customer lacks Pro
-      (see `hasMultiRecipeEntitlement` in lib/recipePrinterPurchases.ts).
+      ("several_recipes" in lib/access/plans.ts).
       Purely visual: it only decides whether this header button shows a
       `ProBadge`. The actual gate lives once, in `openAddRecipeBelow` in
       app/print/page.tsx, which this button still calls unconditionally — so

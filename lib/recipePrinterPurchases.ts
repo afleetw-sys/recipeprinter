@@ -6,6 +6,8 @@ import type {
   Purchases,
   PurchasesError,
 } from "@revenuecat/purchases-js";
+import { cardJobLocks, proLockReasons, type ProLocks, type ProLockReason } from "@/lib/access/cardJob";
+import { PLANS, type Ownership } from "@/lib/access/plans";
 import {
   entitlementForTemplate,
   isPremiumTemplate,
@@ -35,7 +37,6 @@ import {
   BLACK_FRIDAY_PRO_MONTHLY_PRODUCT_ID,
   isBlackFridayLive,
 } from "@/lib/blackFriday";
-import { isProOnlyCardSize } from "@/lib/printTemplates";
 import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 import { revenueCatIdentityTransition } from "@/lib/purchaseAccess";
 import { localCurrenciesLive, type PricedProduct, type PriceSheet } from "@/lib/priceCurrency";
@@ -231,14 +232,18 @@ export function hasTemplateEntitlement(
  * "access model" tests for every combination this must hold for.
  */
 export function hasProEntitlement(customerInfo: CustomerInfo | null): boolean {
-  const pro = customerInfo?.entitlements.active[RECIPEPRINTER_PRO_ENTITLEMENT_ID];
-  if (!pro) return false;
+  return hasLiveEntitlement(customerInfo, RECIPEPRINTER_PRO_ENTITLEMENT_ID);
+}
+
+function hasLiveEntitlement(customerInfo: CustomerInfo | null, entitlementId: string): boolean {
+  const entitlement = customerInfo?.entitlements.active[entitlementId];
+  if (!entitlement) return false;
   // `active` was decided when customerInfo was fetched, and a page reads it
   // once per identity. Its own end date says whether it is still true now, so
-  // a tab left open past the end of Pro locks Pro features and meters imports
-  // again without a reload. A renewal the tab hasn't heard of yet is settled
-  // by the server: the meter's own check reads the webhook mirror.
-  const expiresAt = pro.expirationDate;
+  // a tab left open past the end of a plan locks its features and meters
+  // imports again without a reload. A renewal the tab hasn't heard of yet is
+  // settled by the server: the meter's own check reads the webhook mirror.
+  const expiresAt = entitlement.expirationDate;
   return !expiresAt || expiresAt.getTime() > Date.now();
 }
 
@@ -251,151 +256,52 @@ export function proEntitlementEndsAt(customerInfo: CustomerInfo | null): Date | 
   return pro?.expirationDate ?? null;
 }
 
-/**
- * Can this theme be selected without hitting the Pro paywall: owns it
- * outright (a legacy $1.99 purchase, still honored), or owns Pro (which
- * includes every theme). The one function every theme-lock check should call
- * — "owns this specific theme" and "owns Pro" must never be checked
- * separately, or the two can drift out of sync.
- */
-export function hasTemplateOrProEntitlement(
-  customerInfo: CustomerInfo | null,
-  template: RecipePrintTemplate,
-): boolean {
-  if (!isPremiumTemplate(template)) return true;
-  return hasTemplateEntitlement(customerInfo, template) || hasProEntitlement(customerInfo);
+export type { ProLocks, ProLockReason } from "@/lib/access/cardJob";
+
+/** What this customer owns, for lib/access/plans.ts: every plan whose
+    entitlement is live, and each single theme bought on its own. */
+export function ownershipFromCustomerInfo(customerInfo: CustomerInfo | null): Ownership {
+  return {
+    plans: new Set(
+      PLANS.filter((plan) => plan.entitlement !== null && hasLiveEntitlement(customerInfo, plan.entitlement)).map((plan) => plan.id),
+    ),
+    ownsTheme: (template) => isPremiumTemplate(template) && hasTemplateEntitlement(customerInfo, template),
+  };
 }
 
 /**
- * Can this card size be used right now, without hitting the Pro paywall.
- *
- * Free sizes (just "letter" today) are always allowed. A Pro-only size
- * (currently "card-6x4") needs an active Pro subscription — full stop, no
- * exception for a legacy template purchase. Owning a $1.99 theme grants that
- * theme, for use wherever it's otherwise allowed (a free "letter" page,
- * included); it was never a card-size purchase and does not become one.
- * This used to also check the customer's template entitlements as a
- * grandfather exception — removed, since owning a theme is no longer meant
- * to imply anything about card size at all.
- */
-export function canUseCardSize(
-  customerInfo: CustomerInfo | null,
-  cardSize: PrintCardSize,
-): boolean {
-  if (!isProOnlyCardSize(cardSize)) return true;
-  return hasProEntitlement(customerInfo);
-}
-
-/**
- * Can the current print job hold more than one recipe without hitting the
- * Pro paywall. Unlike a theme or a card size, there is nothing to grandfather
- * or preview here: adding a second recipe to one print job IS the premium
- * action, so it is either allowed (Pro) or it doesn't happen (see
- * `openAddRecipeBelow` in app/print/page.tsx, which checks this before ever
- * opening the add-recipe dialog rather than opening it and blocking the
- * result). Cookbook mode is a separate system with its own purchase model
- * and was always meant to hold many recipes — callers must check
- * `cookbookMode` themselves before applying this; it is not baked in here so
- * this function can be tested independently of that context.
- */
-export function hasMultiRecipeEntitlement(customerInfo: CustomerInfo | null): boolean {
-  return hasProEntitlement(customerInfo);
-}
-
-export interface ProLocks {
-  themeLocked: boolean;
-  cardSizeLocked: boolean;
-  fontScaleLocked: boolean;
-  multiRecipeLocked: boolean;
-  multiRecipeAddLocked: boolean;
-  proLocked: boolean;
-}
-
-/**
- * Every Pro-gate boolean the print page needs, computed in one pure,
- * independently-testable place — extracted out of app/print/page.tsx so this
- * logic (and every combination of entitlement/cookbook-mode/theme/card-size
- * it has to get right) can be pinned down by a test without rendering the
- * whole page. Pure extraction, no behavior change: matches exactly what
- * page.tsx computed inline before.
+ * Every Pro-gate boolean the print page needs, from what this customer owns
+ * (RevenueCat's customer info) and the one card-job rule the server applies
+ * too (lib/access/cardJob.ts, `cardJobLocks`). `customized` comes from
+ * `cardLooksCustomized`, never from fields picked by hand, so the page and
+ * `/api/card-export` can't disagree about what counts.
  */
 export function computeProLocks({
   customerInfo,
   cookbookMode,
   template,
-  selectedPremiumTemplate,
   cardSize,
   recipeCount,
-  fontScale = 1,
-  photoScale = 1,
-  accent = null,
-  artChanged = false,
-  layoutChanged = false,
-  elementTextSized = false,
+  customized = false,
 }: {
   customerInfo: CustomerInfo | null;
   cookbookMode: boolean;
   template: RecipePrintTemplate;
-  selectedPremiumTemplate: PremiumRecipePrintTemplate | null;
   cardSize: PrintCardSize;
   recipeCount: number;
-  /** The cook's text size (lib/fontScale.ts); anything but Normal is Pro on
-      recipe cards. Previewing it is free, like a locked theme. */
-  fontScale?: number;
-  /** The cook's photo size (lib/photoScale.ts): Pro the same way. */
-  photoScale?: number;
-  /** The theme's accent changed (lib/themeAccent.ts): Pro the same way. */
-  accent?: string | null;
-  /** One piece of art for every recipe where the theme takes turns (Poster's
-      band, Supper's utensil): Pro the same way. */
-  artChanged?: boolean;
-  /** Ingredients stacked above the steps, or lines between a recipe's
-      groups (lib/themeLooks.ts): Pro the same way. */
-  layoutChanged?: boolean;
-  /** A single element on a recipe card has a text size other than Normal
-      (lib/pageLooks.tsx): Pro the same way. */
-  elementTextSized?: boolean;
+  /** Anything in Customize theme, or a part's own text size
+      (`cardLooksCustomized`). Previewing it is free, like a locked theme. */
+  customized?: boolean;
 }): ProLocks {
-  // Every theme (and every Pro-only card size) is included with the cookbook
-  // purchase, so neither paywall applies while in cookbook mode — the
-  // cookbook unlock is the only gate there. Switching back to recipe cards
-  // restores normal gating.
-  const themeLocked =
-    Boolean(selectedPremiumTemplate) &&
-    !hasTemplateOrProEntitlement(customerInfo, template) &&
-    !cookbookMode;
-  const cardSizeLocked = !cookbookMode && !canUseCardSize(customerInfo, cardSize);
-  // A cookbook includes every theme, and how each looks with them: every
-  // part of Customize theme the panel crowns on a card (text size, photo
-  // size, accent, layout, dividers, a part's own size) is this one lock.
-  const fontScaleLocked =
-    !cookbookMode &&
-    (fontScale !== 1 ||
-      photoScale !== 1 ||
-      accent !== null ||
-      artChanged ||
-      layoutChanged ||
-      elementTextSized) &&
-    !hasProEntitlement(customerInfo);
-  // Printing more than one recipe in one job (outside a cookbook, which has
-  // its own separate purchase model) is its own Pro-gated capability — see
-  // `hasMultiRecipeEntitlement`. There's nothing to preview here the way a
-  // locked theme or card size can be: `openAddRecipeBelow` refuses to add a
-  // second recipe at all rather than adding it and only blocking Print.
-  const multiRecipeLocked =
-    !cookbookMode && !hasMultiRecipeEntitlement(customerInfo) && recipeCount > 1;
-  // Whether the NEXT add would be the locked one — reused by `openAddRecipeBelow`
-  // (the actual gate) and by the rail's badge (just the visual mark), so the
-  // two can never disagree about when Add more recipes is restricted.
-  const multiRecipeAddLocked =
-    !cookbookMode && recipeCount >= 1 && !hasMultiRecipeEntitlement(customerInfo);
-  // All three resolve to the same purchase now (RecipePrinter Pro) — see
-  // lib/purchaseAccess.ts's purchaseGate.
-  const proLocked = themeLocked || cardSizeLocked || fontScaleLocked || multiRecipeLocked;
-  return { themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, multiRecipeAddLocked, proLocked };
+  return cardJobLocks({
+    owned: ownershipFromCustomerInfo(customerInfo),
+    cookbookMode,
+    template,
+    cardSize,
+    recipeCount,
+    customized,
+  });
 }
-
-export type ProLockReason = "theme" | "card_size" | "font_size" | "multi_recipe";
 
 /**
  * Whether an import arriving from a landing page or the homepage replaces the
@@ -448,12 +354,7 @@ export function activeProLockReasons(
   trigger: string,
 ): ProLockReason[] {
   if (trigger === "add_more_recipes" || trigger === "multi_recipe_found") return ["multi_recipe"];
-  const reasons: ProLockReason[] = [];
-  if (locks.themeLocked) reasons.push("theme");
-  if (locks.cardSizeLocked) reasons.push("card_size");
-  if (locks.fontScaleLocked) reasons.push("font_size");
-  if (locks.multiRecipeLocked) reasons.push("multi_recipe");
-  return reasons;
+  return proLockReasons(locks);
 }
 
 /**

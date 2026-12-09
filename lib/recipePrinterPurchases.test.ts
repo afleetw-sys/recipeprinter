@@ -3,19 +3,32 @@ import type { CustomerInfo } from "@revenuecat/purchases-js";
 import {
   activeProLockReasons,
   authenticatedProManagementUrl,
-  canUseCardSize,
   captureImportStartsFresh,
   computeProLocks,
-  hasMultiRecipeEntitlement,
   hasProEntitlement,
   hasTemplateEntitlement,
-  hasTemplateOrProEntitlement,
+  ownershipFromCustomerInfo,
   proSubscriptionDetails,
 } from "./recipePrinterPurchases";
 import { synthesizeCustomerInfoFromMirror } from "./proAccessFallback";
 import { meterGateFor } from "./importMeter";
 import { FONT_SCALES } from "./fontScale";
 import { PHOTO_SCALES } from "./photoScale";
+import { cardLooksCustomized } from "./access/cardJob";
+import { lookFor, normalizeThemeLooks } from "./themeLooks";
+import { canUse, ON_CARDS, type Feature } from "@/lib/access/plans";
+
+/** A feature gate as the print page asks it (lib/access/plans.ts), from
+    RevenueCat's customer info through the browser's ownership adapter. */
+function can(customerInfo: CustomerInfo | null, feature: Feature): boolean {
+  return canUse(ownershipFromCustomerInfo(customerInfo), feature, ON_CARDS);
+}
+
+/** Whether a Document-theme look stored with these values counts as
+    customized, through the same path the print page and the server take. */
+function customizedWith(look: { fontScale?: number; photoScale?: number }): boolean {
+  return cardLooksCustomized({ look: lookFor(normalizeThemeLooks({ document: look }, {}), "document"), pageLooks: undefined, recipeIds: [] });
+}
 
 /**
  * A minimal `CustomerInfo` stand-in: every function under test only ever
@@ -79,44 +92,44 @@ describe("hasTemplateEntitlement / hasProEntitlement", () => {
   });
 });
 
-describe("hasTemplateOrProEntitlement", () => {
+describe("a theme gate, from customer info", () => {
   test("a free theme is never locked, with or without any entitlement", () => {
-    expect(hasTemplateOrProEntitlement(null, "document")).toBe(true);
-    expect(hasTemplateOrProEntitlement(NO_ENTITLEMENTS, "pantry")).toBe(true);
+    expect(can(null, { kind: "theme", template: "document" })).toBe(true);
+    expect(can(NO_ENTITLEMENTS, { kind: "theme", template: "pantry" })).toBe(true);
   });
 
   test("a legacy owner unlocks only the specific theme they bought", () => {
     const owner = customerWith({ template_heirloom: {} });
-    expect(hasTemplateOrProEntitlement(owner, "heirloom")).toBe(true);
-    expect(hasTemplateOrProEntitlement(owner, "bistro")).toBe(false);
+    expect(can(owner, { kind: "theme", template: "heirloom" })).toBe(true);
+    expect(can(owner, { kind: "theme", template: "bistro" })).toBe(false);
   });
 
   test("Pro unlocks every premium theme", () => {
     const pro = customerWith({ pro: {} });
-    expect(hasTemplateOrProEntitlement(pro, "heirloom")).toBe(true);
-    expect(hasTemplateOrProEntitlement(pro, "bistro")).toBe(true);
-    expect(hasTemplateOrProEntitlement(pro, "keepsake")).toBe(true);
+    expect(can(pro, { kind: "theme", template: "heirloom" })).toBe(true);
+    expect(can(pro, { kind: "theme", template: "bistro" })).toBe(true);
+    expect(can(pro, { kind: "theme", template: "keepsake" })).toBe(true);
   });
 
   test("a brand-new free user is locked out of every premium theme", () => {
-    expect(hasTemplateOrProEntitlement(NO_ENTITLEMENTS, "heirloom")).toBe(false);
+    expect(can(NO_ENTITLEMENTS, { kind: "theme", template: "heirloom" })).toBe(false);
   });
 });
 
-describe("canUseCardSize", () => {
+describe("a card size gate, from customer info", () => {
   test("the free 'letter' size is always allowed, regardless of entitlement", () => {
-    expect(canUseCardSize(null, "letter")).toBe(true);
-    expect(canUseCardSize(NO_ENTITLEMENTS, "letter")).toBe(true);
+    expect(can(null, { kind: "card_size", cardSize: "letter" })).toBe(true);
+    expect(can(NO_ENTITLEMENTS, { kind: "card_size", cardSize: "letter" })).toBe(true);
   });
 
   test("a brand-new free user cannot use card-6x4", () => {
-    expect(canUseCardSize(NO_ENTITLEMENTS, "card-6x4")).toBe(false);
-    expect(canUseCardSize(null, "card-6x4")).toBe(false);
+    expect(can(NO_ENTITLEMENTS, { kind: "card_size", cardSize: "card-6x4" })).toBe(false);
+    expect(can(null, { kind: "card_size", cardSize: "card-6x4" })).toBe(false);
   });
 
   test("Pro unlocks card-6x4", () => {
     const pro = customerWith({ pro: {} });
-    expect(canUseCardSize(pro, "card-6x4")).toBe(true);
+    expect(can(pro, { kind: "card_size", cardSize: "card-6x4" })).toBe(true);
   });
 
   test("a legacy theme owner does NOT get card-6x4 — owning a theme was never a card-size purchase", () => {
@@ -125,26 +138,26 @@ describe("canUseCardSize", () => {
     // That exception is gone: 4x6 is Pro-only for everyone now, no matter
     // which theme is selected or owned.
     const owner = customerWith({ template_heirloom: {} });
-    expect(canUseCardSize(owner, "card-6x4")).toBe(false);
+    expect(can(owner, { kind: "card_size", cardSize: "card-6x4" })).toBe(false);
   });
 });
 
-describe("hasMultiRecipeEntitlement", () => {
+describe("the several-recipes gate, from customer info", () => {
   test("a free user cannot print multiple recipes at once", () => {
-    expect(hasMultiRecipeEntitlement(null)).toBe(false);
-    expect(hasMultiRecipeEntitlement(NO_ENTITLEMENTS)).toBe(false);
+    expect(can(null, { kind: "several_recipes" })).toBe(false);
+    expect(can(NO_ENTITLEMENTS, { kind: "several_recipes" })).toBe(false);
   });
 
   test("Pro can", () => {
-    expect(hasMultiRecipeEntitlement(customerWith({ pro: {} }))).toBe(true);
+    expect(can(customerWith({ pro: {} }), { kind: "several_recipes" })).toBe(true);
   });
 
   test("a legacy theme owner cannot — a template purchase never included this", () => {
-    expect(hasMultiRecipeEntitlement(customerWith({ template_heirloom: {} }))).toBe(false);
+    expect(can(customerWith({ template_heirloom: {} }), { kind: "several_recipes" })).toBe(false);
   });
 
   test("a cookbook purchase (as RevenueCat sees it) does not grant it either", () => {
-    expect(hasMultiRecipeEntitlement(customerWith({ cookbook: {} }))).toBe(false);
+    expect(can(customerWith({ cookbook: {} }), { kind: "several_recipes" })).toBe(false);
   });
 });
 
@@ -171,53 +184,53 @@ describe("access model — every ownership state stays distinct", () => {
 
   test("free: no theme, no card size beyond letter, no multi-recipe", () => {
     expect(hasProEntitlement(freeUser)).toBe(false);
-    expect(hasTemplateOrProEntitlement(freeUser, "heirloom")).toBe(false);
-    expect(canUseCardSize(freeUser, "letter")).toBe(true);
-    expect(canUseCardSize(freeUser, "card-6x4")).toBe(false);
-    expect(hasMultiRecipeEntitlement(freeUser)).toBe(false);
+    expect(can(freeUser, { kind: "theme", template: "heirloom" })).toBe(false);
+    expect(can(freeUser, { kind: "card_size", cardSize: "letter" })).toBe(true);
+    expect(can(freeUser, { kind: "card_size", cardSize: "card-6x4" })).toBe(false);
+    expect(can(freeUser, { kind: "several_recipes" })).toBe(false);
   });
 
   test("monthly and annual Pro grant identical access — billing cycle never changes what's unlocked", () => {
     for (const pro of [monthlyPro, annualPro]) {
       expect(hasProEntitlement(pro)).toBe(true);
-      expect(hasTemplateOrProEntitlement(pro, "heirloom")).toBe(true);
-      expect(hasTemplateOrProEntitlement(pro, "bistro")).toBe(true);
-      expect(canUseCardSize(pro, "card-6x4")).toBe(true);
-      expect(hasMultiRecipeEntitlement(pro)).toBe(true);
+      expect(can(pro, { kind: "theme", template: "heirloom" })).toBe(true);
+      expect(can(pro, { kind: "theme", template: "bistro" })).toBe(true);
+      expect(can(pro, { kind: "card_size", cardSize: "card-6x4" })).toBe(true);
+      expect(can(pro, { kind: "several_recipes" })).toBe(true);
     }
   });
 
   test("legacy theme owner: only that one theme, nothing else Pro grants", () => {
     expect(hasProEntitlement(legacyOwner)).toBe(false);
-    expect(hasTemplateOrProEntitlement(legacyOwner, "heirloom")).toBe(true);
-    expect(hasTemplateOrProEntitlement(legacyOwner, "bistro")).toBe(false);
-    expect(canUseCardSize(legacyOwner, "card-6x4")).toBe(false);
-    expect(hasMultiRecipeEntitlement(legacyOwner)).toBe(false);
+    expect(can(legacyOwner, { kind: "theme", template: "heirloom" })).toBe(true);
+    expect(can(legacyOwner, { kind: "theme", template: "bistro" })).toBe(false);
+    expect(can(legacyOwner, { kind: "card_size", cardSize: "card-6x4" })).toBe(false);
+    expect(can(legacyOwner, { kind: "several_recipes" })).toBe(false);
     // The one thing a legacy owner is explicitly guaranteed: their theme on
     // an otherwise free Full Page setup still just works.
-    expect(canUseCardSize(legacyOwner, "letter")).toBe(true);
+    expect(can(legacyOwner, { kind: "card_size", cardSize: "letter" })).toBe(true);
   });
 
   test("cookbook owner (per RevenueCat): grants nothing here — cookbook access is checked elsewhere, per project", () => {
     expect(hasProEntitlement(cookbookOwner)).toBe(false);
-    expect(hasTemplateOrProEntitlement(cookbookOwner, "heirloom")).toBe(false);
-    expect(canUseCardSize(cookbookOwner, "card-6x4")).toBe(false);
-    expect(hasMultiRecipeEntitlement(cookbookOwner)).toBe(false);
+    expect(can(cookbookOwner, { kind: "theme", template: "heirloom" })).toBe(false);
+    expect(can(cookbookOwner, { kind: "card_size", cardSize: "card-6x4" })).toBe(false);
+    expect(can(cookbookOwner, { kind: "several_recipes" })).toBe(false);
   });
 
   test("legacy theme + cookbook: the two combine additively, never adding up to Pro", () => {
     expect(hasProEntitlement(legacyOwnerWithCookbook)).toBe(false);
-    expect(hasTemplateOrProEntitlement(legacyOwnerWithCookbook, "heirloom")).toBe(true);
-    expect(hasTemplateOrProEntitlement(legacyOwnerWithCookbook, "bistro")).toBe(false);
-    expect(canUseCardSize(legacyOwnerWithCookbook, "card-6x4")).toBe(false);
-    expect(hasMultiRecipeEntitlement(legacyOwnerWithCookbook)).toBe(false);
+    expect(can(legacyOwnerWithCookbook, { kind: "theme", template: "heirloom" })).toBe(true);
+    expect(can(legacyOwnerWithCookbook, { kind: "theme", template: "bistro" })).toBe(false);
+    expect(can(legacyOwnerWithCookbook, { kind: "card_size", cardSize: "card-6x4" })).toBe(false);
+    expect(can(legacyOwnerWithCookbook, { kind: "several_recipes" })).toBe(false);
   });
 
   test("Pro + legacy + cookbook together: Pro alone accounts for everything Pro grants", () => {
     expect(hasProEntitlement(proWithLegacyAndCookbook)).toBe(true);
-    expect(hasTemplateOrProEntitlement(proWithLegacyAndCookbook, "bistro")).toBe(true);
-    expect(canUseCardSize(proWithLegacyAndCookbook, "card-6x4")).toBe(true);
-    expect(hasMultiRecipeEntitlement(proWithLegacyAndCookbook)).toBe(true);
+    expect(can(proWithLegacyAndCookbook, { kind: "theme", template: "bistro" })).toBe(true);
+    expect(can(proWithLegacyAndCookbook, { kind: "card_size", cardSize: "card-6x4" })).toBe(true);
+    expect(can(proWithLegacyAndCookbook, { kind: "several_recipes" })).toBe(true);
   });
 });
 
@@ -267,7 +280,6 @@ describe("computeProLocks — the print page's Pro-gate matrix", () => {
   const baseArgs = {
     cookbookMode: false,
     template: "classic" as const,
-    selectedPremiumTemplate: null,
     cardSize: "card-6x4" as const,
     recipeCount: 1,
   };
@@ -337,7 +349,7 @@ describe("computeProLocks — the print page's Pro-gate matrix", () => {
   test("a legacy $1.99 theme owner without Pro: their theme works, but 4x6 stays locked", () => {
     const owner = customerWith({ template_heirloom: {} });
     expect(
-      computeProLocks({ ...baseArgs, customerInfo: owner, template: "heirloom", selectedPremiumTemplate: "heirloom" })
+      computeProLocks({ ...baseArgs, customerInfo: owner, template: "heirloom" })
         .themeLocked,
     ).toBe(false);
     expect(computeProLocks({ ...baseArgs, customerInfo: owner }).cardSizeLocked).toBe(true);
@@ -354,14 +366,15 @@ describe("computeProLocks — the print page's Pro-gate matrix", () => {
   });
 
   test("any text size but Normal locks Print on cards for a free account, never in a cookbook or for Pro", () => {
-    const free = { ...baseArgs, customerInfo: NO_ENTITLEMENTS, cardSize: "letter" as const };
+    const free = { ...baseArgs, customerInfo: NO_ENTITLEMENTS, template: "document" as const, cardSize: "letter" as const };
     const pro = { ...free, customerInfo: customerWith({ pro: { productIdentifier: "pro_monthly" } }) };
     for (const fontScale of FONT_SCALES) {
       const changed = fontScale !== 1;
-      expect(computeProLocks({ ...free, fontScale }).fontScaleLocked, `free at ${fontScale}`).toBe(changed);
-      expect(computeProLocks({ ...free, fontScale }).proLocked, `free at ${fontScale}`).toBe(changed);
-      expect(computeProLocks({ ...free, fontScale, cookbookMode: true }).proLocked, `cookbook at ${fontScale}`).toBe(false);
-      expect(computeProLocks({ ...pro, fontScale }).proLocked, `Pro at ${fontScale}`).toBe(false);
+      const customized = customizedWith({ fontScale });
+      expect(computeProLocks({ ...free, customized }).fontScaleLocked, `free at ${fontScale}`).toBe(changed);
+      expect(computeProLocks({ ...free, customized }).proLocked, `free at ${fontScale}`).toBe(changed);
+      expect(computeProLocks({ ...free, customized, cookbookMode: true }).proLocked, `cookbook at ${fontScale}`).toBe(false);
+      expect(computeProLocks({ ...pro, customized }).proLocked, `Pro at ${fontScale}`).toBe(false);
     }
   });
 
@@ -369,13 +382,14 @@ describe("computeProLocks — the print page's Pro-gate matrix", () => {
   // never part of the lock, so it printed without Pro. Every size the panel
   // crowns locks Print, on cards only, and never for Pro.
   test("any photo size but Normal locks Print on cards for a free account, never in a cookbook or for Pro", () => {
-    const free = { ...baseArgs, customerInfo: NO_ENTITLEMENTS, cardSize: "letter" as const };
+    const free = { ...baseArgs, customerInfo: NO_ENTITLEMENTS, template: "document" as const, cardSize: "letter" as const };
     const pro = { ...free, customerInfo: customerWith({ pro: { productIdentifier: "pro_monthly" } }) };
     for (const photoScale of PHOTO_SCALES) {
       const changed = photoScale !== 1;
-      expect(computeProLocks({ ...free, photoScale }).proLocked, `free at ${photoScale}`).toBe(changed);
-      expect(computeProLocks({ ...free, photoScale, cookbookMode: true }).proLocked, `cookbook at ${photoScale}`).toBe(false);
-      expect(computeProLocks({ ...pro, photoScale }).proLocked, `Pro at ${photoScale}`).toBe(false);
+      const customized = customizedWith({ photoScale });
+      expect(computeProLocks({ ...free, customized }).proLocked, `free at ${photoScale}`).toBe(changed);
+      expect(computeProLocks({ ...free, customized, cookbookMode: true }).proLocked, `cookbook at ${photoScale}`).toBe(false);
+      expect(computeProLocks({ ...pro, customized }).proLocked, `Pro at ${photoScale}`).toBe(false);
     }
   });
 

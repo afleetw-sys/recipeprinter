@@ -1,5 +1,7 @@
 "use client";
 
+import { cardLooksCustomized, partTextSized } from "@/lib/access/cardJob";
+import { accessFor, canUse, ON_CARDS, plansInclude } from "@/lib/access/plans";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type SetStateAction } from "react";
 import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -118,15 +120,12 @@ import { printDocumentTitle } from "@/lib/printDocumentTitle";
 import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
 import { runPrintAttempt, type PrintAttempt } from "@/lib/printAttempt";
 import {
-  arrivedPrintPass,
   openInSafari,
   packPrintHandoff,
   prepareLocalPhotos,
   printHandoffUrl,
   requestPrintPass,
   seedPrintHandoff,
-  verifyPrintPass,
-  withPrintPass,
 } from "@/lib/printHandoff";
 import { applyRecipeTargetEdit, useRecipeInlineEditor } from "@/lib/useRecipeInlineEditor";
 import { useRailDrag, type RailDragKind, type RailDropResolved } from "@/lib/useRailDrag";
@@ -183,13 +182,11 @@ import {
   activeProLockReasons,
   captureImportStartsFresh,
   computeProLocks,
-  hasMultiRecipeEntitlement,
   hasProEntitlement,
-  hasTemplateOrProEntitlement,
   type ProLockReason,
 } from "@/lib/recipePrinterPurchases";
-import type { CustomerInfo } from "@revenuecat/purchases-js";
-import { resolveEffectiveCustomerInfo } from "@/lib/proAccessFallback";
+import { useAccountAccess } from "@/app/print/state/access";
+import { useBookIdentity } from "@/app/print/state/bookSession";
 import { cookbookOfferFor, isSaleDiscount } from "@/lib/cookbookProduct";
 import { wasProBeforeBlackFriday } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
@@ -250,10 +247,8 @@ import { useFreeThemeOnOpen } from "@/lib/useFreeThemeOnOpen";
 import { DEFAULT_FONT_SCALE, type FontScale } from "@/lib/fontScale";
 import {
   collagePhotoElement,
-  hasNonNormalTextSize,
   ownPageAddress,
   ownPageElements,
-  prunePageLooks,
   REPEATED_PART_ADDRESSES,
   recipePageAddress,
   sectionPageAddress,
@@ -323,7 +318,7 @@ import {
 import { useToast } from "@/lib/useToast";
 import { printProjectFingerprint, type PendingSave } from "@/lib/printSave";
 import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
-import { FIRESTORE_DOCUMENT_LIMIT_BYTES } from "@/lib/projectSize";
+import { PROJECT_SIZE_WARNING_BYTES, projectFullMessage } from "@/lib/projectCapacity";
 import { autosaveVerdict, hasSomethingToSave, keepsItself, LOADED_BASELINE, shouldFlushOnHide, shouldSaveOnLeave } from "@/lib/printAutosave";
 import { readRailWidths, writeRailWidths, type RailWidthMode, type RailWidths } from "@/lib/railWidth";
 import { organizeFlipProgress } from "@/lib/organizeFlip";
@@ -365,9 +360,6 @@ const DECK_ZOOM_MIN = 0.5;
 const DECK_ZOOM_MAX = 2;
 /** The same bounds, as the object the pinch gesture wants. */
 const DECK_ZOOM_BOUNDS = { min: DECK_ZOOM_MIN, max: DECK_ZOOM_MAX };
-/** A book this far toward Firestore's one-document limit is reported once. */
-const PROJECT_SIZE_WARNING_BYTES = FIRESTORE_DOCUMENT_LIMIT_BYTES * 0.6;
-
 /** Above this many pages a recipe-card deck keeps drawing only the pages near
     the reader, like a cookbook, instead of the whole deck up front. */
 const FULL_CARD_DECK_MAX_PAGES = 80;
@@ -785,23 +777,10 @@ export default function PrintPage() {
   const [pendingAddSectionId, setPendingAddSectionId] = useState<string | null>(null);
   const [pendingAddIndex, setPendingAddIndex] = useState<number | null>(null);
   const [pendingAddAfterRecipeId, setPendingAddAfterRecipeId] = useState<string | null>(null);
-  const [savedProjectId, setSavedProjectId] = useState<string | null>(null);
-  // State drives the UI; the ref is the authoritative identity inside queued
-  // async saves, which can run before React commits the state update.
-  const savedProjectIdRef = useRef<string | null>(null);
+  // Which account document this working copy is (app/print/state/bookSession.ts).
+  const identity = useBookIdentity();
+  const { savedProjectId, savedProjectIdRef, projectRevisionRef, lastSavedAt, setLastSavedAt, everKeptProjectId, projectAttachChecked } = identity;
   const [saveStatus, setSaveStatus] = useState<AccountSaveStatus | null>(null);
-  /** When the account copy was last written: a save landing here, or the
-      saved document's own `updatedAt` when it was opened. The saved cloud's
-      popover says how long ago (`SaveCloudButton`). */
-  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
-  /**
-   * The project this page has saved to the account at least once. It outlives
-   * the account copy itself: emptying a kept job deletes that copy (see the
-   * emptied-book effect), and when a recipe comes back (Undo, or adding one)
-   * the job is still one the cook asked to keep, so it is kept again rather
-   * than left unsaved because it now holds a single card.
-   */
-  const [everKeptProjectId, setEverKeptProjectId] = useState<string | null>(null);
   const [projectLoading, setProjectLoading] = useState(Boolean(accountProjectId));
   /**
    * How opening a bookmarked `?project=` link turned out.
@@ -816,11 +795,6 @@ export default function PrintPage() {
   const [projectAccess, setProjectAccess] = useState<
     "needs-auth" | "missing" | "failed" | null
   >(null);
-  // Whether the working copy has been matched against the account's saved
-  // documents yet (see the reattach effect below). Autosave waits for this so it
-  // can never mistake an already-saved book for a brand-new one.
-  const [projectAttachChecked, setProjectAttachChecked] = useState(false);
-  const projectRevisionRef = useRef(0);
   const lastSavedFingerprintRef = useRef<string | null>(null);
   /**
    * Whether the LAST successful save agreed with the mode being edited right
@@ -951,18 +925,13 @@ export default function PrintPage() {
    * inherit an answer about the old one.
    */
   useEffect(() => {
-    savedProjectIdRef.current = null;
-    setSavedProjectId(null);
-    setLastSavedAt(null);
-    // Asked to keep in the last account, not this one.
-    setEverKeptProjectId(null);
-    projectRevisionRef.current = 0;
+    // Its document, revision, check and keep belonged to the last account.
+    identity.resetForAccount(cookPilotUser?.uid ?? null);
     lastSavedFingerprintRef.current = null;
     lastAttemptedFingerprintRef.current = null;
     // An approval to overwrite was given for one document in one account. It is
     // not permission to write over anything in the next one.
     adoptionOverwriteApprovedRef.current = false;
-    setProjectAttachChecked(false);
     // A "Saved" left over from the previous account is a claim about a document
     // this one may not even have.
     setSaveStatus(null);
@@ -3333,7 +3302,7 @@ export default function PrintPage() {
         setSaveStatus(status);
         if (status === "saved") setLastSavedAt(Date.now());
       },
-      setSavedProjectId,
+      setSavedProjectId: identity.noteSaved,
       showToast,
       adoptUploadedPhotos: (uploaded) => queue.adoptUploadedPhotos(uploaded),
       adoptUploadedMetaPhotos: (uploaded) => projectMeta.adoptUploadedPhotoUrls(uploaded),
@@ -3482,7 +3451,7 @@ export default function PrintPage() {
       // the content wholesale, so fetching it first would be a megabyte read
       // whose result is discarded a line later.
       const remote = await loadPrintProjectHead(cookPilotUser.uid, conflictProjectId);
-      projectRevisionRef.current = Number(remote?.revision ?? 0);
+      identity.rereadRevision(cookPilotUser.uid, Number(remote?.revision ?? 0));
       rememberWorkingBase(conflictProjectId, projectRevisionRef.current);
       lastAttemptedFingerprintRef.current = null;
       // A conflict raised by ADOPTION leaves no save identity to advance — not
@@ -3631,50 +3600,18 @@ export default function PrintPage() {
     readWhenEmpty: Boolean(projectMeta.meta.cookbookMode),
   });
 
-  // The live RevenueCat read whenever it succeeded — even confirming
-  // "nothing owned" — or, only when that live check itself failed, a
-  // bounded fallback built from the last server-verified Firestore mirror.
-  // Every entitlement predicate downstream (via `computeProLocks`) reads
-  // this instead of the raw `customerInfo`, so an already-verified paying
-  // user isn't randomly locked out by a momentary RevenueCat/network outage
-  // — and a mirror that's actually past its real expiration still fails
-  // locked, recomputed against the current clock on every render. See
-  // lib/proAccessFallback.ts.
-  // A subscriber's deck handed over from the Google app (lib/printHandoff)
-  // arrives in a Safari tab with no account and no RevenueCat identity. The
-  // print pass it carries, once our server vouches for it, is their Pro here.
-  const [arrivalPass, setArrivalPass] = useState<CustomerInfo | null>(null);
-  const [arrivalPassPending, setArrivalPassPending] = useState(
-    () => ARRIVED_BY_HANDOFF && arrivedPrintPass() !== null,
-  );
-  useEffect(() => {
-    const pass = ARRIVED_BY_HANDOFF ? arrivedPrintPass() : null;
-    if (!pass) return;
-    void verifyPrintPass(pass).then((verified) => {
-      setArrivalPass(verified);
-      setArrivalPassPending(false);
-    });
-  }, []);
-  const effectiveCustomerInfo = useMemo(() => {
-    const resolved = resolveEffectiveCustomerInfo({
-      liveCustomerInfo: customerInfo,
-      liveStatus: customerInfoStatus,
-      liveLastVerifiedAtMs: customerInfoLastVerifiedAtMs,
-      mirroredEntitlements,
-      mirrorSyncedAtMs,
-      nowMs: Date.now(),
-    });
-    if (!arrivalPass) return resolved;
-    return { ...resolved, customerInfo: withPrintPass(resolved.customerInfo, arrivalPass, Date.now()) };
-  }, [
+  // What this account owns, for every feature gate: the live RevenueCat read,
+  // else the bounded server-verified mirror, plus a hand-off's print pass
+  // (app/print/state/access.ts).
+  const { effectiveCustomerInfo, owned, onPaidPlan, arrivalPassPending } = useAccountAccess({
     customerInfo,
     customerInfoStatus,
     customerInfoLastVerifiedAtMs,
     mirroredEntitlements,
     mirrorSyncedAtMs,
-    arrivalPass,
-  ]);
-  hasProRef.current = hasProEntitlement(effectiveCustomerInfo.customerInfo);
+    arrivedByHandoff: ARRIVED_BY_HANDOFF,
+  });
+  hasProRef.current = onPaidPlan;
 
   /**
    * A subscriber's print pass, fetched ahead of the tap for the same
@@ -3700,24 +3637,25 @@ export default function PrintPage() {
     };
   }, [cookPilotUser, revenueCatUserId, handoffHasPaid]);
 
-  const hasProBrandless = hasProEntitlement(effectiveCustomerInfo.customerInfo);
+  const importsUnlimited = plansInclude(owned, "unlimited_imports");
+  const brandless = plansInclude(owned, "no_branding");
   // The moment this page knows the cook is Pro (a purchase just finished, or
   // their entitlement loaded), the free-import count stops applying: clear it
   // so no banner, ring or paywall goes on treating them as out of imports.
   useEffect(() => {
-    if (hasProBrandless) markImportsUnlimited();
+    if (importsUnlimited) markImportsUnlimited();
     // The purchase SDK has answered, and the answer is "not Pro": the one
     // place that can switch "unlimited" back off (an expired subscription).
     else if (customerInfoStatus === "ok") clearImportsUnlimited();
-  }, [hasProBrandless, customerInfoStatus]);
+  }, [importsUnlimited, customerInfoStatus]);
   useEffect(() => {
-    setBrandHidden(hasProBrandless);
-  }, [hasProBrandless]);
+    setBrandHidden(brandless);
+  }, [brandless]);
   const pickTemplate = useFreeThemeOnOpen({
     template,
     setTemplate,
     status: customerInfoStatus,
-    unlocked: hasTemplateOrProEntitlement(effectiveCustomerInfo.customerInfo, template),
+    unlocked: canUse(owned, { kind: "theme", template }, ON_CARDS),
     cookbookMode,
   });
 
@@ -3934,6 +3872,14 @@ export default function PrintPage() {
   // which needs a re-render to show up.
   const [proUpgradeTrigger, setProUpgradeTrigger] = useState<string>("print_button");
 
+  // Where the cook is working, for every feature gate: cards, or this book
+  // (bought, or still a preview). lib/access/plans.ts.
+  const openBookBought = cookbookAccessStatus === "unlocked" || isCookbookProjectUnlocked(cookbookProjectId);
+  const access = useMemo(
+    () => accessFor(owned, cookbookMode ? { kind: "book", bought: openBookBought } : ON_CARDS),
+    [owned, cookbookMode, openBookBought],
+  );
+
   // `items` (below) is projected through `jobIds`, which only gains an id
   // once a parse resolves to "ready" — see the "newlyReady" effect further
   // down. So a fresh import this session just started never shows up here
@@ -3952,37 +3898,26 @@ export default function PrintPage() {
   // Recipes only: the book's own pages (a blank page) never count toward a
   // free preview or anything else measured in recipes.
   const recipeCount = (items?.filter(isRecipeEntry).length ?? 0) + (hasInFlightImport ? 1 : 0);
-  // Only the recipes still here: a deleted recipe's sizes stay in the map
-  // and must not keep asking for Pro.
-  const elementTextSized = hasNonNormalTextSize(
-    prunePageLooks(
-      projectMeta.meta.pageLooks,
-      // The recipes still here, and the sizes set for every recipe's parts.
-      new Set([...REPEATED_PART_ADDRESSES, ...(items ?? []).map((item) => recipePageAddress(item.id))]),
-    ),
-  );
+  // The same rule /api/card-export applies (lib/access/cardJob.ts), so the
+  // page and the server can't disagree about what counts as customized.
+  const cardRecipeIds = (items ?? []).map((item) => item.id);
+  const cardsCustomized = cardLooksCustomized({ look: themeLook, pageLooks: projectMeta.meta.pageLooks, recipeIds: cardRecipeIds });
+  const elementTextSized = partTextSized({ pageLooks: projectMeta.meta.pageLooks, recipeIds: cardRecipeIds });
   const { themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, multiRecipeAddLocked, proLocked } =
     computeProLocks({
       customerInfo: effectiveCustomerInfo.customerInfo,
       cookbookMode,
       template,
-      selectedPremiumTemplate,
       cardSize,
       recipeCount,
-      fontScale,
-      photoScale,
-      accent,
-      // Another theme's font is Pro on a card the same way.
-      artChanged: posterColor !== null || utensil !== null || titleFont !== null || textFont !== null,
-      layoutChanged: stacked,
-      elementTextSized,
+      customized: cardsCustomized,
     });
   // A free, non-cookbook account can never hold more than one recipe — see
-  // `hasMultiRecipeEntitlement`'s doc comment ("nothing to grandfather...
-  // either allowed or it doesn't happen"). Unlike `multiRecipeAddLocked`
+  // "several_recipes" in lib/access/plans.ts (nothing to preview or
+  // grandfather: allowed or it doesn't happen). Unlike `multiRecipeAddLocked`
   // above, this is NOT recipe-count-dependent: it's what lets an empty
   // project's library picker still offer exactly one pick rather than none.
-  const singleRecipeOnly = !cookbookMode && !hasMultiRecipeEntitlement(effectiveCustomerInfo.customerInfo);
+  const singleRecipeOnly = !access.can({ kind: "several_recipes" });
   // Two 4x6 cards to a sheet, on every plan (lib/twoUpPages.ts).
   const twoPerSheetOffered = isTwoPerSheetOffered({ cardSize, cookbookMode, recipeCount });
   /** Recipe cards' phone Photos sheet (None / In card): offered once there can
@@ -3992,7 +3927,7 @@ export default function PrintPage() {
   // An unbought cookbook's free preview size (lib/cookbookFreeSize): how many
   // more recipes this book can take, or null when nothing caps it (a bought
   // book, a card project, or the allowance not live yet).
-  const proBookMember = hasProEntitlement(effectiveCustomerInfo.customerInfo);
+  const proBookMember = plansInclude(owned, "large_books");
   const bookRoom = bookRoomLeft({
     cookbookMode,
     locked: cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId),
@@ -4120,13 +4055,12 @@ export default function PrintPage() {
   queue.configureImportGates({
     singleRecipeOnly,
     cookbookMode,
-    bookBought:
-      cookbookMode && (cookbookAccessStatus === "unlocked" || isCookbookProjectUnlocked(cookbookProjectId)),
+    bookBought: cookbookMode && openBookBought,
     // Pro for sure, or remembered as Pro while the purchase SDK is still
     // loading: a Pro member's first import after a reload must not be metered
     // (or refused) in the second before their entitlement arrives.
     clientPro:
-      hasProEntitlement(effectiveCustomerInfo.customerInfo) ||
+      importsUnlimited ||
       (customerInfoStatus !== "ok" && importsKnownUnlimited()),
     onMultiRecipeBlocked: handleMultiRecipeBlocked,
     // Change recipe's import keeps which recipe it replaces with it.
@@ -4142,6 +4076,7 @@ export default function PrintPage() {
     // Most of a batch lands off screen (the page shows one recipe, and the
     // rail is hidden on a phone), so the count is news: rule 4 in useToast.
     onBatchAdded: (count) => showToast(`Imported ${count} recipes`),
+    onProjectFull: (info) => showErrorToast(projectFullMessage({ ...info, cookbook: cookbookMode, signedIn: Boolean(cookPilotUser) })),
     importContext: cookbookMode
       ? { context: "cookbook", ...(cookbookProjectId ? { cookbookId: cookbookProjectId } : {}) }
       : { context: "recipe_cards" },
@@ -4798,10 +4733,7 @@ export default function PrintPage() {
           // where it belongs. Take that document's identity and revision, and
           // leave no baseline, so the autosave sees these edits for what they
           // are and writes them up. See lib/unsavedLocalCopy.
-          projectRevisionRef.current = Number(account.revision ?? 0);
-          savedProjectIdRef.current = account.id;
-          setSavedProjectId(account.id);
-          setLastSavedAt(Number(account.updatedAt) || null);
+          identity.attach(cookPilotUser!.uid, account.id, Number(account.revision ?? 0), "recovered", Number(account.updatedAt) || null);
           rememberWorkingBase(account.id, projectRevisionRef.current);
           markWorkingCopyEdited();
           lastSavedFingerprintRef.current = null;
@@ -4809,10 +4741,7 @@ export default function PrintPage() {
           lastSavedCookbookModeRef.current = savedProjectOpensAsCookbook(account);
         }
         if (source === "account") {
-          projectRevisionRef.current = Number(project.revision ?? 0);
-          savedProjectIdRef.current = project.id;
-          setSavedProjectId(project.id);
-          setLastSavedAt(Number(project.updatedAt) || null);
+          identity.attach(cookPilotUser!.uid, project.id, Number(project.revision ?? 0), "opened", Number(project.updatedAt) || null);
           rememberWorkingBase(project.id, projectRevisionRef.current);
           lastSavedFingerprintRef.current = LOADED_BASELINE;
           // Whatever this document loaded as IS the last thing it was saved
@@ -4916,7 +4845,7 @@ export default function PrintPage() {
   // reattach to the existing document before any save can run.
   useEffect(() => {
     if (accountProjectId) {
-      setProjectAttachChecked(true);
+      identity.markChecked(cookPilotUser?.uid ?? null);
       return;
     }
     if (!cookPilotAuthReady || !projectMeta.hydrated) return;
@@ -4929,9 +4858,10 @@ export default function PrintPage() {
     // in wait for its own answer.
     if (!cookPilotUser) return;
     if (savedProjectIdRef.current) {
-      setProjectAttachChecked(true);
+      identity.markChecked(cookPilotUser.uid);
       return;
     }
+    const account = cookPilotUser.uid;
     let cancelled = false;
     // Identity and revision only — the local copy is the newer draft here, so
     // its content must still autosave up to the document it belongs to. This
@@ -4951,21 +4881,15 @@ export default function PrintPage() {
         // not an overwrite.
         const unsavedFrom = unsavedEditsBase(head.id);
         if (unsavedFrom !== null) {
-          projectRevisionRef.current = unsavedFrom;
-          savedProjectIdRef.current = head.id;
-          setSavedProjectId(head.id);
-          setLastSavedAt(head.updatedAt ?? null);
+          identity.attach(account, head.id, unsavedFrom, "reattached_unsaved", head.updatedAt ?? null);
           // Null, not LOADED_BASELINE: the live document differs from what the
           // account holds, so the autosave writes it.
           lastSavedFingerprintRef.current = null;
           lastSavedCookbookModeRef.current = cookbookMode;
           return;
         }
-        projectRevisionRef.current = head.revision;
-        savedProjectIdRef.current = head.id;
+        identity.attach(account, head.id, head.revision, "reattached", head.updatedAt ?? null);
         rememberWorkingBase(head.id, head.revision);
-        setSavedProjectId(head.id);
-        setLastSavedAt(head.updatedAt ?? null);
         // The other reattach path (the `?project=` loader above) sets these
         // same three right after finding its match; this one didn't, which
         // is the whole bug report — a refresh restored the ID (autosave
@@ -4991,7 +4915,7 @@ export default function PrintPage() {
         console.warn("RecipePrinter: could not match the working copy to a saved project", error);
       })
       .finally(() => {
-        if (!cancelled) setProjectAttachChecked(true);
+        if (!cancelled) identity.markChecked(account);
       });
     return () => {
       cancelled = true;
@@ -5124,7 +5048,6 @@ export default function PrintPage() {
         customerInfo: effectiveCustomerInfo.customerInfo,
         cookbookMode,
         template,
-        selectedPremiumTemplate,
         cardSize,
         recipeCount: recipeCountNow,
         entitlementLoaded: customerInfoStatus === "ok",
@@ -5230,9 +5153,6 @@ export default function PrintPage() {
    * and a failure surfaces in the header with a retry.
    */
   const keptOnItsOwnRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (savedProjectId) setEverKeptProjectId(savedProjectId);
-  }, [savedProjectId]);
   const keptAutomatically = keepsItself({
     cookbookMode,
     recipeCount: items?.length ?? 0,
@@ -5515,9 +5435,8 @@ export default function PrintPage() {
   useEffect(() => {
     const sourceId = projectMeta.meta.fillFromProjectId;
     const owner = cookPilotUser?.uid;
-    const bookBought = cookbookAccessStatus === "unlocked" || isCookbookProjectUnlocked(cookbookProjectId);
     if (fillingFromCardsRef.current) return;
-    if (!waitingRecipesMayArrive({ waitingIn: sourceId, signedIn: Boolean(owner), cookbookMode, bookBought, pro: proBookMember })) return;
+    if (!waitingRecipesMayArrive({ waitingIn: sourceId, signedIn: Boolean(owner), cookbookMode, bookBought: openBookBought, pro: proBookMember })) return;
     if (!sourceId || !owner) return;
     fillingFromCardsRef.current = true;
     void (async () => {
@@ -5590,7 +5509,7 @@ export default function PrintPage() {
     })();
     // The queue and meta setters are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectMeta.meta.fillFromProjectId, cookPilotUser, cookbookMode, cookbookAccessStatus, cookbookProjectId, proBookMember]);
+  }, [projectMeta.meta.fillFromProjectId, cookPilotUser, cookbookMode, openBookBought, proBookMember]);
 
 
   /**
@@ -5732,10 +5651,7 @@ export default function PrintPage() {
     const timer = window.setTimeout(() => {
       if (saveInFlightRef.current || queuedSaveRef.current) return;
       if (savedProjectIdRef.current !== projectId) return;
-      savedProjectIdRef.current = null;
-      setSavedProjectId(null);
-      setLastSavedAt(null);
-      projectRevisionRef.current = 0;
+      identity.detach(uid, projectId);
       forgetWorkingBase();
       lastSavedFingerprintRef.current = null;
       lastAttemptedFingerprintRef.current = null;
@@ -6163,7 +6079,7 @@ export default function PrintPage() {
    * actually locked.
    */
   function renderProUpgradeButton(size: "header" | "compact" = "compact") {
-    if (cookbookMode || hasProEntitlement(effectiveCustomerInfo.customerInfo)) return null;
+    if (cookbookMode || onPaidPlan) return null;
     // The crown alone on a phone, the size of the buttons beside it: the bar
     // has undo, redo, the "⋯" and the account to fit as well.
     if (size === "compact") {
@@ -6529,8 +6445,8 @@ export default function PrintPage() {
    * each button. The gate only applies once there is already a recipe to add
    * a second one to — an empty project's first recipe is always free — and
    * never in cookbook mode, which has always supported many recipes under
-   * its own, separate per-project purchase (see hasMultiRecipeEntitlement's
-   * doc comment). A cookbook's own per-chapter "Add recipes" button bypasses
+   * its own, separate per-project purchase (see "several_recipes" in
+   * lib/access/plans.ts). A cookbook's own per-chapter "Add recipes" button bypasses
    * this function entirely (it sets the pending-add state directly), which
    * is correct for the same reason.
    */
@@ -6575,7 +6491,7 @@ export default function PrintPage() {
    * true from the moment the last import lands.
    */
   function importPaywallIfSpent(): boolean {
-    if (cookbookMode || hasProEntitlement(effectiveCustomerInfo.customerInfo)) return false;
+    if (access.can({ kind: "unlimited_imports" })) return false;
     if (!importsSpent()) return false;
     openProUpgradeDialog(IMPORT_LIMIT_TRIGGER);
     return true;
@@ -8573,7 +8489,7 @@ export default function PrintPage() {
           saveControl={({ historyFolded }) => renderPhoneSaveControl(historyFolded)}
           historyControls={historyControls("compact")}
           proUpgradeButton={renderProUpgradeButton()}
-          textSizeProMarked={!cookbookMode && !hasProEntitlement(effectiveCustomerInfo.customerInfo)}
+          textSizeProMarked={!access.can({ kind: "customize" })}
           singleRecipePrintView={singleRecipePrintView}
           cookbookView={cookbookView}
           previewMeasuring={previewMeasuring}
@@ -8766,7 +8682,7 @@ export default function PrintPage() {
           onTryAnotherImportWay={tryAnotherImportWay}
           onRemoveImport={queue.remove}
           onUpgradeForImageImports={
-            hasProEntitlement(effectiveCustomerInfo.customerInfo)
+            importsUnlimited
               ? undefined
               : () => openProUpgradeDialog(IMAGE_IMPORT_LIMIT_TRIGGER)
           }
@@ -8823,7 +8739,7 @@ export default function PrintPage() {
           }}
           partSizes={projectMeta.meta.pageLooks}
           setPartSize={(address, part, size) => projectMeta.setElementStyle(address, part, { textSize: size })}
-          customizeProMarked={!cookbookMode && !hasProEntitlement(effectiveCustomerInfo.customerInfo)}
+          customizeProMarked={!access.can({ kind: "customize" })}
           // Offered whenever the book has photos (a book of the cook's own
           // photos counts only those), whatever its Photos choice is.
           photosShown={coverPhotoCandidates.length > 0}
@@ -8839,7 +8755,7 @@ export default function PrintPage() {
           setShowSourceUrl={setBookShowSourceUrl}
           template={template}
           setTemplate={pickTemplate}
-          customerInfo={effectiveCustomerInfo.customerInfo}
+          access={access}
           setToastMessage={setToastMessage}
           hasPrintSettingsFields={hasPrintSettingsFields}
           cardSettingsFields={renderPrintSettingsFields()}
@@ -9133,7 +9049,7 @@ export default function PrintPage() {
               setCardSize(next);
               if (next !== "card-6x4") setSizeMenuOpen(false);
             }}
-            customerInfo={effectiveCustomerInfo.customerInfo}
+            access={access}
           />
           {/* Cut lines / two-sided, right under the size that makes them
               relevant — the same "Card settings" section the desktop panel
