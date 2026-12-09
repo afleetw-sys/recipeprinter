@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { IconButton } from "@/components/Controls";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -96,7 +97,14 @@ const COLUMNS: Array<DataTableColumn<LibraryRow>> = [
       const [first, ...rest] = row.projects;
       return (
         <span className="block truncate" title={row.projects.map((ref) => ref.title).join(", ")}>
-          {first.title}
+          {/* Opens the project. Plain text at rest; the colour and underline
+              on hover or press say it's a link. */}
+          <Link
+            href={`/print?project=${encodeURIComponent(first.id)}`}
+            className="rounded-sm text-ink underline-offset-2 hover:text-accent-ink hover:underline active:text-accent-ink active:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cp-accent)]"
+          >
+            {first.title}
+          </Link>
           {rest.length > 0 && <span className="text-ink-soft"> and {rest.length} more</span>}
         </span>
       );

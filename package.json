@@ -14,6 +14,7 @@
     "audit:print-architecture": "node scripts/print-architecture-check.mjs",
     "audit:bundle": "node scripts/bundle-budget.mjs",
     "audit:design-system": "node scripts/design-system-audit.mjs",
+    "unshipped": "node scripts/unshipped.mjs",
     "audit:unlocks": "npx --yes --package firebase-admin -c \"node scripts/cookbook-unlock-audit.mjs\"",
     "audit:legacy": "npx --yes --package firebase-admin@13 -c \"node scripts/legacy-collections-audit.mjs\"",
     "backfill:debug-inbox": "npx --yes --package firebase-admin -c \"node scripts/debug-inbox-backfill.mjs\"",

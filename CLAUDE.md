@@ -141,6 +141,17 @@ refuse production configuration outside production. Never add a way around eithe
   CookPilot `scripts/deploy-staging.sh`, then production. Then `node scripts/env-drift-check.mjs`.
 - Scripts that change data need `--production` to write to production.
 
+## What isn't shipped: run `npm run unshipped`
+
+Asked what work is uncommitted, unmerged or not live, run `npm run unshipped` in the main
+checkout (`-- --all` for every worktree) and report what it prints. Don't reason it out from
+`git cherry`, `git log` or branch lists: ships are cherry-picked and squashed PRs, so those call
+most live work missing, and on 2026-12-08 two customer fixes committed straight to the main
+checkout sat unnoticed among 88 false alarms. The script checks each commit by patch, subject
+and whether prod holds its lines (now or once), and lists uncommitted edits.
+
+Commits made in the main checkout have no branch or PR, so nothing else will ever surface them.
+
 ## Deployment
 
 Production is the **`recipeprinter-1zf6`** Vercel project (custom domain `recipeprinter.com`). It deploys automatically via Vercel's Git integration on push — do not run `vercel deploy` / `vercel --prod` directly. A fresh checkout with no `.vercel/project.json` link creates a **brand-new Vercel project** instead of targeting the real one (this has already happened multiple times: `recipeprinter`, `recipeprinter-8bvr`, and `recipeprinter-dtap` are stale duplicates from this).
