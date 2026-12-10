@@ -2292,12 +2292,6 @@
     outline: var(--cp-focus-ring);
     outline-offset: 2px;
   }
-  /* The picked plan's Yearly / Monthly, under its name. */
-  .plan-pick__cycle {
-    display: flex;
-    margin-top: -4px;
-    padding: 0 14px 12px 44px;
-  }
   .plan-pick__radio {
     flex-shrink: 0;
     width: 18px;

@@ -181,14 +181,14 @@ export function ProUpgradeDialog({
   // "Other" on the decline question: opens a box for the cook's own reason.
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherText, setOtherText] = useState("");
-  // Each plan's billing period: Pro opens on annual (monthly during a sale,
-  // the deal "Claim offer" points at), Studio on monthly, and each keeps its
-  // own when the other plan is picked (Amelia, 2026-12-10). The pricing table
-  // (a general door) sets both at once from its one switch.
+  // One billing period for both plans, set by one switch above them
+  // (Amelia, 2026-12-10). It opens on the default of the plan the dialog
+  // opens on: yearly for Pro (monthly during a sale, the deal "Claim offer"
+  // points at), monthly for Studio. Picking the other plan keeps it.
   const [cycles, setCycles] = useState<Record<PaidPlan, ProBillingCycle>>(() => {
-    const start = { pro: proCycleToOpenOn(), studio: DEFAULT_STUDIO_CYCLE };
-    if (signInFor) start[signInPlan && offer.plans.includes(signInPlan) ? signInPlan : offer.start] = signInFor;
-    return start;
+    const opening = signInPlan && offer.plans.includes(signInPlan) ? signInPlan : offer.start;
+    const cycle = signInFor ?? (opening === "studio" ? DEFAULT_STUDIO_CYCLE : proCycleToOpenOn());
+    return { pro: cycle, studio: cycle };
   });
   const selectedCycle = cycles[selectedPlan];
   // The sale was Pro's; Studio is never on it.
@@ -267,7 +267,7 @@ export function ProUpgradeDialog({
 
   function selectCycle(cycle: ProBillingCycle) {
     if (cycle === selectedCycle) return;
-    setCycles((current) => ({ ...current, [selectedPlan]: cycle }));
+    setCycles({ pro: cycle, studio: cycle });
     track("pro_plan_selected", { cycle, plan: selectedPlan });
   }
 
@@ -605,6 +605,16 @@ export function ProUpgradeDialog({
               at its own period. */}
           {planRows && (
             <div className="flex flex-col gap-cp-2">
+              {/* One period for both plans, above them (Amelia, 2026-12-10). */}
+              <div className="flex justify-end">
+                <SegmentedControl
+                  label="Billing period"
+                  className="segmented-control--compact"
+                  value={selectedCycle}
+                  onChange={selectCycle}
+                  options={planCycles.map((cycle) => ({ id: cycle, label: PRO_CYCLE_LABEL[cycle] }))}
+                />
+              </div>
               <div role="radiogroup" aria-label="Plan" className="plan-pick">
                 {offer.plans.map((plan) => {
                   const { amount, note, onSale } = planPrice(plan);
@@ -639,20 +649,6 @@ export function ProUpgradeDialog({
                         <span className="plan-pick__note">{note}</span>
                       </span>
                     </button>
-                    {/* The period, inside the plan it sets (Amelia,
-                        2026-12-10): each plan keeps its own, Pro yearly and
-                        Studio monthly to start. */}
-                    {picked && (
-                      <div className="plan-pick__cycle">
-                        <SegmentedControl
-                          label={`${PLAN_NAME[plan]} billing`}
-                          className="segmented-control--compact"
-                          value={selectedCycle}
-                          onChange={selectCycle}
-                          options={planCycles.map((cycle) => ({ id: cycle, label: PRO_CYCLE_LABEL[cycle] }))}
-                        />
-                      </div>
-                    )}
                     </div>
                   );
                 })}
