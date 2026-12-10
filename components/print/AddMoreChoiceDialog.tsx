@@ -13,20 +13,24 @@ import { proCycleToOpenOn } from "@/lib/blackFriday";
 import { DEFAULT_PRO_CYCLE, PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
 import { ADD_MORE_PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
-import { STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
+import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 
 /** Studio's card, said in the dialog's own short words: everything in Pro
     first, then what a book gets (Amelia, 2026-12-10). */
 const STUDIO_ADD_MORE_BENEFITS = [
   "Everything in Pro",
-  "The full cookbook designer: cover, chapters and page layouts",
+  "Custom covers and chapters",
+  "Flexible cookbook layouts",
   "Unlimited cookbook downloads",
-  "Print at home, at a copy shop or as a hardcover",
 ] as const;
+
+/** Over Studio's button: their own book comes together before they pay,
+    without calling it a trial (Amelia, 2026-12-10). */
+const STUDIO_PREVIEW_NOTE = "Add your recipes and preview your cookbook before subscribing.";
 
 /** Monthly Studio's promise (lib/studioProduct.ts STUDIO_MONTHLY_PROMISE),
     short enough for a card. Same promise, kept by lib/studioDoneReminder.ts. */
-const STUDIO_DIALOG_REMINDER = "When you download your cookbook, we'll remind you that you can switch or cancel.";
+const STUDIO_DIALOG_REMINDER = "When you download it, we'll remind you that you can switch to Pro or cancel.";
 
 /**
  * What "Add more" on free recipe cards opens (Amelia, 2026-12-07): a paywall
@@ -75,6 +79,7 @@ export function AddMoreChoiceDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cycle, setCycle] = useState<ProBillingCycle>(proCycleToOpenOn);
+  const [studioCycle, setStudioCycle] = useState<ProBillingCycle>(DEFAULT_STUDIO_CYCLE);
   const { label: local, annualPerMonth, annualTotal, studioAnnualPerMonth, studioAnnualTotal } = useVisitorPrices();
   const monthly = local(PRO_MONTHLY_PRICE_FALLBACK).replace(/\s*\/\s*mo\.?$/i, "");
   useEffect(() => {
@@ -93,15 +98,27 @@ export function AddMoreChoiceDialog({
   // Annual / Monthly switch above both (Amelia, 2026-12-10). A partner's
   // books are free, so they keep the cookbook card and Pro's own switch.
   const studioPlans = STUDIO_LIVE && !partner;
-  const cycleSwitch = (
+  const cycleSwitch = cycleSwitchFor(cycle, (next) => {
+    setCycle(next);
+    track("pro_plan_selected", { cycle: next });
+  });
+  // Studio's own period, monthly first: the plans' billing choices are
+  // independent (Amelia, 2026-12-10).
+  const studioSwitch = cycleSwitchFor(
+    studioCycle,
+    (next) => {
+      setStudioCycle(next);
+      track("pro_plan_selected", { cycle: next, plan: "studio" });
+    },
+    "Studio billing plan",
+  );
+  function cycleSwitchFor(value: ProBillingCycle, onChange: (next: ProBillingCycle) => void, label = "Billing plan") {
+    return (
     <SegmentedControl
-      label="Billing plan"
+      label={label}
       className="segmented-control--compact"
-      value={cycle}
-      onChange={(next) => {
-        setCycle(next);
-        track("pro_plan_selected", { cycle: next });
-      }}
+      value={value}
+      onChange={onChange}
       options={
         DEFAULT_PRO_CYCLE === "annual"
           ? [
@@ -114,7 +131,8 @@ export function AddMoreChoiceDialog({
             ]
       }
     />
-  );
+    );
+  }
 
   return (
     <Dialog
@@ -143,8 +161,6 @@ export function AddMoreChoiceDialog({
         <p className="mt-cp-1 text-cp-body text-ink-soft">What are you making?</p>
       </div>
 
-      {studioPlans && <div className="flex justify-center">{cycleSwitch}</div>}
-
       <div className="add-more-plans">
         <section className="add-more-plan" aria-labelledby="add-more-plan-cards">
           <span className="add-more-plan__art">
@@ -152,9 +168,15 @@ export function AddMoreChoiceDialog({
           </span>
           <div className="add-more-plan__body">
             {studioPlans ? (
-              <h3 id="add-more-plan-cards" className="add-more-plan__name">
-                Pro, for recipe cards
-              </h3>
+              <div className="add-more-plan__head">
+                <div className="flex flex-wrap items-center justify-between gap-cp-2">
+                  <h3 id="add-more-plan-cards" className="add-more-plan__title">
+                    Pro
+                  </h3>
+                  {cycleSwitch}
+                </div>
+                <p className="add-more-plan__tagline">For everyday recipe printing</p>
+              </div>
             ) : (
             <div className="flex flex-wrap items-center justify-between gap-cp-2">
               <h3 id="add-more-plan-cards" className="add-more-plan__name">
@@ -167,8 +189,9 @@ export function AddMoreChoiceDialog({
               {cycle === "annual" ? annualPerMonth : monthly} <span className="add-more-plan__per">/ month</span>
             </p>
             <p className="add-more-plan__note">
-              {cycle === "annual" ? `Billed yearly at ${annualTotal}` : "Cancel any time from Settings."}
+              {cycle === "annual" ? `Billed yearly at ${annualTotal}` : studioPlans ? "Billed monthly" : "Cancel any time from Settings."}
             </p>
+            {studioPlans && <hr className="add-more-plan__rule" />}
             <ul className="add-more-plan__list">
               {ADD_MORE_PRO_BENEFITS.map((line) => (
                 <li key={line}>
@@ -198,22 +221,35 @@ export function AddMoreChoiceDialog({
             <Image src="/images/cookbook-onboarding-hero.jpg" alt="" fill sizes="(min-width: 640px) 340px, 100vw" className="object-cover" />
           </span>
           <div className="add-more-plan__body">
-            <h3 id="add-more-plan-book" className="add-more-plan__name">
-              {studioPlans ? "Studio, for cookbooks" : "A cookbook"}
-            </h3>
             {studioPlans ? (
               <>
-                {/* Free first: making and previewing a book costs nothing
-                    (Amelia, 2026-12-10), then what Studio costs. */}
-                <p className="add-more-plan__amount">Free to start</p>
-                <p className="add-more-plan__then">
-                  Then {cycle === "annual" ? studioAnnualPerMonth : local(STUDIO_PRICE_FALLBACKS.monthly)} / month with Studio
+                {/* The same price hierarchy as Pro (Amelia, 2026-12-10): the
+                    plan, what it's for, its price. Free to make and preview
+                    is said over the button, where the choice is made. */}
+                <div className="add-more-plan__head">
+                  <div className="flex flex-wrap items-center justify-between gap-cp-2">
+                    <h3 id="add-more-plan-book" className="add-more-plan__title">
+                      Studio
+                    </h3>
+                    {studioSwitch}
+                  </div>
+                  <p className="add-more-plan__tagline">For creating your own cookbooks</p>
+                </div>
+                <p className="add-more-plan__amount">
+                  {studioCycle === "annual" ? studioAnnualPerMonth : local(STUDIO_PRICE_FALLBACKS.monthly)}{" "}
+                  <span className="add-more-plan__per">/ month</span>
                 </p>
                 <p className="add-more-plan__note">
-                  {cycle === "annual" ? `Billed yearly at ${studioAnnualTotal}` : STUDIO_DIALOG_REMINDER}
+                  {studioCycle === "annual" ? `Billed yearly at ${studioAnnualTotal}` : "Billed monthly"}
                 </p>
+                <hr className="add-more-plan__rule" />
               </>
-            ) : partner ? (
+            ) : (
+            <h3 id="add-more-plan-book" className="add-more-plan__name">
+              A cookbook
+            </h3>
+            )}
+            {studioPlans ? null : partner ? (
               <>
                 <p className="add-more-plan__amount">
                   Free <span className="add-more-plan__per">for you</span>
@@ -243,9 +279,15 @@ export function AddMoreChoiceDialog({
                 </li>
               ))}
             </ul>
+            {studioPlans && (
+              <p className="add-more-plan__preview mt-auto">
+                {STUDIO_PREVIEW_NOTE}
+                {studioCycle === "monthly" && <> {STUDIO_DIALOG_REMINDER}</>}
+              </p>
+            )}
             <button
               type="button"
-              className="btn btn-primary w-full mt-auto"
+              className={`btn btn-primary w-full ${studioPlans ? "" : "mt-auto"}`}
               disabled={locked}
               aria-busy={busy || undefined}
               onClick={async () => {
@@ -260,7 +302,7 @@ export function AddMoreChoiceDialog({
               }}
             >
               {busy && <SpinnerIcon size={ICON_SIZE.sm} />}
-              Start a cookbook
+              {studioPlans ? "Start a cookbook for free" : "Start a cookbook"}
             </button>
             {error && (
               <p className="field-error" role="alert">
