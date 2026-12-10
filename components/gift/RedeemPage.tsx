@@ -10,6 +10,7 @@ import { formatGiftCode, giftTitle, giftUrl, isCookbookGift, normalizeGiftCode }
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { GiftReveal } from "@/components/gift/GiftReveal";
 import { giftCardFace, giftCardQrDataUrl, normalizeGiftCardDesign } from "@/lib/giftCard";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { useSiteOrigin } from "@/lib/useSiteOrigin";
 import { peekGift, redeemGift, rememberPendingGift, takePendingGift, type PublicGift, type RedeemResult } from "@/lib/gift";
 import { track } from "@/lib/analytics";
@@ -249,10 +250,12 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
             <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
               {preview
                 ? preview.gift.kind === "studio_2mo"
-                  ? "Two months to turn your favorite recipes into as many printed cookbooks as you like. Start whenever you're ready, and there's nothing to pay."
+                  ? "Two months to turn your favorite recipes into as many printed cookbooks as you like. Start whenever you're ready. There's nothing to pay, and nothing renews."
                   : preview.gift.kind === "cookbook"
                   ? "Turn your favorite recipes into a printed cookbook. Start whenever you're ready, and there's nothing to pay."
-                  : "A year of every RecipePrinter theme, 4x6 cards and unlimited recipe imports. There's nothing to pay."
+                  : STUDIO_LIVE
+                    ? "A year of recipe cards in every theme and size, with unlimited recipe imports. There's nothing to pay, and nothing renews."
+                    : "A year of every RecipePrinter theme, 4x6 cards and unlimited recipe imports. There's nothing to pay."
                 : "Enter the code from your gift card."}{" "}
               {user ? "It goes on the account you're signed in to." : "You'll sign in or create an account to keep it."}
             </p>
@@ -333,7 +336,6 @@ function Redeemed({ outcome }: { outcome: Outcome }) {
   const until = outcome.endsAtMs ? new Date(outcome.endsAtMs).toLocaleDateString(undefined, { dateStyle: "long" }) : null;
   // Studio, given outright (Gift a Cookbook once Studio is on sale) or as
   // the plan a Year gift extended for a Studio member (decision D6).
-  // DRAFT copy, for Amelia's review with the gift terms.
   if (outcome.kind === "studio_2mo" || outcome.entitlement === "studio") {
     return (
       <>
@@ -355,7 +357,9 @@ function Redeemed({ outcome }: { outcome: Outcome }) {
   }
   return (
     <>
-      <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">You have a year of Pro</h1>
+      <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">
+        {STUDIO_LIVE ? "Your year of RecipePrinter has started" : "You have a year of Pro"}
+      </h1>
       <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
         {outcome.fulfillment === "extension"
           ? `Your renewal moved back a year${until ? `, to ${until}` : ""}.`

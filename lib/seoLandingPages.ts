@@ -4291,14 +4291,20 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "Give them the cookbook they've always meant to make. A RecipePrinter gift card lets them gather their favorite recipes from wherever they keep them (recipe sites, apps, photos, handwritten cards) into a cookbook to print and keep, or into recipe cards for the box by the stove.",
     answerList: {
       heading: "Two gifts to choose from",
-      intro: whenStudio("Each costs the same as buying it for yourself.", `Each is paid once, with nothing to renew.`),
+      intro: whenStudio(
+        "Each costs the same as buying it for yourself.",
+        "Each is paid once, with nothing to renew, and they redeem it without entering any payment details.",
+      ),
       items: [
         {
-          lead: "A cookbook.",
-          text: whenStudio("They gather their recipes into a book with a cover, chapters and a dedication, and the gift unlocks the whole book and its print-ready PDF.", `They gather their recipes into a book with a cover, chapters and a dedication, and the gift covers designing and downloading the whole book.`),
+          lead: whenStudio("A cookbook.", "Gift a Cookbook."),
+          text: whenStudio(
+            "They gather their recipes into a book with a cover, chapters and a dedication, and the gift unlocks the whole book and its print-ready PDF.",
+            "Two months to make as many cookbooks as they like, each with its own cover, chapters and dedication, ready to print. One for the family, one for the holidays, one for a friend.",
+          ),
         },
         {
-          lead: "A year of Pro.",
+          lead: whenStudio("A year of Pro.", "Gift a Year of RecipePrinter."),
           text: "4×6 recipe cards, every premium theme and unlimited recipe imports, so they can give each favorite a card of its own.",
         },
       ],
@@ -4308,7 +4314,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howTo: [
       {
         name: "Pick the gift and the card",
-        text: "Choose a cookbook or a year of Pro, pick a card design and write their name on it.",
+        text: whenStudio(
+          "Choose a cookbook or a year of Pro, pick a card design and write their name on it.",
+          "Choose Gift a Cookbook or Gift a Year of RecipePrinter, pick a card design and write their name on it.",
+        ),
       },
       {
         name: "Get the card right away",
@@ -4333,7 +4342,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "For the cook who'd rather read a recipe on paper",
         image: "card-in-box",
         body:
-          "Plenty of great cooks keep a recipe box and follow a card on the counter, not a phone that dims halfway through the gravy. A year of Pro gives them 4×6 cards in themes that look at home in that box, printed on any home printer.",
+          `Plenty of great cooks keep a recipe box and follow a card on the counter, not a phone that dims halfway through the gravy. ${whenStudio("A year of Pro", "A Year of RecipePrinter")} gives them 4×6 cards in themes that look at home in that box, printed on any home printer.`,
         links: [{ phrase: "a phone that dims halfway through the gravy", href: "/screen-free-cooking" }],
       },
       {
@@ -4361,10 +4370,30 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "No. RecipePrinter makes the cookbook and its print-ready file but doesn't print or ship books. A copy shop can print and bind it, often within a day or two, or an online printer like Lulu can make a hardcover.",
         links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
       },
-      {
-        question: "What if they already have Pro?",
-        answer: "A gifted year adds a year to their plan. For anyone else, it starts the day they redeem it.",
-      },
+      STUDIO_LIVE
+        ? {
+            question: "What if they already pay for RecipePrinter?",
+            answer:
+              "The gift is added to their plan, so their next payment moves later. For anyone else, it starts the day they redeem it.",
+          }
+        : {
+            question: "What if they already have Pro?",
+            answer: "A gifted year adds a year to their plan. For anyone else, it starts the day they redeem it.",
+          },
+      ...(STUDIO_LIVE
+        ? [
+            {
+              question: "Will the gift renew or charge them later?",
+              answer:
+                "No. Both gifts are paid once, with nothing to renew, and they never enter any payment details to redeem one. When it ends, they're back on the free plan unless they choose to subscribe.",
+            },
+            {
+              question: "Can they make more than one cookbook?",
+              answer:
+                "Yes. Gift a Cookbook gives them two months to make and download as many cookbooks as they like.",
+            },
+          ]
+        : []),
       {
         question: "What size is the printed gift card?",
         answer:

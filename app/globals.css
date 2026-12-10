@@ -2259,26 +2259,41 @@
     flex-direction: column;
     gap: 8px;
   }
+  /* The option is the bordered box; the radio row fills it, and Studio's
+     "Start one free" sits inside it, under the row. */
+  .plan-pick__option {
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 12px;
+    background: var(--cp-card);
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+  .plan-pick__option:hover {
+    border-color: color-mix(in srgb, var(--cp-accent) 45%, var(--cp-line-strong));
+  }
+  .plan-pick__option.is-picked {
+    border-color: var(--cp-selected-border);
+    background: var(--cp-selected-fill);
+  }
   .plan-pick__row {
     display: flex;
     align-items: center;
     gap: 12px;
+    width: 100%;
     min-width: 0;
     padding: 12px 14px;
-    border: 1px solid var(--cp-line-strong);
+    border: 0;
     border-radius: 12px;
-    background: var(--cp-card);
+    background: transparent;
     color: var(--cp-ink);
     text-align: left;
     cursor: pointer;
-    transition: border-color 120ms ease, background-color 120ms ease;
   }
-  .plan-pick__row:hover {
-    border-color: color-mix(in srgb, var(--cp-accent) 45%, var(--cp-line-strong));
-  }
-  .plan-pick__row[aria-checked="true"] {
-    border-color: var(--cp-selected-border);
-    background: var(--cp-selected-fill);
+  .plan-pick__free {
+    display: block;
+    margin-top: -4px;
+    padding: 0 14px 12px 44px;
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-label);
   }
   .plan-pick__row:focus-visible {
     outline: var(--cp-focus-ring);

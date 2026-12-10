@@ -57,10 +57,13 @@ export const GIFT_PURCHASE_EVENT = {
 } as const satisfies Record<GiftKind, { product: "cookbook" | "pro" | "studio"; cycle?: "annual"; gift: true }>;
 
 /** What a gift is called wherever it's listed ("A cookbook for Sam"): by
-    what it gives. A bought Year keeps its name; once Studio is on sale it's
-    "A year of RecipePrinter" (the gift's new name, 2026-12-10). */
+    what it gives. Once Studio is on sale a Year is "A year of RecipePrinter"
+    (the gift's new name, 2026-12-10), the same twelve months of Pro, and
+    Gift a Cookbook is "Two months of cookbooks", as many as they like. A
+    cookbook bought before then keeps its own name, and its one book. */
 export function giftTitle(kind: GiftKind, studioLive = STUDIO_LIVE): string {
   if (kind === "pro_year") return studioLive ? "A year of RecipePrinter" : "A year of Pro";
+  if (kind === "studio_2mo") return "Two months of cookbooks";
   return "A cookbook";
 }
 
