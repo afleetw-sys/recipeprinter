@@ -4,7 +4,8 @@
  * its three effects ran in the page, in the same order.
  */
 import { Ownership, plansInclude } from "@/lib/access/plans";
-import { Dispatch, SetStateAction, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
+import { useBookSettingsStore } from "@/app/print/state/stores";
 import { printIsNative } from "@/lib/browserApp";
 import { requestPrintPass } from "@/lib/printHandoff";
 import { clearImportsUnlimited, markImportsUnlimited } from "@/lib/importMeter";
@@ -18,10 +19,10 @@ export interface ArrivalPassDeps {
   cookPilotUser: User | null;
   owned: Ownership;
   customerInfoStatus: CustomerInfoLoadStatus;
-  setBrandHidden: Dispatch<SetStateAction<boolean>>;
 }
 
-export function useArrivalPass({ effectiveCustomerInfo, revenueCatUserId, cookPilotUser, owned, customerInfoStatus, setBrandHidden }: ArrivalPassDeps) {
+export function useArrivalPass({ effectiveCustomerInfo, revenueCatUserId, cookPilotUser, owned, customerInfoStatus }: ArrivalPassDeps) {
+  const { setBrandHidden } = useBookSettingsStore();
   /**
    * A subscriber's print pass, fetched ahead of the tap for the same
    * reason as the photos, and renewed well inside its 30-minute life.

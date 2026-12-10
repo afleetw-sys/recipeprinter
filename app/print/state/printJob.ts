@@ -53,6 +53,34 @@ export function usePrintJobState(queueItems: QueueItem[]) {
   const addToJob = useCallback((ids: readonly string[]) => setJobIds((current) => jobWithAdded(current, ids)), []);
   const removeFromJob = useCallback((ids: Iterable<string>) => setJobIds((current) => jobWithout(current, ids)), []);
   const markSettling = useCallback((ids: readonly string[]) => setSettlingIds(new Set(ids)), []);
+  /**
+   * Every queue id that already existed when this job was loaded (set by the
+   * opener, app/print/state/openProject.ts), so "a queue item the cook didn't
+   * pick for this job" can be told from "just added here": only the latter is
+   * this deck's to wait for.
+   */
+  const initialQueueIdsRef = useRef<Set<string>>(new Set());
+  /**
+   * Whether an import is this deck's to wait for, i.e. started here.
+   *
+   * Deliberately does NOT include imports that were still parsing when we
+   * arrived, even though those are arguably ours too. An import started on the
+   * home page and previewed before it landed is dropped from the job (the id
+   * filter keeps only `ready` items) and excluded from the merge that would
+   * pick it up afterwards, so it never appears here at all.
+   *
+   * That is a real bug, and the obvious fix (widen this) makes it worse
+   * rather than better. `useQueue` is per-instance React state with no
+   * cross-instance sync: it hydrates from storage on mount, and a parse
+   * started on the home page finishes inside THAT hook's closure. It writes
+   * the result to storage, and this page's copy never hears. So adopting the
+   * item buys a placeholder that spins forever instead of a recipe that
+   * quietly never arrives. Verified against a held-open import on 2026-09-10.
+   *
+   * The fix belongs in lib/queue (one live queue per tab, or a write
+   * notification instances can adopt), not in a membership predicate here.
+   */
+  const isOursToAwait = useCallback((id: string) => !initialQueueIdsRef.current.has(id), []);
 
   const printJob = {
     jobIds,
@@ -64,6 +92,8 @@ export function usePrintJobState(queueItems: QueueItem[]) {
     removeFromJob,
     settlingIds,
     markSettling,
+    initialQueueIdsRef,
+    isOursToAwait,
   };
   return [printJob, { jobIds, settlingIds, setSettlingIds }] as const;
 }

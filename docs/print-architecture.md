@@ -78,7 +78,7 @@ for the other routes that use them.
 | `BookSession` | Identity (runs `lib/book/identity.ts`; started as `useBookIdentity` in app/print/state/bookSession.ts, A-1 shadow). Where saving stands (status, the open-by-link outcome, the save refs) is `useSaveState`, beside it. Opening a project and the autosave policy are `useOpenProject` (app/print/state/openProject.ts); Save, the write and conflict recovery are `useSaveActions` (app/print/state/saveActions.ts); keeping it saved is `useAutosave` (app/print/state/autosave.ts). The account's profile (the Pro fallback, the first-cookbook marker) is `useAccountProfile` (app/print/state/accountProfile.ts). Autosave, attach and reattach, conflicts, sign-in changes, the save write | `savedProjectId`, `saveStatus`, `lastSavedAt`, `everKeptProjectId`, `projectLoading`, `projectAccess`, `projectAttachChecked`, `mirrorSyncedAtMs`, and about 16 refs (`savedProjectIdRef`, `projectRevisionRef`, `lastSavedFingerprintRef`, `saveInFlightRef`, `queuedSaveRef`, `saveGenerationRef`, `projectIdRef`, `loadedProjectIdRef`, `appliedProjectIdRef`, ...) |
 | `Access` | The current account's capabilities, from `lib/access/`. Built as `useAccountAccess` (app/print/state/access.ts): a hook, not a class, because every input already arrives through one (RevenueCat, the Firestore mirror, the hand-off pass); it owns the pass | `useProPurchase` / `useCookbookPurchase` results read ad hoc, `hasProRef`, `firstCookbookGrantedAt` (`arrivalPass` moved) |
 | `Output` | Print (wrapping `lib/printAttempt.ts` unchanged), cookbook export, card download: their progress and errors. Built as `usePrintOutput` and `useCookbookExport` (app/print/state/output.ts); the page hands in the title, the report and what follows a print | (moved) `printAwaitingBrowser`, `printPending`, `renderAllPages`, `exportingPreset`, `lastCookbookExport`, `cookbookExportError`, `cookbookExportNeeds*`, `cardDownloadBusy`, the print refs |
-| `Workflows` (A-2) | Intents that outlive one handler: print after checkout, add after buying, open on arrival, focus after import, swap, replace. Each is a serializable value, so the ones that must survive mobile sign-in (a redirect, the page dies) are kept in sessionStorage | `pendingAdd*` (`openAddOnArrival`, `pendingFocus*` and `followImportTick` are provided state in `uiState.ts` until they become workflows), `multiRecipeUpsellPending`, `addAfterBookBought`, `cookbookPurchaseThenRef`, `saveAfterLoginRef`, `postPrintActionRef` and the effects that fire them |
+| `Workflows` (A-2) | Intents that outlive one handler: print after checkout, add after buying, open on arrival, focus after import, swap, replace. Each is a serializable value, so the ones that must survive mobile sign-in (a redirect, the page dies) are kept in sessionStorage | (moved) the sign-in follow-ups (`app/print/state/followUps.ts`); where a cookbook purchase stopped for sign-in goes (`cookbookPurchaseThenRef`, `usePageDialogsStore`); what follows a print closing (`usePrintReadiness`); print once on arrival (`useAutoPrintOnArrival`); the job's arrival snapshot (`isOursToAwait`, `usePrintJobStore`) and the handoff taken once (`useOpenProject`). Still provided UI state in `uiState.ts`: `openAddOnArrival`, `pendingFocus*`, `followImportTick` |
 | `Toasts` (A-12) | One `{ message, tone, action? }` value | `useToast` plus `linkedToast` and text-matched actions |
 
 ### Features (`app/print/features/<feature>/`)
@@ -99,8 +99,10 @@ an intent, not 20 booleans in the page.
 ### The page
 
 Reads route params, mounts the providers, lays out the shell (rail, deck, panel; or the phone
-layout), and nothing else. No domain state, no save logic, no purchase logic. Target: a few hundred
-lines and a handful of effects (route and handoff only).
+layout), and nothing else. No domain state, no save logic, no purchase logic, and no workflow
+ownership. That is the finish line, not a line count (Amelia, 2026-12-09): what the page keeps is
+layout and UI state (panel widths, drawers, a font preview, the logo's re-entrancy guard), which may
+move to its feature when that feature is next touched, never as work of its own.
 
 ## Rules
 
