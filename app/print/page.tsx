@@ -1009,7 +1009,7 @@ function PrintPage() {
   const moveProjectItem = projectMeta.moveItem;
   const { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, projectContentPending } = useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject });
   // Pro checkout from the dialog, the Add more choice and a resumed sign-in (features/upgrade).
-  const { switchToStudio } = studioGate.bind({ access, cookbookMode, openUpgrade: openProUpgradeDialog, cookPilotUser, customerInfo: effectiveCustomerInfo.customerInfo, closeDialog: () => setShowProUpgradeDialog(false), showErrorToast });
+  const { switchToStudio, studioDone } = studioGate.bind({ access, cookbookMode, bookId: cookbookProjectId ?? null, openUpgrade: openProUpgradeDialog, cookPilotUser, customerInfo: effectiveCustomerInfo.customerInfo, closeDialog: () => setShowProUpgradeDialog(false), showErrorToast });
   const continueProCheckout = useProCheckout({ purchaseProAndContinue, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, cookPilotUser, autosaveEnabledForCurrentMode, handleSaveProject, handlePrint });
 
 
@@ -1550,7 +1550,7 @@ function PrintPage() {
         }}
       />
       <ProUpgradePane {...{ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered: cookbookInstead.makeOffered, openMakeCookbook: cookbookInstead.openMake, takeFreeWay, beginCookbookBuild, upgradePlan, switchToStudio }} />
-      <CookbookReadyDialogs {...{ giftCreditPrompt, answerGiftCreditPrompt, exportCookbookAs, downloadCookbookCover, activePreset }} />
+      <CookbookReadyDialogs {...{ giftCreditPrompt, answerGiftCreditPrompt, exportCookbookAs, downloadCookbookCover, activePreset, studioDone }} />
       {/* More than three recipes in a book nobody has signed in to keep: point
           at the avatar once, dismissable. Not over a dialog or the build. */}
       <SignInToSaveHint

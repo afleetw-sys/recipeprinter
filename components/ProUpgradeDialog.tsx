@@ -21,7 +21,7 @@ import {
   type ProBillingCycle,
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
-import { DEFAULT_STUDIO_CYCLE } from "@/lib/studioProduct";
+import { DEFAULT_STUDIO_CYCLE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_MONTHS,
   BLACK_FRIDAY_PRO_MONTHLY_PRICE,
@@ -481,6 +481,16 @@ export function ProUpgradeDialog({
               );
             })}
           </div>
+          {/* Monthly Studio's promise, a reason to say yes rather than fine
+              print ("Subscribing with confidence", pricing plan): kept by
+              components/StudioDoneReminder.tsx after the book's download.
+              Annual is a year chosen on purpose, so it isn't promised. */}
+          {studio && selectedCycle === "monthly" && (
+            <p className="mt-cp-3 flex items-start gap-cp-2 rounded-lg border border-line px-cp-3 py-cp-2 text-left text-cp-small text-ink">
+              <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
+              <span>{STUDIO_MONTHLY_PROMISE}</span>
+            </p>
+          )}
           <button
             type="button"
             className="btn btn-primary w-full"

@@ -78,3 +78,12 @@ export const GIFT_STUDIO_TWO_MONTHS_PRODUCT_ID = "gift_studio_2mo";
 export function downloadSellsStudio(hasGiftCredit: boolean, isPartner: boolean, studioLive = STUDIO_LIVE): boolean {
   return studioLive && !hasGiftCredit && !isPartner;
 }
+
+/**
+ * Monthly Studio's promise, said where someone decides (the Studio dialog, the
+ * pricing page, the cookbook pages, the product update page) and kept by the
+ * reminder after a book's download (lib/studioDoneReminder.ts). Monthly only:
+ * annual is a year chosen on purpose. Draft words, for review on staging.
+ */
+export const STUDIO_MONTHLY_PROMISE =
+  "Use it for as long as your cookbook takes. When you download it, we'll remind you that you can switch to Pro or cancel.";

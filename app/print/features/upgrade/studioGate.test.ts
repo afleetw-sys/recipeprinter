@@ -25,6 +25,7 @@ function gate(owned: Ownership, place: Place, studioLive: boolean, cookbookMode 
     access: accessFor(owned, place, studioLive),
     cookbookMode,
     openUpgrade,
+    bookId: null,
     cookPilotUser: null,
     customerInfo: null,
     closeDialog: vi.fn(),

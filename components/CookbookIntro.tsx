@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { ArrowRightIcon, ICON_SIZE } from "@/components/icons";
 import { PREVIEW_RULE } from "@/components/CookbookWelcomeDialog";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
+import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
 import { useCookbookOffer } from "@/components/HolidayCookbookBanner";
 import { cookbookPriceLabel, isSaleDiscount } from "@/lib/cookbookProduct";
 import { SalePrice } from "@/components/SalePrice";
@@ -54,12 +56,14 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
         {/* One sentence on a wide screen, two lines on a phone, where the
             sentence broke wherever the width happened to put it. */}
         <p className="rp-cookbook-page__price text-cp-small text-ink-soft">
+          {STUDIO_LIVE ? <StudioCookbookPrice variant="line" /> : (<>
           <b className="font-semibold text-ink">
             {/* The Pro price is 20% off the FIRST cookbook only, never every one. */}
             <SalePrice price={local(offer.price)} was={isSaleDiscount(offer.discount) ? local(offer.fullPrice) : null} wasClassName="font-normal text-ink-soft" />{" "}
             {cookbookPriceLabel(offer.discount, { withPro: true })}.
           </b>{" "}
           <span>{PREVIEW_RULE}</span>
+          </>)}
         </p>
       </div>
       <ol className="rp-cookbook-page__steps">

@@ -606,7 +606,11 @@ type EventProps = {
   /** A Pro subscriber opened RevenueCat's billing portal from the account
    *  menu to manage or cancel. Confirms cancellation is actually
    *  discoverable, not just theoretically available. */
-  manage_subscription_clicked: {};
+  manage_subscription_clicked: { intent?: "change_plan" | "cancel" };
+  /** Monthly Studio's reminder after a cookbook's first download
+      (lib/studioDoneReminder.ts), and what they chose on it. */
+  studio_done_prompt_shown: {};
+  studio_done_prompt_choice: { choice: "keep" | "switch" | "cancel" };
   /** A canceled Pro subscriber, still inside their paid period, pressed
    *  Resubscribe — which opens the billing portal to turn renewal back on. */
   resubscribe_clicked: {};

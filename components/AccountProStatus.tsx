@@ -10,7 +10,7 @@ import { usePartnerMenuRow } from "@/lib/partnerMenu";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
-import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
+import { STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 import { FreePlanCards } from "@/components/FreePlanCards";
 import { AccountCookbookPurchases } from "@/components/AccountCookbookPurchases";
 import { AccountGiftPurchases } from "@/components/AccountGiftPurchases";
@@ -298,7 +298,43 @@ export function AccountProStatus({ user }: { user: User }) {
                   ))}
                 </ul>
 
-                {proEndsFarOff ? null : proDetails.willRenew ? (
+                {proEndsFarOff ? null : proDetails.willRenew && STUDIO_LIVE ? (
+                  // With Studio live, changing plan and cancelling are each
+                  // their own plain button, so nobody hunts for how to stop
+                  // ("Subscribing with confidence" in the pricing plan). Both
+                  // open the billing portal, where the change is confirmed.
+                  <>
+                    <div className="mt-cp-3 grid grid-cols-1 gap-cp-2 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-compact w-full"
+                        disabled={openingPortal}
+                        onClick={() => {
+                          track("manage_subscription_clicked", { intent: "change_plan" });
+                          void openBillingPortal();
+                        }}
+                      >
+                        {proDetails.plan === "studio" ? "Switch to Pro" : "Change plan"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-compact w-full"
+                        disabled={openingPortal}
+                        onClick={() => {
+                          track("manage_subscription_clicked", { intent: "cancel" });
+                          void openBillingPortal();
+                        }}
+                      >
+                        Cancel subscription
+                      </button>
+                    </div>
+                    <p className="mt-cp-2 text-cp-small text-ink-soft">
+                      {openingPortal
+                        ? "Opening your billing page…"
+                        : `Your books and cards stay saved whichever you choose. If you cancel, ${planName} stays on until ${formatDate(proDetails.expiresAtMs) ?? "the end of the period you've paid for"}.`}
+                    </p>
+                  </>
+                ) : proDetails.willRenew ? (
                   // Opens RevenueCat's own hosted billing portal, where
                   // canceling actually happens — there's no separate
                   // "Downgrade" step of ours in front of it anymore.

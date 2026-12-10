@@ -1,4 +1,5 @@
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { IMAGE_IMPORTS_PER_HOUR_FREE, IMAGE_IMPORTS_PER_HOUR_PRO } from "@/lib/imageImportQuota";
 import {
   FREE_IMPORTS_PER_WINDOW,
@@ -80,7 +81,9 @@ export const PRO_BENEFITS = [
   BENEFIT_BY_REASON.theme,
   NO_BRANDING_BENEFIT,
   BENEFIT_BY_REASON.font_size,
-  COOKBOOK_BENEFIT,
+  // The first-cookbook discount goes with the single-book sale once Studio
+  // is live (decision D3); cookbooks are Studio then.
+  ...(STUDIO_LIVE ? [] : [COOKBOOK_BENEFIT]),
 ];
 
 /**
