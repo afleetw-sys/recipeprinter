@@ -102,6 +102,10 @@ export interface SaveWriteContext {
       a way to stop. A save that is still uploading photos is not stuck, so each
       one restarts the deadline (`watchPhotoUploads` in lib/photoStorage). */
   watchPhotoUploads?: (onUpload: () => void) => () => void;
+  /** Gets fresh sign-in and App Check tokens. A tab that wakes after hours in
+      the background sends its first requests with expired ones, and the
+      account refuses them (lib/firebase/refreshCredentials). */
+  refreshCredentials?: () => Promise<void>;
   /** Every save's recipes-document size, for the page to report once when a
       book nears the limit (`project_size_warning`). Telemetry only. */
   reportProjectSize?: (size: { bytes: number; recipeCount: number }) => void;
@@ -301,6 +305,15 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     } else if (ctx.adoptionFailed()) {
       reportFailure("adoption", code);
       ctx.setSaveStatus("adoption");
+    } else if (saveFailureReason(error) === "permission" && ctx.refreshCredentials && !pending.retriedAfterRefusal) {
+      // Refused for credentials, most often stale ones in a tab that just
+      // woke (2026-12-10). Refresh them and try once more before saying
+      // anything; a second refusal is reported below as a real one. A save
+      // already waiting behind this one is newer and goes instead.
+      console.warn("RecipePrinter: a save was refused; trying again with fresh credentials");
+      await ctx.refreshCredentials().catch(() => undefined);
+      if (!current() || !sameBook()) return;
+      if (!refs.queuedSave.current) refs.queuedSave.current = { ...pending, retriedAfterRefusal: true };
     } else {
       reportFailure(saveFailureReason(error), code);
       ctx.setSaveStatus("error");

@@ -391,6 +391,43 @@ describe("a write that fails", () => {
     return error;
   }
 
+  it("tries once more with fresh credentials when the account refuses a save, and reports a second refusal", async () => {
+    // Reported 2026-12-10: an iPhone tab woke after hours in the background and
+    // its first saves were refused (`permission-denied`) for about 16 seconds,
+    // with stale credentials, so a paying cook was told their book hadn't saved.
+    for (const code of ["permission-denied", "unauthenticated"]) {
+      const refused = Object.assign(new Error("refused"), { code });
+      const saveProject = vi
+        .fn()
+        .mockRejectedValueOnce(refused)
+        .mockImplementationOnce(async (project: { id: string }) => ({ ...project, revision: 4 }));
+      const refreshCredentials = vi.fn(async () => undefined);
+      const h = makeHarness(makeRefs({ savedProjectId: "proj-1" }), {
+        saveProject: saveProject as never,
+        refreshCredentials,
+      } as never);
+      void writeProject(makePending(), h.ctx);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(refreshCredentials).toHaveBeenCalledTimes(1);
+      expect(saveProject).toHaveBeenCalledTimes(2);
+      expect(h.statuses).not.toContain("error");
+      expect(h.statuses.at(-1)).toBe("saved");
+
+      // Refused again even with fresh credentials: that is a real refusal.
+      const alwaysRefused = vi.fn(async () => {
+        throw refused;
+      });
+      const again = makeHarness(makeRefs({ savedProjectId: "proj-1" }), {
+        saveProject: alwaysRefused as never,
+        refreshCredentials,
+      } as never);
+      void writeProject(makePending(), again.ctx);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(alwaysRefused).toHaveBeenCalledTimes(2);
+      expect(again.statuses.at(-1)).toBe("error");
+    }
+  });
+
   it("reports a conflict as a conflict", async () => {
     const h = makeHarness(makeRefs(), { adoptProject: vi.fn(async () => { throw conflict(); }) as never });
     await writeProject(makePending(), h.ctx);

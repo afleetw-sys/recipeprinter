@@ -209,6 +209,7 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       },
       materializePhotos: materializeProjectPhotos,
       watchPhotoUploads,
+      refreshCredentials: () => import("@/lib/firebase/refreshCredentials").then((m) => m.refreshCredentials()),
       saveProject: savePrintProject,
       adoptProject: adoptAnonymousProject,
       isConflictError: (error) => error instanceof PrintProjectConflictError,

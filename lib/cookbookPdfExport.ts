@@ -305,21 +305,32 @@ async function materializeBookPhotos(project: PrintProject): Promise<PrintProjec
     // collage or a hero's photo history left holding `blob:` strings renders as
     // a hole in the printed book. Same field list as the save — see
     // `materializeProjectPhotos`.
-    const { photos } = await materializeProjectPhotos({
-      sections: project.sections,
-      cover: project.cover,
-      backCover: project.backCover,
-      dedication: project.dedication,
-      frontMatter: project.frontMatter,
-      itemPlacements: project.itemPlacements,
-      // The cover-wrap render strips this out again (`coverWrapProject`), but
-      // the interior carries it, and an export is a document like any other.
-      stashedCookbook: project.stashedCookbook,
-    });
-    // `uploadedRecipeImages` is dropped here on purpose: an export has no queue
-    // to point back at, and the save path is what owns that. A book exported
-    // without an intervening save pays one upload; the next save settles it.
-    const materialized = { ...project, ...photos };
+    const sweep = async (book: PrintProject): Promise<PrintProject> => {
+      const { photos } = await materializeProjectPhotos({
+        sections: book.sections,
+        cover: book.cover,
+        backCover: book.backCover,
+        dedication: book.dedication,
+        frontMatter: book.frontMatter,
+        itemPlacements: book.itemPlacements,
+        // The cover-wrap render strips this out again (`coverWrapProject`), but
+        // the interior carries it, and an export is a document like any other.
+        stashedCookbook: book.stashedCookbook,
+      });
+      // `uploadedRecipeImages` is dropped here on purpose: an export has no queue
+      // to point back at, and the save path is what owns that. A book exported
+      // without an intervening save pays one upload; the next save settles it.
+      return { ...book, ...photos };
+    };
+    let materialized = await sweep(project);
+    if ((await collectProjectPhotoUrls(materialized)).some((url) => /^(?:blob:|data:)/i.test(url))) {
+      // Some uploads were refused, most often with stale credentials in a tab
+      // that just woke (2026-12-10: ten photos, then fine on a second press).
+      // Fresh credentials and one more pass, before telling the cook.
+      const { refreshCredentials } = await import("@/lib/firebase/refreshCredentials");
+      await refreshCredentials();
+      materialized = await sweep(materialized);
+    }
     await assertExportPhotosAreRemote(materialized, collectProjectPhotoUrls);
     return materialized;
   } catch (error) {
