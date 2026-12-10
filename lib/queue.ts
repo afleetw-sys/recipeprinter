@@ -935,6 +935,7 @@ export function useQueueState() {
           cookbookMode: cookbookModeRef.current,
           clientPro: clientProRef.current,
           override: opts?.meterExempt,
+          bookBought: bookBoughtRef.current,
         }) === "reserve";
       const reservation: Reservation = metered
         ? await reserveImport({

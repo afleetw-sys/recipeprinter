@@ -7,7 +7,7 @@ import type {
   PurchasesError,
 } from "@revenuecat/purchases-js";
 import { cardJobLocks, proLockReasons, type ProLocks, type ProLockReason } from "@/lib/access/cardJob";
-import { PLANS, type Ownership } from "@/lib/access/plans";
+import { PLANS, type Ownership, type Place } from "@/lib/access/plans";
 import {
   entitlementForTemplate,
   isPremiumTemplate,
@@ -297,9 +297,12 @@ export function computeProLocks({
   cardSize,
   recipeCount,
   customized = false,
+  place,
 }: {
   customerInfo: CustomerInfo | null;
   cookbookMode: boolean;
+  /** The open book's place (lib/access/plans.ts `bookPlace`), when known. */
+  place?: Place;
   template: RecipePrintTemplate;
   cardSize: PrintCardSize;
   recipeCount: number;
@@ -314,6 +317,7 @@ export function computeProLocks({
     cardSize,
     recipeCount,
     customized,
+    place,
   });
 }
 

@@ -34,7 +34,7 @@ import { REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
 import { type PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 
-import { computeProLocks, hasProEntitlement } from "@/lib/recipePrinterPurchases";
+import { computeProLocks, hasProEntitlement, hasStudioEntitlement } from "@/lib/recipePrinterPurchases";
 import { useAccountAccess } from "@/app/print/state/access";
 import { useBookHistory } from "@/app/print/state/bookHistory";
 import { usePrintLinkedRecipes } from "@/app/print/state/linkedRecipes";
@@ -826,6 +826,7 @@ function PrintPage() {
     isPartner:
       isPartner ||
       (cookPilotUser && customerInfoStatus === "idle" ? null : false),
+    ownsStudio: hasStudioEntitlement(effectiveCustomerInfo.customerInfo),
     showToast,
     showErrorToast,
     clearToast,
@@ -930,6 +931,7 @@ function PrintPage() {
       cardSize,
       recipeCount,
       customized: cardsCustomized,
+      place,
     });
   const { revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopyFor, openImageLimitPaywall, imageLimitFailedIdRef, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, artScale, pickTemplate });
 

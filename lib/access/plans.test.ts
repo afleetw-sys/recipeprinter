@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   accessFor,
   bookPlace,
@@ -300,5 +300,23 @@ describe("the mirrored entitlement list", () => {
   it("is every retired theme and every plan, and matches the copy CookPilot checks itself against", () => {
     expect(MIRRORED_ENTITLEMENT_IDS).toEqual(mirroredEntitlements);
     expect(MIRRORED_ENTITLEMENT_IDS).toContain("studio");
+  });
+});
+
+describe("card locks inside a book", () => {
+  it("a bought or grandfathered book never locks what it gives, with Studio live or not; a live preview does", async () => {
+    for (const live of ["false", "true"]) {
+      vi.resetModules();
+      vi.stubEnv("NEXT_PUBLIC_STUDIO_LIVE", live);
+      const { cardJobLocks } = await import("@/lib/access/cardJob");
+      const { OWNS_NOTHING: nothing } = await import("@/lib/access/plans");
+      const job = { owned: nothing, cookbookMode: true, template: "heirloom" as const, cardSize: "card-6x4" as const, recipeCount: 3, customized: true };
+      for (const place of [{ kind: "book", bought: true }, { kind: "book", bought: false, grandfathered: true }] as Place[]) {
+        expect(cardJobLocks({ ...job, place }).proLocked, `${JSON.stringify(place)} live=${live}`).toBe(false);
+      }
+      expect(cardJobLocks({ ...job, place: { kind: "book", bought: false } }).proLocked, `preview live=${live}`).toBe(live === "true");
+    }
+    vi.unstubAllEnvs();
+    vi.resetModules();
   });
 });

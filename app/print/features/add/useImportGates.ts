@@ -6,7 +6,7 @@
  * render. Called where this run of statements sat, so its two effects and the
  * render-time configure call keep their order.
  */
-import { Ownership, plansInclude } from "@/lib/access/plans";
+import { canUse, Ownership } from "@/lib/access/plans";
 import { MutableRefObject, useEffect, useRef, useState } from "react";
 import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
 import { choiceLimit, needsChoice, type RecipeChoice } from "@/lib/recipeChoice";
@@ -55,7 +55,9 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, cookbookPr
   // An unbought cookbook's free preview size (lib/cookbookFreeSize): how many
   // more recipes this book can take, or null when nothing caps it (a bought
   // book, a card project, or the allowance not live yet).
-  const proBookMember = plansInclude(owned, "large_books");
+  // No cap for a plan that includes large books, nor at all once Studio is
+  // live (a preview has no recipe cap then): lib/access/plans.ts.
+  const proBookMember = canUse(owned, { kind: "large_book" }, { kind: "book", bought: false });
   const bookRoom = bookRoomLeft({
     cookbookMode,
     locked: cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId),

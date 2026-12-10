@@ -5,6 +5,7 @@ import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { isProductionRuntime } from "@/lib/appEnvironment";
 import { useLocalFunctions } from "@/lib/firebase/emulators";
 import { IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { normalizeImportURL } from "@/lib/cookpilot";
 import { canonicalUrl, unwrapRedirectUrl } from "@/lib/importUrl";
 import { localStore } from "@/lib/storage";
@@ -114,10 +115,18 @@ export function meterGateFor(input: {
   clientPro: boolean;
   override?: boolean;
   deployed?: boolean;
+  /** The open book is bought (or credited, or partner-unlocked). */
+  bookBought?: boolean;
+  /** STUDIO_LIVE (lib/studioProduct.ts). Before it, an import into a book is
+      never metered; once it's live the 10 a month count everywhere, except in
+      a bought book, which works as if on Studio (lib/access/plans.ts). */
+  studioLive?: boolean;
 }): "skip" | "reserve" {
   if (!(input.deployed ?? meterReachableHere())) return "skip";
   if (!isMeteredMethod(input.method)) return "skip";
-  if (input.cookbookMode || input.clientPro || input.override) return "skip";
+  if (input.clientPro) return "skip";
+  const intoBook = input.cookbookMode || Boolean(input.override);
+  if (intoBook && (!(input.studioLive ?? STUDIO_LIVE) || (input.cookbookMode && input.bookBought))) return "skip";
   return "reserve";
 }
 

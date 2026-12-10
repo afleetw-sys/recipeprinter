@@ -3,6 +3,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { flushQueueWrites, useQueue } from "@/lib/queue";
 import {
+  meterGateFor,
   IMPORT_METER_CALLABLE,
   IMPORT_METER_TIMEOUT_MS,
   clearImportsUnlimited,
@@ -559,5 +560,22 @@ describe("recipe-app picks count; copies of your own recipes don't", () => {
     expect(countsAsImport({ kind: "url" })).toBe(true);
     expect(countsAsImport({ kind: "text" })).toBe(true);
     expect(countsAsImport({ kind: "empty" })).toBe(false);
+  });
+});
+
+describe("which imports the meter counts, before and after Studio", () => {
+  test("before Studio a book is never metered; once live the 10 count everywhere but a bought book or a plan", () => {
+    const gate = (over: Partial<Parameters<typeof meterGateFor>[0]>) =>
+      meterGateFor({ method: "url", cookbookMode: false, clientPro: false, deployed: true, ...over });
+    for (const studioLive of [false, true]) {
+      expect(gate({ studioLive }), `cards, live=${studioLive}`).toBe("reserve");
+      expect(gate({ studioLive, clientPro: true }), `plan, live=${studioLive}`).toBe("skip");
+      expect(gate({ studioLive, cookbookMode: true, bookBought: true }), `bought book, live=${studioLive}`).toBe("skip");
+      expect(gate({ studioLive, method: "pdf" as never }), `unmetered method, live=${studioLive}`).toBe("skip");
+    }
+    expect(gate({ studioLive: false, cookbookMode: true })).toBe("skip");
+    expect(gate({ studioLive: false, override: true })).toBe("skip");
+    expect(gate({ studioLive: true, cookbookMode: true })).toBe("reserve");
+    expect(gate({ studioLive: true, override: true })).toBe("reserve");
   });
 });
