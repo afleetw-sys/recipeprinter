@@ -39,7 +39,7 @@ export const STUDIO_ANNUAL_PRICE = STUDIO_PRICE_FALLBACKS.annual;
 export const STUDIO_PRICE_SENTENCE = `${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year`;
 /** What Studio adds over Pro, for "Studio adds …". */
 export const STUDIO_INCLUDES_PHRASE =
-  "cookbook downloads, your own cover, chapters and page layouts, and as many recipes in a book as you like";
+  "unlimited cookbook downloads, custom covers and chapters, and flexible cookbook layouts";
 /** "Gift a Cookbook" keeps the old book price after launch: two months of Studio. */
 export const GIFT_COOKBOOK_PRICE = COOKBOOK_PRICE_FALLBACK;
 /** The address and title of the page that explains the change. */

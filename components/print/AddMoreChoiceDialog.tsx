@@ -11,10 +11,10 @@ import { cookbookPriceLabel, isSaleDiscount, type CookbookDiscount } from "@/lib
 import { track } from "@/lib/analytics";
 import { proCycleToOpenOn } from "@/lib/blackFriday";
 import { DEFAULT_PRO_CYCLE, PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
-import { ADD_MORE_PRO_BENEFITS } from "@/lib/proUpgradeCopy";
+import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
-import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
-import { PLAN_TAGLINE, STUDIO_CARD_BENEFITS, STUDIO_CARD_REMINDER } from "@/lib/studioUpgradeCopy";
+import { STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
+import { PLAN_TAGLINE, STUDIO_BENEFITS, STUDIO_CARD_REMINDER } from "@/lib/studioUpgradeCopy";
 
 /** Over Studio's button: their own book comes together before they pay,
     without calling it a trial (Amelia, 2026-12-10). */
@@ -67,7 +67,6 @@ export function AddMoreChoiceDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cycle, setCycle] = useState<ProBillingCycle>(proCycleToOpenOn);
-  const [studioCycle, setStudioCycle] = useState<ProBillingCycle>(DEFAULT_STUDIO_CYCLE);
   const { label: local, annualPerMonth, annualTotal, studioAnnualPerMonth, studioAnnualTotal } = useVisitorPrices();
   const monthly = local(PRO_MONTHLY_PRICE_FALLBACK).replace(/\s*\/\s*mo\.?$/i, "");
   useEffect(() => {
@@ -90,16 +89,6 @@ export function AddMoreChoiceDialog({
     setCycle(next);
     track("pro_plan_selected", { cycle: next });
   });
-  // Studio's own period, monthly first: the plans' billing choices are
-  // independent (Amelia, 2026-12-10).
-  const studioSwitch = cycleSwitchFor(
-    studioCycle,
-    (next) => {
-      setStudioCycle(next);
-      track("pro_plan_selected", { cycle: next, plan: "studio" });
-    },
-    "Studio billing plan",
-  );
   function cycleSwitchFor(value: ProBillingCycle, onChange: (next: ProBillingCycle) => void, label = "Billing plan") {
     return (
     <SegmentedControl
@@ -149,6 +138,9 @@ export function AddMoreChoiceDialog({
         <p className="mt-cp-1 text-cp-body text-ink-soft">What are you making?</p>
       </div>
 
+      {/* One Annual / Monthly switch for both plans (Amelia, 2026-12-10). */}
+      {studioPlans && <div className="flex justify-center">{cycleSwitch}</div>}
+
       <div className="add-more-plans">
         <section className="add-more-plan" aria-labelledby="add-more-plan-cards">
           <span className="add-more-plan__art">
@@ -157,12 +149,9 @@ export function AddMoreChoiceDialog({
           <div className="add-more-plan__body">
             {studioPlans ? (
               <div className="add-more-plan__head">
-                <div className="flex flex-wrap items-center justify-between gap-cp-2">
-                  <h3 id="add-more-plan-cards" className="add-more-plan__title">
-                    Pro
-                  </h3>
-                  {cycleSwitch}
-                </div>
+                <h3 id="add-more-plan-cards" className="add-more-plan__title">
+                  Pro
+                </h3>
                 <p className="add-more-plan__tagline">{PLAN_TAGLINE.pro}</p>
               </div>
             ) : (
@@ -181,7 +170,7 @@ export function AddMoreChoiceDialog({
             </p>
             {studioPlans && <hr className="add-more-plan__rule" />}
             <ul className="add-more-plan__list">
-              {ADD_MORE_PRO_BENEFITS.map((line) => (
+              {PRO_BENEFITS.map((line) => (
                 <li key={line}>
                   <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
                   {line}
@@ -215,20 +204,17 @@ export function AddMoreChoiceDialog({
                     plan, what it's for, its price. Free to make and preview
                     is said over the button, where the choice is made. */}
                 <div className="add-more-plan__head">
-                  <div className="flex flex-wrap items-center justify-between gap-cp-2">
-                    <h3 id="add-more-plan-book" className="add-more-plan__title">
-                      Studio
-                    </h3>
-                    {studioSwitch}
-                  </div>
+                  <h3 id="add-more-plan-book" className="add-more-plan__title">
+                    Studio
+                  </h3>
                   <p className="add-more-plan__tagline">{PLAN_TAGLINE.studio}</p>
                 </div>
                 <p className="add-more-plan__amount">
-                  {studioCycle === "annual" ? studioAnnualPerMonth : local(STUDIO_PRICE_FALLBACKS.monthly)}{" "}
+                  {cycle === "annual" ? studioAnnualPerMonth : local(STUDIO_PRICE_FALLBACKS.monthly)}{" "}
                   <span className="add-more-plan__per">/ month</span>
                 </p>
                 <p className="add-more-plan__note">
-                  {studioCycle === "annual" ? `Billed yearly at ${studioAnnualTotal}` : "Billed monthly"}
+                  {cycle === "annual" ? `Billed yearly at ${studioAnnualTotal}` : "Billed monthly"}
                 </p>
                 <hr className="add-more-plan__rule" />
               </>
@@ -260,7 +246,7 @@ export function AddMoreChoiceDialog({
               </>
             )}
             <ul className="add-more-plan__list">
-              {(studioPlans ? STUDIO_CARD_BENEFITS : COOKBOOK_HIGHLIGHTS).map((line) => (
+              {(studioPlans ? STUDIO_BENEFITS : COOKBOOK_HIGHLIGHTS).map((line) => (
                 <li key={line}>
                   <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
                   {line}
@@ -270,7 +256,7 @@ export function AddMoreChoiceDialog({
             {studioPlans && (
               <p className="add-more-plan__preview mt-auto">
                 {STUDIO_PREVIEW_NOTE}
-                {studioCycle === "monthly" && <> {STUDIO_CARD_REMINDER}</>}
+                {cycle === "monthly" && <> {STUDIO_CARD_REMINDER}</>}
               </p>
             )}
             <button
