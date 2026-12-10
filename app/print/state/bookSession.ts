@@ -9,8 +9,9 @@
  * Each change is one named call that writes the page's fields exactly as the
  * page wrote them inline before, so nothing a cook sees or saves changes. Each
  * call is also an event for `lib/book/identity.ts`, running in shadow: an
- * event the model calls impossible is reported once per page load
- * (`book_identity_anomaly`). When that report has stayed quiet, the switch
+ * event the model calls impossible is reported once per kind and document
+ * (`book_identity_anomaly`), so an early report never hides a later one about
+ * another book. When that report has stayed quiet, the switch
  * makes saves read the model, and the refs go.
  *
  * `savedProjectIdRef` and `projectRevisionRef` stay refs for now because the
@@ -47,8 +48,10 @@ export function useBookIdentity() {
   const apply = useCallback((event: IdentityEvent) => {
     const { state, anomaly } = transition(model.current, event);
     model.current = state;
-    if (!anomaly || event.type === "account_changed" || reported.current.has(anomaly)) return;
-    reported.current.add(anomaly);
+    if (!anomaly || event.type === "account_changed") return;
+    const key = `${anomaly}:${"id" in event ? event.id : (state.attachedId ?? "")}`;
+    if (reported.current.has(key)) return;
+    reported.current.add(key);
     track("book_identity_anomaly", { anomaly, event: event.type, ...(event.type === "attached" ? { how: event.how } : {}) });
   }, []);
 
