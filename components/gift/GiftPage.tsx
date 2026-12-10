@@ -263,7 +263,7 @@ export function GiftPage() {
 
         <aside className="rp-gift-panel">
           <header className="pb-cp-3">
-            <h1 className="text-cp-section-sm font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-cp-panel-title sm:leading-[1.1] sm:tracking-[-0.035em]">Give a cookbook or a year of Pro</h1>
+            <h1 className="text-cp-section-sm font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-cp-panel-title sm:leading-[1.1] sm:tracking-[-0.035em]">{STUDIO_LIVE ? "Give a cookbook or a year of RecipePrinter" : "Give a cookbook or a year of Pro"}</h1>
             <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft sm:text-cp-body-lg">
               {"You'll get a card to print or send, with a code they redeem on their own account."}
             </p>

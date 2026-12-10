@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
@@ -18,8 +18,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 /**
- * Once Studio is live, no marketing page may still sell a cookbook by the
- * book: the old per-book price, the 10-recipe free preview, the Pro
+ * Once Studio is live, no marketing page or in-app cookbook price may still
+ * sell a cookbook by the book: the old per-book price, the 10-recipe free preview, the Pro
  * first-cookbook discount or "pay once" (pricing plan, "SEO and marketing
  * pages: pricing pass"). Every page reads STUDIO_LIVE when it's imported, so
  * this turns the flag on and imports them fresh.
@@ -32,7 +32,7 @@ const STALE: { name: string; pattern: RegExp }[] = [
   { name: "the per-book price", pattern: /\$19\.99|\$15\.99/ },
   { name: "the free preview cap", pattern: /\bup to 10 recipes|\b10-recipe|more than 10 recipes|\b10 recipes free/i },
   { name: "Pro's cookbook discount", pattern: /% off (your|their) first|first cookbook with Pro/i },
-  { name: "buying a book", pattern: /\bper cookbook\b|\bone-time purchase|\bpay once\b|\bpurchase unlocks\b|each cookbook is its own purchase/i },
+  { name: "buying a book", pattern: /\bper cookbook\b|\bone-time purchase|\bpay once\b|\bpurchase unlocks\b|each cookbook is its own purchase|\bpay when you\b/i },
 ];
 const ALLOWED = /Gift a Cookbook|before Studio/i;
 
@@ -48,6 +48,7 @@ function visibleText(): string {
 }
 
 let pages: Record<string, () => Promise<ReactNode> | ReactNode> = {};
+let inApp: Record<string, () => ReactNode> = {};
 let dataText = "";
 
 beforeAll(async () => {
@@ -69,6 +70,18 @@ beforeAll(async () => {
   dataText = [JSON.stringify(SEO_LANDING_PAGES), JSON.stringify(FAQ), JSON.stringify(SEO_FEATURE_CARDS ?? null), llms]
     .join(" ")
     .replace(/\\n/g, " ");
+  const { AddMoreChoiceDialog } = await import("@/components/print/AddMoreChoiceDialog");
+  const { MakeCookbookDialog } = await import("@/components/print/MakeCookbookDialog");
+  const { CookbookIntro } = await import("@/components/CookbookIntro");
+  const noop = () => {};
+  const resolved = () => Promise.resolve();
+  // Where a cook meets a cookbook's cost inside the app, at the old price the
+  // page still hands them (it's a fallback, kept for books bought before).
+  inApp = {
+    "Add more recipes": () => <AddMoreChoiceDialog open onClose={noop} onPro={noop} onCookbook={resolved} cookbookPrice="$19.99" />,
+    "Make a cookbook": () => <MakeCookbookDialog open onClose={noop} recipeCount={14} price="$19.99" onMake={resolved} />,
+    "Cookbook tab": () => <CookbookIntro busy={false} onStart={noop} />,
+  };
   pages = {
     "/pricing": () => <PricingPage />,
     "/faq": () => <FaqPage />,
@@ -103,6 +116,18 @@ describe("with Studio live, marketing never sells a cookbook by the book", () =>
     }
     expect(found).toEqual([]);
   }, 120_000);
+
+  it("in the app, wherever starting a cookbook states its cost", async () => {
+    const found: string[] = [];
+    for (const [name, surface] of Object.entries(inApp)) {
+      render(<>{surface()}</>);
+      // The Studio price waits for the plan check before it shows.
+      await waitFor(() => expect(visibleText(), name).toMatch(/Studio/));
+      found.push(...stale(visibleText()).map((line) => `${name} ${line}`));
+      cleanup();
+    }
+    expect(found).toEqual([]);
+  });
 
   it("still lets Gift a Cookbook and a before-Studio sentence say $19.99", () => {
     expect(stale("Gift a Cookbook is $19.99. Books bought before Studio were $19.99 each.")).toEqual([]);

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { RedeemPage } from "@/components/gift/RedeemPage";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
   title: "Redeem a gift card",
-  description: "Enter the code from your RecipePrinter gift card to add a cookbook or a year of Pro to your account.",
+  description: STUDIO_LIVE
+    ? "Enter the code from your RecipePrinter gift card to add a cookbook or a year of RecipePrinter to your account."
+    : "Enter the code from your RecipePrinter gift card to add a cookbook or a year of Pro to your account.",
   path: "/redeem",
 });
 
