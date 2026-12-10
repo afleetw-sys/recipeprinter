@@ -18,7 +18,6 @@ vi.mock("@/lib/firebase/storage", () => ({ getFirebaseStorage: () => ({}) }));
 
 vi.mock("@/lib/cookbookUnlocks", () => ({
   isCookbookProjectUnlocked: () => false,
-  persistCookbookProjectUnlock: async () => undefined,
   transferCookbookProjectUnlockLocal: () => undefined,
 }));
 
