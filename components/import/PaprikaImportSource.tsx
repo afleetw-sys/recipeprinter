@@ -25,6 +25,7 @@ import {
   setPaprikaLibrary,
 } from "@/lib/paprikaLibrary";
 import type { QueueItem } from "@/types/recipe";
+import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 import { SplitOpenButton } from "@/components/import/SplitOpenButton";
 import {
   RecipeSourceList,
@@ -150,6 +151,7 @@ export function PaprikaImportSource({
   replaceError,
   locked = false,
   singleSelect = false,
+  bookRoom = null,
   onLockedTap,
 }: {
   items: QueueItem[];
@@ -181,6 +183,8 @@ export function PaprikaImportSource({
       swaps the first out rather than piling up a selection nothing can ever
       commit in full. */
   singleSelect?: boolean;
+  /** See `ImportPanel`'s own `bookRoom` doc. */
+  bookRoom?: number | null;
   /** Opens the Pro upgrade dialog — only ever called while `locked`. */
   onLockedTap?: () => void;
 }) {
@@ -375,6 +379,18 @@ export function PaprikaImportSource({
           </div>
         </li>
       </ol>
+
+      {/* An unbought book takes only its free preview, and a whole library
+          picked at once used to find that out after Add (BookCapDialog). */}
+      {bookRoom !== null && entries.length > bookRoom && (
+        <p className="text-cp-caption text-ink-soft">
+          {bookRoom === 0
+            ? "Your free preview is full. You can add these once you get the cookbook."
+            : bookRoom === FREE_COOKBOOK_RECIPES
+              ? `A free preview holds ${FREE_COOKBOOK_RECIPES} recipes. You can add the rest once you get the cookbook.`
+              : `Your free preview has room for ${bookRoom} more. You can add the rest once you get the cookbook.`}
+        </p>
+      )}
 
       <RecipeSourceList
         heading="Paprika recipes"

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { XIcon, ICON_SIZE } from "@/components/icons";
-import { rememberDiscountCodeFromUrl } from "@/lib/discountCode";
+import { rememberDiscountCodeFromUrl, rememberedDiscountCode } from "@/lib/discountCode";
 import { TOAST_DURATION_MS } from "@/lib/useToast";
 import type { Promo } from "@/lib/promos";
 
@@ -22,6 +22,16 @@ export function PromoBanner({ promo }: { promo: Promo }) {
     const timeout = window.setTimeout(() => setToast(null), TOAST_DURATION_MS);
     return () => window.clearTimeout(timeout);
   }, [toast]);
+
+  // Seeing the offer is enough for checkout to open with it applied: a cook
+  // who read the code and went on to make a book without tapping it had to
+  // come back looking for it (2026-12-10). Dismissing the banner hides it, not
+  // the discount. A code a link brought (a partner's) is the one they came
+  // for, so it's never replaced.
+  useEffect(() => {
+    if (Date.now() >= Date.parse(promo.endsAt) || rememberedDiscountCode()) return;
+    rememberDiscountCodeFromUrl(`?code=${encodeURIComponent(promo.code)}`);
+  }, [promo.code, promo.endsAt]);
 
   useEffect(() => {
     let dismissed = false;

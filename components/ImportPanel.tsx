@@ -189,6 +189,7 @@ export function ImportPanel({
   onSubmitted,
   libraryLocked = false,
   librarySingleSelect,
+  bookRoom = null,
   onStartEmpty,
   onLibraryLockedTap,
   primarySource,
@@ -262,6 +263,10 @@ export function ImportPanel({
       pass a real boolean when the caller already knows its own entitlement
       precisely, which always wins. */
   librarySingleSelect?: boolean;
+  /** How many more recipes an unbought cookbook's free preview can take
+      (lib/cookbookFreeSize), or null when nothing caps it. A Paprika library
+      bigger than that says so before anything is ticked. */
+  bookRoom?: number | null;
   /** Start with nothing. When given, submitting an EMPTY form (or the library
       picker with nothing selected) calls this instead of asking for input —
       the Cookbook tab uses it so a book can begin with no recipes. Something
@@ -734,6 +739,7 @@ export function ImportPanel({
             reselects={reselects}
             locked={libraryLocked}
             singleSelect={librarySingleSelect}
+            bookRoom={bookRoom}
             onCommitEmpty={onStartEmpty}
             /* With the submit hidden, the parent's own button finishes the
                job, so it commits the library's selection too and the library
