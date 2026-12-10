@@ -275,6 +275,38 @@ describe("giving up and being overtaken", () => {
     expect(h.refs.projectRevision.current).toBe(2);
   });
 
+  it("keeps waiting while photos are still uploading, and gives up only once they stall", async () => {
+    // Reported 2026-12-10: a 165-photo Paprika book on an iPhone said
+    // "Couldn't save" three times, because uploading its photos took longer
+    // than the deadline even though every photo was arriving.
+    const listeners = new Set<() => void>();
+    const progress = () => listeners.forEach((listener) => listener());
+    const watchPhotoUploads = (listener: () => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    };
+    const uploads = deferred<{ photos: object; uploadedRecipeImages: Map<string, string>; uploadedUrls: Map<string, string> }>();
+    const materializePhotos = vi.fn(() => uploads.promise);
+    const h = makeHarness(makeRefs(), { materializePhotos: materializePhotos as never, watchPhotoUploads } as never);
+    void writeProject(makePending(), h.ctx);
+
+    // Three deadlines' worth of uploading, a photo arriving every 20s.
+    for (let elapsed = 0; elapsed < SAVE_TIMEOUT_MS * 3; elapsed += 20_000) {
+      await vi.advanceTimersByTimeAsync(20_000);
+      progress();
+    }
+    expect(h.statuses).not.toContain("error");
+    expect(materializePhotos).toHaveBeenCalledTimes(1);
+
+    // Nothing arrives for a whole deadline: the usual second try begins.
+    await vi.advanceTimersByTimeAsync(SAVE_TIMEOUT_MS + 1);
+    expect(materializePhotos).toHaveBeenCalledTimes(2);
+
+    uploads.resolve({ photos: {}, uploadedRecipeImages: new Map(), uploadedUrls: new Map() });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.statuses.at(-1)).toBe("saved");
+  });
+
   it("stops claiming once the second try misses the deadline too: reports an error, frees the latch, records nothing as saved", async () => {
     const never = new Promise<never>(() => undefined);
     const adoptProject = vi.fn(() => never);
@@ -358,6 +390,43 @@ describe("a write that fails", () => {
     error.name = "Conflict";
     return error;
   }
+
+  it("tries once more with fresh credentials when the account refuses a save, and reports a second refusal", async () => {
+    // Reported 2026-12-10: an iPhone tab woke after hours in the background and
+    // its first saves were refused (`permission-denied`) for about 16 seconds,
+    // with stale credentials, so a paying cook was told their book hadn't saved.
+    for (const code of ["permission-denied", "unauthenticated"]) {
+      const refused = Object.assign(new Error("refused"), { code });
+      const saveProject = vi
+        .fn()
+        .mockRejectedValueOnce(refused)
+        .mockImplementationOnce(async (project: { id: string }) => ({ ...project, revision: 4 }));
+      const refreshCredentials = vi.fn(async () => undefined);
+      const h = makeHarness(makeRefs({ savedProjectId: "proj-1" }), {
+        saveProject: saveProject as never,
+        refreshCredentials,
+      } as never);
+      void writeProject(makePending(), h.ctx);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(refreshCredentials).toHaveBeenCalledTimes(1);
+      expect(saveProject).toHaveBeenCalledTimes(2);
+      expect(h.statuses).not.toContain("error");
+      expect(h.statuses.at(-1)).toBe("saved");
+
+      // Refused again even with fresh credentials: that is a real refusal.
+      const alwaysRefused = vi.fn(async () => {
+        throw refused;
+      });
+      const again = makeHarness(makeRefs({ savedProjectId: "proj-1" }), {
+        saveProject: alwaysRefused as never,
+        refreshCredentials,
+      } as never);
+      void writeProject(makePending(), again.ctx);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(alwaysRefused).toHaveBeenCalledTimes(2);
+      expect(again.statuses.at(-1)).toBe("error");
+    }
+  });
 
   it("reports a conflict as a conflict", async () => {
     const h = makeHarness(makeRefs(), { adoptProject: vi.fn(async () => { throw conflict(); }) as never });

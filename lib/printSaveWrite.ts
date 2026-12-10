@@ -98,6 +98,14 @@ export interface SaveWriteContext {
   /** A save that didn't land, and why (`project_save_failed`). Telemetry only:
       it never changes what the save does. */
   reportSaveFailure?: (failure: SaveFailure) => void;
+  /** Calls back each time one of the page's photo uploads finishes, and returns
+      a way to stop. A save that is still uploading photos is not stuck, so each
+      one restarts the deadline (`watchPhotoUploads` in lib/photoStorage). */
+  watchPhotoUploads?: (onUpload: () => void) => () => void;
+  /** Gets fresh sign-in and App Check tokens. A tab that wakes after hours in
+      the background sends its first requests with expired ones, and the
+      account refuses them (lib/firebase/refreshCredentials). */
+  refreshCredentials?: () => Promise<void>;
   /** Every save's recipes-document size, for the page to report once when a
       book nears the limit (`project_size_warning`). Telemetry only. */
   reportProjectSize?: (size: { bytes: number; recipeCount: number }) => void;
@@ -158,7 +166,20 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
       setTimeout(() => void writeProject(queued, ctx), 0);
     }
   };
-  const deadline = setTimeout(() => {
+  // Measured from the last sign of progress, not from the start: a big Paprika
+  // book uploads hundreds of photos before its write, which can take minutes
+  // on a phone while every photo is arriving (2026-12-10). A save with nothing
+  // arriving for SAVE_TIMEOUT_MS is still given up on as before.
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  const armDeadline = () => {
+    clearTimeout(deadline);
+    deadline = setTimeout(onDeadline, SAVE_TIMEOUT_MS);
+  };
+  const stopWatchingUploads = ctx.watchPhotoUploads?.(() => {
+    if (!released) armDeadline();
+  });
+  const onDeadline = () => {
+    stopWatchingUploads?.();
     if (!current() || !sameBook()) return;
     // Try once more before saying anything. A write that misses the deadline
     // has usually landed with its reply lost (a backgrounded Safari tab is the
@@ -185,7 +206,8 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     reportFailure("timeout");
     ctx.setSaveStatus("error");
     release();
-  }, SAVE_TIMEOUT_MS);
+  };
+  armDeadline();
   try {
     ctx.reportProjectSize?.({ bytes: contentBytes, recipeCount });
     // Too big for Firestore's one-document limit: no upload and no write, both
@@ -208,6 +230,8 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     // page (`frontMatter`), and the sweep handed it back blank over the
     // book's own, so every account save dropped the dedication.
     const { photos, uploadedRecipeImages, uploadedUrls } = await ctx.materializePhotos(pending.project);
+    // The photos are in; from here on only the write itself is timed.
+    stopWatchingUploads?.();
     const project: PrintProject = { ...pending.project, ...photos };
     // Read before this write can set it — this is the one signal for
     // "is this THE first save" (see the toast below), and by the next
@@ -281,11 +305,21 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     } else if (ctx.adoptionFailed()) {
       reportFailure("adoption", code);
       ctx.setSaveStatus("adoption");
+    } else if (saveFailureReason(error) === "permission" && ctx.refreshCredentials && !pending.retriedAfterRefusal) {
+      // Refused for credentials, most often stale ones in a tab that just
+      // woke (2026-12-10). Refresh them and try once more before saying
+      // anything; a second refusal is reported below as a real one. A save
+      // already waiting behind this one is newer and goes instead.
+      console.warn("RecipePrinter: a save was refused; trying again with fresh credentials");
+      await ctx.refreshCredentials().catch(() => undefined);
+      if (!current() || !sameBook()) return;
+      if (!refs.queuedSave.current) refs.queuedSave.current = { ...pending, retriedAfterRefusal: true };
     } else {
       reportFailure(saveFailureReason(error), code);
       ctx.setSaveStatus("error");
     }
   } finally {
+    stopWatchingUploads?.();
     clearTimeout(deadline);
     release();
   }

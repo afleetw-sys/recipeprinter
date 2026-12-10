@@ -40,10 +40,14 @@ import { gzipSync } from "node:zlib";
  * rules (about 5 kB). Load and interactions measured the same as production at 12 to 400 recipes
  * (docs/architecture-report-2026-12.md, "Bundle sizes"). Lower it again if the page shrinks.
  *
- * / raised 230 -> 232 on 2026-12-10: every import now counts toward the 10 free
+ * / raised 230 -> 231 on 2026-12-10 for save recovery (PR 525): production already sat within
+ * half a kilobyte of 230 and lib/printProjects, which the home page imports, gained the check
+ * that knows this tab's own saves after a reload (about 0.2 kB). Everything that could wait
+ * (the stored stamps, the credential refresh) loads only when a save or export runs.
+ * / raised 231 -> 232 on 2026-12-10: every import now counts toward the 10 free
  * ones, recipe-app picks included (Amelia), so the queue the homepage loads
  * meters Paprika and CookPilot picks (lib/queue.ts addReadyRecipes, about 1 kB).
- * CI measured 231. Nothing else grew.
+ * Nothing else grew.
  */
 const BUDGETS_KB = {
   "/print/page": 480,
