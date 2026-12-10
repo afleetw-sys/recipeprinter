@@ -1263,4 +1263,27 @@ describe("identity changes the shadow model must agree with", () => {
     expect(io.savePrintProject.mock.calls[0][0]).toMatchObject({ id: "proj-linked", revision: 6 });
     expect(anomalies()).toEqual([]);
   });
+
+  it("opening another saved book from the account menu switches to it, and saves go there", async () => {
+    // A client-side navigation: the page doesn't remount, so the working copy
+    // goes from one attached document straight to another.
+    nav.search = "project=proj-a";
+    io.loadPrintProject.mockImplementation(async (_uid: string, id: string) => savedProject(id, id === "proj-b" ? 3 : 6));
+    signIn();
+    const utils = await renderPrintPage();
+    await settle(5000);
+
+    const { default: PrintPage } = await import("@/app/print/page");
+    nav.search = "project=proj-b";
+    await act(async () => {
+      utils.rerender(createElement(PrintPage));
+    });
+    await settle(3000);
+    await editASetting();
+    await settle(3000);
+
+    expect(io.savePrintProject).toHaveBeenCalledTimes(1);
+    expect(io.savePrintProject.mock.calls[0][0]).toMatchObject({ id: "proj-b", revision: 3 });
+    expect(anomalies()).toEqual([]);
+  });
 });

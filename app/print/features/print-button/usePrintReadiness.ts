@@ -5,7 +5,7 @@
  * the once-per-person "Ready to print your next one?" offer. Called where these
  * effects always ran in the page, so they keep their order.
  */
-import { MutableRefObject, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { printIsNative } from "@/lib/browserApp";
 import { prepareLocalPhotos } from "@/lib/printHandoff";
 import { isIOSPrinter } from "@/lib/printGesture";
@@ -13,7 +13,8 @@ import { loadPostPrintDialogSeenOnAccount, markPostPrintDialogShown, markPostPri
 import { QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
-import { usePageDialogsStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
+import { usePageDialogsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore } from "@/app/print/state/stores";
+import { postPrintPrompt, type PostPrintAction } from "@/lib/purchaseAccess";
 
 /** Above this many pages a recipe-card deck keeps drawing only the pages near
     the reader, like a cookbook, instead of the whole deck up front. */
@@ -25,10 +26,15 @@ export interface PrintReadinessDeps {
   navItems: NavItem[];
   printLayoutReady: boolean;
   cookPilotUser: User | null;
-  cookbookModeRef: MutableRefObject<boolean>;
 }
 
-export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, cookbookModeRef }: PrintReadinessDeps) {
+export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser }: PrintReadinessDeps) {
+  // The post-print dialog is delayed, and a homepage cookbook begins life as
+  // cards while its project metadata is being built, so the render that
+  // schedules it can still read `false`. Read the current mode when the
+  // timer actually fires.
+  const cookbookModeRef = useRef(cookbookMode);
+  cookbookModeRef.current = cookbookMode;
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setShowDonateDialog } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -163,5 +169,24 @@ export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLa
     };
   }, [items, projectMeta.meta]);
 
-  return { offerFeedbackDialog, handoffPhotosRef, hasProRef, cardDeckDrawn };
+  /**
+   * After a print we started closes, plain cards may offer the feedback nudge
+   * (afterprint fires whether the cook saved, printed or cancelled, so a
+   * cookbook's own post-export screen takes its place). A fresh Pro purchase
+   * skips the next one. Read by the output store's `afterprint` listener,
+   * set as the page renders, as the store used to set it.
+   */
+  const postPrintActionRef = useRef<PostPrintAction>("donate");
+  usePrintOutputStore().onPrintClosedRef.current = () => {
+    const postPrintAction = postPrintActionRef.current;
+    postPrintActionRef.current = "donate";
+    const prompt = postPrintPrompt(postPrintAction, !shouldShowPostPrintDialog());
+    if (cookbookMode || !prompt) return;
+    offerFeedbackDialog(150);
+  };
+  const skipNextPostPrintPrompt = () => {
+    postPrintActionRef.current = "none";
+  };
+
+  return { offerFeedbackDialog, handoffPhotosRef, hasProRef, cardDeckDrawn, skipNextPostPrintPrompt };
 }

@@ -19,7 +19,7 @@ import { WebsitePhotosOption } from "@/components/print/WebsitePhotosOption";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { usePrintSheets } from "@/lib/usePrintSheets";
 import { buildSections, readMeta, type PhotoStyle } from "@/lib/project";
-import { rememberCookbookPurchaseAfterSignIn, type CookbookPurchaseThen } from "@/lib/purchaseAfterSignIn";
+import { rememberCookbookPurchaseAfterSignIn } from "@/lib/purchaseAfterSignIn";
 import { forgetPendingPrintAfterCheckout, hasPendingPrintAfterCheckout } from "@/lib/proUpgradeIntent";
 import { seedPrintHandoff } from "@/lib/printHandoff";
 import { useRecipeInlineEditor } from "@/lib/useRecipeInlineEditor";
@@ -62,7 +62,6 @@ import { latestHistoryStep, undoEdit } from "@/lib/editHistory";
 import { HistoryControls } from "@/components/print/HistoryControls";
 import { openingPageFor } from "@/lib/frontMatterPage";
 import type { CoverConfig, QueueItem, Section } from "@/types/recipe";
-import { postPrintPrompt, type PostPrintAction } from "@/lib/purchaseAccess";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { hasPartnerEntitlement } from "@/lib/partner";
 import {
@@ -80,7 +79,7 @@ import { usePhotoControls, usePhotoDialog } from "@/app/print/features/photos";
 import { MobileSheets, MobileToolbar, useMobileSheets } from "@/app/print/features/mobile";
 import { useConfigPanelSections } from "@/app/print/features/config/useConfigPanelSections";
 import { useCookbookBuild } from "@/app/print/features/cookbook/useCookbookBuild";
-import { useExportActions, usePrintActions, usePrintPrimary, usePrintReadiness } from "@/app/print/features/print-button";
+import { useAutoPrintOnArrival, useExportActions, usePrintActions, usePrintPrimary, usePrintReadiness } from "@/app/print/features/print-button";
 import { useOpenProject } from "@/app/print/state/openProject";
 import { useAutosave } from "@/app/print/state/autosave";
 import { useSaveActions } from "@/app/print/state/saveActions";
@@ -160,7 +159,7 @@ function PrintPage() {
     cardSize, setCardSize, template, setTemplate, doubleSided, setDoubleSided,
     showCutLines, setShowCutLines, twoPerSheet, setTwoPerSheet, showPhoto, setShowPhoto,
     showSourceUrl, setShowSourceUrl, showDescription,
-    themeLooks, setThemeLooks, themeLook,
+    themeLooks, setThemeLooks, themeLook, brandHidden,
     applySaved: applySavedSettings,
   } = bookSettings;
   const { fontScale, photoScale, accent, posterColor, utensil, stacked, titleFont, textFont } = themeLook;
@@ -186,7 +185,7 @@ function PrintPage() {
   const {
     showDonateDialog, setShowDonateDialog, showCookbookOfferDialog, setShowCookbookOfferDialog,
     showFeedbackDialog, setShowFeedbackDialog, showCookPilotLogin, setShowCookPilotLogin,
-    cookPilotLoginReason, setCookPilotLoginReason,
+    cookPilotLoginReason, setCookPilotLoginReason, cookbookPurchaseThenRef,
   } = usePageDialogsStore();
   const {
     showAddRecipeDialog, setAddingFirstRecipe, setAddDialogPrimarySource, openAddOnArrival, setOpenAddOnArrival,
@@ -224,7 +223,9 @@ function PrintPage() {
   // Which recipes and book pages the book prints, in order, projected onto the
   // queue's live content (app/print/state/printJob.ts).
   const printJob = usePrintJobStore();
-  const { jobIds, items } = printJob;
+  // `isOursToAwait`: an import started here, not one that was already
+  // parsing when this job loaded (see its note in printJob.ts).
+  const { jobIds, items, isOursToAwait } = printJob;
   const projectMeta = useProjectMetaStore();
   // A delete waiting for its confirm (app/print/state/pendingDelete.ts).
   const { pendingDelete, askToDelete: setPendingDelete, cancelDelete, confirmDelete, confirmDeleteWithSectionRecipes } = usePendingDeleteStore();
@@ -348,51 +349,10 @@ function PrintPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `identity`'s calls only touch refs and state setters
   }, [cookPilotUser?.uid]);
 
-  const postPrintActionRef = useRef<PostPrintAction>("donate");
   // Print, the cookbook export and card downloads (app/print/state/output.ts).
-  // After a print we started closes, plain cards may offer the feedback nudge
-  // (afterprint fires whether the cook saved, printed or cancelled, so a
-  // cookbook's own post-export screen takes its place).
+  // What follows a print closing is the readiness hook's (features/print-button).
   const output = usePrintOutputStore();
-  // What follows a print closing, read by the output store's `afterprint`
-  // listener; set as the page renders, as the store used to set it.
-  output.onPrintClosedRef.current = () => {
-    const postPrintAction = postPrintActionRef.current;
-    postPrintActionRef.current = "donate";
-    const prompt = postPrintPrompt(postPrintAction, !shouldShowPostPrintDialog());
-    if (cookbookMode || !prompt) return;
-    offerFeedbackDialog(150);
-  };
   const { printAwaitingBrowser, printPending } = output;
-  const autoPrintAttemptedRef = useRef(false);
-  // Snapshot of every queue id that already existed when this print job was
-  // loaded, so the merge effect below can tell "pre-existing queue item the
-  // user didn't select for this job" apart from "just added via the Add
-  // recipe dialog" — only the latter should get pulled into the deck.
-  const initialQueueIdsRef = useRef<Set<string>>(new Set());
-  /** The capture handoff is taken once per mount — see the effect that reads it. */
-  const consumedPendingImportRef = useRef(false);
-  /**
-   * Whether an import is this deck's to wait for — i.e. started here.
-   *
-   * Deliberately does NOT include imports that were still parsing when we
-   * arrived, even though those are arguably ours too. An import started on the
-   * home page and previewed before it landed is dropped from the job (the id
-   * filter keeps only `ready` items) and excluded from the merge that would
-   * pick it up afterwards, so it never appears here at all.
-   *
-   * That is a real bug, and the obvious fix — widen this — makes it worse
-   * rather than better. `useQueue` is per-instance React state with no
-   * cross-instance sync: it hydrates from storage on mount, and a parse
-   * started on the home page finishes inside THAT hook's closure. It writes
-   * the result to storage, and this page's copy never hears. So adopting the
-   * item buys a placeholder that spins forever instead of a recipe that
-   * quietly never arrives. Verified against a held-open import on 2026-09-10.
-   *
-   * The fix belongs in lib/queue (one live queue per tab, or a write
-   * notification instances can adopt), not in a membership predicate here.
-   */
-  const isOursToAwait = useCallback((id: string) => !initialQueueIdsRef.current.has(id), []);
 
   // The photo the book shows for each recipe: in a book of the cook's own
   // photos, only one they added; in an older book, the recipe's own image.
@@ -434,12 +394,6 @@ function PrintPage() {
     ownPhotosOnly && items?.some(hasWebsitePhoto) ? (
       <WebsitePhotosOption checked={websitePhotos} onChange={projectMeta.setWebsitePhotos} />
     ) : null;
-  // The post-print dialog is delayed, and a homepage cookbook begins life as
-  // cards while its project metadata is being built, so the render that
-  // schedules it can still read `false` here. Read the current mode when the
-  // timer actually fires.
-  const cookbookModeRef = useRef(cookbookMode);
-  cookbookModeRef.current = cookbookMode;
   // The cookbook's remembered export format (US Letter / 8×10 hardcover). This
   // is purely an EXPORT concern — it never changes how the book previews or how
   // recipes are measured; it just seeds the format the "Print your cookbook"
@@ -487,10 +441,6 @@ function PrintPage() {
     template,
   ]);
 
-  // Pro prints without the brand line (and without the space it held), on the
-  // free themes too. Known only once the purchase state loads, further down,
-  // so it is held here for the sheets above it to measure against.
-  const [brandHidden, setBrandHidden] = useState(false);
   const {
     hasRecipeBackSide,
     continueOnBack,
@@ -599,7 +549,7 @@ function PrintPage() {
   );
 
   const [mobileDrawer, setMobileDrawer] = useState<"template" | null>(null);
-  const { offerFeedbackDialog, handoffPhotosRef, hasProRef, cardDeckDrawn } = usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, cookbookModeRef });
+  const { offerFeedbackDialog, handoffPhotosRef, hasProRef, cardDeckDrawn, skipNextPostPrintPrompt } = usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser });
 
   /**
    * Say what a drag-delete took, and keep the way back.
@@ -781,7 +731,7 @@ function PrintPage() {
     arrivedByHandoff: ARRIVED_BY_HANDOFF,
   });
   hasProRef.current = onPaidPlan;
-  const { importsUnlimited, handoffPassRef } = useArrivalPass({ effectiveCustomerInfo, revenueCatUserId, cookPilotUser, owned, customerInfoStatus, setBrandHidden });
+  const { importsUnlimited, handoffPassRef } = useArrivalPass({ effectiveCustomerInfo, revenueCatUserId, cookPilotUser, owned, customerInfoStatus });
 
   const pickTemplate = useFreeThemeOnOpen({
     template,
@@ -852,12 +802,6 @@ function PrintPage() {
     saleLive,
   });
 
-  // Where a purchase that has to stop for sign-in goes once it's bought: Buy &
-  // download carries on to the download; the rail's Buy now and the sale
-  // banner's Claim cookbook stay on the book. Read synchronously by
-  // `onSignInRequired`, which runs before the purchase's first await, so it is
-  // set just for the one call (see buyCookbookAndStay).
-  const cookbookPurchaseThenRef = useRef<CookbookPurchaseThen>("download");
   const isPartner = hasPartnerEntitlement(effectiveCustomerInfo.customerInfo);
   const {
     cookbookPrice,
@@ -922,7 +866,7 @@ function PrintPage() {
     // is no signed-out buyer to prompt for an account afterward — this
     // always resolves to "none".
     onFreshPurchase: () => {
-      postPrintActionRef.current = "none";
+      skipNextPostPrintPrompt();
     },
   });
 
@@ -1003,7 +947,7 @@ function PrintPage() {
       be more than one card and some card has a photo. One card's own photo
       picker is that card's setting. */
   const cardPhotosSheet = !cookbookMode && !singleRecipeOnly && anyRecipeHasImage;
-  const { buyCookbookAndStay, proBookMember, bookRoom, bookCapReached, recipeChoiceAnchorPresent, recipeChoiceLimit, addChosen, bookCapDialog, setBookCapDialog, setAddAfterBookBought } = useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, cookbookPurchaseThenRef, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog });
+  const { buyCookbookAndStay, proBookMember, bookRoom, bookCapReached, recipeChoiceAnchorPresent, recipeChoiceLimit, addChosen, bookCapDialog, setBookCapDialog, setAddAfterBookBought } = useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog });
 
 
 
@@ -1049,7 +993,7 @@ function PrintPage() {
   const printBlocked = proBusy || cookbookPurchaseBusy || nothingToPrint;
   const { handlePrint, handlePrintRef, pressPrint, warmPrint } = usePrintActions({ arrivedByHandoff: ARRIVED_BY_HANDOFF, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset });
 
-  const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser });
+  const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro: hasProEntitlement(effectiveCustomerInfo.customerInfo), offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser });
 
   // A cookbook with no recipes yet has nothing worth buying, so Buy & download
   // steps back to a secondary button until the first one lands. A brand-new
@@ -1064,7 +1008,7 @@ function PrintPage() {
   const printSpinner = proBusy || cookbookPurchaseBusy || printPending || printAwaitingBrowser;
 
   const moveProjectItem = projectMeta.moveItem;
-  const { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, projectContentPending } = useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, initialQueueIdsRef, idsParam, consumedPendingImportRef, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject });
+  const { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, projectContentPending } = useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject });
   // Pro checkout from the dialog, the Add more choice and a resumed sign-in (features/upgrade).
   const continueProCheckout = useProCheckout({ purchaseProAndContinue, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, cookPilotUser, autosaveEnabledForCurrentMode, handleSaveProject, handlePrint });
 
@@ -1246,35 +1190,20 @@ function PrintPage() {
     setThemeLooks,
   });
 
-  // Auto-open the print dialog when the user chose Print instead of Preview.
-  useEffect(() => {
-    if (
-      shouldPrint &&
-      !arrivalPassPending &&
-      items &&
-      items.length > 0 &&
-      printLayoutReady &&
-      (!selectedPremiumTemplate || revenueCatUserId) &&
-      (!projectMeta.meta.cookbookMode || revenueCatUserId) &&
-      !autoPrintAttemptedRef.current
-    ) {
-      autoPrintAttemptedRef.current = true;
-      const t = window.setTimeout(() => void handlePrintRef.current({ deferred: true }), 350);
-      return () => window.clearTimeout(t);
-    }
-  }, [
-    items,
-    revenueCatUserId,
-    selectedPremiumTemplate,
+  // Auto-open the print dialog when the user chose Print instead of Preview
+  // (features/print-button).
+  useAutoPrintOnArrival({
     shouldPrint,
+    arrivalPassPending,
+    items,
+    printLayoutReady,
+    selectedPremiumTemplate,
+    revenueCatUserId,
+    cookbookMode: projectMeta.meta.cookbookMode,
     template,
     customerInfo,
-    printLayoutReady,
-    arrivalPassPending,
-    projectMeta.meta.cookbookMode,
-    // A ref, the same object every render (app/print/features/print-button).
     handlePrintRef,
-  ]);
+  });
 
   useEffect(() => {
     if (cookPilotRedirectError) showErrorToast(cookPilotRedirectError);
