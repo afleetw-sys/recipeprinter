@@ -18,6 +18,8 @@ export default defineConfig({
   oxc: { jsx: { runtime: "automatic" } },
   test: {
     environment: "node",
+    // Waits for a save's background work after every file (lib/backgroundWork.ts).
+    setupFiles: ["./vitest.setup.ts"],
     // `scripts/` covers the build-time guards (the design-system audit's
     // comment stripper). They live outside lib/ on purpose — they are tooling,
     // not app code, and nothing shippable should be able to import them — but
