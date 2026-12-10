@@ -69,7 +69,7 @@ import {
   PRINT_PREVIEW_STABILITY_MS,
 } from "@/lib/printErrorRecovery";
 import { hasPendingImport } from "@/lib/pendingImport";
-import { isWebKitPrinter } from "@/lib/printGesture";
+import { printerRootClasses } from "@/lib/printGesture";
 import { shouldShowPostPrintDialog } from "@/lib/postPrintDialog";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { shouldSaveOnLeave } from "@/lib/printAutosave";
@@ -993,7 +993,7 @@ function PrintPage() {
   const printBlocked = proBusy || cookbookPurchaseBusy || nothingToPrint;
   const { handlePrint, handlePrintRef, pressPrint, warmPrint } = usePrintActions({ arrivedByHandoff: ARRIVED_BY_HANDOFF, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset });
 
-  const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser });
+  const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro: hasProEntitlement(effectiveCustomerInfo.customerInfo), offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser });
 
   // A cookbook with no recipes yet has nothing worth buying, so Buy & download
   // steps back to a secondary button until the first one lands. A brand-new
@@ -1219,10 +1219,10 @@ function PrintPage() {
   // 6x4 card needs a print box shaped for that (see `.rp-webkit-print` in
   // print.css). A class rather than a CSS engine hack: there is no reliable one.
   useEffect(() => {
-    if (!isWebKitPrinter()) return;
+    const classes = printerRootClasses();
     const root = document.documentElement;
-    root.classList.add("rp-webkit-print");
-    return () => root.classList.remove("rp-webkit-print");
+    root.classList.add(...classes);
+    return () => root.classList.remove(...classes);
   }, []);
   // Opens Add on arrival. `openAddRecipeBelow` comes from useAddFlow further
   // down (app/print/features/add); this effect is read after render, and stays

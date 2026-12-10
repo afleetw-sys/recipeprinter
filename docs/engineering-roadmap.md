@@ -22,6 +22,101 @@ measured trigger), **Decided** (a product decision closed it), **Leave** (measur
 
 ---
 
+## Closeout checklist (2026-12-09): the one list of what's open
+
+The December closeout review ([docs/closeout-review-2026-12.md](closeout-review-2026-12.md)) checked the architecture, reliability and performance initiatives against code,
+tests and production data. This list folds its findings (B1 to B12) into the work other sessions
+already had in flight, so nothing is listed twice. **It replaces the release tables under "Now"**,
+which stay below as history: everything in them through R2 is live (PR 500, `b9ff2e75`).
+
+Priorities: **P0** customer data, money or privacy at risk now; **P1** finish before the initiative
+closes; **P2** scheduled with the work that touches it; **Deferred** waits on a named trigger.
+Every code fix has a test that failed first (CLAUDE.md). Nothing below is pushed or merged without
+Amelia's say-so; each row is its own release unless it says otherwise.
+
+| # | Pri | Item | Where it is | Owner | Depends on | Done when |
+|---|---|---|---|---|---|---|
+| 1 | Done | **B1** A slow save landing after another book opened wrote that book over the first | **Shipped** PR 510 (`ff2e660a`, 2026-12-09). Test: `lib/printPageSave.test.tsx`, "a save that lands after another book opened never writes that book's recipes into the first" | Claude (closeout) | none | Merged; on staging, open a book with photos uploading, switch books from the menu, and both books keep their own recipes |
+| 2 | Done | **B2** A tab copy that couldn't be stored came back over a newer book on reload | **Shipped** PR 510 (`ff2e660a`), new event `working_copy_unstored`. Test: `lib/workingCopyUnrecorded.test.ts` | Claude (closeout) | ships with 1 (same branch) | Merged; `working_copy_unstored` appears in the alerts digest |
+| 3 | Done | **B3** Production Firestore has no point-in-time recovery, no backups and no delete protection (checked read-only 2026-12-09; staging the same). Storage keeps deleted photos 7 days only | **Done 2026-12-10** with Amelia's approval: PITR on (7 days), daily backups kept 14 days, delete protection on, verified. About 3 cents a month at today's 0.039 GiB. Procedure, coverage and cost: [firestore-recovery.md](firestore-recovery.md). Drill on synthetic data in an isolated staging database: past-time read and write-back proven | Amelia approves; Claude runs | none | Done, except the backup-restore drill: once the drill database's first daily backup exists (2026-12-11), restore it into a new database and read the books back; confirm the first production backup is listed
+| 4 | Done | **B4** The automatic duplicate sweep could permanently delete a real pre-August book | **Shipped** PR 511 (`6f4f7565`, 2026-12-09). Test changed: `lib/projectLibrary.test.ts`, "lists a book even when a newer book holds the same recipes" | Claude (closeout) | merges cleanly with PR 503 | Merged; Projects lists every account book |
+| 5 | Done | **B5** A new Pro subscriber's card download was refused until the webhook mirror caught up | **Shipped** PR 512 (`0d8dd48e`, 2026-12-09); sandbox purchase rehearsal still needs Amelia. Test: `lib/cardExport.test.ts`, "waits for the mirror only when the browser believes the customer has Pro" | Claude (closeout) | none | Merged; the sandbox Pro purchase then download on staging needs Amelia (sandbox purchases)
+| 6 | Rejected | **B6** Session replay recorded recipe text and the account email | **Rejected by Amelia 2026-12-10.** The masking fix (PR 513) was closed unmerged and its code deleted; it never reached staging or production. No replacement planned | Amelia | none | Closed |
+| 7 | Done | **A-1 shadow signal**: a book switch reported a false anomaly, and reports deduped once per page | **Shipped** PR 509 (`3bd77c0a`, 2026-12-09 22:19 ET). The quiet week runs to 2026-12-16 | Claude (release 5) | none | Merged; the shadow week counts from its deploy |
+| 8 | P1 | **A-1 switch** (saves read the identity model, then delete the refs) | PR 501, rebased onto production by the release-5 session; releases after the quiet week (2026-12-16) on Amelia's call | Claude (release 5) | 1, 7, then 7 quiet days of `book_identity_anomaly` after 7 deploys | Rebased onto 1 and 7 with the B1 guard and test carried over; quiet week; staging rehearsal on seeded multi-device books |
+| 9 | P1 | **B8** Automatic alerts for critical failures | **Pushed** to the monitor repo (`a388567`, 2026-12-10); a manual run passed its self-check and SKIPs until the `POSTHOG_PERSONAL_API_KEY` secret is added. (hourly urgent, daily digest); doc on `claude/save-safety` `ea23f9c4`. Replaying the last 30 days would have raised nothing | Amelia adds the secret; Claude pushes on her say-so | Amelia: `POSTHOG_PERSONAL_API_KEY` secret on `recipeprinter-monitor` | First scheduled run green on GitHub; a red run emails Amelia |
+| 10 | P1 | **B7** iPhone printing: the Letter spill is real; the blank first page looks simulator-only | **Letter spill fixed, shipped** PR 514 (`1dd66e29`, 2026-12-10), iOS-only wider page box from recorded Safari print areas (`lib/printAreaRecordings.ts`), test `e2e/print-sizing.spec.ts` "on iPhone Safari, every Letter page fits the sheet Safari leaves for it"; pressed on 17.5, 18.0 and 26.5 (1 page per Letter recipe), Android unchanged. Rechecked on production `b9ff2e75` in the Simulator, 2026-12-09. **Blank sheet 1 on the first print after Safari launches:** iOS 17.5 4 of 4 cold, iOS 18.0 0 of 6, iOS 26.5 0 of 3. iPhone printers in the last 30 days: 81 people on iOS 18, about 20 on iOS 26 or later, none on iOS 17, so no customer impact is expected. **Letter spill:** a one-recipe Letter deck prints a near-empty second sheet on iOS 17.5, 18.0 and 26.5, cold and warm; 4x6 doesn't. Evidence: scratchpad `b7/`. **Fix in progress** on `claude/ios-letter-fit` (Amelia approved 2026-12-10): recording of Safari's printable Letter area first, then a failing test, then the fit | Claude (spill); Amelia (one real-iPhone check) | none | Spill: a recording of Safari's printable Letter area in `lib/printRecordings.ts`, a failing test, the Letter card sized to fit, pressed in the Simulator and emulator. Blank page: Amelia's real-iPhone check (open a one-recipe deck on staging /print in Safari, swipe Safari away, reopen, tap Print once, look at page 1); if clean, closed as a simulator artifact on iOS 17.5 |
+| 11 | Done | **Photo previews open with a download token** (the photo authorization fix) | **Shipped** PR 508 (`ceff6fbd`, 2026-12-09); photo backfill finished and older-photo previews switched on in production 2026-12-10 (`NEXT_PUBLIC_PHOTO_PREVIEWS_BACKFILLED=1`, codebase-audit session) | Claude (codebase audit) | none | Merged and checked on staging |
+| 12 | Done | **Staging parity**: App Check in the drift check; intentional staging differences documented | **Shipped** in the bundle PR 515 (`7a206ead`, 2026-12-09), which merged PR 507 | Claude (codebase audit) | none | Merged; drift check clean |
+| 13 | Done | **Test teardown flake** (verify could fail after passing) | **Shipped** in the bundle PR 515 (`7a206ead`, 2026-12-09), which merged PR 506 | Claude (codebase audit) | none | Merged |
+| 14 | Done | **Duplicate cookbooks on New cookbook** | **Shipped** PR 503 (`1cb12eb3`, 2026-12-09) | Claude (duplicate cookbooks) | none | Merged |
+| 15 | Done | **Workflows and state ownership** (the agreed continuation, no new refactoring) | **Shipped** PR 502 (`a14a5f23`, 2026-12-09) | Claude (codebase audit) | none | Merged; ratchet check passes |
+| 16 | Done | **Retained legacy compatibility** (A-6 closed) and this roadmap | **Shipped** in the bundle PR 515 (`7a206ead`, 2026-12-09), which merged PR 505; this roadmap follows as its own PR | Claude (closeout) | 505 before this | Both merged |
+| 17 | P2 | **Small security PR**: S7 headers (`frame-ancestors`, `Permissions-Policy`, report-only CSP); `/api/gift-card` origin check and limit; signed-out `debug/failed-imports/**` uploads limited to images with a lifecycle rule (B12) | Not started | Claude | 13 | Merged after a staging check with PostHog's heatmap |
+| 18 | P2 | **B11** Account deletion runbook; Storage lifecycle for failed-import photos to match the privacy page | Not started | Claude drafts; Amelia approves | none | Runbook in `docs/`; lifecycle rule deployed on her go-ahead |
+| 19 | P2 | **Studio prerequisites**: derive `MIRRORED_ENTITLEMENT_IDS` and CookPilot's list from `PLAN_ENTITLEMENTS`; `activeEntitlements` covered by a test (PR 505 covers the legacy part) | Not started | Claude (Studio) | 16 | Studio's first commit |
+| 20 | P2 | Watch the combined 12-09 releases: `scripts/reliability-report.mjs` daily for 7 days, then rely on 9 | Running | Claude, each session start | none | 7 clean days, or each red signal filed here |
+| 21 | P2 | The 681-recipe book that failed `too_large` 18 times on 2026-12-09, before split writes (A-5) went live at 13:12 ET | Its owner hasn't been back since | Claude (watch) | none | Their next save succeeds as a split book (`project_saved`, no `too_large`) |
+| 22 | P2 | Operational: **4 production admin keys** for `cookpilot-bbecb` as plain files (`~/Documents/cookpilot-bbecb-firebase-adminsdk-fbsvc-14aff69d6d.json` and three on the Desktop: …7c4760a2aa, …374674b29b, …8c1aaa4bfd); 55 RecipePrinter worktrees and 8 CookPilot ones | Not started | Amelia (the keys); Claude (worktree tidy-up) | none | Keys revoked in the Firebase console, or moved to a password manager; fully-live worktrees removed |
+| 23 | P1 | **Partner terms page and affiliate/payout plan.** Partner commissions have been live since 2026-12-06 with no terms page. Code exists, unshipped: main checkout 5155bf05, a1f74064, 4c0da6aa, 2f612fe3, fe0e87c3; `claude/main-folder-rescue` 4ba52747 (affiliate plan, binder SEO section), dab234a5, 63822fa3, 3ec664d7 | Unshipped, not on a PR | **Amelia decides** (reads the terms); Claude ships | none | Amelia approves the terms text; one PR from production with those commits; terms page live |
+| 24 | P2 | **Purchases in PostHog: reconciling with RevenueCat.** `purchase_completed` is the checkout signal, not revenue; RevenueCat's own PostHog events are revenue truth | Carried from the main checkout's uncommitted edits into this roadmap PR (`lib/analytics.ts` comment, `docs/cookbook-unlock-webhook.md` section) | Claude (closeout) | none | Merged with the roadmap PR |
+| 25 | Decided | `claude/pro-code-regular-price` f709e168: a Pro subscriber's first book with a discount code checked out at the regular book price. Unpushed since 2026-11-30 | Superseded by pricing (FROMPAPRIKA removal planned 2026-12-14; pricing reworks these offers) | Amelia, only if wanted before 12-14 | pricing | Dropped with pricing, or shipped on Amelia's say-so |
+| 26 | Amelia | **CookPilot 6206020 (CP-PARSER-121)**, pushed, not deployed; parser functions last deployed 2026-12-08 19:58 ET | Waiting in the Debuginbox session | **Amelia's deploy go-ahead** | none | Deployed on its own, never bundled into an unrelated functions deploy |
+| 27 | P1 | **Staging behind production**: `origin/staging` at e4b1b955 (2026-12-09 18:30) lacks 509 to 515 | After the release queue | Claude (closeout) | the queue | `staging` fast-forwarded to production's commit, so pricing sandbox work starts from production's code |
+| 28 | P2 | **The release checklist doc** (Claude Doc 5MBt633tJavY9AnZjbJfAC) still shows A-7, R1 and R2 as waiting and never records R1's read-only production access check | Stale | Claude marks it superseded by this checklist; **Amelia decides** whether the R1 access check still runs | none | Doc marked superseded with a link here; the access check run or dropped by Amelia |
+| 29 | P2 | `../rp-printfix`: uncommitted iOS print probe (LOCAL DIAGNOSTIC) from the B7 investigation | Keep | Claude | Amelia's real-iPhone check (row 10) | Discarded after that check; nothing to ship |
+| — | Deferred | **B9** server-side import allowance and a shared rate limiter | | | ScraperAPI or Vercel cost anomaly | |
+| — | Deferred | **B10 / C1** cookbook content bound to its unlock | | | A product decision that a bought book is fixed | |
+| — | Deferred | IndexedDB device backup | | | `working_draft_backup_failed` or `working_copy_unstored` from 3+ people a week | |
+| — | Deferred | A-10 theme re-measure, DOM growth at 400 recipes | | | Books over ~300 recipes becoming common | |
+| — | Deferred | `print.css` split, `heic2any` removal, `lib/parser.ts` rename | | | The next bug in that area | |
+| — | Dropped | Further extraction from `app/print/page.tsx`; bundle-size targets for their own sake; stabilizing the settings panel's callbacks | | | | |
+
+**Release order.** Items 1 and 2 (one branch), 4, 5, 6 and 7 are independent: no shared files, and
+each merges cleanly with every open PR (trial merges, 2026-12-09), except `claude/save-safety` with
+PR 501, which is item 8's rebase. Suggested order by risk: 3 (configuration, no deploy), then 1+2,
+4, 5, 6 and 7 one at a time through staging, each followed by the daily report; 11 to 16 as their
+owners finish. 8 is last.
+
+### Final performance: production today against the original baseline (measured 2026-12-09)
+
+Production as it stands (`b9ff2e75`: Next 15.5 / React 19, the performance release, split books,
+the architecture R1+R2) against the original baseline (`5158bc15`, Next 14, before any of it).
+Same harness (`e2e/perf.spec.ts` from production, copied into the baseline), same synthetic books
+(12, 60 and 175 recipes, 8 chapters, no photos), 1x and 4x CPU, three rounds in alternating order,
+one machine, Chromium, emulators and the stub parser (nothing billed or sent). Pages that started
+with the machine busy (1-minute load over 6.5, against 4 to 5 elsewhere) were set aside before
+analysis: 7 baseline pages, leaving 4 to 5 baseline and 6 production pages per condition. "Better"
+or "worse" means every run of one build beat every run of the other. Raw rows, the set-aside rows
+and the full table: [perf-baseline-2026-12/closeout/](perf-baseline-2026-12/closeout/report.txt).
+The 400-recipe book wasn't rerun; the 2026-12-08 report covers it.
+
+| What a cook feels | 12 recipes | 60 recipes | 175 recipes |
+|---|---|---|---|
+| Open the book until usable | same (1x and 4x) | same | same |
+| Worst delay while typing in a field, 4x | same | same | **15% better** (264 to 224 ms) |
+| Worst delay jumping around the rail, 4x | same | same | **13% better** (272 to 236 ms) |
+| Typing finished and settled, 4x | same | **11% better** | **27% better** (6.4 to 4.7 s) |
+| Theme switch, text size | same | same | same |
+| Memory after browsing the book | +2% | **24% less** | **45% less** (32.7 to 18 MB) |
+
+Costs, none of which reached a cook's waiting time:
+- React renders more components per change (+2% at 12 recipes, +28% on rail jumps and +51% while
+  typing at 60, +6 to +37% at 175). Each render is cheap, so latency stayed the same or improved.
+- At 60 recipes a rail jump costs about 20% more main-thread time (script +17%, layout +38%) and
+  typing about 40 to 60% more style and layout time. That work is real, but those runs still
+  finished sooner, so it's a watch item, not a fix.
+- Opening the small book at 4x has 18% more long-task time (1.06 to 1.25 s) with the same time to
+  usable.
+- `/print` JavaScript: 440 kB to 475 kB gzipped (+8%): about 15 kB is React 19's framework chunks
+  every page shares, the rest the architecture's split (recorded in `scripts/bundle-budget.mjs`).
+
+Verdict: nothing a cook waits on got slower; large books are clearly faster to edit and use about
+half the memory after browsing. The extra render work at 60 recipes is the one thing to re-measure if
+book sizes or the rail change.
+
+---
+
 ## What the decisions rest on
 
 Production, last 30 days (PostHog, read-only, 2026-12-06): 747 print presses (54% phones and
@@ -50,6 +145,8 @@ see, data that can outgrow its storage, and a print page whose state has no clea
 ---
 
 ## Now: two initiatives, architecture first
+
+> **History (2026-12-09):** everything in this section through R2 is live (PR 500). What is still open is the closeout checklist above.
 
 Decided by Amelia 2026-12-07 (evening). There are two separate initiatives, and the first is finished
 before the second resumes:
@@ -121,8 +218,8 @@ features were built in their owners rather than the page.
 | 8 | `lib/book/document.ts` + `BookStore`: settings, then content and undo | Settings built on `claude/p1-access`: `lib/book/settings.ts` (the rule for opening a saved project's settings, characterization-tested against the page's old inline code) and `app/print/state/bookSettings.ts` (the nine settings and ten look setters; same storage keys, same undo adapter). Content started: the print job (which recipes and pages print, in order, the stored copy, the projection onto the queue, and the settle mark) is `app/print/state/printJob.ts` with its edits in `lib/book/document.ts`. Pending deletes too: `app/print/state/pendingDelete.ts`, with what confirming each kind removes in `lib/book/deletion.ts` (characterization-tested against the page's old confirm code for every kind). The sort too: `app/print/state/bookSort.ts` (the "Sort by" switch, the standing A–Z, the custom-order snapshot), with its rules in `lib/book/sort.ts`. Undo and redo too: `app/print/state/bookHistory.ts` wires the one history to the meta, queue, job and settings; which settings an undo writes back is `changedHistorySettings` in `lib/book/settings.ts`. Linked recipes too: `app/print/state/linkedRecipes.ts` (reconciling, both toasts, the rail's "Also in" note). The queue and project meta already have owners (`lib/queue.ts`, `lib/project.ts`), so the BookStore's content is now out of the page; what still writes to them from the page is workflows, which is A-2. Next: A-2 |
 | 9 | A-2: workflows | Started on `claude/p1-access`. Import landing and Swap recipe first (bug history: recipes landing on the first page, a failed swap leaving the old recipe beside the failure): the three pending-add states are one add target, and where finished imports go, whether they complete a swap and how a swap ends are `lib/book/landing.ts` (characterization-tested against the page's old effects); `app/print/state/importLanding.ts` owns the target, the swap and its effects. The follow-ups too: a save, a Pro checkout and a cookbook purchase pressed signed out, and recipes a full free preview held back, are `app/print/state/followUps.ts`; when the rebuilt page is ready for them is `lib/book/followUps.ts` (characterization-tested over every readiness combination). Focus after import and the deck following a new recipe read the deck's own state throughout, so they move with the deck in A-3 |
 | 10 | A-3: features read stores; the page becomes a composition root, budgets at their floor | Started on `claude/p1-access`, one feature at a time: each moves into `app/print/features/<feature>/` as a hook taking the stores it reads, with its effects keeping their order, then the page turns into providers and layout with features reading context. Photos first: every page's photo control and picker, the book-wide Photos choice and the "Every recipe" tip are `app/print/features/photos/`; then the rail's drag and drop, `app/print/features/rail/`, deck navigation with the focus-after-import effects, `app/print/features/deck/`, the config panel's card fields and page settings, `app/print/features/config/`, the organizer, `features/organize/`, making a cookbook, `features/cookbook/`, and downloads, `features/print-button/`. BookSession's opening and autosave effects moved as whole blocks to `app/print/state/` (`openProject.ts`, `autosave.ts`), called where the blocks stood, so not one effect changed place. The page and rail drags got e2e coverage first (`e2e/rail-drag.spec.ts`). By 2026-12-07 the JSX lives in panes, the Print button's handlers in `features/print-button` (pressed in the simulator and emulator), and the page is 1,881 lines against 8,022 at the first slice. One planned step was dropped: a single page-wide context that every pane reads. It would move the long prop lists into one object rather than remove them, and give up each pane's typed props. What is left is real ownership: lift the stores the page still creates (queue, project meta, settings, output, toast, BookSession) into providers so features read them directly. Each provider changes effect order (a child's effects run before its parent's), so each lift gets its own order check against the e2e suite, one store at a time. Left in the page for a cycle with the photo controls: `updateRecipeAndRevealPhoto` and the photo-tip effect. Lifted so far into `PrintStoresProvider` (`app/print/state/stores.tsx`): queue, print job, project meta, book settings, the pending delete, the toast, BookSession's identity and save state, the cookbook export, and the print output. The stores' effects run in a `StoreLifecycles` child rendered first, so they still run before the page's, in the page's old order; the print output's beforeprint/afterprint listeners were pressed in the simulator and emulator. Sign-in stays in the page (its redirect effect orders the sign-in follow-ups). Then the page's UI state (open dialogs, the Add dialog's purpose, where the deck moves next; `uiState.ts`), the import's recipe choice, the book's sort with its standing A–Z effect, and the Add target; and every store now keeps its functions' identity, so a context changes only with its own data. The composition root's store work is done at 1,791 lines (from 8,022), 7 useState, 15 useEffect, 12 useRef: every book, output and UI store is provided, and what stays in the page is deliberate (sign-in and what hangs off the user, i.e. the account profile, access and purchases; undo, which waits on the page's loading and build state; the layout shell's own state; and the photo controls' cycle). Then (after production was merged) the recipe edit and its reveal rule, which ended the photo controls' cycle, and the Pro checkout workflow; 1,669 lines. **A-3 complete** (Amelia, 2026-12-07): no further extraction unless it solves a real architectural problem. |
-| 11 | A-6: legacy data cleanup (production count, dry run, go-ahead) | Count ready on `claude/p1-access`: `npm run audit:legacy-data` (`scripts/legacy-data-audit.mjs`, read only, needs a service-account key Amelia holds) counts saved projects still written before the content split and every `stashedCookbook` left (inline documents and split `content/main`). The old recovery keys in `lib/workingDraft.ts` live in browsers and can't be counted; they are migrated and removed on first read, so the call is how long to keep that reader. Next: Amelia runs the count; then a dry run and her go-ahead before any read path goes. Migration for inline projects built: `npm run migrate:legacy-data` (dry run by default; `--apply` refuses production in this version). See "A-5 and A-6: built, and what each step waits on" |
-| 12 | A-7: Next 15 / React 19 and the dependency refresh | Built on its own branch from production, `claude/next15-react19` (7b895ded, 3d9cea9b, 4705155c, 3a6e0972, which declares `vite` directly, and c90ed320, its report corrected to match: without it a clean checkout failed `tsc`, found by the trial merge below). Not pushed. Its report is in that branch's copy of this file ("A-7: Next 15.5 / React 19 and the dependency refresh"). Ships as its own release, before release 1; see "Integration and release order" |
+| 11 | A-6: legacy data audit | **Closed 2026-12-09: compatibility retained on purpose, nothing migrated.** The production count (read only) found 3 of 108 projects still inline (none cookbooks, last touched August), 2 `stashedCookbook`s (September), and 2 accounts whose purchases exist only in the pre-namespace profile. Amelia chose to keep every read path rather than migrate. See "Retained on purpose" |
+| 12 | A-7: Next 15 / React 19 and the dependency refresh | **Shipped** PR 498, 2026-12-09. Its report stays below ("A-7: Next 15.5 / React 19 and the dependency refresh") |
 | 13 | S7 `frame-ancestors`, `Permissions-Policy`, CSP report-only; M9 recheck | After E-1 merges (both edit `next.config.mjs` headers); checked on staging with PostHog's heatmap |
 
 On watch with their triggers, not deferred: M1b, A-10, F3/F9/F11, S4, C1.
@@ -215,20 +312,20 @@ Amelia: build and test what can be done without staging or production; activate 
 - The transform (`scripts/legacyMigration.mjs`) is tested against the app's own split (`lib/legacyMigration.test.ts`), so script and app can't drift.
 - The audit and the migration share `scripts/firebaseAdminFromNpx.mjs`; both take `RP_AUDIT_PROJECT=recipeprinter-staging`.
 
-**A-6 decisions that wait on the count** (Amelia runs `npm run audit:legacy-data`, read only)
+**A-6 decided (2026-12-09): keep every compatibility path.** The production count (`npm run audit:legacy-data`, read only) and Amelia's call on each:
 
-| Leftover | If the count is zero | If not |
+| Leftover | Count | Decision |
 |---|---|---|
-| Inline projects | Delete the inline reader (`isInlineDocument` paths) | Rehearse `migrate:legacy-data` on staging's legacy seed, then production on her go-ahead, then delete the reader |
-| `stashedCookbook` | Delete the six readers and the type | Her call: restore each stash as its own cookbook project (keeps both books), or keep the reader. Not built until she picks |
-| Pre-namespace profile `users/{uid}`: three fields read under the namespaced profile by `lib/recipePrinterUserProfile.ts` and `lib/server/printPass.ts` (found 2026-12-08; the 12-06 audit called it stale) | Delete both legacy reads | Copy the fields into the namespaced profile (a migration like the inline one: staging first, her go-ahead), then delete the reads. The audit's section 4 counts accounts where only the old profile has a field |
-| Old recovery keys (`lib/workingDraft.ts` `LEGACY_KEYS`) | Uncountable (browsers only) | Proposed: delete the reader on 2027-02-19, three months after the single snapshot replaced them. A device that hasn't opened RecipePrinter since 2026-11-19 loses only an unsaved draft from before then |
+| Inline projects (`isInlineDocument` paths) | 3 of 108, none cookbooks, last updated 2026-08-05 to 08-27 | Keep the reader. The migration script stays built and unused |
+| `stashedCookbook` (six readers) | 0 inline, 2 in split content, last updated 2026-09-13 to 09-14 | Keep the readers |
+| Pre-namespace profile `users/{uid}`, read under the namespaced one by `lib/recipePrinterUserProfile.ts` and `lib/server/printPass.ts` | Entitlements: 36 accounts, **2 only in the old profile**; sync time 36, only-old 2; first-cookbook grant 13, only-old 0 | Keep both reads. The 2 old-profile-only accounts stand in `lib/legacyPurchaseRecords.test.ts` for every mirrored entitlement, at both readers, so pricing work can't drop them. On the server the mirror is the only source (card export, cookbook PDF, print pass) |
+| Old recovery keys (`lib/workingDraft.ts` `LEGACY_KEYS`) | Uncountable (browsers only) | Keep the reader: we can't tell whether anyone still relies on it. The 2027-02-19 removal proposal is withdrawn |
 
 **What needs what (A-5 and A-6)**
 
 - Done now, no staging or production: everything listed as built above, and its tests.
 - Needs staging: A-5 step 1's check that every existing book opens and saves unchanged on real Firestore (the in-memory tests model it); step 4's rehearsal on a seeded large book; the inline migration's rehearsal on legacy-shaped seed documents; CookPilot's sweep on staging functions.
-- Needs production: A-6's counts (read only); A-5 step 3's wait; the go-aheads for CookPilot's deploy, turning writes on, and any production migration.
+- Needs production: A-5 step 3's wait (A-6's counts were read 2026-12-09); the go-aheads for CookPilot's deploy, turning writes on, and any production migration.
 
 ### Device backup in IndexedDB: designed, waits on its trigger (2026-12-08)
 
@@ -254,8 +351,8 @@ The two audits that started this roadmap (static review, then measurement) were 
 | No security headers | `nosniff`, `Referrer-Policy` live; `frame-ancestors` waits on E-1 | Partial. **`Permissions-Policy` and the report-only CSP were never recorded; now in S7** |
 | Rate limits per instance | Measured volume doesn't justify it | Watch (M1b) |
 | Projects list reads whole collections, six callers | One read in flight per account | Done (A-9) |
-| Legacy read paths: `stashedCookbook`, inline v1 documents, old recovery keys | Audit and migration built | A-6, waits on the count |
-| Legacy profile merge "no longer exists" | **Wrong: it is live** (client and server read `users/{uid}`) | **Added to A-6 (2026-12-08)** with its own count |
+| Legacy read paths: `stashedCookbook`, inline v1 documents, old recovery keys | Counted 2026-12-09 | Retained on purpose (A-6 closed) |
+| Legacy profile merge "no longer exists" | **Wrong: it is live** (client and server read `users/{uid}`) | Counted 2026-12-09: 2 accounts depend on it. Retained on purpose, covered by `lib/legacyPurchaseRecords.test.ts` |
 | `print.css` is one 15,112-line file; dead CSS | 15,153 lines | **Never recorded. Later**, with a trigger: the next time a theme stacking or print-media bug needs a fix there. Split without rewriting, byte-identical built CSS, layout sweep green |
 | Two HEIC decoders; `heic2any` 0.0.4 is unpublished and works only by patching `URL.createObjectURL` | Unchanged; A-7 refreshed libheif-js to 1.23 | **Never recorded. Later**, after A-7: libheif-js only, compared on an iPhone for speed and memory (`e2e/heic-photos.spec.ts` covers correctness) |
 | `lib/parser.ts` named like a parser (invites a parser fix here) | Comment at the top says what it is (2026-12-08) | Rename later, when fewer branches are open (13 importers) |
@@ -286,7 +383,7 @@ drop with each row; target: a composition root of a few hundred lines)
 was built early, on its own branch from production; it ships only after a staging rehearsal (report
 below).
 
-### A-7: Next 15.5 / React 19 and the dependency refresh (built 2026-12-07, not shipped)
+### A-7: Next 15.5 / React 19 and the dependency refresh (built 2026-12-07; shipped PR 498, 2026-12-09)
 
 On `claude/next15-react19`, cut from production (`5158bc15`), two local commits, not pushed. This is
 the report for row 12 of the Initiative 1 table on `claude/p1-access`. Ships branch, then staging,
@@ -578,19 +675,19 @@ Every security finding from every audit, current state verified 2026-12-06.
 | N5 | `recipe-images/` accepted any file | Done (`69ad3ba9`, deployed) |
 | M1a | Paid routes callable from other websites | Done (`1b129069`, Origin check) |
 | M1b | Rate limits are per server instance (`lib/server/rateLimit.ts`) | Watch: ~1,900 imports/month; move `/api/parse` and `/api/cookbook-pdf` to a shared counter (Vercel KV) if ScraperAPI or Vercel usage shows abuse |
-| — | Next.js advisories | **Fixed on `claude/next15-react19` (Next 15.5.29), not shipped; see "A-7" under "Now".** 14.2.35 patch is N-2 (done). 26 advisories remain with no 14.x fix; the rest need 15.5.28+ (A-7, after the season). Three are critical RCEs: GHSA-p293-qw3h-jr36 needs a Windows-hosted server (Vercel runs Linux, so it doesn't apply); GHSA-2xp9-vwfh-vxw4 (AVIF) and GHSA-2464-fhr4-w9xw (SVG, glibc Linux) are in the Image Optimization API, which this app uses through `next/image` for local images. On Vercel `/_next/image` is served by Vercel's own optimizer rather than the app's sharp, but the advisories don't say Vercel is unaffected, so treat these as the reason A-7 is first after the season, and confirm with Vercel if it can't wait. The repo's own `sharp` (0.34.5; 0.35.5+ fixes the SVG one) is only used by the local dev PDF renderer. The RSC DoS ones do apply, and the patch covers the two highest |
+| — | Next.js advisories | **Done: A-7 shipped (Next 15.5.29, PR 498, 2026-12-09).** The 26 advisories with no 14.x fix, including the two Image Optimization RCEs, are closed by the upgrade. Re-run `npm audit --omit=dev` with the next dependency refresh |
 | — | Other dependency advisories (`npm audit --omit=dev`, triaged 2026-12-07) | None reachable. `@grpc/grpc-js` (via firebase): a gRPC *server* auth flaw, we are a client. `dompurify` (via posthog-js only): needs `IN_PLACE` mode with a node-removing hook. `websocket-driver`: a WebSocket *server* flaw, we are a client. `protobufjs`: parsing attacker `.proto` files, never done. `postcss`, `source-map-js`: build time. `nanoid`: negative or zero sizes, never passed. `npm audit fix` would move the Firebase SDK 12.15 → 12.19 and `re2js` a major version, so it goes with A-7's dependency refresh, tested with sign-in, not as a lockfile tidy-up. **Re-run with A-7 (2026-12-07):** six left, none reachable; see "A-7" under "Now" |
-| S7 | No security headers | `X-Content-Type-Options` and `Referrer-Policy` done `16351d55`. Later: `frame-ancestors`. Not now because `frame-ancestors` has to allow PostHog's heatmap view (it frames the site) and any partner embeds, and a wrong header on every response is a bad holiday surprise. CSP report-only first |
-| — | Next.js advisories | 14.2.35 patch is N-2 (done). 26 advisories remain with no 14.x fix; the rest need 15.5.28+ (A-7, after the season). Three are critical RCEs: GHSA-p293-qw3h-jr36 needs a Windows-hosted server (Vercel runs Linux, so it doesn't apply); GHSA-2xp9-vwfh-vxw4 (AVIF) and GHSA-2464-fhr4-w9xw (SVG, glibc Linux) are in the Image Optimization API, which this app uses through `next/image` for local images. On Vercel `/_next/image` is served by Vercel's own optimizer rather than the app's sharp, but the advisories don't say Vercel is unaffected, so treat these as the reason A-7 is first after the season, and confirm with Vercel if it can't wait. The repo's own `sharp` (0.34.5; 0.35.5+ fixes the SVG one) is only used by the local dev PDF renderer. The RSC DoS ones do apply, and the patch covers the two highest |
-| — | Other dependency advisories (`npm audit --omit=dev`, triaged 2026-12-07) | None reachable. `@grpc/grpc-js` (via firebase): a gRPC *server* auth flaw, we are a client. `dompurify` (via posthog-js only): needs `IN_PLACE` mode with a node-removing hook. `websocket-driver`: a WebSocket *server* flaw, we are a client. `protobufjs`: parsing attacker `.proto` files, never done. `postcss`, `source-map-js`: build time. `nanoid`: negative or zero sizes, never passed. `npm audit fix` would move the Firebase SDK 12.15 → 12.19 and `re2js` a major version, so it goes with A-7's dependency refresh, tested with sign-in, not as a lockfile tidy-up |
-| S7 | No security headers | `X-Content-Type-Options` and `Referrer-Policy` done `16351d55`. Later, together after E-1: `frame-ancestors`, `Permissions-Policy` (the 12-06 audit asked for it; it was never recorded until 2026-12-08) and a CSP in report-only mode. Not now because `frame-ancestors` has to allow PostHog's heatmap view (it frames the site) and any partner embeds, and a wrong header on every response is a bad holiday surprise. CSP report-only first |
-| C1 | Cookbook PDF prints whatever is sent | Decided (Amelia, 2026-11-30): no rule. Optional hardening (refuse an id with no saved project) later |
+| S7 | No security headers | `X-Content-Type-Options` and `Referrer-Policy` done `16351d55`. Open, one small PR now that E-1 has shipped: `frame-ancestors` (must allow PostHog's heatmap frame and partner embeds), `Permissions-Policy`, and a CSP in report-only mode; checked on staging first. See the closeout list, item 17 |
+| C1 / B10 | Cookbook PDF prints whatever is sent under an unlocked project id | Decided (Amelia, 2026-11-30): no rule. Reconfirmed as a conscious deferral in the 2026-12-09 closeout; returns only with a product decision that a bought book is fixed |
 | M2 | localStorage edit lifts the cookbook preview cap and watermark (the PDF stays protected) | With Studio (its preview rules decide it); downloads stay gated on the server |
 | — | `sharedRecipes` readable and listable by anyone (`firestore.rules:172`) | Done 2026-12-07: `get` only, deployed (Wave 1 notes). Was: check whether anything still reads it; then restrict to `get` or remove. Rules deploy needs a go-ahead |
-| — | `/api/pro/manage` has no rate limit or origin check | Wave 1 (it only returns the caller's own portal link) |
-| — | Signed-out RevenueCat lookups still live in `/api/card-export` and `/api/print-pass` | Wave 1 (purchases need sign-in now) |
+| — | `/api/pro/manage` has no rate limit or origin check | Done `16351d55` (Wave 1) |
+| — | Signed-out RevenueCat lookups still live in `/api/card-export` and `/api/print-pass` | Done `16351d55` (Wave 1) |
+| B3 | No Firestore point-in-time recovery, no backups, no delete protection on `cookpilot-bbecb` (checked read-only 2026-12-09; staging the same). Storage keeps deleted photos 7 days (soft delete), nothing longer | **Open, urgent:** closeout list, item 3. Enabling needs Amelia's go-ahead (shared CookPilot backend, small storage cost) |
+| B9 | Free-import allowance not enforced on the server: `/api/parse` has no meter check and the meter fails open | Deferred with a trigger: ScraperAPI or Vercel cost anomaly (with M1b) |
+| B12 | `debug/failed-imports/**` accepts signed-out uploads of any type up to 12 MB with no cleanup; `/api/gift-card` has no origin check or sign-in | Open, small: closeout list, item 17 |
 | S4 | SSRF check resolves DNS then fetches (rebinding window) | Leave: `lib/server/publicAddress.ts` checks every hop and redirects are capped at 3; covered by `parseRouteSsrf.test.ts`. Revisit only with a pinned-IP fetch if the route ever fetches more than HTML |
-| — | Session replay records recipe text (only inputs masked) | Check the privacy page says so (copy task, not engineering) |
+| B6 | Session replay recorded recipe text and the account email; only inputs were masked, and the privacy page promised otherwise | Rejected by Amelia 2026-12-10: the masking fix (PR 513) was closed unmerged and its code deleted. Not open work |
 
 ---
 
@@ -605,9 +702,8 @@ Measured runtime is fine; the order is by how many recurring bugs each item remo
 | A-3 | **Domain contexts with stable actions** | PrintDeck takes 95 props, PageRail 66, the config panel 50; every commit re-renders 6–9k components. Not slow yet, but nothing can be reasoned about alone | Falls out of A-1 and A-2. Don't split files for line count |
 | A-4 | **One render context for every renderer** | `/print`, `/export`, the harness and `/api/card-export` each assemble theme, fonts, scales and page looks by hand; N2 came from that | N-3 fixed today's gap: downloads send every `BOOK_SETTING_KEYS` setting, and the pure page-look rules moved to `lib/pageLookRules.ts` so a route can use them. This removes the pattern |
 | A-5 | **Split large books across documents** | See "Large cookbooks" | Initiative 1, step 5 (after A-1) |
-| A-6 | **Legacy data cleanup** | `stashedCookbook` (nothing writes it, six readers), pre-split v1 project documents, old recovery keys in `lib/workingDraft.ts` | Count in production first (`scripts/legacy-collections-audit.mjs` pattern), dry run, go-ahead, then delete the read paths |
-| A-7 | **Next 15.5 / React upgrade and dependency refresh** | Remaining Next advisories, including two critical Image Optimization RCEs with no 14.x fix (fixed in 15.5.28+); Next 14 is out of support | Built on `claude/next15-react19` (Next 15.5.29, React 19.2), not shipped: waits on a staging rehearsal. See "A-7" under "Now" |
-| A-7 | **Next 15.5 / React upgrade and dependency refresh** | Remaining Next advisories, including two critical Image Optimization RCEs with no 14.x fix (fixed in 15.5.28+); Next 14 is out of support | Built on `claude/next15-react19`; its own release before release 1 (see "Integration and release order") |
+| A-6 | **Legacy data cleanup** | `stashedCookbook` (nothing writes it, six readers), pre-split v1 project documents, old recovery keys in `lib/workingDraft.ts` | **Closed 2026-12-09: counted, retained on purpose.** See "Retained on purpose" |
+| A-7 | **Next 15.5 / React upgrade and dependency refresh** | Remaining Next advisories, including two critical Image Optimization RCEs with no 14.x fix | **Shipped** PR 498, 2026-12-09 (Next 15.5.29, React 19.2) |
 | A-8 | **Bundle budget in CI** | `/print` own chunk 58 → 125 kB gzipped in three months | A failing size check, not a refactor |
 | A-9 | **Library reads** | `loadPrintProjectSummaries` reads the whole collection from the server for six callers, no shared cache (F5/F6 related) | Small; one in-flight read per account |
 | A-10 | **Theme-switch re-measure** | 2.7 s of background blocking at 100 recipes (PF1 leftover) | Only if books over ~100 recipes become common |
@@ -621,13 +717,13 @@ Measured runtime is fine; the order is by how many recurring bugs each item remo
 | ID | Item | Status |
 |---|---|---|
 | H2 | Full-page recipe measured with a header photo | Done (`44dc84b9`) |
-| H3 | Changing the cookbook format doesn't re-measure (format not in `faceKey`, `lib/usePrintSheets.tsx`) | Wave 1, with one jsdom `usePrintSheets` test |
+| H3 | Changing the cookbook format doesn't re-measure | Done `dcf3a0d6` (Wave 1, PR 474) |
 | M9 | Description setting not passed to the measurer | Recheck: "Show on recipes" was removed 2026-12-06, so this may be moot |
 | F2 | Opening a project could hang forever | Done (read deadlines in `printProjects.ts` and `cookbookUnlocks.ts`) |
-| M3 | Browser gives up at 75 s, server runs to 85 s | Wave 1 |
-| N4 | Hidden phone sheets reachable by Tab (accessibility; matters at high zoom) | Wave 1: `inert` on closed sheets. Manual check at 400% zoom |
+| M3 | Browser gives up at 75 s, server runs to 85 s | Done (Wave 1, PR 474) |
+| N4 | Hidden phone sheets reachable by Tab | Done `01323f03` (Wave 1, PR 474) |
 | F3, F9, F11 | First card waits for all measuring; Firestore on `/print` for everyone; homepage prefetches `/print` | Leave for now: measured load is fine at real sizes (see table); revisit with A-8 |
-| H4 | No limit on parallel photo uploads | Wave 1 |
+| H4 | No limit on parallel photo uploads | Done `d8ddb046` (Wave 1, PR 474) |
 | — | Rate of failed imports ~10% (`no_recipe`, `blocked`) | CookPilot's parser, not this repo |
 
 ---
@@ -641,6 +737,17 @@ Measured runtime is fine; the order is by how many recurring bugs each item remo
 - Print button rule and its recordings.
 - Server routes (lean, tested), theme registry, dialog system, SEO data in TypeScript.
 - Legacy $1.99 theme entitlements: customers paid for them.
+
+## Retained on purpose (decided 2026-12-09)
+
+These read paths are kept by decision. They are **not unfinished migrations**: don't list them as cleanup, debt or remaining architecture work, and don't propose deleting them unless something new changes the reason (a count, a bug, a cost).
+
+- **Pre-split inline projects** (`isInlineDocument`): 3 accounts' projects. Reading them costs one branch.
+- **`stashedCookbook`**: 2 projects. Their cookbooks would be lost without the readers.
+- **Pre-namespace profile `users/{uid}`** (browser and server): 2 accounts' purchases live only there. `lib/legacyPurchaseRecords.test.ts` keeps them working through pricing changes. A new plan entitlement is covered automatically.
+- **Old browser recovery keys** (`LEGACY_KEYS`): uncountable, so kept.
+
+The migration script (`npm run migrate:legacy-data`) stays in the repo, unused. If a migration is ever wanted, the counts above say how small it is.
 
 ---
 

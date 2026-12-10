@@ -639,6 +639,20 @@ type EventProps = {
     gift?: true;
     customerId?: string;
   };
+  /**
+   * The checkout UX signal, NOT the revenue count. It fires from the buyer's
+   * browser only if the tab survives checkout with analytics loaded, so ad
+   * blockers, closed tabs and dropped connections lose some (RevenueCat had 12
+   * one-time purchases over 45 days to 2026-12-05, this event 11). Use it for
+   * funnels: started → completed, cancel rates, which discount was shown.
+   *
+   * Revenue truth is the purchase events RevenueCat sends to PostHog itself
+   * (its built-in PostHog integration, configured in RevenueCat's dashboard,
+   * no code here). They land on the same person: RevenueCat's app user id is
+   * the Firebase uid, which is also what `identifyUser` passes to PostHog.
+   * They aren't in this map because the browser never sends them. Count
+   * sales, revenue and renewals with them; see docs/cookbook-unlock-webhook.md.
+   */
   purchase_completed: {
     product: PurchasedProduct;
     template?: RecipePrintTemplate;
@@ -755,7 +769,7 @@ type EventProps = {
       `found` arrived, `kept` of them landed. Also a trigger for A-5. */
   project_capacity_reached: { found: number; kept: number; cookbook: boolean };
   /** The book-identity model (lib/book/identity.ts), running in shadow, met an
-      event it says can't happen: once per kind per page load. The A-1 switch
+      event it says can't happen: once per kind and document per page load. The A-1 switch
       waits on this staying quiet. */
   book_identity_anomaly: {
     anomaly: "other_account" | "switched_document" | "detached_other" | "saved_unchecked";
@@ -766,6 +780,8 @@ type EventProps = {
       (lib/workingDraft.ts), once per page load: storage full or unavailable.
       `kb` is the size of the backup that didn't fit. */
   working_draft_backup_failed: { kb: number };
+  /** The tab couldn't store its copy of the recipes or the book (lib/workingBase). Once per page. */
+  working_copy_unstored: { part: "queue" | "meta" };
   /** A prepared file's user-gesture download was started. Browsers expose no
       reliable completion signal, so this deliberately does not say finished. */
   cookbook_export_download_started: {
@@ -824,12 +840,6 @@ type EventProps = {
   cookbook_recipes_moved_to_section: { count: number; via: "tile_menu" };
   cookbook_ready_shown: { freshPurchase: boolean };
   relayout_started: {};
-
-  /** Stale forks of a book that an old autosave bug saved into an account, then
-      silently deleted on the cook's next visit to Projects (lib/duplicateProjects).
-      Watched to know when the backlog is drained — a count that keeps arriving
-      from accounts already swept would mean something is still forking. */
-  duplicate_projects_cleaned: { count: number };
 
   /** A cook renamed a project: from its card in Projects, or from the saved
       menu inside the open project. */

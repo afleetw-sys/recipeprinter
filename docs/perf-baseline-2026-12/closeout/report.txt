@@ -1,0 +1,272 @@
+| Recipes | CPU | Scenario | Measure | base (spread) | prod (spread) | Change | Verdict |
+|---|---|---|---|---|---|---|---|
+| 12 | 1x | load | usableMs | 665.5 (38%, n=4) | 699.5 (16%, n=6) | +5% | same |
+| 12 | 1x | load | settleWallMs | 927 (11%, n=4) | 967.5 (12%, n=6) | +4% | same |
+| 12 | 1x | load | commits | 35 (20%, n=4) | 40 (20%, n=6) | +14% | same |
+| 12 | 1x | load | componentsRendered | 8206 (19%, n=4) | 9165.5 (13%, n=6) | +12% | same |
+| 12 | 1x | load | longTaskMs | 110.5 (39%, n=4) | 113.5 (11%, n=6) | +3% | same |
+| 12 | 1x | memory after load | heapMB | 11.350000000000001 (4%, n=4) | 11.6 (2%, n=6) | +2% | same |
+| 12 | 1x | memory after load | domNodes | 15046 (0%, n=4) | 15034 (0%, n=6) | 0% | better |
+| 12 | 1x | theme switch x6 | settleWallMs | 2001 (5%, n=4) | 2015.5 (8%, n=6) | +1% | same |
+| 12 | 1x | theme switch x6 | worstInteractionMs | 80 (10%, n=4) | 88 (9%, n=6) | +10% | same |
+| 12 | 1x | theme switch x6 | medianInteractionMs | 36 (22%, n=4) | 32 (0%, n=6) | -11% | same |
+| 12 | 1x | theme switch x6 | commits | 35 (6%, n=4) | 35 (9%, n=6) | +0% | same |
+| 12 | 1x | theme switch x6 | componentsRendered | 8465.5 (14%, n=4) | 8566 (14%, n=6) | +1% | same |
+| 12 | 1x | theme switch x6 | longTaskMs | 0 (0%, n=4) | 0 (0%, n=6) | 0% | same |
+| 12 | 1x | theme switch x6 | ScriptDuration | 119 (15%, n=4) | 118 (22%, n=6) | -1% | same |
+| 12 | 1x | theme switch x6 | RecalcStyleDuration | 130.5 (17%, n=4) | 129 (18%, n=6) | -1% | same |
+| 12 | 1x | theme switch x6 | LayoutDuration | 45.5 (9%, n=4) | 45.5 (4%, n=6) | +0% | same |
+| 12 | 1x | text size x4 | settleWallMs | 1133 (5%, n=4) | 1107 (12%, n=6) | -2% | same |
+| 12 | 1x | text size x4 | worstInteractionMs | 40 (0%, n=4) | 40 (0%, n=6) | +0% | same |
+| 12 | 1x | text size x4 | medianInteractionMs | 32 (25%, n=4) | 32 (25%, n=6) | +0% | same |
+| 12 | 1x | text size x4 | commits | 26 (8%, n=4) | 26 (19%, n=6) | +0% | same |
+| 12 | 1x | text size x4 | componentsRendered | 6576 (5%, n=4) | 6710 (12%, n=6) | +2% | same |
+| 12 | 1x | text size x4 | longTaskMs | 0 (0%, n=4) | 0 (0%, n=6) | 0% | same |
+| 12 | 1x | text size x4 | ScriptDuration | 86.5 (2%, n=4) | 82.5 (16%, n=6) | -5% | same |
+| 12 | 1x | text size x4 | RecalcStyleDuration | 80 (6%, n=4) | 74.5 (17%, n=6) | -7% | same |
+| 12 | 1x | text size x4 | LayoutDuration | 33 (6%, n=4) | 33 (6%, n=6) | +0% | same |
+| 12 | 1x | rail navigation x8 | settleWallMs | 2404 (1%, n=4) | 2387.5 (2%, n=6) | -1% | same |
+| 12 | 1x | rail navigation x8 | worstInteractionMs | 52 (31%, n=4) | 48 (33%, n=6) | -8% | same |
+| 12 | 1x | rail navigation x8 | medianInteractionMs | 40 (20%, n=4) | 40 (20%, n=6) | +0% | same |
+| 12 | 1x | rail navigation x8 | commits | 97.5 (1%, n=4) | 99.5 (3%, n=6) | +2% | same |
+| 12 | 1x | rail navigation x8 | componentsRendered | 7120.5 (0%, n=4) | 7284.5 (0%, n=6) | +2% | worse |
+| 12 | 1x | rail navigation x8 | longTaskMs | 0 (0%, n=4) | 0 (0%, n=6) | 0% | same |
+| 12 | 1x | rail navigation x8 | ScriptDuration | 135.5 (2%, n=4) | 135 (7%, n=6) | 0% | same |
+| 12 | 1x | rail navigation x8 | RecalcStyleDuration | 68.5 (3%, n=4) | 69 (6%, n=6) | +1% | same |
+| 12 | 1x | rail navigation x8 | LayoutDuration | 40 (5%, n=4) | 42 (7%, n=6) | +5% | same |
+| 12 | 1x | typing 40 characters in an ingredient | settleWallMs | 3503 (1%, n=4) | 3506 (2%, n=6) | +0% | same |
+| 12 | 1x | typing 40 characters in an ingredient | worstInteractionMs | 36 (22%, n=4) | 32 (25%, n=6) | -11% | same |
+| 12 | 1x | typing 40 characters in an ingredient | medianInteractionMs | 16 (0%, n=4) | 16 (50%, n=6) | +0% | same |
+| 12 | 1x | typing 40 characters in an ingredient | commits | 45 (0%, n=4) | 43 (2%, n=6) | -4% | better |
+| 12 | 1x | typing 40 characters in an ingredient | componentsRendered | 1444 (0%, n=4) | 1474 (0%, n=6) | +2% | worse |
+| 12 | 1x | typing 40 characters in an ingredient | longTaskMs | 0 (0%, n=4) | 0 (0%, n=6) | 0% | same |
+| 12 | 1x | typing 40 characters in an ingredient | ScriptDuration | 74.5 (8%, n=4) | 73.5 (14%, n=6) | -1% | same |
+| 12 | 1x | typing 40 characters in an ingredient | RecalcStyleDuration | 12 (8%, n=4) | 12 (8%, n=6) | +0% | same |
+| 12 | 1x | typing 40 characters in an ingredient | LayoutDuration | 14 (7%, n=4) | 14.5 (21%, n=6) | +4% | same |
+| 12 | 1x | memory after all | heapMB | 13.3 (2%, n=4) | 13.649999999999999 (2%, n=6) | +3% | same |
+| 12 | 1x | memory after all | domNodes | 11431 (0%, n=4) | 11419 (0%, n=6) | 0% | better |
+| 12 | 4x | load | usableMs | 2194 (7%, n=4) | 2342 (10%, n=6) | +7% | same |
+| 12 | 4x | load | settleWallMs | 2773 (2%, n=4) | 2849 (10%, n=6) | +3% | same |
+| 12 | 4x | load | commits | 33 (3%, n=4) | 34 (0%, n=6) | +3% | same |
+| 12 | 4x | load | componentsRendered | 6524 (0%, n=4) | 7288 (8%, n=6) | +12% | worse |
+| 12 | 4x | load | longTaskMs | 1055.5 (10%, n=4) | 1249.5 (8%, n=6) | +18% | worse |
+| 12 | 4x | memory after load | heapMB | 11.4 (0%, n=4) | 11.6 (0%, n=6) | +2% | worse |
+| 12 | 4x | memory after load | domNodes | 15079 (0%, n=4) | 15067 (0%, n=6) | 0% | better |
+| 12 | 4x | theme switch x6 | settleWallMs | 3799.5 (2%, n=4) | 3843.5 (5%, n=6) | +1% | same |
+| 12 | 4x | theme switch x6 | worstInteractionMs | 244 (3%, n=4) | 256 (19%, n=6) | +5% | same |
+| 12 | 4x | theme switch x6 | medianInteractionMs | 48 (17%, n=4) | 48 (17%, n=6) | +0% | same |
+| 12 | 4x | theme switch x6 | commits | 31 (3%, n=4) | 30 (3%, n=6) | -3% | same |
+| 12 | 4x | theme switch x6 | componentsRendered | 7584 (4%, n=4) | 7477 (5%, n=6) | -1% | same |
+| 12 | 4x | theme switch x6 | longTaskMs | 1035.5 (8%, n=4) | 1001.5 (21%, n=6) | -3% | same |
+| 12 | 4x | theme switch x6 | ScriptDuration | 506.5 (5%, n=4) | 537 (13%, n=6) | +6% | same |
+| 12 | 4x | theme switch x6 | RecalcStyleDuration | 487 (7%, n=4) | 475 (10%, n=6) | -2% | same |
+| 12 | 4x | theme switch x6 | LayoutDuration | 196 (5%, n=4) | 207.5 (8%, n=6) | +6% | same |
+| 12 | 4x | text size x4 | settleWallMs | 2169 (2%, n=4) | 2077 (12%, n=6) | -4% | same |
+| 12 | 4x | text size x4 | worstInteractionMs | 132 (6%, n=4) | 136 (18%, n=6) | +3% | same |
+| 12 | 4x | text size x4 | medianInteractionMs | 32 (0%, n=4) | 32 (0%, n=6) | +0% | same |
+| 12 | 4x | text size x4 | commits | 32.5 (18%, n=4) | 30.5 (26%, n=6) | -6% | same |
+| 12 | 4x | text size x4 | componentsRendered | 7506 (12%, n=4) | 7313.5 (19%, n=6) | -3% | same |
+| 12 | 4x | text size x4 | longTaskMs | 671 (15%, n=4) | 600.5 (22%, n=6) | -11% | same |
+| 12 | 4x | text size x4 | ScriptDuration | 406 (4%, n=4) | 383.5 (20%, n=6) | -6% | same |
+| 12 | 4x | text size x4 | RecalcStyleDuration | 394 (14%, n=4) | 342.5 (27%, n=6) | -13% | same |
+| 12 | 4x | text size x4 | LayoutDuration | 137.5 (4%, n=4) | 134.5 (10%, n=6) | -2% | same |
+| 12 | 4x | rail navigation x8 | settleWallMs | 4161 (1%, n=4) | 4083.5 (4%, n=6) | -2% | same |
+| 12 | 4x | rail navigation x8 | worstInteractionMs | 160 (10%, n=4) | 160 (40%, n=6) | +0% | same |
+| 12 | 4x | rail navigation x8 | medianInteractionMs | 148 (11%, n=4) | 144 (17%, n=6) | -3% | same |
+| 12 | 4x | rail navigation x8 | commits | 121.5 (4%, n=4) | 121 (6%, n=6) | 0% | same |
+| 12 | 4x | rail navigation x8 | componentsRendered | 7198.5 (0%, n=4) | 7361 (0%, n=6) | +2% | worse |
+| 12 | 4x | rail navigation x8 | longTaskMs | 952 (7%, n=4) | 866.5 (10%, n=6) | -9% | same |
+| 12 | 4x | rail navigation x8 | ScriptDuration | 669.5 (2%, n=4) | 630 (8%, n=6) | -6% | better |
+| 12 | 4x | rail navigation x8 | RecalcStyleDuration | 301 (4%, n=4) | 285 (9%, n=6) | -5% | same |
+| 12 | 4x | rail navigation x8 | LayoutDuration | 176.5 (5%, n=4) | 183.5 (11%, n=6) | +4% | same |
+| 12 | 4x | typing 40 characters in an ingredient | settleWallMs | 4052.5 (3%, n=4) | 4021.5 (1%, n=6) | -1% | same |
+| 12 | 4x | typing 40 characters in an ingredient | worstInteractionMs | 152 (5%, n=4) | 144 (11%, n=6) | -5% | same |
+| 12 | 4x | typing 40 characters in an ingredient | medianInteractionMs | 16 (0%, n=4) | 16 (0%, n=6) | +0% | same |
+| 12 | 4x | typing 40 characters in an ingredient | commits | 44.5 (7%, n=4) | 42 (5%, n=6) | -6% | same |
+| 12 | 4x | typing 40 characters in an ingredient | componentsRendered | 1442.5 (1%, n=4) | 1471 (0%, n=6) | +2% | worse |
+| 12 | 4x | typing 40 characters in an ingredient | longTaskMs | 170 (18%, n=4) | 159 (12%, n=6) | -6% | same |
+| 12 | 4x | typing 40 characters in an ingredient | ScriptDuration | 270 (7%, n=4) | 263 (8%, n=6) | -3% | same |
+| 12 | 4x | typing 40 characters in an ingredient | RecalcStyleDuration | 55.5 (9%, n=4) | 53.5 (9%, n=6) | -4% | same |
+| 12 | 4x | typing 40 characters in an ingredient | LayoutDuration | 55.5 (13%, n=4) | 53 (4%, n=6) | -5% | same |
+| 12 | 4x | memory after all | heapMB | 13.3 (0%, n=4) | 13.6 (1%, n=6) | +2% | worse |
+| 12 | 4x | memory after all | domNodes | 11431 (0%, n=4) | 11419 (0%, n=6) | 0% | better |
+| 60 | 1x | load | usableMs | 1286 (5%, n=4) | 1293.5 (6%, n=6) | +1% | same |
+| 60 | 1x | load | settleWallMs | 1566 (5%, n=4) | 1578 (7%, n=6) | +1% | same |
+| 60 | 1x | load | commits | 76.5 (16%, n=4) | 95 (11%, n=6) | +24% | worse |
+| 60 | 1x | load | componentsRendered | 17632.5 (10%, n=4) | 22182 (11%, n=6) | +26% | worse |
+| 60 | 1x | load | longTaskMs | 106 (9%, n=4) | 120.5 (12%, n=6) | +14% | same |
+| 60 | 1x | memory after load | heapMB | 13 (5%, n=4) | 13.05 (2%, n=6) | +0% | same |
+| 60 | 1x | memory after load | domNodes | 18686 (0%, n=4) | 18674 (0%, n=6) | 0% | better |
+| 60 | 1x | theme switch x6 | settleWallMs | 2584 (8%, n=4) | 2561.5 (5%, n=6) | -1% | same |
+| 60 | 1x | theme switch x6 | worstInteractionMs | 88 (9%, n=4) | 88 (9%, n=6) | +0% | same |
+| 60 | 1x | theme switch x6 | medianInteractionMs | 48 (17%, n=4) | 48 (0%, n=6) | +0% | same |
+| 60 | 1x | theme switch x6 | commits | 106.5 (14%, n=4) | 109.5 (18%, n=6) | +3% | same |
+| 60 | 1x | theme switch x6 | componentsRendered | 29317 (13%, n=4) | 30615.5 (12%, n=6) | +4% | same |
+| 60 | 1x | theme switch x6 | longTaskMs | 0 (0%, n=4) | 0 (0%, n=6) | 0% | same |
+| 60 | 1x | theme switch x6 | ScriptDuration | 334 (17%, n=4) | 345.5 (9%, n=6) | +3% | same |
+| 60 | 1x | theme switch x6 | RecalcStyleDuration | 513 (17%, n=4) | 519.5 (14%, n=6) | +1% | same |
+| 60 | 1x | theme switch x6 | LayoutDuration | 118.5 (4%, n=4) | 123.5 (9%, n=6) | +4% | same |
+| 60 | 1x | text size x4 | settleWallMs | 1429.5 (13%, n=4) | 1353 (13%, n=6) | -5% | same |
+| 60 | 1x | text size x4 | worstInteractionMs | 40 (0%, n=4) | 40 (20%, n=6) | +0% | same |
+| 60 | 1x | text size x4 | medianInteractionMs | 36 (22%, n=4) | 36 (22%, n=6) | +0% | same |
+| 60 | 1x | text size x4 | commits | 94.5 (20%, n=4) | 89.5 (23%, n=6) | -5% | same |
+| 60 | 1x | text size x4 | componentsRendered | 24089 (17%, n=4) | 23324.5 (18%, n=6) | -3% | same |
+| 60 | 1x | text size x4 | longTaskMs | 0 (0%, n=4) | 0 (0%, n=6) | 0% | same |
+| 60 | 1x | text size x4 | ScriptDuration | 271 (13%, n=4) | 254.5 (22%, n=6) | -6% | same |
+| 60 | 1x | text size x4 | RecalcStyleDuration | 329.5 (19%, n=4) | 298.5 (20%, n=6) | -9% | same |
+| 60 | 1x | text size x4 | LayoutDuration | 87.5 (13%, n=4) | 85 (15%, n=6) | -3% | same |
+| 60 | 1x | rail navigation x8 | settleWallMs | 2911 (1%, n=4) | 2868.5 (3%, n=6) | -1% | same |
+| 60 | 1x | rail navigation x8 | worstInteractionMs | 56 (29%, n=4) | 56 (14%, n=6) | +0% | same |
+| 60 | 1x | rail navigation x8 | medianInteractionMs | 56 (0%, n=4) | 48 (0%, n=6) | -14% | better |
+| 60 | 1x | rail navigation x8 | commits | 50 (0%, n=4) | 56 (0%, n=6) | +12% | worse |
+| 60 | 1x | rail navigation x8 | componentsRendered | 14692 (0%, n=4) | 18817 (0%, n=6) | +28% | worse |
+| 60 | 1x | rail navigation x8 | longTaskMs | 0 (0%, n=4) | 0 (0%, n=6) | 0% | same |
+| 60 | 1x | rail navigation x8 | ScriptDuration | 194 (4%, n=4) | 230 (6%, n=6) | +19% | worse |
+| 60 | 1x | rail navigation x8 | RecalcStyleDuration | 127.5 (2%, n=4) | 148.5 (2%, n=6) | +16% | worse |
+| 60 | 1x | rail navigation x8 | LayoutDuration | 97.5 (1%, n=4) | 134 (10%, n=6) | +37% | worse |
+| 60 | 1x | typing 40 characters in an ingredient | settleWallMs | 3443 (1%, n=4) | 3325.5 (1%, n=6) | -3% | better |
+| 60 | 1x | typing 40 characters in an ingredient | worstInteractionMs | 56 (14%, n=4) | 56 (14%, n=6) | +0% | same |
+| 60 | 1x | typing 40 characters in an ingredient | medianInteractionMs | 16 (0%, n=4) | 16 (0%, n=6) | +0% | same |
+| 60 | 1x | typing 40 characters in an ingredient | commits | 14 (7%, n=4) | 15 (0%, n=6) | +7% | same |
+| 60 | 1x | typing 40 characters in an ingredient | componentsRendered | 2483 (0%, n=4) | 3757 (0%, n=6) | +51% | worse |
+| 60 | 1x | typing 40 characters in an ingredient | longTaskMs | 0 (0%, n=4) | 0 (0%, n=6) | 0% | same |
+| 60 | 1x | typing 40 characters in an ingredient | ScriptDuration | 81.5 (4%, n=4) | 88.5 (7%, n=6) | +9% | worse |
+| 60 | 1x | typing 40 characters in an ingredient | RecalcStyleDuration | 19 (5%, n=4) | 27 (11%, n=6) | +42% | worse |
+| 60 | 1x | typing 40 characters in an ingredient | LayoutDuration | 19 (16%, n=4) | 30.5 (10%, n=6) | +61% | worse |
+| 60 | 1x | memory after all | heapMB | 21.6 (0%, n=4) | 16.45 (2%, n=6) | -24% | better |
+| 60 | 1x | memory after all | domNodes | 34261 (0%, n=4) | 17956 (0%, n=6) | -48% | better |
+| 60 | 4x | load | usableMs | 3830 (12%, n=5) | 4029 (13%, n=6) | +5% | same |
+| 60 | 4x | load | settleWallMs | 4436 (10%, n=5) | 4594 (10%, n=6) | +4% | same |
+| 60 | 4x | load | commits | 74 (14%, n=5) | 78 (14%, n=6) | +5% | same |
+| 60 | 4x | load | componentsRendered | 16508 (10%, n=5) | 18287 (15%, n=6) | +11% | same |
+| 60 | 4x | load | longTaskMs | 2355 (13%, n=5) | 2482 (15%, n=6) | +5% | same |
+| 60 | 4x | memory after load | heapMB | 12.9 (2%, n=5) | 12.9 (2%, n=6) | +0% | same |
+| 60 | 4x | memory after load | domNodes | 18719 (0%, n=5) | 18707 (0%, n=6) | 0% | better |
+| 60 | 4x | theme switch x6 | settleWallMs | 8144 (7%, n=5) | 8060.5 (5%, n=6) | -1% | same |
+| 60 | 4x | theme switch x6 | worstInteractionMs | 272 (9%, n=5) | 276 (6%, n=6) | +1% | same |
+| 60 | 4x | theme switch x6 | medianInteractionMs | 56 (43%, n=5) | 56 (29%, n=6) | +0% | same |
+| 60 | 4x | theme switch x6 | commits | 131 (15%, n=5) | 122 (9%, n=6) | -7% | same |
+| 60 | 4x | theme switch x6 | componentsRendered | 35398 (12%, n=5) | 33887 (6%, n=6) | -4% | same |
+| 60 | 4x | theme switch x6 | longTaskMs | 4828 (11%, n=5) | 4571.5 (8%, n=6) | -5% | same |
+| 60 | 4x | theme switch x6 | ScriptDuration | 1836 (13%, n=5) | 1775.5 (9%, n=6) | -3% | same |
+| 60 | 4x | theme switch x6 | RecalcStyleDuration | 2674 (13%, n=5) | 2465.5 (8%, n=6) | -8% | same |
+| 60 | 4x | theme switch x6 | LayoutDuration | 566 (2%, n=5) | 568.5 (5%, n=6) | +0% | same |
+| 60 | 4x | text size x4 | settleWallMs | 5880 (6%, n=5) | 5537.5 (7%, n=6) | -6% | same |
+| 60 | 4x | text size x4 | worstInteractionMs | 160 (10%, n=5) | 160 (5%, n=6) | +0% | same |
+| 60 | 4x | text size x4 | medianInteractionMs | 32 (0%, n=5) | 36 (22%, n=6) | +13% | same |
+| 60 | 4x | text size x4 | commits | 131 (8%, n=5) | 123 (11%, n=6) | -6% | same |
+| 60 | 4x | text size x4 | componentsRendered | 32768 (7%, n=5) | 31545 (9%, n=6) | -4% | same |
+| 60 | 4x | text size x4 | longTaskMs | 3854 (5%, n=5) | 3644 (9%, n=6) | -5% | same |
+| 60 | 4x | text size x4 | ScriptDuration | 1656 (4%, n=5) | 1599 (8%, n=6) | -3% | same |
+| 60 | 4x | text size x4 | RecalcStyleDuration | 1985 (9%, n=5) | 1798.5 (12%, n=6) | -9% | same |
+| 60 | 4x | text size x4 | LayoutDuration | 472 (4%, n=5) | 470 (13%, n=6) | 0% | same |
+| 60 | 4x | rail navigation x8 | settleWallMs | 6372 (2%, n=5) | 6055.5 (3%, n=6) | -5% | better |
+| 60 | 4x | rail navigation x8 | worstInteractionMs | 216 (4%, n=5) | 200 (12%, n=6) | -7% | same |
+| 60 | 4x | rail navigation x8 | medianInteractionMs | 208 (4%, n=5) | 192 (4%, n=6) | -8% | better |
+| 60 | 4x | rail navigation x8 | commits | 52 (2%, n=5) | 56 (0%, n=6) | +8% | worse |
+| 60 | 4x | rail navigation x8 | componentsRendered | 14713 (0%, n=5) | 18841 (0%, n=6) | +28% | worse |
+| 60 | 4x | rail navigation x8 | longTaskMs | 1994 (4%, n=5) | 2449.5 (5%, n=6) | +23% | worse |
+| 60 | 4x | rail navigation x8 | ScriptDuration | 949 (4%, n=5) | 1107 (6%, n=6) | +17% | worse |
+| 60 | 4x | rail navigation x8 | RecalcStyleDuration | 563 (4%, n=5) | 655.5 (4%, n=6) | +16% | worse |
+| 60 | 4x | rail navigation x8 | LayoutDuration | 440 (3%, n=5) | 606 (5%, n=6) | +38% | worse |
+| 60 | 4x | typing 40 characters in an ingredient | settleWallMs | 5019 (3%, n=5) | 4472 (4%, n=6) | -11% | better |
+| 60 | 4x | typing 40 characters in an ingredient | worstInteractionMs | 216 (7%, n=5) | 200 (8%, n=6) | -7% | same |
+| 60 | 4x | typing 40 characters in an ingredient | medianInteractionMs | 16 (0%, n=5) | 16 (0%, n=6) | +0% | same |
+| 60 | 4x | typing 40 characters in an ingredient | commits | 16 (13%, n=5) | 15 (0%, n=6) | -6% | same |
+| 60 | 4x | typing 40 characters in an ingredient | componentsRendered | 2489 (0%, n=5) | 3760 (0%, n=6) | +51% | worse |
+| 60 | 4x | typing 40 characters in an ingredient | longTaskMs | 265 (22%, n=5) | 387.5 (17%, n=6) | +46% | worse |
+| 60 | 4x | typing 40 characters in an ingredient | ScriptDuration | 328 (3%, n=5) | 345 (7%, n=6) | +5% | worse |
+| 60 | 4x | typing 40 characters in an ingredient | RecalcStyleDuration | 81 (5%, n=5) | 114.5 (4%, n=6) | +41% | worse |
+| 60 | 4x | typing 40 characters in an ingredient | LayoutDuration | 79 (5%, n=5) | 126 (10%, n=6) | +59% | worse |
+| 60 | 4x | memory after all | heapMB | 21.7 (1%, n=5) | 16.5 (1%, n=6) | -24% | better |
+| 60 | 4x | memory after all | domNodes | 34261 (0%, n=5) | 17956 (0%, n=6) | -48% | better |
+| 175 | 1x | load | usableMs | 1887 (29%, n=5) | 2330 (2%, n=6) | +23% | same |
+| 175 | 1x | load | settleWallMs | 2197 (24%, n=5) | 2637 (1%, n=6) | +20% | same |
+| 175 | 1x | load | commits | 188 (23%, n=5) | 202 (27%, n=6) | +7% | same |
+| 175 | 1x | load | componentsRendered | 40923 (17%, n=5) | 47606.5 (22%, n=6) | +16% | same |
+| 175 | 1x | load | longTaskMs | 160 (33%, n=5) | 123 (44%, n=6) | -23% | same |
+| 175 | 1x | memory after load | heapMB | 14.4 (2%, n=5) | 14.8 (3%, n=6) | +3% | same |
+| 175 | 1x | memory after load | domNodes | 21635 (0%, n=5) | 21623 (0%, n=6) | 0% | better |
+| 175 | 1x | theme switch x6 | settleWallMs | 4581 (10%, n=5) | 4309.5 (7%, n=6) | -6% | same |
+| 175 | 1x | theme switch x6 | worstInteractionMs | 96 (8%, n=5) | 104 (8%, n=6) | +8% | same |
+| 175 | 1x | theme switch x6 | medianInteractionMs | 48 (33%, n=5) | 52 (15%, n=6) | +8% | same |
+| 175 | 1x | theme switch x6 | commits | 307 (15%, n=5) | 288.5 (13%, n=6) | -6% | same |
+| 175 | 1x | theme switch x6 | componentsRendered | 105390 (14%, n=5) | 100700 (11%, n=6) | -4% | same |
+| 175 | 1x | theme switch x6 | longTaskMs | 61 (90%, n=5) | 61 (11%, n=6) | +0% | same |
+| 175 | 1x | theme switch x6 | ScriptDuration | 1155 (11%, n=5) | 1081 (8%, n=6) | -6% | same |
+| 175 | 1x | theme switch x6 | RecalcStyleDuration | 1802 (15%, n=5) | 1643.5 (12%, n=6) | -9% | same |
+| 175 | 1x | theme switch x6 | LayoutDuration | 282 (6%, n=5) | 279.5 (3%, n=6) | -1% | same |
+| 175 | 1x | text size x4 | settleWallMs | 1677 (36%, n=5) | 1790.5 (21%, n=6) | +7% | same |
+| 175 | 1x | text size x4 | worstInteractionMs | 48 (17%, n=5) | 48 (33%, n=6) | +0% | same |
+| 175 | 1x | text size x4 | medianInteractionMs | 40 (20%, n=5) | 44 (18%, n=6) | +10% | same |
+| 175 | 1x | text size x4 | commits | 90 (67%, n=5) | 105 (34%, n=6) | +17% | same |
+| 175 | 1x | text size x4 | componentsRendered | 31540 (59%, n=5) | 36242 (32%, n=6) | +15% | same |
+| 175 | 1x | text size x4 | longTaskMs | 0 (0%, n=5) | 0 (0%, n=6) | 0% | same |
+| 175 | 1x | text size x4 | ScriptDuration | 396 (53%, n=5) | 439 (25%, n=6) | +11% | same |
+| 175 | 1x | text size x4 | RecalcStyleDuration | 429 (63%, n=5) | 485.5 (34%, n=6) | +13% | same |
+| 175 | 1x | text size x4 | LayoutDuration | 84 (31%, n=5) | 89 (21%, n=6) | +6% | same |
+| 175 | 1x | rail navigation x8 | settleWallMs | 3451 (5%, n=5) | 3128 (3%, n=6) | -9% | better |
+| 175 | 1x | rail navigation x8 | worstInteractionMs | 120 (13%, n=5) | 64 (113%, n=6) | -47% | same |
+| 175 | 1x | rail navigation x8 | medianInteractionMs | 80 (70%, n=5) | 56 (14%, n=6) | -30% | same |
+| 175 | 1x | rail navigation x8 | commits | 58 (12%, n=5) | 56 (4%, n=6) | -3% | same |
+| 175 | 1x | rail navigation x8 | componentsRendered | 24261 (0%, n=5) | 25761 (0%, n=6) | +6% | worse |
+| 175 | 1x | rail navigation x8 | longTaskMs | 235 (64%, n=5) | 0 (0%, n=6) | -100% | better |
+| 175 | 1x | rail navigation x8 | ScriptDuration | 328 (11%, n=5) | 323.5 (11%, n=6) | -1% | same |
+| 175 | 1x | rail navigation x8 | RecalcStyleDuration | 188 (5%, n=5) | 178.5 (6%, n=6) | -5% | same |
+| 175 | 1x | rail navigation x8 | LayoutDuration | 155 (4%, n=5) | 166.5 (7%, n=6) | +7% | worse |
+| 175 | 1x | typing 40 characters in an ingredient | settleWallMs | 3781 (2%, n=5) | 3365 (5%, n=6) | -11% | better |
+| 175 | 1x | typing 40 characters in an ingredient | worstInteractionMs | 72 (44%, n=5) | 56 (57%, n=6) | -22% | same |
+| 175 | 1x | typing 40 characters in an ingredient | medianInteractionMs | 16 (0%, n=5) | 16 (0%, n=6) | +0% | same |
+| 175 | 1x | typing 40 characters in an ingredient | commits | 16 (0%, n=5) | 15 (0%, n=6) | -6% | better |
+| 175 | 1x | typing 40 characters in an ingredient | componentsRendered | 3679 (0%, n=5) | 5031 (0%, n=6) | +37% | worse |
+| 175 | 1x | typing 40 characters in an ingredient | longTaskMs | 54 (117%, n=5) | 0 (0%, n=6) | -100% | same |
+| 175 | 1x | typing 40 characters in an ingredient | ScriptDuration | 107 (11%, n=5) | 102 (49%, n=6) | -5% | same |
+| 175 | 1x | typing 40 characters in an ingredient | RecalcStyleDuration | 22 (5%, n=5) | 28 (11%, n=6) | +27% | worse |
+| 175 | 1x | typing 40 characters in an ingredient | LayoutDuration | 22 (14%, n=5) | 32 (3%, n=6) | +45% | worse |
+| 175 | 1x | memory after all | heapMB | 32.4 (1%, n=5) | 17.7 (2%, n=6) | -45% | better |
+| 175 | 1x | memory after all | domNodes | 63544 (0%, n=5) | 19485 (0%, n=6) | -69% | better |
+| 175 | 4x | load | usableMs | 7227 (11%, n=5) | 7035.5 (3%, n=6) | -3% | same |
+| 175 | 4x | load | settleWallMs | 7860 (10%, n=5) | 7728 (3%, n=6) | -2% | same |
+| 175 | 4x | load | commits | 169 (14%, n=5) | 172.5 (8%, n=6) | +2% | same |
+| 175 | 4x | load | componentsRendered | 38193 (12%, n=5) | 40872 (9%, n=6) | +7% | same |
+| 175 | 4x | load | longTaskMs | 5233 (13%, n=5) | 5114 (5%, n=6) | -2% | same |
+| 175 | 4x | memory after load | heapMB | 14.4 (0%, n=5) | 14.7 (2%, n=6) | +2% | worse |
+| 175 | 4x | memory after load | domNodes | 21635 (0%, n=5) | 21623 (0%, n=6) | 0% | better |
+| 175 | 4x | theme switch x6 | settleWallMs | 19993 (8%, n=5) | 19475.5 (6%, n=6) | -3% | same |
+| 175 | 4x | theme switch x6 | worstInteractionMs | 320 (18%, n=5) | 340 (31%, n=6) | +6% | same |
+| 175 | 4x | theme switch x6 | medianInteractionMs | 216 (56%, n=5) | 232 (52%, n=6) | +7% | same |
+| 175 | 4x | theme switch x6 | commits | 319 (8%, n=5) | 314 (11%, n=6) | -2% | same |
+| 175 | 4x | theme switch x6 | componentsRendered | 109712 (7%, n=5) | 109850.5 (10%, n=6) | +0% | same |
+| 175 | 4x | theme switch x6 | longTaskMs | 14819 (9%, n=5) | 14331 (9%, n=6) | -3% | same |
+| 175 | 4x | theme switch x6 | ScriptDuration | 5725 (10%, n=5) | 5471 (7%, n=6) | -4% | same |
+| 175 | 4x | theme switch x6 | RecalcStyleDuration | 8199 (10%, n=5) | 7901 (11%, n=6) | -4% | same |
+| 175 | 4x | theme switch x6 | LayoutDuration | 1290 (7%, n=5) | 1311.5 (5%, n=6) | +2% | same |
+| 175 | 4x | text size x4 | settleWallMs | 11072 (28%, n=5) | 10452 (54%, n=6) | -6% | same |
+| 175 | 4x | text size x4 | worstInteractionMs | 200 (44%, n=5) | 208 (54%, n=6) | +4% | same |
+| 175 | 4x | text size x4 | medianInteractionMs | 104 (54%, n=5) | 96 (133%, n=6) | -8% | same |
+| 175 | 4x | text size x4 | commits | 210 (29%, n=5) | 201.5 (64%, n=6) | -4% | same |
+| 175 | 4x | text size x4 | componentsRendered | 70756 (29%, n=5) | 68524 (63%, n=6) | -3% | same |
+| 175 | 4x | text size x4 | longTaskMs | 8549 (31%, n=5) | 8003.5 (61%, n=6) | -6% | same |
+| 175 | 4x | text size x4 | ScriptDuration | 3869 (31%, n=5) | 3544.5 (56%, n=6) | -8% | same |
+| 175 | 4x | text size x4 | RecalcStyleDuration | 4274 (31%, n=5) | 4040.5 (64%, n=6) | -5% | same |
+| 175 | 4x | text size x4 | LayoutDuration | 710 (34%, n=5) | 689 (59%, n=6) | -3% | same |
+| 175 | 4x | rail navigation x8 | settleWallMs | 8861 (2%, n=5) | 7158 (3%, n=6) | -19% | better |
+| 175 | 4x | rail navigation x8 | worstInteractionMs | 272 (3%, n=5) | 236 (7%, n=6) | -13% | better |
+| 175 | 4x | rail navigation x8 | medianInteractionMs | 256 (6%, n=5) | 224 (4%, n=6) | -12% | better |
+| 175 | 4x | rail navigation x8 | commits | 56 (0%, n=5) | 56 (0%, n=6) | +0% | same |
+| 175 | 4x | rail navigation x8 | componentsRendered | 24282 (0%, n=5) | 25782 (0%, n=6) | +6% | worse |
+| 175 | 4x | rail navigation x8 | longTaskMs | 3060 (5%, n=5) | 3102 (5%, n=6) | +1% | same |
+| 175 | 4x | rail navigation x8 | ScriptDuration | 1521 (8%, n=5) | 1494.5 (6%, n=6) | -2% | same |
+| 175 | 4x | rail navigation x8 | RecalcStyleDuration | 799 (2%, n=5) | 768 (4%, n=6) | -4% | better |
+| 175 | 4x | rail navigation x8 | LayoutDuration | 687 (5%, n=5) | 738.5 (5%, n=6) | +7% | worse |
+| 175 | 4x | typing 40 characters in an ingredient | settleWallMs | 6395 (4%, n=5) | 4670.5 (1%, n=6) | -27% | better |
+| 175 | 4x | typing 40 characters in an ingredient | worstInteractionMs | 264 (3%, n=5) | 224 (14%, n=6) | -15% | better |
+| 175 | 4x | typing 40 characters in an ingredient | medianInteractionMs | 40 (120%, n=5) | 16 (0%, n=6) | -60% | same |
+| 175 | 4x | typing 40 characters in an ingredient | commits | 15 (193%, n=5) | 15 (0%, n=6) | +0% | same |
+| 175 | 4x | typing 40 characters in an ingredient | componentsRendered | 4979 (52%, n=5) | 5034 (0%, n=6) | +1% | same |
+| 175 | 4x | typing 40 characters in an ingredient | longTaskMs | 637 (73%, n=5) | 463 (8%, n=6) | -27% | same |
+| 175 | 4x | typing 40 characters in an ingredient | ScriptDuration | 414 (50%, n=5) | 414 (8%, n=6) | +0% | same |
+| 175 | 4x | typing 40 characters in an ingredient | RecalcStyleDuration | 152 (86%, n=5) | 125 (8%, n=6) | -18% | same |
+| 175 | 4x | typing 40 characters in an ingredient | LayoutDuration | 90 (10%, n=5) | 137.5 (15%, n=6) | +53% | worse |
+| 175 | 4x | memory after all | heapMB | 32.7 (1%, n=5) | 18 (2%, n=6) | -45% | better |
+| 175 | 4x | memory after all | domNodes | 63544 (1%, n=5) | 19485 (0%, n=6) | -69% | better |
