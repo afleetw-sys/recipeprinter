@@ -34,6 +34,9 @@ export interface ExportActionsDeps {
   sections: Section[];
   currentLayoutSettings: () => PrintLayoutSettings;
   revenueCatUserId: string | null;
+  /** The browser's read of the account has Pro (live RevenueCat, so true the
+      moment a purchase clears, before the server's mirror catches up). */
+  browserHasPro: boolean;
   offerFeedbackDialog: (delayMs: number) => void;
   printBlocked: boolean;
   sheets: PageSheet[];
@@ -42,7 +45,7 @@ export interface ExportActionsDeps {
   cookPilotUser: User | null;
 }
 
-export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser }: ExportActionsDeps) {
+export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser }: ExportActionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardDownloadBusy, setCardDownloadBusy } = usePrintOutputStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -74,6 +77,7 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
         project: cardDownloadProject({ sections, meta: projectMeta.meta, layout: currentLayoutSettings() }),
         output,
         revenueCatUserId,
+        browserHasPro,
       });
       track("card_download_started", { output, recipeCount });
       const skippedMessage = skippedPhotosMessage(skippedPhotos);
