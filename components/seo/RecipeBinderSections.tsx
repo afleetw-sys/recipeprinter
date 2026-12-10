@@ -3,7 +3,7 @@ import { LandingSection } from "@/components/seo/LandingFrame";
 
 const flexiblePoints = [
   { title: "Start small", body: "Begin with the recipes you already make often. The binder doesn't have to be finished before you print it.", Icon: PrintIcon },
-  { title: "Add more later", body: "Add new favorites to the same binder as you find them, then print just the new pages.", Icon: PlusIcon },
+  { title: "Add more later", body: "Add new favorites to the same binder as you find them, and the contents and page numbers update for you.", Icon: PlusIcon },
   { title: "Rearrange anytime", body: "Move recipes between sections whenever your cooking changes, and the table of contents and page numbers follow.", Icon: MoveToSectionIcon },
 ];
 

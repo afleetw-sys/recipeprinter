@@ -12,6 +12,14 @@ import type { Metadata } from "next";
 import { FREE_COOKBOOK_RECIPES, FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 import { COOKBOOK_DISCOUNT_PRICE_FALLBACK, COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
 import { proAnnualSavingsPercent } from "@/lib/proProduct";
+import {
+  CARD_DOWNLOAD_STEP,
+  COOKBOOK_PRO_DISCOUNT_PERCENT,
+  FREE_THEMES_PHRASE,
+  PRO_ANNUAL_PRICE,
+  PRO_MONTHLY_PRICE,
+  PRO_PRICE_SENTENCE,
+} from "@/lib/marketingFacts";
 
 /**
  * Canonical production origin. Override with NEXT_PUBLIC_SITE_URL in the
@@ -33,7 +41,7 @@ export const SITE_TAGLINE = "Print recipes worth keeping";
  * no ads.
  */
 export const SITE_DESCRIPTION =
-  "Paste a recipe link, screenshot or photo and print a clean copy free, with " +
+  "Paste a recipe link or add a screenshot or photo and print a clean copy free, with " +
   "no ads and no account. Or gather your favorites into a cookbook of your own.";
 
 /**
@@ -121,7 +129,7 @@ export const NAV_LINKS: NavLink[] = [
   {
     href: "/features",
     label: "Features",
-    blurb: "Everything RecipePrinter does for printing, saving, and collecting recipes.",
+    blurb: "Everything RecipePrinter does for printing, saving, and organizing recipes.",
   },
   {
     href: "/pricing",
@@ -275,15 +283,13 @@ export const FAQ_GROUPS: { id: Exclude<FaqGroup, "compare">; heading: string; na
   { id: "about", heading: "About RecipePrinter", nav: "About" },
 ];
 
-/** The 20% Pro members get off their first cookbook, as a whole percent. */
-const COOKBOOK_PRO_DISCOUNT_PERCENT = 20;
 
 export const FAQ: FaqItem[] = [
   // ── Cookbook or Pro ──
   {
     question: "Cookbook or Pro: which do I need?",
     group: "compare",
-    answer: `Printing one full-page recipe at a time is free. A cookbook is for making one book: a cover, chapters, a table of contents and page numbers, with every theme and Customize theme included inside that book. It's ${COOKBOOK_PRICE_FALLBACK} per cookbook, and each cookbook is its own purchase. RecipePrinter Pro is a subscription for recipe cards: print several recipes at once, unlimited imports, 4×6 cards, every theme, Customize theme, no "Printed with RecipePrinter" line, and ${COOKBOOK_PRO_DISCOUNT_PERCENT}% off your first cookbook. It's $4.99 a month or $39.99 a year. Pro doesn't unlock a cookbook, and a cookbook doesn't add Pro to your recipe cards.`,
+    answer: `Printing one full-page recipe at a time is free. A cookbook is for making one book: a cover, chapters, a table of contents and page numbers, with every theme and Customize theme included inside that book. It's ${COOKBOOK_PRICE_FALLBACK} per cookbook, and each cookbook is its own purchase. RecipePrinter Pro is a subscription for recipe cards: print several recipes at once, unlimited imports, 4×6 cards, every theme, Customize theme, no "Printed with RecipePrinter" line, and ${COOKBOOK_PRO_DISCOUNT_PERCENT}% off your first cookbook. It's ${PRO_PRICE_SENTENCE}. Pro doesn't unlock a cookbook, and a cookbook doesn't add Pro to your recipe cards.`,
   },
 
   // ── Getting started and importing ──
@@ -294,7 +300,7 @@ export const FAQ: FaqItem[] = [
     question: "How do I print a recipe from a website?",
     group: "start",
     answer:
-      "Copy the page's URL, paste it into RecipePrinter, check the card or page it makes, and print. Any recipe site, food blog, or supported social post works, and you can choose Save as PDF in the print dialog instead of sending it to paper. If a site doesn't import cleanly, paste the recipe text or upload a screenshot.",
+      `Copy the page's URL, paste it into RecipePrinter, check the card or page it makes, and print. Any recipe site, food blog, or supported social post works, and you can ${CARD_DOWNLOAD_STEP} instead of sending it to paper. If a site doesn't import cleanly, paste the recipe text or upload a screenshot.`,
     guides: [
       "print-recipe-from-website",
       "just-the-recipe-alternative",
@@ -304,7 +310,7 @@ export const FAQ: FaqItem[] = [
     question: "Can I print recipes from Pinterest, Instagram, or TikTok?",
     group: "start",
     answer:
-      "Yes. Paste the link to the post and RecipePrinter reads the recipe out of it. When the recipe lives in a caption or a comment rather than on a page the post links to, paste that text or upload a screenshot.",
+      "Yes. Paste the link to the post and RecipePrinter reads the recipe out of it, from the caption or a recipe page the post links to. If a recipe still doesn't come through, paste the text or upload a screenshot.",
     guides: [
       "print-social-media-recipes",
       "print-pinterest-recipes",
@@ -370,13 +376,13 @@ export const FAQ: FaqItem[] = [
     question: "Can I edit a recipe before printing it?",
     group: "cards",
     answer:
-      "Yes. The title, the ingredients and the steps are all editable on the card itself. Correct an amount, cut a step you don't need, or reword a line to say what you actually do.",
+      "Yes. The title, the ingredients and the steps are all editable on the card itself. Correct an amount, cut a step you don't need, or reword a line the way you make it.",
   },
   {
     question: "Can I change how the recipe cards look?",
     group: "cards",
     answer:
-      "Yes. A theme changes a card's type, its border and how the photo sits, without touching the recipe underneath. Switch themes and every card follows. Two themes are free. Every other theme, and Customize theme for colours, text size, photo size and layout, come with RecipePrinter Pro. You can try any of them on your card before you decide.",
+      `Yes. A theme changes a card's type, its border and how the photo sits, without touching the recipe underneath. Switch themes and every card follows. ${FREE_THEMES_PHRASE} are free. Every other theme, and Customize theme for colors, text size, photo size and layout, come with RecipePrinter Pro. You can try any of them on your card before you decide.`,
   },
   {
     question: "Can I print several recipes at once?",
@@ -403,7 +409,7 @@ export const FAQ: FaqItem[] = [
     question: "Can I turn a recipe into a PDF?",
     group: "printing",
     answer:
-      "Yes. Every recipe is formatted as a print-ready page, so you can print it on paper or choose Save as PDF in your browser's print dialog to keep a clean recipe PDF on your device.",
+      `Yes. Every recipe is formatted as a print-ready page, so you can print it on paper, or ${CARD_DOWNLOAD_STEP} to keep a clean recipe PDF on your device.`,
     guides: [
       "convert-recipe-to-pdf",
     ],
@@ -478,7 +484,7 @@ export const FAQ: FaqItem[] = [
     question: "Does buying a cookbook give me Pro?",
     group: "cookbooks",
     answer:
-      "No. A cookbook unlocks that book. Recipe cards you print outside it stay on your plan, so on the free plan that's full-page cards, one at a time, with the two free themes.",
+      `No. A cookbook unlocks that book. Recipe cards you print outside it stay on your plan, so on the free plan that's full-page cards, one at a time, in ${FREE_THEMES_PHRASE}.`,
   },
 
   // ── RecipePrinter Pro ──
@@ -492,7 +498,7 @@ export const FAQ: FaqItem[] = [
   {
     question: "How much is Pro, and can I cancel?",
     group: "pro",
-    answer: `$4.99 a month or $39.99 a year, which saves ${proAnnualSavingsPercent()}%. It's a subscription, and you can cancel any time from Manage subscription on your account page. Pro stays on until the end of the period you've paid for.`,
+    answer: `${PRO_PRICE_SENTENCE}, which saves ${proAnnualSavingsPercent()}%. It's a subscription, and you can cancel any time from Manage subscription in Settings. Pro stays on until the end of the period you've paid for.`,
   },
   {
     // useCookbookPurchase reads only the book's own unlock; Pro never
@@ -512,18 +518,18 @@ export const FAQ: FaqItem[] = [
     question: "Do I need an account?",
     group: "account",
     answer:
-      "Not to print. Paste a recipe, print it, and save it as a PDF without signing in. Signing in keeps your projects and cookbooks so you can come back to them later.",
+      "Not to print. Paste a recipe, print it, and download it as a PDF without signing in. Signing in keeps your projects and cookbooks so you can come back to them later, and buying RecipePrinter Pro or a cookbook needs an account.",
   },
   {
     question: "Are my recipes stored on your servers?",
     group: "account",
     answer:
-      "Not unless you sign in and save. Without an account, your recipes, projects and photos stay in this browser, and we can't see them. To read a recipe, we send it to our recipe-reading service, and if an import fails, we keep a copy of what you sent so we can fix it. Your browser also gets a random ID that counts your free imports. If you sign in and save, your projects and cookbooks are stored in your account. The privacy policy has the details.",
+      "Not unless you sign in and save. Without an account, your recipes, projects and photos are kept in this browser, not on our servers. To read a recipe, we send it to our recipe-reading service, and if an import fails, we keep a copy of what you sent so we can fix it. Downloading a recipe or a cookbook as a file also sends it to our server, which makes the file. Your browser also gets a random ID that counts your free imports. If you sign in and save, your projects and cookbooks are stored in your account. The privacy policy has the details.",
   },
   {
     question: "Is RecipePrinter free?",
     group: "account",
-    answer: `Yes. You get ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, with no account required, and you can edit and print full-page recipes, one at a time, with two free themes, as often as you like. RecipePrinter Pro and cookbooks are both optional, and separate from each other.`,
+    answer: `Yes. You get ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, with no account required, and you can edit and print full-page recipes, one at a time, in ${FREE_THEMES_PHRASE}, as often as you like. RecipePrinter Pro and cookbooks are both optional, and separate from each other.`,
   },
 
   // ── About RecipePrinter ──
@@ -637,13 +643,13 @@ export function webApplicationNode() {
         priceSpecification: [
           {
             "@type": "UnitPriceSpecification",
-            price: "4.99",
+            price: PRO_MONTHLY_PRICE.replace("$", ""),
             priceCurrency: "USD",
             billingDuration: "P1M",
           },
           {
             "@type": "UnitPriceSpecification",
-            price: "39.99",
+            price: PRO_ANNUAL_PRICE.replace("$", ""),
             priceCurrency: "USD",
             billingDuration: "P1Y",
           },
@@ -655,13 +661,13 @@ export function webApplicationNode() {
       "Turn recipe links into printable recipe cards and PDFs",
       "Convert online recipes to a clean printable page",
       "Keep the recipe and leave the web page behind",
-      "Save recipes as a PDF",
+      "Download recipes as a PDF",
       "Print a recipe from a photo or screenshot",
       "Paste recipe text and print it",
-      "Build printable recipe collections and binders",
+      "Build printable recipe binders",
       "RecipePrinter Pro: every theme, 4×6 recipe cards, and a way to print several recipes at once",
       "Make a cookbook with a cover, chapters, and an automatic table of contents",
-      "Export a print-ready cookbook PDF for home printing or professional binding",
+      "Download a print-ready cookbook PDF for home printing or professional binding",
     ],
     publisher: { "@id": ORG_ID },
   };

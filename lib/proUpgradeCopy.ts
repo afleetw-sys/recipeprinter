@@ -49,7 +49,7 @@ const UNLIMITED_IMPORTS_BENEFIT = "Unlimited imports";
 export const FREE_IMPORTS_BENEFIT = `${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days`;
 export const BASIC_BENEFITS = [
   FREE_IMPORTS_BENEFIT,
-  "Import from any recipe site, Instagram, TikTok, Pinterest & more",
+  "Import from recipe sites, Instagram, TikTok, Pinterest & more",
   "Edit any recipe and add your own photos",
   "Full-page printing with two free themes",
 ];

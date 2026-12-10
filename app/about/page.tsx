@@ -19,7 +19,7 @@ import {
 export const metadata: Metadata = pageMetadata({
   title: "Why I Built a Recipe Printer",
   description:
-    "I kept recipes on a screen for years and said no to printing for months. Here's what changed my mind, and why RecipePrinter is free to print with.",
+    "I kept recipes on a screen for years and said no to printing for months. Here's what changed my mind.",
   path: "/about",
 });
 
@@ -86,7 +86,7 @@ export default function AboutPage() {
       <LandingHero
         align="centered"
         h1="About RecipePrinter"
-        lede="Hi. I made RecipePrinter, and I didn&apos;t expect to. Six months ago every recipe I cooked lived on a screen, and I thought I liked it that way."
+        lede="Hi. I made RecipePrinter, and I didn&apos;t expect to. Until the start of 2026, every recipe I cooked lived on a screen, and I thought I liked it that way."
         above={<Breadcrumb trail={TRAIL} />}
       />
 

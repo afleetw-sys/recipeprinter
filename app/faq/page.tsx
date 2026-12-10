@@ -15,6 +15,7 @@ import { PriceText } from "@/components/PriceText";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
+import { PRO_PRICE_SENTENCE } from "@/lib/marketingFacts";
 import {
   FAQ,
   FAQ_GROUPS,
@@ -157,7 +158,7 @@ function WhichDoINeed() {
           </div>
           <p className="mt-cp-2 text-cp-body font-bold text-ink">For everyday recipe cards</p>
           <p className="text-cp-small text-ink-soft">
-            <PriceText>{"$4.99 a month or $39.99 a year. Cancel any time."}</PriceText>
+            <PriceText>{`${PRO_PRICE_SENTENCE}. Cancel any time.`}</PriceText>
           </p>
           <PointList items={PRO_BENEFITS} />
         </div>

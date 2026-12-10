@@ -31,7 +31,7 @@ const FAQS = [
   {
     question: "How does it tell the recipe from the story?",
     answer:
-      "The two arrive separately, so there's nothing to sort. Most sites publish the recipe (ingredients and steps only) on its own for search engines to read. Everything else stays on the page where you found it.",
+      "On a recipe site, it doesn't have to guess. Most sites keep a tidy copy of the recipe for search engines, with the ingredients, steps, times and servings, and RecipePrinter reads that copy. The story, ads and comments stay on the page where you found it.",
   },
   {
     question: "Why do some recipe links not import?",
@@ -41,7 +41,7 @@ const FAQS = [
   {
     question: "Does it change the recipe?",
     answer:
-      "No. It copies rather than rewrites, so amounts, steps and times arrive as the source wrote them. A photo or a video takes more reading than a written page does, and either way you see the finished card before anything prints.",
+      "No. It copies rather than rewrites, so amounts, steps and times arrive as the source wrote them. Either way, you see the finished card and can change anything before it prints.",
   },
   {
     question: "What if the recipe only exists as a photo?",
@@ -98,8 +98,8 @@ const SOURCES: OverviewItem[] = [
   },
   {
     icon: ImageIcon,
-    title: "A photo or screenshot",
-    body: "A cookbook page, an old handwritten card, a screenshot of a Reel.",
+    title: "A photo, screenshot or PDF",
+    body: "A cookbook page, an old handwritten card, a screenshot of a Reel, a recipe PDF.",
   },
   {
     icon: TextIcon,
