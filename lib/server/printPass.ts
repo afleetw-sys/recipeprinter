@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { recipePrinterUserPath } from "@/lib/firebase/recipePrinterPaths";
 import { PREMIUM_TEMPLATE_ENTITLEMENTS } from "@/lib/premiumTemplates";
-import { PLAN_ENTITLEMENTS } from "@/lib/access/plans";
+import { MIRRORED_ENTITLEMENT_IDS } from "@/lib/access/plans";
 
 /**
  * A short-lived, signed note that says "this cook has Pro", for one print in
@@ -24,7 +24,7 @@ const FIRESTORE_BASE = "https://firestore.googleapis.com/v1/projects";
     link is ever passed on. */
 export const PASS_LIFETIME_MS = 30 * 60 * 1000;
 
-const MIRRORED = [...Object.values(PREMIUM_TEMPLATE_ENTITLEMENTS), ...PLAN_ENTITLEMENTS];
+const MIRRORED = MIRRORED_ENTITLEMENT_IDS;
 /** Only a legacy one-time template purchase may be active with no expiry (see
     lib/proAccessFallback.ts, which applies the same rule on the client). */
 const LIFETIME_ELIGIBLE = new Set<string>(Object.values(PREMIUM_TEMPLATE_ENTITLEMENTS));

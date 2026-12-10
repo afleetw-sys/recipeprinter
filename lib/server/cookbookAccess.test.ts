@@ -53,7 +53,22 @@ describe("who may download a cookbook (lib/access/plans.ts)", () => {
     expect(entitlementIds).not.toHaveBeenCalled();
   });
 
-  it("a book not bought doesn't download, whatever the account holds", async () => {
+  it("Studio downloads any book, bought or not, whether or not Studio is on sale", async () => {
+    for (const ids of [["studio", "pro"], ["studio"]]) {
+      await expect(mayDownloadCookbook({ bookUnlocked: async () => false, entitlementIds: async () => ids }), ids.join()).resolves.toBe(true);
+      await expect(
+        mayDownloadCookbook({
+          bookUnlocked: async () => {
+            throw new Error("unreachable");
+          },
+          entitlementIds: async () => ids,
+        }),
+        `${ids.join()} with the unlock unreadable`,
+      ).resolves.toBe(true);
+    }
+  });
+
+  it("a book not bought doesn't download without Studio, whatever else the account holds", async () => {
     for (const ids of [[], ["pro"], ["template_heirloom"], ["pro", "template_heirloom", "cookbook"]]) {
       await expect(mayDownloadCookbook({ bookUnlocked: async () => false, entitlementIds: async () => ids }), ids.join()).resolves.toBe(false);
     }

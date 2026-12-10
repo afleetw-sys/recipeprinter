@@ -1,5 +1,4 @@
-import { PREMIUM_TEMPLATE_ENTITLEMENTS } from "@/lib/premiumTemplates";
-import { RECIPEPRINTER_PRO_ENTITLEMENT_ID } from "@/lib/proProduct";
+import { MIRRORED_ENTITLEMENT_IDS } from "@/lib/access/plans";
 import { recipePrinterUserPath } from "@/lib/firebase/recipePrinterPaths";
 
 /**
@@ -22,14 +21,6 @@ export interface RecipePrinterMirroredEntitlement {
   willRenew: boolean | null;
 }
 
-// Every entitlement id the webhook mirrors — must match
-// RECIPEPRINTER_MIRRORED_ENTITLEMENTS in CookPilot's
-// functions/src/recipePrinterRevenueCat.ts (separate repo, kept in sync by
-// hand, same as the ids themselves already are).
-const MIRRORED_ENTITLEMENT_IDS = [
-  ...Object.values(PREMIUM_TEMPLATE_ENTITLEMENTS),
-  RECIPEPRINTER_PRO_ENTITLEMENT_ID,
-];
 
 /**
  * Centralized RecipePrinter user-profile read: everything gated on the
