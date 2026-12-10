@@ -1,5 +1,4 @@
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
-import { groupDuplicateProjects } from "@/lib/duplicateProjects";
 import { listableLocalProjects } from "@/lib/localProjects";
 import type { PrintProjectSummary } from "@/types/recipe";
 
@@ -18,11 +17,11 @@ import type { PrintProjectSummary } from "@/types/recipe";
  * second caller shows up (the dropdown's own "a cookbook is saved on this
  * device" check is exactly that second caller today).
  *
- * The three rules, in one place:
+ * The rules, in one place:
  *
- * 1. Stale forks left by an old autosave bug are hidden, never listed. The
- *    DELETION still belongs to `/projects`, which knows which copies are
- *    purchased; this only decides what is shown.
+ * 1. Every project the account holds is listed. (An automatic sweep once hid
+ *    and deleted "forks" of an old autosave bug; it also caught deliberate
+ *    books, and was retired in December 2026.)
  * 2. The device shelf is a safety net, not a list of your saved work, so the
  *    only local-only thing that surfaces is a cookbook that has been PAID FOR.
  *    See `listableLocalProjects` for why that exception is not a half-measure.
@@ -43,11 +42,8 @@ export function libraryProjects({
   localProjects: readonly PrintProjectSummary[];
   isPaidCookbook?: (projectId: string) => boolean;
 }): PrintProjectSummary[] {
-  const keepers = groupDuplicateProjects([...accountProjects]).map((group) => group.keeper);
-  // Every account id, not just the keepers': a device copy of a book the
-  // account holds is redundant whichever fork of it the account is showing.
   const accountIds = new Set(accountProjects.map((project) => project.id));
-  return [...keepers, ...listableLocalProjects(localProjects, accountIds, isPaidCookbook)].sort(
+  return [...accountProjects, ...listableLocalProjects(localProjects, accountIds, isPaidCookbook)].sort(
     (a, b) => Number(b.updatedAt ?? b.createdAt ?? 0) - Number(a.updatedAt ?? a.createdAt ?? 0),
   );
 }

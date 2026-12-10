@@ -125,6 +125,18 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
   /** Whether this write is still the one the page is waiting on. A write that
       was given up on, or overtaken, reports nothing: its news is old. */
   const current = () => refs.saveGeneration.current === generation;
+  /** Whether the page still holds the book this write was built from.
+      Opening another book from the account menu is a client-side navigation,
+      so a slow write of the last book can land after the next one is on
+      screen. That write still went to its own book; what it must not do is
+      point the page back at that book while it holds another one's recipes,
+      or the next autosave writes the second book over the first. Compared
+      with the working copy's id when the write began, not with the
+      document's own id: the two can differ on purpose (a converted book, a
+      copy filed back over an earlier one), and the re-point below handles
+      those. */
+  const bookAtStart = ctx.metaProjectId();
+  const sameBook = () => ctx.metaProjectId() === bookAtStart;
   // Measured once, before anything is uploaded: a book whose recipes can't fit
   // in one document fails every write (lib/projectSize.ts).
   const contentBytes = projectContentBytes(pending.project);
@@ -147,7 +159,7 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     }
   };
   const deadline = setTimeout(() => {
-    if (!current()) return;
+    if (!current() || !sameBook()) return;
     // Try once more before saying anything. A write that misses the deadline
     // has usually landed with its reply lost (a backgrounded Safari tab is the
     // common way there), and calling that "Couldn't save" told the cook a saved
@@ -210,7 +222,7 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     // overtaken says none of it: its revision is behind the one that
     // overtook it, and adopting it here would send the next save into a
     // conflict over a document nothing is actually fighting for.
-    if (!current()) return;
+    if (!current() || !sameBook()) return;
     refs.projectRevision.current = Number(saved.revision ?? 0);
     refs.savedProjectId.current = saved.id;
     rememberWorkingBase(saved.id, Number(saved.revision ?? 0));
@@ -260,7 +272,7 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     refs.quietFirstSave.current = false;
   } catch (error) {
     console.warn("RecipePrinter: could not save project", error);
-    if (!current()) return;
+    if (!current() || !sameBook()) return;
     const code = typeof error === "object" && error && "code" in error ? String((error as { code: unknown }).code) : undefined;
     if (ctx.isConflictError(error)) {
       reportFailure("conflict", code);
