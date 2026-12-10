@@ -69,7 +69,7 @@ import {
   PRINT_PREVIEW_STABILITY_MS,
 } from "@/lib/printErrorRecovery";
 import { hasPendingImport } from "@/lib/pendingImport";
-import { isWebKitPrinter } from "@/lib/printGesture";
+import { printerRootClasses } from "@/lib/printGesture";
 import { shouldShowPostPrintDialog } from "@/lib/postPrintDialog";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { shouldSaveOnLeave } from "@/lib/printAutosave";
@@ -1219,10 +1219,10 @@ function PrintPage() {
   // 6x4 card needs a print box shaped for that (see `.rp-webkit-print` in
   // print.css). A class rather than a CSS engine hack: there is no reliable one.
   useEffect(() => {
-    if (!isWebKitPrinter()) return;
+    const classes = printerRootClasses();
     const root = document.documentElement;
-    root.classList.add("rp-webkit-print");
-    return () => root.classList.remove("rp-webkit-print");
+    root.classList.add(...classes);
+    return () => root.classList.remove(...classes);
   }, []);
   // Opens Add on arrival. `openAddRecipeBelow` comes from useAddFlow further
   // down (app/print/features/add); this effect is read after render, and stays

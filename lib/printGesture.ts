@@ -31,6 +31,16 @@ export function isWebKitPrinter(): boolean {
   return /Safari/.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR|Android|Firefox|FxiOS/.test(ua);
 }
 
+/**
+ * Classes /print puts on <html> for this browser's print rules. iOS also keeps
+ * a smaller box than the paper for the page, under its own URL/date footer, so
+ * Letter pages get a box shaped for that too (lib/printAreaRecordings.ts).
+ */
+export function printerRootClasses(): string[] {
+  if (!isWebKitPrinter()) return [];
+  return isIOSPrinter() ? ["rp-webkit-print", "rp-ios-print"] : ["rp-webkit-print"];
+}
+
 /** Any browser on an iPhone or iPad, which all print through iOS's sheet. */
 export function isIOSPrinter(): boolean {
   if (typeof navigator === "undefined") return false;
