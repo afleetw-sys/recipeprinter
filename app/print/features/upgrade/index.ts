@@ -5,3 +5,4 @@ export { useBookPlace } from "./useBookPlace";
 export { useProCheckout } from "./useProCheckout";
 export { useProUpgrade } from "./useProUpgrade";
 export { useFreeWays } from "./useFreeWays";
+export { useStudioGate, type StudioTool } from "./studioGate";

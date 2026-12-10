@@ -32,7 +32,14 @@ import {
   RECIPEPRINTER_PRO_OFFERING_ID,
   type ProBillingCycle,
 } from "@/lib/proProduct";
-import { RECIPEPRINTER_STUDIO_ENTITLEMENT_ID } from "@/lib/studioProduct";
+import {
+  RECIPEPRINTER_STUDIO_ENTITLEMENT_ID,
+  RECIPEPRINTER_STUDIO_OFFERING_ID,
+  STUDIO_LIVE,
+  studioPackageId,
+  studioProductId,
+  type StudioBillingCycle,
+} from "@/lib/studioProduct";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_PACKAGE_ID,
   BLACK_FRIDAY_PRO_MONTHLY_PRODUCT_ID,
@@ -40,7 +47,7 @@ import {
 } from "@/lib/blackFriday";
 import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 import { revenueCatIdentityTransition } from "@/lib/purchaseAccess";
-import { localCurrenciesLive, type PricedProduct, type PriceSheet } from "@/lib/priceCurrency";
+import { localCurrenciesLive, tableAmountsFor, type PricedProduct, type PriceSheet } from "@/lib/priceCurrency";
 import { GIFT_PRODUCT_IDS, RECIPEPRINTER_GIFT_OFFERING_ID, type GiftKind } from "@/lib/giftProduct";
 import { setLivePriceSheet, visitorCurrency } from "@/lib/visitorCurrency";
 import { prefillsDiscountCode } from "@/lib/discountCode";
@@ -239,6 +246,18 @@ export function hasProEntitlement(customerInfo: CustomerInfo | null): boolean {
     hasLiveEntitlement(customerInfo, RECIPEPRINTER_PRO_ENTITLEMENT_ID) ||
     hasLiveEntitlement(customerInfo, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID)
   );
+}
+
+/**
+ * Paying for Pro through a subscription (not a promotional grant, not
+ * Studio). Choosing Studio then changes that plan in the customer portal
+ * rather than starting a second subscription (decision D16).
+ */
+export function hasPaidProSubscription(customerInfo: CustomerInfo | null): boolean {
+  if (hasStudioEntitlement(customerInfo)) return false;
+  const pro = customerInfo?.entitlements.active[RECIPEPRINTER_PRO_ENTITLEMENT_ID];
+  if (!pro || !hasLiveEntitlement(customerInfo, RECIPEPRINTER_PRO_ENTITLEMENT_ID)) return false;
+  return pro.store !== "promotional";
 }
 
 /** A live Studio: every book tool and every download (lib/access/plans.ts). */
@@ -486,6 +505,9 @@ let pricesRequested = false;
  * the dollars the customer will really be charged. Once per visit, and a
  * failure just leaves the built-in table showing.
  */
+/** Placeholder in the live sheet for a Studio price the table supplies. */
+const STUDIO_FROM_TABLE = Symbol("studio price from the table");
+
 async function loadRecipePrinterPrices(purchases: Purchases, userId: string): Promise<void> {
   if (!localCurrenciesLive() || pricesRequested) return;
   pricesRequested = true;
@@ -493,7 +515,9 @@ async function loadRecipePrinterPrices(purchases: Purchases, userId: string): Pr
     const { all } = await cachedOfferings(purchases, userId);
     const price = (offeringId: string, packageId: string, productId: string) =>
       findPackage(all[offeringId] ?? null, packageId, productId)?.webBillingProduct.price;
-    const prices: Record<PricedProduct, ReturnType<typeof price>> = {
+    const prices: Record<PricedProduct, ReturnType<typeof price> | typeof STUDIO_FROM_TABLE> = {
+      studio_monthly: STUDIO_FROM_TABLE,
+      studio_annual: STUDIO_FROM_TABLE,
       pro_monthly: price(RECIPEPRINTER_PRO_OFFERING_ID, proPackageId("monthly"), proProductId("monthly")),
       pro_annual: price(RECIPEPRINTER_PRO_OFFERING_ID, proPackageId("annual"), proProductId("annual")),
       cookbook: price(
@@ -507,16 +531,27 @@ async function loadRecipePrinterPrices(purchases: Purchases, userId: string): Pr
         RECIPEPRINTER_COOKBOOK_DISCOUNT_PRODUCT_ID,
       ),
     };
-    const found = Object.values(prices);
+    // Studio is read from RevenueCat only once it's on sale; before that the
+    // production offering doesn't carry it, and the table stands in for it.
+    if (STUDIO_LIVE) {
+      prices.studio_monthly = price(RECIPEPRINTER_STUDIO_OFFERING_ID, studioPackageId("monthly"), studioProductId("monthly"));
+      prices.studio_annual = price(RECIPEPRINTER_STUDIO_OFFERING_ID, studioPackageId("annual"), studioProductId("annual"));
+    }
+    const found = Object.values(prices).filter((entry) => entry !== STUDIO_FROM_TABLE);
     const currency = found[0]?.currency;
-    // All four or nothing, and all in one currency: a sheet that mixed
+    // All or nothing, and all in one currency: a sheet that mixed
     // RevenueCat's numbers with the table's could quote a saving or a discount
     // that neither side actually offers.
     if (!currency || found.some((entry) => entry?.currency !== currency)) return;
+    const table = tableAmountsFor(currency);
+    if (!STUDIO_LIVE && !table) return;
     const sheet: PriceSheet = {
       currency,
       amounts: Object.fromEntries(
-        Object.entries(prices).map(([product, entry]) => [product, Math.round(entry!.amountMicros / 10_000)]),
+        Object.entries(prices).map(([product, entry]) => [
+          product,
+          entry === STUDIO_FROM_TABLE ? table![product as PricedProduct] : Math.round(entry!.amountMicros / 10_000),
+        ]),
       ) as Record<PricedProduct, number>,
     };
     setLivePriceSheet(sheet);
@@ -914,6 +949,38 @@ export async function purchaseRecipePrinterPro({
     offer: "pro",
     cycle,
     ...(cycle === "monthly" && isBlackFridayLive() ? { discount: "black_friday" } : {}),
+  });
+}
+
+/**
+ * Studio checkout (lib/studioProduct.ts), the same path as Pro's. Only ever for
+ * someone with no paid plan: a paying Pro member changes plan through the
+ * customer portal instead, so checkout never starts a second subscription
+ * (decision D16; RevenueCat's own product change is still beta, D17).
+ */
+export async function purchaseRecipePrinterStudio({
+  userId,
+  email,
+  cycle,
+  discountCode = null,
+}: {
+  userId: string;
+  email?: string | null;
+  cycle: StudioBillingCycle;
+  /** A code from a link (lib/discountCode.ts), applied as checkout opens. */
+  discountCode?: string | null;
+}): Promise<CheckoutResult> {
+  loadStripeEarly();
+  const purchases = await getPurchases(userId);
+  const [offering] = await Promise.all([
+    offeringFor(purchases, userId, RECIPEPRINTER_STUDIO_OFFERING_ID),
+    purchases.preload(),
+  ]);
+  const rcPackage = findPackage(offering, studioPackageId(cycle), studioProductId(cycle));
+  if (!rcPackage) throw new Error("Studio isn't ready to buy yet.");
+  const productId = studioProductId(cycle);
+  return checkout(purchases, rcPackage, email, { product: "recipeprinter", offer: "studio", cycle }, {
+    initial: discountCode && prefillsDiscountCode(productId) ? discountCode : null,
   });
 }
 

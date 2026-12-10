@@ -27,9 +27,13 @@ export interface ProUpgradePaneProps {
   /** The dialog's way on without Pro (`ProFreeWay`), taken by the page. */
   takeFreeWay: (way: ProFreeWay) => void;
   beginCookbookBuild: (options?: { offerAfter?: boolean; followImport?: boolean }) => void;
+  /** Which plan the dialog sells (useProUpgrade's `upgradePlan`). */
+  upgradePlan: "pro" | "studio";
+  /** Set for a paying Pro member: opens the customer portal to change plan. */
+  switchToStudio?: () => void;
 }
 
-export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered, openMakeCookbook, takeFreeWay, beginCookbookBuild }: ProUpgradePaneProps) {
+export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered, openMakeCookbook, takeFreeWay, beginCookbookBuild, upgradePlan, switchToStudio }: ProUpgradePaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { proSignInCycle } = usePageDialogsStore();
   return (
@@ -64,6 +68,8 @@ export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, p
           }
           onFreeWay={takeFreeWay}
           signInFor={proSignInCycle}
+          plan={upgradePlan}
+          onSwitchPlan={upgradePlan === "studio" ? switchToStudio : undefined}
         />
       )}
     </>

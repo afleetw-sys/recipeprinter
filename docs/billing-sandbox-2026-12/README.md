@@ -15,6 +15,10 @@ mailinator.com inboxes. No real customer, account or money was involved.
   originals: never edit them.
 - `raw-events/sbx-e01-free-to-studio-120559/`: the v2 API's view of one customer (customer,
   subscriptions, purchases, entitlements).
+- `raw-events/sbx-e06-pm-to-sa-after-renewal/`: the same view of experiment 10's customer after
+  the 18:15 UTC renewal: Studio annual ended at 18:15:17 and Studio monthly started at that moment,
+  set to renew, with `studio` and `pro` held throughout. The dashboard activity export wasn't taken
+  again, so the fixture's e06 list stops before that renewal.
 - `tools/`: the scripts used. `rc.sh` calls the staging v2 API with the secret fetched from Secret
   Manager on each call (nothing stored here). `portal.sh` prints a one-time Customer Portal link.
   `probe/` is the localhost purchase page (purchases-js with staging's public sandbox key).

@@ -53,7 +53,7 @@ export type ProDeclineReason =
  *  happen (see lib/premiumTemplates.ts), but old PostHog data stays readable
  *  under that value. New purchases are "pro" or "cookbook". A gift bought for
  *  someone else is the product it gives, flagged `gift` (lib/giftProduct.ts). */
-type PurchasedProduct = "premium_template" | "cookbook" | "pro";
+type PurchasedProduct = "premium_template" | "cookbook" | "pro" | "studio";
 
 /** The Pro-only capability a Free user ran into. Named narrowly enough to be
  *  useful in a funnel ("which feature drives upgrades") without carrying any
@@ -523,7 +523,7 @@ type EventProps = {
    *  signal, fired the moment the toggle changes, before Continue is ever
    *  pressed. Separate from `pro_continue_clicked` so the funnel can tell
    *  "compared plans" apart from "committed to one". */
-  pro_plan_selected: { cycle: "monthly" | "annual" };
+  pro_plan_selected: { cycle: "monthly" | "annual"; plan?: "pro" | "studio" };
   /** "Making a cookbook? Start one without Pro" in the upgrade dialog. `trigger`
    *  is what opened the dialog, as in `paywall_viewed`. */
   pro_dialog_cookbook_clicked: { trigger: string };
@@ -532,7 +532,9 @@ type EventProps = {
   /** Continue was pressed on the upgrade dialog's plan step, for whichever
    *  cycle was selected at the time — the step right before checkout (signed
    *  in) or the sign-in gate (signed out). */
-  pro_continue_clicked: { cycle: "monthly" | "annual" };
+  /** `switchPlan`: a paying Pro member pressed "Switch to Studio", which opens
+   *  the customer portal rather than checkout. */
+  pro_continue_clicked: { cycle: "monthly" | "annual"; plan?: "pro" | "studio"; switchPlan?: boolean };
   /** The sign-in dialog opened specifically because signing in was required
    *  to continue a Pro purchase (as opposed to the cookbook's existing
    *  "protect your purchase" use of the same dialog). Doubles as the

@@ -5,6 +5,7 @@
  * `handlePrintRef` and queued-print effects ran, so they keep their order.
  * `handlePrintRef` is the latest `handlePrint`, for the auto-print effect.
  */
+import { STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 import { MutableRefObject, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { printDocumentTitle } from "@/lib/printDocumentTitle";
 import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
@@ -32,6 +33,10 @@ export interface PrintActionsDeps {
   printLayoutReady: boolean;
   recipeCount: number;
   cookbookLocked: boolean;
+  /** Studio is on sale and this book's Download has no gift credit or
+      partner unlock to spend: Download sells Studio, never one book
+      (decisions D3, D7). */
+  downloadSellsStudio?: boolean;
   cookbookProjectId: string;
   proLocked: boolean;
   purchaseCookbookAndContinue: (onUnlocked: (freshPurchase: boolean) => void) => Promise<void>;
@@ -42,7 +47,7 @@ export interface PrintActionsDeps {
   activePreset: CookbookPreset;
 }
 
-export function usePrintActions({ arrivedByHandoff, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset }: PrintActionsDeps) {
+export function usePrintActions({ arrivedByHandoff, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio = false, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset }: PrintActionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setCookbookJustPurchased, cookbookJustPurchased, setShowCookbookPrintDialog } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -131,6 +136,12 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, cookbookMode, 
       cookbookLocked: cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId),
       proLocked,
     });
+    if (gate === "unlock-cookbook" && downloadSellsStudio) {
+      // A completed Studio purchase re-runs this (useProCheckout resumes
+      // Download), and Studio clears the lock.
+      openProUpgradeDialog(STUDIO_TRIGGERS.download);
+      return;
+    }
     if (gate === "unlock-cookbook") {
       // No interstitial paywall dialog — a click on Export goes straight to
       // checkout, which states the price and collects the email itself (same

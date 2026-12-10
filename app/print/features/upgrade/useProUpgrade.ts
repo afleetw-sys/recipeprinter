@@ -7,6 +7,7 @@
  * reason, the sale banner's Claim Pro, and a plan chosen signed out. Moved out
  * of the page unchanged; its one effect only registers a window listener.
  */
+import { isStudioTrigger, planForTrigger, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
 import { useEffect, useRef, useState } from "react";
 import { rememberProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
@@ -71,9 +72,12 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
   /** The failed photo import whose card opened the hourly-limit paywall, for
       its "Try another way" free way (`ProFreeWay` "another_way"). */
   const imageLimitFailedIdRef = useRef<string | null>(null);
+  // Studio's book tools and downloads sell Studio once it's live
+  // (lib/studioUpgradeCopy.ts); every other trigger sells Pro.
+  const upgradePlan = planForTrigger(proUpgradeTrigger);
   /** The dialog's words, given what the page knows about which free ways
       (lib/proUpgradeCopy `ProFreeWay`) it can take right now. */
-  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay">) => proUpgradeCopy(
+  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay">) => upgradePlan === "studio" && isStudioTrigger(proUpgradeTrigger) ? studioUpgradeCopy(proUpgradeTrigger) : proUpgradeCopy(
     proUpgradeLockReasons,
     proUpgradeTrigger,
     // Read when the dialog renders: the refusal that opened it has just
@@ -157,5 +161,5 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     });
   }
 
-  return { revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, openImageLimitPaywall, imageLimitFailedIdRef, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopyFor, handleProSignInRequired };
+  return { upgradePlan, revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, openImageLimitPaywall, imageLimitFailedIdRef, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopyFor, handleProSignInRequired };
 }

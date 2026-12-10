@@ -45,9 +45,36 @@ export const RECIPEPRINTER_STUDIO_PRODUCT_IDS = {
   annual: "studio_annual",
 } as const satisfies Record<StudioBillingCycle, string>;
 
+/** The RevenueCat offering that sells Pro and Studio once Studio is live
+    (`plans_2027`, set up in staging for the 2026-12-10 sandbox; production gets
+    the same on Amelia's go-ahead). Its packages are named like their products. */
+export const RECIPEPRINTER_STUDIO_OFFERING_ID = "plans_2027";
+
+export function studioProductId(cycle: StudioBillingCycle): string {
+  return RECIPEPRINTER_STUDIO_PRODUCT_IDS[cycle];
+}
+
+export function studioPackageId(cycle: StudioBillingCycle): string {
+  return RECIPEPRINTER_STUDIO_PRODUCT_IDS[cycle];
+}
+
+/** USD list prices, for copy written in dollars (lib/priceCurrency.ts
+    localizes them). */
+export const STUDIO_PRICE_FALLBACKS = {
+  monthly: "$9.99",
+  annual: "$79.99",
+} as const satisfies Record<StudioBillingCycle, string>;
+
 /** The plan a Studio picker opens on (settled: Studio monthly, Pro annual). */
 export const DEFAULT_STUDIO_CYCLE: StudioBillingCycle = "monthly";
 
 /** The non-renewing gift sold as "Gift a Cookbook" after launch: two months
     of Studio from the day it's redeemed. */
 export const GIFT_STUDIO_TWO_MONTHS_PRODUCT_ID = "gift_studio_2mo";
+
+/** Whether a locked book's Download sells Studio rather than one book: Studio
+    is on sale and there's no gift credit or partner unlock to spend
+    (decisions D3, D7). */
+export function downloadSellsStudio(hasGiftCredit: boolean, isPartner: boolean, studioLive = STUDIO_LIVE): boolean {
+  return studioLive && !hasGiftCredit && !isPartner;
+}

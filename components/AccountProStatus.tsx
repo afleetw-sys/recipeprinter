@@ -15,7 +15,6 @@ import { AccountGiftPurchases } from "@/components/AccountGiftPurchases";
 import { AccountAvailableGifts } from "@/components/AccountAvailableGifts";
 import { track } from "@/lib/analytics";
 import {
-  authenticatedProManagementUrl,
   hasProEntitlement,
   loadRecipePrinterCustomerInfo,
   proManagementUrl,
@@ -23,6 +22,7 @@ import {
   proSubscriptionDetails,
 } from "@/lib/recipePrinterPurchases";
 import { useProPurchase } from "@/lib/useProPurchase";
+import { openPlanPortal } from "@/lib/planPortal";
 import { PRO_CHANGED_EVENT } from "@/lib/proWelcome";
 import { resolveEffectiveCustomerInfo, type CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
 import { loadRecipePrinterUserProfile, type RecipePrinterMirroredEntitlement } from "@/lib/recipePrinterUserProfile";
@@ -154,27 +154,15 @@ export function AccountProStatus({ user }: { user: User }) {
    * arrives: opened after the `await`, Safari would block it as a popup.
    */
   async function openBillingPortal(onNoSubscription?: () => void) {
-    const tab = window.open("", "_blank");
     setOpeningPortal(true);
     try {
-      const idToken = await user.getIdToken().catch(() => null);
-      const link = idToken ? await authenticatedProManagementUrl(idToken) : ({ kind: "unknown" } as const);
-      if (link.kind === "no-subscription" && onNoSubscription) {
-        tab?.close();
+      const opened = await openPlanPortal({ getIdToken: () => user.getIdToken(), fallbackUrl: proManagementLink });
+      if (opened === "no-subscription" && onNoSubscription) {
         onNoSubscription();
         return;
       }
-      const url = link.kind === "url" ? link.url : proManagementLink;
-      if (!url) {
-        tab?.close();
+      if (opened !== "opened") {
         setProMessage("Couldn't open billing right now. Please try again in a moment.");
-        return;
-      }
-      if (tab) {
-        tab.opener = null;
-        tab.location.href = url;
-      } else {
-        window.location.href = url;
       }
     } finally {
       setOpeningPortal(false);

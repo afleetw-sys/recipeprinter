@@ -15,6 +15,10 @@ interface ProBadgeProps {
    *  Pro"). A crown alone says "Pro" but not what it's attached to. */
   tooltip?: string;
   className?: string;
+  /** "studio" marks a Studio book tool (lib/studioProduct.ts) the same way,
+      with the word Studio. Same badge on purpose: one look for "this needs a
+      plan", the word says which. */
+  plan?: "pro" | "studio";
 }
 
 /**
@@ -30,16 +34,17 @@ interface ProBadgeProps {
  * bare (no backing at all) for "inline," which already sits in a plain text
  * row next to its own label.
  */
-export function ProBadge({ variant = "overlay", label, tooltip, className = "" }: ProBadgeProps) {
+export function ProBadge({ variant = "overlay", label, tooltip, className = "", plan = "pro" }: ProBadgeProps) {
   const showLabel = label ?? variant === "inline";
+  const name = plan === "studio" ? "Studio" : "Pro";
   return (
     <span
       className={`pro-badge pro-badge--${variant} ${className}`.trim()}
-      aria-label={tooltip ?? "Pro"}
+      aria-label={tooltip ?? name}
       title={tooltip}
     >
       <CrownIcon size={ICON_SIZE.sm} />
-      {showLabel && <span className="pro-badge__label">Pro</span>}
+      {showLabel && <span className="pro-badge__label">{name}</span>}
     </span>
   );
 }
