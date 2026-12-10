@@ -189,6 +189,7 @@ export function ImportPanel({
   onSubmitted,
   libraryLocked = false,
   librarySingleSelect,
+  bookRoom = null,
   onStartEmpty,
   onLibraryLockedTap,
   primarySource,
@@ -241,7 +242,7 @@ export function ImportPanel({
   onAddUrl: (url: string) => void;
   onAddImageFiles: (files: File[], label: string) => void;
   onAddText: (text: string) => void;
-  onAddReadyRecipes: (recipes: QueueItem[]) => number;
+  onAddReadyRecipes: (recipes: QueueItem[]) => number | Promise<number>;
   /** Filled in by this panel with a function that submits whatever is in the
       form, so a parent's own "done" button can finish the job. On the Recipe
       apps tab that is the library's ticked recipes, which take a moment to
@@ -262,6 +263,10 @@ export function ImportPanel({
       pass a real boolean when the caller already knows its own entitlement
       precisely, which always wins. */
   librarySingleSelect?: boolean;
+  /** How many more recipes an unbought cookbook's free preview can take
+      (lib/cookbookFreeSize), or null when nothing caps it. A Paprika library
+      bigger than that says so before anything is ticked. */
+  bookRoom?: number | null;
   /** Start with nothing. When given, submitting an EMPTY form (or the library
       picker with nothing selected) calls this instead of asking for input —
       the Cookbook tab uses it so a book can begin with no recipes. Something
@@ -734,6 +739,7 @@ export function ImportPanel({
             reselects={reselects}
             locked={libraryLocked}
             singleSelect={librarySingleSelect}
+            bookRoom={bookRoom}
             onCommitEmpty={onStartEmpty}
             /* With the submit hidden, the parent's own button finishes the
                job, so it commits the library's selection too and the library

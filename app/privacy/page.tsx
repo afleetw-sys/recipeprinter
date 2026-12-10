@@ -167,6 +167,15 @@ export default function PrivacyPage() {
             because reading a recipe requires it.
           </li>
           <li>
+            If you download recipe cards or a cookbook as a file, the pages
+            being downloaded, including their photos, are sent to our servers
+            to make the file (see{" "}
+            <a href="#photos" className={sectionLink}>
+              section 7
+            </a>
+            ).
+          </li>
+          <li>
             If you later sign in and save a project, the photos in it are
             uploaded to your account at that point.
           </li>
@@ -294,7 +303,7 @@ export default function PrivacyPage() {
             apply the free import allowance and show you how much of it you
             have used. For each import we keep
             the time, the kind of import, and a short one-way fingerprint of the
-            link or text, so importing the same recipe again is not counted
+            link, text or recipe, so importing the same recipe again is not counted
             twice; the recipe itself is not kept. The analytics opt-out does not
             stop these counts.
           </li>
@@ -444,8 +453,9 @@ export default function PrivacyPage() {
           When you are signed in, photos you add to a recipe, a chapter, or a
           cookbook cover are uploaded to our file storage on Google Firebase, and
           only a link to each photo is kept in your project. When you are signed
-          out, photos stay in your browser and are uploaded only if you later
-          save the project to an account.
+          out, photos stay in your browser and are uploaded to an account only
+          if you later save the project. Downloading a file, described below,
+          also sends the photos on those pages to our servers.
         </p>
         <LegalCallout title="Stored photo links are accessible to anyone who has them.">
           <p>
@@ -464,9 +474,10 @@ export default function PrivacyPage() {
           delete any specific photo at <LegalContactLink />.
         </p>
         <p>
-          When you export a cookbook, the PDF is generated on our servers and
-          stored temporarily so that you can download it. Exported files are
-          deleted automatically after a few days.
+          When you download recipe cards or a cookbook as a file (PDF, PNG or
+          JPG), the file is generated on our servers and stored temporarily so
+          that you can download it. Downloaded files are deleted from our
+          servers automatically after a few days.
         </p>
       </LegalSection>
 
@@ -601,8 +612,8 @@ export default function PrivacyPage() {
             available.
           </li>
           <li>
-            <strong>Exported cookbook PDFs</strong> are deleted automatically
-            after a few days.
+            <strong>Downloaded files</strong> (recipe cards and cookbooks) are
+            deleted from our servers automatically after a few days.
           </li>
           <li>
             <strong>Account information</strong> is kept while your account

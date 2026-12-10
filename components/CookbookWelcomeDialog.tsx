@@ -10,6 +10,8 @@ import type { CoverConfig } from "@/types/recipe";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { track } from "@/lib/analytics";
 import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
+import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
 
 // The cookbook's own rule, stated before the first recipe so the cap is never
 // a surprise. Always shown under the price, which is what says the preview is
@@ -276,7 +278,12 @@ export function CookbookWelcomeDialog({
             <p className="cookbook-tour__body">{current.body}</p>
 
             {atEnd && partner && <PartnerCookbookPrice />}
-            {atEnd && !partner && (
+            {atEnd && !partner && STUDIO_LIVE && (
+              <div className="cookbook-tour__price">
+                <StudioCookbookPrice />
+              </div>
+            )}
+            {atEnd && !partner && !STUDIO_LIVE && (
               <div className="cookbook-tour__price">
                 <p className="cookbook-tour__amount">
                   {sale && (

@@ -1,4 +1,5 @@
 import type {
+  EntitlementInfo,
   CustomerInfo,
   Offering,
   Offerings,
@@ -7,7 +8,7 @@ import type {
   PurchasesError,
 } from "@revenuecat/purchases-js";
 import { cardJobLocks, proLockReasons, type ProLocks, type ProLockReason } from "@/lib/access/cardJob";
-import { PLANS, type Ownership } from "@/lib/access/plans";
+import { PLANS, type Ownership, type Place } from "@/lib/access/plans";
 import {
   entitlementForTemplate,
   isPremiumTemplate,
@@ -33,14 +34,22 @@ import {
   type ProBillingCycle,
 } from "@/lib/proProduct";
 import {
+  RECIPEPRINTER_STUDIO_ENTITLEMENT_ID,
+  RECIPEPRINTER_STUDIO_OFFERING_ID,
+  STUDIO_LIVE,
+  studioPackageId,
+  studioProductId,
+  type StudioBillingCycle,
+} from "@/lib/studioProduct";
+import {
   BLACK_FRIDAY_PRO_MONTHLY_PACKAGE_ID,
   BLACK_FRIDAY_PRO_MONTHLY_PRODUCT_ID,
   isBlackFridayLive,
 } from "@/lib/blackFriday";
 import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 import { revenueCatIdentityTransition } from "@/lib/purchaseAccess";
-import { localCurrenciesLive, type PricedProduct, type PriceSheet } from "@/lib/priceCurrency";
-import { GIFT_PRODUCT_IDS, RECIPEPRINTER_GIFT_OFFERING_ID, type GiftKind } from "@/lib/giftProduct";
+import { localCurrenciesLive, tableAmountsFor, type PricedProduct, type PriceSheet } from "@/lib/priceCurrency";
+import { GIFT_PRODUCT_IDS, giftOfferingFor, type GiftKind } from "@/lib/giftProduct";
 import { setLivePriceSheet, visitorCurrency } from "@/lib/visitorCurrency";
 import { prefillsDiscountCode } from "@/lib/discountCode";
 
@@ -232,7 +241,29 @@ export function hasTemplateEntitlement(
  * "access model" tests for every combination this must hold for.
  */
 export function hasProEntitlement(customerInfo: CustomerInfo | null): boolean {
-  return hasLiveEntitlement(customerInfo, RECIPEPRINTER_PRO_ENTITLEMENT_ID);
+  // Studio includes all of Pro, and a promotional Studio grant carries `studio`
+  // alone (RevenueCat sandbox, 2026-12-10), so either one is Pro here.
+  return (
+    hasLiveEntitlement(customerInfo, RECIPEPRINTER_PRO_ENTITLEMENT_ID) ||
+    hasLiveEntitlement(customerInfo, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID)
+  );
+}
+
+/**
+ * Paying for Pro through a subscription (not a promotional grant, not
+ * Studio). Choosing Studio then changes that plan in the customer portal
+ * rather than starting a second subscription (decision D16).
+ */
+export function hasPaidProSubscription(customerInfo: CustomerInfo | null): boolean {
+  if (hasStudioEntitlement(customerInfo)) return false;
+  const pro = customerInfo?.entitlements.active[RECIPEPRINTER_PRO_ENTITLEMENT_ID];
+  if (!pro || !hasLiveEntitlement(customerInfo, RECIPEPRINTER_PRO_ENTITLEMENT_ID)) return false;
+  return pro.store !== "promotional";
+}
+
+/** A live Studio: every book tool and every download (lib/access/plans.ts). */
+export function hasStudioEntitlement(customerInfo: CustomerInfo | null): boolean {
+  return hasLiveEntitlement(customerInfo, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID);
 }
 
 function hasLiveEntitlement(customerInfo: CustomerInfo | null, entitlementId: string): boolean {
@@ -252,8 +283,11 @@ function hasLiveEntitlement(customerInfo: CustomerInfo | null, entitlementId: st
  * moment (one read, only then). Null when there's no Pro, or it never ends.
  */
 export function proEntitlementEndsAt(customerInfo: CustomerInfo | null): Date | null {
-  const pro = customerInfo?.entitlements.active[RECIPEPRINTER_PRO_ENTITLEMENT_ID];
-  return pro?.expirationDate ?? null;
+  // The first plan to end (Pro or Studio) is when what the page allows changes.
+  const ends = [RECIPEPRINTER_PRO_ENTITLEMENT_ID, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID]
+    .map((id) => customerInfo?.entitlements.active[id]?.expirationDate ?? null)
+    .filter((date): date is Date => date !== null);
+  return ends.length > 0 ? new Date(Math.min(...ends.map((date) => date.getTime()))) : null;
 }
 
 export type { ProLocks, ProLockReason } from "@/lib/access/cardJob";
@@ -283,9 +317,12 @@ export function computeProLocks({
   cardSize,
   recipeCount,
   customized = false,
+  place,
 }: {
   customerInfo: CustomerInfo | null;
   cookbookMode: boolean;
+  /** The open book's place (lib/access/plans.ts `bookPlace`), when known. */
+  place?: Place;
   template: RecipePrintTemplate;
   cardSize: PrintCardSize;
   recipeCount: number;
@@ -300,6 +337,7 @@ export function computeProLocks({
     cardSize,
     recipeCount,
     customized,
+    place,
   });
 }
 
@@ -468,6 +506,9 @@ let pricesRequested = false;
  * the dollars the customer will really be charged. Once per visit, and a
  * failure just leaves the built-in table showing.
  */
+/** Placeholder in the live sheet for a Studio price the table supplies. */
+const STUDIO_FROM_TABLE = Symbol("studio price from the table");
+
 async function loadRecipePrinterPrices(purchases: Purchases, userId: string): Promise<void> {
   if (!localCurrenciesLive() || pricesRequested) return;
   pricesRequested = true;
@@ -475,7 +516,9 @@ async function loadRecipePrinterPrices(purchases: Purchases, userId: string): Pr
     const { all } = await cachedOfferings(purchases, userId);
     const price = (offeringId: string, packageId: string, productId: string) =>
       findPackage(all[offeringId] ?? null, packageId, productId)?.webBillingProduct.price;
-    const prices: Record<PricedProduct, ReturnType<typeof price>> = {
+    const prices: Record<PricedProduct, ReturnType<typeof price> | typeof STUDIO_FROM_TABLE> = {
+      studio_monthly: STUDIO_FROM_TABLE,
+      studio_annual: STUDIO_FROM_TABLE,
       pro_monthly: price(RECIPEPRINTER_PRO_OFFERING_ID, proPackageId("monthly"), proProductId("monthly")),
       pro_annual: price(RECIPEPRINTER_PRO_OFFERING_ID, proPackageId("annual"), proProductId("annual")),
       cookbook: price(
@@ -489,16 +532,27 @@ async function loadRecipePrinterPrices(purchases: Purchases, userId: string): Pr
         RECIPEPRINTER_COOKBOOK_DISCOUNT_PRODUCT_ID,
       ),
     };
-    const found = Object.values(prices);
+    // Studio is read from RevenueCat only once it's on sale; before that the
+    // production offering doesn't carry it, and the table stands in for it.
+    if (STUDIO_LIVE) {
+      prices.studio_monthly = price(RECIPEPRINTER_STUDIO_OFFERING_ID, studioPackageId("monthly"), studioProductId("monthly"));
+      prices.studio_annual = price(RECIPEPRINTER_STUDIO_OFFERING_ID, studioPackageId("annual"), studioProductId("annual"));
+    }
+    const found = Object.values(prices).filter((entry) => entry !== STUDIO_FROM_TABLE);
     const currency = found[0]?.currency;
-    // All four or nothing, and all in one currency: a sheet that mixed
+    // All or nothing, and all in one currency: a sheet that mixed
     // RevenueCat's numbers with the table's could quote a saving or a discount
     // that neither side actually offers.
     if (!currency || found.some((entry) => entry?.currency !== currency)) return;
+    const table = tableAmountsFor(currency);
+    if (!STUDIO_LIVE && !table) return;
     const sheet: PriceSheet = {
       currency,
       amounts: Object.fromEntries(
-        Object.entries(prices).map(([product, entry]) => [product, Math.round(entry!.amountMicros / 10_000)]),
+        Object.entries(prices).map(([product, entry]) => [
+          product,
+          entry === STUDIO_FROM_TABLE ? table![product as PricedProduct] : Math.round(entry!.amountMicros / 10_000),
+        ]),
       ) as Record<PricedProduct, number>,
     };
     setLivePriceSheet(sheet);
@@ -900,6 +954,38 @@ export async function purchaseRecipePrinterPro({
 }
 
 /**
+ * Studio checkout (lib/studioProduct.ts), the same path as Pro's. Only ever for
+ * someone with no paid plan: a paying Pro member changes plan through the
+ * customer portal instead, so checkout never starts a second subscription
+ * (decision D16; RevenueCat's own product change is still beta, D17).
+ */
+export async function purchaseRecipePrinterStudio({
+  userId,
+  email,
+  cycle,
+  discountCode = null,
+}: {
+  userId: string;
+  email?: string | null;
+  cycle: StudioBillingCycle;
+  /** A code from a link (lib/discountCode.ts), applied as checkout opens. */
+  discountCode?: string | null;
+}): Promise<CheckoutResult> {
+  loadStripeEarly();
+  const purchases = await getPurchases(userId);
+  const [offering] = await Promise.all([
+    offeringFor(purchases, userId, RECIPEPRINTER_STUDIO_OFFERING_ID),
+    purchases.preload(),
+  ]);
+  const rcPackage = findPackage(offering, studioPackageId(cycle), studioProductId(cycle));
+  if (!rcPackage) throw new Error("Studio isn't ready to buy yet.");
+  const productId = studioProductId(cycle);
+  return checkout(purchases, rcPackage, email, { product: "recipeprinter", offer: "studio", cycle }, {
+    initial: discountCode && prefillsDiscountCode(productId) ? discountCode : null,
+  });
+}
+
+/**
  * A gift for someone else: same checkout, a gift product (attached to no
  * entitlement, so the buyer gets nothing), tagged with this checkout's
  * `giftId` so the buyer's page can find the code CookPilot's webhook makes.
@@ -930,7 +1016,7 @@ export async function purchaseRecipePrinterGift({
 }): Promise<CheckoutResult> {
   const purchases = await getPurchases(userId);
   const productId = GIFT_PRODUCT_IDS[kind];
-  const rcPackage = findPackage(await offeringFor(purchases, userId, RECIPEPRINTER_GIFT_OFFERING_ID), productId, productId);
+  const rcPackage = findPackage(await offeringFor(purchases, userId, giftOfferingFor(kind)), productId, productId);
   if (!rcPackage) throw new Error("Gifts aren't ready to buy yet.");
   const giftFields = { gift_id: giftId, gift_to: toName, gift_from: fromName, gift_design: design, gift_message: message };
   await purchases
@@ -979,6 +1065,9 @@ export async function authenticatedProManagementUrl(idToken: string): Promise<Pr
 }
 
 export interface ProSubscriptionDetails {
+  /** Which plan this is: Studio when the account has a Studio entitlement,
+      which includes Pro, so a Studio member is shown Studio, not Pro. */
+  plan: "pro" | "studio";
   cycle: ProBillingCycle | null;
   /** True even while canceled (`willRenew: false`) — access lasts through
    *  `expiresAtMs`, it isn't revoked the moment someone cancels. */
@@ -991,18 +1080,33 @@ export interface ProSubscriptionDetails {
  *  RevenueCat's own `EntitlementInfo` rather than scattered field reads at
  *  each render site. Returns nulls/false across the board when there is no
  *  Pro entitlement at all (never subscribed). */
+/** The plan entitlement an account's plan is described by: a live Studio
+    first, else Pro, else whichever one it ever had (an ended plan still says
+    which plan ended). */
+function planEntitlementOf(customerInfo: CustomerInfo | null): { plan: "pro" | "studio"; entitlement: EntitlementInfo } | null {
+  const all = customerInfo?.entitlements.all;
+  const studio = all?.[RECIPEPRINTER_STUDIO_ENTITLEMENT_ID];
+  const pro = all?.[RECIPEPRINTER_PRO_ENTITLEMENT_ID];
+  if (studio && hasStudioEntitlement(customerInfo)) return { plan: "studio", entitlement: studio };
+  if (pro) return { plan: "pro", entitlement: pro };
+  return studio ? { plan: "studio", entitlement: studio } : null;
+}
+
 export function proSubscriptionDetails(customerInfo: CustomerInfo | null): ProSubscriptionDetails {
-  const entitlement = customerInfo?.entitlements.all[RECIPEPRINTER_PRO_ENTITLEMENT_ID];
-  if (!entitlement) {
-    return { cycle: null, active: false, willRenew: false, expiresAtMs: null };
+  const held = planEntitlementOf(customerInfo);
+  if (!held) {
+    return { plan: "pro", cycle: null, active: false, willRenew: false, expiresAtMs: null };
   }
+  const { plan, entitlement } = held;
+  const product = entitlement.productIdentifier;
   const cycle: ProBillingCycle | null =
-    entitlement.productIdentifier === proProductId("annual")
+    product === proProductId("annual") || product === studioProductId("annual")
       ? "annual"
-      : entitlement.productIdentifier === proProductId("monthly")
+      : product === proProductId("monthly") || product === studioProductId("monthly")
         ? "monthly"
         : null;
   return {
+    plan,
     cycle,
     active: entitlement.isActive,
     willRenew: entitlement.willRenew,
@@ -1020,7 +1124,7 @@ export function proSubscriptionDetails(customerInfo: CustomerInfo | null): ProSu
 export function proPaidPrice(
   customerInfo: CustomerInfo | null,
 ): { amount: number; currency: string } | null {
-  const productId = customerInfo?.entitlements.all[RECIPEPRINTER_PRO_ENTITLEMENT_ID]?.productIdentifier;
+  const productId = planEntitlementOf(customerInfo)?.entitlement.productIdentifier;
   const price = productId ? customerInfo?.subscriptionsByProductIdentifier?.[productId]?.price : null;
   return price ? { amount: Math.round(price.amountMicros / 10_000), currency: price.currency } : null;
 }

@@ -1,0 +1,71 @@
+{
+ "aliases": [],
+ "custom_paywall_impressions": [],
+ "custom_paywall_impressions_capped": false,
+ "events": [
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e01-free-to-studio",
+    "country_code": null,
+    "currency": "USD",
+    "discount_amount": null,
+    "discount_identifier": null,
+    "discount_percentage": null,
+    "entitlement_ids": [
+     "pro",
+     "studio"
+    ],
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796922334782,
+    "expiration_at_ms": 1796922634493,
+    "is_family_share": false,
+    "metadata": {},
+    "offer_code": null,
+    "period_type": "NORMAL",
+    "presented_offering_context": {
+     "trace_id": "12731a0f-5a8b-4f59-affb-652506da576f"
+    },
+    "presented_offering_id": "plans_2027",
+    "price": 9.99,
+    "price_in_purchased_currency": 9.99,
+    "product_display_name": "RecipePrinter Studio Monthly",
+    "product_id": "studio_monthly",
+    "purchased_at_ms": 1796922334493,
+    "renewal_number": 1,
+    "store": "RC_BILLING",
+    "takehome_percentage": 0.9409409409409409,
+    "transaction_id": "txRcb4084eebc74b1c0f5a4fed2b6f7754309"
+   },
+   "type": "PURCHASES_INITIAL_PURCHASE",
+   "uuid": "99d464b4-89c4-4c5d-8220-c8a41d2ddd37"
+  },
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e01-free-to-studio",
+    "country_code": null,
+    "currency": "USD",
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796922334761,
+    "invoice_id": "rcbin06eabd0907de4b409921d6d3ce3ef17b",
+    "is_family_share": false,
+    "offer_code": null,
+    "price_in_purchased_currency": 9.99,
+    "product_display_name": "RecipePrinter Studio Monthly",
+    "product_id": "studio_monthly",
+    "purchased_at_ms": 1796922334692,
+    "store": "RC_BILLING",
+    "takehome_percentage": null
+   },
+   "type": "PURCHASES_INVOICE_ISSUANCE",
+   "uuid": "f28749d1-9381-4bc8-b900-a22e0cb5c548"
+  }
+ ],
+ "has_untracked_events": false,
+ "subscriber": {
+  "app_user_id": "sbx-e01-free-to-studio",
+  "first_seen": 1796922262022,
+  "last_seen": 1796922344280
+ }
+}

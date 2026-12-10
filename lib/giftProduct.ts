@@ -13,15 +13,38 @@
  * them equal.
  */
 import type { PricedProduct } from "@/lib/priceCurrency";
+import { GIFT_STUDIO_TWO_MONTHS_PRODUCT_ID, STUDIO_LIVE } from "@/lib/studioProduct";
 
-export type GiftKind = "cookbook" | "pro_year";
+/**
+ * `studio_2mo`: once Studio is on sale, "Gift a Cookbook" is two months of
+ * Studio (gift_studio_2mo, same price as a cookbook), so the recipient can
+ * make and download as many cookbooks as they like in that time. It's still
+ * sold as "Gift a Cookbook": gifts are named by what they give, never by plan
+ * (the consolidated plan, decision D6). Bought `cookbook` gifts keep giving a
+ * cookbook credit forever.
+ */
+export type GiftKind = "cookbook" | "pro_year" | "studio_2mo";
 
 export const RECIPEPRINTER_GIFT_OFFERING_ID = "gift";
+/** The offering gifts are sold from once Studio is live (staging has it). */
+export const RECIPEPRINTER_GIFT_2027_OFFERING_ID = "gift_2027";
 
 export const GIFT_PRODUCT_IDS: Record<GiftKind, string> = {
   cookbook: "gift_cookbook",
   pro_year: "gift_pro_year",
+  studio_2mo: GIFT_STUDIO_TWO_MONTHS_PRODUCT_ID,
 };
+
+/** The offering a gift is sold from. */
+export function giftOfferingFor(kind: GiftKind): string {
+  return kind === "studio_2mo" ? RECIPEPRINTER_GIFT_2027_OFFERING_ID : RECIPEPRINTER_GIFT_OFFERING_ID;
+}
+
+/** What "Gift a Cookbook" sells today: a cookbook credit before Studio, two
+    months of Studio after. */
+export function cookbookGiftKind(studioLive = STUDIO_LIVE): "cookbook" | "studio_2mo" {
+  return studioLive ? "studio_2mo" : "cookbook";
+}
 
 /** How a gift's checkout is logged: as a sale of the product it gives, flagged
     `gift`, so a chart of cookbook (or Pro) purchases counts gifts too and
@@ -30,12 +53,29 @@ export const GIFT_PRODUCT_IDS: Record<GiftKind, string> = {
 export const GIFT_PURCHASE_EVENT = {
   cookbook: { product: "cookbook", gift: true },
   pro_year: { product: "pro", cycle: "annual", gift: true },
-} as const satisfies Record<GiftKind, { product: "cookbook" | "pro"; cycle?: "annual"; gift: true }>;
+  studio_2mo: { product: "studio", gift: true },
+} as const satisfies Record<GiftKind, { product: "cookbook" | "pro" | "studio"; cycle?: "annual"; gift: true }>;
+
+/** What a gift is called wherever it's listed ("A cookbook for Sam"): by
+    what it gives. A bought Year keeps its name; once Studio is on sale it's
+    "A year of RecipePrinter" (the gift's new name, 2026-12-10). */
+export function giftTitle(kind: GiftKind, studioLive = STUDIO_LIVE): string {
+  if (kind === "pro_year") return studioLive ? "A year of RecipePrinter" : "A year of Pro";
+  return "A cookbook";
+}
+
+/** A gift that makes cookbooks, however it's given. */
+export function isCookbookGift(kind: GiftKind): boolean {
+  return kind !== "pro_year";
+}
 
 /** The everyday product whose price a gift shares. */
 export const GIFT_PRICED_AS: Record<GiftKind, PricedProduct> = {
   cookbook: "cookbook",
   pro_year: "pro_annual",
+  // Two months of Studio costs what a cookbook costs ($19.99, Studio monthly
+  // twice); the dashboard keeps gift_studio_2mo equal to `cookbook`.
+  studio_2mo: "cookbook",
 };
 
 export const GIFT_FROM_MAX = 60;

@@ -15,6 +15,8 @@ import { PriceText } from "@/components/PriceText";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
+import { PRO_PRICE_SENTENCE, STUDIO_LIVE, STUDIO_MONTHLY_PROMISE, STUDIO_PRICE_SENTENCE } from "@/lib/marketingFacts";
+import { STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
 import {
   FAQ,
   FAQ_GROUPS,
@@ -135,10 +137,24 @@ function WhichDoINeed() {
         <SectionHeading compactOnPhone>{COMPARE.question}</SectionHeading>
       </div>
       <p className="mt-cp-2 text-center text-cp-body leading-relaxed text-ink-soft">
-        Printing one full-page recipe at a time is free. These are two separate purchases for
-        two different jobs.
+        {STUDIO_LIVE
+          ? "Printing one full-page recipe at a time is free. Pro is for recipe cards; Studio is for cookbooks and includes everything in Pro."
+          : "Printing one full-page recipe at a time is free. These are two separate purchases for two different jobs."}
       </p>
       <div className="mt-cp-6 grid gap-cp-5 md:grid-cols-2">
+        {STUDIO_LIVE ? (
+          <div className="flex flex-col rounded-2xl border border-line bg-card p-cp-6 order-2">
+            <div className="flex items-center gap-2">
+              <BookIcon size={ICON_SIZE.md} className="text-ink" />
+              <h3 className="text-cp-h2 font-extrabold text-ink">RecipePrinter Studio</h3>
+            </div>
+            <p className="mt-cp-2 text-cp-body font-bold text-ink">For making cookbooks</p>
+            <p className="text-cp-small text-ink-soft">
+              <PriceText>{`${STUDIO_PRICE_SENTENCE}.`}</PriceText> Monthly: {STUDIO_MONTHLY_PROMISE}
+            </p>
+            <PointList items={STUDIO_BENEFITS} />
+          </div>
+        ) : (
         <div className="flex flex-col rounded-2xl border border-line bg-card p-cp-6">
           <div className="flex items-center gap-2">
             <BookIcon size={ICON_SIZE.md} className="text-ink" />
@@ -150,6 +166,7 @@ function WhichDoINeed() {
           </p>
           <PointList items={COOKBOOK_POINTS} />
         </div>
+        )}
         <div className="flex flex-col rounded-2xl border border-line bg-[color-mix(in_srgb,var(--cp-premium-soft)_30%,transparent)] p-cp-6">
           <div className="flex items-center gap-2">
             <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
@@ -157,21 +174,23 @@ function WhichDoINeed() {
           </div>
           <p className="mt-cp-2 text-cp-body font-bold text-ink">For everyday recipe cards</p>
           <p className="text-cp-small text-ink-soft">
-            <PriceText>{"$4.99 a month or $39.99 a year. Cancel any time."}</PriceText>
+            <PriceText>{`${PRO_PRICE_SENTENCE}. Cancel any time.`}</PriceText>
           </p>
           <PointList items={PRO_BENEFITS} />
         </div>
       </div>
-      <p className="mt-cp-5 text-center text-cp-body leading-relaxed text-ink-soft">
-        They don&apos;t overlap: Pro doesn&apos;t unlock a cookbook, and a cookbook doesn&apos;t add
-        Pro to your recipe cards.
-      </p>
+      {!STUDIO_LIVE && (
+        <p className="mt-cp-5 text-center text-cp-body leading-relaxed text-ink-soft">
+          They don&apos;t overlap: Pro doesn&apos;t unlock a cookbook, and a cookbook doesn&apos;t add
+          Pro to your recipe cards.
+        </p>
+      )}
     </section>
   );
 }
 
 const JUMP_LINKS = [
-  { href: "#faq-compare", label: "Cookbook or Pro?" },
+  { href: "#faq-compare", label: STUDIO_LIVE ? "Pro or Studio?" : "Cookbook or Pro?" },
   ...FAQ_GROUPS.map(({ id, nav }) => ({ href: `#faq-${id}`, label: nav })),
 ];
 

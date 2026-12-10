@@ -2539,7 +2539,7 @@
   border-left: 1px solid var(--cp-line);
 }
 .recipe-customize__parts-hint {
-  margin: 2px 0 8px;
+  margin: 12px 0 8px;
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
 }
@@ -6544,15 +6544,10 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   print-color-adjust: exact;
 }
 
-/* `--continued` (not just `--back`) so overflow front continuation cards —
-   the 3rd/4th+ cards in a group, which never carry the title/header — get
-   the same reclaimed top padding as a true back face; `--back` always
-   implies `--continued` (see RecipeCardFace's callers), so this doesn't
-   change back-face padding. */
-.recipe-card--continued {
-  --recipe-card-padding-top: 0.16in;
-  --recipe-card-padding-bottom: 0.14in;
-}
+/* A back or continued face keeps its front's padding, top and bottom, so a
+   card's two sides frame their text the same way (Amelia, 2026-12-10). It
+   used to reclaim most of it (0.16in top, 0.14in bottom) to fit more lines,
+   and the back read as a different, cramped card. */
 
 /* Cut lines toggle: a dashed guide flush against the card's true edge, not
    overlapping card content, so the preview matches what prints. Flush
@@ -6574,20 +6569,16 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
    the content used to start 0.05in under it — the band read as a lid pressed
    down onto the recipe rather than a rule drawn above it. Both faces now clear
    it by the same 0.14in the band itself clears the paper, so it has equal air
-   on either side. (The front face's clearance is the header's margin, further
-   down with the rest of counter's own rules.)
+   on either side. The front's clearance is its padding plus the header's
+   margin (further down with the rest of counter's own rules); a continuation
+   has no header, so its padding is the whole 0.52in.
 
    Letter needs none of this: its 0.6in top padding already leaves the band a
    0.4in margin of its own. */
 .recipe-print-preview--card-6x4 .recipe-template--counter .recipe-card--continued {
-  /* 0.52in of clearance less the 9px `.recipe-card__cols` padding a
-     continuation carries (see `.recipe-card--continued .recipe-card__cols`). */
-  --recipe-card-padding-top: 0.43in;
+  --recipe-card-padding-top: 0.52in;
 }
 
-.recipe-card--continued .recipe-card__cols {
-  padding-top: 9px;
-}
 
 /* Every face (front, back, blank duplex spacer) lives in the same DOM node
    that gets printed — `data-preview-hidden` (set on the whole front/back
@@ -7953,13 +7944,19 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 
 .recipe-print-preview--card-6x4 .recipe-template--garden {
   --garden-foot: 0.72in;
-  --garden-tomato-top: 0.9in;
+  --garden-tomato-top: calc(0.9in * var(--recipe-art-scale, 1));
 }
 
 .recipe-print-preview--letter .recipe-template--garden {
   --garden-foot: 1.26in;
-  --garden-tomato-top: 1.85in;
+  --garden-tomato-top: calc(1.85in * var(--recipe-art-scale, 1));
 }
+
+/* Art size (`--recipe-art-scale`, lib/artScale.ts) scales the illustrated
+   themes' art: Christmas, Fall, Halloween and Winter through their artist's
+   unit (`--christmas-u` etc.), so the room each keeps clear for its art moves
+   with it; Garden through its tomatoes. Keep-outs below stay plain inches at
+   Normal; lib/faceMeasure multiplies them by the art size itself. */
 
 /* Keep-out values stay plain lengths: lib/faceMeasure reads them as written,
    and a calc() there would read as no keep-out at all. */
@@ -8054,14 +8051,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   --recipe-card-padding-bottom: 0.5in;
 }
 
-/* Fall's continued book pages have no leaves to clear, and Halloween's no
-   hand to wrap around. Continued pages only: a quiet book's first page of a
-   recipe has no leaves either, but keeps the room above its title. */
-.recipe-print-preview .recipe-card-set.recipe-template--fall .recipe-card.recipe-card--edge-only.recipe-card--continued,
-.recipe-print-preview .recipe-card-set.recipe-template--winter .recipe-card.recipe-card--edge-only.recipe-card--continued {
-  --recipe-card-padding-top: 0.16in;
-}
-
+/* Halloween's continued book pages have no hand to wrap around. */
 .recipe-print-preview .recipe-card-set.recipe-template--halloween .recipe-card.recipe-card--edge-only .recipe-card__method::before {
   display: none;
 }
@@ -9326,10 +9316,6 @@ textarea.recipe-card__toc-title {
   margin-top: 0.27in;
 }
 
-.recipe-template--counter .recipe-card--continued {
-  --recipe-card-padding-top: 0.32in;
-}
-
 .recipe-template--counter .recipe-card__title {
   font-weight: 900;
   text-transform: uppercase;
@@ -9749,10 +9735,6 @@ textarea.recipe-card__toc-title {
    decides. */
 .recipe-template--counter .recipe-card[data-quiet-theme] .recipe-card__header {
   margin-top: 3px;
-}
-
-.recipe-template--counter .recipe-card--continued[data-quiet-theme] {
-  --recipe-card-padding-top: 0.16in;
 }
 
 .recipe-card__title {
@@ -12806,7 +12788,7 @@ img[data-photo-zoom] {
    continued face asks for. */
 .recipe-template--garden {
   --recipe-bg: #eceee5;
-  --garden-tomatoes: 1.5in;
+  --garden-tomatoes: calc(1.5in * var(--recipe-art-scale, 1));
   --recipe-ink: #33392a;
   --recipe-muted: #6f745f;
   --recipe-accent: #5f6b45;
@@ -12922,7 +12904,7 @@ img[data-photo-zoom] {
 }
 
 .recipe-print-preview--letter .recipe-template--garden {
-  --garden-tomatoes: 3.1in;
+  --garden-tomatoes: calc(3.1in * var(--recipe-art-scale, 1));
 }
 
 /* ── Quilt ─────────────────────────────────────────────────────────────────
@@ -13155,17 +13137,6 @@ img[data-photo-zoom] {
   --recipe-card-padding-x: 0.66in;
   --recipe-card-padding-top: 0.68in;
   --recipe-card-padding-bottom: 0.8in;
-}
-
-/* A back or continued face has no title, and its first line ("Steps
-   continued") already sits a little below the padding edge, so it takes much
-   less top padding than the front: about the side gap again, not twice it. */
-.recipe-template--supper .recipe-card--continued {
-  --recipe-card-padding-top: 0.2in;
-}
-
-.recipe-print-preview--letter .recipe-template--supper .recipe-card--continued {
-  --recipe-card-padding-top: 0.36in;
 }
 
 .recipe-template--supper .recipe-card__title {
@@ -13581,7 +13552,7 @@ img[data-photo-zoom] {
      at the same size, and it runs narrow: 1.5 (was 1.16) keeps the title's
      height and its width on the line. */
   --christmas-title-scale: 1.5;
-  --christmas-u: calc(var(--recipe-card-width) / 1500);
+  --christmas-u: calc(var(--recipe-card-width) / 1500 * var(--recipe-art-scale, 1));
   --christmas-foot-line: var(--recipe-card-padding-bottom);
 }
 
@@ -13626,10 +13597,13 @@ img[data-photo-zoom] {
 .recipe-card__christmas-hats {
   position: absolute;
   display: none;
-  left: 0;
+  left: auto;
   right: 0;
   bottom: 0;
-  width: 100%;
+  /* The hats sit in the image's bottom-right corner, so the art size grows
+     the image from that corner (lib/artScale.ts). */
+  width: calc(100% * var(--recipe-art-scale, 1));
+  max-width: none;
   height: auto;
   pointer-events: none;
   user-select: none;
@@ -13682,7 +13656,7 @@ img[data-photo-zoom] {
   --recipe-footer: #7a6450;
   --recipe-radius: 0;
   --recipe-title-font: var(--font-fraunces), Georgia, serif;
-  --fall-u: calc(var(--recipe-card-width) / 2000);
+  --fall-u: calc(var(--recipe-card-width) / 2000 * var(--recipe-art-scale, 1));
   font-family: var(--font-figtree), system-ui, sans-serif;
 }
 
@@ -13907,7 +13881,7 @@ img[data-photo-zoom] {
   --recipe-footer: #676b85;
   --recipe-radius: 0;
   --recipe-title-font: var(--font-shantell-sans), "Comic Sans MS", system-ui, sans-serif;
-  --winter-u: calc(var(--recipe-card-width) / 1988);
+  --winter-u: calc(var(--recipe-card-width) / 1988 * var(--recipe-art-scale, 1));
   font-family: var(--font-nunito), system-ui, sans-serif;
 }
 
@@ -14048,7 +14022,7 @@ img[data-photo-zoom] {
   --recipe-footer: #5e5446;
   --recipe-radius: 0;
   --recipe-title-font: var(--font-creepster), Georgia, serif;
-  --halloween-u: calc(var(--recipe-card-width) / 2000);
+  --halloween-u: calc(var(--recipe-card-width) / 2000 * var(--recipe-art-scale, 1));
   font-family: var(--font-lora), Georgia, serif;
 }
 

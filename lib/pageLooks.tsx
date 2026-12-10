@@ -50,6 +50,7 @@ import type { PageLook, PageLooks } from "@/types/recipe";
 import {
   cleanLook,
   CHAPTERS_ADDRESS,
+  elementScale,
   type ElementStyle,
   type PageElementStyles,
   type RecipeElement,
@@ -69,6 +70,8 @@ export {
   prunePageLooks,
   hasNonNormalTextSize,
   recipePageAddress,
+  elementScale,
+  partScaleOf,
 } from "@/lib/pageLookRules";
 export type { ElementStyle, PageElementStyles, RecipeElement } from "@/lib/pageLookRules";
 
@@ -187,16 +190,20 @@ export function pageAddressForSlot(slot: SheetSlot | null | undefined): string |
   }
 }
 
-/** A recipe page's elements' text sizes, for its pagination budget. */
+/** A recipe page's elements' text sizes, as drawn at the book's Text size
+    (`elementScale`), for its pagination budget. */
 export function recipeTextSizes(
   looks: PageLooks | undefined,
   recipeId: string,
+  bookScale: number,
 ): Partial<Record<RecipeElement, number>> | undefined {
   const elements = pageElements(looks, recipePageAddress(recipeId));
   if (!elements) return undefined;
   const out: Partial<Record<RecipeElement, number>> = {};
   for (const [name, style] of Object.entries(elements)) {
-    if (style.textSize !== undefined) out[name as RecipeElement] = style.textSize;
+    if (style.textSize !== undefined || style.partScale !== undefined) {
+      out[name as RecipeElement] = elementScale(style, bookScale);
+    }
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }
@@ -229,8 +236,26 @@ export function pageStylesKey(elements: PageElementStyles | undefined): string {
   if (!elements) return "";
   return Object.keys(elements)
     .sort()
-    .map((name) => `${name}=${elements[name].textSize ?? ""}`)
+    .map((name) => `${name}=${elements[name].textSize ?? ""}/${elements[name].partScale ?? ""}`)
     .join(",");
+}
+
+/**
+ * The scale variables an element with a size of its own carries. Its own
+ * size multiplies the book's Text size (`--recipe-book-font-scale`, set by
+ * `fontScaleVars`), so Text size still moves it. `--recipe-part-scale` is the
+ * plain number, for the size control to read back. An old absolute size is
+ * drawn as it always was.
+ */
+export function partScaleVars(style: ElementStyle | undefined): CSSProperties | undefined {
+  if (style?.partScale !== undefined) {
+    return {
+      "--recipe-font-scale": `calc(var(--recipe-book-font-scale, 1) * ${style.partScale})`,
+      "--recipe-part-scale": style.partScale,
+    } as CSSProperties;
+  }
+  if (style?.textSize !== undefined) return { "--recipe-font-scale": style.textSize } as CSSProperties;
+  return undefined;
 }
 
 /** Writes one element's style on one page (the project's `setElementStyle`). */
@@ -316,12 +341,11 @@ export function elementProps(
   /** Words with no field: focusable on click, so the text bar finds them. */
   target = false,
 ): ElementProps {
-  const size = elements?.[name]?.textSize;
-  const merged = size === undefined ? style : ({ ...style, "--recipe-font-scale": size } as CSSProperties);
+  const merged = { ...style, ...partScaleVars(elements?.[name]) } as CSSProperties;
   return {
     "data-element": name,
     ...(page ? { "data-element-page": page } : {}),
-    ...(merged ? { style: merged } : {}),
+    ...(Object.keys(merged).length > 0 ? { style: merged } : {}),
     ...(target ? { tabIndex: -1 } : {}),
   };
 }

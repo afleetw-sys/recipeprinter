@@ -442,11 +442,12 @@ export function RecipeAppsPanel({
   reselects = 0,
   locked = false,
   singleSelect,
+  bookRoom = null,
   onLockedTap,
   primarySource,
 }: {
   items: QueueItem[];
-  onAddRecipes: (recipes: QueueItem[]) => number;
+  onAddRecipes: (recipes: QueueItem[]) => number | Promise<number>;
   /** What the surrounding panel's submit button says — see ImportPanel. */
   commitLabel: string;
   /** And whether pressing it navigates, which decides its icon. */
@@ -474,6 +475,8 @@ export function RecipeAppsPanel({
       PrinterWorkspace.tsx's own comment), so when it leaves this unset,
       `useSingleRecipeOnly` fills in for it. */
   singleSelect?: boolean;
+  /** See `ImportPanel`'s own `bookRoom` doc. */
+  bookRoom?: number | null;
   /** Opens the Pro upgrade dialog — only ever called while `locked`. */
   onLockedTap?: () => void;
   /** Only this app, as a drop zone instead of the list of apps: for a page
@@ -805,6 +808,7 @@ export function RecipeAppsPanel({
             onLibraryChange={() => setLibraryNonce((value) => value + 1)}
             locked={locked}
             singleSelect={effectiveSingleSelect}
+            bookRoom={bookRoom}
             onLockedTap={onUpgradeTap}
           />
         )}

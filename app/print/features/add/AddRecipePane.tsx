@@ -11,16 +11,19 @@ import { QueueItem, Section } from "@/types/recipe";
 import { useAddDialogStore, useAddTargetStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface AddRecipePaneProps {
-  savedRecipesSource: { uid: string; currentProjectId: string; onAdd: (copies: QueueItem[]) => number; } | null;
+  savedRecipesSource: { uid: string; currentProjectId: string; onAdd: (copies: QueueItem[]) => Promise<number>; } | null;
   armSwap: () => void;
   multiRecipeAddLocked: boolean;
   singleRecipeOnly: boolean;
   openProUpgradeDialog: (trigger: string) => void;
   addChapterTarget: { options: { id: string; label: string; }[]; value: string | null; onChange: (sectionId: string) => void; } | undefined;
   sections: Section[];
+  /** Recipes an unbought cookbook's free preview still has room for; null
+      when there's no cap (lib/cookbookFreeSize.ts). */
+  bookRoom: number | null;
 }
 
-export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, sections }: AddRecipePaneProps) {
+export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, sections, bookRoom }: AddRecipePaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { swapRef, cancelSwap } = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -69,6 +72,7 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
         onSourceUsed={projectMeta.setLastImportSource}
         libraryLocked={multiRecipeAddLocked && !swapDialogOpen}
         librarySingleSelect={swapDialogOpen || (singleRecipeOnly && !multiRecipeAddLocked)}
+        bookRoom={swapDialogOpen ? null : bookRoom}
         onLibraryLockedTap={() => {
           track("pro_feature_encountered", { feature: "batch_print", source: "add_more_recipes" });
           openProUpgradeDialog("add_more_recipes");

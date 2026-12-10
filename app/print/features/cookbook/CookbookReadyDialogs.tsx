@@ -2,9 +2,11 @@
 
 /**
  * Spending a redeemed gift cookbook, and the Cookbook ready dialog (the
- * `cookbook` feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
+ * `cookbook` feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx). Its one effect tells monthly Studio's reminder a book's pages were downloaded, so it can open once this dialog closes.
  */
+import { useEffect } from "react";
 import { CookbookReadyDialog } from "@/components/CookbookReadyDialog";
+import { StudioDoneReminder, type StudioDoneChoice } from "@/components/StudioDoneReminder";
 import { downloadPreparedFile } from "@/lib/cookbookPdfExport";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -21,15 +23,29 @@ export interface CookbookReadyDialogsProps {
   exportCookbookAs: (presetId: CookbookPresetId, photoFinish?: "standard" | "edge", singleFile?: boolean) => Promise<void>;
   downloadCookbookCover: (coverSheet?: CoverSheetSpec) => Promise<void>;
   activePreset: CookbookPreset;
+  /** Monthly Studio's reminder after a download (features/upgrade/studioGate.ts). */
+  studioDone: {
+    open: boolean;
+    busy: boolean;
+    downloaded: () => void;
+    readyClosed: () => void;
+    choose: (choice: StudioDoneChoice) => void;
+  };
 }
 
-export function CookbookReadyDialogs({ giftCreditPrompt, answerGiftCreditPrompt, exportCookbookAs, downloadCookbookCover, activePreset }: CookbookReadyDialogsProps) {
+export function CookbookReadyDialogs({ giftCreditPrompt, answerGiftCreditPrompt, exportCookbookAs, downloadCookbookCover, activePreset, studioDone }: CookbookReadyDialogsProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { showCookbookPrintDialog, cookbookJustPurchased, setShowCookbookPrintDialog, setCookbookJustPurchased, setCookPilotLoginReason, setShowCookPilotLogin } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { dispatchExport, cookbookExport } = useCookbookExportStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items } = usePrintJobStore();
+  const downloadedPages = Boolean(cookbookExport.lastExport);
+  useEffect(() => {
+    if (downloadedPages) studioDone.downloaded();
+    // studioDone is rebuilt each render; only a new download matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [downloadedPages]);
   return (
     <>
       {/* A redeemed gift cookbook is spent only when the cook says so. The
@@ -57,6 +73,7 @@ export function CookbookReadyDialogs({ giftCreditPrompt, answerGiftCreditPrompt,
           setShowCookbookPrintDialog(false);
           setCookbookJustPurchased(false);
           dispatchExport({ type: "result_cleared" });
+          studioDone.readyClosed();
         }}
         onExport={(presetId, photoFinish, singleFile) =>
           void exportCookbookAs(presetId, photoFinish, singleFile)
@@ -66,6 +83,7 @@ export function CookbookReadyDialogs({ giftCreditPrompt, answerGiftCreditPrompt,
         onDownloadCover={(coverSheet) => void downloadCookbookCover(coverSheet)}
         onDownloadFile={(file) => {
           downloadPreparedFile(file);
+          if (file.role !== "cover") studioDone.downloaded();
           track("cookbook_export_download_started", {
             preset: activePreset.id,
             role: file.role,
@@ -88,6 +106,7 @@ export function CookbookReadyDialogs({ giftCreditPrompt, answerGiftCreditPrompt,
           window.open(url, "_blank", "noopener,noreferrer");
         }}
       />
+      <StudioDoneReminder open={studioDone.open} busy={studioDone.busy} onChoose={studioDone.choose} />
     </>
   );
 }

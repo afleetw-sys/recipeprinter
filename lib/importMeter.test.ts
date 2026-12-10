@@ -3,9 +3,11 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { flushQueueWrites, useQueue } from "@/lib/queue";
 import {
+  meterGateFor,
   IMPORT_METER_CALLABLE,
   IMPORT_METER_TIMEOUT_MS,
   clearImportsUnlimited,
+  countsAsImport,
   importRefused,
   importsKnownUnlimited,
   importsSpent,
@@ -408,16 +410,16 @@ describe("an unbought cookbook's free size", () => {
     expect(result.current.items.map((it) => it.title)).toEqual(["One", "Two"]);
   });
 
-  test("recipes from a recipe app take the room that's left", () => {
+  test("recipes from a recipe app take the room that's left", async () => {
     const { result } = book(2);
     let added = 0;
-    act(() => {
-      added = result.current.addReadyRecipes([ready("a"), ready("b"), ready("c")]);
+    await act(async () => {
+      added = await result.current.addReadyRecipes([ready("a"), ready("b"), ready("c")]);
     });
     expect(added).toBe(2);
     expect(onBookCapReached).toHaveBeenCalledWith(expect.objectContaining({ found: 3, kept: 2 }));
-    act(() => {
-      added = result.current.addReadyRecipes([ready("d")]);
+    await act(async () => {
+      added = await result.current.addReadyRecipes([ready("d")]);
     });
     expect(added).toBe(0);
   });
@@ -496,5 +498,84 @@ describe("after buying Pro", () => {
     expect(await refuseImportIfSpent()).toBe(false);
     expect(opened).not.toHaveBeenCalled();
     stop();
+  });
+});
+
+// One import is one import, whatever it came from (Amelia, 2026-12-10): a
+// fresh pick from Paprika or a CookPilot library counts like a link, and at
+// the limit it's refused. A copy of a recipe the cook already has (Your
+// recipes, Print as recipe cards, one printed on its own) is not an import.
+describe("recipe-app picks count; copies of your own recipes don't", () => {
+  const item = (id: string, method: "paprika" | "cookpilot" | "url") =>
+    ({ id, method, source: method, status: "ready", title: id, recipe: recipe(id), addedAt: 1 }) as never;
+  const picks = [item("paprika:soup", "paprika"), item("cookpilot:stew", "cookpilot")];
+  const copies = [item("copy-1", "paprika"), item("copy-2", "cookpilot"), item("copy-3", "url")];
+
+  test("each fresh pick asks the meter, and lands", async () => {
+    for (const pick of picks) {
+      const { result, unmount } = setup();
+      let added = 0;
+      await act(async () => {
+        added = await result.current.addReadyRecipes([pick]);
+      });
+      expect(added).toBe(1);
+      expect(meterOps().filter((op) => op.op === "reserve")).toHaveLength(1);
+      unmount();
+      callCookPilotParser.mockClear();
+      flushQueueWrites();
+      window.sessionStorage.clear();
+    }
+  });
+
+  test("at the limit a fresh pick is refused and opens the paywall", async () => {
+    callCookPilotParser.mockImplementation(async (_name: string, data: { op: string }) =>
+      data.op === "reserve" ? REFUSED : { ok: true },
+    );
+    const { result } = setup();
+    let added = 1;
+    await act(async () => {
+      added = await result.current.addReadyRecipes([picks[0]!]);
+    });
+    expect(added).toBe(0);
+    expect(onImportLimitReached).toHaveBeenCalled();
+    expect(result.current.items).toHaveLength(0);
+  });
+
+  test("copies never ask the meter, even at the limit", async () => {
+    callCookPilotParser.mockImplementation(async (_name: string, data: { op: string }) =>
+      data.op === "reserve" ? REFUSED : { ok: true },
+    );
+    const { result } = setup();
+    let added = 0;
+    await act(async () => {
+      added = await result.current.addReadyRecipes(copies);
+    });
+    expect(added).toBe(copies.length);
+    expect(meterOps()).toHaveLength(0);
+  });
+
+  test("the homepage and SEO pages check the allowance for the same imports", () => {
+    expect(countsAsImport({ kind: "ready", recipes: picks })).toBe(true);
+    expect(countsAsImport({ kind: "ready", recipes: copies })).toBe(false);
+    expect(countsAsImport({ kind: "url" })).toBe(true);
+    expect(countsAsImport({ kind: "text" })).toBe(true);
+    expect(countsAsImport({ kind: "empty" })).toBe(false);
+  });
+});
+
+describe("which imports the meter counts, before and after Studio", () => {
+  test("before Studio a book is never metered; once live the 10 count everywhere but a bought book or a plan", () => {
+    const gate = (over: Partial<Parameters<typeof meterGateFor>[0]>) =>
+      meterGateFor({ method: "url", cookbookMode: false, clientPro: false, deployed: true, ...over });
+    for (const studioLive of [false, true]) {
+      expect(gate({ studioLive }), `cards, live=${studioLive}`).toBe("reserve");
+      expect(gate({ studioLive, clientPro: true }), `plan, live=${studioLive}`).toBe("skip");
+      expect(gate({ studioLive, cookbookMode: true, bookBought: true }), `bought book, live=${studioLive}`).toBe("skip");
+      expect(gate({ studioLive, method: "pdf" as never }), `unmetered method, live=${studioLive}`).toBe("skip");
+    }
+    expect(gate({ studioLive: false, cookbookMode: true })).toBe("skip");
+    expect(gate({ studioLive: false, override: true })).toBe("skip");
+    expect(gate({ studioLive: true, cookbookMode: true })).toBe("reserve");
+    expect(gate({ studioLive: true, override: true })).toBe("reserve");
   });
 });

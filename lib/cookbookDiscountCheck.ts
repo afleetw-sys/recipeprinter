@@ -6,6 +6,7 @@ import { isBlackFridayLive, sitsOutTheSale, wasProBeforeBlackFriday, type SaleSt
 import { resolveEffectiveCustomerInfo } from "@/lib/proAccessFallback";
 import {
   hasProEntitlement,
+  hasStudioEntitlement,
   loadRecipePrinterCustomerInfo,
 } from "@/lib/recipePrinterPurchases";
 import { loadRecipePrinterUserProfile } from "@/lib/recipePrinterUserProfile";
@@ -45,8 +46,16 @@ export async function checkSaleStanding(): Promise<SaleStanding> {
   return standing.proBeforeSale ? "member" : "new";
 }
 
+/** Whether the signed-in cook has Studio, for the cookbook price boxes
+    (components/StudioCookbookPrice.tsx): a member sees what's included, not a
+    price. False when signed out or unknown. */
+export async function checkOwnsStudio(): Promise<boolean> {
+  return (await readStanding())?.hasStudio ?? false;
+}
+
 async function readStanding(): Promise<{
   hasPro: boolean;
+  hasStudio: boolean;
   proBeforeSale: boolean;
   firstCookbookGrantedAt: number | null;
 } | null> {
@@ -74,6 +83,7 @@ async function readStanding(): Promise<{
   });
   return {
     hasPro: hasProEntitlement(effective.customerInfo),
+    hasStudio: hasStudioEntitlement(effective.customerInfo),
     proBeforeSale: wasProBeforeBlackFriday(effective.customerInfo),
     firstCookbookGrantedAt: profile.value.firstCookbookGrantedAt,
   };

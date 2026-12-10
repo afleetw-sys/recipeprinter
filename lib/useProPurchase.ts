@@ -8,10 +8,14 @@ import { track, truncateReason } from "@/lib/analytics";
 import { friendlyPurchaseSetupError } from "@/lib/friendlyErrors";
 import {
   currentAccountUser,
+  hasPaidProSubscription,
   hasProEntitlement,
+  hasStudioEntitlement,
   loadStripeEarly,
   purchaseRecipePrinterPro,
+  purchaseRecipePrinterStudio,
 } from "@/lib/recipePrinterPurchases";
+import { forgetDiscountCode, rememberedDiscountCode } from "@/lib/discountCode";
 import { announceProWelcome } from "@/lib/proWelcome";
 import type { ProBillingCycle } from "@/lib/proProduct";
 
@@ -46,7 +50,14 @@ interface UseProPurchaseOptions {
  * "show what happened and go back to the editor" — a canceled checkout must
  * not strand the cook in a modal with no way forward.
  */
-export type ProPurchaseOutcome = "purchased" | "already-active" | "cancelled" | "failed";
+/** "switch-plan": a paying Pro member chose Studio. Checkout never opens for
+    them (it would start a second subscription, decision D16); their plan is
+    changed in the customer portal (lib/planPortal.ts). */
+export type ProPurchaseOutcome = "purchased" | "already-active" | "cancelled" | "failed" | "switch-plan";
+
+/** Which plan a checkout is for. Analytics keeps `product: "pro"` for Pro and
+    says `"studio"` for Studio, so saved Pro funnels read as before. */
+export type PlanChoice = "pro" | "studio";
 
 /**
  * Owns the RecipePrinter Pro subscription purchase. Mirrors
@@ -90,10 +101,15 @@ export function useProPurchase({
     /** Skip the already-active check. Only for a cook whose Pro comes from
      *  something with no subscription behind it (a promotional grant), which
      *  the server has confirmed — there is nothing to double-charge against. */
-    { allowWhileActive = false }: { allowWhileActive?: boolean } = {},
+    { allowWhileActive = false, plan = "pro" }: { allowWhileActive?: boolean; plan?: PlanChoice } = {},
   ) {
-    if (!allowWhileActive && hasProEntitlement(customerInfo)) {
+    const holds = plan === "studio" ? hasStudioEntitlement : hasProEntitlement;
+    if (!allowWhileActive && holds(customerInfo)) {
       onSettled("already-active");
+      return;
+    }
+    if (plan === "studio" && hasPaidProSubscription(customerInfo)) {
+      onSettled("switch-plan");
       return;
     }
 
@@ -106,7 +122,7 @@ export function useProPurchase({
     clearToast();
     // Monthly during the sale is the intro-priced product (lib/blackFriday.ts).
     const sale =
-      cycle === "monthly" && isBlackFridayLive() ? { discount: "black_friday" as const } : {};
+      plan === "pro" && cycle === "monthly" && isBlackFridayLive() ? { discount: "black_friday" as const } : {};
     // Bought as the account's uid, linked first, never whatever id the page
     // held: nothing while sign-in's link was still out (or for good once it
     // failed), or the guest id when checkout fires straight after signing in
@@ -124,38 +140,47 @@ export function useProPurchase({
       // depend on who is buying (lib/checkoutLoad.test.ts).
       loadStripeEarly();
       const linkedInfo = linkCustomer ? await linkCustomer(customerId) : null;
-      if (!allowWhileActive && hasProEntitlement(linkedInfo)) {
+      if (!allowWhileActive && holds(linkedInfo)) {
         onSettled("already-active");
         return;
       }
-      track("purchase_started", { product: "pro", cycle, customerId, ...sale });
-      const result = await purchaseRecipePrinterPro({
-        userId: customerId,
-        email: account.email,
-        cycle,
-      });
+      if (plan === "studio" && hasPaidProSubscription(linkedInfo)) {
+        onSettled("switch-plan");
+        return;
+      }
+      track("purchase_started", { product: plan, cycle, customerId, ...sale });
+      const result =
+        plan === "studio"
+          ? await purchaseRecipePrinterStudio({ userId: customerId, email: account.email, cycle, discountCode: rememberedDiscountCode() })
+          : await purchaseRecipePrinterPro({ userId: customerId, email: account.email, cycle });
       setCustomerInfo(result.customerInfo);
       markCustomerInfoVerified();
 
       if (result.cancelled) {
-        track("purchase_cancelled", { product: "pro", cycle, customerId, ...sale });
+        track("purchase_cancelled", { product: plan, cycle, customerId, ...sale });
         onSettled("cancelled");
         return;
       }
 
       track("purchase_completed", {
-        product: "pro",
+        product: plan,
         cycle,
         customerId,
         ...sale,
       });
 
-      if (!hasProEntitlement(result.customerInfo)) {
-        showErrorToast("Your purchase went through, but Pro isn't ready yet. Wait a moment, then try again.");
+      if (!holds(result.customerInfo)) {
+        showErrorToast(
+          plan === "studio"
+            ? "Your purchase went through, but Studio isn't ready yet. Wait a moment, then try again."
+            : "Your purchase went through, but Pro isn't ready yet. Wait a moment, then try again.",
+        );
         onSettled("failed");
         return;
       }
 
+      // A link's code is spent once it's been used at checkout.
+      if ("discountCode" in result && result.discountCode) forgetDiscountCode();
       onFreshPurchase();
       announceProWelcome();
       onSettled("purchased");
@@ -164,7 +189,7 @@ export function useProPurchase({
       // a charge that clears upstream and then throws here would otherwise
       // leave no event at all.
       track("purchase_failed", {
-        product: "pro",
+        product: plan,
         cycle,
         reason: truncateReason(error),
         customerId,

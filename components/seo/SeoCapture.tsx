@@ -8,7 +8,7 @@ import { useProjectMeta } from "@/lib/project";
 import { track } from "@/lib/analytics";
 import type { ImportTab, QueueItem } from "@/types/recipe";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
-import { handoffDedupeInput, refuseImportIfSpent } from "@/lib/importMeter";
+import { countsAsImport, handoffDedupeInput, refuseImportIfSpent } from "@/lib/importMeter";
 
 // The capture on every SEO landing page: the same Link / Recipe apps / Image /
 // Text switch the homepage uses, opening on the source the page is about. On
@@ -41,9 +41,9 @@ function useHandoff() {
 
   async function handoff(payload: Parameters<typeof stashPendingImport>[0]) {
     // Out of free imports: the upgrade dialog opens on this page instead of
-    // sending the cook to /print to be refused there. Recipe-app picks aren't
-    // counted against the allowance.
-    if (payload.kind !== "ready" && payload.kind !== "empty" && (await refuseImportIfSpent(handoffDedupeInput(payload))))
+    // sending the cook to /print to be refused there. Recipe-app picks count
+    // like any other import.
+    if (countsAsImport(payload) && (await refuseImportIfSpent(handoffDedupeInput(payload))))
       return;
     setBusy(true);
     track("recipe_import_submitted", {

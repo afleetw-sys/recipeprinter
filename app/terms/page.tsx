@@ -12,6 +12,7 @@ import {
 } from "@/components/LegalPage";
 import { GOVERNING_LAW, LEGAL_ENTITY, TERMS_LAST_UPDATED } from "@/lib/legal";
 import { pageMetadata } from "@/lib/seo";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 
 export const metadata: Metadata = pageMetadata({
   title: "Terms of Service",
@@ -293,13 +294,82 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection id="purchases" index={9} title="Purchases and pricing">
+        {/* With Studio live (lib/studioProduct.ts STUDIO_LIVE), the plan
+            terms below read differently. Draft terms for Amelia's review on
+            staging, with the gift terms (decision D19). */}
+        {STUDIO_LIVE ? (
+          <p>
+            The Service offers two subscriptions, RecipePrinter Pro and
+            RecipePrinter Studio, each billed monthly or annually until you
+            cancel. Gifts are one-time purchases that do not renew.
+          </p>
+        ) : (
         <p>
           The Service offers two kinds of paid features. A cookbook unlock is a
           one-time purchase that does not renew. RecipePrinter Pro is a
           subscription, billed monthly or annually until you cancel. Either can
           also be bought as a gift for someone else.
         </p>
+        )}
         <LegalList>
+          {STUDIO_LIVE ? (
+            <>
+              <li>
+                <strong>RecipePrinter Pro.</strong> Pro applies to your whole
+                account and includes every print theme, 4×6 card printing,
+                prints without RecipePrinter branding, and the other recipe-card
+                tools for as long as the subscription is active.
+              </li>
+              <li>
+                <strong>RecipePrinter Studio.</strong> Studio applies to your
+                whole account and includes everything in Pro, plus downloading
+                cookbooks and designing their covers, chapters and page layouts,
+                for as long as the subscription is active. You may make and
+                preview a cookbook without a subscription.
+              </li>
+              <li>
+                <strong>Cookbooks bought before Studio.</strong> A cookbook you
+                bought as a one-time purchase before Studio launched keeps its
+                editing and downloading for the life of that cookbook, without a
+                subscription. A cookbook you started but had not bought keeps the
+                design you had made in it; downloading it requires Studio.
+              </li>
+              <li>
+                <strong>Gifts.</strong> You can buy Gift a Cookbook, which gives
+                two months of RecipePrinter Studio, or Gift a Year of
+                RecipePrinter, which gives twelve months of RecipePrinter Pro. A
+                gift is a one-time purchase that does not renew. You receive a
+                gift card with a code, and you deliver it yourself: we do not
+                contact the person you are giving it to. They redeem the code on
+                their own RecipePrinter account, and the time starts on the day
+                it is redeemed. Gift codes do not expire. Each code can be
+                redeemed once, has no cash value, and cannot be exchanged for
+                money or resold. Anyone who has the code can redeem it, so keep
+                the card safe until you give it. You can download the card again
+                from your account at any time. A gift bought before Studio
+                launched gives what it described when it was bought.
+              </li>
+              <li>
+                <strong>Billing and renewal.</strong> A subscription renews
+                automatically at the end of each monthly or annual billing period
+                until you cancel. Canceling stops future renewals, and access
+                continues through the end of the period you have already paid
+                for. If a renewal payment fails, we may suspend access until it
+                is resolved. On monthly Studio, we remind you after you download
+                a cookbook that you can switch to Pro or cancel.
+              </li>
+              <li>
+                <strong>Changing plans or canceling.</strong> You can switch
+                plans or cancel at any time from Settings, which opens our
+                payment processor&apos;s billing page, where you confirm the
+                change. Moving from Pro to Studio starts Studio at once and
+                credits the Pro time you have not used. Your saved recipes, cards
+                and cookbooks stay in your account whichever you choose, and
+                files you downloaded are yours to keep.
+              </li>
+            </>
+          ) : (
+          <>
           <li>
             <strong>Cookbook purchases.</strong> You may preview a cookbook with
             up to 10 recipes without purchasing it. A cookbook purchase unlocks
@@ -343,6 +413,8 @@ export default function TermsPage() {
             your subscription at any time from your account menu, which opens
             our payment processor&apos;s billing page.
           </li>
+          </>
+          )}
           <li>
             <strong>Prices and taxes.</strong> Prices are in US dollars and are
             shown before you pay. Applicable taxes are added at checkout. We may

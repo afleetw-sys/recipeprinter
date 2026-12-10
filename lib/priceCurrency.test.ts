@@ -142,3 +142,16 @@ describe("localizePriceText", () => {
     expect(localizePriceText("$4.99/mo", live, "GB")).toBe(`${formatPrice(425, "GBP", "GB")}/mo`);
   });
 });
+
+describe("Studio prices", () => {
+  test("Studio is twice Pro in every currency (within its rounding), so a gift is worth the same on either plan", () => {
+    for (const currency of ["USD", "CAD", "GBP", "EUR", "AUD", "NZD", "CNY", "JPY", "HKD", "SGD", "PLN", "CHF", "BRL"] as const) {
+      const { amounts } = priceSheetFor(currency);
+      for (const [studio, pro] of [["studio_monthly", "pro_monthly"], ["studio_annual", "pro_annual"]] as const) {
+        const ratio = amounts[studio] / amounts[pro];
+        expect(ratio, `${currency} ${studio}`).toBeGreaterThan(1.97);
+        expect(ratio, `${currency} ${studio}`).toBeLessThan(2.03);
+      }
+    }
+  });
+});

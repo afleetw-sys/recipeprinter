@@ -67,8 +67,8 @@ test("a project stops taking recipes at its capacity, every way they come in, an
   // A library or Paprika batch keeps the recipes that fit, in order.
   const batch = Array.from({ length: 70 }, (_, index) => readyItem(index));
   let landed = 0;
-  act(() => {
-    landed = result.current.addReadyRecipes(batch);
+  await act(async () => {
+    landed = await result.current.addReadyRecipes(batch);
   });
   expect(landed).toBeGreaterThan(0);
   expect(landed).toBeLessThan(batch.length);

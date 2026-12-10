@@ -5,7 +5,8 @@ import { track } from "@/lib/analytics";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { forgetPendingPrintAfterCheckout, rememberPendingPrintAfterCheckout } from "@/lib/proUpgradeIntent";
 import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, MULTI_RECIPE_FOUND_TRIGGER, REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
-import type { ProPurchaseOutcome } from "@/lib/useProPurchase";
+import type { PlanChoice, ProPurchaseOutcome } from "@/lib/useProPurchase";
+import { planForTrigger, STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 import { usePageDialogsStore } from "@/app/print/state/stores";
 
 /** Which Pro feature a completed purchase from `trigger` is credited to. */
@@ -33,7 +34,11 @@ export function useProCheckout({
   handleSaveProject,
   handlePrint,
 }: {
-  purchaseProAndContinue: (cycle: ProBillingCycle, onSettled: (outcome: ProPurchaseOutcome) => void) => Promise<void>;
+  purchaseProAndContinue: (
+    cycle: ProBillingCycle,
+    onSettled: (outcome: ProPurchaseOutcome) => void,
+    options?: { plan?: PlanChoice },
+  ) => Promise<void>;
   proUpgradeTrigger: string;
   setShowProUpgradeDialog: (show: boolean) => void;
   proLockFeature: () => "batch_print" | "card_size" | "font_size" | "theme";
@@ -79,8 +84,19 @@ export function useProCheckout({
     // before it (see that function's doc comment). Cleared the moment
     // `onSettled` actually runs, since that only happens when checkout
     // resolved in this same session and needs no persisted fallback.
-    if (trigger === "print_button") rememberPendingPrintAfterCheckout();
+    // Download sells Studio once it's live; buying it carries on to Download
+    // just as Pro carries on to Print.
+    const resumesPrint = trigger === "print_button" || trigger === STUDIO_TRIGGERS.download;
+    if (resumesPrint) rememberPendingPrintAfterCheckout();
     void purchaseProAndContinue(cycle, (outcome) => {
+      // A paying Pro member chose Studio (back from signing in, say): the
+      // dialog stays open, now offering "Switch to Studio", which opens the
+      // customer portal from the click (a portal can't open without one).
+      if (outcome === "switch-plan") {
+        forgetPendingPrintAfterCheckout();
+        setShowProUpgradeDialog(true);
+        return;
+      }
       forgetPendingPrintAfterCheckout();
       setShowProUpgradeDialog(false);
       setCookbookInsteadOpen(null);
@@ -89,7 +105,7 @@ export function useProCheckout({
         track("pro_feature_used", { feature: purchasedProFeature(trigger, proLockFeature) });
         if (cookPilotUser && autosaveEnabledForCurrentMode) void handleSaveProject();
       }
-      if (trigger === "print_button") void handlePrint();
-    });
+      if (resumesPrint) void handlePrint();
+    }, { plan: planForTrigger(trigger) });
   };
 }

@@ -1,0 +1,67 @@
+{
+ "aliases": [],
+ "custom_paywall_impressions": [],
+ "custom_paywall_impressions_capped": false,
+ "events": [
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e18-gift",
+    "country_code": null,
+    "currency": "USD",
+    "discount_amount": null,
+    "discount_identifier": null,
+    "discount_percentage": null,
+    "entitlement_ids": null,
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796923737348,
+    "expiration_at_ms": null,
+    "is_family_share": false,
+    "metadata": {},
+    "offer_code": null,
+    "presented_offering_context": {
+     "trace_id": "23eedf14-1617-4ebf-a2c4-b1e3d4c94a3e"
+    },
+    "presented_offering_id": "gift_2027",
+    "price": 19.99,
+    "price_in_purchased_currency": 19.99,
+    "product_display_name": "Gift a Cookbook (2 months of Studio)",
+    "product_id": "gift_studio_2mo",
+    "purchased_at_ms": 1796923737175,
+    "renewal_number": null,
+    "store": "RC_BILLING",
+    "takehome_percentage": 0.9559779889944973,
+    "transaction_id": "txRcb772ccd3c964c542b2058395889e42f00"
+   },
+   "type": "PURCHASES_NON_RENEWING_PURCHASE",
+   "uuid": "2befb0f4-e1e8-4b06-9cf2-f7ba1344dc45"
+  },
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e18-gift",
+    "country_code": null,
+    "currency": "USD",
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796923737336,
+    "invoice_id": "rcbin41706475509c4621addca758e10eaf12",
+    "is_family_share": false,
+    "offer_code": null,
+    "price_in_purchased_currency": 19.99,
+    "product_display_name": "Gift a Cookbook (2 months of Studio)",
+    "product_id": "gift_studio_2mo",
+    "purchased_at_ms": 1796923737295,
+    "store": "RC_BILLING",
+    "takehome_percentage": null
+   },
+   "type": "PURCHASES_INVOICE_ISSUANCE",
+   "uuid": "8e2048e2-7f78-42c0-8d2c-02b752e2fc03"
+  }
+ ],
+ "has_untracked_events": false,
+ "subscriber": {
+  "app_user_id": "sbx-e18-gift",
+  "first_seen": 1796923716867,
+  "last_seen": 1796923716867
+ }
+}

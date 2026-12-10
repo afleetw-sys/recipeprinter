@@ -18,9 +18,13 @@ export interface ChapterEditingDeps {
   sectionTitleForId: (sectionId: string) => string;
   setPendingDelete: Dispatch<SetStateAction<PendingDelete | null>>;
   itemIdsForSection: (sectionId: string) => string[];
+  /** Studio's gate for chapters (features/upgrade/studioGate.ts): false means
+      the Studio dialog opened instead and nothing changes. Moving a recipe
+      into a chapter the book has, and deleting one, never ask. */
+  allowChapters?: () => boolean;
 }
 
-export function useChapterEditing({ sections, sectionTitleForId, setPendingDelete, itemIdsForSection }: ChapterEditingDeps) {
+export function useChapterEditing({ sections, sectionTitleForId, setPendingDelete, itemIdsForSection, allowChapters = () => true }: ChapterEditingDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setPendingFocusNavId, setPendingRailChapterFocusId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -40,6 +44,7 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
     const visible = sections.findIndex((section) => section.id === sectionId);
     const neighbour = visible === -1 ? undefined : sections[visible + direction];
     if (!neighbour) return;
+    if (!allowChapters()) return;
     const metaSections = projectMeta.meta.sections;
     const from = metaSections.findIndex((section) => section.id === sectionId);
     const to = metaSections.findIndex((section) => section.id === neighbour.id);
@@ -47,6 +52,7 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
     projectMeta.reorderSections(from, to);
   }
   function addStructureSection() {
+    if (!allowChapters()) return;
     projectMeta.addSection("New chapter");
   }
   // Bottom-sheet reorder/structure surface for phones — the touch-native
@@ -54,6 +60,7 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
   // only in cookbook mode; the CSS keeps it off desktop entirely.
 
   function startSectionEdit(sectionId: string) {
+    if (!allowChapters()) return;
     // Seeded from what's actually printed (which may be hidden, i.e. ""), not
     // the chapter's organizational name — otherwise clicking in and clicking
     // straight back out of a hidden title would silently un-hide it by
@@ -103,6 +110,9 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
   }, [updateSection]);
   const editSectionTitle = useCallback(
     (sectionId: string, value: string) => {
+      // The first keystroke in a chapter title opens Studio's dialog, which
+      // is modal, so no later keystroke lands either.
+      if (!allowChapters()) return;
       setEditingSectionTitle(value);
       setNewSectionTitleId(null);
       // Moving to a different section's title must not discard the one still
@@ -113,6 +123,8 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
       if (sectionRenameTimerRef.current !== undefined) return;
       sectionRenameTimerRef.current = window.setTimeout(flushSectionRename, SECTION_RENAME_DEBOUNCE_MS);
     },
+    // allowChapters reads the gate's ref, so it never goes stale.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [flushSectionRename],
   );
   // Never strand a pending rename when the page goes away.
@@ -135,6 +147,7 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
     setNewSectionTitleId(null);
   }
   function renameSectionEverywhere(sectionId: string, value: string) {
+    if (!allowChapters()) return;
     projectMeta.renameSection(sectionId, value || undefined);
     // A section created from the organizer is also the active opener edit.
     // Keep that local textarea value synchronized so it cannot mask the title
@@ -142,6 +155,7 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
     if (editingSectionId === sectionId) setEditingSectionTitle(value);
   }
   function addSectionDivider() {
+    if (!allowChapters()) return;
     const title = "New chapter";
     const sectionId = projectMeta.addSection(title);
     setEditingSectionId(sectionId);
@@ -180,6 +194,7 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
    */
   const moveRecipeToNewSection = useCallback(
     (recipeId: string) => {
+      if (!allowChapters()) return;
       const sectionId = projectMeta.addSection("New chapter");
       projectMeta.moveItems([recipeId], sectionId, 0);
       setEditingSectionId(sectionId);

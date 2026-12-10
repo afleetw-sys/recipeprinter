@@ -7,16 +7,18 @@
  * reason, the sale banner's Claim Pro, and a plan chosen signed out. Moved out
  * of the page unchanged; its one effect only registers a window listener.
  */
+import { isStudioTrigger, planForTrigger, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
 import { useEffect, useRef, useState } from "react";
 import { rememberProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
-import { IMPORT_LIMIT_TRIGGER, proUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, proUpgradeCopy, type ProLockDetail } from "@/lib/proUpgradeCopy";
 import { rememberedImportUsage } from "@/lib/importMeter";
 import { activeProLockReasons, type ProLockReason } from "@/lib/recipePrinterPurchases";
 import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
 import { track } from "@/lib/analytics";
 import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
 import { DEFAULT_PHOTO_SCALE } from "@/lib/photoScale";
+import { DEFAULT_ART_SCALE, type ArtScale } from "@/lib/artScale";
 import { useBookSettingsStore, usePageDialogsStore, useProjectMetaStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
 import type { RecipePrintTemplate } from "@/components/RecipeCardPrint";
 import { revertProChoices } from "./revertProChoices";
@@ -33,10 +35,11 @@ export interface ProUpgradeDeps {
   fontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;
   elementTextSized: boolean;
   photoScale: 1 | 1.1 | 0.9;
+  artScale: ArtScale;
   pickTemplate: (template: RecipePrintTemplate) => void;
 }
 
-export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, pickTemplate }: ProUpgradeDeps) {
+export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, artScale, pickTemplate }: ProUpgradeDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { recipeChoice } = useRecipeChoiceStore();
   const { setProSignInCycle } = usePageDialogsStore();
@@ -66,7 +69,15 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     { themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked },
     proUpgradeTrigger,
   );
-  const proUpgradeDialogCopy = proUpgradeCopy(
+  /** The failed photo import whose card opened the hourly-limit paywall, for
+      its "Try another way" free way (`ProFreeWay` "another_way"). */
+  const imageLimitFailedIdRef = useRef<string | null>(null);
+  // Studio's book tools and downloads sell Studio once it's live
+  // (lib/studioUpgradeCopy.ts); every other trigger sells Pro.
+  const upgradePlan = planForTrigger(proUpgradeTrigger);
+  /** The dialog's words, given what the page knows about which free ways
+      (lib/proUpgradeCopy `ProFreeWay`) it can take right now. */
+  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay">) => upgradePlan === "studio" && isStudioTrigger(proUpgradeTrigger) ? studioUpgradeCopy(proUpgradeTrigger) : proUpgradeCopy(
     proUpgradeLockReasons,
     proUpgradeTrigger,
     // Read when the dialog renders: the refusal that opened it has just
@@ -78,6 +89,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     {
       // Print and download stop on a lock the dialog can clear (features/upgrade).
       revertable: proUpgradeTrigger === "print_button" || proUpgradeTrigger === "download_button",
+      ...freeWays,
       customized: [
         accent !== null && "accent color",
         posterColor !== null && "band color",
@@ -85,6 +97,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
         stacked && "layout",
         (fontScale !== DEFAULT_FONT_SCALE || elementTextSized) && "text size",
         photoScale !== DEFAULT_PHOTO_SCALE && "photo size",
+        artScale !== DEFAULT_ART_SCALE && "art size",
       ].filter((label): label is string => Boolean(label)),
     },
   );
@@ -113,6 +126,11 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     setProSignInCycle(undefined);
     track("paywall_viewed", { trigger, ...printPaywallReason(trigger) });
     setShowProUpgradeDialog(true);
+  }
+  /** The hourly photo limit's paywall, from that photo's failed card. */
+  function openImageLimitPaywall(failedId: string) {
+    imageLimitFailedIdRef.current = failedId;
+    openProUpgradeDialog(IMAGE_IMPORT_LIMIT_TRIGGER);
   }
   // The sale banner's "Claim Pro" (components/SaleBanner.tsx) opens this page's
   // own dialog, whose purchase updates the workspace, not a second one.
@@ -143,5 +161,5 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     });
   }
 
-  return { revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopy, handleProSignInRequired };
+  return { upgradePlan, revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, openImageLimitPaywall, imageLimitFailedIdRef, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopyFor, handleProSignInRequired };
 }

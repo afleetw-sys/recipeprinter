@@ -29,6 +29,12 @@ export const CARDS_FROM_COOKBOOK_KEY = "recipeprinter:cards-from-cookbook:v1";
     to be bought (see `ProjectMeta.fillFromProjectId`). */
 export const BOOK_FROM_CARDS_KEY = "recipeprinter:book-from-cards:v1";
 
+/** A paywall's "print just this recipe on its own" (`ProFreeWay` "solo")
+    leaves this for /print-cards, which starts a plain card job rather than
+    one printed from a cookbook, and /print, which says the job it came from
+    is still saved. Session storage: it only has to survive the navigation. */
+export const SOLO_CARDS_KEY = "recipeprinter:solo-cards:v1";
+
 /** One fingerprint per recipe field, keyed by field name. */
 export type FieldPrints = Record<string, string>;
 

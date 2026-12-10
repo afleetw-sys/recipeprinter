@@ -375,7 +375,7 @@ interface PrintDeckProps {
   onRemoveImport: (id: string) => void;
   /** Opens the Pro upgrade from a photo import that hit the free hourly
       limit. Omitted for an account that already has Pro. */
-  onUpgradeForImageImports?: () => void;
+  onUpgradeForImageImports?: (failedId: string) => void;
   /** The recipe an import was added BELOW, if any — the deck places its
       placeholder page right after that recipe, the way the rail does. */
   pendingAddAfterRecipeId: string | null;
@@ -1624,7 +1624,7 @@ export function PrintDeck(props: PrintDeckProps) {
                 onRemove={() => onRemoveImport(failedItem.id)}
                 // Only a failure Pro gets past: the hourly photo limit on recipe
                 // cards. Inside a cookbook it never offers Pro (`parseImages`).
-                onUpgrade={failedItem.offersPro ? onUpgradeForImageImports : undefined}
+                onUpgrade={failedItem.offersPro && onUpgradeForImageImports ? () => onUpgradeForImageImports(failedItem.id) : undefined}
               />
             </div>
           </div>
@@ -1676,7 +1676,7 @@ export function PrintDeck(props: PrintDeckProps) {
             introReset={activeIntroReset}
             elementSize={{
               styles: projectMeta.meta.pageLooks,
-              onChange: (page, element, size) => projectMeta.setElementStyle(page, element, { textSize: size }),
+              onChange: (page, element, size) => projectMeta.setElementStyle(page, element, { partScale: size, textSize: undefined }),
               proMarked: textSizeProMarked,
             }}
           />

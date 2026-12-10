@@ -4,6 +4,7 @@
  * The print page's top bar (the `header` feature, docs/print-architecture.md).
  * Moved out of the print page's JSX unchanged (A-3); calls no hooks.
  */
+import { ProBadge } from "@/components/ProBadge";
 import type { JSX } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -28,12 +29,15 @@ export interface HeaderPaneProps {
   handlePrint: (options?: { deferred?: boolean; }) => Promise<void>;
   printSpinner: boolean;
   cookbookLocked: boolean;
+  /** Download sells Studio (usePrintActions `downloadSellsStudio`): the
+      button says Download with a Studio tag, not "Buy & download". */
+  downloadSellsStudio?: boolean;
   hasGiftCredit: boolean;
   handleDownloadCards: (output: ExportOutput) => Promise<void>;
   handleNavigateHome: () => void;
 }
 
-export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, hasGiftCredit, handleDownloadCards, handleNavigateHome }: HeaderPaneProps) {
+export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, downloadSellsStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome }: HeaderPaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { coolPrint, cardDownloadBusy } = usePrintOutputStore();
   return (
@@ -138,7 +142,11 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveCon
                       the wrong currency and the wrong amount to anyone outside
                       the US, and would go stale the moment the product's price
                       changes. Checkout states the authoritative price. */}
-                  {cookbookLocked ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
+                  {cookbookLocked && downloadSellsStudio ? (
+          <>
+            Download <ProBadge variant="inline" plan="studio" tooltip="Downloading a cookbook is part of Studio" />
+          </>
+        ) : cookbookLocked ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
                 </button>
                 )}
                 {/* The other ways out, whichever one the main half is not.

@@ -13,7 +13,7 @@ import {
   proDeclineAskedOnDevice,
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
-import { GENERIC_COPY, type ProDialogImage } from "@/lib/proUpgradeCopy";
+import { GENERIC_COPY, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import {
   DEFAULT_PRO_CYCLE,
@@ -21,6 +21,7 @@ import {
   type ProBillingCycle,
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
+import { DEFAULT_STUDIO_CYCLE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_MONTHS,
   BLACK_FRIDAY_PRO_MONTHLY_PRICE,
@@ -37,6 +38,9 @@ const PRO_CYCLE_LABEL: Record<ProBillingCycle, string> = {
 // (Amelia, 2026-11-16). The order stays put when the cook picks the other one.
 const PRO_PLAN_CYCLES: ProBillingCycle[] =
   DEFAULT_PRO_CYCLE === "annual" ? ["annual", "monthly"] : ["monthly", "annual"];
+// Studio opens on monthly (settled with the prices).
+const STUDIO_PLAN_CYCLES: ProBillingCycle[] =
+  DEFAULT_STUDIO_CYCLE === "annual" ? ["annual", "monthly"] : ["monthly", "annual"];
 
 /** The one-tap answers to "Not upgrading today?", in display order. */
 const DECLINE_REASONS: { reason: ProDeclineReason; label: string }[] = [
@@ -78,9 +82,11 @@ export function ProUpgradeDialog({
   listHeading = GENERIC_COPY.listHeading,
   variant = "upgrade",
   onMakeCookbook,
-  revertLabel,
-  onRevert,
+  freeWay,
+  onFreeWay,
   signInFor,
+  plan = "pro",
+  onSwitchPlan,
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
@@ -116,17 +122,26 @@ export function ProUpgradeDialog({
       2026-12-03). One line under the fine print, not another section: the
       dialog says enough already. Closes this dialog, then runs. */
   onMakeCookbook?: () => void;
-  /** A lock's way out without Pro (`proUpgradeCopy`): small text at the end
-      of the body that puts the Pro choices back to free ones. */
-  revertLabel?: string;
-  /** Puts them back and closes the dialog, with no "why not?" question. */
-  onRevert?: () => void;
+  /** The way to carry on without Pro (`proUpgradeCopy`): small text at the
+      end of the body. Shown only with `onFreeWay`. */
+  freeWay?: ProFreeWay;
+  /** Takes that way and closes the dialog, with no "why not?" question. */
+  onFreeWay?: (way: ProFreeWay) => void;
   /** A plan already chosen elsewhere (the Add more paywall's toggle) by a
       cook who isn't signed in: open on the sign-in step for it, and start
       checkout for it once signed in. */
   signInFor?: ProBillingCycle;
+  /** Which plan this sells (lib/access/plans.ts `planFor`): Studio for book
+      design and downloads once Studio is live, Pro otherwise. */
+  plan?: "pro" | "studio";
+  /** A paying Pro member offered Studio: their plan is changed in the
+      customer portal, opened from this click (lib/planPortal.ts), never a
+      second checkout (decision D16). The plan cards then only show prices. */
+  onSwitchPlan?: () => void;
 }) {
   const gift = variant === "gift";
+  const studio = plan === "studio";
+  const planCycles = studio ? STUDIO_PLAN_CYCLES : PRO_PLAN_CYCLES;
   const [step, setStep] = useState<"plan" | "signin" | "decline">(() =>
     signInFor && !cookPilotUser ? "signin" : "plan",
   );
@@ -134,8 +149,11 @@ export function ProUpgradeDialog({
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherText, setOtherText] = useState("");
   // Monthly during the sale (the deal "Claim offer" points at), else the default.
-  const [selectedCycle, setSelectedCycle] = useState<ProBillingCycle>(() => signInFor ?? proCycleToOpenOn());
-  const [saleLive] = useState(() => isBlackFridayLive());
+  const [selectedCycle, setSelectedCycle] = useState<ProBillingCycle>(
+    () => signInFor ?? (studio ? DEFAULT_STUDIO_CYCLE : proCycleToOpenOn()),
+  );
+  // The sale was Pro's; Studio is never on it.
+  const [saleLive] = useState(() => !studio && isBlackFridayLive());
   const saleTitle = saleLive && title === GENERIC_COPY.title;
   const [pendingCycle, setPendingCycle] = useState<ProBillingCycle | null>(signInFor ?? null);
   const uid = cookPilotUser?.uid ?? null;
@@ -174,11 +192,11 @@ export function ProUpgradeDialog({
   function selectCycle(cycle: ProBillingCycle) {
     if (cycle === selectedCycle) return;
     setSelectedCycle(cycle);
-    track("pro_plan_selected", { cycle });
+    track("pro_plan_selected", { cycle, plan });
   }
 
   function handleContinue(cycle: ProBillingCycle) {
-    track("pro_continue_clicked", { cycle });
+    track("pro_continue_clicked", { cycle, plan });
     setPendingCycle(cycle);
     if (cookPilotUser) {
       onChoose(cycle);
@@ -215,12 +233,17 @@ export function ProUpgradeDialog({
   }
 
   const closeDisabled = busy;
-  const { label: price, annualPerMonth, annualTotal } = useVisitorPrices();
+  const visitorPrices = useVisitorPrices();
+  const price = visitorPrices.label;
+  const annualPerMonth = studio ? visitorPrices.studioAnnualPerMonth : visitorPrices.annualPerMonth;
+  const annualTotal = studio ? visitorPrices.studioAnnualTotal : visitorPrices.annualTotal;
   // Annual reads as a monthly figure, so the two plans compare like for like,
   // and always says what it charges once a year right beside it.
   const billedYearly = `Billed yearly at ${annualTotal}`;
   // The plan cards add their own " / month", so the monthly price drops its "/mo".
-  const monthlyAmount = price(PRO_PRICE_FALLBACKS.monthly).replace(/\s*\/\s*mo\.?$/i, "");
+  const monthlyAmount = studio
+    ? visitorPrices.studioMonthly
+    : price(PRO_PRICE_FALLBACKS.monthly).replace(/\s*\/\s*mo\.?$/i, "");
   // During the sale Monthly is $2.49 for its first 3 months (lib/blackFriday.ts).
   const saleMonthlyAmount = price(BLACK_FRIDAY_PRO_MONTHLY_PRICE);
 
@@ -381,15 +404,16 @@ export function ProUpgradeDialog({
               {/* The way out without Pro, as small as Amelia asked for
                   (2026-12-07), but always there when a choice blocked
                   Print: getting stuck with no idea how to fix it was worse. */}
-              {revertLabel && onRevert && (
+              {freeWay && onFreeWay && (
                 <>
                   {" "}
                   <button
                     type="button"
+                    data-free-way={freeWay.kind}
                     className="inline border-0 bg-transparent p-0 text-cp-small text-ink-soft underline underline-offset-2 hover:text-ink"
-                    onClick={onRevert}
+                    onClick={() => onFreeWay(freeWay)}
                   >
-                    {revertLabel}
+                    {freeWay.label}
                   </button>
                 </>
               )}
@@ -419,7 +443,7 @@ export function ProUpgradeDialog({
           {gift ? null : (
           <>
           <div role="radiogroup" aria-label="Billing plan" className="pro-plan-options mt-cp-3">
-            {PRO_PLAN_CYCLES.map((cycle) => {
+            {planCycles.map((cycle) => {
               const selected = cycle === selectedCycle;
               return (
                 <button
@@ -457,21 +481,40 @@ export function ProUpgradeDialog({
               );
             })}
           </div>
+          {/* Monthly Studio's promise, a reason to say yes rather than fine
+              print ("Subscribing with confidence", pricing plan): kept by
+              components/StudioDoneReminder.tsx after the book's download.
+              Annual is a year chosen on purpose, so it isn't promised. */}
+          {studio && selectedCycle === "monthly" && (
+            <p className="mt-cp-3 flex items-start gap-cp-2 rounded-lg border border-line px-cp-3 py-cp-2 text-left text-cp-small text-ink">
+              <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
+              <span>{STUDIO_MONTHLY_PROMISE}</span>
+            </p>
+          )}
           <button
             type="button"
             className="btn btn-primary w-full"
             disabled={busy}
-            onClick={() => handleContinue(selectedCycle)}
+            onClick={() => {
+              if (studio && onSwitchPlan) {
+                track("pro_continue_clicked", { cycle: selectedCycle, plan, switchPlan: true });
+                onSwitchPlan();
+                return;
+              }
+              handleContinue(selectedCycle);
+            }}
           >
-            {saleLive && selectedCycle === "monthly" ? "Claim offer" : ctaLabel}
+            {studio && onSwitchPlan ? "Switch to Studio" : saleLive && selectedCycle === "monthly" ? "Claim offer" : ctaLabel}
           </button>
           <p className="text-center text-cp-label text-ink-soft">
             {/* What the sale price turns into, said once, in the fine print. */}
-            {saleLive && selectedCycle === "monthly"
-              ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
-              : "Cancel any time from Settings."}
+            {studio && onSwitchPlan
+              ? "Studio starts today, and you're refunded for the Pro time you haven't used."
+              : saleLive && selectedCycle === "monthly"
+                ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
+                : "Cancel any time from Settings."}
           </p>
-          {onMakeCookbook && (
+          {onMakeCookbook && !studio && (
             <p className="text-center text-cp-label text-ink-soft">
               Making a cookbook?{" "}
               <button

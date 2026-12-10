@@ -30,6 +30,7 @@ export function AddRecipeDialog({
   onSourceUsed,
   libraryLocked = false,
   librarySingleSelect = false,
+  bookRoom = null,
   onLibraryLockedTap,
   chapterTarget,
   bookRecipes,
@@ -44,7 +45,7 @@ export function AddRecipeDialog({
   onAddUrl: (url: string) => void;
   onAddImageFiles: (files: File[], label: string) => void;
   onAddText: (text: string) => void;
-  onAddReadyRecipes: (recipes: QueueItem[]) => number;
+  onAddReadyRecipes: (recipes: QueueItem[]) => number | Promise<number>;
   /** The source this project was last filled from, and therefore the one this
       opens on. See `PrintProjectSettings.lastImportSource`. */
   lastSource: ImportTab;
@@ -55,6 +56,8 @@ export function AddRecipeDialog({
   libraryLocked?: boolean;
   /** See `ImportPanel`'s own `librarySingleSelect` doc. */
   librarySingleSelect?: boolean;
+  /** See `ImportPanel`'s own `bookRoom` doc. */
+  bookRoom?: number | null;
   /** Opens the Pro upgrade dialog — only ever called while `libraryLocked`. */
   onLibraryLockedTap?: () => void;
   /**
@@ -247,6 +250,7 @@ export function AddRecipeDialog({
           }}
           libraryLocked={libraryLocked}
           librarySingleSelect={librarySingleSelect}
+          bookRoom={bookRoom}
           onLibraryLockedTap={onLibraryLockedTap}
         />
         )}

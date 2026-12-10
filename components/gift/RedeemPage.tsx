@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import Link from "next/link";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { GiftIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
-import { formatGiftCode, giftUrl, normalizeGiftCode } from "@/lib/giftProduct";
+import { formatGiftCode, giftTitle, giftUrl, isCookbookGift, normalizeGiftCode } from "@/lib/giftProduct";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { GiftReveal } from "@/components/gift/GiftReveal";
 import { giftCardFace, giftCardQrDataUrl, normalizeGiftCardDesign } from "@/lib/giftCard";
@@ -35,6 +35,8 @@ const FAILURE: Record<Extract<RedeemResult, { ok: false }>["reason"], string> = 
   already_redeemed: "This gift has already been redeemed.",
   void: "This gift was refunded, so it can't be redeemed.",
   own_gift: "This is a gift you bought. Send it to the person it's for, and they'll redeem it.",
+  // DRAFT, for Amelia's review with the gift terms (D19).
+  already_have: "You already have Pro for good, so this gift is still unused. Pass it on to someone who'd love it.",
 };
 
 type Outcome = Extract<RedeemResult, { ok: true }>;
@@ -136,11 +138,11 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
         // The buyer can keep their own gift, once they've said so (Amelia, 2026-12-02).
         setOwnCode(normalized);
       } else if (result.ok) {
-        track("gift_redeemed", result.kind === "pro_year" ? { kind: result.kind, fulfillment: result.fulfillment } : { kind: result.kind });
+        track("gift_redeemed", result.kind === "cookbook" ? { kind: result.kind } : { kind: result.kind, fulfillment: result.fulfillment });
         setOutcome(result);
-        // The same "You're on Pro" as a purchase, once the year is on the
+        // The same "You're on Pro" as a purchase, once the time is on the
         // account (Amelia, 2026-12-02). Not while it's still being granted.
-        if (result.kind === "pro_year" && result.fulfillment !== "pending") announceProWelcome({ gift: true });
+        if (result.kind !== "cookbook" && result.fulfillment !== "pending") announceProWelcome({ gift: true });
       } else {
         setError(FAILURE[result.reason] ?? FAILURE.not_found);
       }
@@ -227,7 +229,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
             </h1>
             {preview.gift.redeemedByYou && (
               <div className="mt-cp-5">
-                {preview.gift.kind === "cookbook" ? (
+                {isCookbookGift(preview.gift.kind) ? (
                   <CookbookStartButton />
                 ) : (
                   <Link href="/" className="btn btn-primary">
@@ -241,12 +243,14 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
           <>
             <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">
               {preview
-                ? `${preview.gift.fromName ? `${preview.gift.fromName} gave you` : "You've been given"} ${preview.gift.kind === "cookbook" ? "a cookbook" : "a year of Pro"}`
+                ? `${preview.gift.fromName ? `${preview.gift.fromName} gave you` : "You've been given"} ${giftTitle(preview.gift.kind).toLowerCase().replace("recipeprinter", "RecipePrinter")}`
                 : "Redeem a gift"}
             </h1>
             <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
               {preview
-                ? preview.gift.kind === "cookbook"
+                ? preview.gift.kind === "studio_2mo"
+                  ? "Two months to turn your favorite recipes into as many printed cookbooks as you like. Start whenever you're ready, and there's nothing to pay."
+                  : preview.gift.kind === "cookbook"
                   ? "Turn your favorite recipes into a printed cookbook. Start whenever you're ready, and there's nothing to pay."
                   : "A year of every RecipePrinter theme, 4x6 cards and unlimited recipe imports. There's nothing to pay."
                 : "Enter the code from your gift card."}{" "}
@@ -327,6 +331,28 @@ function Redeemed({ outcome }: { outcome: Outcome }) {
     );
   }
   const until = outcome.endsAtMs ? new Date(outcome.endsAtMs).toLocaleDateString(undefined, { dateStyle: "long" }) : null;
+  // Studio, given outright (Gift a Cookbook once Studio is on sale) or as
+  // the plan a Year gift extended for a Studio member (decision D6).
+  // DRAFT copy, for Amelia's review with the gift terms.
+  if (outcome.kind === "studio_2mo" || outcome.entitlement === "studio") {
+    return (
+      <>
+        <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">
+          {outcome.kind === "studio_2mo" ? "Your cookbook gift is ready" : "Your gift is on your plan"}
+        </h1>
+        <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
+          {outcome.fulfillment === "extension"
+            ? `Your Studio renewal moved back${until ? `, to ${until}` : ""}.`
+            : until
+              ? `Make and download as many cookbooks as you like, with every Studio tool, until ${until}.`
+              : "Make and download as many cookbooks as you like, with every Studio tool. It can take a minute to show on your account."}
+        </p>
+        <div className="mt-cp-5">
+          <CookbookStartButton />
+        </div>
+      </>
+    );
+  }
   return (
     <>
       <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">You have a year of Pro</h1>

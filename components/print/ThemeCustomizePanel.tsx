@@ -1,11 +1,19 @@
 "use client";
 
-import { useId, useState, type CSSProperties } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { ProBadge } from "@/components/ProBadge";
 import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ICON_SIZE, UndoIcon } from "@/components/icons";
 import { StepSizeControl, TextSizeControl } from "@/components/print/TextSizeControl";
 import { SizeDropdown } from "@/components/print/TextFieldToolbar";
-import type { FontScale } from "@/lib/fontScale";
+import { DEFAULT_FONT_SCALE, FONT_SCALES, FONT_SCALE_LABELS, type FontScale } from "@/lib/fontScale";
+import {
+  ART_SCALES,
+  ART_SCALE_LABELS,
+  DEFAULT_ART_SCALE,
+  hasSizeableArt,
+  normalizeArtScale,
+  type ArtScale,
+} from "@/lib/artScale";
 import {
   DEFAULT_PHOTO_SCALE,
   PHOTO_SCALES,
@@ -53,6 +61,8 @@ export function ThemeCustomizePanel({
   setFontScale,
   photoScale,
   setPhotoScale,
+  artScale,
+  setArtScale,
   accent,
   setAccent,
   posterColor,
@@ -84,6 +94,9 @@ export function ThemeCustomizePanel({
   setFontScale: (value: FontScale) => void;
   photoScale: PhotoScale;
   setPhotoScale: (value: PhotoScale) => void;
+  /** The theme illustration's size (lib/artScale.ts). */
+  artScale: ArtScale;
+  setArtScale: (value: ArtScale) => void;
   /** The theme's accent color, null for its own (lib/themeAccent.ts). */
   accent: AccentColor | null;
   setAccent: (value: AccentColor | null) => void;
@@ -205,29 +218,58 @@ export function ThemeCustomizePanel({
         proMarked={proMarked}
       />
 
-      <TextSizeControl fontScale={fontScale} setFontScale={setFontScale} proMarked={proMarked} />
+      {/* One Size for the whole page: text, photo and art together
+          (Amelia, 2026-12-10), each moved the same number of steps, so a
+          photo or art size fine-tuned below keeps its difference. */}
+      <StepSizeControl
+        label="Size"
+        steps={FONT_SCALES}
+        labels={FONT_SCALE_LABELS}
+        value={fontScale}
+        defaultValue={DEFAULT_FONT_SCALE}
+        onChange={(next) => {
+          const moved = FONT_SCALES.indexOf(next) - FONT_SCALES.indexOf(fontScale);
+          if (moved === 0) return;
+          setFontScale(next);
+          setPhotoScale(stepBy(PHOTO_SCALES, photoScale, moved));
+          setArtScale(stepBy(ART_SCALES, artScale, moved));
+        }}
+        proMarked={proMarked}
+        proTooltip="This size is Pro"
+      />
 
-      {setPartSize && (
-        <EachPartSizes
-          fontScale={fontScale}
-          sizes={partSizes}
-          setSize={setPartSize}
-          proMarked={proMarked}
-        />
-      )}
-
-      {photosShown && (
-        <StepSizeControl
-          label={photoLabel}
-          steps={PHOTO_SCALES}
-          labels={PHOTO_SCALE_LABELS}
-          value={normalizePhotoScale(photoScale)}
-          defaultValue={DEFAULT_PHOTO_SCALE}
-          onChange={setPhotoScale}
-          proMarked={proMarked}
-          proTooltip="This photo size is Pro"
-        />
-      )}
+      <FineTuneSizes
+        sizes={partSizes}
+        setSize={setPartSize}
+        proMarked={proMarked}
+        open={fontScale !== DEFAULT_FONT_SCALE || photoScale !== DEFAULT_PHOTO_SCALE || artScale !== DEFAULT_ART_SCALE}
+      >
+        <TextSizeControl fontScale={fontScale} setFontScale={setFontScale} proMarked={proMarked} />
+        {photosShown && (
+          <StepSizeControl
+            label={photoLabel}
+            steps={PHOTO_SCALES}
+            labels={PHOTO_SCALE_LABELS}
+            value={normalizePhotoScale(photoScale)}
+            defaultValue={DEFAULT_PHOTO_SCALE}
+            onChange={setPhotoScale}
+            proMarked={proMarked}
+            proTooltip="This photo size is Pro"
+          />
+        )}
+        {hasSizeableArt(template) && (
+          <StepSizeControl
+            label="Art size"
+            steps={ART_SCALES}
+            labels={ART_SCALE_LABELS}
+            value={normalizeArtScale(artScale)}
+            defaultValue={DEFAULT_ART_SCALE}
+            onChange={setArtScale}
+            proMarked={proMarked}
+            proTooltip="This art size is Pro"
+          />
+        )}
+      </FineTuneSizes>
 
       {/* Pinned to the panel's foot, under whatever scrolls above it. A
           theme as it ships has nothing to reset, so the foot just says so. */}
@@ -502,27 +544,32 @@ const REPEATED_PARTS: Array<{
  * A part shows here once some page draws it, since its size in points
  * is read off the page (each theme sets its own).
  */
-function EachPartSizes({
-  fontScale,
+function FineTuneSizes({
   sizes,
   setSize,
   proMarked,
+  open: openAtStart,
+  children,
 }: {
-  fontScale: number;
   sizes: PageLooks | undefined;
-  setSize: (address: string, part: string, size: number | undefined) => void;
+  /** Absent: no per-part rows, only the steps in `children`. */
+  setSize?: (address: string, part: string, size: number | undefined) => void;
   proMarked: boolean;
+  /** Something above the parts is already off its default. */
+  open: boolean;
+  /** Text, photo and art sizes, each on its own: above the parts. */
+  children: ReactNode;
 }) {
-  const sizeOf = (part: (typeof REPEATED_PARTS)[number]) => ownPageElements(sizes, part.address)?.[part.element]?.textSize;
+  const styleOf = (part: (typeof REPEATED_PARTS)[number]) => ownPageElements(sizes, part.address)?.[part.element];
+  const sizeOf = (part: (typeof REPEATED_PARTS)[number]) => styleOf(part)?.partScale ?? styleOf(part)?.textSize;
   // Closed until wanted: most books only ever need Text size. Open from the
   // start when some part already has a size of its own, so it isn't hidden.
-  const [open, setOpen] = useState(() => REPEATED_PARTS.some((part) => sizeOf(part) !== undefined));
+  const [open, setOpen] = useState(() => openAtStart || REPEATED_PARTS.some((part) => sizeOf(part) !== undefined));
   const drawn = (part: (typeof REPEATED_PARTS)[number]) =>
     document.querySelector<HTMLElement>(
       `.recipe-page-canvas [data-element-page^="${part.page}"][data-element="${part.element}"]`,
     );
-  const parts = typeof document === "undefined" ? [] : REPEATED_PARTS.filter((part) => drawn(part));
-  if (parts.length === 0) return null;
+  const parts = typeof document === "undefined" || !setSize ? [] : REPEATED_PARTS.filter((part) => drawn(part));
   return (
     <div className="recipe-config-section recipe-customize__parts">
       <button
@@ -537,10 +584,13 @@ function EachPartSizes({
       </button>
       {open && (
         <div id="recipe-customize-part-rows" className="recipe-customize__parts-body">
+          {children}
+          {parts.length > 0 && (
+          <>
           <p className="recipe-customize__parts-hint">
             {parts.some((part) => part.ownDefault)
-              ? "Text size still moves them all, except the footer."
-              : "Text size still moves them all."}
+              ? "Size and Text size still move them all, except the footer."
+              : "Size and Text size still move them all."}
           </p>
           <div className="recipe-customize__part-rows">
             {parts.map((part) => (
@@ -550,17 +600,24 @@ function EachPartSizes({
                   partLabel={part.label}
                   partHeading={false}
                   getNode={() => drawn(part)}
-                  defaultScale={part.ownDefault ? 1 : fontScale}
-                  size={sizeOf(part)}
+                  style={styleOf(part)}
                   maxScale={part.maxScale}
                   proMarked={proMarked}
-                  onChange={(size) => setSize(part.address, part.element, size)}
+                  onChange={(size) => setSize?.(part.address, part.element, size)}
                 />
               </div>
             ))}
           </div>
+          </>
+          )}
         </div>
       )}
     </div>
   );
+}
+
+/** `value` moved `by` steps along `steps`, stopping at either end. */
+function stepBy<T extends number>(steps: readonly T[], value: T, by: number): T {
+  const at = Math.max(0, steps.indexOf(value));
+  return steps[Math.min(steps.length - 1, Math.max(0, at + by))]!;
 }

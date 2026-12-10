@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PriceText } from "@/components/PriceText";
 import { CustomerQuote } from "@/components/seo/CustomerQuote";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
+import { STUDIO_LIVE } from "@/lib/marketingFacts";
 import { FEATURE_IMAGES, LANDING_IMAGE_QUALITY } from "@/lib/seoAssets";
 
 /**
@@ -63,10 +64,10 @@ export function CookbookProof({
       ),
     },
     {
-      title: "Pay once, print anywhere.",
+      title: STUDIO_LIVE ? "Download once, print anywhere." : "Pay once, print anywhere.",
       text: (
         <PriceText>
-          {`${COOKBOOK_PRICE_FALLBACK} gets you the cookbook as a PDF you keep. Print it at home or take it to a print shop or an online book printer as many times as you want, and just pay them for the printing.`}
+          {`${STUDIO_LIVE ? "Studio gets you the cookbook as a PDF you keep." : `${COOKBOOK_PRICE_FALLBACK} gets you the cookbook as a PDF you keep.`} Print it at home or take it to a print shop or an online book printer as many times as you want, and just pay them for the printing.`}
         </PriceText>
       ),
     },
@@ -78,8 +79,14 @@ export function CookbookProof({
       title: "Yours to keep editing.",
       text: (
         <>
-          Add next year&rsquo;s recipes to the same cookbook and download it again at no extra cost. Each new
-          cookbook is its own purchase.
+          {STUDIO_LIVE ? (
+            <>Your cookbook stays saved, so next year&rsquo;s recipes can go straight in, and you download it again whenever you&rsquo;re ready.</>
+          ) : (
+            <>
+              Add next year&rsquo;s recipes to the same cookbook and download it again at no extra cost. Each new
+              cookbook is its own purchase.
+            </>
+          )}
         </>
       ),
     },

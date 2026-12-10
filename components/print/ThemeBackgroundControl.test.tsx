@@ -22,6 +22,8 @@ function renderPanel(template: RecipePrintTemplate) {
       setFontScale={() => {}}
       photoScale={1}
       setPhotoScale={() => {}}
+      artScale={1}
+      setArtScale={() => {}}
       accent={null}
       setAccent={() => {}}
       posterColor={null}

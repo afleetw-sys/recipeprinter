@@ -49,6 +49,8 @@ describe("Customize theme's Fine-tune sizes rows", () => {
           setFontScale={() => {}}
           photoScale={1}
           setPhotoScale={() => {}}
+          artScale={1}
+          setArtScale={() => {}}
           accent={null}
           setAccent={() => {}}
           posterColor={null}

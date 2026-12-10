@@ -1,5 +1,8 @@
 import type { FeatureCard } from "@/lib/seoAssets";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
+import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
+import { STUDIO_LIVE } from "@/lib/marketingFacts";
+import { CARD_DOWNLOAD_FORMATS_PHRASE, FREE_THEMES_PHRASE } from "@/lib/marketingFacts";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The feature runs /features and /how-it-works are built from.
@@ -30,13 +33,13 @@ export const IMPORT_CARDS: FeatureCard[] = [
     heading: "Ad-free imports",
     image: "before-after",
     body:
-      "The title, ingredients, instructions, prep time, cook time, and servings come across when the page has them. Ads, pop-ups, comments, autoplay video, and the story before the recipe do not.",
+      "The title, photo, ingredients, instructions, prep and cook times, oven temperature, and servings come across when the page has them. Ads, pop-ups, comments, autoplay video, and the story before the recipe do not.",
   },
   {
-    heading: "Links, photos, screenshots, and text",
+    heading: "Links, photos, screenshots, PDFs, and text",
     image: "paste-in-app",
     body:
-      "Whichever one you have, it comes out the same way: a printable recipe you can hold. A Pinterest pin, an Instagram or TikTok link, a photo of an old recipe card, a paragraph pasted out of a message.",
+      "Whichever one you have, it comes out the same way: a printable recipe you can hold. A Pinterest pin, an Instagram or TikTok link, a photo of an old recipe card, a recipe PDF, a paragraph pasted out of a message.",
   },
   {
     // Lived under "everything else" until it was pointed out that an import
@@ -44,7 +47,7 @@ export const IMPORT_CARDS: FeatureCard[] = [
     heading: "Paprika and CookPilot import",
     image: "cookpilot-export",
     body:
-      "Open a Paprika export file, or sign in to CookPilot, and add the recipes you want to print. A Paprika file is read in your browser, so nothing is uploaded.",
+      "Open a Paprika export file, or sign in to CookPilot, and add the recipes you want to print. A Paprika file is read in your browser, so the file is never uploaded.",
   },
 ];
 
@@ -53,7 +56,7 @@ export const YOURS_CARDS: FeatureCard[] = [
     heading: "Inline editing",
     image: "inline-editing",
     body:
-      "The title, ingredients, and steps are editable right on the card. Correct an amount, drop a step you don't need, or reword a line to say what you actually do.",
+      "The title, ingredients, and steps are editable right on the card. Correct an amount, drop a step you don't need, or reword a line the way you make it.",
   },
   {
     heading: "Photos on the card",
@@ -65,7 +68,7 @@ export const YOURS_CARDS: FeatureCard[] = [
     heading: "Premium print themes",
     image: "multi-themes",
     body:
-      "A theme changes a card's type, its border, and how the photo sits, without touching the recipe. Switch themes and the whole batch follows, so a stack printed in one go looks like a set. Two are free; every other theme comes with RecipePrinter Pro.",
+      `A theme changes a card's type, its border, and how the photo sits, without touching the recipe. Switch themes and every card follows, so a stack printed at once looks like a set. ${FREE_THEMES_PHRASE} are free; every other theme comes with RecipePrinter Pro.`,
   },
 ];
 
@@ -82,13 +85,13 @@ export const PRINT_CARDS: FeatureCard[] = [
     heading: "Print several recipes at once",
     image: "pdf-search",
     body:
-      "Add as many recipes as you like and print them all at once, for a recipe binder, a week of dinners, or a family cookbook. That's RecipePrinter Pro. One recipe at a time prints or saves as a PDF free, no account needed.",
+      `Add as many recipes as you like and print them all at once, or download them as one PDF, for a recipe binder or a week of dinners. That's RecipePrinter Pro. One recipe at a time prints or downloads as a ${CARD_DOWNLOAD_FORMATS_PHRASE} free, no account needed.`,
   },
   {
     heading: "Cookbook builder",
     image: "bound-cookbook",
     body:
-      `Sort your recipes into chapters and choose a cover, and RecipePrinter builds the table of contents and page numbers. Print it at home for a 3-ring binder, or send it to a print shop for a spiral-bound or hardcover book. Preview up to 10 recipes free; ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download or print it and add more recipes.`,
+      `Sort your recipes into chapters and choose a cover, and RecipePrinter builds the table of contents and page numbers. Print it at home for a 3-ring binder, or send it to a print shop for a spiral-bound or hardcover book. ${STUDIO_LIVE ? "Make and preview it free; RecipePrinter Studio lets you download it." : `Preview up to ${FREE_COOKBOOK_RECIPES} recipes free; ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more recipes. It's separate from RecipePrinter Pro.`}`,
   },
 ];
 

@@ -7,7 +7,7 @@ import { forgetProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { track } from "@/lib/analytics";
 import { User } from "firebase/auth";
-import { ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { ProUpgradeCopy, type ProFreeWay } from "@/lib/proUpgradeCopy";
 import { Dispatch, SetStateAction } from "react";
 import { ProBillingCycle } from "@/lib/proProduct";
 import { usePageDialogsStore } from "@/app/print/state/stores";
@@ -24,11 +24,16 @@ export interface ProUpgradePaneProps {
   proUpgradeTrigger: string;
   makeCookbookOffered: boolean;
   openMakeCookbook: () => void;
-  revertToFree: () => void;
+  /** The dialog's way on without Pro (`ProFreeWay`), taken by the page. */
+  takeFreeWay: (way: ProFreeWay) => void;
   beginCookbookBuild: (options?: { offerAfter?: boolean; followImport?: boolean }) => void;
+  /** Which plan the dialog sells (useProUpgrade's `upgradePlan`). */
+  upgradePlan: "pro" | "studio";
+  /** Set for a paying Pro member: opens the customer portal to change plan. */
+  switchToStudio?: () => void;
 }
 
-export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered, openMakeCookbook, revertToFree, beginCookbookBuild }: ProUpgradePaneProps) {
+export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered, openMakeCookbook, takeFreeWay, beginCookbookBuild, upgradePlan, switchToStudio }: ProUpgradePaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { proSignInCycle } = usePageDialogsStore();
   return (
@@ -61,8 +66,10 @@ export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, p
                   else beginCookbookBuild({ offerAfter: true });
                 }
           }
-          onRevert={revertToFree}
+          onFreeWay={takeFreeWay}
           signInFor={proSignInCycle}
+          plan={upgradePlan}
+          onSwitchPlan={upgradePlan === "studio" ? switchToStudio : undefined}
         />
       )}
     </>

@@ -1,10 +1,35 @@
 import type { Metadata } from "next";
 import { pageMetadata, SITE_NAME } from "@/lib/seo";
 import type { ImportTab } from "@/types/recipe";
-import { PRO_ANNUAL_PRICE_FALLBACK, PRO_MONTHLY_PRICE_FALLBACK } from "@/lib/proProduct";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
 import { PAPRIKA_EXPORT_GROUPS, PAPRIKA_EXPORT_SENTENCE } from "@/lib/paprikaExportSteps";
 import { FREE_COOKBOOK_RECIPES, FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
+import {
+  CARD_DOWNLOAD_FORMATS_PHRASE,
+  CARD_DOWNLOAD_STEP,
+  CARD_DOWNLOAD_STEP_SENTENCE,
+  CARD_IMAGE_FORMATS_PHRASE,
+  FREE_IMPORTS_PHRASE,
+  FREE_THEMES_PHRASE,
+  PRO_ANNUAL_PRICE,
+  PRO_INCLUDES_PHRASE,
+  PRO_PRICE_SENTENCE,
+  PRO_SHORT_PHRASE,
+  SEASONAL_THEMES_PHRASE,
+  GIFT_COOKBOOK_PRICE,
+  STUDIO_LIVE,
+  STUDIO_MONTHLY_PRICE,
+  STUDIO_MONTHLY_PROMISE,
+  STUDIO_PRICE_SENTENCE,
+} from "@/lib/marketingFacts";
+
+/**
+ * A sentence as it reads today, then once Studio is live (lib/marketingFacts.ts
+ * `STUDIO_LIVE`), so every page switches with the product and goes back if the
+ * flag is turned off. Each page keeps its own words; monthly Studio's promise
+ * is said once per page, in the answer about what it costs.
+ */
+const whenStudio = (before: string, after: string) => (STUDIO_LIVE ? after : before);
 
 /** Icon slugs a value-prop chip can use, resolved to real icons in the template. */
 export type SeoIconKey =
@@ -459,8 +484,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         text: "Choose a full page, or a 4×6 card with Pro, keep or drop the photo, and make any edits you want before you print.",
       },
       {
-        name: "Print or save as PDF",
-        text: "Send it to your printer, or choose Save as PDF in the print dialog to keep a copy on your phone or computer.",
+        name: "Print or download a PDF",
+        text: `Send it to your printer, or ${CARD_DOWNLOAD_STEP} to keep a copy on your phone or computer.`,
       },
     ],
     featureSections: [
@@ -484,7 +509,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "For the pages that fight back",
         image: "paste-in-app",
         body:
-          "Some recipes hide behind a login, sit on a site that blocks importers, or live only in a video's description. When a link won't import cleanly, paste the recipe text or upload a screenshot, and RecipePrinter structures it into the same clean printout.",
+          "Some recipes hide behind a login or sit on a site that blocks importers. When a link won't import cleanly, paste the recipe text or upload a screenshot, and RecipePrinter structures it into the same clean printout.",
       },
     ],
     faqHeading: "Questions about printing from a website",
@@ -497,12 +522,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I save the recipe as a PDF instead of printing?",
         answer:
-          "Yes. RecipePrinter builds a print-ready page, so in the print dialog you can choose Save as PDF and keep a clean copy on your phone or computer to print whenever you want.",
+          `Yes. ${CARD_DOWNLOAD_STEP_SENTENCE} to download a clean copy to your phone or computer and print it whenever you want. It downloads as a ${CARD_IMAGE_FORMATS_PHRASE} picture too.`,
       },
       {
         question: "Can I do this from my phone?",
         answer:
-          "Yes. Paste the link in a phone browser and set the recipe up there, then use the phone's own print dialog to reach a wireless printer, or choose Save as PDF and print it from a computer later.",
+          `Yes. Paste the link in a phone browser and set the recipe up there, then print to a wireless printer, or ${CARD_DOWNLOAD_STEP} and print it from a computer later.`,
       },
       {
         question: "Can I print several recipes in one go?",
@@ -563,8 +588,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         text: "Fix an amount or reword a step right on the page. Choose a full page or a 4×6 card (with Pro), pick a theme, and keep or drop the photo.",
       },
       {
-        name: "Print it or save a PDF",
-        text: "Send it to your printer, or choose Save as PDF to keep a clean copy.",
+        name: "Print it or download a PDF",
+        text: `Send it to your printer, or ${CARD_DOWNLOAD_STEP} to keep a clean copy.`,
       },
     ],
     featureSections: [
@@ -599,12 +624,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What about pop-ups and cookie banners?",
         answer:
-          "They never reach the printer. Those overlays are drawn by your browser as the page loads, and RecipePrinter reads the recipe straight from the page's own data instead, so the box you would have had to close is never in the way.",
+          "They never reach the printer. Pop-ups and cookie banners belong to the website, and RecipePrinter reads the recipe without opening that page in your browser, so there's nothing to close.",
       },
       {
         question: "How much paper does one recipe take?",
         answer:
-          "Usually one sheet. A long recipe can run onto the back of the card or a second page, but not the 26 pages the browser printed.",
+          "Usually one sheet. A long recipe can run onto the back of the card or a second page, but not the 26 pages a busy food blog can take when you print it straight from the browser.",
       },
       {
         question: "What if a recipe won't import?",
@@ -614,7 +639,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "Is it free?",
-        answer: `Yes. Importing and printing full-page recipes is free, with no account. RecipePrinter Pro (${PRO_MONTHLY_PRICE_FALLBACK} or ${PRO_ANNUAL_PRICE_FALLBACK}) adds 4×6 recipe cards, premium themes, and printing several recipes at once.`,
+        answer: `Yes. Printing a full-page recipe is free, with no account, and you get ${FREE_IMPORTS_PHRASE}. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}.`,
       },
     ],
     links: [
@@ -661,11 +686,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Choose the page format",
-        text: "Use a full page for a traditional recipe PDF, or preview the 4×6 card format with RecipePrinter Pro.",
+        text: "Use a full page for a traditional recipe PDF, or a 4×6 card with RecipePrinter Pro.",
       },
       {
-        name: "Save as PDF",
-        text: "Click Print, then choose Save as PDF where you'd normally pick your printer. No plugin or download needed.",
+        name: "Download the PDF",
+        text: `${CARD_DOWNLOAD_STEP_SENTENCE}. No plugin, nothing to install.`,
       },
       {
         name: "Keep, share, or print it",
@@ -680,7 +705,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Saving a recipe directly from a website can turn the entire article, ads and all, into a long PDF. RecipePrinter pulls out the recipe first, so the PDF contains the ingredients and instructions you wanted to keep.",
       },
       {
-        heading: "A recipe you can search",
+        heading: "Search it for an ingredient",
         image: "pdf-search",
         body:
           "A screenshot is just a picture. A RecipePrinter PDF contains real text, so you can search for an ingredient, copy an amount, zoom in without losing clarity, and print it cleanly later.",
@@ -688,18 +713,18 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     cookbookPitchHeading: "When one recipe becomes a collection",
     cookbookPitchBody:
-      "If you want to combine many recipes into something more permanent, you can also put them in a cookbook: sort them into chapters and choose a cover, and RecipePrinter builds the table of contents. Preview up to 10 recipes free; a separate cookbook purchase unlocks downloads and additional recipes.",
+      whenStudio(`If you want to combine many recipes into something more permanent, you can also put them in a cookbook: sort them into chapters and choose a cover, and RecipePrinter builds the table of contents. Preview up to ${FREE_COOKBOOK_RECIPES} recipes free, then buying that cookbook lets you download it and add more recipes.`, `If you want to combine many recipes into something more permanent, you can also put them in a cookbook: sort them into chapters and choose a cover, and RecipePrinter builds the table of contents. Making and previewing one is free; RecipePrinter Studio lets you download it.`),
     faqHeading: "Recipe PDF questions",
     faqs: [
       {
         question: "Where is the PDF download button?",
         answer:
-          "There isn't a separate one. Click Print, choose Save as PDF where you'd normally pick your printer, and save the file wherever you keep downloads.",
+          `${CARD_DOWNLOAD_STEP_SENTENCE}. The file downloads to your phone or computer. ${CARD_IMAGE_FORMATS_PHRASE} are there too if you'd rather have a picture.`,
       },
       {
         question: "Can I save several recipes in one PDF?",
         answer:
-          "Yes, with RecipePrinter Pro. Add several recipes and save them together as one PDF. A single full-page recipe can be saved as a PDF for free.",
+          `Yes, with RecipePrinter Pro. Add several recipes and download them together as one PDF. A single full-page recipe downloads free.`,
       },
       {
         question: "Can I make a PDF from a photo or screenshot?",
@@ -753,7 +778,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     lede:
       "Turn recipes from websites, photos, screenshots, or text into clean 4×6 recipe cards ready to print and keep.",
     cookbookPitchBody:
-      "When your recipe card collection grows into something bigger, RecipePrinter can turn it into a cookbook. Organize recipes into chapters, create a cover and table of contents, rearrange pages, then print at home or export the file for professional printing.",
+      "When your recipe card collection grows into something bigger, RecipePrinter can turn it into a cookbook. Organize recipes into chapters, create a cover and table of contents, rearrange pages, then download it to print at home or have it printed professionally.",
     examplesSubtitle: "Real 4×6 recipe cards printed with RecipePrinter. No mockups.",
     faqHeading: "Recipe card printing questions",
     howToHeading: "How to print recipe cards",
@@ -780,13 +805,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Sized for the box it's going in",
         image: "card-in-box",
         body:
-          "A 4×6 card is the size a standard recipe box takes, so what comes off your printer drops straight into the box or an index-card binder. Cut lines give you a trim guide when you print on card stock, and the type stays large enough to read from across the counter. Card printing comes with RecipePrinter Pro ($4.99 a month or $39.99 a year); importing and full-page printing stay free.",
+          `A 4×6 card is the size a standard recipe box takes, so what comes off your printer drops straight into the box or an index-card binder. Cut lines give you a trim guide when you print on card stock, and the type stays large enough to read from across the counter. Card printing comes with RecipePrinter Pro (${PRO_PRICE_SENTENCE}); full-page printing stays free.`,
       },
       {
         heading: "Change the look, keep the recipe",
         image: "multi-themes",
         body:
-          "A theme changes a card's type, its border, and how the photo sits, without touching the recipe underneath. Switch themes and every card in the batch follows, so a stack printed in one go still looks like a set. Two themes are free; the rest come with Pro.",
+          `A theme changes a card's type, its border, and how the photo sits, without touching the recipe underneath. Switch themes and every card you've added follows, so a stack printed at once still looks like a set. ${FREE_THEMES_PHRASE} are free; the rest come with Pro.`,
       },
     ],
     // Three 4×6 cards in three different themes, all real prints.
@@ -848,24 +873,24 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "Print multiple recipes at once with RecipePrinter. Combine recipes from websites, screenshots, photos, text, and recipe apps into one matching set.",
     h1: "Print multiple recipes at once",
     lede:
-      "Add recipes from websites, screenshots, photos, recipe apps, and text to one collection. Choose a full-page or 4×6 card layout, then print multiple recipes at once with RecipePrinter Pro.",
+      "Add recipes from websites, screenshots, photos, recipe apps, and text in one place. Choose a full-page or 4×6 card layout, then print several recipes at once with RecipePrinter Pro.",
     howToHeading: "How to print multiple recipes",
     howTo: [
       {
         name: "Make it printable",
-        text: "Paste the link to a recipe. You can also upload a screenshot or photo of it, bring it in from a recipe app, or paste in the text. Look it over, then add it to your collection.",
+        text: "Paste the link to a recipe. You can also upload a screenshot or photo of it, bring it in from a recipe app, or paste in the text. Look it over, then add the next one.",
       },
       {
         name: "Add the rest of your recipes",
-        text: "Keep adding recipes to the same collection, from any source. You'll need RecipePrinter Pro ($4.99/mo) to add a second recipe.",
+        text: `Keep adding recipes, from any source. You'll need RecipePrinter Pro (${PRO_PRICE_SENTENCE}) to add a second recipe.`,
       },
       {
         name: "Choose how they print",
-        text: "Choose full pages or 4×6 recipe cards, then pick a theme. The same size and style apply to every recipe in the collection.",
+        text: "Choose full pages or 4×6 recipe cards, then pick a theme. The same size and style apply to every recipe you've added.",
       },
       {
-        name: "Print or save the collection",
-        text: "Print the whole collection together, or save it as one PDF to keep or print later.",
+        name: "Print or download them all",
+        text: "Print them all together, or download them as one PDF to keep or print later.",
       },
     ],
     featureSections: [
@@ -873,14 +898,14 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "One trip to the printer for the whole set",
         image: "multi-recipes",
         body:
-          "Collect a week of dinners, a stack of recipe cards, or the family favorites you've been meaning to put on paper. Add and check each recipe, then print the entire collection at once instead of printing recipes one by one.",
+          "Collect a week of dinners, a stack of recipe cards, or the family favorites you've been meaning to put on paper. Add and check each recipe, then print them all at once instead of one by one.",
         links: [{ phrase: "a week of dinners", href: "/print-meal-plan-recipes" }],
       },
       {
         heading: "Bring recipes from different places",
         image: "sources",
         body:
-          "Your recipes don't have to come from the same website. Mix recipe links, screenshots, photos of handwritten cards, pasted text, and exports from supported recipe apps in one collection. Pick one size and one theme, and every recipe follows it, so what comes out of the printer still looks like a set.",
+          "Your recipes don't have to come from the same website. Mix recipe links, screenshots, photos of handwritten cards, pasted text, and recipes from Paprika or CookPilot in one set. Pick one size and one theme, and every recipe follows it, so what comes out of the printer still looks like a set.",
       },
     ],
     faqHeading: "Multiple recipe printing questions",
@@ -888,27 +913,27 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I print multiple recipes at once for free?",
         answer:
-          `You can print recipes one at a time for free, as often as you like, with ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days. Printing several together as one collection is part of RecipePrinter Pro, which also includes unlimited imports.`,
+          `You can print recipes one at a time for free, as often as you like, with ${FREE_IMPORTS_PHRASE}. Printing several together is part of RecipePrinter Pro, which also includes unlimited imports.`,
       },
       {
         question: "Can I print recipes from different websites, screenshots, and recipe apps together?",
         answer:
-          "Yes. Recipes in the same collection can come from different websites, screenshots, photos, pasted text, or supported recipe apps. RecipePrinter reformats them so they print together. Check each one before printing so the ingredients and steps are right.",
+          "Yes. Recipes in the same set can come from different websites, screenshots, photos, pasted text, Paprika, or CookPilot. RecipePrinter reformats them so they print together. Check each one before printing so the ingredients and steps are right.",
       },
       {
         question: "Will every recipe use the same size and theme, including 4×6 cards?",
         answer:
-          "Yes. Choose full pages or 4×6 recipe cards and a theme, and RecipePrinter applies them to every recipe in the collection, so the finished pages or cards match. If you want different sizes or themes, start a separate print project for each set.",
+          "Yes. Choose full pages or 4×6 recipe cards and a theme, and RecipePrinter applies them to every recipe you've added, so the finished pages or cards match. If you want different sizes or themes, make a separate project for each set.",
       },
       {
-        question: "Can I save the collection as a PDF?",
+        question: "Can I download them as one PDF?",
         answer:
-          "Yes. Once the recipes are ready, save the whole collection as one PDF to keep or print later.",
+          `Yes. Once the recipes are ready, ${CARD_DOWNLOAD_STEP} to get them all in one file to keep or print later.`,
       },
       {
         question: "Do I need to add all the recipes at once?",
         answer:
-          "No. Start with one recipe and keep adding to the collection. When it is ready, review the recipes, choose your layout, and print the entire set together.",
+          "No. Start with one recipe and keep adding more. When it is ready, review the recipes, choose your layout, and print the entire set together.",
       },
     ],
     links: [
@@ -948,14 +973,14 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     cookbookPitch: true,
     cookbookPitchHeading: "Turn family recipe cards into a cookbook",
     cookbookPitchBody:
-      "Once you’ve digitized the family recipes worth keeping, you can bring them together in a cookbook. Organize recipes into chapters, add a cover and table of contents, then print it at home or export the finished cookbook as a PDF.",
+      "Once you’ve digitized the family recipes worth keeping, you can bring them together in a cookbook. Organize recipes into chapters, add a cover and table of contents, then download it as a PDF to print at home or at a print shop.",
     title: "Print a Recipe From a Photo | RecipePrinter",
     description:
       "Upload a photo, screenshot, handwritten recipe card, or cookbook page. RecipePrinter turns it into editable text you can print as a full page, or as a 4×6 card with Pro.",
     h1: "Print a recipe from a photo",
     anchor: "Print a recipe from a photo",
     lede:
-      "Take a photo of a handwritten card, a cookbook page, or a screenshot, and RecipePrinter types the recipe up for you. No retyping, just a clean recipe ready to print as a full page, or as a 4×6 card with Pro.",
+      "Take a photo of a handwritten card or a cookbook page, or upload a screenshot, and RecipePrinter types the recipe up for you. No retyping, just a clean recipe ready to print as a full page, or as a 4×6 card with Pro.",
     howTo: [
       {
         name: "Photograph the recipe",
@@ -1150,7 +1175,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "If a pin won't import, paste the recipe text or upload a screenshot instead.",
     title: "Free Pinterest Recipe Printer",
     description:
-      "Turn Pinterest recipe links, screenshots, or saved recipe text into printable recipe cards, pages, and PDFs.",
+      "Turn Pinterest recipe links, screenshots, or saved recipe text into clean printable recipe pages and PDFs.",
     h1: "Print Pinterest recipes",
     lede:
       "RecipePrinter moves the recipes you want to make off the board and onto a printable card you can cook from.",
@@ -1169,7 +1194,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Print it or save it as a PDF",
-        text: "Send it to your printer, or choose Save as PDF in the print dialog to keep a copy on your phone.",
+        text: `Send it to your printer, or ${CARD_DOWNLOAD_STEP} to keep a copy on your phone.`,
       },
     ],
     featureSections: [
@@ -1197,7 +1222,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How do I print Pinterest recipes from an iPhone?",
         answer:
-          "Open the pin in the Pinterest app, tap Share, and choose Copy link. Paste that into RecipePrinter in your phone browser and set the card up there, then use the phone's print dialog to reach a wireless printer, or choose Save as PDF and print it from a computer later.",
+          `Open the pin in the Pinterest app, tap Share, and choose Copy link. Paste that into RecipePrinter in your phone browser and set the card up there, then print to a wireless printer, or ${CARD_DOWNLOAD_STEP} and print it from a computer later.`,
       },
       {
         question: "Do I have to connect my Pinterest account?",
@@ -1252,7 +1277,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     initialImportMode: "url",
     title: "Free Instagram Recipe Printer",
     description:
-      "Paste an Instagram post or Reel link and turn the recipe in the caption into a printable recipe card, page, or PDF. Free, and no account needed.",
+      "Paste an Instagram post or Reel link and turn the recipe in the caption into a clean printable page or PDF. Free, and no account needed.",
     h1: "Print Instagram recipes",
     lede:
       "Instagram recipes are quick to save and hard to cook from. Paste the post's link and RecipePrinter turns it into a card you can put on the counter.",
@@ -1271,7 +1296,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Print it or save it as a PDF",
-        text: "Send it to a printer, or choose Save as PDF in the print dialog so it's on your phone the next time you make it.",
+        text: `Send it to a printer, or ${CARD_DOWNLOAD_STEP} so it's on your phone the next time you make it.`,
       },
     ],
     featureSections: [
@@ -1319,7 +1344,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I still get the recipe if the post is gone?",
         answer:
-          "Not from the link. Once a post is down there's nothing left for RecipePrinter to read, which is the case for printing it while it's there. If you'd rather not print straight away, save the PDF and the recipe is yours either way.",
+          "Not from the link. Once a post is down there's nothing left for RecipePrinter to read, so it's worth printing while it's there. If you'd rather not print straight away, save the PDF and the recipe is yours either way.",
       },
     ],
     links: [
@@ -1361,15 +1386,15 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howTo: [
       {
         name: "Copy the post or Reel link",
-        text: "Open the post or Reel, tap Share, then Copy link. That's all you need to get started.",
+        text: "Open the post or Reel, tap Share, then Copy link.",
       },
       {
         name: "Paste it into RecipePrinter",
         text: "Paste the Facebook link into RecipePrinter. It looks in the post and any recipe link attached to it.",
       },
       {
-        name: "RecipePrinter finds the recipe",
-        text: "It pulls out the ingredients and steps. If the recipe is only in a photo, it can read that too.",
+        name: "Check the recipe",
+        text: "It pulls out the ingredients and steps, even from a photo. Fix anything you want before you print.",
       },
       {
         name: "Print it your way",
@@ -1387,19 +1412,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Keep the good ones from getting lost in the feed",
         image: "counter-card",
         body:
-          "A good recipe shared in a group can be hard to find again a few weeks later. Once you print it or save it as a PDF, you no longer have to remember who posted it, what the post was called, or how far back in the group it lives.",
+          "A good recipe shared in a group can be hard to find again a few weeks later. Once you print it or save it as a PDF, you no longer have to remember who posted it or how far back in the group it lives. It goes in a recipe box, a binder, or one day a family cookbook.",
       },
       {
         heading: "Private post? You still have options",
         image: "paste-in-app",
         body:
           "RecipePrinter may not be able to open a Facebook post that only group members can see. In that case, copy and paste the recipe text instead, or upload a screenshot of the recipe. You still end up with the same clean printable format.",
-      },
-      {
-        heading: "Keep the recipes worth coming back to",
-        image: "bound-cookbook",
-        body:
-          "Facebook groups are full of recipes you might only see once. Printing the good ones gives them somewhere more permanent to live, whether that is a recipe box, a binder, or eventually a family cookbook.",
       },
     ],
     otherWays: {
@@ -1472,10 +1491,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     initialImportMode: "url",
     title: "Print TikTok Recipes | RecipePrinter",
     description:
-      "Paste a TikTok recipe link and turn the caption, available spoken captions, or on-screen recipe text into an editable recipe you can print or save.",
+      "Paste a TikTok recipe link and turn the caption, what the creator says, or text added on screen in TikTok into an editable recipe you can print or save.",
     h1: "Print TikTok recipes",
     lede:
-      "Paste a TikTok recipe link and RecipePrinter looks for the recipe in the caption, available spoken captions, and text shown in the video. Review the ingredients and instructions, then print it as a full page, or as a 4×6 recipe card with Pro, or save it as a PDF.",
+      "Paste a TikTok recipe link and RecipePrinter looks for the recipe in the caption, in what the creator says, and in text added on screen in TikTok. Review the ingredients and instructions, then print it as a full page, or as a 4×6 recipe card with Pro, or save it as a PDF.",
     howToHeading: "How to print a recipe from TikTok",
     howTo: [
       {
@@ -1484,7 +1503,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Paste it into RecipePrinter",
-        text: "Paste the TikTok link into RecipePrinter. It first checks the caption, then may use available spoken captions and recipe text shown on screen when needed.",
+        text: "Paste the TikTok link into RecipePrinter. It checks the caption first, then what the creator says and any text added on screen in TikTok.",
       },
       {
         name: "Review the recipe",
@@ -1510,7 +1529,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         imageAlt:
           "A TikTok recipe imported into RecipePrinter with editable ingredients and instructions.",
         body:
-          "Some creators put the full recipe in the caption, while others explain it aloud or show ingredients and amounts on screen. RecipePrinter can use the caption first, then available spoken captions and on-screen recipe text to help build the recipe.",
+          "Some creators put the full recipe in the caption, while others explain it aloud or show ingredients and amounts on screen. RecipePrinter reads the caption first, then what the creator says and any text added on screen in TikTok.",
       },
       {
         heading: "Keep TikTok recipes from getting lost in your saved videos",
@@ -1524,7 +1543,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "inline-editing",
         imageAlt: "An imported recipe open for editing before it is printed.",
         body:
-          "RecipePrinter can use available caption text, spoken captions, and recipe text shown in the video, but not every TikTok exposes the same information. Review the recipe before printing to make sure the ingredients and instructions are complete.",
+          "RecipePrinter reads the caption, what the creator says, and text added on screen in TikTok, and pulls whatever the video has into one recipe. Look it over before you print and add anything the creator left out.",
       },
     ],
     faqHeading: "TikTok recipe printing questions",
@@ -1532,17 +1551,17 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I print a recipe from a TikTok video?",
         answer:
-          "Yes. Paste the TikTok link and RecipePrinter looks for the recipe in the caption, available spoken captions, and text displayed in the video. Review the ingredients and instructions before printing.",
+          "Yes. Paste the TikTok link and RecipePrinter looks for the recipe in the caption, what the creator says, and text added on screen in TikTok. Review the ingredients and instructions before printing.",
       },
       {
         question: "Can RecipePrinter read ingredients spoken in a TikTok video?",
         answer:
-          "Sometimes. RecipePrinter can use spoken narration when TikTok provides a usable caption or ASR track. Transcript availability varies, so review the recipe and add anything that is missing.",
+          "Yes, when the video has captions. RecipePrinter reads what the creator says and turns it into ingredients and steps you can check before you print.",
       },
       {
         question: "Can RecipePrinter read recipe text shown on the TikTok video?",
         answer:
-          "Yes. RecipePrinter can use recipe text displayed over the video when it is available and readable, along with other recipe information it finds.",
+          "Yes, when it's added with TikTok's own text tool, it comes in with the rest of the recipe. If a line is missing, a screenshot of that moment fills the gap.",
       },
       {
         question: "What happens if the TikTok recipe is deleted later?",
@@ -1552,8 +1571,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I save a TikTok recipe as a PDF?",
         answer:
-          "Yes. Once the recipe is formatted, print it and choose Save as PDF from your browser's print dialog.",
-        answerEmphasis: "Save as PDF",
+          `Yes. Once the recipe is ready, ${CARD_DOWNLOAD_STEP}.`,
+        answerEmphasis: "choose PDF",
       },
       {
         question: "Do I need a TikTok account to use RecipePrinter?",
@@ -1605,7 +1624,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImage: "souvlaki",
     title: "Print Recipes From Paprika | RecipePrinter",
     description:
-      "Open your Paprika export in RecipePrinter and print recipes one at a time as free full pages, or several together as 4×6 recipe cards with Pro.",
+      "Open your Paprika export in RecipePrinter and print recipes one at a time as free full pages, or as 4×6 cards and several at once with Pro.",
     h1: "Print recipes from Paprika",
     anchor: "Print Paprika recipes",
     lede:
@@ -1635,19 +1654,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Keep the recipe details from your Paprika export",
         image: "paste-in-app",
         body:
-          "Your Paprika export includes more than just the recipe name. RecipePrinter brings over the recipe details it can read from the export, including ingredients, instructions, timing, servings, source, categories, and notes, so you don't have to rebuild each recipe by hand.",
-      },
-      {
-        heading: "Print the Paprika recipes you want to keep",
-        image: "card-in-box",
-        body:
-          "You don't have to print your entire Paprika library. Choose the recipes you come back to most and turn them into printable pages, 4×6 recipe cards, or a cookbook you can keep on the shelf.",
+          "Your Paprika export includes more than just the recipe name. RecipePrinter brings over the recipe details it can read from the export, including the photo, ingredients, instructions, times, servings, source, categories, and notes, so you don't have to rebuild each recipe by hand.",
       },
       {
         heading: "Print your whole Paprika library or just a few recipes",
         image: "bound-cookbook",
         body:
-          "Export a large Paprika collection and decide what to print after you open it in RecipePrinter. Choose just a few recipes, or use RecipePrinter Pro to print several recipes at once for a recipe box or binder.",
+          "You don't have to print your whole Paprika library. Open it in RecipePrinter, then pick the few recipes you come back to most, or use RecipePrinter Pro to print several at once for a recipe box or binder.",
         afterBody: "Want them all in one cookbook? Make a cookbook from your Paprika recipes.",
         links: [{ phrase: "Make a cookbook from your Paprika recipes", href: "/paprika-to-cookbook" }],
       },
@@ -1672,7 +1685,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What recipe details come over from Paprika?",
         answer:
-          "RecipePrinter can bring over the title, ingredients, instructions, prep and cook time, servings, source, categories, and notes from the Paprika export. Ratings and difficulty aren't preserved.",
+          "Everything you cook from: the title, photo, ingredients, instructions, prep, cook and total time, servings, source, categories, and your notes. Ratings, difficulty and nutrition stay in Paprika.",
       },
       {
         question: "Can I print Paprika recipes as 4×6 recipe cards?",
@@ -1682,7 +1695,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I save Paprika recipes as PDFs?",
         answer:
-          "Yes. Open the recipe in RecipePrinter, format it for printing, then choose Save as PDF from your browser’s print dialog.",
+          `Yes. Open the recipe in RecipePrinter, then ${CARD_DOWNLOAD_STEP}.`,
       },
     ],
     links: [
@@ -1730,7 +1743,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Paste it into RecipePrinter",
-        text: "Paste the YouTube link into RecipePrinter. It checks the video description and any usable linked recipe page, and may use available captions when more recipe information is needed.",
+        text: "Paste the YouTube link into RecipePrinter. It checks the video description and any recipe page it links to, then what the creator says in the video if more is needed.",
       },
       {
         name: "Review the recipe",
@@ -1746,7 +1759,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Print the recipe from a YouTube video",
         image: "youtube-import",
         body:
-          "YouTube cooking videos are useful for seeing how a recipe is made, but the actual recipe may be spread across the description, a linked website, or spoken captions. RecipePrinter brings the available ingredients and instructions into one editable recipe you can print.",
+          "YouTube cooking videos are useful for seeing how a recipe is made, but the actual recipe may be spread across the description, a linked website, or only in what the creator says. RecipePrinter brings the ingredients and instructions into one editable recipe you can print.",
       },
       {
         heading: "Cook from a printed recipe instead of replaying the video",
@@ -1764,7 +1777,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "The recipe may be in the description, website, or captions",
         image: "before-after",
         body:
-          "Some creators write the full recipe in the YouTube description. Others link to a recipe on their website or explain the recipe in the video. RecipePrinter checks the available written sources and can use a usable YouTube caption track when needed.",
+          "Some creators write the full recipe in the YouTube description. Others link to a recipe on their website or explain the recipe in the video. RecipePrinter checks the description and the linked page first, then what's said in the video when needed.",
       },
     ],
     faqHeading: "YouTube recipe printing questions",
@@ -1777,23 +1790,23 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can RecipePrinter use a recipe that is only explained in the video?",
         answer:
-          "Sometimes. If YouTube provides a usable caption or transcript track, RecipePrinter can use the spoken narration to help build the recipe. Captions are not available for every video, so review the result for anything missing.",
+          "Yes, when the video has captions. RecipePrinter reads what the creator says and turns it into ingredients and steps you can check before you print.",
       },
       {
         question: "Can I print a recipe from a YouTube Short?",
         answer:
-          "Yes. Paste the YouTube Short link the same way you would another video. RecipePrinter can use available transcript information when the Short's description does not contain enough recipe detail.",
+          "Yes. Paste the YouTube Short link the same way you would another video. RecipePrinter reads what's said in the Short when its description doesn't hold the whole recipe.",
       },
       {
         question: "Can RecipePrinter use a recipe linked in the YouTube description?",
         answer:
-          "Yes. If the description links to a usable recipe page, RecipePrinter can use that written recipe to build the printable version.",
+          "Yes. If the description links to a recipe page, RecipePrinter can use that written recipe to build the printable version.",
       },
       {
         question: "Can I save a YouTube recipe as a PDF?",
         answer:
-          "Yes. Once the recipe is formatted, print it and choose Save as PDF from your browser's print dialog.",
-        answerEmphasis: "Save as PDF",
+          `Yes. Once the recipe is ready, ${CARD_DOWNLOAD_STEP}.`,
+        answerEmphasis: "choose PDF",
       },
       {
         question: "Will the printed recipe link back to the YouTube video?",
@@ -1907,7 +1920,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     cookbookPitch: true,
     cookbookPitchBody:
-      "Once you've saved enough recipes, you can turn them into a cookbook. Organize recipes into chapters, rearrange them, add section pages, and build the whole book in RecipePrinter. Then print it at home or export the finished PDF to have it printed anywhere.",
+      "Once you've saved enough recipes, you can turn them into a cookbook. Organize recipes into chapters, rearrange them, and build the whole book in RecipePrinter. Then download the finished PDF to print at home or have it printed anywhere.",
     cookbookPitchLink: { phrase: "turn them into a cookbook", href: "/cookbook-maker" },
     faqHeading: "Social media recipe questions",
     faqs: [
@@ -1926,7 +1939,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What if the recipe is only in the video?",
         answer:
-          "RecipePrinter checks the caption or description first. For TikTok and YouTube, it can also use the video's captions when they're available, and on TikTok, recipe text shown on screen. Not every video has these, so check the amounts before you print and add anything that's missing.",
+          "RecipePrinter checks the caption or description first. For TikTok and YouTube, it can also read what the creator says when the video has captions, and on TikTok, text added on screen in TikTok. Not every video has these, so check the amounts before you print and add anything that's missing.",
       },
       {
         question: "Do I need to connect my accounts?",
@@ -1948,7 +1961,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Is it free?",
         answer:
-          "Yes, printing full pages is free. Without Pro you can import 10 recipes every 30 days. Pro gives unlimited link and text imports, 4×6 cards and printing several recipes at once.",
+          `Yes, printing full pages is free, and you get ${FREE_IMPORTS_PHRASE}. Pro gives unlimited link and text imports, 4×6 cards and printing several recipes at once.`,
       },
     ],
     links: [
@@ -2041,7 +2054,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Don't I need a phone to get the recipes onto paper?",
         answer:
-          "Screen-free cooking doesn't mean never using a screen. You may use your phone or computer to bring the recipe into RecipePrinter, but once it's printed, the recipe lives on paper. Print a few at a time and build up a collection.",
+          "Screen-free cooking doesn't mean never using a screen. You may use your phone or computer to bring the recipe into RecipePrinter, but once it's printed, the recipe lives on paper. Print the ones you cook most and build up a collection.",
       },
       {
         question: "What's the best way to keep printed recipes?",
@@ -2069,7 +2082,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "Does it cost anything?",
-        answer: `The basics are free with no account: ${FREE_IMPORTS_PER_WINDOW} recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, editing them, and printing or saving full-page recipes. RecipePrinter Pro (${PRO_MONTHLY_PRICE_FALLBACK} or ${PRO_ANNUAL_PRICE_FALLBACK}) adds unlimited imports, 4×6 recipe cards, premium themes, and printing several recipes at once.`,
+        answer: `The basics are free with no account: ${FREE_IMPORTS_PER_WINDOW} recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, editing them, and printing or saving full-page recipes. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}.`,
       },
     ],
     links: [
@@ -2121,7 +2134,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Print them together",
-        text: "With RecipePrinter Pro, print the week's recipes in one batch instead of opening and printing each recipe separately.",
+        text: "With RecipePrinter Pro, print the week's recipes at once instead of opening and printing each one separately.",
       },
       {
         name: "Keep them where you cook",
@@ -2135,9 +2148,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         imageAlt:
           "Five printed recipe cards in different designs fanned across a counter, enough for a week of dinners.",
         body:
-          "Opening, cleaning up, and printing five recipes one at a time is the part that's easy to put off.",
+          "Opening five recipe pages, scrolling past the ads, and printing each one separately is the part that's easy to put off.",
         afterBody: [
-          "With RecipePrinter Pro, you add the recipes for the week and print them together in one batch.",
+          "With RecipePrinter Pro, you add the recipes for the week and print them all at once.",
           "Full-page recipes can still be printed one at a time for free.",
         ],
       },
@@ -2166,13 +2179,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I print the whole week at once?",
         answer:
-          "Yes. RecipePrinter Pro lets you print several recipes at once: add each of the week's recipes, then print them together in one batch, with the same size and theme on all of them.",
+          "Yes. RecipePrinter Pro lets you print several recipes at once: add each of the week's recipes, then print them together, with the same size and theme on all of them.",
         links: [{ href: "/print-multiple-recipes", label: "Print multiple recipes at once" }],
       },
       {
         question: "Can I mix recipes from websites, social media, and screenshots?",
         answer:
-          "Yes. The recipes in one batch can come from different places. Paste links from recipe sites or social posts, upload screenshots or photos, or add recipe text, and they all print in the same layout.",
+          "Yes. The recipes you print together can come from different places. Paste links from recipe sites or social posts, upload screenshots or photos, or add recipe text, and they all print in the same layout.",
         links: [{ href: "/print-social-media-recipes", label: "Print recipes from social media" }],
       },
       {
@@ -2186,7 +2199,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "Is it free?",
-        answer: `Importing recipes and printing a full-page recipe are free, one recipe at a time, with no account. Printing several recipes in one batch, 4×6 cards, and premium themes are RecipePrinter Pro, ${PRO_MONTHLY_PRICE_FALLBACK} or ${PRO_ANNUAL_PRICE_FALLBACK}.`,
+        answer: `Printing a full-page recipe is free, one recipe at a time, with no account, and you get ${FREE_IMPORTS_PHRASE}. Printing several recipes at once, 4×6 cards, and premium themes are RecipePrinter Pro, ${PRO_PRICE_SENTENCE}.`,
       },
     ],
     links: [
@@ -2231,7 +2244,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howTo: [
       {
         name: "Bring your recipes into one place",
-        text: "Paste a recipe link, upload a screenshot or photo, import from a recipe app, or add recipe text. RecipePrinter helps bring recipes from different sources into the same collection.",
+        text: "Paste a recipe link, upload a screenshot or photo, import from a recipe app, or add recipe text. They all end up side by side, in the same layout.",
       },
       {
         name: "Choose the recipes worth keeping",
@@ -2251,7 +2264,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Organize recipes saved across websites, apps, and social media",
         image: "cookpilot-export",
         body:
-          "Recipes tend to end up everywhere: browser bookmarks, Pinterest boards, saved social posts, recipe apps, screenshots, photos, and handwritten cards. RecipePrinter brings those different sources into one workflow so you can turn the recipes you want to keep into a consistent printed collection.",
+          "Recipes tend to end up everywhere: browser bookmarks, Pinterest boards, saved social posts, recipe apps, screenshots, photos, and handwritten cards. RecipePrinter brings them into one place, so you can turn the recipes you want to keep into a consistent printed collection.",
         afterBody: "If your recipes are in Paprika, you can print them or make a cookbook from your export.",
         links: [
           { phrase: "print them", href: "/print-paprika-recipes" },
@@ -2273,7 +2286,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     cookbookPitchHeading: "Turn an organized recipe collection into a cookbook",
     cookbookPitchBody:
-      "Once you have a collection of recipes worth keeping, you can bring them together in a cookbook. Organize recipes into chapters, add a cover and table of contents, and export the finished cookbook as a PDF or print it at home.",
+      "Once you have a collection of recipes worth keeping, you can bring them together in a cookbook. Organize recipes into chapters, add a cover and table of contents, then download the finished cookbook as a PDF to print at home or at a print shop.",
     faqHeading: "Questions about organizing recipes",
     faqs: [
       {
@@ -2311,7 +2324,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Do I need an account to keep a collection together?",
         answer:
-          "No account is needed to build or print a collection. When browser storage is available, RecipePrinter keeps an on-device recovery copy in that browser. Sign in to save qualifying multi-recipe projects and cookbooks to your account and access them across devices.",
+          "Not to get started. RecipePrinter keeps your work in this browser, and signing in saves your projects and cookbooks to your account so you can open them on any device.",
       },
     ],
     links: [
@@ -2368,7 +2381,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         text: "Group the recipes the way you cook, such as breakfast, mains, and baking, and each section opens on its own page, like a tab divider.",
       },
       {
-        name: "Choose 3-ring when you save",
+        name: "Choose 3-ring when you download",
         text: "Pick \"Spiral, comb or 3-ring\" and you get one US Letter PDF to send to your own printer.",
       },
       {
@@ -2402,7 +2415,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         heading: "Print it at home, no hole punch needed",
         body:
-          "When the binder is ready, choose \"Spiral, comb or 3-ring\" in the print dialog. You get one US Letter PDF for a home printer, with the cover first and every page in order, so nothing needs sorting when it comes off the printer. Slide the pages into sheet protectors, back to back, and they're wipe-clean, ready for the binder rings, and a photo faces its recipe the way it would in a cookbook.",
+          "When the binder is ready, choose \"Spiral, comb or 3-ring\" when you download it. You get one US Letter PDF for a home printer, with the cover first and every page in order, so nothing needs sorting when it comes off the printer. Slide the pages into sheet protectors, back to back. They wipe clean and go straight onto the binder rings, and each photo faces its recipe the way it would in a cookbook.",
         image: "binder-recipe",
       },
       {
@@ -2414,7 +2427,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         heading: "Just want the recipe pages?",
         body:
-          "If you don't need a cover, a table of contents, or section pages, skip the cookbook. Choose Recipe cards, keep the size on Full page, and print each recipe free as you find it, no account needed. Printing several recipes in one go comes with RecipePrinter Pro.",
+          "If you don't need a cover, a table of contents, or section pages, skip the cookbook. On the homepage, pick Recipe cards, leave the size on Full page, and print each recipe free as you find it, no account needed. Printing several recipes in one go comes with RecipePrinter Pro.",
         image: "souvlaki",
         imageAlt: "One printed full page holding the whole Chicken Tzatziki Bowls recipe, beside the finished bowl.",
         links: [{ phrase: "Printing several recipes in one go", href: "/print-multiple-recipes" }],
@@ -2425,17 +2438,17 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How do I make a recipe binder with RecipePrinter?",
         answer:
-          "Start a recipe binder, add your recipes, and sort them into sections. RecipePrinter adds the cover, section pages, table of contents, and page numbers. When you save, choose \"Spiral, comb or 3-ring\" for a US Letter PDF you can print at home.",
+          "Start a recipe binder, add your recipes, and sort them into sections. RecipePrinter adds the cover, section pages, table of contents, and page numbers. When you download, choose \"Spiral, comb or 3-ring\" for a US Letter PDF you can print at home.",
       },
       {
         question: "How much does a recipe binder cost?",
         answer:
-          `Previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. ${COOKBOOK_PRICE_FALLBACK} for that binder lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. After that, add recipes and download updated copies anytime at no extra cost. You don't need RecipePrinter Pro.`,
+          whenStudio(`Previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. ${COOKBOOK_PRICE_FALLBACK} for that binder lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. After that, add recipes and download updated copies anytime at no extra cost. You don't need RecipePrinter Pro.`, `Making and previewing it is free, with as many recipes as you like. Downloading it, with its cover and section pages, is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_MONTHLY_PROMISE}`),
       },
       {
         question: "Can I make a recipe binder for free?",
         answer:
-          `Yes. Print each recipe as a full page, free and with no account, and file them yourself. The cover, section pages, table of contents, and page numbers come with a binder made as a cookbook, for ${COOKBOOK_PRICE_FALLBACK}.`,
+          whenStudio(`Yes. Print each recipe as a full page, free and with no account, and file them yourself. The cover, section pages, table of contents, and page numbers come with a binder made as a cookbook, for ${COOKBOOK_PRICE_FALLBACK}.`, `Yes. Print each recipe as a full page, free and with no account, and file them yourself. The cover, section pages, table of contents, and page numbers come with a binder made as a cookbook on RecipePrinter Studio.`),
       },
       {
         question: "Can I make a family recipe binder from handwritten cards?",
@@ -2445,12 +2458,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Do I have to include a cover and table of contents?",
         answer:
-          "If you only want the recipe pages, use Recipe cards with the Full page size instead. Each recipe prints on its own page, free and one at a time, and you put the binder together yourself.",
+          "If you only want the recipe pages, pick Recipe cards on the homepage and leave the size on Full page. Each recipe prints on its own page, free and one at a time, and you put the binder together yourself.",
       },
       {
         question: "How do I add new recipes to my binder later?",
         answer:
-          "Open the same binder, add the new recipes to the sections they belong in, and download an updated copy. Print just the new pages, plus the table of contents if you want it current.",
+          "Open the same binder, add the new recipes to the sections they belong in, and download an updated copy. The page numbers and table of contents update for you, so reprint from the first new recipe onward and the binder stays in order.",
       },
       {
         question: "Should a recipe binder use cards or full pages?",
@@ -2562,7 +2575,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     cookbookPitch: true,
     cookbookPitchHeading: "Turn handwritten family recipes into a cookbook",
     cookbookPitchBody:
-      "Once you have digitized the recipes worth keeping, you can bring them together into a family cookbook. Organize them into chapters, add a cover and table of contents, and preview up to 10 recipes free. A separate purchase for that cookbook lets you download or print it and add more recipes.",
+      whenStudio(`Once you have digitized the recipes worth keeping, you can bring them together into a family cookbook. Organize them into chapters, add a cover and table of contents, and preview up to ${FREE_COOKBOOK_RECIPES} recipes free. Buying that cookbook lets you download it and add more recipes.`, `Once you have digitized the recipes worth keeping, you can bring them together into a family cookbook. Organize them into chapters, add a cover and table of contents, and preview it free. RecipePrinter Studio lets you download it.`),
     faqHeading: "Recipe card digitizing questions",
     faqs: [
       {
@@ -2583,7 +2596,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I save a digitized recipe card as a PDF?",
         answer:
-          "Yes. Once the recipe is formatted, print it and choose Save as PDF from your browser’s print dialog.",
+          `Yes. Once the recipe is ready, ${CARD_DOWNLOAD_STEP}.`,
       },
       {
         question: "Can I digitize old or faded recipe cards?",
@@ -2598,7 +2611,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I digitize an entire recipe box?",
         answer:
-          "Yes, a few cards at a time. Digitize each recipe as you work through the box, then print individual recipes or use RecipePrinter Pro when you want to work with multiple recipes together.",
+          "Yes, a few cards at a time. Digitize each recipe as you work through the box, then print each recipe free as you go, or use RecipePrinter Pro to print several at once.",
       },
     ],
     links: [
@@ -2663,7 +2676,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         heading: "Keep the original, cook from the copy",
         body:
-          "A printed copy does the kitchen work: the counter, the splashes, the folding into a binder, the stuck-to-the-fridge afternoons. The handwritten card stays wherever you keep it, exactly as it is. You're still cooking their recipe every time you use the copy.",
+          "A printed copy does the kitchen work: the counter, the splashes, the binder, the fridge door. The handwritten card stays wherever you keep it, exactly as it is, and it's still the family recipe every time you cook from the copy.",
         image: "handwritten-to-printed",
       },
       {
@@ -2693,7 +2706,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Do these have to become a cookbook?",
         answer:
-          "No. Printing one card and stopping there is enough. If you make a bound cookbook with a cover and chapters, you can preview up to 10 recipes free; $19.99 unlocks downloads and unlimited recipes for that cookbook.",
+          whenStudio(`No. Printing one card and stopping there is enough. If you make a bound cookbook with a cover and chapters, you can preview up to ${FREE_COOKBOOK_RECIPES} recipes free; ${COOKBOOK_PRICE_FALLBACK} unlocks downloads and unlimited recipes for that cookbook.`, `No. Printing one card and stopping there is enough. If you make a bound cookbook with a cover and chapters, you can make and preview it free; RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month) lets you download it. ${STUDIO_MONTHLY_PROMISE}`),
       },
     ],
     links: [
@@ -2734,7 +2747,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         text: "Bring together the recipes you want to keep: paste links, photograph old handwritten cards, upload screenshots, or type in the ones that only live in someone's head.",
       },
       {
-        name: "Clean up each page",
+        name: "Let every page match",
         text: "RecipePrinter sets every recipe on a clear, consistent page, so a faded card and a link from a group chat end up looking like they belong in the same cookbook.",
       },
       {
@@ -2796,7 +2809,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What does a cookbook cost?",
         answer:
-          "You can preview a cookbook with up to 10 recipes free. $19.99 per cookbook lets you download or print it, add more than 10 recipes, and keep editing that cookbook. Paper, ink, professional printing, and binding cost extra.",
+          whenStudio(`You can preview a cookbook with up to ${FREE_COOKBOOK_RECIPES} recipes free. ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. Editing is free before and after. Paper, ink, professional printing, and binding cost extra.`, `Making and previewing a cookbook is free, with as many recipes as you like. Downloading it is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_MONTHLY_PROMISE} Paper, ink, professional printing, and binding cost extra.`),
       },
       {
         question: "Can I use my own cover or chapter page designs?",
@@ -2887,7 +2900,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         heading: "Getting your cookbook printed",
         body:
-          `Print at home on US Letter paper, or send the PDF to a print shop for spiral binding or a hardcover. Preview your cookbook free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay $19.99 to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and download updated copies anytime at no extra cost.`,
+          whenStudio(`Print at home on US Letter paper, send the PDF to a print shop for spiral binding, or order a hardcover from Lulu or Blurb. Preview your cookbook free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay ${COOKBOOK_PRICE_FALLBACK} to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and download updated copies anytime at no extra cost.`, `Print at home on US Letter paper, send the PDF to a print shop for spiral binding, or order a hardcover from Lulu or Blurb. Make and preview your cookbook free, then download it with RecipePrinter Studio, as often as you like.`),
         image: "spiral-and-binder",
       },
     ],
@@ -2917,7 +2930,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does it cost?",
         answer:
-          `Previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay $19.99 per cookbook to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Printing and binding at a print shop are separate.`,
+          whenStudio(`Previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} per cookbook to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Printing and binding at a print shop are separate.`, `Making and previewing is free, with as many recipes as you like. Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_MONTHLY_PROMISE} Printing and binding at a print shop are separate.`),
       },
       {
         question: "Can I use my own cover or chapter page designs?",
@@ -2964,10 +2977,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importHint: "Opens the cookbook builder. Add your first recipe from a link, photo or screenshot.",
     title: "Online Cookbook Maker That Skips the Retyping",
     description:
-      "Paste links, screenshots or photos of handwritten cards and they're laid out as your own cookbook. Try it free; $19.99 covers every recipe, copy and edit.",
+      whenStudio(`Paste links, screenshots or photos of handwritten cards and they're laid out as your own cookbook. Try it free; ${COOKBOOK_PRICE_FALLBACK} covers every recipe, copy and edit.`, `Paste links, screenshots or photos of handwritten cards and they're laid out as your own cookbook. Try it free, then download it with RecipePrinter Studio.`),
     h1: "Online cookbook maker",
     lede:
-      "Bring recipes in from websites, screenshots, apps, or handwritten cards without retyping them, organize them into chapters, design the cover, and export a print-ready PDF of your cookbook.",
+      "Bring recipes in from websites, screenshots, apps, or handwritten cards without retyping them, organize them into chapters, design the cover, and download a print-ready PDF of your cookbook.",
     // The cookbook hub. /features links here once instead of showing every
     // cookbook page as an equal chip, and "Cookbook guides" hands the visitor
     // on to the page for the book they're making. Kept to the five guides a
@@ -2998,7 +3011,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         text: "Fix any recipe, add notes and photos, and rearrange as you go, while the table of contents and page numbers update on their own.",
       },
       {
-        name: "Export a print-ready cookbook PDF",
+        name: "Download a print-ready cookbook PDF",
         text: "Download the finished file, then make copies at home or have a shop bind it into a book.",
       },
     ],
@@ -3015,9 +3028,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "A cookbook designer where the layout is already done",
         image: "cookbook-cover-wide",
         body:
-          "Choose from more than a dozen themes, from clean and modern to a cream-stock keepsake look, plus seasonal themes for fall, Halloween, and Christmas. The theme carries through the cover, chapter openers, and every recipe page.",
+          `Choose from more than a dozen themes, from clean and modern to a cream-stock keepsake look, plus seasonal themes: ${SEASONAL_THEMES_PHRASE}. The theme carries through the cover, chapter openers, and every recipe page.`,
         afterBody: [
-          "Then make it yours. Change the theme's colors and fonts, turn the paper tint on or off, and pick a text size that fits every page, from the cover to the contents. All of it comes with the cookbook.",
+          "Then make it yours. Change the theme's colors and fonts, turn the paper tint on or off, and pick one text size for the whole book. All of it is included with the cookbook, no Pro needed.",
           "Add your own cover photo and title, and give each chapter opener its own photo. On a computer, drag any photo to frame it. Switch themes at any point and every page rearranges to fit, with nothing to lay out by hand.",
         ],
       },
@@ -3025,21 +3038,21 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Pay for the book once, print as many copies as you want",
         image: "print-cookbook",
         body:
-          "You get the finished cookbook files, not one printed copy. Download US Letter for a home printer and a 3-ring binder, or full-bleed files for a coil-bound or hardcover book at US Letter or 8 × 10, with a separate cover file sized to your book's spine, ready for services like Lulu.",
+          "You get the finished cookbook files, not one printed copy. Download US Letter for a home printer, a 3-ring binder or a copy shop's spiral binding. Or pick Lulu (coil-bound or hardcover, US Letter) or Blurb (8 × 10 hardcover), and the cover comes as its own file, the way those printers want it.",
       },
       {
-        heading: "Preview it free, then pay $19.99 to download or add more",
+        heading: whenStudio(`Preview it free, then pay ${COOKBOOK_PRICE_FALLBACK} to download or add more`, `Make it free, then download it with Studio`),
         image: "printed-cookbook",
         imageAlt: "A finished spiral-bound cookbook open to a formatted recipe and food photograph.",
         body:
-          `Preview your cookbook free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay $19.99 to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and download updated copies anytime at no extra cost.`,
+          whenStudio(`Preview your cookbook free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay ${COOKBOOK_PRICE_FALLBACK} to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and download updated copies anytime at no extra cost.`, `Make and preview your cookbook free, with as many recipes as you like. RecipePrinter Studio lets you download the PDF, design your cover, chapters and pages, and download updated copies whenever you like.`),
       },
     ],
     faqHeading: "Cookbook maker questions",
     faqs: [
       {
         question: "Can I create a cookbook online for free?",
-        answer: `Building and previewing a cookbook is free, right in your browser, with up to ${FREE_COOKBOOK_RECIPES} recipes. When you're ready to download it, print it, or add more recipes, it's ${COOKBOOK_PRICE_FALLBACK} for that cookbook.`,
+        answer: whenStudio(`Building and previewing a cookbook is free, right in your browser, with up to ${FREE_COOKBOOK_RECIPES} recipes. When you're ready to download it, print it, or add more recipes, it's ${COOKBOOK_PRICE_FALLBACK} for that cookbook.`, `Building and previewing a cookbook is free, right in your browser, with as many recipes as you like. When you're ready to download it, that's RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_MONTHLY_PROMISE}`),
       },
       {
         question: "What can I import into the cookbook maker?",
@@ -3059,17 +3072,17 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What sizes can I print?",
         answer:
-          "US Letter for printing at home, and US Letter or 8 × 10 for coil-bound and hardcover books from a print service.",
+          "US Letter for printing at home or at a copy shop, US Letter for a coil-bound or hardcover book from Lulu, and 8 × 10 for a Blurb hardcover.",
       },
       {
         question: "Does it make a cover for a print service?",
         answer:
-          "Yes. For the print-service formats you also get a separate cover file sized to your book's spine, using the cover size your printer gives you.",
+          "Yes. Pick Lulu or Blurb when you download and the cover comes as its own file. A hardcover's cover is made to the size and spine width the printer gives you.",
       },
       {
         question: "Can I customize the cookbook cover?",
         answer:
-          "Yes. You can edit the cover title and choose its design and image. Cover options depend on the current cookbook templates.",
+          "Yes. You can edit the cover title and choose its design and image.",
       },
       {
         question: "Does RecipePrinter print and ship the book?",
@@ -3079,17 +3092,17 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Do I need RecipePrinter Pro?",
         answer:
-          "No. Cookbook purchases and RecipePrinter Pro are separate. Pro covers other RecipePrinter features and doesn't include cookbook export or recipes beyond the 10-recipe free preview.",
+          whenStudio(`No. Cookbook purchases and RecipePrinter Pro are separate. Pro is for printing recipes: ${PRO_SHORT_PHRASE}. It doesn't unlock a cookbook's download or recipes beyond the ${FREE_COOKBOOK_RECIPES}-recipe free preview.`, `Not for a cookbook: cookbooks are RecipePrinter Studio, which includes everything in Pro. Pro is for printing recipes: ${PRO_SHORT_PHRASE}.`),
       },
       {
         question: "How much does the cookbook maker cost?",
         answer:
-          "$19.99 per cookbook lets you download the PDF or add more than 10 recipes. Editing is free before and after, and downloading an updated copy costs nothing extra.",
+          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Editing is free before and after, and downloading an updated copy costs nothing extra.`, `Making and previewing is free. Downloading the PDF is RecipePrinter Studio, and you can download updated copies as often as you like while you have it.`),
       },
       {
-        question: "Can I edit my cookbook after I buy it?",
+        question: whenStudio("Can I edit my cookbook after I buy it?", `Can I keep editing my cookbook?`),
         answer:
-          "Yes. After purchasing a cookbook, you can continue editing that cookbook and export updated versions later.",
+          whenStudio("Yes. After purchasing a cookbook, you can continue editing that cookbook and download updated versions later.", `Yes. Your cookbook is always saved, so you can keep editing it whenever you like and download an updated copy with Studio.`),
       },
       {
         question: "Can I use my own cover or chapter page designs?",
@@ -3132,7 +3145,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     captureHeading: "Start your cookbook",
     title: "How to Print a Cookbook | At Home, Copy Shop, Lulu or Blurb",
     description:
-      "Learn how to print your cookbook at home, at a copy shop, or with an online book printer like Lulu or Blurb. Export the print-ready files from RecipePrinter.",
+      "Learn how to print your cookbook at home, at a copy shop, or with an online book printer like Lulu or Blurb. Download the print-ready files from RecipePrinter.",
     h1: "How to print a cookbook",
     anchor: "How to print a cookbook",
     lede:
@@ -3181,7 +3194,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "On your own printer",
         image: "binder-cover",
         body:
-          "Printing at home is the simplest way to print your own cookbook as a binder or loose pages. Choose \"Spiral, comb or 3-ring\" when you save, and RecipePrinter exports one US Letter PDF, with the cover as its first page.",
+          "Printing at home is the simplest way to print your own cookbook as a binder or loose pages. Choose \"Spiral, comb or 3-ring\" when you download, and you get one US Letter PDF, with the cover as its first page.",
         afterBody:
           "Put the pages in a three-ring binder or sheet protectors, or take the stack to a copy shop later if you decide you want it bound.",
         links: [{ phrase: "three-ring binder", href: "/recipe-binder" }],
@@ -3198,9 +3211,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "With Lulu or Blurb",
         image: "print-cookbook",
         body:
-          "Lulu and Blurb print books to order and ship them to you. Lulu makes coil-bound and hardcover cookbooks, and Blurb makes an 8 × 10 hardcover. Choose the printer when you export, and RecipePrinter sizes the pages for the format you pick.",
+          "Lulu and Blurb print books to order and ship them to you. Lulu makes coil-bound and hardcover cookbooks, and Blurb makes an 8 × 10 hardcover. Pick the printer under \"Fill in for\" when you download, and RecipePrinter sizes the pages for the format you choose.",
         afterBody: [
-          "Both take the cover as its own file. Upload the pages first, copy the cover dimensions and spine width the printer shows you into RecipePrinter, and download a cover made to those numbers. Then finish the order with the printer, which prints and ships it.",
+          "Both take the cover as its own file. A Lulu coil cover is one fixed size and downloads right after the pages. For a hardcover, upload the pages first, copy the cover size and spine width the printer shows you into RecipePrinter, and download a cover made to those numbers. Then finish the order with the printer, which prints and ships it.",
         ],
       },
     ],
@@ -3209,12 +3222,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Where should I print my cookbook?",
         answer:
-          "Print at home if you want the simplest way to print a recipe book, or plan to use a binder. Use a copy shop for an easy spiral or coil-bound book. Use an online book printer such as Lulu or Blurb for a hardcover or a professionally made book to give as a gift.",
+          "Print at home if you want the book today, or plan to use a binder. Use a copy shop for an easy spiral or coil-bound book. Use an online book printer such as Lulu or Blurb for a hardcover or a professionally made book to give as a gift.",
       },
       {
         question: "What size will the cookbook be?",
         answer:
-          "It depends on the printing option you choose at export. Home, copy-shop, and Lulu books are US Letter (8.5 × 11 inches), in coil or hardcover with Lulu. The Blurb hardcover is 8 × 10 inches.",
+          "It depends on the printing option you choose when you download. Home, copy-shop, and Lulu books are US Letter (8.5 × 11 inches), in coil or hardcover with Lulu. The Blurb hardcover is 8 × 10 inches.",
       },
       {
         question: "Why is the cover a separate file for Lulu and Blurb?",
@@ -3233,12 +3246,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "How much does it cost?",
-        answer: `There are two costs. Building and previewing your cookbook is free with up to ${FREE_COOKBOOK_RECIPES} recipes, and ${COOKBOOK_PRICE_FALLBACK} per cookbook unlocks the PDF download and more than ${FREE_COOKBOOK_RECIPES} recipes. Printing is separate and depends on where you print, the binding, page count, paper, and number of copies.`,
+        answer: whenStudio(`There are two costs. Building and previewing your cookbook is free with up to ${FREE_COOKBOOK_RECIPES} recipes, and ${COOKBOOK_PRICE_FALLBACK} per cookbook unlocks the PDF download and more than ${FREE_COOKBOOK_RECIPES} recipes. Printing is separate and depends on where you print, the binding, page count, paper, and number of copies.`, `There are two costs. Building and previewing your cookbook is free, and RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month) lets you download it. ${STUDIO_MONTHLY_PROMISE} Printing is separate and depends on where you print, the binding, page count, paper, and number of copies.`),
       },
       {
         question: "Can I print more copies later, or fix something first?",
         answer:
-          "Yes. You can go back to the cookbook, make changes, and export it again, so you can fix a typo or add a recipe before ordering another copy. Keep the files to print more copies whenever you like.",
+          "Yes. You can go back to the cookbook, make changes, and download it again, so you can fix a typo or add a recipe before ordering another copy. Keep the files to print more copies whenever you like.",
       },
     ],
     links: cookbookLinks("printable-cookbook-pdf", "cookbook-maker", "make-your-own-cookbook", "family-recipe-book", "homemade-cookbook-gift"),
@@ -3265,7 +3278,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importSubmitLabel: "Make your cookbook",
     title: "Printable Cookbook PDF: Make It Once, Print It Anywhere | RecipePrinter",
     description:
-      "Turn your recipes into a cookbook PDF you keep. Print it at home, at an office store or a local print shop as often as you like, and pay only for the printing.",
+      "Turn your recipes into a cookbook PDF you keep, and print it at home or at a print shop as often as you like. Build and preview it free.",
     h1: "A cookbook PDF you can print anywhere",
     anchor: "Make a printable cookbook PDF",
     lede:
@@ -3282,7 +3295,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Download the PDF",
-        text: "Look over every page free, then download the finished cookbook as one PDF.",
+        text: "Page through your cookbook in the preview, then download the finished book as one PDF.",
       },
       {
         name: "Print it",
@@ -3297,7 +3310,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "A finished cookbook downloads as a PDF with a cover, a dedication if you add one, a table of contents, chapter openers, and a page for every recipe, with page numbers throughout. Your theme carries through every page.",
         afterBody: [
           "For printing at home or at a copy shop, it's one US Letter (8.5 × 11 in) PDF with the cover as its first page. For a print service like Lulu or Blurb, RecipePrinter sizes the pages for the book you pick and makes a separate cover file to fit its spine.",
-          "Change something later and download it again. Updated copies of a cookbook you've bought cost nothing extra.",
+          whenStudio("Change something later and download it again. Updated copies of a cookbook you've bought cost nothing extra.", `Change something later and download it again. With Studio, updated copies cost nothing extra.`),
         ],
       },
       {
@@ -3350,12 +3363,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Yes. Keep the PDF and print it whenever you like, or download it again from your cookbook.",
       },
       {
-        question: "Can I add recipes after I buy?",
-        answer: `Yes. Once you've bought a cookbook you can add more than the ${FREE_COOKBOOK_RECIPES} recipes in the free preview, make changes, and download the updated PDF at no extra cost.`,
+        question: whenStudio("Can I add recipes after I buy?", `Can I keep changing my cookbook?`),
+        answer: whenStudio(`Yes. Once you've bought a cookbook you can add more than the ${FREE_COOKBOOK_RECIPES} recipes in the free preview, make changes, and download the updated PDF at no extra cost.`, `Yes. Add recipes, fix mistakes and rearrange chapters whenever you like; it's always saved. With RecipePrinter Studio you can download the updated PDF as often as you like.`),
       },
       {
         question: "How much does it cost?",
-        answer: `Building and previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} once per cookbook to download the PDF. Printing is separate and set by whoever prints it.`,
+        answer: whenStudio(`Building and previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} once per cookbook to download the PDF and add more than ${FREE_COOKBOOK_RECIPES} recipes. Printing is separate and set by whoever prints it.`, `Building and previewing is free. Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_MONTHLY_PROMISE} Printing is separate and set by whoever prints it.`),
       },
     ],
     links: cookbookLinks("how-to-print-a-cookbook", "cookbook-maker", "make-your-own-cookbook", "paprika-to-cookbook", "family-recipe-book"),
@@ -3390,7 +3403,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importSubmitLabel: "Start a cookbook",
     title: "Scan Handwritten Recipes Into a Cookbook | RecipePrinter",
     description:
-      "Digitize handwritten recipe cards, clean up the recipe text, and turn family recipes into a cookbook you can edit, print, or export as a PDF.",
+      "Digitize handwritten recipe cards, clean up the recipe text, and turn family recipes into a cookbook you can edit, print, or download as a PDF.",
     h1: "Turn handwritten recipes into a cookbook",
     lede:
       "Photograph or scan handwritten recipe cards, review the editable recipe text, and bring recipes from different generations together in one family cookbook. Magazine clippings, printouts, and pages from other cookbooks work the same way.",
@@ -3406,11 +3419,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Bring the family recipes together",
-        text: "Add recipes from different relatives, recipe boxes, websites, screenshots, or other sources. Give each recipe a consistent format while keeping names, notes, and family context where appropriate.",
+        text: "Add recipes from different relatives, recipe boxes, websites, screenshots, or other sources. Every recipe gets the same clean layout, and the cook's name and notes stay with it.",
       },
       {
-        name: "Organize and export the cookbook",
-        text: "Arrange recipes into chapters, customize the cover and pages, then export the finished cookbook as a PDF. Print it at home or send the file to a professional printer.",
+        name: "Organize and download the cookbook",
+        text: "Arrange recipes into chapters, customize the cover and pages, then download the finished cookbook as a PDF. Print it at home or send the file to a professional printer.",
       },
     ],
     featureSections: [
@@ -3434,7 +3447,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         heading: "Keep the handwriting without cooking from the fragile original",
         body:
-          "For recipes with meaningful handwriting, notes, stains, or corrections, keep a photo of the original card with the recipe when appropriate. That way the cookbook can preserve the look and history of the recipe while still giving you readable ingredients and instructions.",
+          "For recipes with meaningful handwriting, notes, stains, or corrections, keep a photo of the original card beside the recipe. That way the cookbook can preserve the look and history of the recipe while still giving you readable ingredients and instructions.",
         image: "handwritten-card-in-book",
       },
       {
@@ -3442,7 +3455,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "bound-cookbook",
         imageAlt: "A finished family cookbook made from collected recipes.",
         body:
-          "You can preview a cookbook with up to 10 recipes free. $19.99 per cookbook lets you download or print it, add more than 10 recipes, and keep editing, correcting, rearranging, and exporting that cookbook later.",
+          whenStudio(`You can preview a cookbook with up to ${FREE_COOKBOOK_RECIPES} recipes free. ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. Editing, correcting, rearranging, and downloading it again later are free.`, `Making and previewing a cookbook is free, and so are editing, correcting and rearranging it. Downloading it is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_MONTHLY_PROMISE}`),
       },
     ],
     faqHeading: "Handwritten recipe cookbook questions",
@@ -3460,12 +3473,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I preserve the original handwritten recipe card?",
         answer:
-          "Yes. Keep the original card safely stored and use the cleaned RecipePrinter version for everyday cooking. You can also keep the original photo as part of your family archive and, when appropriate, use it as recipe imagery in the cookbook.",
+          "Yes. Keep the original card safely stored and use the cleaned RecipePrinter version for everyday cooking. You can also keep the photo of the original card and add it to the recipe's page in the cookbook.",
       },
       {
         question: "Can I combine handwritten recipes with online recipes?",
         answer:
-          "Yes. A cookbook can include handwritten recipe cards alongside recipes imported from websites, screenshots, photos, pasted text, and supported recipe apps.",
+          "Yes. A cookbook can include handwritten recipe cards alongside recipes imported from websites, screenshots, photos, pasted text, Paprika, and CookPilot.",
       },
       {
         question: "Can I scan printed recipes too, like magazine clippings?",
@@ -3475,17 +3488,17 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How do I make a cookbook from handwritten recipe cards?",
         answer:
-          "Digitize and review each recipe, add the finished recipes to a cookbook, organize them into chapters, customize the cover and pages, then export the completed cookbook as a PDF.",
+          "Digitize and review each recipe, add the finished recipes to a cookbook, organize them into chapters, customize the cover and pages, then download the completed cookbook as a PDF.",
       },
       {
         question: "How much does it cost to make the cookbook?",
         answer:
-          "$19.99 per cookbook lets you download or print it and add more than 10 recipes. You can preview it free with up to 10 recipes first.",
+          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. You can preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes first.`, `Making and previewing it is free. Downloading it is RecipePrinter Studio, and you can download it again whenever you make a change.`),
       },
       {
-        question: "Can I keep editing the cookbook after I buy it?",
+        question: whenStudio("Can I keep editing the cookbook after I buy it?", `Can I keep editing the cookbook later?`),
         answer:
-          "Yes. The purchase belongs to that cookbook, so you can continue editing it and export updated versions later.",
+          whenStudio("Yes. The purchase belongs to that cookbook, so you can continue editing it and download updated versions later.", `Yes. It's saved in your account, so you can keep editing it and download an updated version with Studio whenever you like.`),
       },
       {
         question: "Does RecipePrinter print and ship the cookbook?",
@@ -3610,12 +3623,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         ],
       },
       {
-        heading: `Build and preview free, pay ${COOKBOOK_PRICE_FALLBACK} to download`,
+        heading: whenStudio(`Build and preview free, pay ${COOKBOOK_PRICE_FALLBACK} to download`, `Build and preview free, download with Studio`),
         image: "print-cookbook",
         body:
-          `Building and previewing your cookbook is free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay ${COOKBOOK_PRICE_FALLBACK} for that cookbook to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and download updated copies anytime at no extra cost.`,
+          whenStudio(`Building and previewing your cookbook is free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay ${COOKBOOK_PRICE_FALLBACK} for that cookbook to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and download updated copies anytime at no extra cost.`, `Building and previewing your cookbook is free, with every recipe you bring in. RecipePrinter Studio lets you download the PDF and download updated copies whenever you like.`),
         afterBody: [
-          "Download US Letter for a home printer, or files for a spiral-bound or hardcover book from a print service, with a cover file sized to your book's spine.",
+          "Download US Letter for a home printer or a copy shop, or files for a coil-bound or hardcover book from Lulu or Blurb, with the cover as its own file.",
           "RecipePrinter Pro isn't required.",
         ],
         links: [{ phrase: "print service", href: "/how-to-print-a-cookbook" }],
@@ -3624,7 +3637,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     plainSections: [
       {
-        heading: "Phones change, print doesn't",
+        heading: "A copy of your Paprika recipes on paper",
         paragraphs: [
           "Paprika is a great place to collect recipes and cook from them. A printed cookbook is the copy you keep on the shelf, hand to family, or pass down.",
           "RecipePrinter turns your Paprika export into a printable cookbook PDF, so the recipes you've gathered there have a home on paper too.",
@@ -3658,12 +3671,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does it cost?",
         answer:
-          `Building and previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} per cookbook to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Printing and binding are separate.`,
+          whenStudio(`Building and previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} per cookbook to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Printing and binding are separate.`, `Building and previewing is free. Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_MONTHLY_PROMISE} Printing and binding are separate.`),
       },
       {
         question: "Do I need RecipePrinter Pro?",
         answer:
-          "No. A cookbook is its own purchase. Pro covers other RecipePrinter features and doesn't include cookbook downloads.",
+          whenStudio(`No. A cookbook is its own purchase. Pro is for printing recipes (${PRO_SHORT_PHRASE}) and doesn't include cookbook downloads.`, `Not for a cookbook: cookbooks are RecipePrinter Studio, which includes everything in Pro. Pro is for printing recipes (${PRO_SHORT_PHRASE}).`),
       },
       {
         question: "Does RecipePrinter print and ship the book?",
@@ -3674,7 +3687,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I print single Paprika recipes instead of a book?",
         answer:
-          "Yes. Open the same export to print any recipe as a full page for free, or several as 4×6 recipe cards with Pro.",
+          "Yes. Open the same export to print any recipe as a full page for free, one at a time. 4×6 cards and printing several at once come with Pro.",
         links: [{ href: "/print-paprika-recipes", label: "Print Paprika recipes" }],
       },
       {
@@ -3711,7 +3724,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importSubmitLabel: "Start a cookbook",
     title: "Homemade Cookbook Gift | Make a Personalized Recipe Book",
     description:
-      "Turn family recipes, handwritten cards, and favorite dishes into a personalized cookbook gift you can edit, print at home, or export as a PDF.",
+      "Turn family recipes, handwritten cards, and favorite dishes into a personalized cookbook gift you can edit, print at home, or download as a PDF.",
     h1: "Make a homemade cookbook as a gift",
     lede:
       "Collect family recipes, handwritten cards, and favorite dishes, then turn them into a personalized cookbook gift you can edit, print at home, or send to a professional printer.",
@@ -3773,7 +3786,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Preview it free, pay to download or add more",
         image: "printed-cookbook",
         body:
-          `Preview the cookbook free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay $19.99 to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. After that every change to that cookbook is free: add recipes, fix mistakes, and rearrange chapters whenever you like, and download updated copies at no extra cost.`,
+          whenStudio(`Preview the cookbook free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay ${COOKBOOK_PRICE_FALLBACK} to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. After that every change to that cookbook is free: add recipes, fix mistakes, and rearrange chapters whenever you like, and download updated copies at no extra cost.`, `Make and preview the cookbook free. RecipePrinter Studio lets you download the PDF, and every change is saved: add recipes, fix mistakes, and rearrange chapters whenever you like, then download an updated copy.`),
       },
     ],
     faqHeading: "Homemade cookbook gift questions",
@@ -3794,7 +3807,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I add a cover and dedication?",
         answer:
-          "Yes. Cookbooks can include a customizable cover and opening dedication, along with chapter pages and recipe notes where supported.",
+          "Yes. Cookbooks can include a customizable cover and opening dedication, along with chapter pages and recipe notes.",
       },
       {
         question: "Can I print the cookbook gift myself?",
@@ -3819,12 +3832,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does a homemade cookbook cost?",
         answer:
-          "$19.99 per cookbook lets you download the PDF or add more than 10 recipes. Printing and binding at a print shop are separate.",
+          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Printing and binding at a print shop are separate.`, `Making and previewing it is free. Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_MONTHLY_PROMISE} Printing and binding at a print shop are separate.`),
       },
       {
         question: "Can I make the cookbook as a Christmas or holiday gift?",
         answer:
-          "Yes. The finished cookbook is exported as a PDF, so you can print it at home or send it to a printer whenever you're ready.",
+          "Yes. The finished cookbook downloads as a PDF, so you can print it at home or send it to a printer whenever you're ready.",
         links: [{ href: "/christmas-recipe-book", label: "Christmas recipe book ideas" }],
       },
       {
@@ -3867,7 +3880,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     h1: "Recipe book gift ideas",
     anchor: "Personalized recipe book gift",
     lede:
-      "A recipe book makes a thoughtful gift for anyone. Fill it with the dishes they love and the people behind them, write a dedication, and print it at home or send the PDF to a print shop.",
+      "A recipe book is a gift you make from what they already love to eat. Fill it with the dishes they love and the people behind them, write a dedication, and print it at home or send the PDF to a print shop.",
     howToHeading: "How to give a personalized recipe book",
     howTo: [
       {
@@ -3902,7 +3915,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         body:
           "Sort the recipes into chapters, put their name on the cover, and write a dedication up front. The table of contents and page numbers keep up as you add more.",
         afterBody:
-          `Preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay $19.99 to download the finished PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes.`,
+          whenStudio(`Preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} to download the finished PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes.`, `Make and preview it free. RecipePrinter Studio lets you download the finished PDF.`),
       },
       {
         heading: "Collect recipes from family and friends",
@@ -3949,7 +3962,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does a recipe book gift cost?",
         answer:
-          `You can preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay $19.99 per recipe book to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and printing or binding at a print shop is separate.`,
+          whenStudio(`You can preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} per recipe book to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and printing or binding at a print shop is separate.`, `Making and previewing it is free. Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_MONTHLY_PROMISE} Printing or binding at a print shop is separate.`),
       },
       {
         question: "Can I give it as a PDF instead of printing it?",
@@ -4005,10 +4018,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Build the Christmas cookbook over time",
-        text: "Organize recipes into chapters, add a cover and dedication, and keep adding recipes as family members send them in. Page numbers and the table of contents can update as the book changes.",
+        text: "Organize recipes into chapters, add a cover and dedication, and keep adding recipes as family members send them in. Page numbers and the table of contents update as the book changes.",
       },
       {
-        name: "Print or export the finished Christmas gift",
+        name: "Download and print the finished Christmas gift",
         text: "Print it at home, or send the PDF to a print service that binds and ships it.",
       },
     ],
@@ -4036,7 +4049,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         body:
           "Organize the book around your own family instead of using a generic cookbook structure. Group recipes by holiday, family member, meal, tradition, or any categories that make sense for the person receiving the gift.",
         afterBody: [
-          "Use a custom cover, dedication, family notes, photos, and recipe names where supported to make the book feel like it belongs to your family.",
+          "Use a custom cover, dedication, family notes, photos, and recipe names to make the book feel like it belongs to your family.",
           "A book of Mom's or Grandma's recipes makes a gift for the whole family, with a photo of her handwritten card beside each recipe she wrote out.",
         ],
       },
@@ -4087,12 +4100,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I update the book after Christmas?",
         answer:
-          "Yes. The cookbook purchase stays with that cookbook, so you can keep editing it, add newly found family recipes, and download updated PDFs later without buying it again.",
+          whenStudio("Yes. The cookbook purchase stays with that cookbook, so you can keep editing it, add newly found family recipes, and download updated PDFs later without buying it again.", `Yes. Your cookbook stays saved, so you can keep editing it, add newly found family recipes, and download an updated PDF with Studio whenever you like.`),
       },
       {
         question: "How much does a Christmas cookbook cost?",
         answer:
-          "$19.99 per cookbook lets you download or print it and add more than 10 recipes. You can preview it free with up to 10 recipes first. Any outside printing or binding costs are additional.",
+          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. You can preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes first. Any outside printing or binding costs are additional.`, `Making and previewing it is free. Downloading it is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_MONTHLY_PROMISE} Any outside printing or binding costs are additional.`),
       },
       {
         question: "Can I make more than one copy as Christmas gifts?",
@@ -4162,7 +4175,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Print it and give it",
-        text: "Export the finished cookbook as a PDF and print it at home or with the printer of your choice. You can keep editing the cookbook if more recipes come in later.",
+        text: "Download the finished cookbook as a PDF and print it at home or with the printer of your choice. You can keep editing the cookbook if more recipes come in later.",
       },
     ],
     featureSections: [
@@ -4182,7 +4195,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Make the finished book feel like theirs. Add the couple's names and wedding date to the cover, include a note from the hosts, and organize recipes into chapters like breakfasts, dinners, desserts, or family favorites.",
         afterBody: [
           "If it fits the shower, give each side of the family its own section of the wedding recipe book.",
-          `Preview up to ${FREE_COOKBOOK_RECIPES} recipes free. ${COOKBOOK_PRICE_FALLBACK} lets you download or print that cookbook and add more recipes, so recipes that arrive late can still go in.`,
+          whenStudio(`Preview up to ${FREE_COOKBOOK_RECIPES} recipes free. ${COOKBOOK_PRICE_FALLBACK} lets you download that cookbook and add more recipes. You can keep editing after you pay, so recipes that arrive late can still go in.`, `Make and preview it free, with as many recipes as arrive. RecipePrinter Studio lets you download it, and you can keep editing, so recipes that arrive late can still go in.`),
         ],
       },
       {
@@ -4232,7 +4245,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "How much does it cost?",
-        answer: `You can preview your cookbook free with up to ${FREE_COOKBOOK_RECIPES} recipes. ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download or print it or add more than ${FREE_COOKBOOK_RECIPES} recipes, and it doesn't need RecipePrinter Pro. Printing and binding are paid to your printer.`,
+        answer: whenStudio(`You can preview your cookbook free with up to ${FREE_COOKBOOK_RECIPES} recipes. ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download or print it or add more than ${FREE_COOKBOOK_RECIPES} recipes, and it doesn't need RecipePrinter Pro. Printing and binding are paid to your printer.`, `Making and previewing your cookbook is free. Downloading it is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_MONTHLY_PROMISE} Printing and binding are paid to your printer.`),
       },
       {
         question: "Can I give everyone at the shower a copy?",
@@ -4275,21 +4288,21 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     h1: "A gift for someone who loves to cook",
     breadcrumbLabel: "Gift for a cook",
     lede:
-      "Give them the cookbook they've always meant to make. A RecipePrinter gift card lets them gather their favorite recipes from wherever they keep them (recipe sites, apps, photos, handwritten cards) into a cookbook to print and keep, or into recipe cards for the box by the stove. It's a gift that's all about them, and one the family will hold on to.",
+      "Give them the cookbook they've always meant to make. A RecipePrinter gift card lets them gather their favorite recipes from wherever they keep them (recipe sites, apps, photos, handwritten cards) into a cookbook to print and keep, or into recipe cards for the box by the stove.",
     answerList: {
       heading: "Two gifts to choose from",
-      intro: "Each costs the same as buying it for yourself.",
+      intro: whenStudio("Each costs the same as buying it for yourself.", `Each is paid once, with nothing to renew.`),
       items: [
         {
           lead: "A cookbook.",
-          text: "They gather their recipes into a book with a cover, chapters and a dedication, and the gift unlocks the whole book and its print-ready PDF.",
+          text: whenStudio("They gather their recipes into a book with a cover, chapters and a dedication, and the gift unlocks the whole book and its print-ready PDF.", `They gather their recipes into a book with a cover, chapters and a dedication, and the gift covers designing and downloading the whole book.`),
         },
         {
           lead: "A year of Pro.",
           text: "4×6 recipe cards, every premium theme and unlimited recipe imports, so they can give each favorite a card of its own.",
         },
       ],
-      outro: "The cookbook is $19.99 and a year of Pro is $39.99. Gift cards never expire, so they can redeem theirs whenever they're ready.",
+      outro: whenStudio(`The cookbook is ${COOKBOOK_PRICE_FALLBACK} and a year of Pro is ${PRO_ANNUAL_PRICE}. Gift cards never expire, so they can redeem theirs whenever they're ready.`, `Gift a Cookbook is ${GIFT_COOKBOOK_PRICE} and Gift a Year of RecipePrinter is ${PRO_ANNUAL_PRICE}. Gift cards never expire, so they can redeem theirs whenever they're ready.`),
     },
     howToHeading: "How giving RecipePrinter works",
     howTo: [
@@ -4403,7 +4416,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "The same first step, a different second one",
         proof: "before-after",
         body:
-          "Just the Recipe keeps the cleaned-up recipe on a screen, with serving adjustments and printing on its Premium plan. RecipePrinter is built for the paper end of it: a full page for the binder, printed free without an account, or a 4×6 card for the recipe box and a batch of several at once with RecipePrinter Pro.",
+          "Just the Recipe keeps the cleaned-up recipe on a screen, with serving adjustments and printing on its Premium plan. RecipePrinter is built for the paper end of it: a full page for the binder, printed free without an account, or a 4×6 card for the recipe box and several recipes at once with RecipePrinter Pro.",
       },
       {
         heading: "Recipes that never had a link",
@@ -4415,14 +4428,15 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Full page or 4×6, cut lines, several at once",
         image: "card-in-box",
         body:
-          "Choose a full page or a 4×6 card sized for a recipe box, pick a theme, turn on cut lines for card stock, and print several recipes in one job. Full-page printing is free and works without an account; the 4×6 size and premium themes are RecipePrinter Pro, previewable free before you buy, and printing several at once is Pro too.",
+          "Choose a full page or a 4×6 card sized for a recipe box, pick a theme, turn on cut lines for card stock, and print several recipes in one job. Full-page printing is free and works without an account; the 4×6 size and premium themes are RecipePrinter Pro, and you can try them free before you buy. Printing several at once is Pro too.",
       },
     ],
     comparison: {
       competitor: "Just the Recipe",
-      checked: "September 2026",
+      checked: "December 2026",
       sources: [
         { href: "https://www.justtherecipe.com/", label: "its website" },
+        { href: "https://help.justtherecipe.com/article/4-what-is-premium", label: "its help pages" },
         { href: "https://apps.apple.com/us/app/id1598423213", label: "its App Store listing" },
       ],
       groups: [
@@ -4451,7 +4465,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           title: "Keeping them",
           rows: [
             { feature: "Saving recipes to come back to", us: "Unlimited with a free account", them: "20 free, then paid" },
-            { feature: "Cookbook with a cover and chapters", us: "10-recipe preview free; $19.99 to download or add more", them: false },
+            { feature: "Cookbook with a cover and chapters", us: whenStudio(`${FREE_COOKBOOK_RECIPES}-recipe preview free; ${COOKBOOK_PRICE_FALLBACK} to download or add more`, `Free to make and preview; Studio (${STUDIO_MONTHLY_PRICE}/mo) to download`), them: false },
           ],
         },
         {
@@ -4472,7 +4486,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What does each one cost?",
         answer:
-          "Just the Recipe is free to read recipes and to save up to 20; printing, unlimited saves and serving adjustments are on Premium. RecipePrinter is free to print full-page recipes, with no account and 10 free recipe imports every 30 days. Two themes are free. 4×6 cards, premium themes, Customize theme and printing several recipes at once are RecipePrinter Pro, $4.99 a month or $39.99 a year. Cookbooks are separate: preview up to 10 recipes free, then pay $19.99 per book to download it or add more recipes.",
+          whenStudio(`Just the Recipe is free to read recipes and to save up to 20; printing, unlimited saves and serving adjustments are on Premium. RecipePrinter is free to print full-page recipes, with no account and ${FREE_IMPORTS_PHRASE}. ${FREE_THEMES_PHRASE} are free themes. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. Cookbooks are separate: preview up to ${FREE_COOKBOOK_RECIPES} recipes free, then pay ${COOKBOOK_PRICE_FALLBACK} per book to download it or add more recipes.`, `Just the Recipe is free to read recipes and to save up to 20; printing, unlimited saves and serving adjustments are on Premium. RecipePrinter is free to print full-page recipes, with no account and ${FREE_IMPORTS_PHRASE}. ${FREE_THEMES_PHRASE} are free themes. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. RecipePrinter Studio (${STUDIO_PRICE_SENTENCE}) adds cookbooks.`),
       },
       {
         question: "Can I bring my saved Just the Recipe recipes over?",
@@ -4514,7 +4528,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     title: "ReciScan Alternative for Printing Recipes | RecipePrinter",
     description:
       "Looking for a ReciScan alternative? Turn recipe photos and handwritten cards into editable recipes you can review and print right away.",
-    h1: "Like ReciScan, but it prints today",
+    h1: "Like ReciScan, but you print it today",
     anchor: "ReciScan alternative",
     lede:
       "Both read links, photos and pasted text. ReciScan turns them into a bound cookbook and ships it to you. RecipePrinter gives you the pages: print them now, keep the PDF, or take the file to a print shop.",
@@ -4523,20 +4537,21 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "A card, a page, or the whole cookbook",
         proof: "card",
         body:
-          "ReciScan ends in a bound book from its own press, starting at $18 for fifty pages. RecipePrinter hands you the file: a 4×6 card for the box by the stove, a full page for a binder, or a cookbook with a cover and chapters. Printing one card tonight doesn't rule out the cookbook.",
+          "ReciScan is built around a bound 6 × 9 book that it prints and ships, with home-print PDFs for subscribers. RecipePrinter hands you the file: a 4×6 card for the box by the stove, a full page for a binder, or a cookbook with a cover and chapters, ready to print or have bound. Printing one card tonight doesn't rule out the cookbook.",
       },
       {
         heading: "Nothing to install",
         image: "mobile-vs-desktop",
         body:
-          "ReciScan is an app you download to a phone. RecipePrinter is a web page, so a link, a photo or a block of pasted text becomes a printable recipe in the same browser you're reading this in, without an install or an account.",
+          "RecipePrinter is a web page, so a link, a photo or a block of pasted text becomes a printable recipe in the same browser you're reading this in, without an install or an account.",
       },
     ],
     comparison: {
       competitor: "ReciScan",
-      checked: "September 2026",
+      checked: "December 2026",
       sources: [
         { href: "https://reciscan.app/", label: "its website" },
+        { href: "https://reciscan.app/faq", label: "its FAQ" },
         { href: "https://apps.apple.com/us/app/reciscan/id6478405196", label: "its App Store listing" },
       ],
       groups: [
@@ -4557,16 +4572,15 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         {
           title: "Making a cookbook",
           rows: [
-            { feature: "A cookbook you print or export yourself", us: "10-recipe preview free; $19.99 to download or add more", them: "PDF download" },
-            { feature: "Spiral or hardcover layout", us: "Letter spiral, 8 by 10 hardcover", them: "Coil, saddle stitch, perfect bound, hardcover" },
-            { feature: "Updating the cookbook you paid for", us: "Free, any time", them: false },
+            { feature: "A cookbook you print or download yourself", us: whenStudio(`${FREE_COOKBOOK_RECIPES}-recipe preview free; ${COOKBOOK_PRICE_FALLBACK} to download or add more`, `Free to make and preview; Studio (${STUDIO_MONTHLY_PRICE}/mo) to download`), them: "PDF download for subscribers" },
+            { feature: "Spiral or hardcover layout", us: "US Letter spiral or hardcover, 8 × 10 hardcover", them: "Coil, saddle stitch, perfect bound, hardcover, all 6 × 9" },
           ],
         },
         {
           title: "Getting started",
           rows: [
-            { feature: "What you have to install", us: "Nothing, any browser", them: "The iPhone or Android app", plain: true },
-            { feature: "What it costs to start", us: "Free, no account", them: "Free app, $\u20604.99 a month for extras", plain: true },
+            { feature: "What you have to install", us: "Nothing, any browser", them: "Nothing on the web; iPhone and Android apps too", plain: true },
+            { feature: "What it costs to start", us: "Free, no account", them: "Free to start, $\u20604.99 a month for extras", plain: true },
           ],
         },
       ],
@@ -4583,7 +4597,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         // ReciScan's $4.99 carries a word joiner so only ours is shown in the
         // visitor's currency (see localizePriceText).
         answer:
-          "ReciScan is free to use, with a $\u20604.99 monthly subscription for covers and extras, and printed books starting at $18. RecipePrinter is free to print full-page recipes, with no account. Two themes are free. 4×6 cards, premium themes, Customize theme and printing several recipes at once are RecipePrinter Pro: $4.99 a month or $39.99 a year. A cookbook is separate: preview up to 10 recipes free, then pay $19.99 per cookbook to download it or add more recipes.",
+          whenStudio(`ReciScan is free to start, with a $\u20604.99 monthly subscription for covers and extras, and printed books priced by binding and page count. RecipePrinter is free to print full-page recipes, with no account. ${FREE_THEMES_PHRASE} are free themes. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. A cookbook is separate: preview up to ${FREE_COOKBOOK_RECIPES} recipes free, then pay ${COOKBOOK_PRICE_FALLBACK} per cookbook to download it or add more recipes.`, `ReciScan is free to start, with a $\u20604.99 monthly subscription for covers and extras, and printed books priced by binding and page count. RecipePrinter is free to print full-page recipes, with no account. ${FREE_THEMES_PHRASE} are free themes. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. RecipePrinter Studio (${STUDIO_PRICE_SENTENCE}) adds cookbooks you design and download yourself.`),
       },
       {
         question: "Can RecipePrinter send me a printed cookbook?",
@@ -4706,12 +4720,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "What does each one cost?",
-        answer: `Canva has a free plan and paid Canva Pro plans; current pricing is on Canva's site. RecipePrinter prints full-page recipes free, with no account. 4×6 cards, premium themes, and printing several recipes at once are RecipePrinter Pro, ${PRO_MONTHLY_PRICE_FALLBACK} or ${PRO_ANNUAL_PRICE_FALLBACK}. A cookbook is ${COOKBOOK_PRICE_FALLBACK} per cookbook.`,
+        answer: whenStudio(`Canva has a free plan and paid Canva Pro plans; current pricing is on Canva's site. RecipePrinter prints full-page recipes free, with no account. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. A cookbook is free to preview with up to ${FREE_COOKBOOK_RECIPES} recipes, then ${COOKBOOK_PRICE_FALLBACK} to download it.`, `Canva has a free plan and paid Canva Pro plans; current pricing is on Canva's site. RecipePrinter prints full-page recipes free, with no account. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. A cookbook is free to make and preview, and RecipePrinter Studio lets you download it.`),
       },
       {
         question: "Can I make a whole cookbook instead of single cards?",
         answer:
-          "Yes. RecipePrinter turns your recipes into a cookbook with a cover, chapters, section pages, and a table of contents. Export the finished cookbook as a PDF to print at home or with a printing service.",
+          "Yes. RecipePrinter turns your recipes into a cookbook with a cover, chapters, section pages, and a table of contents. Download the finished cookbook as a PDF to print at home or with a printing service.",
         links: [{ href: "/canva-cookbook-alternative", label: "Canva alternative for cookbooks" }],
       },
       {
@@ -4774,9 +4788,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Move a recipe to another chapter or add a new one, and the page numbers and table of contents update on their own. Every page shares one theme, so recipes from a dozen different places still look like one book.",
       },
       {
-        heading: "Pay once for the book, not per copy",
+        heading: whenStudio("Pay once for the files, then print as many copies as you like", `Make the files once, then print as many copies as you like`),
         image: "print-cookbook",
-        body: `Canva's printed photo books are priced per copy and hold 20 to 98 inside pages. RecipePrinter is ${COOKBOOK_PRICE_FALLBACK} once per cookbook for the print-ready files, and you can reuse that PDF for as many copies as you like. You pay the printer for each copy.`,
+        body: whenStudio(`Canva's printed photo books are priced per copy and hold 20 to 98 inside pages. RecipePrinter is ${COOKBOOK_PRICE_FALLBACK} once per cookbook for the print-ready files, and you can reuse that PDF for as many copies as you like. You pay the printer for each copy.`, `Canva's printed photo books are priced per copy and hold 20 to 98 inside pages. With RecipePrinter Studio you download print-ready files and reuse that PDF for as many copies as you like. You pay the printer for each copy.`),
         afterBody:
           "Print at home, at a copy shop, or with Lulu or Blurb, which bind the book and ship it to you.",
         links: [{ phrase: "Lulu or Blurb", href: "/how-to-print-a-cookbook" }],
@@ -4820,7 +4834,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           rows: [
             { feature: "Printed and shipped to you", us: false, them: "Photo books, 20 to 98 inside pages" },
             { feature: "Print-ready PDF", us: "Included with the cookbook", them: true },
-            { feature: "What you pay", us: `${COOKBOOK_PRICE_FALLBACK} per cookbook, plus your printer`, them: "Free or Pro (US$144 a year); photo books from US$19.50 a copy" },
+            { feature: "What you pay", us: whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook, plus your printer`, `Studio, ${STUDIO_MONTHLY_PRICE} a month, plus your printer`), them: "Free or Pro (US$144 a year); photo books from US$19.50 a copy" },
           ],
         },
       ],
@@ -4839,7 +4853,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "What does each one cost?",
-        answer: `Building and previewing a RecipePrinter cookbook is free with up to ${FREE_COOKBOOK_RECIPES} recipes, and ${COOKBOOK_PRICE_FALLBACK} once per cookbook lets you download it and add more. Canva has a free plan and Canva Pro at US$144 a year, and its printed photo books start at US$19.50 a copy. Check Canva's site for current prices.`,
+        answer: whenStudio(`Building and previewing a RecipePrinter cookbook is free with up to ${FREE_COOKBOOK_RECIPES} recipes, and ${COOKBOOK_PRICE_FALLBACK} once per cookbook lets you download it and add more. Canva has a free plan and Canva Pro at US$144 a year, and its printed photo books start at US$19.50 a copy. Check Canva's site for current prices.`, `Building and previewing a RecipePrinter cookbook is free, and RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month) lets you download it. ${STUDIO_MONTHLY_PROMISE} Canva has a free plan and Canva Pro at US$144 a year, and its printed photo books start at US$19.50 a copy. Check Canva's site for current prices.`),
       },
       {
         question: "Does RecipePrinter print and ship the book?",
@@ -4849,7 +4863,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "Do I need RecipePrinter Pro?",
-        answer: "No. A cookbook is its own one-time purchase. Pro covers other RecipePrinter features.",
+        answer: whenStudio(`No. A cookbook is its own one-time purchase. Pro is for printing recipes: ${PRO_SHORT_PHRASE}.`, `Not for a cookbook: cookbooks are RecipePrinter Studio, which includes everything in Pro. Pro is for printing recipes: ${PRO_SHORT_PHRASE}.`),
       },
       {
         question: "Can I use a cover or chapter pages I made in Canva?",
@@ -4884,14 +4898,14 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     layout: "capture-first",
     heroImage: "printed-cookbook",
     importSubmitLabel: "Start a cookbook",
-    captureReassurance: `Try it with 10 recipes free. ${COOKBOOK_PRICE_FALLBACK} once to download the finished book.`,
+    captureReassurance: whenStudio(`Try it with ${FREE_COOKBOOK_RECIPES} recipes free. ${COOKBOOK_PRICE_FALLBACK} once to download the finished book.`, `Try it free with as many recipes as you like. Download the finished book with Studio.`),
     title: "CreateMyCookbook Alternative for Family Cookbooks | RecipePrinter",
     description:
-      "CreateMyCookbook charges for each printed copy. RecipePrinter is $19.99 once per cookbook, with unlimited recipes and copies, and nobody retypes a thing.",
+      whenStudio(`CreateMyCookbook charges for each printed copy. RecipePrinter is ${COOKBOOK_PRICE_FALLBACK} once per cookbook for a print-ready PDF you can print as often as you like, and nobody retypes a thing.`, `CreateMyCookbook charges for each printed copy. With RecipePrinter Studio you download a print-ready PDF you can print as often as you like, and nobody retypes a thing.`),
     h1: "A CreateMyCookbook alternative that does the typing for you",
     anchor: "CreateMyCookbook alternative",
     lede:
-      `Paste a link from any recipe site, Instagram or TikTok, or snap a photo of a handwritten card, and RecipePrinter lays the recipe out on the page, ready to edit. Pick a theme and it builds the cover, chapters and contents. It's ${COOKBOOK_PRICE_FALLBACK} once per cookbook for a print-ready file you can print anywhere.`,
+      whenStudio(`Paste a link from any recipe site, Instagram or TikTok, or snap a photo of a handwritten card, and RecipePrinter lays the recipe out on the page, ready to edit. Pick a theme and it builds the cover, chapters and contents. It's ${COOKBOOK_PRICE_FALLBACK} once per cookbook for a print-ready file you can print anywhere.`, `Paste a link from any recipe site, Instagram or TikTok, or snap a photo of a handwritten card, and RecipePrinter lays the recipe out on the page, ready to edit. Pick a theme and it builds the cover, chapters and contents. With RecipePrinter Studio you download a print-ready file you can print anywhere.`),
     featureSections: [
       {
         heading: "Recipes go in without anyone typing them",
@@ -4900,7 +4914,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Typing is the slow part of a family cookbook. With RecipePrinter, you snap a photo of a handwritten card and it reads it while you wait, at no extra cost. A recipe from a website, Instagram, TikTok or Pinterest comes straight in from its link.",
         afterBody: [
           "Check each one against the original and change anything you want before it goes in the book. Every word is editable.",
-          "CreateMyCookbook's answer is WeTypeIt: its team types the recipes you photograph, usually within a few hours, with 10 free and then from about 60¢ each.",
+          "CreateMyCookbook's answer is WeTypeIt: its team types the recipes you photograph, usually within a few hours. The first 10 are free, then packs cost 60¢ to 79¢ a recipe.",
         ],
         links: [{ phrase: "handwritten card", href: "/handwritten-recipes-to-cookbook" }],
       },
@@ -4918,12 +4932,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         body:
           "Your download is a print-ready PDF sized for the binding you pick: a lay-flat spiral, a hardcover, or loose pages for a binder. Print a few copies at home, take it to a copy shop, or order bound copies from Lulu or Blurb.",
         afterBody:
-          "Keep editing after you buy and download a new version whenever you like, at no extra cost. Printing is paid to whoever prints it.",
+          whenStudio("Keep editing after you buy and download a new version whenever you like, at no extra cost. Printing is paid to whoever prints it.", `Keep editing whenever you like and download a new version with Studio as often as you like. Printing is paid to whoever prints it.`),
       },
     ],
     comparison: {
       competitor: "CreateMyCookbook",
-      checked: "November 2026",
+      checked: "December 2026",
       sources: [
         { href: "https://www.createmycookbook.com/books/pricing", label: "its pricing page" },
         { href: "https://www.createmycookbook.com/wetypeit", label: "its WeTypeIt page" },
@@ -4938,7 +4952,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           rows: [
             { feature: "Import from a recipe link", us: true, them: false },
             { feature: "Import from Instagram or TikTok", us: true, them: false },
-            { feature: "Photo of a handwritten card", us: "Read while you wait, included", them: "Their team types it: 10 free, then from 60¢" },
+            { feature: "Photo of a handwritten card", us: "Read while you wait, included", them: "Their team types it: 10 free, then 60¢ to 79¢ each" },
             { feature: "Relatives add their own recipes", us: false, them: true },
           ],
         },
@@ -4948,13 +4962,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
             { feature: "Cover, chapters, and contents", us: true, them: true },
             { feature: "Recipe photos", us: "Full-page, beside the recipe", them: "Photo pages priced as color" },
             { feature: "Binding", us: "Spiral, hardcover, or loose pages", them: "Softcover, spiral, hardcover, or binder" },
-            { feature: "Page size", us: "8.5 × 11 or 8 × 10 in", them: "7.75 × 9.75 in" },
+            { feature: "Page size", us: "8.5 × 11 or 8 × 10 in", them: "7.75 × 9.75 or 5.5 × 8.5 in" },
           ],
         },
         {
           title: "What you pay",
           rows: [
-            { feature: "Price", us: `${COOKBOOK_PRICE_FALLBACK} per cookbook, plus printing`, them: "From $19.95 per copy, printing included" },
+            { feature: "Price", us: whenStudio(`${COOKBOOK_PRICE_FALLBACK} once for the PDF; printing paid to your printer`, `Studio, ${STUDIO_MONTHLY_PRICE} a month, for the PDF; printing paid to your printer`), them: "From $19.95 per printed copy" },
             { feature: "Shipping", us: "Set by your printer", them: "Extra, by weight" },
             { feature: "Book without the maker's logo", us: true, them: "25% extra" },
           ],
@@ -4962,10 +4976,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         {
           title: "Printing and after",
           rows: [
-            { feature: "Printed and shipped to you", us: "You order it from Lulu, Blurb, or a copy shop", them: true },
-            { feature: "Print-ready PDF", us: true, them: "eCookbook for reading, $9.94" },
-            { feature: "Time to a finished book", us: "Download right after you buy", them: "3 to 7 business days, plus shipping" },
-            { feature: "Edit after you buy", us: true, them: true },
+            { feature: "A printed, bound book", us: "Order copies from Lulu or Blurb, or a copy shop", them: "They print and ship it" },
+            { feature: "Print-ready PDF", us: whenStudio("Download it right after you buy", `Download it whenever you're ready`), them: "eCookbook for reading, $9.94" },
+            { feature: "Time to a printed book", us: "Today on your own printer; Lulu or Blurb add their print time and shipping", them: "3 to 7 business days for most bindings, plus shipping" },
+            { feature: whenStudio("Edit after you buy", `Edit any time`), us: true, them: true },
           ],
         },
       ],
@@ -4979,7 +4993,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "What does each one cost?",
-        answer: `RecipePrinter is ${COOKBOOK_PRICE_FALLBACK} once per cookbook, and you can try it with 10 recipes before you pay. Printing is separate: paper and ink at home, or a print service's price for a bound copy. CreateMyCookbook's designer is free, and each printed copy starts at $19.95 for a softcover, $24.95 for spiral, and $39.95 for a hardcover, more with extra or color pages, plus shipping. It discounts orders of 20 or more.`,
+        answer: whenStudio(`RecipePrinter is ${COOKBOOK_PRICE_FALLBACK} once per cookbook, and you can try it with ${FREE_COOKBOOK_RECIPES} recipes before you pay. Printing is separate: paper and ink at home, or a print service's price for a bound copy. CreateMyCookbook's designer is free, and each printed copy starts at $19.95 for a softcover, $24.95 for spiral, and $39.95 for a hardcover, more with extra or color pages, plus shipping. It discounts orders of 20 or more.`, `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} a month, and you can make and preview your cookbook free before you pay. ${STUDIO_MONTHLY_PROMISE} Printing is separate: paper and ink at home, or a print service's price for a bound copy. CreateMyCookbook's designer is free, and each printed copy starts at $19.95 for a softcover, $24.95 for spiral, and $39.95 for a hardcover, more with extra or color pages, plus shipping. It discounts orders of 20 or more.`),
       },
       {
         question: "Is it hard to get the book printed myself?",
@@ -4990,12 +5004,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Does CreateMyCookbook give you a PDF?",
         answer:
-          "It sells an eCookbook for reading on a phone, tablet, Kindle or computer, for $9.94, or $2.95 alongside a printed copy. It's made for reading. RecipePrinter's download is a print-ready PDF, sized for the printer and binding you choose.",
+          "It sells an eCookbook, a PDF for reading on a phone, tablet or computer, for $9.94. It's made for reading. RecipePrinter's download is a print-ready PDF, sized for the printer and binding you choose.",
       },
       {
         question: "Can I change the book after I've paid?",
         answer:
-          "Yes, with both. RecipePrinter lets you keep editing the cookbook and download a new version whenever you like. CreateMyCookbook keeps your book on file so you can change it before ordering more copies.",
+          "Yes, with both. RecipePrinter lets you keep editing the cookbook and download a new version whenever you like. CreateMyCookbook lets you edit the book and order more copies for 90 days after an order.",
       },
       {
         question: "What about Heritage Cookbook?",

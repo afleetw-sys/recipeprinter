@@ -29,12 +29,14 @@ import { storeImportedPhoto, withImportedPhoto } from "@/lib/importedPhoto";
 import {
   SKIPPED,
   importRefused,
+  isRecipeAppPick,
   meterGateFor,
   rememberedImportUsage,
   type ImportUsage,
   meterImportedFields,
   meterMsOf,
   meterDedupeInput,
+  readyDedupeInput,
   reserveImport,
   settleImport,
   type MeteredMethod,
@@ -933,6 +935,7 @@ export function useQueueState() {
           cookbookMode: cookbookModeRef.current,
           clientPro: clientProRef.current,
           override: opts?.meterExempt,
+          bookBought: bookBoughtRef.current,
         }) === "reserve";
       const reservation: Reservation = metered
         ? await reserveImport({
@@ -1414,16 +1417,63 @@ export function useQueueState() {
     [commit, runParse],
   );
 
+  /** Recipe-app picks waiting on the meter, so a second tap can't count one twice. */
+  const reservingReadyIds = useRef(new Set<string>());
+
+  /**
+   * Asks the meter for each recipe-app pick in turn and answers the ones it
+   * allowed. Each one is an import of its own: reserved, then settled as a
+   * success straight away, since there's no parse that could fail. A recipe
+   * already counted in the 30 days uses nothing (the server's dedupe, on its
+   * id in the app). At the first refusal the rest stop there, and the page
+   * says why, exactly as for a link. A meter that can't be reached lets them
+   * through, as it does every import (see lib/importMeter).
+   */
+  const reserveReadyRecipes = useCallback(async (recipes: QueueItem[]): Promise<QueueItem[]> => {
+    const allowed: QueueItem[] = [];
+    recipes.forEach((recipe) => reservingReadyIds.current.add(recipe.id));
+    try {
+      for (const recipe of recipes) {
+        const importId = uid();
+        const method = recipe.method as MeteredMethod;
+        const reservation = await reserveImport({ importId, method, dedupeInput: readyDedupeInput(recipe) });
+        if (importRefused(reservation)) {
+          const usage =
+            reservation.status === "reserved" ? reservation.result.usage : rememberedImportUsage() ?? undefined;
+          track("import_limit_reached", {
+            source: method,
+            ...importContextRef.current,
+            importId,
+            ...(usage ? { used: usage.used, limit: usage.limit } : {}),
+          });
+          onImportLimitReachedRef.current?.({ source: method, ...(usage ? { usage } : {}) });
+          break;
+        }
+        settleImport(importId, "success");
+        allowed.push(recipe);
+      }
+    } finally {
+      recipes.forEach((recipe) => reservingReadyIds.current.delete(recipe.id));
+    }
+    return allowed;
+  }, []);
+
   /**
    * Adds recipes that arrive already parsed — a CookPilot library, a Paprika
-   * export. Source-agnostic on purpose: these skip `runParse` entirely, so the
-   * only thing this needs to know is that they are finished.
+   * export. These skip `runParse` (there is nothing to parse), but each one is
+   * still an import, so on the free plan each asks the meter first, exactly
+   * like a link does (see `reserveReadyRecipes`). Answers how many landed.
+   *
+   * Async only when the meter is asked: otherwise the recipes are committed
+   * before this returns, as they always were.
    */
   const addReadyRecipes = useCallback(
-    (recipes: QueueItem[], opts?: AddImportOptions) => {
+    async (recipes: QueueItem[], opts?: AddImportOptions): Promise<number> => {
       if (recipes.length === 0) return 0;
       const existingIds = new Set(itemsRef.current.map((item) => item.id));
-      let nextRecipes = recipes.filter((recipe) => !existingIds.has(recipe.id));
+      let nextRecipes = recipes.filter(
+        (recipe) => !existingIds.has(recipe.id) && !reservingReadyIds.current.has(recipe.id),
+      );
       // Same one-recipe ceiling as the bloom in `runParse` — the library
       // pickers already refuse to let a locked account select more than fits
       // (see `singleSelect`/`locked` on RecipeSourceList), so this only ever
@@ -1462,7 +1512,31 @@ export function useQueueState() {
         nextRecipes = nextRecipes.slice(0, fits);
       }
       if (nextRecipes.length === 0) return 0;
-      commit([...kept, ...nextRecipes]);
+      // Only a fresh pick from a recipe app is an import. A copy of a recipe
+      // the cook already has (Your recipes, Print as recipe cards, one printed
+      // on its own) arrives under a new id and is never counted again.
+      const picks = nextRecipes.filter(isRecipeAppPick);
+      const metered =
+        picks.length > 0 &&
+        meterGateFor({
+          method: picks[0]!.method,
+          cookbookMode: cookbookModeRef.current,
+          clientPro: clientProRef.current,
+          override: opts?.meterExempt,
+        }) === "reserve";
+      if (metered) {
+        const allowed = new Set(await reserveReadyRecipes(picks));
+        // The wait was short, but the list can have moved under it.
+        const nowIds = new Set(itemsRef.current.map((item) => item.id));
+        nextRecipes = nextRecipes.filter(
+          (recipe) => !nowIds.has(recipe.id) && (!isRecipeAppPick(recipe) || allowed.has(recipe)),
+        );
+        if (nextRecipes.length === 0) return 0;
+      }
+      const keptNow = metered
+        ? withoutFailedIfSingle(itemsRef.current).filter((item) => item.id !== opts?.replacesId)
+        : kept;
+      commit([...keptNow, ...nextRecipes]);
       if (!capped && !full && nextRecipes.length > 1) onBatchAddedRef.current?.(nextRecipes.length);
       // These can arrive from ANOTHER document: a Paprika pick made on the home
       // page is handed to /print through lib/pendingImport, and an object URL
@@ -1485,7 +1559,7 @@ export function useQueueState() {
       });
       return nextRecipes.length;
     },
-    [commit, rehydrateLocalPhotos],
+    [commit, rehydrateLocalPhotos, reserveReadyRecipes],
   );
 
   /**

@@ -22,9 +22,13 @@ const DEFAULT_DEDICATION_BODY = "For the ones who taught us to cook, and who mad
 
 export interface CoverPagesDeps {
   defaultCover: () => CoverConfig;
+  /** Studio's gate for the cover and the book's own pages
+      (features/upgrade/studioGate.ts): false means the Studio dialog opened
+      instead and nothing changes. Taking a page out never asks. */
+  allowCover?: () => boolean;
 }
 
-export function useCoverPages({ defaultCover }: CoverPagesDeps) {
+export function useCoverPages({ defaultCover, allowCover = () => true }: CoverPagesDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setPendingFocusNavId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -64,6 +68,7 @@ export function useCoverPages({ defaultCover }: CoverPagesDeps) {
     side: "front" | "back" | "dedication",
     cover: CoverConfig | undefined,
   ) {
+    if (cover && !allowCover()) return;
     if (side === "back") projectMeta.setBackCover(cover);
     else if (side === "dedication") {
       projectMeta.setFrontMatter(
@@ -121,6 +126,7 @@ export function useCoverPages({ defaultCover }: CoverPagesDeps) {
     !projectMeta.meta.backCover && "back-cover",
   ].filter((page): page is BookPageSlot => Boolean(page));
   function addBookPage(page: BookPageSlot) {
+    if (!allowCover()) return;
     if (page === "cover") addCover();
     else if (page === "back-cover") addBackCover();
     else if (page === "toc") {

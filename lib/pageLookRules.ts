@@ -21,9 +21,26 @@ export const MAX_TEXT_SIZE = 2;
 
 /** An element's style as the app draws it. */
 export interface ElementStyle extends StoredElementStyle {
-  /** A multiple of the theme's Normal size for this element, replacing the
-      book's Text size for it. */
+  /** See `ElementStyle` in types/recipe.ts: the old, absolute size. */
   textSize?: number;
+}
+
+/**
+ * The scale an element is drawn at, as a multiple of the theme's Normal: its
+ * own `partScale` times the book's Text size, an old absolute `textSize`
+ * as it was, or the book's Text size when it has no size of its own.
+ */
+export function elementScale(style: ElementStyle | undefined, bookScale: number): number {
+  if (style?.partScale !== undefined) return bookScale * style.partScale;
+  return style?.textSize ?? bookScale;
+}
+
+/** The element's size relative to the book's Text size, an old absolute
+    size converted at `bookScale`, or undefined when it has none. */
+export function partScaleOf(style: ElementStyle | undefined, bookScale: number): number | undefined {
+  if (style?.partScale !== undefined) return style.partScale;
+  if (style?.textSize !== undefined) return cleanTextSize(style.textSize / (bookScale || 1));
+  return undefined;
 }
 
 /** Element name -> its style, for one page. */
@@ -52,6 +69,8 @@ function cleanStyle(value: unknown): ElementStyle | undefined {
   const style: ElementStyle = {};
   const textSize = cleanTextSize(raw.textSize);
   if (textSize !== undefined) style.textSize = textSize;
+  const partScale = cleanTextSize(raw.partScale);
+  if (partScale !== undefined) style.partScale = partScale;
   const focusX = cleanFocus(raw.focusX);
   const focusY = cleanFocus(raw.focusY);
   if (focusX !== undefined && focusY !== undefined) {
@@ -135,10 +154,34 @@ export function prunePageLooks(looks: PageLooks | undefined, livePages: Readonly
     recipe cards that is Pro, like the book-wide size. */
 export function hasNonNormalTextSize(looks: PageLooks | undefined): boolean {
   return Object.values(looks ?? {}).some((look) =>
-    Object.values(look.elements ?? {}).some((style) => style.textSize !== undefined && style.textSize !== 1),
+    Object.values(look.elements ?? {}).some(
+      (style) => (style.textSize !== undefined && style.textSize !== 1) || (style.partScale !== undefined && style.partScale !== 1),
+    ),
   );
 }
 
 export function recipePageAddress(recipeId: string): string {
   return `recipe:${recipeId}`;
+}
+
+/**
+ * The old absolute sizes (`textSize`) as sizes relative to the book's Text
+ * size, for the moment Text size moves: converted at the size they were set
+ * against, each looks exactly as it did, and from then on moves with Text
+ * size like every newer one. The page footer's is left absolute: it never
+ * follows Text size.
+ */
+export function legacyPartSizeWrites(
+  looks: PageLooks | undefined,
+  bookScale: number,
+): Array<{ page: string; element: string; partScale: number | undefined }> {
+  const writes: Array<{ page: string; element: string; partScale: number | undefined }> = [];
+  for (const [page, look] of Object.entries(looks ?? {})) {
+    if (page === PAGE_FOOT_ADDRESS) continue;
+    for (const [element, style] of Object.entries(look.elements ?? {})) {
+      if (style.textSize === undefined || style.partScale !== undefined) continue;
+      writes.push({ page, element, partScale: partScaleOf(style, bookScale) });
+    }
+  }
+  return writes;
 }

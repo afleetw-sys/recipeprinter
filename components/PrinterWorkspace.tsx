@@ -16,7 +16,7 @@ import { imageLabel, validateImageFiles } from "@/lib/imageImport";
 import { track } from "@/lib/analytics";
 import { nextPaint } from "@/lib/nextPaint";
 import type { ImportMethod, ImportTab, QueueItem } from "@/types/recipe";
-import { handoffDedupeInput, refuseImportIfSpent } from "@/lib/importMeter";
+import { countsAsImport, handoffDedupeInput, refuseImportIfSpent } from "@/lib/importMeter";
 
 
 /**
@@ -198,12 +198,11 @@ export function PrinterWorkspace({
     kind: ImportKind = importKind,
   ) {
     // Out of free imports: the upgrade dialog opens here, and nothing is
-    // stashed or navigated to. Card imports that go to a parser only; a
-    // cookbook and a recipe-app pick aren't counted against the allowance.
+    // stashed or navigated to. Every card import counts, a recipe-app pick
+    // included; a cookbook isn't counted against the allowance.
     if (
       kind === "cards" &&
-      payload.kind !== "ready" &&
-      payload.kind !== "empty" &&
+      countsAsImport(payload) &&
       (await refuseImportIfSpent(handoffDedupeInput(payload)))
     )
       return;

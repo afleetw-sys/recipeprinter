@@ -181,6 +181,18 @@ describe("environment guard", () => {
     expect(checkEnvironment("production", wrong, fingerprint).length).toBeGreaterThan(0);
   });
 
+  it("never builds Studio pricing half on: only \"true\" turns it on, and never without its launch date", () => {
+    for (const env of ["development", "staging", "production"] as const) {
+      const ok = (extra: Record<string, string>) => checkEnvironment(env, { ...VALID[env], ...extra }, fingerprint);
+      expect(ok({}), env).toEqual([]);
+      expect(ok({ NEXT_PUBLIC_STUDIO_LIVE: "false" }), env).toEqual([]);
+      expect(ok({ NEXT_PUBLIC_STUDIO_LIVE: "true", NEXT_PUBLIC_STUDIO_LAUNCHED_AT: "2026-12-21T15:00:00Z" }), env).toEqual([]);
+      expect(ok({ NEXT_PUBLIC_STUDIO_LIVE: "true" }).length, env).toBe(1);
+      expect(ok({ NEXT_PUBLIC_STUDIO_LIVE: "yes" }).length, env).toBe(1);
+      expect(ok({ NEXT_PUBLIC_STUDIO_LAUNCHED_AT: "next monday" }).length, env).toBe(1);
+    }
+  });
+
   it("throws with every problem named", () => {
     const config = { ...VALID.staging, NEXT_PUBLIC_FIREBASE_PROJECT_ID: PROD, NEXT_PUBLIC_REVENUECAT_WEB_API_KEY: "rcb_live" };
     expect(() => assertEnvironment("staging", config, fingerprint)).toThrow(/Firebase project[\s\S]*sandbox/);

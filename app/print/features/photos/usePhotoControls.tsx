@@ -55,9 +55,14 @@ export interface PhotoControlsDeps {
   coverForSide: (side: "front" | "back" | "dedication") => CoverConfig | undefined;
   defaultCover: () => CoverConfig;
   setCoverForSide: (side: "front" | "back" | "dedication", cover: CoverConfig | undefined) => void;
+  /** Studio's gate for page layout (features/upgrade/studioGate.ts). Asked only
+      for a full-page photo spread, which exists only in a book; a photo on the
+      recipe page itself is a recipe card's choice, so it never asks (the
+      plan's rule: a card feature is Pro, a book-only one is Studio). */
+  allowPageLayout?: () => boolean;
 }
 
-export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, photoStyle, bookPhotoAbove, sections, photoDialogSignal, clearPhotoDialogSignal, bookSectionImages, showEmptyFields, activeRecipeId, keepEditingRef, openPhotoDialog, ownPhotosOnly, photoModeFor, setMobileDrawer, setBookSheet, setSidePanelsHidden, coverPhotoCandidates, previewDims, importedBookPhotoOf, updateRecipeAndRevealPhoto, recipeCount, coverForSide, defaultCover, setCoverForSide }: PhotoControlsDeps) {
+export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, photoStyle, bookPhotoAbove, sections, photoDialogSignal, clearPhotoDialogSignal, bookSectionImages, showEmptyFields, activeRecipeId, keepEditingRef, openPhotoDialog, ownPhotosOnly, photoModeFor, setMobileDrawer, setBookSheet, setSidePanelsHidden, coverPhotoCandidates, previewDims, importedBookPhotoOf, updateRecipeAndRevealPhoto, recipeCount, coverForSide, defaultCover, setCoverForSide, allowPageLayout = () => true }: PhotoControlsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setPendingFocusRecipeId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -134,6 +139,7 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
   // to it (custom facing photos / focal points are kept).
   function applyBookPhotoStyle(choice: PhotoChoice) {
     const { mode, above } = photoChoiceParts(choice);
+    if (mode === "full" && !allowPageLayout()) return;
     // The tip has no button of its own: picking one of these tiles while it
     // shows is its answer.
     if (photoStyleTip) {
@@ -310,6 +316,7 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
   // vanishes), so follow it there and keep it selected — and, if we're mid-edit,
   // keep it in edit mode across the jump.
   function setRecipePhotoMode(recipeId: string, mode: PhotoStyle) {
+    if (mode === "full" && !allowPageLayout()) return;
     notePhotoChoice(recipeId, mode);
     if (showEmptyFields && activeRecipeId === recipeId) keepEditingRef.current = recipeId;
     setPendingFocusRecipeId(recipeId);

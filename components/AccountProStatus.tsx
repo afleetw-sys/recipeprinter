@@ -9,13 +9,14 @@ import { hasPartnerEntitlement } from "@/lib/partner";
 import { usePartnerMenuRow } from "@/lib/partnerMenu";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
+import { STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
+import { STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 import { FreePlanCards } from "@/components/FreePlanCards";
 import { AccountCookbookPurchases } from "@/components/AccountCookbookPurchases";
 import { AccountGiftPurchases } from "@/components/AccountGiftPurchases";
 import { AccountAvailableGifts } from "@/components/AccountAvailableGifts";
 import { track } from "@/lib/analytics";
 import {
-  authenticatedProManagementUrl,
   hasProEntitlement,
   loadRecipePrinterCustomerInfo,
   proManagementUrl,
@@ -23,6 +24,7 @@ import {
   proSubscriptionDetails,
 } from "@/lib/recipePrinterPurchases";
 import { useProPurchase } from "@/lib/useProPurchase";
+import { openPlanPortal } from "@/lib/planPortal";
 import { PRO_CHANGED_EVENT } from "@/lib/proWelcome";
 import { resolveEffectiveCustomerInfo, type CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
 import { loadRecipePrinterUserProfile, type RecipePrinterMirroredEntitlement } from "@/lib/recipePrinterUserProfile";
@@ -118,6 +120,7 @@ export function AccountProStatus({ user }: { user: User }) {
     [proCustomerInfo, proInfoStatus, proInfoLastVerifiedAtMs, proMirroredEntitlements, proMirrorSyncedAtMs],
   );
   const proDetails = proSubscriptionDetails(effectiveProInfo.customerInfo);
+  const planName = proDetails.plan === "studio" ? "Studio" : "Pro";
   // The free-import count follows the plan this page knows, by the rule
   // /print has: Pro switches it off, and a live answer of "not Pro" (an ended
   // subscription) switches it back on. Without it a Pro member on a phone
@@ -154,27 +157,15 @@ export function AccountProStatus({ user }: { user: User }) {
    * arrives: opened after the `await`, Safari would block it as a popup.
    */
   async function openBillingPortal(onNoSubscription?: () => void) {
-    const tab = window.open("", "_blank");
     setOpeningPortal(true);
     try {
-      const idToken = await user.getIdToken().catch(() => null);
-      const link = idToken ? await authenticatedProManagementUrl(idToken) : ({ kind: "unknown" } as const);
-      if (link.kind === "no-subscription" && onNoSubscription) {
-        tab?.close();
+      const opened = await openPlanPortal({ getIdToken: () => user.getIdToken(), fallbackUrl: proManagementLink });
+      if (opened === "no-subscription" && onNoSubscription) {
         onNoSubscription();
         return;
       }
-      const url = link.kind === "url" ? link.url : proManagementLink;
-      if (!url) {
-        tab?.close();
+      if (opened !== "opened") {
         setProMessage("Couldn't open billing right now. Please try again in a moment.");
-        return;
-      }
-      if (tab) {
-        tab.opener = null;
-        tab.location.href = url;
-      } else {
-        window.location.href = url;
       }
     } finally {
       setOpeningPortal(false);
@@ -255,7 +246,7 @@ export function AccountProStatus({ user }: { user: User }) {
               <div className="flex h-full flex-col rounded-xl border border-line bg-[color-mix(in_srgb,var(--cp-premium-soft)_30%,var(--cp-card))] p-cp-4 sm:p-cp-5">
                 <div className="flex items-center gap-2">
                   <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
-                  <h3 className="text-cp-body font-extrabold text-ink">Pro</h3>
+                  <h3 className="text-cp-body font-extrabold text-ink">{planName}</h3>
                   <Badge tone="success">Your plan</Badge>
                   {isRealPartner && <Badge>Partner</Badge>}
                 </div>
@@ -272,7 +263,7 @@ export function AccountProStatus({ user }: { user: User }) {
                   <p className="mt-1 text-cp-body font-bold text-ink-soft">
                     {paidPrice && proDetails.cycle
                       ? `${formatPaid(paidPrice.amount, paidPrice.currency)}${proDetails.cycle === "annual" ? "/yr" : "/mo"}`
-                      : price(PRO_PRICE_FALLBACKS[proDetails.cycle!])}
+                      : price((proDetails.plan === "studio" ? STUDIO_PRICE_FALLBACKS : PRO_PRICE_FALLBACKS)[proDetails.cycle!])}
                   </p>
                 ) : null}
                 {proEndsFarOff ? null : proDetails.willRenew ? (
@@ -289,7 +280,7 @@ export function AccountProStatus({ user }: { user: User }) {
                         Ends {formatDate(proDetails.expiresAtMs) ?? "at the end of your paid period"}
                       </p>
                       <p className="text-cp-small text-ink-soft">
-                        You can pick Pro back up any time before then.
+                        You can pick {planName} back up any time before then.
                       </p>
                     </div>
                   </div>
@@ -299,7 +290,7 @@ export function AccountProStatus({ user }: { user: User }) {
                     <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
                     Everything in Free
                   </li>
-                  {PRO_BENEFITS.map((benefit) => (
+                  {(proDetails.plan === "studio" ? STUDIO_BENEFITS : PRO_BENEFITS).map((benefit) => (
                     <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">
                       <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
                       <div className="min-w-0 flex-1">{benefit}</div>
@@ -307,7 +298,43 @@ export function AccountProStatus({ user }: { user: User }) {
                   ))}
                 </ul>
 
-                {proEndsFarOff ? null : proDetails.willRenew ? (
+                {proEndsFarOff ? null : proDetails.willRenew && STUDIO_LIVE ? (
+                  // With Studio live, changing plan and cancelling are each
+                  // their own plain button, so nobody hunts for how to stop
+                  // ("Subscribing with confidence" in the pricing plan). Both
+                  // open the billing portal, where the change is confirmed.
+                  <>
+                    <div className="mt-cp-3 grid grid-cols-1 gap-cp-2 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-compact w-full"
+                        disabled={openingPortal}
+                        onClick={() => {
+                          track("manage_subscription_clicked", { intent: "change_plan" });
+                          void openBillingPortal();
+                        }}
+                      >
+                        {proDetails.plan === "studio" ? "Switch to Pro" : "Change plan"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-compact w-full"
+                        disabled={openingPortal}
+                        onClick={() => {
+                          track("manage_subscription_clicked", { intent: "cancel" });
+                          void openBillingPortal();
+                        }}
+                      >
+                        Cancel subscription
+                      </button>
+                    </div>
+                    <p className="mt-cp-2 text-cp-small text-ink-soft">
+                      {openingPortal
+                        ? "Opening your billing page…"
+                        : `Your books and cards stay saved whichever you choose. If you cancel, ${planName} stays on until ${formatDate(proDetails.expiresAtMs) ?? "the end of the period you've paid for"}.`}
+                    </p>
+                  </>
+                ) : proDetails.willRenew ? (
                   // Opens RevenueCat's own hosted billing portal, where
                   // canceling actually happens — there's no separate
                   // "Downgrade" step of ours in front of it anymore.

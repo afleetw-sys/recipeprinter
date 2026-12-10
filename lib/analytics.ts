@@ -53,7 +53,7 @@ export type ProDeclineReason =
  *  happen (see lib/premiumTemplates.ts), but old PostHog data stays readable
  *  under that value. New purchases are "pro" or "cookbook". A gift bought for
  *  someone else is the product it gives, flagged `gift` (lib/giftProduct.ts). */
-type PurchasedProduct = "premium_template" | "cookbook" | "pro";
+type PurchasedProduct = "premium_template" | "cookbook" | "pro" | "studio";
 
 /** The Pro-only capability a Free user ran into. Named narrowly enough to be
  *  useful in a funnel ("which feature drives upgrades") without carrying any
@@ -515,11 +515,15 @@ type EventProps = {
    *  sends nothing, so skips are `pro_decline_asked` minus these. "other" carries
    *  what the cook typed as `detail` (trimmed, at most 500 characters). */
   pro_decline_answered: { reason: ProDeclineReason; detail?: string };
+  /** A paywall's way on without Pro was taken (lib/proUpgradeCopy
+   *  `ProFreeWay`): back to free settings, Change recipe, or one recipe on its
+   *  own. `trigger` is the door the paywall opened from, as in `paywall_viewed`. */
+  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way"; trigger: string };
   /** The Monthly/Annual tile was picked in the upgrade dialog — an interest
    *  signal, fired the moment the toggle changes, before Continue is ever
    *  pressed. Separate from `pro_continue_clicked` so the funnel can tell
    *  "compared plans" apart from "committed to one". */
-  pro_plan_selected: { cycle: "monthly" | "annual" };
+  pro_plan_selected: { cycle: "monthly" | "annual"; plan?: "pro" | "studio" };
   /** "Making a cookbook? Start one without Pro" in the upgrade dialog. `trigger`
    *  is what opened the dialog, as in `paywall_viewed`. */
   pro_dialog_cookbook_clicked: { trigger: string };
@@ -528,7 +532,9 @@ type EventProps = {
   /** Continue was pressed on the upgrade dialog's plan step, for whichever
    *  cycle was selected at the time — the step right before checkout (signed
    *  in) or the sign-in gate (signed out). */
-  pro_continue_clicked: { cycle: "monthly" | "annual" };
+  /** `switchPlan`: a paying Pro member pressed "Switch to Studio", which opens
+   *  the customer portal rather than checkout. */
+  pro_continue_clicked: { cycle: "monthly" | "annual"; plan?: "pro" | "studio"; switchPlan?: boolean };
   /** The sign-in dialog opened specifically because signing in was required
    *  to continue a Pro purchase (as opposed to the cookbook's existing
    *  "protect your purchase" use of the same dialog). Doubles as the
@@ -600,7 +606,11 @@ type EventProps = {
   /** A Pro subscriber opened RevenueCat's billing portal from the account
    *  menu to manage or cancel. Confirms cancellation is actually
    *  discoverable, not just theoretically available. */
-  manage_subscription_clicked: {};
+  manage_subscription_clicked: { intent?: "change_plan" | "cancel" };
+  /** Monthly Studio's reminder after a cookbook's first download
+      (lib/studioDoneReminder.ts), and what they chose on it. */
+  studio_done_prompt_shown: {};
+  studio_done_prompt_choice: { choice: "keep" | "switch" | "cancel" };
   /** A canceled Pro subscriber, still inside their paid period, pressed
    *  Resubscribe — which opens the billing portal to turn renewal back on. */
   resubscribe_clicked: {};
@@ -704,9 +714,9 @@ type EventProps = {
   gift_banner_shown: Record<string, never>;
   gift_banner_dismissed: Record<string, never>;
   /** A gift's link was opened (/gift/<code>), before any sign-in. */
-  gift_link_opened: { kind?: "cookbook" | "pro_year"; redeemable?: boolean };
+  gift_link_opened: { kind?: "cookbook" | "pro_year" | "studio_2mo"; redeemable?: boolean };
   /** A gift was redeemed. `fulfillment` is Pro only: promo, a moved renewal, or still settling. */
-  gift_redeemed: { kind: "cookbook" | "pro_year"; fulfillment?: "promo" | "extension" | "pending" };
+  gift_redeemed: { kind: "cookbook" | "pro_year" | "studio_2mo"; fulfillment?: "promo" | "extension" | "pending" };
   /** A redeemed gift Cookbook paid for a book in place of checkout. */
   gift_credit_applied: Record<string, never>;
   /** The buyer copied, shared or printed a gift's card. */
@@ -1308,8 +1318,17 @@ export function track<K extends AnalyticsEventName>(
   name: K,
   props: EventProps[K],
 ): void {
-  enqueue((client) => client.capture(name, props));
+  const options = UNCAPPED_EVENTS.has(name) ? { skip_client_rate_limiting: true } : undefined;
+  enqueue((client) => client.capture(name, props, options));
 }
+
+/**
+ * Events that come one per recipe, so an import sends them all at once.
+ * posthog-js drops anything past 100 events in a burst, and a 142-recipe
+ * Paprika import reached PostHog as 99 (2026-12-10,
+ * lib/analyticsImportBurst.test.ts). Every other event keeps the limit.
+ */
+const UNCAPPED_EVENTS: ReadonlySet<AnalyticsEventName> = new Set<AnalyticsEventName>(["recipe_imported"]);
 
 /** Sets person properties that are never overwritten once set (`$set_once`). Queues like `track`. */
 export function setPersonPropertiesOnce(props: Record<string, string>): void {

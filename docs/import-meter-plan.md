@@ -337,7 +337,8 @@ isn't in cookbook mode, for a visitor who isn't Pro.
 - failures of any kind, interruptions, timeouts
 - a link or text already counted in the last 30 days (dedupe key)
 - edits, reprints, reopening a project
-- `manual`, `shared`, `paprika`, `cookpilot` (D1, recommended unmetered)
+- `manual` and `shared` (a blank card, and a card someone sent: neither is an import)
+- ~~`paprika`, `cookpilot`~~: counted since 2026-11-07, see D1
 - cookbook mode, which has its own rule (3.2)
 - Pro
 
@@ -959,7 +960,8 @@ Cookbook exemptions live in the client, so they're tested here:
 - One import of each kind (link, social link, photo, screenshot, text) with the meter wired to the
   Functions emulator: the events carry the meter fields.
 - The mobile sign-in redirect mid-import: no settle, and the pending entry expires.
-- Paprika, CookPilot library, shared card and manual: no meter call.
+- Shared card and manual: no meter call. Paprika and CookPilot library: one reserve and one
+  success settle per recipe, before it lands (since 2026-11-07, D1).
 - The production monitor is unaffected. Its import check calls `recipePrinterParseSuppliedHTML`
   directly, and the meter isn't on that path.
 
@@ -1029,7 +1031,10 @@ per free import.
   contractions, never blaming the cook.
 
 **Open decisions (recommendations in italics):**
-- **D1:** leave Paprika and CookPilot-library imports unmetered? *Yes.*
+- **D1:** leave Paprika and CookPilot-library imports unmetered? *Yes* at first; **reversed
+  2026-11-07 (Amelia): every import counts toward the 10, whatever it came from**, because a
+  limit that some imports skip is confusing. Each picked recipe is one import; picking the same
+  one again within the 30 days uses nothing (dedupe on its app id). Cookbooks are still unmetered.
 - **D2:** is re-importing the same link or text within 30 days free? *Yes.*
 - **D3:** should a bought cookbook raise its owner's photo limit? *Not now.*
 - **D4:** `minInstances: 1` for the meter? *Now that every free import waits on it, decide at go-live: about $5 to $10 a month removes the 1 to 3 s cold start.*

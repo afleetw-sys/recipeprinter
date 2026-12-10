@@ -10,7 +10,7 @@ import { releaseWorkingProject } from "@/lib/releaseWorkingProject";
 import { clearPendingImport, hasPendingImport } from "@/lib/pendingImport";
 import { sessionStore } from "@/lib/storage";
 import type { FieldSwitches } from "@/lib/recipeFields";
-import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY } from "@/lib/linkedRecipes";
+import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, SOLO_CARDS_KEY } from "@/lib/linkedRecipes";
 
 /**
  * "Print as recipe cards" from a cookbook lands here on its way to /print, and
@@ -41,6 +41,7 @@ export default function PrintCardsPage() {
     // Reached without the recipes (a reload of this address, Back): there is
     // nothing to print, so the book is left exactly as it was.
     if (!hasPendingImport()) {
+      sessionStore.remove(SOLO_CARDS_KEY);
       router.replace("/print");
       return;
     }
@@ -67,6 +68,7 @@ export default function PrintCardsPage() {
       // book is worse than not opening the cards, and the recipes must not
       // land in the book instead, so they are dropped.
       clearPendingImport();
+      sessionStore.remove(SOLO_CARDS_KEY);
       router.replace("/print");
       return;
     }
@@ -78,6 +80,15 @@ export default function PrintCardsPage() {
     if (bookFromCards) {
       sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
       startNewProject({ cookbook: true, fillFrom: bookFromCards });
+      router.replace("/print");
+      return;
+    }
+    // One recipe from a paywall, printed on its own: an ordinary card job (a
+    // quick print, so not kept on its own), not cards from a cookbook. /print
+    // takes the marker, to say the job it came from is still saved.
+    if (sessionStore.getJson(SOLO_CARDS_KEY)) {
+      sessionStore.remove(CARDS_FROM_COOKBOOK_KEY);
+      startNewProject();
       router.replace("/print");
       return;
     }
