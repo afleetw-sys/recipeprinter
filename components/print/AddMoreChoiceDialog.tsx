@@ -13,8 +13,20 @@ import { proCycleToOpenOn } from "@/lib/blackFriday";
 import { DEFAULT_PRO_CYCLE, PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
 import { ADD_MORE_PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
-import { STUDIO_LIVE, STUDIO_MONTHLY_PROMISE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
-import { STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
+import { STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
+
+/** Studio's card, said in the dialog's own short words: everything in Pro
+    first, then what a book gets (Amelia, 2026-12-10). */
+const STUDIO_ADD_MORE_BENEFITS = [
+  "Everything in Pro",
+  "The full cookbook designer: cover, chapters and page layouts",
+  "Unlimited cookbook downloads",
+  "Print at home, at a copy shop or as a hardcover",
+] as const;
+
+/** Monthly Studio's promise (lib/studioProduct.ts STUDIO_MONTHLY_PROMISE),
+    short enough for a card. Same promise, kept by lib/studioDoneReminder.ts. */
+const STUDIO_DIALOG_REMINDER = "When you download your cookbook, we'll remind you that you can switch or cancel.";
 
 /**
  * What "Add more" on free recipe cards opens (Amelia, 2026-12-07): a paywall
@@ -191,11 +203,14 @@ export function AddMoreChoiceDialog({
             </h3>
             {studioPlans ? (
               <>
-                <p className="add-more-plan__amount">
-                  {cycle === "annual" ? studioAnnualPerMonth : local(STUDIO_PRICE_FALLBACKS.monthly)} <span className="add-more-plan__per">/ month</span>
+                {/* Free first: making and previewing a book costs nothing
+                    (Amelia, 2026-12-10), then what Studio costs. */}
+                <p className="add-more-plan__amount">Free to start</p>
+                <p className="add-more-plan__then">
+                  Then {cycle === "annual" ? studioAnnualPerMonth : local(STUDIO_PRICE_FALLBACKS.monthly)} / month with Studio
                 </p>
                 <p className="add-more-plan__note">
-                  {cycle === "annual" ? `Billed yearly at ${studioAnnualTotal}` : STUDIO_MONTHLY_PROMISE}
+                  {cycle === "annual" ? `Billed yearly at ${studioAnnualTotal}` : STUDIO_DIALOG_REMINDER}
                 </p>
               </>
             ) : partner ? (
@@ -221,7 +236,7 @@ export function AddMoreChoiceDialog({
               </>
             )}
             <ul className="add-more-plan__list">
-              {(studioPlans ? STUDIO_BENEFITS : COOKBOOK_HIGHLIGHTS).map((line) => (
+              {(studioPlans ? STUDIO_ADD_MORE_BENEFITS : COOKBOOK_HIGHLIGHTS).map((line) => (
                 <li key={line}>
                   <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
                   {line}
@@ -260,16 +275,16 @@ export function AddMoreChoiceDialog({
           wanted a different recipe shouldn't have to find Change recipe on
           the card after closing this. */}
       {onChangeRecipe && (
-        <p className="text-center text-cp-small text-ink-soft">
-          Want a different recipe instead?{" "}
+        <p className="text-center text-cp-body text-ink-soft">
+          Want to print a different recipe?{" "}
           <button
             type="button"
             data-free-way="swap"
-            className="inline border-0 bg-transparent p-0 text-cp-small text-ink-soft underline underline-offset-2 hover:text-ink"
+            className="inline border-0 bg-transparent p-0 text-cp-body font-bold text-ink underline underline-offset-2"
             disabled={locked}
             onClick={onChangeRecipe}
           >
-            Change recipe
+            Change recipe for free
           </button>
         </p>
       )}
