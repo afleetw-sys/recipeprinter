@@ -34,6 +34,7 @@ export function AddMoreChoiceDialog({
   onPro,
   proBusy = false,
   onCookbook,
+  onChangeRecipe,
   cookbookPrice,
   cookbookFullPrice,
   cookbookDiscount,
@@ -47,6 +48,9 @@ export function AddMoreChoiceDialog({
   proBusy?: boolean;
   /** Starts a cookbook with these cards' recipes. Rejects if it couldn't. */
   onCookbook: () => Promise<void>;
+  /** The free way on (`ProFreeWay` "swap"): Change recipe, so the cards
+      hold a different recipe instead of a second one. */
+  onChangeRecipe?: () => void;
   cookbookPrice: string;
   /** The regular price, when `cookbookPrice` is discounted. */
   cookbookFullPrice?: string;
@@ -225,6 +229,24 @@ export function AddMoreChoiceDialog({
           </div>
         </section>
       </div>
+
+      {/* The free way on, as an action (Amelia, 2026-12-10): someone who only
+          wanted a different recipe shouldn't have to find Change recipe on
+          the card after closing this. */}
+      {onChangeRecipe && (
+        <p className="text-center text-cp-small text-ink-soft">
+          Want a different recipe instead?{" "}
+          <button
+            type="button"
+            data-free-way="swap"
+            className="inline border-0 bg-transparent p-0 text-cp-small text-ink-soft underline underline-offset-2 hover:text-ink"
+            disabled={locked}
+            onClick={onChangeRecipe}
+          >
+            Change recipe
+          </button>
+        </p>
+      )}
     </Dialog>
   );
 }

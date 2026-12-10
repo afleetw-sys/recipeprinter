@@ -18,7 +18,7 @@ import { sessionStore } from "@/lib/storage";
 import type { QueueItem, Recipe } from "@/types/recipe";
 import { stashPendingImport } from "@/lib/pendingImport";
 import { uid as newItemId } from "@/lib/ids";
-import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, recipeToShare } from "@/lib/linkedRecipes";
+import { BOOK_FROM_CARDS_KEY, CARDS_FROM_COOKBOOK_KEY, recipeToShare, SOLO_CARDS_KEY } from "@/lib/linkedRecipes";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { shouldSaveOnLeave } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
@@ -50,7 +50,7 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
   const projectMeta = useProjectMetaStore();
   const { items } = usePrintJobStore();
   const queue = useQueueStore();
-  const { showToast } = useToastStore();
+  const { showToast, showErrorToast } = useToastStore();
   const { setCookbookInsteadOpen } = usePageDialogsStore();
   const [printCardsOpen, setPrintCardsOpen] = useState(false);
   const [printCardsInitialIds, setPrintCardsInitialIds] = useState<string[]>([]);
@@ -80,6 +80,40 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
     track("print_as_cards", { recipeCount: copies.length, linked: copies.some((copy) => copy.link) });
     await leaveForNewJob(copies);
   }
+  /**
+   * The free way on when several recipes stop Print (`ProFreeWay` "solo"): the
+   * recipe on screen opens as a new one-recipe card job, the way "Print as
+   * recipe cards" hands recipes on, and this job stays saved in Projects with
+   * every recipe in it (offered only once it is saved). A plain copy, not a
+   * linked one: linking is only ever the cook's own choice.
+   */
+  async function printOneOnItsOwn(recipeId: string | null) {
+    const onScreen =
+      recipeId && items?.some((item) => item.id === recipeId && item.status === "ready" && item.recipe)
+        ? recipeId
+        : (items?.find((item) => item.status === "ready" && item.recipe)?.id ?? null);
+    if (!onScreen) return;
+    try {
+      sessionStore.setJson(SOLO_CARDS_KEY, { at: Date.now() });
+      await printRecipesAsCards([onScreen], false);
+    } catch {
+      sessionStore.remove(SOLO_CARDS_KEY);
+      showErrorToast("We couldn't open that recipe on its own. Please try again.");
+    }
+  }
+  /**
+   * Arrived from that free way: once the recipe is on screen, say the job it
+   * came from is still saved, since that is out of sight (rule 4 in
+   * lib/useToast). Once: the marker goes as it's read.
+   */
+  useEffect(() => {
+    if (!items?.some((item) => item.status === "ready" && item.recipe)) return;
+    if (!sessionStore.getJson(SOLO_CARDS_KEY)) return;
+    sessionStore.remove(SOLO_CARDS_KEY);
+    showToast("Ready to print. All your recipes are still saved in Projects.");
+    // Read once, when the recipe first lands.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items]);
   /**
    * "Make a cookbook" from a card job: a new cookbook holding these cards'
    * recipes, linked like "Print as recipe cards" the other way round.
@@ -240,7 +274,7 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
           }),
         );
         projectMeta.clearFillFrom();
-        const added = copies.length > 0 ? queue.addReadyRecipes(copies, { pickedAsMulti: true }) : 0;
+        const added = copies.length > 0 ? await queue.addReadyRecipes(copies, { pickedAsMulti: true }) : 0;
         if (added > 0) showToast(added === 1 ? "We added your other recipe." : `We added your other ${added} recipes.`);
       } catch (error) {
         // Tried again on the next visit: the marker is still there.
@@ -252,5 +286,5 @@ export function useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectMeta.meta.fillFromProjectId, cookPilotUser, cookbookMode, openBookBought, proBookMember]);
 
-  return { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards };
+  return { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards, printOneOnItsOwn };
 }

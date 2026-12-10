@@ -45,7 +45,7 @@ export function AddRecipeDialog({
   onAddUrl: (url: string) => void;
   onAddImageFiles: (files: File[], label: string) => void;
   onAddText: (text: string) => void;
-  onAddReadyRecipes: (recipes: QueueItem[]) => number;
+  onAddReadyRecipes: (recipes: QueueItem[]) => number | Promise<number>;
   /** The source this project was last filled from, and therefore the one this
       opens on. See `PrintProjectSettings.lastImportSource`. */
   lastSource: ImportTab;

@@ -13,7 +13,7 @@ import {
   proDeclineAskedOnDevice,
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
-import { GENERIC_COPY, type ProDialogImage } from "@/lib/proUpgradeCopy";
+import { GENERIC_COPY, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import {
   DEFAULT_PRO_CYCLE,
@@ -78,8 +78,8 @@ export function ProUpgradeDialog({
   listHeading = GENERIC_COPY.listHeading,
   variant = "upgrade",
   onMakeCookbook,
-  revertLabel,
-  onRevert,
+  freeWay,
+  onFreeWay,
   signInFor,
 }: {
   onClose: () => void;
@@ -116,11 +116,11 @@ export function ProUpgradeDialog({
       2026-12-03). One line under the fine print, not another section: the
       dialog says enough already. Closes this dialog, then runs. */
   onMakeCookbook?: () => void;
-  /** A lock's way out without Pro (`proUpgradeCopy`): small text at the end
-      of the body that puts the Pro choices back to free ones. */
-  revertLabel?: string;
-  /** Puts them back and closes the dialog, with no "why not?" question. */
-  onRevert?: () => void;
+  /** The way to carry on without Pro (`proUpgradeCopy`): small text at the
+      end of the body. Shown only with `onFreeWay`. */
+  freeWay?: ProFreeWay;
+  /** Takes that way and closes the dialog, with no "why not?" question. */
+  onFreeWay?: (way: ProFreeWay) => void;
   /** A plan already chosen elsewhere (the Add more paywall's toggle) by a
       cook who isn't signed in: open on the sign-in step for it, and start
       checkout for it once signed in. */
@@ -381,15 +381,16 @@ export function ProUpgradeDialog({
               {/* The way out without Pro, as small as Amelia asked for
                   (2026-12-07), but always there when a choice blocked
                   Print: getting stuck with no idea how to fix it was worse. */}
-              {revertLabel && onRevert && (
+              {freeWay && onFreeWay && (
                 <>
                   {" "}
                   <button
                     type="button"
+                    data-free-way={freeWay.kind}
                     className="inline border-0 bg-transparent p-0 text-cp-small text-ink-soft underline underline-offset-2 hover:text-ink"
-                    onClick={onRevert}
+                    onClick={() => onFreeWay(freeWay)}
                   >
-                    {revertLabel}
+                    {freeWay.label}
                   </button>
                 </>
               )}

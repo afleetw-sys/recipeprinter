@@ -155,7 +155,7 @@ export function PaprikaImportSource({
   onLockedTap,
 }: {
   items: QueueItem[];
-  onAddRecipes: (recipes: QueueItem[]) => number;
+  onAddRecipes: (recipes: QueueItem[]) => number | Promise<number>;
   /** What the surrounding panel's submit says — see ImportPanel. */
   commitLabel: string;
   /** And whether pressing it navigates, which decides its icon. */
@@ -278,7 +278,7 @@ export function PaprikaImportSource({
           failed.add(paprikaImportSummary(entry).queueId);
         }
       }
-      onAddRecipes(queueItems);
+      await onAddRecipes(queueItems);
       setSelectedIds((current) => new Set(Array.from(current).filter((id) => failed.has(id))));
       if (failed.size > 0) setError(partialAddMessage(queueItems.length, failed.size));
       return failed.size === 0;

@@ -3,3 +3,4 @@ export { ProUpgradePane } from "./ProUpgradePane";
 export { useArrivalPass } from "./useArrivalPass";
 export { useProCheckout } from "./useProCheckout";
 export { useProUpgrade } from "./useProUpgrade";
+export { useFreeWays } from "./useFreeWays";

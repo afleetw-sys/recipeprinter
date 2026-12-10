@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import { rememberProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
-import { IMPORT_LIMIT_TRIGGER, proUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, proUpgradeCopy, type ProLockDetail } from "@/lib/proUpgradeCopy";
 import { rememberedImportUsage } from "@/lib/importMeter";
 import { activeProLockReasons, type ProLockReason } from "@/lib/recipePrinterPurchases";
 import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
@@ -68,7 +68,12 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     { themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked },
     proUpgradeTrigger,
   );
-  const proUpgradeDialogCopy = proUpgradeCopy(
+  /** The failed photo import whose card opened the hourly-limit paywall, for
+      its "Try another way" free way (`ProFreeWay` "another_way"). */
+  const imageLimitFailedIdRef = useRef<string | null>(null);
+  /** The dialog's words, given what the page knows about which free ways
+      (lib/proUpgradeCopy `ProFreeWay`) it can take right now. */
+  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay">) => proUpgradeCopy(
     proUpgradeLockReasons,
     proUpgradeTrigger,
     // Read when the dialog renders: the refusal that opened it has just
@@ -80,6 +85,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     {
       // Print and download stop on a lock the dialog can clear (features/upgrade).
       revertable: proUpgradeTrigger === "print_button" || proUpgradeTrigger === "download_button",
+      ...freeWays,
       customized: [
         accent !== null && "accent color",
         posterColor !== null && "band color",
@@ -117,6 +123,11 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     track("paywall_viewed", { trigger, ...printPaywallReason(trigger) });
     setShowProUpgradeDialog(true);
   }
+  /** The hourly photo limit's paywall, from that photo's failed card. */
+  function openImageLimitPaywall(failedId: string) {
+    imageLimitFailedIdRef.current = failedId;
+    openProUpgradeDialog(IMAGE_IMPORT_LIMIT_TRIGGER);
+  }
   // The sale banner's "Claim Pro" (components/SaleBanner.tsx) opens this page's
   // own dialog, whose purchase updates the workspace, not a second one.
   const openProUpgradeDialogRef = useRef(openProUpgradeDialog);
@@ -146,5 +157,5 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     });
   }
 
-  return { revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopy, handleProSignInRequired };
+  return { revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, openImageLimitPaywall, imageLimitFailedIdRef, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopyFor, handleProSignInRequired };
 }

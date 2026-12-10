@@ -447,7 +447,7 @@ export function RecipeAppsPanel({
   primarySource,
 }: {
   items: QueueItem[];
-  onAddRecipes: (recipes: QueueItem[]) => number;
+  onAddRecipes: (recipes: QueueItem[]) => number | Promise<number>;
   /** What the surrounding panel's submit button says — see ImportPanel. */
   commitLabel: string;
   /** And whether pressing it navigates, which decides its icon. */

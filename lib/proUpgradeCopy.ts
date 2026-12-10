@@ -123,8 +123,39 @@ export interface ProLockDetail {
   customized?: string[];
   /** The dialog can put these choices back itself (Print or download hit a
       lock that changing them clears): the body leaves out "or change it
-      back" and the dialog offers `revertLabel` as a link instead. */
+      back" and the dialog offers it as its free way on instead. */
   revertable?: boolean;
+  /** Add more can be answered with Change recipe instead: the deck keeps one
+      recipe, a different one (`swapRecipe`). */
+  swappable?: boolean;
+  /** Print or download stopped on more than one recipe, and the recipe on
+      screen can go to a job of its own while this one stays saved in
+      Projects (`printOneOnItsOwn`). Only when this job is saved: otherwise
+      leaving it would put the other recipes out of reach. */
+  soloable?: boolean;
+  /** The hourly photo limit stopped a photo import that "Try another way"
+      can bring in as a link or pasted text instead (`tryAnotherImportWay`). */
+  anotherWay?: boolean;
+}
+
+/**
+ * The way to carry on without Pro that a paywall offers as an action, not
+ * just a sentence (Amelia, 2026-12-10: every paywall offers a meaningful free
+ * way on where one exists). The page owns what each kind does.
+ *
+ * - revert: put the Pro choices back to free ones (`revertProChoices`).
+ * - swap: change the recipe on screen for another (`swapRecipe`).
+ * - solo: print the recipe on screen on its own (`printOneOnItsOwn`).
+ * - another_way: bring a photo the hourly limit stopped in as a link or
+ *   pasted text (`tryAnotherImportWay`), which no hourly limit paces.
+ *
+ * Nothing is lost either way: revert has Undo, swap only removes the old
+ * recipe once the new one lands, and solo leaves the saved job as it was.
+ */
+export type ProFreeWayKind = "revert" | "swap" | "solo" | "another_way";
+export interface ProFreeWay {
+  kind: ProFreeWayKind;
+  label: string;
 }
 
 /** "a", "a and b", "a, b and c". */
@@ -177,9 +208,11 @@ function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail)
         ? `4×6 cards come with Pro. Get Pro to ${verb} them, or switch to Full page to ${verb} free.`
         : `4×6 cards come with Pro. Get Pro to ${verb} them.`;
     case "multi_recipe":
-      return trigger === "add_more_recipes"
-        ? "The free plan holds one recipe at a time. Get Pro to add more, or use Change recipe to print a different one."
-        : `The free plan prints one recipe at a time. Get Pro to ${verb} them all together.`;
+      if (trigger === "add_more_recipes")
+        return detail.swappable
+          ? "The free plan holds one recipe at a time. Get Pro to add more."
+          : "The free plan holds one recipe at a time. Get Pro to add more, or use Change recipe to print a different one.";
+      return `The free plan prints one recipe at a time. Get Pro to ${verb} them all together.`;
     case "font_size": {
       // Not "in Customize theme" or "reset the theme": a size can come from
       // the text bar, which Reset to theme defaults leaves alone.
@@ -199,25 +232,34 @@ function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail)
 }
 
 /**
- * The link at the end of a lock's body that puts the Pro choices back to free
- * ones (Amelia, 2026-12-07: blocked, with no idea how to get unblocked). Names
- * what will change. It doesn't print on its own: Print has to run inside the
- * cook's own press on an iPhone, so the dialog closes on a deck that's ready.
- * More than one recipe has no such link: the only free fix would be deleting
- * recipes.
+ * The link at the end of a lock's body that carries on without Pro (Amelia,
+ * 2026-12-07: blocked, with no idea how to get unblocked; 2026-12-10: every
+ * paywall offers its free way on as an action). Names what will change. It
+ * doesn't print on its own: Print has to run inside the cook's own press on
+ * an iPhone, so the dialog closes on a deck that's ready.
+ *
+ * More than one recipe can't be "changed back" (the only fix in place would
+ * be deleting recipes), so it gets Change recipe from Add more, and "print
+ * just this one" from Print once the job is saved.
  */
-function lockRevertLabel(reasons: ProLockReason[], detail: ProLockDetail): string | undefined {
-  if (!detail.revertable || reasons.length === 0 || reasons.includes("multi_recipe")) return undefined;
-  if (reasons.length > 1) return "Or change those back to free ones";
+function lockFreeWay(reasons: ProLockReason[], trigger: string, detail: ProLockDetail): ProFreeWay | undefined {
+  if (reasons.length === 0) return undefined;
+  if (reasons.includes("multi_recipe")) {
+    if (trigger === "add_more_recipes") return detail.swappable ? { kind: "swap", label: "Or change this recipe instead" } : undefined;
+    return detail.soloable ? { kind: "solo", label: `Or ${lockVerb(trigger)} just this recipe on its own` } : undefined;
+  }
+  if (!detail.revertable) return undefined;
+  const revert = (label: string): ProFreeWay => ({ kind: "revert", label });
+  if (reasons.length > 1) return revert("Or change those back to free ones");
   switch (reasons[0]) {
     case "theme":
-      return "Or switch to the free Document theme";
+      return revert("Or switch to the free Document theme");
     case "card_size":
-      return "Or switch to Full page";
+      return revert("Or switch to Full page");
     case "font_size": {
       const changed = detail.customized ?? [];
-      if (changed.length === 0 || changed.length > 2) return "Or reset Customize theme";
-      return `Or change ${changed.length > 1 ? "them" : "it"} back`;
+      if (changed.length === 0 || changed.length > 2) return revert("Or reset Customize theme");
+      return revert(`Or change ${changed.length > 1 ? "them" : "it"} back`);
     }
     default:
       return undefined;
@@ -338,9 +380,10 @@ export interface ProUpgradeCopy {
   listHeading: string;
   /** The picture beside the pitch; with several, the cook steps through them. */
   images: ProDialogImage[];
-  /** A small link after the body that puts a lock's Pro choices back to free
-      ones and goes on printing (see `ProLockDetail.revertable`). */
-  revertLabel?: string;
+  /** A small link after the body that carries on without Pro: puts a lock's
+      Pro choices back, changes the recipe, or prints one on its own
+      (`ProFreeWay`). */
+  freeWay?: ProFreeWay;
 }
 
 export const GENERIC_COPY: ProUpgradeCopy = {
@@ -422,6 +465,7 @@ export function proUpgradeCopy(
       ctaLabel: "Get Pro",
       listHeading: ALSO_GET,
       images: [PRO_DIALOG_IMAGES.photo],
+      ...(detail.anotherWay ? { freeWay: { kind: "another_way", label: "Or try a link or pasted text instead" } } : {}),
     };
   }
   // Before the lock reasons: a locked card size can be selected at the same
@@ -446,14 +490,15 @@ export function proUpgradeCopy(
   const single = reasons.length === 1 ? reasons[0] : null;
   const alreadySaid = single ? BENEFIT_BY_REASON[single] : undefined;
   const verb = lockVerb(trigger);
+  const freeWay = lockFreeWay(reasons, trigger, detail);
   return {
     title: single ? lockTitle(single, trigger, detail) : "A few Pro touches in this print",
     body: single
       ? lockBody(single, trigger, detail)
       : `It uses ${listOf(reasons.flatMap((reason) => lockParts(reason, detail)))}. Get Pro to ${verb} it just as you set it up${
-          lockRevertLabel(reasons, detail) ? "." : `, or change those back to ${verb} free.`
+          freeWay ? "." : `, or change those back to ${verb} free.`
         }`,
-    revertLabel: lockRevertLabel(reasons, detail),
+    freeWay,
     benefits,
     ...splitBenefits(benefits.filter((benefit) => triggered.has(benefit)), alreadySaid),
     ctaLabel: trigger === "print_button" ? "Get Pro and print" : "Get Pro and continue",
