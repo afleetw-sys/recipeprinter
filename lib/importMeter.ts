@@ -2,7 +2,7 @@ import type { ImportMethod } from "@/types/recipe";
 import { track } from "@/lib/analytics";
 import { anonymousOwnerId } from "@/lib/anonymousOwner";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
-import { isProductionRuntime } from "@/lib/appEnvironment";
+import { appEnvironment, isProductionRuntime } from "@/lib/appEnvironment";
 import { useLocalFunctions } from "@/lib/firebase/emulators";
 import { IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
 import { STUDIO_LIVE } from "@/lib/studioProduct";
@@ -51,11 +51,15 @@ export const IMPORT_METER_DEPLOYED = true;
  * the PRODUCTION backend, and an import made while testing there must not use
  * up anyone's real allowance or write a record of it (Amelia, 2026-10-10). The
  * same rule keeps analytics and RevenueCat off those hosts
- * (`isProductionRuntime`). The exception is when the callables are pointed at
- * a local stand-in (`useLocalFunctions`), where metering it is the point.
+ * (`isProductionRuntime`). The exceptions are when the callables are pointed at
+ * a local stand-in (`useLocalFunctions`), where metering it is the point, and
+ * a staging build (staging.recipeprinter.com and Vercel previews), which only
+ * ever reaches the staging backend (lib/environmentGuard.mjs), so its counts
+ * are staging's own (2026-12-10: without this, staging never counted a free
+ * import and the allowance couldn't be tried there).
  */
 export function meterReachableHere(): boolean {
-  return IMPORT_METER_DEPLOYED && (isProductionRuntime() || useLocalFunctions);
+  return IMPORT_METER_DEPLOYED && (isProductionRuntime() || appEnvironment() === "staging" || useLocalFunctions);
 }
 
 export type MeteredMethod = "url" | "image" | "text" | "paprika" | "cookpilot";

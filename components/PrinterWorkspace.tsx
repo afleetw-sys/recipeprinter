@@ -16,6 +16,7 @@ import { imageLabel, validateImageFiles } from "@/lib/imageImport";
 import { track } from "@/lib/analytics";
 import { nextPaint } from "@/lib/nextPaint";
 import type { ImportMethod, ImportTab, QueueItem } from "@/types/recipe";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { countsAsImport, handoffDedupeInput, refuseImportIfSpent } from "@/lib/importMeter";
 
 
@@ -199,9 +200,10 @@ export function PrinterWorkspace({
   ) {
     // Out of free imports: the upgrade dialog opens here, and nothing is
     // stashed or navigated to. Every card import counts, a recipe-app pick
-    // included; a cookbook isn't counted against the allowance.
+    // included. Before Studio a cookbook isn't counted; once it's live the
+    // same 10 cover books too (lib/importMeter.ts `meterGateFor`).
     if (
-      kind === "cards" &&
+      (kind === "cards" || STUDIO_LIVE) &&
       countsAsImport(payload) &&
       (await refuseImportIfSpent(handoffDedupeInput(payload)))
     )
