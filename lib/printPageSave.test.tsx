@@ -1085,6 +1085,71 @@ describe("opening a saved project from its link", () => {
   });
 });
 
+describe("opening another book while a save is still in flight", () => {
+  /** Book B: a different book with different recipes. */
+  const bookB = () =>
+    savedProject("proj-b", 3, {
+      sections: [{ id: "s1", title: "", items: [recipeItem("b-1", "Book B 1"), recipeItem("b-2", "Book B 2")] }],
+    });
+
+  /** Every write's target id and the recipe ids it carried. */
+  function writes() {
+    return io.savePrintProject.mock.calls.map(([project]) => ({
+      id: project.id as string,
+      recipes: (project.sections as { items: { id: string }[] }[]).flatMap((section) => section.items.map((item) => item.id)),
+    }));
+  }
+
+  it("a save that lands after another book opened never writes that book's recipes into the first", async () => {
+    // Book A is open and an edit's save is slow (photo uploads, a poor
+    // connection). The cook opens book B from the account menu: a client-side
+    // navigation, so the page doesn't remount. A's save then lands after B is
+    // on screen. Nothing about that late answer may point the page back at A
+    // while it holds B's recipes, or the next autosave writes B over A.
+    nav.search = "project=proj-a";
+    io.loadPrintProject.mockImplementation(async (_uid: string, id: string) =>
+      id === "proj-b" ? bookB() : savedProject("proj-a", 6),
+    );
+    signIn();
+    const utils = await renderPrintPage();
+    await settle(5000);
+
+    let landA!: () => void;
+    io.savePrintProject.mockImplementationOnce(
+      (project: { revision?: number }) =>
+        new Promise((resolve) => {
+          landA = () => resolve({ ...project, revision: Number(project.revision ?? 0) + 1 });
+        }),
+    );
+    await editASetting();
+    await settle(1600);
+    expect(writes()).toEqual([{ id: "proj-a", recipes: ["sv-1", "sv-2"] }]);
+
+    const { default: PrintPage } = await import("@/app/print/page");
+    nav.search = "project=proj-b";
+    await act(async () => {
+      utils.rerender(createElement(PrintPage));
+    });
+    await settle(3000);
+    const queued = JSON.parse(sessionStorage.getItem("recipeprinter:queue:v1") ?? "[]") as { id: string }[];
+    expect(queued.map((item) => item.id)).toEqual(["b-1", "b-2"]);
+
+    await act(async () => landA());
+    await settle(3000);
+    await editASetting();
+    await settle(3000);
+
+    for (const write of writes()) {
+      const isBookB = write.recipes.some((id) => id.startsWith("b-"));
+      expect(write.id).toBe(isBookB ? "proj-b" : "proj-a");
+    }
+    // B's edit reached B, against B's own revision.
+    const toB = io.savePrintProject.mock.calls.filter(([project]) => project.id === "proj-b");
+    expect(toB.length).toBeGreaterThan(0);
+    expect(toB[0][0].revision).toBe(3);
+  });
+});
+
 describe("a new cookbook's first save", () => {
   it("keeps an empty cookbook as soon as it's made, once, without the card job's toast", async () => {
     sessionStorage.setItem(

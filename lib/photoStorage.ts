@@ -1,6 +1,6 @@
 import { getFirebaseAuth, firebaseConfigured } from "./firebase/client";
 import { encodePreviewJpeg, fileToCoverBlob, normalizePhotoBlob } from "./coverPhoto";
-import { HAS_PREVIEW_SUFFIX, PREVIEW_MAX_DIMENSION, previewPathFor } from "./photoPreview";
+import { HAS_PREVIEW_SUFFIX, PREVIEW_MAX_DIMENSION, PREVIEW_TOKEN_PARAM, previewPathFor } from "./photoPreview";
 import type {
   CookbookFrontMatter,
   CoverConfig,
@@ -95,16 +95,36 @@ async function uploadBlob(blob: Blob): Promise<string> {
   // and miniatures draw it as before.
   const preview = await previewOf(blob);
   let path = newPhotoPath(uid, Boolean(preview));
+  // The preview's own download token, carried in the original's link: with App
+  // Check enforced on production Storage a preview can only be read through a
+  // token, and a client can't give it the original's (lib/photoPreview). Without
+  // one the miniature asks with the original's token, and falls back to the
+  // original if the preview doesn't accept it.
+  let previewToken: string | null = null;
   if (preview) {
+    const previewRef = ref(storage, previewPathFor(path));
     try {
-      await uploadBytes(ref(storage, previewPathFor(path)), preview, { contentType: "image/jpeg", cacheControl: PHOTO_CACHE_CONTROL });
+      await uploadBytes(previewRef, preview, { contentType: "image/jpeg", cacheControl: PHOTO_CACHE_CONTROL });
     } catch {
       path = newPhotoPath(uid, false);
+    }
+    // Stored, so the name keeps its mark even if its token can't be read now;
+    // the backfill gives such a preview the original's token later.
+    if (path.endsWith(HAS_PREVIEW_SUFFIX)) {
+      previewToken = await getDownloadURL(previewRef)
+        .then((link) => new URL(link).searchParams.get("token"))
+        .catch(() => null);
     }
   }
   const objectRef = ref(storage, path);
   await uploadBytes(objectRef, blob, { contentType: blob.type || "image/jpeg", cacheControl: PHOTO_CACHE_CONTROL });
-  return getDownloadURL(objectRef);
+  const url = await getDownloadURL(objectRef);
+  return previewToken ? withPreviewToken(url, previewToken) : url;
+}
+
+/** `url` with its preview's token recorded (lib/photoPreview `PREVIEW_TOKEN_PARAM`). */
+function withPreviewToken(url: string, token: string): string {
+  return `${url}${url.includes("?") ? "&" : "?"}${PREVIEW_TOKEN_PARAM}=${encodeURIComponent(token)}`;
 }
 
 /** Downscales an uploaded file and stores it in Firebase Storage; resolves to

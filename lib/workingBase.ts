@@ -1,5 +1,6 @@
+import { track } from "@/lib/analytics";
 import { sessionStore } from "@/lib/storage";
-import { BASE_SESSION_KEY, saveWorkingDraft } from "@/lib/workingDraft";
+import { BASE_SESSION_KEY, QUEUE_SESSION_KEY, saveWorkingDraft } from "@/lib/workingDraft";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Which saved version the working copy was last in step with.
@@ -55,8 +56,54 @@ function writeWorkingBase(base: WorkingBase): void {
   saveWorkingDraft();
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// When the tab can't store its copy.
+//
+// A big book can outgrow the tab's storage. Its write then fails, the stored
+// copy stays at older content, and the page carries on from memory, saving to
+// the account as it goes. If the base moved with those saves, a reload would
+// take the old stored copy for "the account's version plus edits", open it and
+// autosave it over the newer book. So while any part of the tab's copy isn't
+// stored, the base stays where the stored copy really is, marked unsaved: a
+// reload then opens the account copy, or a save of the stored copy asks
+// ("Newer version found"). Never an overwrite. Per page: a reloaded page starts
+// clean, and its first successful save moves the base on.
+// ─────────────────────────────────────────────────────────────────────────────
+
+type WorkingCopyPart = "queue" | "meta";
+const unstoredParts = new Set<WorkingCopyPart>();
+let unstoredReported = false;
+
+/** Called after every write of the tab's copy of the recipes or the book. */
+export function noteWorkingCopyStored(part: WorkingCopyPart, stored: boolean): void {
+  if (stored) {
+    unstoredParts.delete(part);
+    return;
+  }
+  unstoredParts.add(part);
+  const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
+  if (isWorkingBase(base) && !base.unsaved) {
+    // The stored copy may no longer match the version it records. Marking it
+    // unsaved keeps its claim honest: a save of it is checked against that
+    // version. If even this small record can't be written, the stale recipes
+    // make room (removing always works), which leaves nothing to restore.
+    if (!sessionStore.setJson(WORKING_BASE_KEY, { ...base, unsaved: true })) {
+      sessionStore.remove(QUEUE_SESSION_KEY);
+      sessionStore.setJson(WORKING_BASE_KEY, { ...base, unsaved: true });
+    }
+    saveWorkingDraft();
+  }
+  if (!unstoredReported) {
+    unstoredReported = true;
+    track("working_copy_unstored", { part });
+  }
+}
+
 /** The working copy is now in step with `revision` of `projectId` on the account. */
 export function rememberWorkingBase(projectId: string, revision: number): void {
+  // The account has the page's book, but the tab's stored copy doesn't: leave
+  // the base where the stored copy is (see above).
+  if (unstoredParts.size > 0) return;
   writeWorkingBase({ projectId, revision });
 }
 
@@ -68,6 +115,7 @@ export function rememberWorkingBase(projectId: string, revision: number): void {
  * instead of turning into a stale branch of its own book.
  */
 export function followRenamedRevision(projectId: string, fromRevision: number, revision: number): void {
+  if (unstoredParts.size > 0) return;
   const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
   if (!isWorkingBase(base) || base.projectId !== projectId || base.revision !== fromRevision) return;
   writeWorkingBase({ ...base, revision });

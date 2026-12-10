@@ -10,6 +10,7 @@
  *   - Firestore indexes and TTL policies against firestore.indexes.json
  *   - the RecipePrinter Cloud Functions: which exist, their runtime, and the NAMES of their
  *     environment variables and secrets (never values)
+ *   - App Check: which Firebase services refuse requests without an attestation token
  *   - Vercel: the names of variables set for Production versus Preview (staging)
  *
  * Uses your own logins (`gcloud auth print-access-token`, the Firebase CLI), one project at a
@@ -115,6 +116,7 @@ async function liveFunctions(project) {
     if (!isRecipePrinterFunction(id)) continue;
     const sc = f.serviceConfig ?? {};
     map.set(id, {
+      updated: f.updateTime?.slice(0, 10),
       runtime: f.buildConfig?.runtime,
       env: Object.keys(sc.environmentVariables ?? {})
         .filter((k) => !PLATFORM_ENV.has(k) && !STAGING_ONLY_ENV.has(k))
@@ -178,6 +180,9 @@ try {
       if (onlyP.length) diffs.push(`${kind} only in production: ${onlyP.join(", ")}`);
       if (onlyS.length) diffs.push(`${kind} only in staging: ${onlyS.join(", ")}`);
     }
+    // Firebase writes every declared setting into each function it deploys, so a function deployed
+    // before a setting existed lacks it until it is next deployed. Say when, so that reads as age.
+    if (diffs.length && p.updated !== s.updated) diffs.push(`last deployed ${p.updated} in production, ${s.updated} in staging`);
     report(diffs.length === 0, id, diffs.join("; "));
   }
 } catch (error) {
@@ -208,16 +213,44 @@ for (const env of ["production", "staging"]) {
   }
 }
 
+console.log("\nApp Check enforcement (production vs staging)");
+// Production refuses unattested Storage and Auth requests; a staging that doesn't can't catch a
+// request that only works without a token. On 2026-12-09 every photo preview URL failed in
+// production (no token, so App Check refused it) while working on staging.
+/** Services RecipePrinter's web app calls. Others in production (Maps, ML) are CookPilot's alone. */
+const APP_CHECK_SERVICES = ["firebasestorage.googleapis.com", "identitytoolkit.googleapis.com", "firestore.googleapis.com"];
+try {
+  const modes = {};
+  for (const env of ["production", "staging"]) {
+    const project = PROJECTS[env];
+    const { services = [] } = await google(`https://firebaseappcheck.googleapis.com/v1/projects/${project}/services`, project);
+    modes[env] = Object.fromEntries(services.map((s) => [s.name.split("/services/")[1], s.enforcementMode]));
+  }
+  for (const service of APP_CHECK_SERVICES) {
+    const p = modes.production[service] ?? "UNENFORCED";
+    const s = modes.staging[service] ?? "UNENFORCED";
+    report(p === s, service.split(".")[0], p === s ? "" : `${p} in production, ${s} in staging`);
+  }
+} catch (error) {
+  report(false, `couldn't read App Check (${error.message})`);
+}
+
 console.log("\nVercel variables (names only)");
 try {
   const names = await vercelEnvNames();
   if (!names) {
     console.log("  skip  set VERCEL_TOKEN to compare Production and Preview variable names");
   } else {
-    // Production-only by design: analytics and search-submission keys that mean nothing on staging.
+    // Production-only by design (docs/environments.md, "Differences on purpose"): analytics and
+    // search-submission keys that mean nothing on a site nobody can find.
     const productionOnly = new Set(["INDEXNOW_KEY", "INDEXNOW_SUBMIT_SECRET", "NEXT_PUBLIC_POSTHOG_KEY"]);
-    const onlyProd = [...names.production].filter((k) => !names.preview.has(k) && !productionOnly.has(k));
-    const onlyPreview = [...names.preview].filter((k) => !names.production.has(k));
+    // One App Check site key each: production's is reCAPTCHA v3, staging's Enterprise (Firebase no
+    // longer registers v3 keys). Either name alone is the expected pair; both or neither is drift.
+    const recaptchaPair =
+      names.production.has("NEXT_PUBLIC_RECAPTCHA_SITE_KEY") && names.preview.has("NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY");
+    const pairKeys = recaptchaPair ? new Set(["NEXT_PUBLIC_RECAPTCHA_SITE_KEY", "NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY"]) : new Set();
+    const onlyProd = [...names.production].filter((k) => !names.preview.has(k) && !productionOnly.has(k) && !pairKeys.has(k));
+    const onlyPreview = [...names.preview].filter((k) => !names.production.has(k) && !pairKeys.has(k));
     report(onlyProd.length === 0, "set for Production but not Preview", onlyProd.join(", "));
     report(onlyPreview.length === 0, "set for Preview but not Production", onlyPreview.join(", "));
   }

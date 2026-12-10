@@ -766,6 +766,8 @@ type EventProps = {
       (lib/workingDraft.ts), once per page load: storage full or unavailable.
       `kb` is the size of the backup that didn't fit. */
   working_draft_backup_failed: { kb: number };
+  /** The tab couldn't store its copy of the recipes or the book (lib/workingBase). Once per page. */
+  working_copy_unstored: { part: "queue" | "meta" };
   /** A prepared file's user-gesture download was started. Browsers expose no
       reliable completion signal, so this deliberately does not say finished. */
   cookbook_export_download_started: {
@@ -824,12 +826,6 @@ type EventProps = {
   cookbook_recipes_moved_to_section: { count: number; via: "tile_menu" };
   cookbook_ready_shown: { freshPurchase: boolean };
   relayout_started: {};
-
-  /** Stale forks of a book that an old autosave bug saved into an account, then
-      silently deleted on the cook's next visit to Projects (lib/duplicateProjects).
-      Watched to know when the backlog is drained — a count that keeps arriving
-      from accounts already swept would mean something is still forking. */
-  duplicate_projects_cleaned: { count: number };
 
   /** A cook renamed a project: from its card in Projects, or from the saved
       menu inside the open project. */
