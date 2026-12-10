@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import type { FeatureRows } from "@/components/seo/LandingVisuals";
-import { COOKBOOK_PREVIEW_RECIPES } from "@/lib/marketingFacts";
+import { COOKBOOK_PREVIEW_RECIPES, STUDIO_LIVE } from "@/lib/marketingFacts";
 // No price in this row: it renders outside PriceText, so a price here would
 // show in dollars to every visitor (components/visitorCurrencyPrices.test.tsx).
 
@@ -61,7 +61,7 @@ export function cookbookPitchFeature({
     body: (
       <>
         {body ??
-          `Once enough recipes have earned a place, add them to a cookbook. Sort them into chapters and choose a cover, and RecipePrinter builds the table of contents and page numbers as you go. Preview up to ${COOKBOOK_PREVIEW_RECIPES} recipes free; buying that cookbook lets you download it and add more recipes.`}{" "}
+          `Once enough recipes have earned a place, add them to a cookbook. Sort them into chapters and choose a cover, and RecipePrinter builds the table of contents and page numbers as you go. ${STUDIO_LIVE ? "Make and preview it free, then download it with RecipePrinter Studio." : `Preview up to ${COOKBOOK_PREVIEW_RECIPES} recipes free; buying that cookbook lets you download it and add more recipes.`}`}{" "}
         {/* To the tool page, in the words people search. This row is on nine
             utility pages, and it pointed at /family-recipe-book, which made
             that guide the site's most-linked cookbook page while the page

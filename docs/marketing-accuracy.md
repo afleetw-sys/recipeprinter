@@ -31,9 +31,13 @@ particular, a change to any of these needs a copy pass in the same PR:
 - **Imports**: a new source, a source dropped, which fields come across.
 - **Cookbook output**: page sizes, bindings, printers in "Fill in for", cover files.
 - **Accounts and privacy**: what needs sign-in, what leaves the browser.
-- **Studio, when it launches**: plans, what a cookbook purchase includes, gift names. Don't add
-  Studio copy before launch. Phrase plan facts through `lib/marketingFacts.ts` so the switch is
-  edits there plus the sentences that name a plan.
+- **Studio**: every page already carries its Studio wording behind `STUDIO_LIVE`
+  (`whenStudio(before, after)` in `lib/seoLandingPages.ts`, `STUDIO_FAQ_CHANGES` in `lib/seo.ts`,
+  Studio facts in `lib/marketingFacts.ts`), so launch is the flag, not a copy pass. A new page or
+  sentence that names the per-book price or the 10-recipe preview needs its Studio version too:
+  `components/studioMarketingAccuracy.test.tsx` fails otherwise. $19.99 stays legitimate for Gift a
+  Cookbook and for sentences about what books cost before Studio. Monthly Studio's promise
+  (`STUDIO_MONTHLY_PROMISE`) is said once per page, in the cost answer.
 
 ## Accurate and persuasive, both
 

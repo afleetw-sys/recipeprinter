@@ -19,6 +19,14 @@ import {
   PRO_ANNUAL_PRICE,
   PRO_MONTHLY_PRICE,
   PRO_PRICE_SENTENCE,
+  PRO_SHORT_PHRASE,
+  SIMPLER_PLANS_TITLE,
+  STUDIO_ANNUAL_PRICE,
+  STUDIO_INCLUDES_PHRASE,
+  STUDIO_LIVE,
+  STUDIO_MONTHLY_PRICE,
+  STUDIO_MONTHLY_PROMISE,
+  STUDIO_PRICE_SENTENCE,
 } from "@/lib/marketingFacts";
 
 /**
@@ -284,7 +292,7 @@ export const FAQ_GROUPS: { id: Exclude<FaqGroup, "compare">; heading: string; na
 ];
 
 
-export const FAQ: FaqItem[] = [
+const FAQ_BEFORE_STUDIO: FaqItem[] = [
   // ── Cookbook or Pro ──
   {
     question: "Cookbook or Pro: which do I need?",
@@ -554,6 +562,73 @@ export const FAQ: FaqItem[] = [
   },
 ];
 
+/**
+ * Once Studio is live (lib/marketingFacts.ts `STUDIO_LIVE`): the answers the
+ * plan change rewrites, by question, and the ones it retires (null). Every
+ * other answer stands as it is. Draft words, for review on staging.
+ */
+const STUDIO_FAQ_CHANGES: Record<string, Omit<FaqItem, "group" | "links"> | null> = {
+  "Cookbook or Pro: which do I need?": {
+    question: "Pro or Studio: which do I need?",
+    answer: `Printing one full-page recipe at a time is free. RecipePrinter Pro is for recipe cards: ${PRO_SHORT_PHRASE}, ${PRO_PRICE_SENTENCE}. RecipePrinter Studio is for cookbooks: ${STUDIO_INCLUDES_PHRASE}, ${STUDIO_PRICE_SENTENCE}. Studio includes everything in Pro. ${STUDIO_MONTHLY_PROMISE}`,
+  },
+  "How much does a cookbook cost?": {
+    question: "How much does a cookbook cost?",
+    answer: `Making and previewing a cookbook is free, with as many recipes as you like. Downloading it, and designing its cover, chapters and pages, is RecipePrinter Studio: ${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year. ${STUDIO_MONTHLY_PROMISE}`,
+  },
+  "Do I need Pro to make a cookbook?": {
+    question: "Can I use Studio just for one cookbook?",
+    answer: `Yes. Monthly Studio is made for it: use it for as long as your cookbook takes, then switch to Pro or cancel from Settings. When you download your cookbook, we'll remind you that you can.`,
+  },
+  "Does one purchase cover all my cookbooks?": {
+    question: "Does Studio cover all my cookbooks?",
+    answer: "Yes. Make as many cookbooks as you like, each with as many recipes as you like, and download them whenever you want.",
+  },
+  "Does buying a cookbook give me Pro?": {
+    question: "What happens to my cookbook if I cancel Studio?",
+    answer:
+      "It stays saved in your account, with its cover, chapters and pages, and any PDF you downloaded is yours to keep. Studio stays on until the end of the period you've paid for. Downloading again or changing the book's design needs Studio, whenever you pick it back up.",
+  },
+  "What does RecipePrinter Pro include?": {
+    question: "What does RecipePrinter Pro include?",
+    answer: `Printing several recipes at once, unlimited imports, 4×6 recipe cards, every theme, Customize theme, and prints without the "Printed with RecipePrinter" line.`,
+  },
+  "Does Pro include cookbooks?": {
+    question: "Does Pro include cookbooks?",
+    answer: "Making and previewing a cookbook is free on any plan. Downloading one is RecipePrinter Studio, which includes everything in Pro. A Pro member moves up in one step and is refunded for the Pro time they haven't used.",
+  },
+  "What happens to my recipes if Pro ends?": {
+    question: "What happens to my recipes if Pro ends?",
+    answer: `Anything you've printed or saved as a PDF is yours to keep, and your saved recipes and cookbooks stay in your account. You can keep printing for free, with ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, and come back to Pro whenever you like.`,
+  },
+  "Do I need an account?": {
+    question: "Do I need an account?",
+    answer:
+      "Not to print. Paste a recipe, print it, and download it as a PDF without signing in. Signing in keeps your projects and cookbooks so you can come back to them later, and buying RecipePrinter Pro or Studio needs an account.",
+  },
+};
+
+/** Added once Studio is live, after the cookbook answers. */
+const STUDIO_FAQ_ADDED: FaqItem[] = [
+  {
+    question: "I bought a cookbook before Studio. What changes?",
+    group: "cookbooks",
+    answer: `Nothing. A cookbook you bought keeps editing and downloading for good, with no subscription, and a cookbook you'd started keeps everything you'd made in it. "${SIMPLER_PLANS_TITLE}" on our site explains the change.`,
+  },
+];
+
+function withStudio(faq: FaqItem[]): FaqItem[] {
+  const changed = faq.flatMap((item) => {
+    if (!(item.question in STUDIO_FAQ_CHANGES)) return [item];
+    const change = STUDIO_FAQ_CHANGES[item.question];
+    return change ? [{ ...item, ...change }] : [];
+  });
+  const lastCookbook = changed.map((item) => item.group).lastIndexOf("cookbooks");
+  return [...changed.slice(0, lastCookbook + 1), ...STUDIO_FAQ_ADDED, ...changed.slice(lastCookbook + 1)];
+}
+
+export const FAQ: FaqItem[] = STUDIO_LIVE ? withStudio(FAQ_BEFORE_STUDIO) : FAQ_BEFORE_STUDIO;
+
 // ── JSON-LD builders ─────────────────────────────────────────────────────────
 // Stable @id anchors so the Organization, WebSite, and WebApplication nodes can
 // reference each other inside a single @graph instead of duplicating the brand.
@@ -655,6 +730,31 @@ export function webApplicationNode() {
           },
         ],
       },
+      // RecipePrinter Studio, once live: cookbooks, a third Offer.
+      ...(STUDIO_LIVE
+        ? [
+            {
+              "@type": "Offer",
+              name: "RecipePrinter Studio",
+              description: "Cookbook downloads, your own cover, chapters and page layouts, and everything in Pro",
+              priceCurrency: "USD",
+              priceSpecification: [
+                {
+                  "@type": "UnitPriceSpecification",
+                  price: STUDIO_MONTHLY_PRICE.replace("$", ""),
+                  priceCurrency: "USD",
+                  billingDuration: "P1M",
+                },
+                {
+                  "@type": "UnitPriceSpecification",
+                  price: STUDIO_ANNUAL_PRICE.replace("$", ""),
+                  priceCurrency: "USD",
+                  billingDuration: "P1Y",
+                },
+              ],
+            },
+          ]
+        : []),
     ],
     featureList: [
       "Print recipes from websites and social URLs",
