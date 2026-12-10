@@ -2250,6 +2250,83 @@
     font-size: var(--cp-fs-label);
     line-height: 1.35;
   }
+  /* The upgrade dialog's plans (components/ProUpgradeDialog.tsx, after
+     Canva's): one row each, radio, name and what it's for, its price on the
+     right. The plan is the main choice, so the rows are the dialog's
+     largest controls; the period is a compact switch under them. */
+  .plan-pick {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .plan-pick__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 12px;
+    background: var(--cp-card);
+    color: var(--cp-ink);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+  .plan-pick__row:hover {
+    border-color: color-mix(in srgb, var(--cp-accent) 45%, var(--cp-line-strong));
+  }
+  .plan-pick__row[aria-checked="true"] {
+    border-color: var(--cp-selected-border);
+    background: var(--cp-selected-fill);
+  }
+  .plan-pick__row:focus-visible {
+    outline: var(--cp-focus-ring);
+    outline-offset: 2px;
+  }
+  .plan-pick__radio {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 50%;
+    background: var(--cp-card);
+  }
+  .plan-pick__row[aria-checked="true"] .plan-pick__radio {
+    border: 5px solid var(--cp-accent);
+  }
+  .plan-pick__what {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .plan-pick__name {
+    font-size: var(--cp-fs-body);
+    font-weight: 800;
+  }
+  .plan-pick__tagline,
+  .plan-pick__note {
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-label);
+    line-height: 1.35;
+  }
+  .plan-pick__cost {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+  }
+  .plan-pick__price {
+    font-size: var(--cp-fs-body);
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .plan-pick__per {
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-label);
+    font-weight: 600;
+  }
   /* The sale's "Limited time offer" pill over the Pro dialog's title
    (lib/blackFriday.ts). A solid fill is fine here: it's a badge, the one
    place a colour means exactly one thing. */

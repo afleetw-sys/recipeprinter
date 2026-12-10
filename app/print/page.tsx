@@ -932,7 +932,7 @@ function PrintPage() {
       recipeCount,
       customized: cardsCustomized, place,
     });
-  const { upgradePlan, upgradeOffer, upgradeGeneral, revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopyFor, openImageLimitPaywall, imageLimitFailedIdRef, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, artScale, pickTemplate, currentPlan: planOf(owned) });
+  const { upgradePlan, upgradeOffer, upgradeGeneral, revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopyFor, openImageLimitPaywall, imageLimitFailedIdRef, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, artScale, pickTemplate, currentPlan: planOf(owned), inCookbook: cookbookMode });
 
   // A free, non-cookbook account can never hold more than one recipe — see
   // "several_recipes" in lib/access/plans.ts (nothing to preview or
