@@ -26,6 +26,7 @@ import {
 } from "@/lib/recipeFields";
 import { sessionStore } from "@/lib/storage";
 import { META_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
+import { noteWorkingCopyStored } from "@/lib/workingBase";
 import { blobUrlsIn, reviveLocalPhotoUrls, withRevivedUrls } from "@/lib/localPhotos";
 
 // The section/cover layer is purely organizational — which section each
@@ -541,7 +542,7 @@ function flushMetaWrites() {
   pendingMetaJson = null;
   if (serialized === null) return;
   // Survivable if either fails: meta stays correct in memory for this page.
-  sessionStore.set(PROJECT_META_STORAGE_KEY, serialized);
+  noteWorkingCopyStored("meta", sessionStore.set(PROJECT_META_STORAGE_KEY, serialized));
   saveWorkingDraft();
 }
 

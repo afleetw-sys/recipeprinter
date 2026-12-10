@@ -8,6 +8,7 @@ import {
 } from "@/lib/coverWrap";
 import type { CoverSheetSpec, ExportMode } from "@/types/export";
 import type { CookbookPresetId, PrintProject } from "@/types/recipe";
+import { JUST_BOUGHT_RETRY_DELAYS_MS } from "@/lib/entitlementLag";
 
 /**
  * Downloads a cookbook as a finished PDF.
@@ -159,9 +160,6 @@ interface RenderedPdf {
 
 export type CookbookPdfProgress = "preparing" | "rendering-pages" | "rendering-cover";
 
-/** About a minute and a half in all, the longest a just-bought book waits on
-    its unlock before the route's refusal is shown. */
-const JUST_BOUGHT_RETRY_DELAYS_MS = [3000, 3000, 4000, 5000, 5000, 10_000, 10_000, 15_000, 15_000, 20_000];
 
 async function boughtHereRecently(projectId: string | undefined): Promise<boolean> {
   if (!projectId) return false;

@@ -71,8 +71,7 @@ type CopyOneAsset = (sourceUrl: string, existingDestination?: string) => Promise
  * Storage SDK through `await import` — deliberately, so the print page does not
  * carry it (see there) — and a dynamically-imported module is not something a
  * test can stand in front of, so the scheduling here would have been untestable
- * welded to it. Same move, for the same reason, as `planDuplicateCleanup`'s
- * injected `grantUnlock`.
+ * welded to it.
  *
  * Batched rather than serial, and the manifest is written once per batch rather
  * than once per photo. The manifest is the resume record — a copy that already
