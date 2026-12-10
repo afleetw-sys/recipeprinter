@@ -13,6 +13,7 @@ import {
   PRO_MONTHLY_PRICE_FALLBACK,
 } from "@/lib/proProduct";
 import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
+import { COOKBOOK_PRO_DISCOUNT_PERCENT, FREE_IMPORTS_PHRASE, PRO_INCLUDES_PHRASE } from "@/lib/marketingFacts";
 import { absoluteUrl, breadcrumbNode, faqJsonLd, pageMetadata } from "@/lib/seo";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -29,7 +30,7 @@ import { absoluteUrl, breadcrumbNode, faqJsonLd, pageMetadata } from "@/lib/seo"
 export const metadata: Metadata = pageMetadata({
   title: "Pricing: Free, Pro, and Cookbooks",
   description:
-    "Print full-page recipes free, with no account. RecipePrinter Pro adds 4×6 recipe cards, premium themes, and printing several recipes at once. Each cookbook is its own purchase.",
+    "Print full-page recipes free, with no account. RecipePrinter Pro adds unlimited imports, 4×6 recipe cards, premium themes, and printing several recipes at once. Each cookbook is its own purchase.",
   path: "/pricing",
 });
 
@@ -49,26 +50,26 @@ const FAQS = [
   {
     question: "Do I need Pro to print recipes?",
     answer:
-      `No. Printing or saving full-page recipes is free, with no account and 10 free recipe imports every 30 days. Pro adds unlimited imports, 4×6 recipe cards, premium themes, Customize theme, and printing several recipes in one job.`,
+      `No. Printing or downloading full-page recipes is free, with no account and ${FREE_IMPORTS_PHRASE}. Pro adds ${PRO_INCLUDES_PHRASE}.`,
   },
   {
     question: "What's the difference between Pro and a cookbook?",
-    answer: `Pro is a subscription for everyday printing: 4×6 cards, premium themes, and a way to print several recipes at once. You can preview a cookbook with up to ${FREE_COOKBOOK_RECIPES} recipes free; ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download or print it and add more recipes. You don't need Pro to buy one, and Pro members get 20% off their first cookbook.`,
+    answer: `Pro is a subscription for everyday printing: 4×6 cards, premium themes, and a way to print several recipes at once. You can preview a cookbook with up to ${FREE_COOKBOOK_RECIPES} recipes free; ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more recipes. You don't need Pro to buy one, and Pro members get ${COOKBOOK_PRO_DISCOUNT_PERCENT}% off their first cookbook.`,
   },
   {
     question: "Do I need an account?",
     answer:
-      "Not to print. Signing in keeps your projects and cookbooks so you can come back to them on any device.",
+      "Not to print. Signing in keeps your projects and cookbooks so you can come back to them on any device, and buying Pro or a cookbook needs an account.",
   },
   {
     question: "Can I cancel Pro?",
     answer:
-      "Yes, any time, from Manage subscription on your account page. Pro stays on until the end of the period you've paid for.",
+      "Yes, any time, from Manage subscription in Settings. Pro stays on until the end of the period you've paid for.",
   },
   {
     question: "What happens to my recipes if Pro ends?",
     answer:
-      "Anything you've printed or saved as a PDF is yours to keep, and your saved recipes stay in your account. You can keep printing for free, with 10 free recipe imports every 30 days, and come back to Pro whenever you like.",
+      `Anything you've printed or downloaded is yours to keep, and your saved recipes stay in your account. You can keep printing for free, with ${FREE_IMPORTS_PHRASE}, and come back to Pro whenever you like.`,
   },
 ];
 
@@ -116,7 +117,7 @@ export default function PricingPage() {
           align="centered"
           compactOnPhone
           h1="Pricing"
-          lede="Printing full-page recipes is free. Pro adds 4×6 cards, premium themes, and a way to print several recipes at once. Each cookbook is a separate purchase."
+          lede="Printing full-page recipes is free. Pro adds unlimited imports, 4×6 cards, premium themes, and a way to print several recipes at once. Each cookbook is a separate purchase."
           above={<Breadcrumb trail={TRAIL} />}
         />
 

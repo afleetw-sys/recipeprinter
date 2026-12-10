@@ -2,6 +2,9 @@
 
 All user-facing copy follows [docs/voice.md](docs/voice.md).
 
+A change to what's free, a price, a button, an import source or a cookbook format also changes the
+marketing pages: run [docs/marketing-accuracy.md](docs/marketing-accuracy.md) in the same PR.
+
 ## The parser lives in CookPilot
 
 There is one recipe parser and it is not in this repo. `app/api/parse/route.ts` asks CookPilot for

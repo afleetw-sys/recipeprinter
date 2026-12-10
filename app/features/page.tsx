@@ -100,7 +100,7 @@ export default function FeaturesPage() {
 
       <LandingSection
         id="import-heading"
-        heading="Import from anywhere"
+        heading="Import from links, photos, PDFs and apps"
       >
         <FeatureCards items={IMPORT_CARDS} />
         <PickerRow label="Guides by what you import" pages={byGroup("source")} />
