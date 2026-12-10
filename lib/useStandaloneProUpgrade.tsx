@@ -154,7 +154,7 @@ export function useStandaloneProUpgrade(
     <ProUpgradeDialog
       busy={proBusy}
       cookPilotUser={user}
-      {...(offer.start === "studio" ? studioUpgradeCopy(STUDIO_TRIGGERS.general) : copy)}
+      {...(offer.start === "studio" && offer.layout !== "choice" ? studioUpgradeCopy(STUDIO_TRIGGERS.general) : copy)}
       onClose={() => {
         // Closing after picking a plan but before finishing sign-in must drop
         // the stored intent, or signing in later for something unrelated

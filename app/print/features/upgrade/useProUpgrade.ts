@@ -41,9 +41,11 @@ export interface ProUpgradeDeps {
   pickTemplate: (template: RecipePrintTemplate) => void;
   /** The plan the account is on (lib/access/plans.ts `planOf`). */
   currentPlan: PlanId;
+  /** Working on a cookbook: a choice of plans opens on Studio. */
+  inCookbook?: boolean;
 }
 
-export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, artScale, pickTemplate, currentPlan }: ProUpgradeDeps) {
+export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, artScale, pickTemplate, currentPlan, inCookbook = false }: ProUpgradeDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { recipeChoice } = useRecipeChoiceStore();
   const { setProSignInCycle } = usePageDialogsStore();
@@ -80,12 +82,12 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
   // (lib/upgradeOffer.ts). With nothing to offer (a Studio member) the
   // dialog never opens; Pro alone is only a fallback for the type.
   const upgradeOffer: UpgradeOffer =
-    upgradeOfferFor(proUpgradeTrigger, currentPlan) ?? { plans: ["pro"], start: "pro", layout: "single" };
+    upgradeOfferFor(proUpgradeTrigger, currentPlan, undefined, inCookbook) ?? { plans: ["pro"], start: "pro", layout: "single" };
   const upgradePlan = upgradeOffer.start;
   const upgradeGeneral = isGeneralUpgradeTrigger(proUpgradeTrigger);
   /** The dialog's words, given what the page knows about which free ways
       (lib/proUpgradeCopy `ProFreeWay`) it can take right now. */
-  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay">) => upgradePlan === "studio" ? studioUpgradeCopy(isStudioTrigger(proUpgradeTrigger) ? proUpgradeTrigger : STUDIO_TRIGGERS.general) : proUpgradeCopy(
+  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay">) => upgradePlan === "studio" && upgradeOffer.layout !== "choice" ? studioUpgradeCopy(isStudioTrigger(proUpgradeTrigger) ? proUpgradeTrigger : STUDIO_TRIGGERS.general) : proUpgradeCopy(
     proUpgradeLockReasons,
     proUpgradeTrigger,
     // Read when the dialog renders: the refusal that opened it has just

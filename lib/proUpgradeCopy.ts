@@ -308,9 +308,14 @@ export interface ProDialogImage {
   backdrop?: string;
 }
 
+/** The flat colour the dialog's mockups are drawn on: they show whole on
+    a panel of it, never cropped to fit (Amelia, 2026-12-10). */
+const DIALOG_BACKDROP = "#e2e8f4";
+
 export const PRO_DIALOG_IMAGES = {
   cards: {
     src: "/images/dialog-4x6-card.jpg",
+    backdrop: DIALOG_BACKDROP,
     alt: "A recipe card measured 6 inches by 4",
     width: 1600,
     height: 2400,
@@ -323,24 +328,28 @@ export const PRO_DIALOG_IMAGES = {
   },
   several: {
     src: "/images/dialog-several-recipes-flat.jpg",
+    backdrop: DIALOG_BACKDROP,
     alt: "A list of recipes in one print, each with its photo, under an Add more recipes button",
     width: 1600,
     height: 2400,
   },
   imports: {
     src: "/images/dialog-imports-flat.jpg",
+    backdrop: DIALOG_BACKDROP,
     alt: "A recipe link pasted into RecipePrinter above the recipe it imported",
     width: 1600,
     height: 2400,
   },
   collection: {
     src: "/images/dialog-collection-library.jpg",
+    backdrop: DIALOG_BACKDROP,
     alt: "A recipe collection of 48 recipes, each with its photo, from pumpkin bread to Nana's handwritten cookie card",
     width: 1600,
     height: 2400,
   },
   photo: {
     src: "/images/dialog-photo-import-arrow.jpg",
+    backdrop: DIALOG_BACKDROP,
     alt: "A photo of a handwritten peanut butter cookie card and the recipe RecipePrinter read from it, 8 ingredients found",
     width: 1600,
     height: 2400,
@@ -502,4 +511,26 @@ export function proUpgradeCopy(
     listHeading: single ? ALSO_GET : PRO_INCLUDES,
     images: reasons.map((reason) => IMAGE_BY_REASON[reason]).filter((image, i, all) => all.indexOf(image) === i),
   };
+}
+
+/**
+ * A Pro dialog's heading and reason, said for both plans, for a dialog that
+ * offers Pro and Studio side by side (lib/upgradeOffer.ts "choice"). Its
+ * heading stays the same whichever plan is picked (Amelia, 2026-12-10), so
+ * it can't say "with Pro" while Studio is selected.
+ */
+export function forBothPlans(text: string): string;
+export function forBothPlans(text: string | undefined): string | undefined;
+export function forBothPlans(text: string | undefined): string | undefined {
+  if (!text) return text;
+  return text
+    .replace(/ with Pro$/, "")
+    .replace(/\bGet Pro to /g, "Upgrade to ")
+    .replace(/\bGet Pro\b/g, "Upgrade")
+    .replace(/\bcome with Pro\b/g, "come with Pro and Studio")
+    .replace(/\bpart of Pro\b/g, "part of Pro and Studio")
+    .replace(/\ba Pro theme\b/g, "a premium theme")
+    .replace(/\bPro touches\b/g, "premium touches")
+    .replace(/\bPro adds\b/g, "Pro and Studio add")
+    .replace(/\bPro imports\b/g, "Pro and Studio import");
 }

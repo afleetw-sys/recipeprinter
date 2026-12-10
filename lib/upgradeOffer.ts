@@ -8,11 +8,13 @@
  * for everyone, exactly as today.
  *
  * Once it's live:
- * - A general door (the header's Upgrade, Settings, a sale) and a limit both
- *   plans lift (out of free imports, the hourly photo limit) offer a CHOICE:
- *   Pro and Studio side by side, Pro selected.
- * - A Pro feature (a premium theme, 4×6 cards, several recipes, branding)
- *   and the pricing page's Get Pro LEAD WITH PRO, with Studio one link away for someone making a book too.
+ * - A general door (the header's Upgrade, Settings, a sale) offers both
+ *   plans as a pricing TABLE: a card each, side by side.
+ * - Anything both plans unlock (a premium theme, 4×6 cards, several recipes,
+ *   branding, out of free imports, the hourly photo limit) offers a CHOICE
+ *   (Amelia, 2026-12-10, after Canva's): the feature's own heading, picture
+ *   and reason, with Pro and Studio as two plans to pick from. Pro is
+ *   selected, or Studio when the customer is inside a cookbook.
  * - A cookbook feature (a book's cover, chapters, layout, download or size)
  *   offers Studio ALONE: Pro doesn't unlock any of it.
  * - A Pro member is only ever offered Studio, as a plan switch; a Pro
@@ -22,7 +24,6 @@
 import type { PlanId } from "@/lib/access/plans";
 import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { isStudioTrigger } from "@/lib/studioUpgradeCopy";
-import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
 
 export type PaidPlan = "pro" | "studio";
 
@@ -31,9 +32,10 @@ export interface UpgradeOffer {
   plans: readonly PaidPlan[];
   /** The plan it opens on. */
   start: PaidPlan;
-  /** How the other plan is reached: side by side ("choice"), from a link
-      under the plan ("link"), or not at all ("single"). */
-  layout: "choice" | "link" | "single";
+  /** How the plans are shown: a card each with its own button ("table"),
+      plans to pick from beside the feature's picture ("choice"), or one plan
+      ("single"). */
+  layout: "table" | "choice" | "single";
 }
 
 /** The header's Upgrade pressed inside a cookbook: both plans, opening on
@@ -50,9 +52,6 @@ const GENERAL_TRIGGERS = new Set<string>([
   "upgrade_general",
 ]);
 
-/** Limits both paid plans lift. */
-const SHARED_TRIGGERS = new Set<string>([IMPORT_LIMIT_TRIGGER, IMAGE_IMPORT_LIMIT_TRIGGER, "recipe_apps_upgrade"]);
-
 const PRO_ONLY: UpgradeOffer = { plans: ["pro"], start: "pro", layout: "single" };
 const STUDIO_ONLY: UpgradeOffer = { plans: ["studio"], start: "studio", layout: "single" };
 
@@ -62,6 +61,8 @@ export function upgradeOfferFor(
   trigger: string,
   current: PlanId,
   studioLive: boolean = STUDIO_LIVE,
+  /** The customer is working on a cookbook: a choice opens on Studio. */
+  inCookbook = false,
 ): UpgradeOffer | null {
   // Before Studio: Pro, as today, whoever opens it (a member's checkout
   // answers "already active", as it always has).
@@ -70,10 +71,8 @@ export function upgradeOfferFor(
   const cookbook = isStudioTrigger(trigger);
   if (current === "pro") return cookbook || GENERAL_TRIGGERS.has(trigger) ? STUDIO_ONLY : null;
   if (cookbook) return STUDIO_ONLY;
-  if (GENERAL_TRIGGERS.has(trigger) || SHARED_TRIGGERS.has(trigger)) {
-    return { plans: ["pro", "studio"], start: trigger === TOPBAR_IN_BOOK_TRIGGER ? "studio" : "pro", layout: "choice" };
-  }
-  return { plans: ["pro", "studio"], start: "pro", layout: "link" };
+  const start = inCookbook || trigger === TOPBAR_IN_BOOK_TRIGGER ? "studio" : "pro";
+  return { plans: ["pro", "studio"], start, layout: GENERAL_TRIGGERS.has(trigger) ? "table" : "choice" };
 }
 
 /** A door is general when no one feature opened it: its title and pictures
