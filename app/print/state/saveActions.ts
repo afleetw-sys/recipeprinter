@@ -220,7 +220,9 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       showToast,
       adoptUploadedPhotos: (uploaded) => queue.adoptUploadedPhotos(uploaded),
       adoptUploadedMetaPhotos: (uploaded) => projectMeta.adoptUploadedPhotoUrls(uploaded),
-      metaProjectId: () => projectMeta.meta.projectId,
+      // Read live: a write that lands late must compare against the book the
+      // page holds now, not the one it held when the write began.
+      metaProjectId: () => projectMeta.getMeta().projectId,
       setMetaProjectId: (id) => projectMeta.setProjectId(id),
       reportSaveFailure: (failure) => track("project_save_failed", failure),
       reportProjectSize: ({ bytes, recipeCount }) => {
