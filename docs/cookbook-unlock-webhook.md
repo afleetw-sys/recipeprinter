@@ -233,3 +233,36 @@ until it clears. To harden later, make `loadCookbookProjectUnlock` treat the
 server as authoritative (re-check and clear the local marker when the server doc
 is absent) instead of returning early on the local marker. Out of scope for
 closing the free-unlock hole.
+
+---
+
+## Purchases in PostHog: reconciling with RevenueCat
+
+The browser's `purchase_completed` misses purchases whose tab closed or whose
+analytics was blocked (12 one-time purchases in RevenueCat over 45 days to
+2026-12-05, 11 in PostHog). It stays as the checkout-UX signal. Revenue in
+PostHog comes from **RevenueCat's built-in PostHog integration** (RevenueCat →
+Integrations → PostHog, production only), which sends every purchase, renewal,
+cancellation and refund from RevenueCat's servers. No code in either repo.
+
+- **Same person:** RevenueCat's app user id is the Firebase uid, which is what
+  `identifyUser` gives PostHog, so its events join the browser's person.
+- **Settings (2026-12-05):** US region, production key only (sandbox key
+  empty, so sandbox events aren't sent), subscriber attributes not sent as
+  person properties, default event names, Gross revenue.
+- **Events:** sales are `rc_initial_purchase_event` (new Pro),
+  `rc_trial_converted_event`, `rc_non_subscription_purchase_event` (cookbook,
+  gift) and `rc_renewal_event`. Losses are `rc_cancellation_event` (no
+  separate refund event: a refund is expected to arrive as a cancellation,
+  not yet confirmed) and `rc_expiration_event`. Also sent:
+  `rc_trial_started_event`, `rc_trial_cancelled_event`,
+  `rc_uncancellation_event`, `rc_billing_issue_event`,
+  `rc_product_change_event`, `rc_subscription_paused_event`,
+  `rc_purchase_redeemed`.
+- **To compare a date range:** count the sales events above in PostHog
+  by product id (UTC) and compare with RevenueCat's Transactions chart for
+  the same range, production only. Counts should match exactly. A gap means
+  the integration is off or erroring: check its status in RevenueCat's
+  Integrations page.
+- Purchases before the integration was turned on exist in PostHog only as
+  `purchase_completed`.
