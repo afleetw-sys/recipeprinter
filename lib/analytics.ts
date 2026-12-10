@@ -1308,8 +1308,17 @@ export function track<K extends AnalyticsEventName>(
   name: K,
   props: EventProps[K],
 ): void {
-  enqueue((client) => client.capture(name, props));
+  const options = UNCAPPED_EVENTS.has(name) ? { skip_client_rate_limiting: true } : undefined;
+  enqueue((client) => client.capture(name, props, options));
 }
+
+/**
+ * Events that come one per recipe, so an import sends them all at once.
+ * posthog-js drops anything past 100 events in a burst, and a 142-recipe
+ * Paprika import reached PostHog as 99 (2026-12-10,
+ * lib/analyticsImportBurst.test.ts). Every other event keeps the limit.
+ */
+const UNCAPPED_EVENTS: ReadonlySet<AnalyticsEventName> = new Set<AnalyticsEventName>(["recipe_imported"]);
 
 /** Sets person properties that are never overwritten once set (`$set_once`). Queues like `track`. */
 export function setPersonPropertiesOnce(props: Record<string, string>): void {

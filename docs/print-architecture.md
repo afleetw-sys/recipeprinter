@@ -4,6 +4,26 @@ Where `/print` is going, why, and the rules that keep it there. The roadmap
 (`docs/engineering-roadmap.md`, "Print page architecture") schedules the steps; this file defines
 the destination. Decided 2026-12-07.
 
+## Where it stands (2026-12-10: the architecture audit is closed)
+
+The architecture work is finished, and no further architecture work is planned. Steps 0 to 8 below
+are in production, except step 2's switch: saves reading the identity model and the old refs being
+deleted. That is Release 5 (PR 501), which waits on its quiet week (closeout checklist row 8 in
+`docs/engineering-roadmap.md`). The closeout review (`docs/closeout-review-2026-12.md`) is the
+baseline: what got truly separated, what only moved, and what that costs.
+
+What this means for new work:
+
+- **The rules below still hold.** New state, effects and behaviour go in their owner, never the
+  page. `npm run audit:print-architecture` still fails a PR that grows the page or crosses a layer.
+- **No more extraction for its own sake.** Further splitting of `app/print/page.tsx`, bundle-size
+  targets as goals in themselves, and stabilizing the settings panel's callbacks were dropped at
+  closeout.
+- **Known leftovers are accepted, not scheduled.** Save status still has several writers, book
+  settings export their raw setters, and auth and access aren't stores (review section 6). Tidy one
+  only inside work that already has to change it. Studio is the expected one, for auth, access and
+  settings.
+
 ## Why
 
 `app/print/page.tsx` is one component: 9,594 lines, 100 `useState`, 76 `useEffect`, 58 `useRef`,
@@ -156,5 +176,5 @@ risk and what each unblocks; the roadmap tracks status.
 | 7 | Features read stores (A-3): deck, rail, config lose their prop lists; UI state moves with them | Component tests with stores provided; e2e |
 | 8 | The page is a composition root; budgets at their floor | e2e, real-device print checks |
 
-The roadmap's Initiative 1 runs these steps to the end before Studio resumes, so Studio's features
-are built in their owners from the start.
+All of these steps have shipped except step 2's switch (Release 5, see "Where it stands"). Studio's
+features are built in their owners from the start.
