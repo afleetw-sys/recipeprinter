@@ -1122,7 +1122,28 @@ export function useDeckScroller({
 
   // Centre the active page when the deck is first laid out or rescaled.
   const didInitDeckPositionRef = useRef(false);
+  /**
+   * The non-slide element the deck was last sent to (`goToDeckElement`), until
+   * a numbered slide is chosen instead. In practice the loading page of an
+   * import.
+   */
+  const heldElementRef = useRef<string | null>(null);
   useEffect(() => {
+    // Already sent to the loading page before any page had laid out: a /print
+    // that opens with earlier cards AND a new import. Those cards land a
+    // moment later, and resetting to the top here carried the cook back up to
+    // the card before the one they asked for, which is what they then printed
+    // (recording 01a261b4, 2026-12-10). Stay with the loading page.
+    if (!didInitDeckPositionRef.current && navItemsLength > 0 && heldElementRef.current) {
+      const deck = deckRef.current;
+      const held = deck?.querySelector<HTMLElement>(heldElementRef.current);
+      if (deck && held) {
+        didInitDeckPositionRef.current = true;
+        suppressScrollSync("auto");
+        centerElement(deck, held, "auto");
+        return;
+      }
+    }
     // On the FIRST real layout, land on the cover (index 0). The deck is a
     // native scroll container, so on a reload the browser restores its previous
     // `scrollTop`, and the scroll listener above then rewrites `activeNavIndex`
@@ -1157,6 +1178,7 @@ export function useDeckScroller({
     /** `sheet`: the page of a book spread to land on, where a phone shows a
         spread's pages as separate screens. */
     (navIndex: number, sheet?: number | null) => {
+      heldElementRef.current = null;
       // Every nav item has its own slide now (see the deck render below), even
       // when two recipes share a physical sheet, so this is always a real
       // scroll rather than just a same-sheet slot swap.
@@ -1193,6 +1215,7 @@ export function useDeckScroller({
       const deck = deckRef.current;
       const target = deck?.querySelector<HTMLElement>(selector);
       if (!deck || !target) return false;
+      heldElementRef.current = selector;
       suppressScrollSync(behavior);
       centerElement(deck, target, behavior);
       return true;
