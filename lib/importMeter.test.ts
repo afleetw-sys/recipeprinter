@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { flushQueueWrites, useQueue } from "@/lib/queue";
 import {
   meterGateFor,
+  meterReachableHere,
   IMPORT_METER_CALLABLE,
   IMPORT_METER_TIMEOUT_MS,
   clearImportsUnlimited,
@@ -56,7 +57,8 @@ vi.mock("@/lib/freeImports", async (importOriginal) => ({
 }));
 // The meter is only ever asked from the real site; these tests stand there.
 const onProductionHost = vi.hoisted(() => ({ value: true }));
-vi.mock("@/lib/appEnvironment", () => ({ isProductionRuntime: () => onProductionHost.value }));
+const builtFor = vi.hoisted(() => ({ value: "production" as "production" | "staging" | "development" }));
+vi.mock("@/lib/appEnvironment", () => ({ isProductionRuntime: () => onProductionHost.value, appEnvironment: () => builtFor.value }));
 vi.mock("@/lib/analytics", () => ({ track, truncateReason: (e: unknown) => String(e) }));
 vi.mock("@/lib/failedImportCapture", () => ({
   captureFailedImportImages: vi.fn(() => null),
@@ -115,6 +117,7 @@ afterEach(() => {
   window.localStorage.clear();
   resetImportUsageForTest();
   onProductionHost.value = true;
+  builtFor.value = "production";
 });
 
 describe("who the meter sees", () => {
@@ -457,8 +460,9 @@ describe("a page that hands imports off to /print", () => {
 });
 
 describe("anywhere but the real site", () => {
-  // localhost, a LAN address, a Vercel preview: all reach the production
-  // backend, so testing there must never use or record a real allowance.
+  // localhost or a LAN address with a production build: it reaches the
+  // production backend, so testing there must never use or record a real
+  // allowance.
   test.each(METHODS)("$method: imports without asking the meter", async ({ start, parser }) => {
     onProductionHost.value = false;
     const { result } = setup();
@@ -468,6 +472,21 @@ describe("anywhere but the real site", () => {
     await refreshImportUsage();
     expect(meterOps()).toEqual([]);
   });
+});
+
+test("off the real site, only a staging build counts imports, against the staging backend", () => {
+  // Staging never counted a free import (2026-12-10), so the allowance
+  // couldn't be tried there. A staging build only reaches the staging
+  // backend; a development or production build off recipeprinter.com reaches
+  // production, whose real allowances testing must never touch.
+  onProductionHost.value = false;
+  const reachable = Object.fromEntries(
+    (["staging", "development", "production"] as const).map((env) => {
+      builtFor.value = env;
+      return [env, meterReachableHere()];
+    }),
+  );
+  expect(reachable).toEqual({ staging: true, development: false, production: false });
 });
 
 describe("after buying Pro", () => {

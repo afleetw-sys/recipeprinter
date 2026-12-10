@@ -610,6 +610,13 @@
   font-weight: 850;
   line-height: 1.2;
 }
+/* Studio's price under "Free to start" (Studio plans, AddMoreChoiceDialog). */
+.add-more-plan__then {
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  font-weight: 700;
+}
 .add-more-plan__per {
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
