@@ -10,8 +10,8 @@ import { BASIC_BENEFITS, FREE_IMPORTS_BENEFIT, PRO_BENEFITS } from "@/lib/proUpg
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { BLACK_FRIDAY_PRO_MONTHLY_MONTHS, BLACK_FRIDAY_PRO_MONTHLY_PRICE, proCycleToOpenOn } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
-import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
-import { STUDIO_ADDS } from "@/lib/studioUpgradeCopy";
+import { STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
+import { STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 
 const CYCLE_OPTIONS = (first: ProBillingCycle) =>
@@ -44,13 +44,26 @@ export function FreePlanCards({
       you're actually choosing. */
   const [billingCycle, setBillingCycle] = useState<ProBillingCycle>(proCycleToOpenOn);
   const saleLive = useSaleLive();
-  // Studio's own billing period, monthly first (Amelia, 2026-12-10).
-  const [studioCycle, setStudioCycle] = useState<ProBillingCycle>(DEFAULT_STUDIO_CYCLE);
   const { label: price, annualSavingsPercent, annualPerMonth, annualTotal, free, studioMonthly, studioAnnualPerMonth, studioAnnualTotal } =
     useVisitorPrices();
 
   return (
     <div>
+      {/* One Annual / Monthly switch for Pro and Studio (Amelia, 2026-12-10). */}
+      {STUDIO_LIVE && (
+        <div className="mb-cp-3 flex justify-end">
+          <SegmentedControl
+            label="Billing cycle"
+            className="segmented-control--compact"
+            value={billingCycle}
+            onChange={(cycle) => {
+              setBillingCycle(cycle);
+              track("pro_plan_selected", { cycle });
+            }}
+            options={CYCLE_OPTIONS(DEFAULT_PRO_CYCLE)}
+          />
+        </div>
+      )}
       {/* Each plan its own card, side by side from 640px up, stacked on a
           phone with room between them. With Studio live, the plan you're on
           sits across the top and the two you could upgrade to side by side
@@ -88,6 +101,7 @@ export function FreePlanCards({
               <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
               <h3 className="text-cp-body font-extrabold text-ink">Pro</h3>
             </div>
+            {!STUDIO_LIVE && (
             <SegmentedControl
               label="Billing cycle"
               className="segmented-control--compact"
@@ -109,6 +123,7 @@ export function FreePlanCards({
                     ]
               }
             />
+            )}
           </div>
           {billingCycle === "annual" ? (
             <p className="mt-1 text-cp-body font-bold text-ink-soft">
@@ -159,18 +174,8 @@ export function FreePlanCards({
                 <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
                 <h3 className="text-cp-body font-extrabold text-ink">Studio</h3>
               </div>
-              <SegmentedControl
-                label="Studio billing cycle"
-                className="segmented-control--compact"
-                value={studioCycle}
-                onChange={(cycle) => {
-                  setStudioCycle(cycle);
-                  track("pro_plan_selected", { cycle, plan: "studio" });
-                }}
-                options={CYCLE_OPTIONS(DEFAULT_STUDIO_CYCLE)}
-              />
             </div>
-            {studioCycle === "annual" ? (
+            {billingCycle === "annual" ? (
               <p className="mt-1 text-cp-body font-bold text-ink-soft">
                 {studioAnnualPerMonth}/mo
                 <span className="block text-cp-label font-normal">Billed yearly at {studioAnnualTotal}</span>
@@ -182,11 +187,7 @@ export function FreePlanCards({
               </p>
             )}
             <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">
-              <li className="flex items-start gap-cp-2 text-cp-small font-semibold text-ink">
-                <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
-                Everything in Pro
-              </li>
-              {STUDIO_ADDS.map((benefit) => (
+              {STUDIO_BENEFITS.map((benefit) => (
                 <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">
                   <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
                   {benefit}
@@ -197,7 +198,7 @@ export function FreePlanCards({
               type="button"
               className="btn btn-primary btn-compact mt-cp-3 w-full"
               disabled={busy}
-              onClick={() => onUpgrade(studioCycle, "studio")}
+              onClick={() => onUpgrade(billingCycle, "studio")}
             >
               {busy ? "Opening checkout…" : "Get Studio"}
             </button>

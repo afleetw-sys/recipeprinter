@@ -169,9 +169,10 @@ export function ProUpgradeDialog({
   // "Other" on the decline question: opens a box for the cook's own reason.
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherText, setOtherText] = useState("");
-  // Each plan keeps its own billing period (Amelia, 2026-12-10): Pro opens on
-  // annual (monthly during a sale, the deal "Claim offer" points at), Studio
-  // on monthly, and switching plans never carries one plan's choice over.
+  // One billing period for both plans (Amelia, 2026-12-10). It opens on the
+  // default of the plan the door leads with: annual for Pro (monthly during a
+  // sale, the deal "Claim offer" points at), monthly for Studio. Choosing a
+  // period, or the other plan, keeps it.
   const [cycles, setCycles] = useState<Record<PaidPlan, ProBillingCycle>>(() => {
     const start = { pro: proCycleToOpenOn(), studio: DEFAULT_STUDIO_CYCLE };
     if (signInFor) start[signInPlan && offer.plans.includes(signInPlan) ? signInPlan : offer.start] = signInFor;
@@ -207,6 +208,9 @@ export function ProUpgradeDialog({
   const shownBody = general && offer.plans.length > 1 ? GENERAL_UPGRADE_COPY.body : body;
   function switchPlan(next: PaidPlan) {
     if (next === selectedPlan) return;
+    // One billing period for both plans (Amelia, 2026-12-10): the other plan
+    // opens on the one already chosen.
+    setCycles({ pro: selectedCycle, studio: selectedCycle });
     setSelectedPlan(next);
     track("upgrade_plan_switched", { plan: next, layout: offer.layout === "choice" ? "choice" : "link" });
   }
@@ -248,7 +252,7 @@ export function ProUpgradeDialog({
 
   function selectCycle(cycle: ProBillingCycle) {
     if (cycle === selectedCycle) return;
-    setCycles((current) => ({ ...current, [selectedPlan]: cycle }));
+    setCycles({ pro: cycle, studio: cycle });
     track("pro_plan_selected", { cycle, plan: selectedPlan });
   }
 
@@ -458,11 +462,13 @@ export function ProUpgradeDialog({
         </div>
         <PlanChoiceCards
           plans={offer.plans}
-          cycles={cycles}
+          // One period for both (Amelia, 2026-12-10), opening on the
+          // default of the plan the door leads with.
+          cycle={cycles[offer.start]}
           busy={busy}
-          onCycle={(chosen, cycle) => {
-            setCycles((current) => ({ ...current, [chosen]: cycle }));
-            track("pro_plan_selected", { cycle, plan: chosen });
+          onCycle={(cycle) => {
+            setCycles({ pro: cycle, studio: cycle });
+            track("pro_plan_selected", { cycle });
           }}
           onChoose={(chosen, cycle) => handleContinue(cycle, chosen)}
         />

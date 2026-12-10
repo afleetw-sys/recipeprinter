@@ -66,14 +66,8 @@ export const BASIC_BENEFITS = [
 // 2026-11-17): several recipes 34, imports 21, 4×6 cards 18, themes 8,
 // branding 5, Customize 3. The cookbook discount opens no paywall, so it ends
 // the list.
-/** What Pro means for someone adding more recipe cards (AddMoreChoiceDialog). */
-export const ADD_MORE_PRO_BENEFITS = [
-  BENEFIT_BY_REASON.multi_recipe,
-  BENEFIT_BY_REASON.theme,
-  BENEFIT_BY_REASON.card_size,
-  UNLIMITED_IMPORTS_BENEFIT,
-];
-
+/** Pro's one list, wherever Pro is described: the upgrade dialog, Add more
+    recipes, Settings, /pricing and the FAQ (Amelia, 2026-12-10). */
 export const PRO_BENEFITS = [
   BENEFIT_BY_REASON.multi_recipe,
   UNLIMITED_IMPORTS_BENEFIT,
