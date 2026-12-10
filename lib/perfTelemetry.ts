@@ -39,6 +39,28 @@ function now(): number {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
 }
 
+/**
+ * Time the page has been on screen. Every wait reported here is read off this
+ * clock, which stands still while the page is hidden: a phone customer who
+ * leaves for the photo picker mid-layout isn't waiting while they're away, and
+ * counting it turned one-card re-layouts into minutes.
+ */
+let hiddenMs = 0;
+let hiddenSince: number | null = null;
+
+function onScreenNow(): number {
+  return now() - hiddenMs - (hiddenSince !== null ? now() - hiddenSince : 0);
+}
+
+function noteVisibility(hidden: boolean): void {
+  if (hidden) {
+    hiddenSince ??= now();
+  } else if (hiddenSince !== null) {
+    hiddenMs += now() - hiddenSince;
+    hiddenSince = null;
+  }
+}
+
 function start(): Session {
   const s: Session = {
     recipes: 0,
@@ -51,10 +73,11 @@ function start(): Session {
     worstInteractionMs: null,
     slowInteractions: 0,
     longTaskMs: null,
-    started: now(),
+    started: onScreenNow(),
     sent: false,
   };
   if (typeof window === "undefined") return s;
+  noteVisibility(document.visibilityState === "hidden");
   try {
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries() as Array<PerformanceEntry & { interactionId?: number }>) {
@@ -75,8 +98,13 @@ function start(): Session {
   }
   window.addEventListener("pagehide", flush);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") flush();
-    else s.sent = false;
+    if (document.visibilityState === "hidden") {
+      flush();
+      noteVisibility(true);
+    } else {
+      noteVisibility(false);
+      s.sent = false;
+    }
   });
   return s;
 }
@@ -92,7 +120,7 @@ function flush(): void {
     slowestRelayoutMs: Math.round(s.slowestRelayoutMs),
     ...(s.worstInteractionMs !== null ? { worstInteractionMs: s.worstInteractionMs, slowInteractions: s.slowInteractions } : {}),
     ...(s.longTaskMs !== null ? { longTaskMs: Math.round(s.longTaskMs) } : {}),
-    minutes: Math.round((now() - s.started) / 6000) / 10,
+    minutes: Math.round((onScreenNow() - s.started) / 6000) / 10,
   });
   // One summary per stretch of the page being looked at; a cook who comes
   // back to the tab starts a new one.
@@ -101,7 +129,7 @@ function flush(): void {
   s.worstInteractionMs = s.worstInteractionMs === null ? null : 0;
   s.slowInteractions = 0;
   s.longTaskMs = s.longTaskMs === null ? null : 0;
-  s.started = now();
+  s.started = onScreenNow();
 }
 
 /**
@@ -119,7 +147,7 @@ export function noteBookLayout(ready: boolean, recipes: number, cookbook: boolea
   s.recipes = recipes;
   s.cookbook = cookbook;
   if (recipes === 0) return;
-  const t = now();
+  const t = onScreenNow();
   s.bookSince ??= t;
   if (!s.readySent) {
     if (!ready) return;
