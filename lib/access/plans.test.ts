@@ -208,6 +208,30 @@ describe("Studio", () => {
     expect(lost).toEqual([]);
   });
 
+  // D11, the no-loss check in code: turning Studio on takes nothing from
+  // anyone already here, on cards or in any book that exists at launch
+  // (bought, or made before launch and so grandfathered). The one change is
+  // the plan's own: imports into a book that isn't bought count against the
+  // free allowance once Studio is live, as they do everywhere else (the
+  // consolidated plan, "Cookbook previews"); nothing was bought or promised
+  // there. Any other loss fails here by name.
+  it("launching Studio takes nothing from any account, on cards or in any book made before launch", () => {
+    const existing = PLACES.filter(({ place }) => place.kind === "cards" || place.bought || place.grandfathered);
+    const decided = new Set(["free (or a Pro that has ended)|unlimited_imports|in a book made before Studio", "the Heirloom theme alone|unlimited_imports|in a book made before Studio"]);
+    const lost: string[] = [];
+    for (const account of [...ACCOUNTS, { name: "Studio", owned: owns(["studio"]), pro: true }]) {
+      for (const { name: where, place } of existing) {
+        for (const feature of FEATURES) {
+          if (canUse(account.owned, feature, place, false) && !canUse(account.owned, feature, place, true)) {
+            const key = `${account.name}|${label(feature)}|${where}`;
+            if (!decided.has(key)) lost.push(key);
+          }
+        }
+      }
+    }
+    expect(lost).toEqual([]);
+  });
+
   it("once live, a place gives only what the plan settled (D2, D13)", () => {
     const table = (owned: Ownership) =>
       Object.fromEntries(
