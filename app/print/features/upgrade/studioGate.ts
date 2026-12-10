@@ -65,7 +65,12 @@ export function useStudioGate() {
         if (!downloaded.current) return;
         downloaded.current = false;
         const uid = cookPilotUser?.uid;
-        if (!uid || !bookId || !remindsWhenDone(customerInfo)) return;
+        // A book bought (or credited, or partner-unlocked) never needed
+        // Studio, so its download says nothing about the plan. A book made
+        // before launch but never bought did: someone who took monthly Studio
+        // to finish it is reminded like anyone else.
+        const bought = access.place.kind === "book" && access.place.bought;
+        if (!uid || !bookId || bought || !remindsWhenDone(customerInfo)) return;
         const due = dueForBook(window.localStorage, uid, bookId);
         markBook(window.localStorage, uid, bookId, due);
         if (!due) return;

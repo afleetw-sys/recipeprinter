@@ -9,8 +9,10 @@ import { RECIPEPRINTER_STUDIO_ENTITLEMENT_ID, STUDIO_LIVE, studioProductId } fro
  * is components/StudioDoneReminder.tsx.
  *
  * Only a paying monthly Studio member who's set to renew. Annual Studio is a
- * year chosen on purpose, a gift or promotional grant isn't billed, and a
- * bought or grandfathered book never needed Studio, so none of them is asked.
+ * year chosen on purpose and a gift or promotional grant isn't billed, so
+ * none of them is asked. A book bought before Studio never needed it, so its
+ * downloads don't ask either (features/upgrade/studioGate.ts); a book made
+ * before launch but never bought does, since Studio is what finished it.
  *
  * Once per book, at its first download, and at most once every 30 days, so
  * someone making several books isn't asked each time. Closing it counts.
