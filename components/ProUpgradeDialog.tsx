@@ -43,7 +43,7 @@ const PRO_CYCLE_LABEL: Record<ProBillingCycle, string> = {
 const PLAN_NAME: Record<PaidPlan, string> = { pro: "Pro", studio: "Studio" };
 /** Each plan in a few words, on its row: Studio as Pro plus cookbooks, so
     the plans read as building on one another (Amelia, 2026-12-10). */
-const ROW_TAGLINE: Record<PaidPlan, string> = { pro: "For recipe cards", studio: "Everything in Pro, plus cookbooks" };
+const ROW_TAGLINE: Record<PaidPlan, string> = { pro: "For everyday recipe printing", studio: "Everything in Pro, plus cookbooks" };
 
 /** A free way's link text as a button: "Or switch to Full page" → "Switch to Full page". */
 function freeWayAction(label: string): string {
@@ -53,9 +53,9 @@ function freeWayAction(label: string): string {
 
 const PRO_PLAN_CYCLES: ProBillingCycle[] =
   DEFAULT_PRO_CYCLE === "annual" ? ["annual", "monthly"] : ["monthly", "annual"];
-// Studio opens on monthly (settled with the prices).
-const STUDIO_PLAN_CYCLES: ProBillingCycle[] =
-  DEFAULT_STUDIO_CYCLE === "annual" ? ["annual", "monthly"] : ["monthly", "annual"];
+// The same order on both plans, Yearly then Monthly (Amelia, 2026-12-10);
+// Studio still opens on monthly (DEFAULT_STUDIO_CYCLE).
+const STUDIO_PLAN_CYCLES: ProBillingCycle[] = ["annual", "monthly"];
 
 /** The one-tap answers to "Not upgrading today?", in display order. */
 const DECLINE_REASONS: { reason: ProDeclineReason; label: string }[] = [
@@ -605,17 +605,6 @@ export function ProUpgradeDialog({
               at its own period. */}
           {planRows && (
             <div className="flex flex-col gap-cp-2">
-              {/* The period, above the plans but small: for the plan picked,
-                  which keeps its own (Pro yearly, Studio monthly to start). */}
-              <div className="flex justify-end">
-                <SegmentedControl
-                  label={`${PLAN_NAME[selectedPlan]} billing`}
-                  className="segmented-control--compact"
-                  value={selectedCycle}
-                  onChange={selectCycle}
-                  options={planCycles.map((cycle) => ({ id: cycle, label: PRO_CYCLE_LABEL[cycle] }))}
-                />
-              </div>
               <div role="radiogroup" aria-label="Plan" className="plan-pick">
                 {offer.plans.map((plan) => {
                   const { amount, note, onSale } = planPrice(plan);
@@ -650,6 +639,20 @@ export function ProUpgradeDialog({
                         <span className="plan-pick__note">{note}</span>
                       </span>
                     </button>
+                    {/* The period, inside the plan it sets (Amelia,
+                        2026-12-10): each plan keeps its own, Pro yearly and
+                        Studio monthly to start. */}
+                    {picked && (
+                      <div className="plan-pick__cycle">
+                        <SegmentedControl
+                          label={`${PLAN_NAME[plan]} billing`}
+                          className="segmented-control--compact"
+                          value={selectedCycle}
+                          onChange={selectCycle}
+                          options={planCycles.map((cycle) => ({ id: cycle, label: PRO_CYCLE_LABEL[cycle] }))}
+                        />
+                      </div>
+                    )}
                     </div>
                   );
                 })}
@@ -726,9 +729,6 @@ export function ProUpgradeDialog({
               <span>{STUDIO_MONTHLY_PROMISE}</span>
             </p>
           )}
-          {/* With the plans, what you'll pay and how it ends sits right
-              above the button (Amelia, 2026-12-10). */}
-          {planRows && disclosure}
           <button
             type="button"
             className="btn btn-primary w-full"
@@ -744,6 +744,8 @@ export function ProUpgradeDialog({
           >
             {studio && onSwitchPlan ? "Switch to Studio" : saleLive && selectedCycle === "monthly" ? "Claim offer" : view.ctaLabel}
           </button>
+          {/* The reassurance right under the button (Amelia, 2026-12-10). */}
+          {planRows && disclosure}
           {/* The way on without paying, as its own quieter button under the
               main one (Amelia, 2026-12-10). */}
           {planRows && freeWay && onFreeWay && (
