@@ -87,3 +87,22 @@ export const GENERAL_UPGRADE_COPY = {
   title: "Upgrade RecipePrinter",
   body: "Pick the plan for what you're making. You can switch or cancel any time.",
 };
+
+/** Studio's card wherever Pro and Studio sit side by side (Add more recipes,
+    the two-plan upgrade dialog): the same four lines in both. */
+export const STUDIO_CARD_BENEFITS = [
+  "Everything in Pro",
+  "Custom covers and chapters",
+  "Flexible cookbook layouts",
+  "Unlimited cookbook downloads",
+];
+
+/** What each plan is for, under its name on a plan card. */
+export const PLAN_TAGLINE = {
+  pro: "For everyday recipe printing",
+  studio: "For creating your own cookbooks",
+} as const;
+
+/** Monthly Studio's promise (lib/studioProduct.ts STUDIO_MONTHLY_PROMISE),
+    short enough for a card. Kept by lib/studioDoneReminder.ts. */
+export const STUDIO_CARD_REMINDER = "When you download it, we'll remind you that you can switch to Pro or cancel.";
