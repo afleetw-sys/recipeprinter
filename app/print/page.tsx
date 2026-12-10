@@ -97,7 +97,7 @@ import { DeckPane, useDeckModel, useDeckNavigation, usePageDeletion } from "@/ap
 import { ProjectUnavailable } from "@/app/print/features/gates";
 import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from "@/app/print/features/rail";
 import { AddRecipePane, useAddFlow, useImportGates, useSavedRecipesSource } from "@/app/print/features/add";
-import { ImportLimitDialogs, ProUpgradePane, useArrivalPass, useFreeWays, useProCheckout, useProUpgrade } from "@/app/print/features/upgrade";
+import { ImportLimitDialogs, ProUpgradePane, useArrivalPass, useBookPlace, useFreeWays, useProCheckout, useProUpgrade } from "@/app/print/features/upgrade";
 import { useOrganizeMode, useOrganizeReplace } from "@/app/print/features/organize";
 
 
@@ -894,12 +894,10 @@ function PrintPage() {
 
 
   // Where the cook is working, for every feature gate: cards, or this book
-  // (bought, or still a preview). lib/access/plans.ts.
+  // (bought, a preview, or made before Studio). lib/access/plans.ts.
   const openBookBought = cookbookAccessStatus === "unlocked" || isCookbookProjectUnlocked(cookbookProjectId);
-  const access = useMemo(
-    () => accessFor(owned, cookbookMode ? { kind: "book", bought: openBookBought } : ON_CARDS),
-    [owned, cookbookMode, openBookBought],
-  );
+  const place = useBookPlace({ cookbookMode, projectId: cookbookProjectId, uid: cookPilotUser?.uid, bought: openBookBought });
+  const access = useMemo(() => accessFor(owned, place), [owned, place]);
 
   // `items` (below) is projected through `jobIds`, which only gains an id
   // once a parse resolves to "ready" — see the "newlyReady" effect further

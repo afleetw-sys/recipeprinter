@@ -6,7 +6,9 @@ import {
   captureImportStartsFresh,
   computeProLocks,
   hasProEntitlement,
+  hasStudioEntitlement,
   hasTemplateEntitlement,
+  proEntitlementEndsAt,
   ownershipFromCustomerInfo,
   proSubscriptionDetails,
 } from "./recipePrinterPurchases";
@@ -89,6 +91,32 @@ describe("hasTemplateEntitlement / hasProEntitlement", () => {
         meterGateFor({ method: "url", cookbookMode: false, clientPro: hasProEntitlement(stale), deployed: true }),
       ).toBe("reserve");
     }
+  });
+});
+
+describe("Studio, from customer info", () => {
+  test("Studio is Pro everywhere Pro is checked, including a promotional Studio with no pro beside it", () => {
+    const future = new Date(Date.now() + 86_400_000);
+    for (const info of [
+      customerWith({ studio: { productIdentifier: "studio_monthly", expirationDate: future }, pro: { productIdentifier: "studio_monthly", expirationDate: future } }),
+      customerWith({ studio: { productIdentifier: "rc_promo_studio_custom", expirationDate: future, willRenew: false } }),
+    ]) {
+      expect(hasProEntitlement(info)).toBe(true);
+      expect(hasStudioEntitlement(info)).toBe(true);
+      expect(can(info, { kind: "theme", template: "heirloom" })).toBe(true);
+      expect(canUse(ownershipFromCustomerInfo(info), { kind: "book_download" }, { kind: "book", bought: false })).toBe(true);
+    }
+    const ended = customerWith({ studio: { productIdentifier: "studio_annual", expirationDate: new Date(Date.now() - 60_000) } });
+    expect(hasProEntitlement(ended)).toBe(false);
+    expect(hasStudioEntitlement(ended)).toBe(false);
+  });
+
+  test("the page refreshes when the first of Pro and Studio ends", () => {
+    const soon = new Date(Date.now() + 60_000);
+    const later = new Date(Date.now() + 86_400_000);
+    const info = customerWith({ pro: { expirationDate: later }, studio: { expirationDate: soon } });
+    expect(proEntitlementEndsAt(info)?.getTime()).toBe(soon.getTime());
+    expect(proEntitlementEndsAt(NO_ENTITLEMENTS)).toBeNull();
   });
 });
 

@@ -32,6 +32,7 @@ import {
   RECIPEPRINTER_PRO_OFFERING_ID,
   type ProBillingCycle,
 } from "@/lib/proProduct";
+import { RECIPEPRINTER_STUDIO_ENTITLEMENT_ID } from "@/lib/studioProduct";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_PACKAGE_ID,
   BLACK_FRIDAY_PRO_MONTHLY_PRODUCT_ID,
@@ -232,7 +233,17 @@ export function hasTemplateEntitlement(
  * "access model" tests for every combination this must hold for.
  */
 export function hasProEntitlement(customerInfo: CustomerInfo | null): boolean {
-  return hasLiveEntitlement(customerInfo, RECIPEPRINTER_PRO_ENTITLEMENT_ID);
+  // Studio includes all of Pro, and a promotional Studio grant carries `studio`
+  // alone (RevenueCat sandbox, 2026-12-10), so either one is Pro here.
+  return (
+    hasLiveEntitlement(customerInfo, RECIPEPRINTER_PRO_ENTITLEMENT_ID) ||
+    hasLiveEntitlement(customerInfo, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID)
+  );
+}
+
+/** A live Studio: every book tool and every download (lib/access/plans.ts). */
+export function hasStudioEntitlement(customerInfo: CustomerInfo | null): boolean {
+  return hasLiveEntitlement(customerInfo, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID);
 }
 
 function hasLiveEntitlement(customerInfo: CustomerInfo | null, entitlementId: string): boolean {
@@ -252,8 +263,11 @@ function hasLiveEntitlement(customerInfo: CustomerInfo | null, entitlementId: st
  * moment (one read, only then). Null when there's no Pro, or it never ends.
  */
 export function proEntitlementEndsAt(customerInfo: CustomerInfo | null): Date | null {
-  const pro = customerInfo?.entitlements.active[RECIPEPRINTER_PRO_ENTITLEMENT_ID];
-  return pro?.expirationDate ?? null;
+  // The first plan to end (Pro or Studio) is when what the page allows changes.
+  const ends = [RECIPEPRINTER_PRO_ENTITLEMENT_ID, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID]
+    .map((id) => customerInfo?.entitlements.active[id]?.expirationDate ?? null)
+    .filter((date): date is Date => date !== null);
+  return ends.length > 0 ? new Date(Math.min(...ends.map((date) => date.getTime()))) : null;
 }
 
 export type { ProLocks, ProLockReason } from "@/lib/access/cardJob";
