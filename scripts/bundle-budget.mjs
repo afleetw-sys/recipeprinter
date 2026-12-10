@@ -39,11 +39,16 @@ import { gzipSync } from "node:zlib";
  * cross a hook or a pane are object keys the minifier can't shorten (about 17 kB), plus new domain
  * rules (about 5 kB). Load and interactions measured the same as production at 12 to 400 recipes
  * (docs/architecture-report-2026-12.md, "Bundle sizes"). Lower it again if the page shrinks.
+ *
+ * / raised 230 -> 231 on 2026-12-10 for save recovery (PR 525): production already sat within
+ * half a kilobyte of 230 and lib/printProjects, which the home page imports, gained the check
+ * that knows this tab's own saves after a reload (about 0.2 kB). Everything that could wait
+ * (the stored stamps, the credential refresh) loads only when a save or export runs.
  */
 const BUDGETS_KB = {
   "/print/page": 480,
   "/projects/page": 278,
-  "/page": 230,
+  "/page": 231,
 };
 /** Every other route. The largest today is /account at 266. */
 const DEFAULT_BUDGET_KB = 270;
