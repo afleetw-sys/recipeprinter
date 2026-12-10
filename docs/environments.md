@@ -79,9 +79,12 @@ targets the old `pageturner-951b4` default.
   e2e ports, so tests can run alongside. Without Java only the Auth emulator starts.
 - **`npm run dev:staging`** runs against the real staging project from `.env.staging.local` (copy
   `.env.local.example`). Use it for Google sign-in, sandbox purchases and real imports.
-- **`.env.local` holds no production values.** Once this ships, a plain `next dev` with the old
-  production `.env.local` refuses to start: replace its Firebase, RevenueCat and CookPilot lines with
-  staging's, or delete them and use `npm run dev`.
+- **`.env.local` holds no production values.** A plain `next dev` with production values refuses to
+  start: replace its Firebase, RevenueCat and CookPilot lines with staging's, or delete them and use
+  `npm run dev`. **Exception, as of 2026-12-10:** the main checkout's `.env.local` still holds
+  production values. Switching it is Amelia's call (closeout checklist row 31). Until then, never build
+  or run the app from it. Read-only scripts that need a production key (the PostHog key behind
+  `scripts/reliability-report.mjs`) take it from the environment instead.
 - **Previews are staging.** Every PR's preview, and `staging.recipeprinter.com`, read and write staging
   data only. Test a release there before merging.
 - **Production is only for customers.** Nothing tests there. The daily monitor
@@ -275,6 +278,9 @@ Until step 4 is done, previews keep pointing at production, so the guard ships o
 
 ## Order of work
 
+History. Every step below is done (staging has been live since PR 481, 2026-12-08), except switching the main
+checkout's `.env.local`, the last row.
+
 | Step | Who | Needs | Status |
 |---|---|---|---|
 | Guard, tests, local emulator dev, noindex, script gates, rules/indexes deploy, drift check | Me | Nothing | Built on `claude/environments` (unpushed) |
@@ -288,7 +294,7 @@ Until step 4 is done, previews keep pointing at production, so the guard ships o
 | `claude/environments` merged (guard live; previews now staging) | Amelia's go-ahead | 4 | |
 | CookPilot branch merged and deployed to production | Amelia's go-ahead | Any time after; changes nothing in production except retiring the sandbox escape hatch | |
 | Staging seed: test accounts, books at 12 / 175 / 400 recipes, legacy-shaped documents | Me | Staging up | |
-| Your `.env.local` switched to staging values | Amelia or me | Merge | |
+| Your `.env.local` switched to staging values | Amelia or me | Merge | Open: Amelia's call (closeout checklist row 31) |
 
 ## Fit with the engineering roadmap
 

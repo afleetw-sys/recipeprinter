@@ -94,11 +94,15 @@ persisted (Firestore documents, rules, localStorage or sessionStorage keys and s
 `app/print/page.tsx` grew from 5,400 to 9,600 lines in three months because every feature's state
 landed in it. [docs/print-architecture.md](docs/print-architecture.md) defines where things go
 instead: pure domain in `lib/book`, `lib/access`, `lib/render`; one owner per piece of state in
-`app/print/state/`; UI in `app/print/features/<feature>/`. While the page is being taken apart:
+`app/print/state/`; UI in `app/print/features/<feature>/`. The decomposition is finished (audit
+closed 2026-12-10). The last step, saves reading `lib/book/identity.ts`, is Release 5 (PR 501).
 
 - **New state, effects and behaviour go in their owner, never the page.** If the owner doesn't
   exist yet, create it as the architecture doc describes, or put the new code in a hook or module of
   its own beside the page; don't add a `useState` or `useEffect` to the page.
+- **No new architecture work.** Don't propose further extraction, store rewrites or bundle targets
+  for their own sake. The known leftovers (several writers of save status, raw settings setters,
+  auth and access not being stores) are tidied only inside work that already has to change them.
 - `npm run audit:print-architecture` (part of verify and CI) fails if the page, `PrintDeck` or
   `PageRail` grow, or a layer imports what it mustn't. Budgets only go down: a PR that moves state out
   lowers them in the same commit.
@@ -135,11 +139,40 @@ refuses any other pairing on every build and `next dev` start; CookPilot's Recip
 refuse production configuration outside production. Never add a way around either.
 
 - `npm run dev` runs on local emulators and the CookPilot stand-in; `npm run dev:staging` on the
-  staging project. Nothing local ever points at production.
+  staging project. Nothing local ever points at production. The main checkout's `.env.local` still
+  holds production values until Amelia switches it (checklist row 31): never build or run the app from
+  it, and use a worktree with its own `npm ci`.
 - Test on a preview or `staging.recipeprinter.com`, never on production.
 - Rules and indexes: `scripts/deploy-backend-config.sh staging`, then `production`. Functions:
   CookPilot `scripts/deploy-staging.sh`, then production. Then `node scripts/env-drift-check.mjs`.
 - Scripts that change data need `--production` to write to production.
+
+## Open work lives in one list
+
+[docs/engineering-roadmap.md](docs/engineering-roadmap.md), "Closeout checklist", is the one list of
+open engineering work. Every row has an owner and a "done when". Add new findings there, update a
+row's status in place with its commit or PR, and don't start a parallel list or a new audit. The
+December closeout review ([docs/closeout-review-2026-12.md](docs/closeout-review-2026-12.md)) is the
+baseline that later measurements compare against.
+
+## Releasing
+
+- **Every change ships as a PR against `claude/wizardly-brahmagupta-w9htl1`** (production's branch),
+  from a fresh branch in its own worktree. Its preview is staging. Never commit straight to that
+  branch, and never push it.
+- **Merging is a production deploy and Amelia's call**, PR by PR. Once she says to ship, do the
+  whole ship without asking again. Never `gh pr merge --auto`: auto-merge would merge before e2e
+  finishes.
+- **One production release at a time.** Check `gh pr list` and any session running a release
+  queue before merging. Wait for the deploy to go live, then check the change in the live
+  JavaScript with curl (never a browser on production) before the next merge.
+- **After a release:** `node scripts/reliability-report.mjs 1` the next day, with
+  `POSTHOG_PERSONAL_API_KEY` in the environment. PostHog alerts from `recipeprinter-monitor` page
+  urgent failures once its secret is set. Risky changes (saves, purchases, stored data) get a staging
+  rehearsal first.
+- **Recovery:** production Firestore has 7-day point-in-time recovery, daily backups kept 14 days
+  and delete protection ([docs/firestore-recovery.md](docs/firestore-recovery.md)). Deleted Storage
+  photos are kept 7 days.
 
 ## What isn't shipped: run `npm run unshipped`
 
@@ -158,4 +191,4 @@ Production is the **`recipeprinter-1zf6`** Vercel project (custom domain `recipe
 
 If a CLI deploy is ever truly necessary, run `vercel link` first and select the existing `recipeprinter-1zf6` project. Never accept a prompt to create a new project.
 
-To ship a change: commit and push to the branch Vercel is watching for this project — that's it.
+Vercel deploys production when a PR merges into `claude/wizardly-brahmagupta-w9htl1` (see Releasing).
