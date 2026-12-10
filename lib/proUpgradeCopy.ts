@@ -66,6 +66,16 @@ export const BASIC_BENEFITS = [
 // 2026-11-17): several recipes 34, imports 21, 4×6 cards 18, themes 8,
 // branding 5, Customize 3. The cookbook discount opens no paywall, so it ends
 // the list.
+/** Pro in four lines, for an upgrade dialog that shows the plans to pick
+    from: easy to scan beside the plans (Amelia, 2026-12-10). Says nothing
+    PRO_BENEFITS doesn't. */
+export const PRO_DIALOG_BENEFITS = [
+  "4×6 cards and several recipes at once",
+  "Every premium theme, yours to customize",
+  "Unlimited imports",
+  "No RecipePrinter branding on your prints",
+];
+
 /** Pro's one list, wherever Pro is described: the upgrade dialog, Add more
     recipes, Settings, /pricing and the FAQ (Amelia, 2026-12-10). */
 export const PRO_BENEFITS = [
@@ -386,6 +396,10 @@ export interface ProUpgradeCopy {
   listHeading: string;
   /** The picture beside the pitch; with several, the cook steps through them. */
   images: ProDialogImage[];
+  /** The body only says how to get the feature (or how to skip it), which a
+      dialog showing the plans and the free way already says: it's left out
+      there (Amelia, 2026-12-10: lighter dialogs). */
+  bodyRestatesOffer?: boolean;
   /** A small link after the body that carries on without Pro: puts a lock's
       Pro choices back, changes the recipe, or prints one on its own
       (`ProFreeWay`). */
@@ -505,6 +519,7 @@ export function proUpgradeCopy(
           freeWay ? "." : `, or change those back to ${verb} free.`
         }`,
     freeWay,
+    bodyRestatesOffer: Boolean(single),
     benefits,
     ...splitBenefits(benefits.filter((benefit) => triggered.has(benefit)), alreadySaid),
     ctaLabel: trigger === "print_button" ? "Get Pro and print" : "Get Pro and continue",

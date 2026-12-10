@@ -13,7 +13,7 @@ import {
   proDeclineAskedOnDevice,
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
-import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
+import { GENERIC_COPY, forBothPlans, PRO_DIALOG_BENEFITS, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import {
   DEFAULT_PRO_CYCLE,
@@ -22,7 +22,7 @@ import {
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
-import { GENERAL_UPGRADE_COPY, PLAN_TAGLINE, STUDIO_ADDS, STUDIO_ADDS_HEADING, STUDIO_PICTURE } from "@/lib/studioUpgradeCopy";
+import { GENERAL_UPGRADE_COPY, STUDIO_ADDS, STUDIO_ADDS_HEADING, STUDIO_PICTURE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
 import { SegmentedControl } from "@/components/Controls";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
@@ -41,6 +41,15 @@ const PRO_CYCLE_LABEL: Record<ProBillingCycle, string> = {
 // Display order of the plan tiles: the default plan first, the other under it
 // (Amelia, 2026-11-16). The order stays put when the cook picks the other one.
 const PLAN_NAME: Record<PaidPlan, string> = { pro: "Pro", studio: "Studio" };
+/** Each plan in a few words, on its row: Studio as Pro plus cookbooks, so
+    the plans read as building on one another (Amelia, 2026-12-10). */
+const ROW_TAGLINE: Record<PaidPlan, string> = { pro: "For recipe cards", studio: "Everything in Pro, plus cookbooks" };
+
+/** A free way's link text as a button: "Or switch to Full page" → "Switch to Full page". */
+function freeWayAction(label: string): string {
+  const bare = label.replace(/^Or\s+/i, "");
+  return bare.charAt(0).toUpperCase() + bare.slice(1);
+}
 
 const PRO_PLAN_CYCLES: ProBillingCycle[] =
   DEFAULT_PRO_CYCLE === "annual" ? ["annual", "monthly"] : ["monthly", "annual"];
@@ -90,6 +99,7 @@ export function ProUpgradeDialog({
   onMakeCookbook,
   freeWay,
   onFreeWay,
+  bodyRestatesOffer = false,
   signInFor,
   plan = "pro",
   offer = { plans: [plan], start: plan, layout: "single" },
@@ -136,6 +146,8 @@ export function ProUpgradeDialog({
   freeWay?: ProFreeWay;
   /** Takes that way and closes the dialog, with no "why not?" question. */
   onFreeWay?: (way: ProFreeWay) => void;
+  /** The body only restates the offer: left out beside the plans. */
+  bodyRestatesOffer?: boolean;
   /** A plan already chosen elsewhere (the Add more paywall's toggle) by a
       cook who isn't signed in: open on the sign-in step for it, and start
       checkout for it once signed in. */
@@ -329,24 +341,6 @@ export function ProUpgradeDialog({
     const yearly = plan === "studio" ? visitorPrices.studioAnnualTotal : visitorPrices.annualTotal;
     return { amount, note: cycle === "annual" ? `Billed yearly at ${yearly}` : "Billed monthly", onSale };
   }
-  // "Making a cookbook? Start one free", inside Studio wherever Studio is
-  // shown (Amelia, 2026-12-10), never at the foot of the dialog.
-  const startFree = onMakeCookbook ? (
-    <>
-      Making a cookbook?{" "}
-      <button
-        type="button"
-        className="bg-transparent border-0 p-0 font-semibold text-ink underline underline-offset-2"
-        disabled={busy}
-        onClick={() => {
-          onClose();
-          onMakeCookbook();
-        }}
-      >
-        Start one free
-      </button>
-    </>
-  ) : null;
   // With Studio live, the plan is the choice and the period a small switch
   // beside it (Amelia, 2026-12-10, after Canva's): every plan offered is a
   // row with its price. Before then, the dialog is as it was.
@@ -513,7 +507,6 @@ export function ProUpgradeDialog({
             track("pro_plan_selected", { cycle });
           }}
           onChoose={(chosen, cycle) => handleContinue(cycle, chosen)}
-          studioExtra={startFree}
         />
         {!general && <p className="text-center text-cp-label text-ink-soft">Cancel any time from Settings.</p>}
       </Dialog>
@@ -566,13 +559,13 @@ export function ProUpgradeDialog({
               shownTitle
             )}
           </h2>
-          {shownBody && !saleTitle && (
+          {shownBody && !saleTitle && !(planRows && bodyRestatesOffer) && (
             <p className="text-cp-body text-ink-soft">
               {shownBody}
               {/* The way out without Pro, as small as Amelia asked for
                   (2026-12-07), but always there when a choice blocked
                   Print: getting stuck with no idea how to fix it was worse. */}
-              {freeWay && onFreeWay && (
+              {freeWay && onFreeWay && !planRows && (
                 <>
                   {" "}
                   <button
@@ -613,7 +606,7 @@ export function ProUpgradeDialog({
                       <span className="plan-pick__radio" aria-hidden="true" />
                       <span className="plan-pick__what">
                         <span className="plan-pick__name">{PLAN_NAME[plan]}</span>
-                        <span className="plan-pick__tagline">{PLAN_TAGLINE[plan]}</span>
+                        <span className="plan-pick__tagline">{ROW_TAGLINE[plan]}</span>
                       </span>
                       <span className="plan-pick__cost">
                         <span className="plan-pick__price">
@@ -631,15 +624,13 @@ export function ProUpgradeDialog({
                         <span className="plan-pick__note">{note}</span>
                       </span>
                     </button>
-                    {plan === "studio" && startFree && <span className="plan-pick__free">{startFree}</span>}
                     </div>
                   );
                 })}
               </div>
               {/* The period, second: small, for the plan picked, which
                   keeps its own (Pro annual, Studio monthly to start). */}
-              <div className="flex items-center justify-between gap-cp-2">
-                <span className="text-cp-label text-ink-soft">{PLAN_NAME[selectedPlan]} billing</span>
+              <div className="flex justify-end">
                 <SegmentedControl
                   label={`${PLAN_NAME[selectedPlan]} billing`}
                   className="segmented-control--compact"
@@ -652,9 +643,9 @@ export function ProUpgradeDialog({
           )}
 
           <div className="flex flex-col gap-cp-2">
-            <p className="text-cp-small text-ink-soft">{view.listHeading}</p>
+            {!planRows && <p className="text-cp-small text-ink-soft">{view.listHeading}</p>}
             <ul className="flex flex-col gap-[6px]">
-              {view.highlights.map((benefit) => (
+              {(planRows ? (studio ? STUDIO_ADDS : PRO_DIALOG_BENEFITS) : view.highlights).map((benefit) => (
                 <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink">
                   <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
                   {benefit}
@@ -714,7 +705,7 @@ export function ProUpgradeDialog({
               print ("Subscribing with confidence", pricing plan): kept by
               components/StudioDoneReminder.tsx after the book's download.
               Annual is a year chosen on purpose, so it isn't promised. */}
-          {studio && selectedCycle === "monthly" && (
+          {studio && selectedCycle === "monthly" && !planRows && (
             <p className="mt-cp-3 flex items-start gap-cp-2 rounded-lg border border-line px-cp-3 py-cp-2 text-left text-cp-small text-ink">
               <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
               <span>{STUDIO_MONTHLY_PROMISE}</span>
@@ -735,9 +726,26 @@ export function ProUpgradeDialog({
           >
             {studio && onSwitchPlan ? "Switch to Studio" : saleLive && selectedCycle === "monthly" ? "Claim offer" : view.ctaLabel}
           </button>
+          {/* The way on without paying, as its own quieter button under the
+              main one (Amelia, 2026-12-10). */}
+          {planRows && freeWay && onFreeWay && (
+            <button
+              type="button"
+              data-free-way={freeWay.kind}
+              className="btn btn-ghost w-full"
+              disabled={busy}
+              onClick={() => onFreeWay(freeWay)}
+            >
+              {freeWayAction(freeWay.label)}
+            </button>
+          )}
           <p className="text-center text-cp-label text-ink-soft">
-            {/* What the sale price turns into, said once, in the fine print. */}
-            {studio && onSwitchPlan
+            {/* What the sale price turns into, said once, in the fine print.
+                Monthly Studio's promise replaces "cancel any time", which it
+                already says. */}
+            {planRows && studio && selectedCycle === "monthly" && !onSwitchPlan
+              ? STUDIO_MONTHLY_PROMISE
+              : studio && onSwitchPlan
               ? "Studio starts today, and you're refunded for the Pro time you haven't used."
               : saleLive && selectedCycle === "monthly"
                 ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
