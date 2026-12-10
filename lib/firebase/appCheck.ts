@@ -6,6 +6,7 @@ import {
   type AppCheck,
 } from "firebase/app-check";
 import type { FirebaseApp } from "firebase/app";
+import { appEnvironment } from "@/lib/appEnvironment";
 
 // Mirrors CookPilot's App Check setup so RecipePrinter's requests pass the same
 // App Check gate. Dev uses a registered debug token; production uses a reCAPTCHA
@@ -21,8 +22,29 @@ const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY ?? "";
 const enterpriseSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_ENTERPRISE_SITE_KEY ?? "";
 const debugToken = process.env.NEXT_PUBLIC_FIREBASE_APPCHECK_DEBUG_TOKEN ?? "";
 
+/**
+ * Staging only: an automated browser (a release check, Claude's browser pane) can't pass reCAPTCHA,
+ * so once staging enforces App Check it attests with a debug token registered in the
+ * recipeprinter-staging console, put in that browser's localStorage under this key. Nothing is
+ * baked into the bundle, and production never reads it (a staging token couldn't attest there
+ * anyway: debug tokens belong to one app). See docs/environments.md, "App Check".
+ */
+const STAGING_DEBUG_TOKEN_KEY = "rpStagingAppCheckDebugToken";
+function stagingDebugToken(): string {
+  if (appEnvironment() !== "staging") return "";
+  try {
+    return window.localStorage.getItem(STAGING_DEBUG_TOKEN_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 if (typeof window !== "undefined") {
-  if (debugToken) {
+  const automatedStagingToken = stagingDebugToken();
+  if (automatedStagingToken) {
+    // @ts-expect-error – Firebase App Check debug token global
+    self.FIREBASE_APPCHECK_DEBUG_TOKEN = automatedStagingToken;
+  } else if (debugToken) {
     // @ts-expect-error – Firebase App Check debug token global
     self.FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken;
   } else if (!siteKey && !enterpriseSiteKey) {
