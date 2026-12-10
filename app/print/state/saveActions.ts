@@ -7,7 +7,7 @@
  * (overwrite, retry). Moved out of the page unchanged; no effects.
  */
 import { useRef } from "react";
-import { materializeProjectPhotos } from "@/lib/photoStorage";
+import { materializeProjectPhotos, watchPhotoUploads } from "@/lib/photoStorage";
 import { savePrintProject, assemblePrintProject, projectContentFromMeta, type PrintLayoutSettings, loadPrintProjectHead, PrintProjectConflictError } from "@/lib/printProjects";
 import { adoptAnonymousProject, readAdoptionManifest } from "@/lib/anonymousProjectAdoption";
 import { forgetCookbookPurchaseAfterSignIn } from "@/lib/purchaseAfterSignIn";
@@ -208,6 +208,8 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
         quietFirstSave: quietFirstSaveRef,
       },
       materializePhotos: materializeProjectPhotos,
+      watchPhotoUploads,
+      refreshCredentials: () => import("@/lib/firebase/refreshCredentials").then((m) => m.refreshCredentials()),
       saveProject: savePrintProject,
       adoptProject: adoptAnonymousProject,
       isConflictError: (error) => error instanceof PrintProjectConflictError,

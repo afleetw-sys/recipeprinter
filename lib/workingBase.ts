@@ -1,6 +1,9 @@
 import { track } from "@/lib/analytics";
 import { sessionStore } from "@/lib/storage";
 import { BASE_SESSION_KEY, QUEUE_SESSION_KEY, saveWorkingDraft } from "@/lib/workingDraft";
+import { setWorkingCopyPartStored, workingCopyStored, type WorkingCopyPart } from "@/lib/workingCopyStored";
+
+export { workingCopyStored };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Which saved version the working copy was last in step with.
@@ -70,17 +73,12 @@ function writeWorkingBase(base: WorkingBase): void {
 // clean, and its first successful save moves the base on.
 // ─────────────────────────────────────────────────────────────────────────────
 
-type WorkingCopyPart = "queue" | "meta";
-const unstoredParts = new Set<WorkingCopyPart>();
 let unstoredReported = false;
 
 /** Called after every write of the tab's copy of the recipes or the book. */
 export function noteWorkingCopyStored(part: WorkingCopyPart, stored: boolean): void {
-  if (stored) {
-    unstoredParts.delete(part);
-    return;
-  }
-  unstoredParts.add(part);
+  setWorkingCopyPartStored(part, stored);
+  if (stored) return;
   const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
   if (isWorkingBase(base) && !base.unsaved) {
     // The stored copy may no longer match the version it records. Marking it
@@ -103,7 +101,7 @@ export function noteWorkingCopyStored(part: WorkingCopyPart, stored: boolean): v
 export function rememberWorkingBase(projectId: string, revision: number): void {
   // The account has the page's book, but the tab's stored copy doesn't: leave
   // the base where the stored copy is (see above).
-  if (unstoredParts.size > 0) return;
+  if (!workingCopyStored()) return;
   writeWorkingBase({ projectId, revision });
 }
 
@@ -115,7 +113,7 @@ export function rememberWorkingBase(projectId: string, revision: number): void {
  * instead of turning into a stale branch of its own book.
  */
 export function followRenamedRevision(projectId: string, fromRevision: number, revision: number): void {
-  if (unstoredParts.size > 0) return;
+  if (!workingCopyStored()) return;
   const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
   if (!isWorkingBase(base) || base.projectId !== projectId || base.revision !== fromRevision) return;
   writeWorkingBase({ ...base, revision });
