@@ -18,8 +18,6 @@ function summary(over: Partial<PrintProjectSummary> & { id: string }): PrintProj
   return {
     kind: "cookbook",
     title: over.id,
-    // Inside the fork era, so `groupDuplicateProjects` will actually consider
-    // these for grouping rather than passing them straight through.
     updatedAt: 1,
     createdAt: 1,
     recipeCount: 3,
@@ -101,21 +99,25 @@ describe("what is in the library", () => {
     expect(listed.map((p) => p.id)).toEqual(["new", "middle", "old"]);
   });
 
-  /* Stale forks from an old autosave bug are hidden wherever the library is
-     shown — a cook should never catch sight of the mess. The DELETION still
-     belongs to /projects, which knows which copies are purchased. */
-  it("hides duplicate forks of the same book", () => {
+  /* Every book the account holds is listed, and nothing on the way to the
+     list deletes any. An automatic "duplicate" sweep used to hide and then
+     delete a book made before 2026-08-15 whenever a newer book held 90% of
+     its recipes, even when the newer one was a deliberate new book (the
+     closeout review, B4). Its population was cleaned up long ago, so the
+     sweep is gone and a cook's older book stays theirs. */
+  it("lists a book even when a newer book holds the same recipes", () => {
     const recipeIds = ["r1", "r2", "r3"];
+    const madeBeforeAugust = Date.UTC(2026, 6, 1);
     const listed = libraryProjects({
       accountProjects: [
-        book("keeper", 300, recipeIds),
-        book("fork-1", 200, recipeIds),
-        book("fork-2", 100, recipeIds),
+        book("new-book", Date.UTC(2026, 11, 1), recipeIds),
+        book("older-book", madeBeforeAugust, recipeIds),
+        book("oldest-book", madeBeforeAugust - 1, recipeIds),
       ],
       localProjects: [],
       isPaidCookbook: nonePaid,
     });
-    expect(listed.map((p) => p.id)).toEqual(["keeper"]);
+    expect(listed.map((p) => p.id)).toEqual(["new-book", "older-book", "oldest-book"]);
   });
 });
 

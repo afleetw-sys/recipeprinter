@@ -19,6 +19,7 @@ import { deleteLocalPhoto, isBlobUrl, localPhotoUrls, reviveLocalPhotoUrls } fro
 import { localProjectPhotoIds } from "@/lib/localProjects";
 import { sessionStore } from "@/lib/storage";
 import { QUEUE_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
+import { noteWorkingCopyStored } from "@/lib/workingBase";
 import { releaseImportPreview, setImportPreview } from "@/lib/importPreviews";
 import { fitBookRoom } from "@/lib/cookbookFreeSize";
 import { fitProjectCapacity, itemBytes, projectFull, projectItemBytes, recipeBytes } from "@/lib/projectCapacity";
@@ -183,7 +184,7 @@ function serializeQueue(items: QueueItem[]): string | null {
 function writeSerializedQueue(serialized: string) {
   // A failed write is survivable: the queue stays correct in memory for this
   // page, it just won't survive a navigation.
-  sessionStore.set(QUEUE_STORAGE_KEY, serialized);
+  noteWorkingCopyStored("queue", sessionStore.set(QUEUE_STORAGE_KEY, serialized));
   saveWorkingDraft();
 }
 
