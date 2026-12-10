@@ -69,7 +69,7 @@ import {
   PRINT_PREVIEW_STABILITY_MS,
 } from "@/lib/printErrorRecovery";
 import { hasPendingImport } from "@/lib/pendingImport";
-import { isIOSPrinter, isWebKitPrinter } from "@/lib/printGesture";
+import { printerRootClasses } from "@/lib/printGesture";
 import { shouldShowPostPrintDialog } from "@/lib/postPrintDialog";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { shouldSaveOnLeave } from "@/lib/printAutosave";
@@ -1219,11 +1219,8 @@ function PrintPage() {
   // 6x4 card needs a print box shaped for that (see `.rp-webkit-print` in
   // print.css). A class rather than a CSS engine hack: there is no reliable one.
   useEffect(() => {
-    if (!isWebKitPrinter()) return;
+    const classes = printerRootClasses();
     const root = document.documentElement;
-    // iOS also keeps a smaller box than the paper for the page, under its
-    // own URL/date footer, so Letter pages get a box shaped for that too.
-    const classes = isIOSPrinter() ? ["rp-webkit-print", "rp-ios-print"] : ["rp-webkit-print"];
     root.classList.add(...classes);
     return () => root.classList.remove(...classes);
   }, []);
