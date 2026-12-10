@@ -38,8 +38,6 @@ import {
   type ContentPart,
 } from "@/lib/projectContentParts";
 import { shareInFlight } from "@/lib/shareInFlight";
-import { sessionStore } from "@/lib/storage";
-import { workingCopyStored } from "@/lib/workingBase";
 
 /** The subdocument holding the recipes. One per project; see `PrintProjectContent`. */
 const CONTENT_DOC = ["content", "main"] as const;
@@ -515,30 +513,23 @@ const ownSaves = new Map<string, Map<string, number>>();
 let ownSaveCount = 0;
 /** Plenty for a session: only stamps since the page last heard back matter. */
 const OWN_SAVES_KEPT = 50;
-const OWN_SAVES_STORE_PREFIX = "rp:ownSaves:";
+type OwnSaveStamps = typeof import("@/lib/ownSaveStamps");
 
-function storedOwnSaves(writeKey: string): string[] {
-  const ids = sessionStore.getJson<unknown>(OWN_SAVES_STORE_PREFIX + writeKey);
-  return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
-}
-
-function rememberOwnSave(writeKey: string, saveId: string): number {
+function rememberOwnSave(writeKey: string, saveId: string, stamps: OwnSaveStamps): number {
   const saves = ownSaves.get(writeKey) ?? new Map<string, number>();
   ownSaves.set(writeKey, saves);
   const order = ++ownSaveCount;
   saves.set(saveId, order);
   if (saves.size > OWN_SAVES_KEPT) saves.delete(saves.keys().next().value as string);
-  if (workingCopyStored()) {
-    sessionStore.setJson(OWN_SAVES_STORE_PREFIX + writeKey, [...storedOwnSaves(writeKey), saveId].slice(-OWN_SAVES_KEPT));
-  }
+  stamps.keepOwnSaveStamp(writeKey, saveId);
   return order;
 }
 
 /** This tab's order for a save, or 0 for one it made before the page reloaded. */
-function ownSaveOrder(writeKey: string, saveId: string): number | undefined {
+function ownSaveOrder(writeKey: string, saveId: string, stamps: OwnSaveStamps): number | undefined {
   const order = ownSaves.get(writeKey)?.get(saveId);
   if (order !== undefined) return order;
-  return storedOwnSaves(writeKey).includes(saveId) ? 0 : undefined;
+  return stamps.hadOwnSaveStamp(writeKey, saveId) ? 0 : undefined;
 }
 
 /** Forgets what this tab knows about a project's stored content, so the next
@@ -552,9 +543,10 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
   if (!project.ownerUid) {
     throw new Error("Saving a project requires being signed in.");
   }
-  const [{ doc, runTransaction }, { getDb }] = await Promise.all([
+  const [{ doc, runTransaction }, { getDb }, stamps] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
+    import("@/lib/ownSaveStamps"),
   ]);
   const db = getDb();
   const ref = doc(db, ...recipePrinterProjectPath(project.ownerUid, project.id));
@@ -563,14 +555,14 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
   const partRef = (index: number) => doc(db, ...projectPath, "content", contentPartId(index));
   const writeKey = contentWriteKey(project.ownerUid, project.id);
   const saveId = uid();
-  const saveOrder = rememberOwnSave(writeKey, saveId);
+  const saveOrder = rememberOwnSave(writeKey, saveId, stamps);
   const committed = await runTransaction(db, async (transaction) => {
     const existing = await transaction.get(ref);
     const stored = existing.exists() ? (existing.data() as Partial<PrintProject>) : undefined;
     const remoteRevision = stored ? Number(stored.revision ?? 0) : 0;
     const expectedRevision = Number(project.revision ?? 0);
     // See `ownSaves`: a moved revision is only a conflict when it is not ours.
-    const storedOrder = stored?.saveId ? ownSaveOrder(writeKey, stored.saveId) : undefined;
+    const storedOrder = stored?.saveId ? ownSaveOrder(writeKey, stored.saveId, stamps) : undefined;
     if (stored && remoteRevision !== expectedRevision) {
       if (storedOrder === undefined || storedOrder > saveOrder) {
         throw new PrintProjectConflictError();
