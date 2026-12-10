@@ -203,8 +203,12 @@ function ScaledPageBody({
   const pageFootProps = (name: "folio" | "runhead") => ({
     "data-element": name,
     "data-element-page": PAGE_FOOT_ADDRESS,
+    // Its own book scale of 1 too, so the size control reads its size against
+    // Normal rather than the book's Text size it never follows.
     style: {
-      "--recipe-font-scale": pageLooks?.[PAGE_FOOT_ADDRESS]?.elements?.[name]?.textSize ?? 1,
+      "--recipe-font-scale":
+        pageLooks?.[PAGE_FOOT_ADDRESS]?.elements?.[name]?.partScale ?? pageLooks?.[PAGE_FOOT_ADDRESS]?.elements?.[name]?.textSize ?? 1,
+      "--recipe-book-font-scale": 1,
     } as CSSProperties,
   });
   // A cookbook page is the preset's real sheet, on screen exactly as in the

@@ -159,10 +159,10 @@ function PrintPage() {
     cardSize, setCardSize, template, setTemplate, doubleSided, setDoubleSided,
     showCutLines, setShowCutLines, twoPerSheet, setTwoPerSheet, showPhoto, setShowPhoto,
     showSourceUrl, setShowSourceUrl, showDescription,
-    themeLooks, setThemeLooks, themeLook, brandHidden,
+    themeLooks, setThemeLooks, themeLook, brandHidden, artRootStyle,
     applySaved: applySavedSettings,
   } = bookSettings;
-  const { fontScale, photoScale, accent, posterColor, utensil, stacked, titleFont, textFont } = themeLook;
+  const { fontScale, photoScale, artScale, accent, posterColor, utensil, stacked, titleFont, textFont } = themeLook;
   const accentRoot = accentRootProps(accent, template);
   // A font under the pointer in Customize theme's Fonts lists, worn by the
   // pages only while it's there. Drawn on the root and nowhere else: it saves
@@ -475,7 +475,7 @@ function PrintPage() {
     brandHidden,
     template,
     fontScale,
-    photoScale,
+    photoScale, artScale,
     stacked,
     fieldSwitches,
     titleFont,
@@ -933,7 +933,7 @@ function PrintPage() {
       recipeCount,
       customized: cardsCustomized,
     });
-  const { revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopy, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, pickTemplate });
+  const { revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopy, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, artScale, pickTemplate });
 
   // A free, non-cookbook account can never hold more than one recipe — see
   // "several_recipes" in lib/access/plans.ts (nothing to preview or
@@ -1449,7 +1449,7 @@ function PrintPage() {
       // The theme's accent and fonts, if the cook changed them: every page
       // here (deck, rail, measurers, what prints) takes them from the root
       // (lib/themeAccent.ts, lib/themeFonts.ts).
-      style={{ ...accentRoot.style, ...fontRoot.style }}
+      style={{ ...accentRoot.style, ...fontRoot.style, ...artRootStyle }}
     >
       {measurers}
       {bookOpening && <PrintLoadingScreen over {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />}

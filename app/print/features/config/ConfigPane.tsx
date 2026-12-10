@@ -9,6 +9,7 @@ import type { JSX } from "react";
 import { PAGE_SETTINGS_TAB_ENABLED } from "./pageSettingsTab";
 import { PrintConfigPanel } from "@/components/print/PrintConfigPanel";
 import { REPEATED_PART_ADDRESSES } from "@/lib/pageLooks";
+import { legacyPartSizeWrites } from "@/lib/pageLookRules";
 import { isCustomized, lookFor, showsBackground } from "@/lib/themeLooks";
 import { RecipePrintTemplate } from "@/types/recipe";
 import { Dispatch, RefObject, SetStateAction } from "react";
@@ -52,7 +53,7 @@ export interface ConfigPaneProps {
 
 export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, stacked, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderPageSettings }: ConfigPaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { cardSize, setCardSize, setFontScale, setPhotoScale, setAccent, setPosterColor, setUtensil, setStacked, themeLooks, setBackground, setTitleFont, setTextFont, themeLook, resetThemeLook, showPhoto, showSourceUrl, template } = useBookSettingsStore();
+  const { cardSize, setCardSize, setFontScale, setPhotoScale, setArtScale, setAccent, setPosterColor, setUtensil, setStacked, themeLooks, setBackground, setTitleFont, setTextFont, themeLook, resetThemeLook, showPhoto, showSourceUrl, template } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
   const { setToastMessage } = useToastStore();
   return (
@@ -75,9 +76,15 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
         cardSize={cardSize}
         setCardSize={setCardSize}
         fontScale={fontScale}
-        setFontScale={setFontScale}
-        photoScale={photoScale}
-        setPhotoScale={setPhotoScale}
+        setFontScale={(value) => {
+          // Old part sizes didn't follow Text size; they do from here on,
+          // converted first so none of them jumps (lib/pageLookRules).
+          for (const write of legacyPartSizeWrites(projectMeta.meta.pageLooks, fontScale)) {
+            projectMeta.setElementStyle(write.page, write.element, { partScale: write.partScale, textSize: undefined });
+          }
+          setFontScale(value);
+        }}
+        pictureSizes={{ photoScale, setPhotoScale, artScale: themeLook.artScale, setArtScale }}
         accent={accent}
         setAccent={setAccent}
         posterColor={posterColor}
@@ -103,7 +110,7 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
           for (const address of REPEATED_PART_ADDRESSES) projectMeta.clearPageLook(address);
         }}
         partSizes={projectMeta.meta.pageLooks}
-        setPartSize={(address, part, size) => projectMeta.setElementStyle(address, part, { textSize: size })}
+        setPartSize={(address, part, size) => projectMeta.setElementStyle(address, part, { partScale: size, textSize: undefined })}
         customizeProMarked={!access.can({ kind: "customize" })}
         // Offered whenever the book has photos (a book of the cook's own
         // photos counts only those), whatever its Photos choice is.

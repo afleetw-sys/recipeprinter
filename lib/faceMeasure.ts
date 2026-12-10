@@ -98,8 +98,11 @@ function customLengthPx(el: HTMLElement, name: string): number {
  * none, which keeps every other template measuring exactly as before.
  */
 function keepOutCorner(cardEl: HTMLElement): { left: number; right: number; top: number } | null {
-  const w = customLengthPx(cardEl, "--recipe-card-keepout-w");
-  const h = customLengthPx(cardEl, "--recipe-card-keepout-h");
+  // The cook's art size (lib/artScale.ts) grows the art in its corner, so the
+  // corner it keeps clear grows with it. Plain number, set on the page root.
+  const art = parseFloat(getComputedStyle(cardEl).getPropertyValue("--recipe-art-scale")) || 1;
+  const w = customLengthPx(cardEl, "--recipe-card-keepout-w") * art;
+  const h = customLengthPx(cardEl, "--recipe-card-keepout-h") * art;
   if (w <= 0 || h <= 0) return null;
   const rect = cardEl.getBoundingClientRect();
   const scale = screenScale(cardEl);

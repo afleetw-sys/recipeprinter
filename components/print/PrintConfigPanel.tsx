@@ -13,6 +13,7 @@ import type { PhotoChoice } from "@/components/print/photoStyle";
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
 import type { FontScale } from "@/lib/fontScale";
 import type { PhotoScale } from "@/lib/photoScale";
+import type { ArtScale } from "@/lib/artScale";
 import type { AccentColor, SupperUtensil } from "@/lib/themeAccent";
 import type { FontRole, ThemeFont } from "@/lib/themeFonts";
 import type { PageLooks } from "@/lib/pageLooks";
@@ -35,8 +36,8 @@ interface PrintConfigPanelProps {
   // The current theme's own look (lib/themeLooks.ts), under Customize.
   fontScale: FontScale;
   setFontScale: (value: FontScale) => void;
-  photoScale: PhotoScale;
-  setPhotoScale: (value: PhotoScale) => void;
+  /** Photo and art sizes, for Customize theme's Fine-tune sizes. */
+  pictureSizes: { photoScale: PhotoScale; setPhotoScale: (value: PhotoScale) => void; artScale: ArtScale; setArtScale: (value: ArtScale) => void };
   accent: AccentColor | null;
   setAccent: (value: AccentColor | null) => void;
   posterColor: number | null;
@@ -116,8 +117,7 @@ export function PrintConfigPanel({
   setCardSize,
   fontScale,
   setFontScale,
-  photoScale,
-  setPhotoScale,
+  pictureSizes,
   accent,
   setAccent,
   posterColor,
@@ -269,8 +269,7 @@ export function PrintConfigPanel({
             photosShown={photosShown}
             fontScale={fontScale}
             setFontScale={setFontScale}
-            photoScale={photoScale}
-            setPhotoScale={setPhotoScale}
+            {...pictureSizes}
             accent={accent}
             setAccent={setAccent}
             posterColor={posterColor}

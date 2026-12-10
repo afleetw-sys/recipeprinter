@@ -27,7 +27,14 @@ export type PrintCardSize = "letter" | "card-6x4";
  * the app can't draw.
  */
 export interface ElementStyle {
+  /** OLD sizes only (before 2026-12-10): a multiple of the theme's Normal
+      that replaced the book's Text size, so Text size stopped moving the
+      part. Read as before until the part is resized or Text size moves (see
+      `elementScale`); nothing writes it any more except the page footer. */
   textSize?: number;
+  /** A multiple of the book's Text size for this part: 1.2 is 20% bigger than
+      the rest of the book, at whatever Text size the book is at. */
+  partScale?: number;
   /** A photo element's crop: the object-position focal point the cook dragged
       it to, in percent on each axis (50/50 is centred). */
   focusX?: number;

@@ -24,7 +24,7 @@ describe("text size steps", () => {
   it("names every step in words, and leaves a Normal page's markup alone", () => {
     for (const scale of FONT_SCALES) expect(FONT_SCALE_LABELS[scale]).not.toMatch(/\d|%/);
     expect(fontScaleVars(DEFAULT_FONT_SCALE)).toBeUndefined();
-    expect(fontScaleVars(1.2)).toEqual({ "--recipe-font-scale": 1.2 });
+    expect(fontScaleVars(1.2)).toEqual({ "--recipe-font-scale": 1.2, "--recipe-book-font-scale": 1.2 });
   });
 });
 

@@ -27,6 +27,7 @@ import { recipeLinkOn } from "@/lib/recipeLink";
 import { DEFAULT_FONT_SCALE, type FontScale } from "@/lib/fontScale";
 import {
   ElementPageProvider,
+  elementScale,
   pageElements,
   pageStylesKey,
   recipeBudgetScale,
@@ -36,6 +37,7 @@ import {
   type PageLooks,
 } from "@/lib/pageLooks";
 import { DEFAULT_PHOTO_SCALE, type PhotoScale } from "@/lib/photoScale";
+import { DEFAULT_ART_SCALE, type ArtScale } from "@/lib/artScale";
 import {
   getCookbookPreset,
   presetCardHeightIn,
@@ -533,6 +535,9 @@ interface UsePrintSheetsOptions {
       root carries them; here they only key the measurements, since other
       fonts break lines elsewhere. */
   titleFont?: ThemeFont | null;
+  /** The theme art's size (lib/artScale.ts): drawn from the page root, and
+      measured, since the room kept clear for the art changes with it. */
+  artScale?: ArtScale;
   textFont?: ThemeFont | null;
   /** The book's print format. In cookbook mode the page — and so the card every
       recipe is measured against — IS this preset's sheet (see `presetCardDims`).
@@ -583,6 +588,7 @@ export function usePrintSheets({
   stacked = false,
   fieldSwitches,
   titleFont = null,
+  artScale = DEFAULT_ART_SCALE,
   textFont = null,
   preset,
 }: UsePrintSheetsOptions) {
@@ -658,11 +664,11 @@ export function usePrintSheets({
   // arrangement on the same card, and other fonts are other line breaks.
   const stylesKeyFor = useCallback(
     (id: string) =>
-      `${pageStylesKey(pageElements(pageLooks, recipePageAddress(id)))}::${stacked ? "s" : "a"}::${fontsKey(titleFont, textFont)}${photoAboveFor(id) ? "::above" : ""}`,
-    [pageLooks, stacked, titleFont, textFont, photoAboveFor],
+      `${pageStylesKey(pageElements(pageLooks, recipePageAddress(id)))}::${stacked ? "s" : "a"}::${fontsKey(titleFont, textFont)}${photoAboveFor(id) ? "::above" : ""}${artScale === DEFAULT_ART_SCALE ? "" : `::art${artScale}`}`,
+    [pageLooks, stacked, titleFont, textFont, photoAboveFor, artScale],
   );
   const budgetScaleFor = useCallback(
-    (id: string) => recipeBudgetScale(fontScale, recipeTextSizes(pageLooks, id)),
+    (id: string) => recipeBudgetScale(fontScale, recipeTextSizes(pageLooks, id, fontScale)),
     [fontScale, pageLooks],
   );
 
@@ -1289,7 +1295,7 @@ export function usePrintSheets({
         const tocSheets: PageSheet[] = paginateTocEntries(
           tocEntries,
           presetCardHeightIn(bookPreset),
-          pageElements(pageLooks, "toc")?.entries?.textSize ?? fontScale,
+          elementScale(pageElements(pageLooks, "toc")?.entries, fontScale),
         ).map((pageEntries, index) => ({
           id: index === 0 ? "sheet-toc" : `sheet-toc-${index + 1}`,
           slots: [
@@ -1542,7 +1548,7 @@ export function usePrintSheets({
             budgetScale={budgetScaleFor(id)}
             forceStacked={stacked}
             tail={tailFor(recipe)}
-            floorScale={recipeFloorScale(fontScale, recipeTextSizes(pageLooks, id))}
+            floorScale={recipeFloorScale(fontScale, recipeTextSizes(pageLooks, id, fontScale))}
             photoScale={photoScale}
             onSettled={(pages) => {
               const key = faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey);

@@ -10,6 +10,7 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import { settingsFromSaved, type BookSettings } from "@/lib/book/settings";
+import { artScaleVars, type ArtScale } from "@/lib/artScale";
 import type { FontScale } from "@/lib/fontScale";
 import type { PhotoScale } from "@/lib/photoScale";
 import { initialPrintCardSize, initialRecipePrintTemplate } from "@/lib/printSettings";
@@ -50,6 +51,7 @@ export function useBookSettings(params: { get(name: string): string | null }) {
     [template],
   );
   const setFontScale = useCallback((value: FontScale) => setLook({ fontScale: value }), [setLook]);
+  const setArtScale = useCallback((value: ArtScale) => setLook({ artScale: value }), [setLook]);
   const setPhotoScale = useCallback((value: PhotoScale) => setLook({ photoScale: value }), [setLook]);
   const setAccent = useCallback((value: AccentColor | null) => setLook({ accent: value }), [setLook]);
   const setPosterColor = useCallback((value: number | null) => setLook({ posterColor: value }), [setLook]);
@@ -86,8 +88,11 @@ export function useBookSettings(params: { get(name: string): string | null }) {
     showDescription, setShowDescription,
     themeLooks, setThemeLooks,
     themeLook,
+    // The art size, drawn from the page root like the accent and fonts, so
+    // the deck, rail, measurers and print all take it (lib/artScale.ts).
+    artRootStyle: artScaleVars(themeLook.artScale),
     brandHidden, setBrandHidden,
-    setFontScale, setPhotoScale, setAccent, setPosterColor, setUtensil, setStacked, setBackground, setTitleFont, setTextFont, resetThemeLook,
+    setFontScale, setArtScale, setPhotoScale, setAccent, setPosterColor, setUtensil, setStacked, setBackground, setTitleFont, setTextFont, resetThemeLook,
     applySaved,
   };
 }

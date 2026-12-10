@@ -11,6 +11,7 @@ import {
 } from "@/lib/cookbookPresets";
 import { openingPageFor } from "@/lib/frontMatterPage";
 import { fontScaleVars } from "@/lib/fontScale";
+import { artScaleVars } from "@/lib/artScale";
 import { renderContext, renderSettingsFromSaved } from "@/lib/render/context";
 import { accentRootProps } from "@/lib/themeAccent";
 import { fontRootProps } from "@/lib/themeFonts";
@@ -381,6 +382,7 @@ function CoverWrapDocument({ payload }: { payload: ExportPayload }) {
   const bookPageVars = {
     ...presetCardVars(preset),
     ...fontScaleVars(look.fontScale),
+    ...artScaleVars(look.artScale),
   } as CSSProperties;
 
   // No cover means no wrap to draw. Guarded after the hook so the hook order is
@@ -526,6 +528,7 @@ function InteriorDocument({ payload }: { payload: ExportPayload }) {
     template,
     fontScale,
     photoScale,
+    artScale: look.artScale,
     stacked: look.stacked,
     fieldSwitches,
     titleFont: look.titleFont,
@@ -578,7 +581,7 @@ function InteriorDocument({ payload }: { payload: ExportPayload }) {
       }${payload.brandHidden ? " recipe-print-page--pro" : ""} ${accentRoot.className} ${fontRoot.className}${
         render.background ? "" : " recipe-background-off"
       }`}
-      style={{ ...exportStyle, ...accentRoot.style, ...fontRoot.style }}
+      style={{ ...exportStyle, ...accentRoot.style, ...fontRoot.style, ...artScaleVars(look.artScale) }}
       data-export-root="true"
       data-photo-finish={payload.photoFinish ?? "standard"}
     >
