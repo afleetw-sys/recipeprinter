@@ -25,6 +25,7 @@ import { DEFAULT_STUDIO_CYCLE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduc
 import { GENERAL_UPGRADE_COPY, STUDIO_ADDS, STUDIO_ADDS_HEADING, STUDIO_PICTURE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
 import { SegmentedControl } from "@/components/Controls";
+import { PlanChoiceCards } from "@/components/PlanChoiceCards";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_MONTHS,
   BLACK_FRIDAY_PRO_MONTHLY_PRICE,
@@ -251,16 +252,17 @@ export function ProUpgradeDialog({
     track("pro_plan_selected", { cycle, plan: selectedPlan });
   }
 
-  function handleContinue(cycle: ProBillingCycle) {
-    track("pro_continue_clicked", { cycle, plan: selectedPlan });
+  function handleContinue(cycle: ProBillingCycle, chosen: PaidPlan = selectedPlan) {
+    track("pro_continue_clicked", { cycle, plan: chosen });
+    setSelectedPlan(chosen);
     setPendingCycle(cycle);
-    setPendingPlan(selectedPlan);
+    setPendingPlan(chosen);
     if (cookPilotUser) {
-      onChoose(cycle, selectedPlan);
+      onChoose(cycle, chosen);
       return;
     }
     track("auth_started_from_upgrade", { trigger: title });
-    onSignInRequired?.(cycle, selectedPlan);
+    onSignInRequired?.(cycle, chosen);
     setStep("signin");
   }
 
@@ -405,6 +407,87 @@ export function ProUpgradeDialog({
             </form>
           )}
         </div>
+      </Dialog>
+    );
+  }
+
+  // Both plans on offer: a pricing table, each plan its own card with its
+  // own button (components/PlanChoiceCards.tsx; Amelia, 2026-12-10). The
+  // title, the line under it and the free way stay the opening's own.
+  if (!gift && offer.layout === "choice" && offer.plans.length > 1) {
+    return (
+      <Dialog
+        onClose={handleClose}
+        closeDisabled={closeDisabled}
+        labelledBy="pro-upgrade-title"
+        className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
+        panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[760px] max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-cp-7 flex flex-col gap-cp-5 relative"
+        portal
+      >
+        <button
+          type="button"
+          className="icon-close-btn absolute right-3 top-3 z-10"
+          aria-label="Close"
+          disabled={closeDisabled}
+          onClick={handleClose}
+        >
+          <XIcon size={ICON_SIZE.md} />
+        </button>
+        <div className="pr-10 sm:px-10 sm:text-center">
+          <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:balance]">
+            {shownTitle}
+          </h2>
+          {shownBody && (
+            <p className="mt-cp-2 text-cp-body text-ink-soft">
+              {shownBody}
+              {freeWay && onFreeWay && (
+                <>
+                  {" "}
+                  <button
+                    type="button"
+                    data-free-way={freeWay.kind}
+                    className="inline border-0 bg-transparent p-0 text-cp-small text-ink-soft underline underline-offset-2 hover:text-ink"
+                    onClick={() => onFreeWay(freeWay)}
+                  >
+                    {freeWay.label}
+                  </button>
+                </>
+              )}
+            </p>
+          )}
+        </div>
+        <PlanChoiceCards
+          plans={offer.plans}
+          cycles={cycles}
+          busy={busy}
+          onCycle={(chosen, cycle) => {
+            setCycles((current) => ({ ...current, [chosen]: cycle }));
+            track("pro_plan_selected", { cycle, plan: chosen });
+          }}
+          onChoose={(chosen, cycle) => handleContinue(cycle, chosen)}
+        />
+        {/* A general door's line already says "switch or cancel any time". */}
+        {(!general || onMakeCookbook) && (
+        <p className="text-center text-cp-label text-ink-soft">
+          {!general && "Cancel any time from Settings."}
+          {onMakeCookbook && (
+            <>
+              {!general && " "}Making a cookbook?{" "}
+              <button
+                type="button"
+                className="bg-transparent border-0 p-0 font-semibold text-ink underline underline-offset-2"
+                disabled={busy}
+                onClick={() => {
+                  onClose();
+                  onMakeCookbook();
+                }}
+              >
+                Start one free
+              </button>
+            </>
+          )}
+        </p>
+        )}
       </Dialog>
     );
   }

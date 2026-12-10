@@ -610,6 +610,84 @@
   font-weight: 850;
   line-height: 1.2;
 }
+/* Pro and Studio as a pricing table in the upgrade dialog
+   (components/PlanChoiceCards). Flat cards on a hairline; Studio, which
+   includes Pro, has the stronger outline. Side by side from 640px up. */
+.plan-choice {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .plan-choice {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+}
+.plan-choice__card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--cp-line);
+  border-radius: 16px;
+  background: var(--cp-surface-muted);
+}
+.plan-choice__card--top {
+  border-color: var(--cp-ink);
+  background: var(--cp-card);
+}
+.plan-choice__name {
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 800;
+}
+.plan-choice__tagline {
+  margin: 2px 0 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.plan-choice__price {
+  margin: 14px 0 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-dialog-title);
+  font-weight: 850;
+  line-height: 1.2;
+}
+.plan-choice__per {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+}
+.plan-choice__billing {
+  margin: 2px 0 14px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-label);
+}
+.plan-choice__promise {
+  margin: 8px 0 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-label);
+}
+.plan-choice__rule {
+  margin: 16px 0 12px;
+  border: 0;
+  border-top: 1px solid var(--cp-line);
+}
+.plan-choice__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.plan-choice__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+}
+
 /* With Studio live, both cards share one hierarchy (Amelia, 2026-12-10):
    the plan's name, what it's for, its price, a rule, its list, and for
    Studio a line over the button saying the book can be previewed first. */

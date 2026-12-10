@@ -14,23 +14,11 @@ import { DEFAULT_PRO_CYCLE, PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } f
 import { ADD_MORE_PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
-
-/** Studio's card, said in the dialog's own short words: everything in Pro
-    first, then what a book gets (Amelia, 2026-12-10). */
-const STUDIO_ADD_MORE_BENEFITS = [
-  "Everything in Pro",
-  "Custom covers and chapters",
-  "Flexible cookbook layouts",
-  "Unlimited cookbook downloads",
-] as const;
+import { PLAN_TAGLINE, STUDIO_CARD_BENEFITS, STUDIO_CARD_REMINDER } from "@/lib/studioUpgradeCopy";
 
 /** Over Studio's button: their own book comes together before they pay,
     without calling it a trial (Amelia, 2026-12-10). */
 const STUDIO_PREVIEW_NOTE = "Add your recipes and preview your cookbook before subscribing.";
-
-/** Monthly Studio's promise (lib/studioProduct.ts STUDIO_MONTHLY_PROMISE),
-    short enough for a card. Same promise, kept by lib/studioDoneReminder.ts. */
-const STUDIO_DIALOG_REMINDER = "When you download it, we'll remind you that you can switch to Pro or cancel.";
 
 /**
  * What "Add more" on free recipe cards opens (Amelia, 2026-12-07): a paywall
@@ -175,7 +163,7 @@ export function AddMoreChoiceDialog({
                   </h3>
                   {cycleSwitch}
                 </div>
-                <p className="add-more-plan__tagline">For everyday recipe printing</p>
+                <p className="add-more-plan__tagline">{PLAN_TAGLINE.pro}</p>
               </div>
             ) : (
             <div className="flex flex-wrap items-center justify-between gap-cp-2">
@@ -233,7 +221,7 @@ export function AddMoreChoiceDialog({
                     </h3>
                     {studioSwitch}
                   </div>
-                  <p className="add-more-plan__tagline">For creating your own cookbooks</p>
+                  <p className="add-more-plan__tagline">{PLAN_TAGLINE.studio}</p>
                 </div>
                 <p className="add-more-plan__amount">
                   {studioCycle === "annual" ? studioAnnualPerMonth : local(STUDIO_PRICE_FALLBACKS.monthly)}{" "}
@@ -272,7 +260,7 @@ export function AddMoreChoiceDialog({
               </>
             )}
             <ul className="add-more-plan__list">
-              {(studioPlans ? STUDIO_ADD_MORE_BENEFITS : COOKBOOK_HIGHLIGHTS).map((line) => (
+              {(studioPlans ? STUDIO_CARD_BENEFITS : COOKBOOK_HIGHLIGHTS).map((line) => (
                 <li key={line}>
                   <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
                   {line}
@@ -282,7 +270,7 @@ export function AddMoreChoiceDialog({
             {studioPlans && (
               <p className="add-more-plan__preview mt-auto">
                 {STUDIO_PREVIEW_NOTE}
-                {studioCycle === "monthly" && <> {STUDIO_DIALOG_REMINDER}</>}
+                {studioCycle === "monthly" && <> {STUDIO_CARD_REMINDER}</>}
               </p>
             )}
             <button
