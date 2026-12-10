@@ -13,6 +13,8 @@ import { proCycleToOpenOn } from "@/lib/blackFriday";
 import { DEFAULT_PRO_CYCLE, PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
 import { ADD_MORE_PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
+import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
 
 /**
  * What "Add more" on free recipe cards opens (Amelia, 2026-12-07): a paywall
@@ -179,6 +181,8 @@ export function AddMoreChoiceDialog({
                 </p>
                 <p className="add-more-plan__note">Download and print it as often as you like.</p>
               </>
+            ) : STUDIO_LIVE ? (
+              <StudioCookbookPrice variant="plan" />
             ) : (
               <>
                 {cookbookPrice && (
