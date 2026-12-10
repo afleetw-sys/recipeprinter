@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createElement, isValidElement, type ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetPostPrintDialogForTest } from "@/lib/postPrintDialog";
 
 /* Characterizes the save EFFECTS in app/print/page.tsx by rendering the real page
@@ -307,6 +307,15 @@ function seedRecipes(count: number) {
     JSON.stringify({ ids: items.map((item) => item.id) }),
   );
 }
+
+// The print page's module graph is loaded once, here, not inside the first
+// test: cold, it took most of that test's 5 seconds, and with the whole suite
+// running at once it went over, timing that test out and failing every test
+// after it in this file (seen 2026-12-10, one full run in two, before and
+// after the Studio work alike).
+beforeAll(async () => {
+  await import("@/app/print/page");
+}, 60_000);
 
 async function renderPrintPage() {
   const { default: PrintPage } = await import("@/app/print/page");
