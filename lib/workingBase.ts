@@ -74,6 +74,12 @@ type WorkingCopyPart = "queue" | "meta";
 const unstoredParts = new Set<WorkingCopyPart>();
 let unstoredReported = false;
 
+/** Whether every part of the tab's copy is stored, so the stored copy holds at
+    least what the page holds now. */
+export function workingCopyStored(): boolean {
+  return unstoredParts.size === 0;
+}
+
 /** Called after every write of the tab's copy of the recipes or the book. */
 export function noteWorkingCopyStored(part: WorkingCopyPart, stored: boolean): void {
   if (stored) {
