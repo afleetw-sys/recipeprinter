@@ -39,11 +39,16 @@ import { gzipSync } from "node:zlib";
  * cross a hook or a pane are object keys the minifier can't shorten (about 17 kB), plus new domain
  * rules (about 5 kB). Load and interactions measured the same as production at 12 to 400 recipes
  * (docs/architecture-report-2026-12.md, "Bundle sizes"). Lower it again if the page shrinks.
+ *
+ * / raised 230 -> 232 on 2026-12-10: every import now counts toward the 10 free
+ * ones, recipe-app picks included (Amelia), so the queue the homepage loads
+ * meters Paprika and CookPilot picks (lib/queue.ts addReadyRecipes, about 1 kB).
+ * CI measured 231. Nothing else grew.
  */
 const BUDGETS_KB = {
   "/print/page": 480,
   "/projects/page": 278,
-  "/page": 230,
+  "/page": 232,
 };
 /** Every other route. The largest today is /account at 266. */
 const DEFAULT_BUDGET_KB = 270;
