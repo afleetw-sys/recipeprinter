@@ -28,9 +28,26 @@ site and creates no person, so it can't pollute production analytics.
 | `project_save_failed` by `reason` | A few `offline` / `timeout` | Any `permission`; any `too_large`; 5+ people a day on `other` or `timeout` | `permission`: rules or sign-in broken, urgent. `too_large`: a real customer hit the one-document limit; start roadmap A-5 now. `conflict`: two tabs or devices; a jump after the release is the reload fix showing conflicts that used to be overwritten silently, expected at a low level |
 | `project_size_warning` | None yet (largest book is 175 recipes, ~40% of the limit) | Any | Roadmap A-5's trigger. Note the recipe count and KB |
 | `working_draft_backup_failed` | Rare | 3+ people a week | The device's storage is full (the device shelf shares it). A large book is then only in the tab. Plan trimming the shelf or moving it to IndexedDB |
+| `working_copy_unstored` by `part` | None yet (new) | 3+ people a week | The tab couldn't store its own copy of a big book (`queue` or `meta`), so a reload can't bring back what's on screen. Usually the same full storage as a backup failure; check the two together |
 | `$exception` with `uncaught` set | Unknown until the first week | After week one: a new message reaching 5+ people a day | Week one is mostly browser-extension and third-party noise. Add those messages to `IGNORED_UNCAUGHT` in `lib/analytics.ts`, then treat what's left as real |
 | `unsaved_edits_recovered` | ~1 a week | Over 5 a week | The reload fix makes device copies win more often when they hold real edits. A jump with no matching save failures would mean copies are being marked unsaved wrongly |
 | `print_attempt` | ~170 a week, ~55% phone or tablet | A fall of over 30% week on week that the season doesn't explain | Not changed by this release; watched because `/print` changed |
+
+## Automatic alerts
+
+Every signal above with an "Act when" is also checked automatically by the private
+`recipeprinter-monitor` repo (`checks/reliability.mjs`, workflow `reliability`), read-only like the
+report. A red run is the alert: GitHub emails it. Its `SIGNALS` table is the source of truth for the
+numbers; change them there.
+
+| Checked | Raises on |
+|---|---|
+| Hourly (urgent) | Any `permission` save failure; any `book_identity_anomaly`; `cookbook_export_failed` (not `sign_in`) for 2+ people in 24 hours; `card_download_failed` over 10% of 5+ attempts with 2+ people failing |
+| Daily, 12:40 UTC | `too_large` save (1+ a week); `timeout`/`other` saves (5+ people a day); uncaught errors (5+ people a day); crash screens (3+ a day); `working_draft_backup_failed` or `working_copy_unstored` (3+ people a week each); `project_capacity_reached` (1+ a week); `print_attempt` ending `cap` or `threw`, Google app left out (4+ people a day); `import_meter_unavailable` (5+ a day); imports failing on our side, `backend_unavailable`/`timeout`/`unknown` (4+ a day); all import failures over 40% of 20+ started |
+
+A signal only raises when one of its events arrived since the last run, so one old event never
+keeps it red. It needs the `POSTHOG_PERSONAL_API_KEY` repository secret; until then it skips.
+Internal sessions (`?internal`) are left out.
 
 ## Check-ins after shipping
 

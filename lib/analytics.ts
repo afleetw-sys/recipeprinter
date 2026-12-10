@@ -766,6 +766,8 @@ type EventProps = {
       (lib/workingDraft.ts), once per page load: storage full or unavailable.
       `kb` is the size of the backup that didn't fit. */
   working_draft_backup_failed: { kb: number };
+  /** The tab couldn't store its copy of the recipes or the book (lib/workingBase). Once per page. */
+  working_copy_unstored: { part: "queue" | "meta" };
   /** A prepared file's user-gesture download was started. Browsers expose no
       reliable completion signal, so this deliberately does not say finished. */
   cookbook_export_download_started: {
