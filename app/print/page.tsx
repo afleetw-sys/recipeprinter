@@ -70,7 +70,7 @@ import {
   PRINT_PREVIEW_STABILITY_MS,
 } from "@/lib/printErrorRecovery";
 import { hasPendingImport } from "@/lib/pendingImport";
-import { isWebKitPrinter } from "@/lib/printGesture";
+import { isIOSPrinter, isWebKitPrinter } from "@/lib/printGesture";
 import { shouldShowPostPrintDialog } from "@/lib/postPrintDialog";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { shouldSaveOnLeave } from "@/lib/printAutosave";
@@ -1292,8 +1292,11 @@ function PrintPage() {
   useEffect(() => {
     if (!isWebKitPrinter()) return;
     const root = document.documentElement;
-    root.classList.add("rp-webkit-print");
-    return () => root.classList.remove("rp-webkit-print");
+    // iOS also keeps a smaller box than the paper for the page, under its
+    // own URL/date footer, so Letter pages get a box shaped for that too.
+    const classes = isIOSPrinter() ? ["rp-webkit-print", "rp-ios-print"] : ["rp-webkit-print"];
+    root.classList.add(...classes);
+    return () => root.classList.remove(...classes);
   }, []);
   // Opens Add on arrival. `openAddRecipeBelow` comes from useAddFlow further
   // down (app/print/features/add); this effect is read after render, and stays

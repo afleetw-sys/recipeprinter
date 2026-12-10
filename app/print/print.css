@@ -12346,6 +12346,27 @@ img[data-photo-zoom] {
     padding-top: 0 !important;
   }
 
+  /* …and on an iPhone or iPad, a Letter box shaped for Safari's printable area.
+
+     iPhone Safari always prints its own URL, date and page number, and keeps
+     only 532 x ~655pt of a Letter sheet for the page (lib/printAreaRecordings.ts,
+     recorded on iOS 17.5, 18.0 and 26.5). It fits the document's width to the
+     532pt and gives each page 655/532 of that width in height, so the
+     sheet-wide 8.5in box above held only ~10.46in: the 10.89in card box spilled
+     onto a second sheet with nothing on it but Safari's footer, "Pages 1-2" for
+     every recipe (2026-12-09).
+
+     0.75in wider buys a page ~11.08in tall, with room to spare. It is the same
+     uniform shrink WebKit already applies, only a little more of it (the card
+     prints ~6% smaller): no transform, nothing re-laid out, the art drawn as
+     vectors as before. Only iOS gets this class; Mac Safari, Chrome, Android
+     and the PDF keep the sheet-wide box. */
+  .rp-ios-print .recipe-page-deck:not(.recipe-page-deck--book):not(.rp-exporting)
+    .recipe-print-preview--letter:not(.recipe-print-preview--book-preset)
+    .recipe-card-page:not(.recipe-card-page--image) {
+    width: calc(var(--recipe-card-width) + 0.75in) !important;
+  }
+
   /* On Safari, a recipe card is never fragmented — not even in its head.
 
      WebKit paginates during layout against a page height of its own, which
@@ -14469,6 +14490,13 @@ img[data-photo-zoom] {
     page-break-inside: avoid;
     break-after: page;
     page-break-after: always;
+  }
+
+  /* On an iPhone or iPad, 0.75in wider: Safari's printable area holds only
+     ~10.46in of an 8.5in-wide page, so the 10.5in page spilled a sheet with
+     only Safari's footer on it. See the Letter card's `.rp-ios-print` box. */
+  .rp-ios-print .rp-twoup .rp-twoup__page {
+    width: 9in;
   }
 
   .rp-twoup__page--last {
