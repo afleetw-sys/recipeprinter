@@ -275,6 +275,38 @@ describe("giving up and being overtaken", () => {
     expect(h.refs.projectRevision.current).toBe(2);
   });
 
+  it("keeps waiting while photos are still uploading, and gives up only once they stall", async () => {
+    // Reported 2026-12-10: a 165-photo Paprika book on an iPhone said
+    // "Couldn't save" three times, because uploading its photos took longer
+    // than the deadline even though every photo was arriving.
+    const listeners = new Set<() => void>();
+    const progress = () => listeners.forEach((listener) => listener());
+    const watchPhotoUploads = (listener: () => void) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    };
+    const uploads = deferred<{ photos: object; uploadedRecipeImages: Map<string, string>; uploadedUrls: Map<string, string> }>();
+    const materializePhotos = vi.fn(() => uploads.promise);
+    const h = makeHarness(makeRefs(), { materializePhotos: materializePhotos as never, watchPhotoUploads } as never);
+    void writeProject(makePending(), h.ctx);
+
+    // Three deadlines' worth of uploading, a photo arriving every 20s.
+    for (let elapsed = 0; elapsed < SAVE_TIMEOUT_MS * 3; elapsed += 20_000) {
+      await vi.advanceTimersByTimeAsync(20_000);
+      progress();
+    }
+    expect(h.statuses).not.toContain("error");
+    expect(materializePhotos).toHaveBeenCalledTimes(1);
+
+    // Nothing arrives for a whole deadline: the usual second try begins.
+    await vi.advanceTimersByTimeAsync(SAVE_TIMEOUT_MS + 1);
+    expect(materializePhotos).toHaveBeenCalledTimes(2);
+
+    uploads.resolve({ photos: {}, uploadedRecipeImages: new Map(), uploadedUrls: new Map() });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(h.statuses.at(-1)).toBe("saved");
+  });
+
   it("stops claiming once the second try misses the deadline too: reports an error, frees the latch, records nothing as saved", async () => {
     const never = new Promise<never>(() => undefined);
     const adoptProject = vi.fn(() => never);
