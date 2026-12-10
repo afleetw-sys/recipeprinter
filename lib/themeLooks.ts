@@ -1,3 +1,4 @@
+import { DEFAULT_ART_SCALE, hasSizeableArt, normalizeArtScale, type ArtScale } from "@/lib/artScale";
 import { DEFAULT_FONT_SCALE, normalizeFontScale, type FontScale } from "@/lib/fontScale";
 import { DEFAULT_PHOTO_SCALE, legacyPhotoScale, normalizePhotoScale, type PhotoScale } from "@/lib/photoScale";
 import { hasThemeBackgroundColor, RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
@@ -26,6 +27,8 @@ import type { RecipePrintTemplate } from "@/types/recipe";
 export interface ThemeLook {
   fontScale?: FontScale;
   photoScale?: PhotoScale;
+  /** The theme's illustration's size (lib/artScale.ts). */
+  artScale?: ArtScale;
   /** Absent: the theme's own accent (lib/themeAccent.ts). */
   accent?: AccentColor;
   /** Poster: one band color for every recipe. Absent: they take turns. */
@@ -50,6 +53,7 @@ export type ThemeLooks = Partial<Record<RecipePrintTemplate, ThemeLook>>;
 export interface ResolvedThemeLook {
   fontScale: FontScale;
   photoScale: PhotoScale;
+  artScale: ArtScale;
   /** null: the theme's own accent. */
   accent: AccentColor | null;
   /** null: taking turns. */
@@ -66,6 +70,7 @@ export interface ResolvedThemeLook {
 export const DEFAULT_THEME_LOOK: ResolvedThemeLook = {
   fontScale: DEFAULT_FONT_SCALE,
   photoScale: DEFAULT_PHOTO_SCALE,
+  artScale: DEFAULT_ART_SCALE,
   accent: null,
   posterColor: null,
   utensil: null,
@@ -80,6 +85,7 @@ export function lookFor(looks: ThemeLooks, template: RecipePrintTemplate): Resol
   return {
     fontScale: look?.fontScale ?? DEFAULT_FONT_SCALE,
     photoScale: look?.photoScale ?? DEFAULT_PHOTO_SCALE,
+    artScale: look?.artScale ?? DEFAULT_ART_SCALE,
     accent: look?.accent ?? null,
     posterColor: look?.posterColor ?? null,
     utensil: look?.utensil ?? null,
@@ -111,6 +117,7 @@ export function isProCustomized(look: ResolvedThemeLook): boolean {
   return (
     look.fontScale !== DEFAULT_FONT_SCALE ||
     look.photoScale !== DEFAULT_PHOTO_SCALE ||
+    look.artScale !== DEFAULT_ART_SCALE ||
     look.accent !== null ||
     look.posterColor !== null ||
     look.utensil !== null ||
@@ -129,6 +136,7 @@ export function withLook(
 ): ThemeLooks {
   const next = { ...lookFor(looks, template), ...change };
   if (!hasThemeBackgroundColor(template)) next.background = null;
+  if (!hasSizeableArt(template)) next.artScale = DEFAULT_ART_SCALE;
   // Picking the theme's own font is going back to it, not a change.
   const own = ownFonts(template);
   if (next.titleFont === own.title) next.titleFont = null;
@@ -139,6 +147,7 @@ export function withLook(
   const look: ThemeLook = {};
   if (next.fontScale !== DEFAULT_FONT_SCALE) look.fontScale = next.fontScale;
   if (next.photoScale !== DEFAULT_PHOTO_SCALE) look.photoScale = next.photoScale;
+  if (next.artScale !== DEFAULT_ART_SCALE) look.artScale = next.artScale;
   if (next.accent !== null) look.accent = next.accent;
   if (next.posterColor !== null) look.posterColor = next.posterColor;
   if (next.utensil !== null) look.utensil = next.utensil;
@@ -161,10 +170,11 @@ export function normalizeThemeLooks(stored: unknown, legacy: { fontScale?: unkno
     for (const option of RECIPE_PRINT_TEMPLATE_OPTIONS) {
       const raw = (stored as Record<string, unknown>)[option.id];
       if (!raw || typeof raw !== "object") continue;
-      const { fontScale, photoScale, accent, posterColor, utensil, stacked, background, titleFont, textFont } = raw as Record<string, unknown>;
+      const { fontScale, photoScale, artScale, accent, posterColor, utensil, stacked, background, titleFont, textFont } = raw as Record<string, unknown>;
       looks = withLook(looks, option.id, {
         fontScale: normalizeFontScale(fontScale),
         photoScale: normalizePhotoScale(photoScale),
+        artScale: normalizeArtScale(artScale),
         accent: normalizeAccent(accent, option.id),
         posterColor: option.id === "poster" ? normalizePosterColor(posterColor) : null,
         utensil: option.id === "supper" ? normalizeUtensil(utensil) : null,

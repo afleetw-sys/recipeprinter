@@ -1,11 +1,12 @@
 import type { PrintCardSize, RecipePrintTemplate } from "@/components/RecipeCardPrint";
 import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
+import { DEFAULT_ART_SCALE } from "@/lib/artScale";
 import { DEFAULT_PHOTO_SCALE } from "@/lib/photoScale";
 import type { ProjectMeta } from "@/lib/project";
 import { withLook, type ThemeLooks } from "@/lib/themeLooks";
 import type { ToastAction } from "@/lib/useToast";
 
-type ElementStyle = { textSize?: number };
+type ElementStyle = { textSize?: number; partScale?: number };
 
 /**
  * The Pro dialog's "go back to free" link (Amelia, 2026-12-07): puts back
@@ -47,12 +48,12 @@ export function revertProChoices({
   showToast: (message: string, action?: ToastAction | null) => void;
 }) {
   const before = { template, cardSize, themeLooks };
-  const resizedParts: Array<{ page: string; element: string; textSize: number }> = [];
+  const resizedParts: Array<{ page: string; element: string; size: ElementStyle }> = [];
   if (fontScaleLocked) {
     for (const [page, look] of Object.entries(meta.pageLooks ?? {})) {
       for (const [element, style] of Object.entries(look.elements ?? {})) {
-        if (style.textSize !== undefined && style.textSize !== 1) {
-          resizedParts.push({ page, element, textSize: style.textSize });
+        if ((style.textSize !== undefined && style.textSize !== 1) || (style.partScale !== undefined && style.partScale !== 1)) {
+          resizedParts.push({ page, element, size: { textSize: style.textSize, partScale: style.partScale } });
         }
       }
     }
@@ -60,6 +61,7 @@ export function revertProChoices({
   const freeLook = {
     fontScale: DEFAULT_FONT_SCALE,
     photoScale: DEFAULT_PHOTO_SCALE,
+    artScale: DEFAULT_ART_SCALE,
     accent: null,
     posterColor: null,
     utensil: null,
@@ -73,7 +75,7 @@ export function revertProChoices({
   // The theme the deck ends on, so a Document look someone once customized
   // can't put a new lock in place of the old one.
   if (fontScaleLocked || themeLocked) setThemeLooks((looks) => withLook(looks, nextTemplate, freeLook));
-  for (const part of resizedParts) setElementStyle(part.page, part.element, { textSize: undefined });
+  for (const part of resizedParts) setElementStyle(part.page, part.element, { textSize: undefined, partScale: undefined });
   close();
   const verb = trigger === "download_button" ? "download" : "print";
   showToast(`Back to free settings. Ready to ${verb}.`, {
@@ -82,7 +84,7 @@ export function revertProChoices({
       if (before.template !== nextTemplate) pickTemplate(before.template);
       setCardSize(before.cardSize);
       setThemeLooks(before.themeLooks);
-      for (const part of resizedParts) setElementStyle(part.page, part.element, { textSize: part.textSize });
+      for (const part of resizedParts) setElementStyle(part.page, part.element, part.size);
     },
   });
 }

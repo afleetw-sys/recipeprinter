@@ -34,5 +34,8 @@ export function normalizeFontScale(value: unknown): FontScale {
     Normal, so a default card's markup is unchanged. */
 export function fontScaleVars(scale: FontScale | undefined): CSSProperties | undefined {
   if (!scale || scale === DEFAULT_FONT_SCALE) return undefined;
-  return { "--recipe-font-scale": scale } as CSSProperties;
+  // Twice: `--recipe-font-scale` is what the type is sized by, and every part
+  // with a size of its own replaces it for itself (lib/pageLooks.tsx
+  // `partScaleVars`), multiplying this untouched copy.
+  return { "--recipe-font-scale": scale, "--recipe-book-font-scale": scale } as CSSProperties;
 }

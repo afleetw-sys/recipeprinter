@@ -22,6 +22,8 @@ import {
   MIN_TEXT_SIZE,
   RECIPES_ADDRESS,
   ownPageElements,
+  partScaleOf,
+  type ElementStyle,
   type PageLooks,
 } from "@/lib/pageLooks";
 
@@ -239,15 +241,15 @@ export function TextFieldToolbar({
           getNode={() =>
             field.isConnected ? field.closest<HTMLElement>("[data-element][data-element-page]") : elementByAddress()
           }
-          size={ownPageElements(elementSize.styles, elementPage)?.[elementName]?.textSize}
+          style={ownPageElements(elementSize.styles, elementPage)?.[elementName]}
           // A recipe page's Default is the size every recipe's part has, and a
           // chapter page's every chapter's (Customize theme's Fine-tune
           // sizes), when one is set.
-          defaultScale={
+          defaultStyle={
             elementPage.startsWith("recipe:")
-              ? ownPageElements(elementSize.styles, RECIPES_ADDRESS)?.[elementName]?.textSize
+              ? ownPageElements(elementSize.styles, RECIPES_ADDRESS)?.[elementName]
               : elementPage.startsWith("section:")
-                ? ownPageElements(elementSize.styles, CHAPTERS_ADDRESS)?.[elementName]?.textSize
+                ? ownPageElements(elementSize.styles, CHAPTERS_ADDRESS)?.[elementName]
                 : undefined
           }
           proMarked={elementSize.proMarked}
@@ -617,9 +619,12 @@ const ELEMENT_LABELS: Record<string, string> = {
   "back-credit": "Credit",
 };
 
-/** The sizes the list offers, in points, before it's cut to what this
-    element allows and its Default is put in its place. */
-const SIZE_PRESETS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48, 56, 64, 72, 80, 96];
+/** The sizes the list offers, as multiples of the element's Default: as many
+    steps down as up, each pair the same distance apart (a fifth smaller is a
+    quarter bigger), so a part that starts small isn't offered nine sizes up
+    and two down, as a list of fixed points sizes did. Any size between the
+    limits can still be typed. */
+const SIZE_STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 2];
 
 /**
  * This element's text size, the way a design app sets one: a box showing the
@@ -630,16 +635,17 @@ const SIZE_PRESETS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28
  * the book.
  *
  * Points because that's what a printed size is measured in, the number Word
- * and Google Docs show. Stored as a multiple of the theme's Normal size
- * (lib/pageLooks.tsx), so everything inside the element (an ingredients list's
+ * and Google Docs show. Stored as a multiple of the book's Text size
+ * (`partScale`, lib/pageLooks.tsx), so Text size still moves a part with a
+ * size of its own, and everything inside the element (an ingredients list's
  * headings, a step's number) grows with its main text.
  */
 export function SizeDropdown({
   partLabel,
   partHeading = true,
   getNode,
-  defaultScale,
-  size,
+  defaultStyle,
+  style,
   maxScale = MAX_TEXT_SIZE,
   proMarked,
   onChange,
@@ -651,46 +657,49 @@ export function SizeDropdown({
       named beside the dropdown (Customize theme's Fine-tune sizes). */
   partHeading?: boolean;
   getNode: () => HTMLElement | null;
-  /** The size this element has with no size of its own, when it isn't simply
-      what it inherits from around it (a recipe part set for every recipe;
-      the book's Text size, for Customize theme's own rows). */
-  defaultScale?: number;
-  size: number | undefined;
-  /** The biggest it can go, as a multiple of its Normal size, where a part
-      has less room than MAX_TEXT_SIZE (the page footer's). */
+  /** The style that sets this element's size when it has none of its own,
+      where that isn't simply what it inherits from around it: the part's
+      size for every recipe, or every chapter. */
+  defaultStyle?: ElementStyle;
+  /** The element's own style, whose size this sets. */
+  style: ElementStyle | undefined;
+  /** The biggest it can go, as a multiple of the book's Text size, where a
+      part has less room than MAX_TEXT_SIZE (the page footer's). */
   maxScale?: number;
   proMarked: boolean;
   onChange: (size: number | undefined) => void;
 }) {
-  // The element as drawn: its biggest text, and the scale it's drawn at (its
-  // own size, or the book's). Their ratio is its size at the theme's Normal,
-  // which stays true while a change is still on its way to the page. The
-  // book's scale is what the element inherits, read above its own.
+  // The element as drawn: its biggest text, and the multiple of the book's
+  // Text size it's drawn at. Their ratio is its size at 1x, which stays true
+  // while a change is still on its way to the page. The book's Text size is
+  // on the page (`--recipe-book-font-scale`); a part's size is its own, the
+  // one set for every recipe or chapter, or else what it sits inside (an
+  // ingredients list's headings follow the list).
   const node = getNode();
-  const scaleOf = (el: Element | null | undefined) =>
-    el ? parseFloat(getComputedStyle(el).getPropertyValue("--recipe-font-scale")) || 1 : 1;
-  const drawnScale = scaleOf(node);
-  const bookScale = defaultScale ?? scaleOf(node?.parentElement);
-  const normalPoints = node ? printedPoints(node) / drawnScale : 0;
-  // With no size of its own it's at its Default: the one given, or else the
-  // size it's drawn at (which is then the one it inherits).
-  const shownPoints = roundHalf(normalPoints * (size ?? defaultScale ?? drawnScale));
-  const defaultPoints = roundHalf(normalPoints * bookScale);
-  const minPoints = roundHalf(normalPoints * MIN_TEXT_SIZE);
-  const maxPoints = roundHalf(normalPoints * maxScale);
+  const numberVar = (el: Element | null | undefined, name: string) =>
+    el ? parseFloat(getComputedStyle(el).getPropertyValue(name)) || undefined : undefined;
+  const bookScale = numberVar(node, "--recipe-book-font-scale") ?? 1;
+  const own = partScaleOf(style, bookScale);
+  const defaultPart = partScaleOf(defaultStyle, bookScale) ?? numberVar(node?.parentElement, "--recipe-part-scale") ?? 1;
+  const drawnPart = own ?? defaultPart;
+  const unitPoints = node ? printedPoints(node) / drawnPart : 0;
+  const shownPoints = roundHalf(unitPoints * drawnPart);
+  const defaultPoints = roundHalf(unitPoints * defaultPart);
+  const minPoints = roundHalf(unitPoints * MIN_TEXT_SIZE);
+  const maxPoints = roundHalf(unitPoints * maxScale);
 
   const [draft, setDraft] = useState<string | null>(null);
   const [openAt, setOpenAt] = useState<MenuAnchor | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const setPoints = (points: number) => {
-    if (!Number.isFinite(points) || normalPoints <= 0) return;
+    if (!Number.isFinite(points) || unitPoints <= 0) return;
     // The Default size is following the book, not a size of its own.
     if (roundHalf(points) === defaultPoints) {
       onChange(undefined);
       return;
     }
-    const scale = Math.min(maxScale, Math.max(MIN_TEXT_SIZE, points / normalPoints));
+    const scale = Math.min(maxScale, Math.max(MIN_TEXT_SIZE, points / unitPoints));
     onChange(Math.round(scale * 1000) / 1000);
   };
   const commitDraft = () => {
@@ -701,7 +710,11 @@ export function SizeDropdown({
   };
 
   const sizes = Array.from(
-    new Set([...SIZE_PRESETS.filter((points) => points >= minPoints && points <= maxPoints), defaultPoints, shownPoints]),
+    new Set([
+      ...SIZE_STEPS.map((step) => roundHalf(defaultPoints * step)).filter((points) => points >= minPoints && points <= maxPoints),
+      defaultPoints,
+      shownPoints,
+    ]),
   ).sort((a, b) => a - b);
 
   // While the list is open, typing a size types it here, not into the line
@@ -797,7 +810,7 @@ export function SizeDropdown({
           </span>
           <ChevronDownIcon size={ICON_SIZE.xs} aria-hidden />
         </button>
-        {proMarked && size !== undefined && size !== DEFAULT_FONT_SCALE && (
+        {proMarked && own !== undefined && own !== DEFAULT_FONT_SCALE && (
           <ProBadge variant="inline" label={false} tooltip="This text size is Pro" />
         )}
       </span>
@@ -810,7 +823,7 @@ export function SizeDropdown({
           sizes={sizes}
           current={shownPoints}
           defaultPoints={defaultPoints}
-          freePoints={proMarked ? [defaultPoints, roundHalf(normalPoints)] : null}
+          freePoints={proMarked ? [defaultPoints, roundHalf(unitPoints)] : null}
           onPick={(points) => {
             setOpenAt(null);
             setDraft(null);

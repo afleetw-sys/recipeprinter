@@ -1676,7 +1676,7 @@ export function PrintDeck(props: PrintDeckProps) {
             introReset={activeIntroReset}
             elementSize={{
               styles: projectMeta.meta.pageLooks,
-              onChange: (page, element, size) => projectMeta.setElementStyle(page, element, { textSize: size }),
+              onChange: (page, element, size) => projectMeta.setElementStyle(page, element, { partScale: size, textSize: undefined }),
               proMarked: textSizeProMarked,
             }}
           />
