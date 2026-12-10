@@ -610,12 +610,35 @@
   font-weight: 850;
   line-height: 1.2;
 }
-/* Studio's price under "Free to start" (Studio plans, AddMoreChoiceDialog). */
-.add-more-plan__then {
+/* With Studio live, both cards share one hierarchy (Amelia, 2026-12-10):
+   the plan's name, what it's for, its price, a rule, its list, and for
+   Studio a line over the button saying the book can be previewed first. */
+.add-more-plan__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.add-more-plan__title {
   margin: 0;
   color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 800;
+}
+.add-more-plan__tagline {
+  margin: 0;
+  color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
-  font-weight: 700;
+}
+.add-more-plan__rule {
+  margin: 12px 0 2px;
+  border: 0;
+  border-top: 1px solid var(--cp-line);
+}
+.add-more-plan__preview {
+  margin: 0 0 10px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
 }
 .add-more-plan__per {
   color: var(--cp-ink-soft);
