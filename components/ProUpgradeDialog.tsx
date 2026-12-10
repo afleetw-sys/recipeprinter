@@ -34,7 +34,7 @@ import {
 } from "@/lib/blackFriday";
 
 const PRO_CYCLE_LABEL: Record<ProBillingCycle, string> = {
-  annual: "Annual",
+  annual: "Yearly",
   monthly: "Monthly",
 };
 
@@ -345,6 +345,21 @@ export function ProUpgradeDialog({
   // beside it (Amelia, 2026-12-10, after Canva's): every plan offered is a
   // row with its price. Before then, the dialog is as it was.
   const planRows = !gift && STUDIO_LIVE;
+  // The fine print: billing terms, or monthly Studio's promise.
+  const disclosure = (
+    <p className="text-center text-cp-label text-ink-soft">
+      {/* What the sale price turns into, said once, in the fine print.
+          Monthly Studio's promise replaces "cancel any time", which it
+          already says. */}
+      {planRows && studio && selectedCycle === "monthly" && !onSwitchPlan
+        ? STUDIO_MONTHLY_PROMISE
+        : studio && onSwitchPlan
+        ? "Studio starts today, and you're refunded for the Pro time you haven't used."
+        : saleLive && selectedCycle === "monthly"
+          ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
+          : "Cancel any time from Settings."}
+    </p>
+  );
 
   // Signing in is the ordinary sign-in dialog, the same one every other
   // door opens (Amelia, 2026-11-22), not a form inside this one beside the
@@ -590,6 +605,17 @@ export function ProUpgradeDialog({
               at its own period. */}
           {planRows && (
             <div className="flex flex-col gap-cp-2">
+              {/* The period, above the plans but small: for the plan picked,
+                  which keeps its own (Pro yearly, Studio monthly to start). */}
+              <div className="flex justify-end">
+                <SegmentedControl
+                  label={`${PLAN_NAME[selectedPlan]} billing`}
+                  className="segmented-control--compact"
+                  value={selectedCycle}
+                  onChange={selectCycle}
+                  options={planCycles.map((cycle) => ({ id: cycle, label: PRO_CYCLE_LABEL[cycle] }))}
+                />
+              </div>
               <div role="radiogroup" aria-label="Plan" className="plan-pick">
                 {offer.plans.map((plan) => {
                   const { amount, note, onSale } = planPrice(plan);
@@ -627,17 +653,6 @@ export function ProUpgradeDialog({
                     </div>
                   );
                 })}
-              </div>
-              {/* The period, second: small, for the plan picked, which
-                  keeps its own (Pro annual, Studio monthly to start). */}
-              <div className="flex justify-end">
-                <SegmentedControl
-                  label={`${PLAN_NAME[selectedPlan]} billing`}
-                  className="segmented-control--compact"
-                  value={selectedCycle}
-                  onChange={selectCycle}
-                  options={planCycles.map((cycle) => ({ id: cycle, label: PRO_CYCLE_LABEL[cycle] }))}
-                />
               </div>
             </div>
           )}
@@ -711,6 +726,9 @@ export function ProUpgradeDialog({
               <span>{STUDIO_MONTHLY_PROMISE}</span>
             </p>
           )}
+          {/* With the plans, what you'll pay and how it ends sits right
+              above the button (Amelia, 2026-12-10). */}
+          {planRows && disclosure}
           <button
             type="button"
             className="btn btn-primary w-full"
@@ -739,18 +757,7 @@ export function ProUpgradeDialog({
               {freeWayAction(freeWay.label)}
             </button>
           )}
-          <p className="text-center text-cp-label text-ink-soft">
-            {/* What the sale price turns into, said once, in the fine print.
-                Monthly Studio's promise replaces "cancel any time", which it
-                already says. */}
-            {planRows && studio && selectedCycle === "monthly" && !onSwitchPlan
-              ? STUDIO_MONTHLY_PROMISE
-              : studio && onSwitchPlan
-              ? "Studio starts today, and you're refunded for the Pro time you haven't used."
-              : saleLive && selectedCycle === "monthly"
-                ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
-                : "Cancel any time from Settings."}
-          </p>
+          {!planRows && disclosure}
           {/* Before Studio, the free cookbook is its own line here. */}
           {onMakeCookbook && !STUDIO_LIVE && (
             <p className="text-center text-cp-label text-ink-soft">

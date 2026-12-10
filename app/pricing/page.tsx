@@ -199,7 +199,7 @@ export default function PricingPage() {
               <PriceText>{`${PRO_MONTHLY_PRICE_FALLBACK} or ${PRO_ANNUAL_PRICE_FALLBACK}`}</PriceText>
             </p>
             <p className="text-cp-small text-ink-soft">
-              Annual saves <AnnualSavingsPercent />%. Cancel any time from Settings.
+              Yearly saves <AnnualSavingsPercent />%. Cancel any time from Settings.
             </p>
             <PlanList items={PRO_BENEFITS} />
             <div className="mt-cp-6">

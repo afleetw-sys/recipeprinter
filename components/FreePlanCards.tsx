@@ -17,12 +17,12 @@ import type { PaidPlan } from "@/lib/upgradeOffer";
 const CYCLE_OPTIONS = (first: ProBillingCycle) =>
   first === "annual"
     ? [
-        { id: "annual" as const, label: "Annual" },
+        { id: "annual" as const, label: "Yearly" },
         { id: "monthly" as const, label: "Monthly" },
       ]
     : [
         { id: "monthly" as const, label: "Monthly" },
-        { id: "annual" as const, label: "Annual" },
+        { id: "annual" as const, label: "Yearly" },
       ];
 
 /**
@@ -114,12 +114,12 @@ export function FreePlanCards({
               options={
                 DEFAULT_PRO_CYCLE === "annual"
                   ? [
-                      { id: "annual", label: "Annual" },
+                      { id: "annual", label: "Yearly" },
                       { id: "monthly", label: "Monthly" },
                     ]
                   : [
                       { id: "monthly", label: "Monthly" },
-                      { id: "annual", label: "Annual" },
+                      { id: "annual", label: "Yearly" },
                     ]
               }
             />

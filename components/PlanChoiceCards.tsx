@@ -56,12 +56,12 @@ export function PlanChoiceCards({
           options={
             DEFAULT_PRO_CYCLE === "annual"
               ? [
-                  { id: "annual", label: "Annual" },
+                  { id: "annual", label: "Yearly" },
                   { id: "monthly", label: "Monthly" },
                 ]
               : [
                   { id: "monthly", label: "Monthly" },
-                  { id: "annual", label: "Annual" },
+                  { id: "annual", label: "Yearly" },
                 ]
           }
         />
