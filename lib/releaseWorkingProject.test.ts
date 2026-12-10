@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { loadLocalProjects } from "@/lib/localProjects";
-import { releaseWorkingProject } from "@/lib/releaseWorkingProject";
+import { releaseWorkingProject, startInPlaceOfWorkingProject } from "@/lib/releaseWorkingProject";
 import type { ProjectMeta } from "@/lib/project";
 import type { QueueItem } from "@/types/recipe";
 import { BASE_SESSION_KEY } from "@/lib/workingDraft";
@@ -138,5 +138,54 @@ describe("releaseWorkingProject", () => {
     expect(releaseWorkingProject([failed], { sections: [] }, clear)).toBe(true);
     expect(clear).toHaveBeenCalledTimes(1);
     expect(loadLocalProjects()).toHaveLength(0);
+  });
+});
+
+/**
+ * New cookbook / New recipe cards on /projects (2026-12-09). The page released
+ * the open book and then started the new one whether or not the release
+ * worked. When the book could not be set aside (too big for the shelf, edits
+ * the account does not have yet) the queue kept its recipes and the fresh
+ * project id took them: autosave then saved the open book a second time as a
+ * new "Our Favorite Recipes". A new project only starts once the old one is
+ * out of the way, in every case the release can end in.
+ */
+describe("startInPlaceOfWorkingProject", () => {
+  it("starts a new project only when the open one was set aside", () => {
+    const session = new MemoryStorage();
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        sessionStorage: session,
+        localStorage: {
+          getItem: (key: string) => memory.getItem(key),
+          removeItem: (key: string) => memory.removeItem(key),
+          setItem: (key: string, value: string) => {
+            if (value.length > 2_000) throw new Error("QuotaExceededError");
+            memory.setItem(key, value);
+          },
+        },
+      },
+    });
+    const smallBook = [recipeItem("r1", "Sourdough")];
+    const bigBook = Array.from({ length: 40 }, (_, i) => recipeItem(`r${i}`, `Recipe ${i} `.repeat(20)));
+    const cases = [
+      { name: "filed to the shelf", items: smallBook, base: null, starts: true },
+      { name: "too big, account holds it", items: bigBook, base: { projectId: "book-a", revision: 3 }, starts: true },
+      { name: "too big, unsaved edits", items: bigBook, base: { projectId: "book-a", revision: 3, unsaved: true }, starts: false },
+      { name: "too big, never saved", items: bigBook, base: null, starts: false },
+    ];
+    for (const { name, items, base, starts } of cases) {
+      session.clear();
+      memory.clear();
+      if (base) session.setItem(BASE_SESSION_KEY, JSON.stringify(base));
+      const clear = vi.fn();
+      const start = vi.fn();
+
+      expect(startInPlaceOfWorkingProject(items, bookMeta, clear, start), name).toBe(starts);
+      expect(start, name).toHaveBeenCalledTimes(starts ? 1 : 0);
+      // Never a new project holding the old one's recipes.
+      if (starts) expect(clear, name).toHaveBeenCalledTimes(1);
+    }
   });
 });

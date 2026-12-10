@@ -35,3 +35,24 @@ export function releaseWorkingProject(
   if (items.length > 0) clear();
   return true;
 }
+
+/**
+ * Starts a new project in place of the open one, or doesn't start it at all.
+ *
+ * `start` mints a fresh project id, and autosave writes whatever the queue
+ * holds to that id. So a new project started while the open book is still in
+ * the queue is a second saved copy of that book under a new id. "New
+ * cookbook" on /projects did exactly that: it ignored the release's answer
+ * (2026-12-09). Returns whether the new project started, so the caller can say
+ * why it didn't.
+ */
+export function startInPlaceOfWorkingProject(
+  items: QueueItem[],
+  meta: ProjectMeta,
+  clear: () => void,
+  start: () => void,
+): boolean {
+  if (!releaseWorkingProject(items, meta, clear)) return false;
+  start();
+  return true;
+}
