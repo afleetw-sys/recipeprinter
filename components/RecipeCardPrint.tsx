@@ -639,6 +639,15 @@ function placeOpenedCaret(field: HTMLTextAreaElement, pending: { current: CaretR
   field.setSelectionRange(Math.min(range?.start ?? end, end), Math.min(range?.end ?? end, end));
 }
 
+/** Where the section holding line `index` starts: a section is a run of
+    consecutive lines with the same `section` (see `sectionGroups`). */
+function sectionStartIndex(items: readonly { section?: string }[], index: number): number {
+  const title = items[index]?.section?.trim() || undefined;
+  let start = index;
+  while (start > 0 && (items[start - 1]?.section?.trim() || undefined) === title) start--;
+  return start;
+}
+
 export const RecipeCardFace = memo(function RecipeCardFace({
   recipe,
   ingredients,
@@ -1625,6 +1634,12 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     if (!canEdit || !inlineEdit) {
       return <h3 {...headings} className="recipe-card__section-title">{title}</h3>;
     }
+    // A section that carries on from the card's front (or a book's previous
+    // page) has its heading drawn again here, over the first of its lines on
+    // this face. The heading is still the SECTION's, so it names the line the
+    // section starts at: named from a line in its middle, Add below, Body and
+    // clearing it all acted on that line instead (2026-12-10).
+    index = sectionStartIndex(kind === "ingredientSection" ? recipe.ingredients : recipe.instructions, index);
     const target: RecipeCardEditTarget = { kind, index };
     const isEditingThis = sameTarget(inlineEdit.editingTarget, target);
     // Unlike ingredient/step lines (real fields the whole time edit mode is
