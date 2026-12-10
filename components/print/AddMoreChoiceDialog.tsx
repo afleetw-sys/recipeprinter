@@ -13,8 +13,8 @@ import { proCycleToOpenOn } from "@/lib/blackFriday";
 import { DEFAULT_PRO_CYCLE, PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
 import { ADD_MORE_PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
-import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
+import { STUDIO_LIVE, STUDIO_MONTHLY_PROMISE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
+import { STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
 
 /**
  * What "Add more" on free recipe cards opens (Amelia, 2026-12-07): a paywall
@@ -63,7 +63,7 @@ export function AddMoreChoiceDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cycle, setCycle] = useState<ProBillingCycle>(proCycleToOpenOn);
-  const { label: local, annualPerMonth, annualTotal } = useVisitorPrices();
+  const { label: local, annualPerMonth, annualTotal, studioAnnualPerMonth, studioAnnualTotal } = useVisitorPrices();
   const monthly = local(PRO_MONTHLY_PRICE_FALLBACK).replace(/\s*\/\s*mo\.?$/i, "");
   useEffect(() => {
     if (!open) return;
@@ -77,6 +77,32 @@ export function AddMoreChoiceDialog({
   const locked = busy || proBusy;
   const discounted = Boolean(cookbookFullPrice && cookbookFullPrice !== cookbookPrice);
   const discount = discounted ? (cookbookDiscount ?? null) : null;
+  // Once Studio is live the two plans are Pro and Studio, priced on one
+  // Annual / Monthly switch above both (Amelia, 2026-12-10). A partner's
+  // books are free, so they keep the cookbook card and Pro's own switch.
+  const studioPlans = STUDIO_LIVE && !partner;
+  const cycleSwitch = (
+    <SegmentedControl
+      label="Billing plan"
+      className="segmented-control--compact"
+      value={cycle}
+      onChange={(next) => {
+        setCycle(next);
+        track("pro_plan_selected", { cycle: next });
+      }}
+      options={
+        DEFAULT_PRO_CYCLE === "annual"
+          ? [
+              { id: "annual", label: "Annual" },
+              { id: "monthly", label: "Monthly" },
+            ]
+          : [
+              { id: "monthly", label: "Monthly" },
+              { id: "annual", label: "Annual" },
+            ]
+      }
+    />
+  );
 
   return (
     <Dialog
@@ -105,37 +131,26 @@ export function AddMoreChoiceDialog({
         <p className="mt-cp-1 text-cp-body text-ink-soft">What are you making?</p>
       </div>
 
+      {studioPlans && <div className="flex justify-center">{cycleSwitch}</div>}
+
       <div className="add-more-plans">
         <section className="add-more-plan" aria-labelledby="add-more-plan-cards">
           <span className="add-more-plan__art">
             <Image src="/images/themes-grid-flat.jpg" alt="" fill sizes="(min-width: 640px) 340px, 100vw" className="object-cover" />
           </span>
           <div className="add-more-plan__body">
+            {studioPlans ? (
+              <h3 id="add-more-plan-cards" className="add-more-plan__name">
+                Pro, for recipe cards
+              </h3>
+            ) : (
             <div className="flex flex-wrap items-center justify-between gap-cp-2">
               <h3 id="add-more-plan-cards" className="add-more-plan__name">
                 Recipe cards <span className="add-more-plan__tag">Pro</span>
               </h3>
-              <SegmentedControl
-                label="Billing plan"
-                className="segmented-control--compact"
-                value={cycle}
-                onChange={(next) => {
-                  setCycle(next);
-                  track("pro_plan_selected", { cycle: next });
-                }}
-                options={
-                  DEFAULT_PRO_CYCLE === "annual"
-                    ? [
-                        { id: "annual", label: "Annual" },
-                        { id: "monthly", label: "Monthly" },
-                      ]
-                    : [
-                        { id: "monthly", label: "Monthly" },
-                        { id: "annual", label: "Annual" },
-                      ]
-                }
-              />
+              {cycleSwitch}
             </div>
+            )}
             <p className="add-more-plan__amount">
               {cycle === "annual" ? annualPerMonth : monthly} <span className="add-more-plan__per">/ month</span>
             </p>
@@ -172,17 +187,24 @@ export function AddMoreChoiceDialog({
           </span>
           <div className="add-more-plan__body">
             <h3 id="add-more-plan-book" className="add-more-plan__name">
-              A cookbook
+              {studioPlans ? "Studio, for cookbooks" : "A cookbook"}
             </h3>
-            {partner ? (
+            {studioPlans ? (
+              <>
+                <p className="add-more-plan__amount">
+                  {cycle === "annual" ? studioAnnualPerMonth : local(STUDIO_PRICE_FALLBACKS.monthly)} <span className="add-more-plan__per">/ month</span>
+                </p>
+                <p className="add-more-plan__note">
+                  {cycle === "annual" ? `Billed yearly at ${studioAnnualTotal}` : STUDIO_MONTHLY_PROMISE}
+                </p>
+              </>
+            ) : partner ? (
               <>
                 <p className="add-more-plan__amount">
                   Free <span className="add-more-plan__per">for you</span>
                 </p>
                 <p className="add-more-plan__note">Download and print it as often as you like.</p>
               </>
-            ) : STUDIO_LIVE ? (
-              <StudioCookbookPrice variant="plan" />
             ) : (
               <>
                 {cookbookPrice && (
@@ -199,7 +221,7 @@ export function AddMoreChoiceDialog({
               </>
             )}
             <ul className="add-more-plan__list">
-              {COOKBOOK_HIGHLIGHTS.map((line) => (
+              {(studioPlans ? STUDIO_BENEFITS : COOKBOOK_HIGHLIGHTS).map((line) => (
                 <li key={line}>
                   <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
                   {line}
