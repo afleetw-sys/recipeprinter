@@ -13,7 +13,10 @@ import {
   takeProUpgradeIntent,
 } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
-import { loadRecipePrinterCustomerInfo } from "@/lib/recipePrinterPurchases";
+import { loadRecipePrinterCustomerInfo, ownershipFromCustomerInfo } from "@/lib/recipePrinterPurchases";
+import { planOf } from "@/lib/access/plans";
+import { STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
+import { isGeneralUpgradeTrigger, upgradeOfferFor, type PaidPlan } from "@/lib/upgradeOffer";
 import { useProPurchase } from "@/lib/useProPurchase";
 import { useStartCookbook } from "@/components/seo/CookbookStartButton";
 
@@ -67,6 +70,7 @@ export function useStandaloneProUpgrade(
       the previous account's answer (or before there is one). */
   const [customerInfoUid, setCustomerInfoUid] = useState<string | null>(null);
   const [pendingCycle, setPendingCycle] = useState<ProBillingCycle | null>(null);
+  const [pendingPlan, setPendingPlan] = useState<PaidPlan>("pro");
   const [proMessage, setProMessage] = useState<string | null>(null);
   const [proJustActivated, setProJustActivated] = useState(false);
 
@@ -110,7 +114,9 @@ export function useStandaloneProUpgrade(
   useEffect(() => {
     if (!uid) return;
     const intent = takeProUpgradeIntent();
-    if (intent) setPendingCycle(intent.cycle);
+    if (!intent) return;
+    setPendingPlan(intent.plan ?? "pro");
+    setPendingCycle(intent.cycle);
   }, [uid]);
 
   // Checkout, once there is an account AND its entitlement has been read. Runs
@@ -120,9 +126,16 @@ export function useStandaloneProUpgrade(
     if (!pendingCycle || !uid || customerInfoUid !== uid) return;
     setPendingCycle(null);
     void purchaseProAndContinue(pendingCycle, (outcome) => {
+      // A paying Pro member who chose Studio changes plan in Settings: this
+      // page has no portal of its own to open from the click.
+      if (outcome === "switch-plan") {
+        setProMessage("You're on Pro. Switch to Studio from Settings, and you're refunded for the Pro time you haven't used.");
+        setOpen(false);
+        return;
+      }
       setOpen(false);
       if (outcome === "purchased" || outcome === "already-active") setProJustActivated(true);
-    });
+    }, { plan: pendingPlan });
     // `purchaseProAndContinue` is rebuilt every render; the values it reads are
     // this effect's own dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -134,11 +147,14 @@ export function useStandaloneProUpgrade(
     setOpen(true);
   }, [trigger]);
 
-  const proUpgradeDialog = open ? (
+  // Which plans this door offers (lib/upgradeOffer.ts), for the plan the
+  // account is on once that's known; a visitor is on Free.
+  const offer = upgradeOfferFor(trigger, customerInfoUid === uid ? planOf(ownershipFromCustomerInfo(customerInfo)) : "free");
+  const proUpgradeDialog = open && offer ? (
     <ProUpgradeDialog
       busy={proBusy}
       cookPilotUser={user}
-      {...copy}
+      {...(offer.start === "studio" ? studioUpgradeCopy(STUDIO_TRIGGERS.general) : copy)}
       onClose={() => {
         // Closing after picking a plan but before finishing sign-in must drop
         // the stored intent, or signing in later for something unrelated
@@ -147,12 +163,16 @@ export function useStandaloneProUpgrade(
         setPendingCycle(null);
         setOpen(false);
       }}
-      onSignInRequired={(cycle) => rememberProUpgradeIntent(trigger, cycle)}
-      onChoose={(cycle) => {
+      offer={offer}
+      general={isGeneralUpgradeTrigger(trigger)}
+      onSignInRequired={(cycle, plan) => rememberProUpgradeIntent(trigger, cycle, plan)}
+      onChoose={(cycle, plan) => {
         // Signed out, this is the dialog reporting a successful sign-in before
         // the account has reached this hook. The intent is already stored and
         // the effect above spends it when it does.
-        if (uid) setPendingCycle(cycle);
+        if (!uid) return;
+        setPendingPlan(plan);
+        setPendingCycle(cycle);
       }}
       onMakeCookbook={
         onPrint

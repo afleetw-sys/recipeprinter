@@ -1,7 +1,7 @@
 "use client";
 
 import { cardLooksCustomized, partTextSized } from "@/lib/access/cardJob";
-import { accessFor, canUse, ON_CARDS } from "@/lib/access/plans";
+import { accessFor, canUse, ON_CARDS, planOf } from "@/lib/access/plans";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SignInToSaveHint } from "@/components/print/SignInToSaveHint";
@@ -701,7 +701,7 @@ function PrintPage() {
   // print afterward.
   useProCheckoutAfterSignIn(cookPilotUser?.uid ?? null, (intent) => {
     setProUpgradeTrigger(intent.trigger);
-    continueProCheckout(intent.cycle, intent.trigger);
+    continueProCheckout(intent.cycle, intent.trigger, intent.plan);
   });
 
   const {
@@ -932,7 +932,7 @@ function PrintPage() {
       recipeCount,
       customized: cardsCustomized, place,
     });
-  const { upgradePlan, revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopyFor, openImageLimitPaywall, imageLimitFailedIdRef, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, artScale, pickTemplate });
+  const { upgradePlan, upgradeOffer, upgradeGeneral, revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopyFor, openImageLimitPaywall, imageLimitFailedIdRef, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, artScale, pickTemplate, currentPlan: planOf(owned) });
 
   // A free, non-cookbook account can never hold more than one recipe — see
   // "several_recipes" in lib/access/plans.ts (nothing to preview or
@@ -1138,7 +1138,7 @@ function PrintPage() {
   // in a cookbook there's nothing behind this trigger and it stays hidden.
   const hasPrintSettingsFields =
     !projectMeta.meta.cookbookMode && (hasRecipeBackSide || cardSize === "card-6x4");
-  const { signInIntro, renderProUpgradeButton, renderSaveControl, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, onPaidPlan, saleLive, openProUpgradeDialog });
+  const { signInIntro, renderProUpgradeButton, renderSaveControl, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, onPaidPlan, currentPlan: planOf(owned), saleLive, openProUpgradeDialog });
 
 
   // "New cookbook" was chosen back in the library. Honour it here, on arrival —
@@ -1549,7 +1549,7 @@ function PrintPage() {
           openAddRecipeBelow(null);
         }}
       />
-      <ProUpgradePane {...{ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered: cookbookInstead.makeOffered, openMakeCookbook: cookbookInstead.openMake, takeFreeWay, beginCookbookBuild, upgradePlan, switchToStudio }} />
+      <ProUpgradePane {...{ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered: cookbookInstead.makeOffered, openMakeCookbook: cookbookInstead.openMake, takeFreeWay, beginCookbookBuild, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio }} />
       <CookbookReadyDialogs {...{ giftCreditPrompt, answerGiftCreditPrompt, exportCookbookAs, downloadCookbookCover, activePreset, studioDone }} />
       {/* More than three recipes in a book nobody has signed in to keep: point
           at the avatar once, dismissable. Not over a dialog or the build. */}

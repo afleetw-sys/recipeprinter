@@ -22,6 +22,9 @@ import {
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { DEFAULT_STUDIO_CYCLE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
+import { GENERAL_UPGRADE_COPY, STUDIO_ADDS, STUDIO_ADDS_HEADING, STUDIO_PICTURE } from "@/lib/studioUpgradeCopy";
+import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
+import { SegmentedControl } from "@/components/Controls";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_MONTHS,
   BLACK_FRIDAY_PRO_MONTHLY_PRICE,
@@ -36,6 +39,8 @@ const PRO_CYCLE_LABEL: Record<ProBillingCycle, string> = {
 
 // Display order of the plan tiles: the default plan first, the other under it
 // (Amelia, 2026-11-16). The order stays put when the cook picks the other one.
+const PLAN_NAME: Record<PaidPlan, string> = { pro: "Pro", studio: "Studio" };
+
 const PRO_PLAN_CYCLES: ProBillingCycle[] =
   DEFAULT_PRO_CYCLE === "annual" ? ["annual", "monthly"] : ["monthly", "annual"];
 // Studio opens on monthly (settled with the prices).
@@ -86,18 +91,21 @@ export function ProUpgradeDialog({
   onFreeWay,
   signInFor,
   plan = "pro",
+  offer = { plans: [plan], start: plan, layout: "single" },
+  general = false,
+  signInPlan,
   onSwitchPlan,
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
       or right after sign-in succeeds for one who wasn't. Either way this is
       the only place checkout ever starts, so a plan is chosen at most once. */
-  onChoose: (cycle: ProBillingCycle) => void;
+  onChoose: (cycle: ProBillingCycle, plan: PaidPlan) => void;
   /** Fired the moment a signed-out cook picks a plan, before this dialog
       swaps to its sign-in step — lets the caller remember the choice
       somewhere that survives a phone's sign-in redirect (which reloads the
       page before `onChoose` could ever fire from here). */
-  onSignInRequired?: (cycle: ProBillingCycle) => void;
+  onSignInRequired?: (cycle: ProBillingCycle, plan: PaidPlan) => void;
   busy: boolean;
   cookPilotUser: User | null;
   title?: string;
@@ -131,16 +139,28 @@ export function ProUpgradeDialog({
       cook who isn't signed in: open on the sign-in step for it, and start
       checkout for it once signed in. */
   signInFor?: ProBillingCycle;
-  /** Which plan this sells (lib/access/plans.ts `planFor`): Studio for book
-      design and downloads once Studio is live, Pro otherwise. */
-  plan?: "pro" | "studio";
+  /** The one plan this sells, when no `offer` is given. */
+  plan?: PaidPlan;
+  /** Which plans this sells and how they're laid out (lib/upgradeOffer.ts).
+      The copy props are the words for `offer.start`; Studio chosen from a
+      Pro opening keeps the title and picture and lists what Studio adds. */
+  offer?: UpgradeOffer;
+  /** No one feature opened it (the header's Upgrade, Settings): the title
+      names both plans and the picture follows the plan selected. */
+  general?: boolean;
+  /** The plan `signInFor` was chosen on. */
+  signInPlan?: PaidPlan;
   /** A paying Pro member offered Studio: their plan is changed in the
       customer portal, opened from this click (lib/planPortal.ts), never a
       second checkout (decision D16). The plan cards then only show prices. */
   onSwitchPlan?: () => void;
 }) {
   const gift = variant === "gift";
-  const studio = plan === "studio";
+  // The plan selected: what the plan cards price and the button buys.
+  const [selectedPlan, setSelectedPlan] = useState<PaidPlan>(() =>
+    signInPlan && offer.plans.includes(signInPlan) ? signInPlan : offer.start,
+  );
+  const studio = selectedPlan === "studio";
   const planCycles = studio ? STUDIO_PLAN_CYCLES : PRO_PLAN_CYCLES;
   const [step, setStep] = useState<"plan" | "signin" | "decline">(() =>
     signInFor && !cookPilotUser ? "signin" : "plan",
@@ -148,14 +168,50 @@ export function ProUpgradeDialog({
   // "Other" on the decline question: opens a box for the cook's own reason.
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherText, setOtherText] = useState("");
-  // Monthly during the sale (the deal "Claim offer" points at), else the default.
-  const [selectedCycle, setSelectedCycle] = useState<ProBillingCycle>(
-    () => signInFor ?? (studio ? DEFAULT_STUDIO_CYCLE : proCycleToOpenOn()),
-  );
+  // Each plan keeps its own billing period (Amelia, 2026-12-10): Pro opens on
+  // annual (monthly during a sale, the deal "Claim offer" points at), Studio
+  // on monthly, and switching plans never carries one plan's choice over.
+  const [cycles, setCycles] = useState<Record<PaidPlan, ProBillingCycle>>(() => {
+    const start = { pro: proCycleToOpenOn(), studio: DEFAULT_STUDIO_CYCLE };
+    if (signInFor) start[signInPlan && offer.plans.includes(signInPlan) ? signInPlan : offer.start] = signInFor;
+    return start;
+  });
+  const selectedCycle = cycles[selectedPlan];
   // The sale was Pro's; Studio is never on it.
-  const [saleLive] = useState(() => !studio && isBlackFridayLive());
+  const [proSaleLive] = useState(() => offer.plans.includes("pro") && isBlackFridayLive());
+  const saleLive = proSaleLive && !studio;
+  // The words for the plan selected. The opening plan's are the caller's;
+  // Studio chosen from a Pro opening keeps the feature's title and picture
+  // (a general door follows the plan) and lists what Studio adds to Pro.
+  const fromStart = selectedPlan === offer.start;
+  const view = fromStart
+    ? { highlights, listHeading, images, ctaLabel }
+    : selectedPlan === "pro"
+      ? // Pro chosen from a Studio opening (a general door in a book).
+        {
+          highlights: GENERIC_COPY.highlights,
+          listHeading: GENERIC_COPY.listHeading,
+          images: general ? GENERIC_COPY.images : images,
+          ctaLabel: GENERIC_COPY.ctaLabel,
+        }
+      : {
+        highlights: STUDIO_ADDS,
+        listHeading: STUDIO_ADDS_HEADING,
+        images: general ? [STUDIO_PICTURE] : images,
+        // The feature's own button, for Studio: "Get Pro and print" becomes
+        // "Get Studio and print".
+        ctaLabel: /\bPro\b/.test(ctaLabel) ? ctaLabel.replace(/\bPro\b/, "Studio") : "Get Studio",
+      };
+  const shownTitle = general && offer.plans.length > 1 ? GENERAL_UPGRADE_COPY.title : title;
+  const shownBody = general && offer.plans.length > 1 ? GENERAL_UPGRADE_COPY.body : body;
+  function switchPlan(next: PaidPlan) {
+    if (next === selectedPlan) return;
+    setSelectedPlan(next);
+    track("upgrade_plan_switched", { plan: next, layout: offer.layout === "choice" ? "choice" : "link" });
+  }
   const saleTitle = saleLive && title === GENERIC_COPY.title;
   const [pendingCycle, setPendingCycle] = useState<ProBillingCycle | null>(signInFor ?? null);
+  const [pendingPlan, setPendingPlan] = useState<PaidPlan>(selectedPlan);
   const uid = cookPilotUser?.uid ?? null;
   // Whether this account has been asked on any device. Null until read, and
   // the question waits for the answer: closing before it arrives just closes.
@@ -191,19 +247,20 @@ export function ProUpgradeDialog({
 
   function selectCycle(cycle: ProBillingCycle) {
     if (cycle === selectedCycle) return;
-    setSelectedCycle(cycle);
-    track("pro_plan_selected", { cycle, plan });
+    setCycles((current) => ({ ...current, [selectedPlan]: cycle }));
+    track("pro_plan_selected", { cycle, plan: selectedPlan });
   }
 
   function handleContinue(cycle: ProBillingCycle) {
-    track("pro_continue_clicked", { cycle, plan });
+    track("pro_continue_clicked", { cycle, plan: selectedPlan });
     setPendingCycle(cycle);
+    setPendingPlan(selectedPlan);
     if (cookPilotUser) {
-      onChoose(cycle);
+      onChoose(cycle, selectedPlan);
       return;
     }
     track("auth_started_from_upgrade", { trigger: title });
-    onSignInRequired?.(cycle);
+    onSignInRequired?.(cycle, selectedPlan);
     setStep("signin");
   }
 
@@ -257,11 +314,11 @@ export function ProUpgradeDialog({
       <CookPilotLoginDialog
         onClose={handleClose}
         onAuthenticated={() => {
-          if (pendingCycle) onChoose(pendingCycle);
+          if (pendingCycle) onChoose(pendingCycle, pendingPlan);
         }}
         intro={{
-          title: "Sign in to get Pro",
-          body: "Pro stays with your account on every device.",
+          title: `Sign in to get ${PLAN_NAME[pendingPlan]}`,
+          body: `${PLAN_NAME[pendingPlan]} stays with your account on every device.`,
         }}
         footer={
           <button type="button" className="btn-ghost btn-compact w-full" onClick={() => setStep("plan")}>
@@ -395,12 +452,12 @@ export function ProUpgradeDialog({
                 {BLACK_FRIDAY_PRO_MONTHLY_MONTHS} months of RecipePrinter Pro
               </>
             ) : (
-              title
+              shownTitle
             )}
           </h2>
-          {body && !saleTitle && (
+          {shownBody && !saleTitle && (
             <p className="text-cp-body text-ink-soft">
-              {body}
+              {shownBody}
               {/* The way out without Pro, as small as Amelia asked for
                   (2026-12-07), but always there when a choice blocked
                   Print: getting stuck with no idea how to fix it was worse. */}
@@ -424,10 +481,29 @@ export function ProUpgradeDialog({
               rather than a bold heading, small type on an even pitch, and
               accent checks, so it reads as a column of reasons rather than
               a wall of headlines. */}
+          {/* Both plans side by side (lib/upgradeOffer.ts "choice"): one
+              switch picks the plan, and the line under it says they build
+              on one another. Each keeps its own billing period below. */}
+          {!gift && offer.layout === "choice" && offer.plans.length > 1 && (
+            <div className="flex flex-col items-start gap-cp-2">
+              <SegmentedControl
+                label="Plan"
+                value={selectedPlan}
+                onChange={switchPlan}
+                options={offer.plans.map((id) => ({ id, label: PLAN_NAME[id] }))}
+              />
+              <p className="text-cp-small text-ink-soft">
+                {studio
+                  ? "Everything in Pro, plus cookbooks."
+                  : "For recipe cards, in every theme and size."}
+              </p>
+            </div>
+          )}
+
           <div className="flex flex-col gap-cp-2">
-            <p className="text-cp-small text-ink-soft">{listHeading}</p>
+            <p className="text-cp-small text-ink-soft">{view.listHeading}</p>
             <ul className="flex flex-col gap-[6px]">
-              {highlights.map((benefit) => (
+              {view.highlights.map((benefit) => (
                 <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink">
                   <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
                   {benefit}
@@ -504,7 +580,7 @@ export function ProUpgradeDialog({
               handleContinue(selectedCycle);
             }}
           >
-            {studio && onSwitchPlan ? "Switch to Studio" : saleLive && selectedCycle === "monthly" ? "Claim offer" : ctaLabel}
+            {studio && onSwitchPlan ? "Switch to Studio" : saleLive && selectedCycle === "monthly" ? "Claim offer" : view.ctaLabel}
           </button>
           <p className="text-center text-cp-label text-ink-soft">
             {/* What the sale price turns into, said once, in the fine print. */}
@@ -514,7 +590,40 @@ export function ProUpgradeDialog({
                 ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
                 : "Cancel any time from Settings."}
           </p>
-          {onMakeCookbook && !studio && (
+          {/* A Pro feature's dialog leads with Pro, with Studio one link
+              away for someone making a book too (lib/upgradeOffer.ts "link"). */}
+          {offer.layout === "link" && offer.plans.length > 1 && (
+            <p className="text-center text-cp-label text-ink-soft">
+              {studio ? "Just recipe cards? " : "Making a cookbook? "}
+              {/* Starting a book stays free, as before Studio: offered
+                  beside Studio, never instead of it. */}
+              {!studio && onMakeCookbook && (
+                <>
+                  <button
+                    type="button"
+                    className="bg-transparent border-0 p-0 font-semibold text-ink underline underline-offset-2"
+                    disabled={busy}
+                    onClick={() => {
+                      onClose();
+                      onMakeCookbook();
+                    }}
+                  >
+                    Start one free
+                  </button>
+                  {", or "}
+                </>
+              )}
+              <button
+                type="button"
+                className="bg-transparent border-0 p-0 font-semibold text-ink underline underline-offset-2"
+                disabled={busy}
+                onClick={() => switchPlan(studio ? "pro" : "studio")}
+              >
+                {studio ? "See Pro" : onMakeCookbook ? "see Studio, with everything in Pro" : "See Studio, with everything in Pro"}
+              </button>
+            </p>
+          )}
+          {onMakeCookbook && !studio && offer.layout !== "link" && (
             <p className="text-center text-cp-label text-ink-soft">
               Making a cookbook?{" "}
               <button
@@ -526,7 +635,7 @@ export function ProUpgradeDialog({
                   onMakeCookbook();
                 }}
               >
-                Start one without Pro
+                {offer.plans.includes("studio") ? "Start one free" : "Start one without Pro"}
               </button>
             </p>
           )}
@@ -541,7 +650,7 @@ export function ProUpgradeDialog({
           anything, and it made the sheet scroll. After the text in the page so
           the dialog's first focus lands there, not on an arrow; `order-first`
           still draws it first. */}
-      {!gift && <ProDialogArt images={images} className="hidden sm:order-first sm:block sm:w-[44%] sm:shrink-0" />}
+      {!gift && <ProDialogArt images={view.images} className="hidden sm:order-first sm:block sm:w-[44%] sm:shrink-0" />}
     </Dialog>
   );
 }

@@ -70,3 +70,20 @@ export function studioUpgradeCopy(trigger: StudioTrigger): ProUpgradeCopy {
     images: [STUDIO_IMAGE],
   };
 }
+
+/** What Studio adds to Pro, for a dialog that opened on Pro and then had
+    Studio chosen (lib/upgradeOffer.ts): the list says Studio builds on Pro
+    rather than repeating Pro's own lines. */
+export const STUDIO_ADDS = [
+  "The full cookbook designer: cover, chapters and page layouts",
+  "Unlimited cookbook downloads, ready to print at home, at a copy shop or as a hardcover",
+];
+export const STUDIO_ADDS_HEADING = "Everything in Pro, plus";
+export const STUDIO_PICTURE = STUDIO_IMAGE;
+
+/** The words for a door with no one feature behind it, once Studio is live:
+    the title and line say both plans, and that one builds on the other. */
+export const GENERAL_UPGRADE_COPY = {
+  title: "Upgrade RecipePrinter",
+  body: "Pick the plan for what you're making. You can switch or cancel any time.",
+};

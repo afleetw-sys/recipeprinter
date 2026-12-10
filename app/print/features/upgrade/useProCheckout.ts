@@ -78,7 +78,13 @@ export function useProCheckout({
    *  — the same gate the debounced autosave effect uses — so a project
    *  that's already been saved once keeps saving through a purchase, but
    *  one that never was doesn't get its first save from a purchase alone. */
-  return function continueProCheckout(cycle: ProBillingCycle, trigger: string = proUpgradeTrigger) {
+  return function continueProCheckout(
+    cycle: ProBillingCycle,
+    trigger: string = proUpgradeTrigger,
+    /** The plan chosen in the dialog (lib/upgradeOffer.ts); by default the
+        one the trigger sells. */
+    plan: PlanChoice = planForTrigger(trigger),
+  ) {
     // Covers checkout itself being torn down by a reload (a bank redirect, 3-D
     // Secure) the same way `rememberProUpgradeIntent` covers the sign-in step
     // before it (see that function's doc comment). Cleared the moment
@@ -106,6 +112,6 @@ export function useProCheckout({
         if (cookPilotUser && autosaveEnabledForCurrentMode) void handleSaveProject();
       }
       if (resumesPrint) void handlePrint();
-    }, { plan: planForTrigger(trigger) });
+    }, { plan });
   };
 }

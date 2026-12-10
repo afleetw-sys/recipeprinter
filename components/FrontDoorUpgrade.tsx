@@ -1,5 +1,6 @@
 "use client";
 
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
@@ -82,6 +83,10 @@ export function useFrontDoorUpgrade(trigger: string): [() => void, ReactNode] {
   return [open, ownSignal > 0 ? <FrontDoorUpgradeDialog openSignal={ownSignal} trigger={trigger} spent={false} /> : null];
 }
 
+/** Plain "Upgrade" once Studio is live: the dialog offers Pro and Studio
+    (lib/upgradeOffer.ts). */
+const UPGRADE_LABEL = STUDIO_LIVE ? "Upgrade" : "Upgrade to Pro";
+
 /** "Upgrade to Pro", beside the wordmark. Gone for a cook this browser knows
     is Pro; in the page's HTML for everyone else, so it never pops in. */
 export function FrontDoorUpgradeButton() {
@@ -94,8 +99,8 @@ export function FrontDoorUpgradeButton() {
       <button
         type="button"
         className="btn btn-premium btn-header rp-upgrade-collapsible"
-        aria-label={saleLive ? "Claim offer" : "Upgrade to Pro"}
-        title={saleLive ? "Claim offer" : "Upgrade to Pro"}
+        aria-label={saleLive ? "Claim offer" : UPGRADE_LABEL}
+        title={saleLive ? "Claim offer" : UPGRADE_LABEL}
         onClick={openUpgrade}
       >
         <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
@@ -103,7 +108,7 @@ export function FrontDoorUpgradeButton() {
             during the sale, when "Claim offer" shows at every width. Both are
             in the HTML; the layout's inline script picks one before paint. */}
         <span className="rp-upgrade-collapsible__label">
-          <span className="rp-sale-hide">Upgrade to Pro</span>
+          <span className="rp-sale-hide">{UPGRADE_LABEL}</span>
           {saleInPageHtml() && <span className="rp-sale-only">Claim offer</span>}
         </span>
       </button>

@@ -11,6 +11,7 @@ import { ProUpgradeCopy, type ProFreeWay } from "@/lib/proUpgradeCopy";
 import { Dispatch, SetStateAction } from "react";
 import { ProBillingCycle } from "@/lib/proProduct";
 import { usePageDialogsStore } from "@/app/print/state/stores";
+import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
 
 export interface ProUpgradePaneProps {
   showProUpgradeDialog: boolean;
@@ -18,8 +19,8 @@ export interface ProUpgradePaneProps {
   cookPilotUser: User | null;
   proUpgradeDialogCopy: ProUpgradeCopy;
   setShowProUpgradeDialog: Dispatch<SetStateAction<boolean>>;
-  handleProSignInRequired: (cycle: ProBillingCycle) => void;
-  continueProCheckout: (cycle: ProBillingCycle, trigger?: string) => void;
+  handleProSignInRequired: (cycle: ProBillingCycle, plan?: PaidPlan) => void;
+  continueProCheckout: (cycle: ProBillingCycle, trigger?: string, plan?: PaidPlan) => void;
   cookbookMode: boolean;
   proUpgradeTrigger: string;
   makeCookbookOffered: boolean;
@@ -29,11 +30,15 @@ export interface ProUpgradePaneProps {
   beginCookbookBuild: (options?: { offerAfter?: boolean; followImport?: boolean }) => void;
   /** Which plan the dialog sells (useProUpgrade's `upgradePlan`). */
   upgradePlan: "pro" | "studio";
+  /** Which plans it offers and how (lib/upgradeOffer.ts). */
+  upgradeOffer: UpgradeOffer;
+  /** No one feature opened it. */
+  upgradeGeneral: boolean;
   /** Set for a paying Pro member: opens the customer portal to change plan. */
   switchToStudio?: () => void;
 }
 
-export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered, openMakeCookbook, takeFreeWay, beginCookbookBuild, upgradePlan, switchToStudio }: ProUpgradePaneProps) {
+export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered, openMakeCookbook, takeFreeWay, beginCookbookBuild, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio }: ProUpgradePaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { proSignInCycle } = usePageDialogsStore();
   return (
@@ -52,7 +57,7 @@ export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, p
             setShowProUpgradeDialog(false);
           }}
           onSignInRequired={handleProSignInRequired}
-          onChoose={continueProCheckout}
+          onChoose={(cycle, plan) => continueProCheckout(cycle, proUpgradeTrigger, plan)}
           // Building a book instead: this job's recipes into a new cookbook
           // (the ⋯ menu's "Make a cookbook"), or, with nothing to carry over
           // or no account to save the cards in, this job becomes the book,
@@ -69,7 +74,10 @@ export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, p
           onFreeWay={takeFreeWay}
           signInFor={proSignInCycle}
           plan={upgradePlan}
-          onSwitchPlan={upgradePlan === "studio" ? switchToStudio : undefined}
+          offer={upgradeOffer}
+          general={upgradeGeneral}
+          // Shown only while Studio is the plan selected (a Pro member).
+          onSwitchPlan={upgradeOffer.plans.includes("studio") ? switchToStudio : undefined}
         />
       )}
     </>

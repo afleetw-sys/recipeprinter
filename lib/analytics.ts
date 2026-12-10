@@ -524,6 +524,10 @@ type EventProps = {
    *  pressed. Separate from `pro_continue_clicked` so the funnel can tell
    *  "compared plans" apart from "committed to one". */
   pro_plan_selected: { cycle: "monthly" | "annual"; plan?: "pro" | "studio" };
+  /** The upgrade dialog's plan changed between Pro and Studio
+   *  (lib/upgradeOffer.ts): side by side ("choice") or from the link under
+   *  the plan ("link"). */
+  upgrade_plan_switched: { plan: "pro" | "studio"; layout: "choice" | "link" };
   /** "Making a cookbook? Start one without Pro" in the upgrade dialog. `trigger`
    *  is what opened the dialog, as in `paywall_viewed`. */
   pro_dialog_cookbook_clicked: { trigger: string };
