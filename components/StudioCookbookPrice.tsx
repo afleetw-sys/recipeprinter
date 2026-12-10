@@ -16,29 +16,11 @@ import { STUDIO_MONTHLY_PROMISE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProd
  * or a pitch. While a signed-in cook's plan is still being read, the box
  * waits rather than flash a price at a member. Draft words, for staging review.
  */
-export function StudioCookbookPrice({ variant = "box" }: { variant?: "box" | "line" | "plan" }) {
+export function StudioCookbookPrice({ variant = "box" }: { variant?: "box" | "line" }) {
   const { label: local } = useVisitorPrices();
   const owns = useOwnsStudio();
   const monthly = local(STUDIO_PRICE_FALLBACKS.monthly);
   if (owns === null) return null;
-  if (variant === "plan") {
-    // Add more recipes' cookbook card (components/print/AddMoreChoiceDialog.tsx).
-    return owns ? (
-      <>
-        <p className="add-more-plan__amount">
-          Included <span className="add-more-plan__per">in your Studio plan</span>
-        </p>
-        <p className="add-more-plan__note">Make it, design it and download it whenever you&rsquo;re ready.</p>
-      </>
-    ) : (
-      <>
-        <p className="add-more-plan__amount">
-          {monthly} <span className="add-more-plan__per">a month with Studio, to download</span>
-        </p>
-        <p className="add-more-plan__note">Free to make and preview, with as many recipes as you like. {STUDIO_MONTHLY_PROMISE}</p>
-      </>
-    );
-  }
   if (variant === "line") {
     return owns ? (
       <>
