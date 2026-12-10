@@ -262,7 +262,9 @@ function lockFreeWay(reasons: ProLockReason[], trigger: string, detail: ProLockD
     case "theme":
       return revert("Or switch to the free Document theme");
     case "card_size":
-      return revert("Or switch to Full page");
+      // The outcome, free (Amelia, 2026-12-10). Not "Print a full page":
+      // it doesn't print by itself (see revertProChoices).
+      return revert("Or switch to a full page for free");
     case "font_size": {
       const changed = detail.customized ?? [];
       if (changed.length === 0 || changed.length > 2) return revert("Or reset Customize theme");
