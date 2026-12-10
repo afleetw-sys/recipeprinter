@@ -639,6 +639,20 @@ type EventProps = {
     gift?: true;
     customerId?: string;
   };
+  /**
+   * The checkout UX signal, NOT the revenue count. It fires from the buyer's
+   * browser only if the tab survives checkout with analytics loaded, so ad
+   * blockers, closed tabs and dropped connections lose some (RevenueCat had 12
+   * one-time purchases over 45 days to 2026-12-05, this event 11). Use it for
+   * funnels: started → completed, cancel rates, which discount was shown.
+   *
+   * Revenue truth is the purchase events RevenueCat sends to PostHog itself
+   * (its built-in PostHog integration, configured in RevenueCat's dashboard,
+   * no code here). They land on the same person: RevenueCat's app user id is
+   * the Firebase uid, which is also what `identifyUser` passes to PostHog.
+   * They aren't in this map because the browser never sends them. Count
+   * sales, revenue and renewals with them; see docs/cookbook-unlock-webhook.md.
+   */
   purchase_completed: {
     product: PurchasedProduct;
     template?: RecipePrintTemplate;

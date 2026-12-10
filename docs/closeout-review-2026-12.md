@@ -166,8 +166,8 @@ for a short while (B5).
   week for old tabs to age out. Traced against the pre-release code: an old tab refuses to open a
   split book and its saves conflict, so this is safe from corruption. The cost is orphaned parts
   if an old tab chooses "overwrite" (storage only). CookPilot's sweep fix is committed
-  (`16877d8`) and the commit says it was deployed first. Its deploy wasn't independently verified
-  here.
+  (`16877d8`) and was deployed first: `recipePrinterStorageSweep` deployed 2026-12-09 12:23 ET,
+  before split writes went live at 13:12 (verified afterwards).
 
 **Not regressions:** no timing measure got worse; DOM and interaction latency match production;
 the save transaction, print rule and inline editing are unchanged.
@@ -340,7 +340,7 @@ Compare future audits against these numbers (production `b9ff2e75`, 2026-12-09).
 - No phone or Simulator presses, and no live performance runs. Performance figures are the
   recorded lab measurements, read and cross-checked, not reproduced.
 - Production telemetry after R1 + R2 covers about three hours of evening traffic.
-- Firestore PITR and backups, App Check enforcement on Storage, and the CookPilot sweep's deploy
-  weren't checked in the cloud consoles.
+- Firestore PITR and backups and App Check enforcement on Storage weren't checked in the cloud
+  consoles at review time (both since settled: B3 done 2026-12-10; staging App Check enforced).
 - B1 and B2 are traced in code and not reproduced. Each fix starts with a test that has to fail
   first, which is also the reproduction.
