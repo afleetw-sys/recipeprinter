@@ -179,34 +179,6 @@ export function pendingCookbookUnlock(): string | null {
    handed out another book. See lib/useCookbookPurchase.ts. */
 
 /**
- * The one remaining client-side unlock write, and it is expected to FAIL.
- *
- * Unlocks are server-owned now: the RevenueCat webhook writes them with the
- * admin SDK (which bypasses rules), and `firestore.rules` denies every client
- * write to `cookbookUnlocks`. The single caller left is
- * `grantCookbookUnlock` in lib/duplicateProjects.ts, which moves a purchase
- * onto the copy it keeps — and which is built around the refusal: a rejected
- * write means "could not move the purchase", so the copy holding it survives
- * the cleanup instead of being deleted.
- *
- * The local marker is therefore set only AFTER the durable write lands. It used
- * to be set first, which meant a refused write still left the device claiming an
- * unlock the account does not have — harmless while clients could write, and
- * guaranteed to happen on every attempt once the rules lock down.
- */
-export async function persistCookbookProjectUnlock(ownerUid: string, projectId: string): Promise<void> {
-  const [{ doc, setDoc }, { getDb }] = await Promise.all([
-    import("firebase/firestore"),
-    import("@/lib/firebase/db"),
-  ]);
-  await setDoc(doc(getDb(), ...recipePrinterUnlockPath(ownerUid, projectId)), {
-    projectId,
-    unlockedAt: Date.now(),
-  });
-  markCookbookProjectUnlockedLocal(projectId);
-}
-
-/**
  * Whether this account owns this project, asking the SERVER.
  *
  * This used to open with `if (isCookbookProjectUnlocked(projectId)) return true`

@@ -2,6 +2,7 @@
 
 import type { ProjectMeta } from "@/lib/project";
 import { assemblePrintProject, bookSettingsFromMeta, type PrintLayoutSettings } from "@/lib/printProjects";
+import { JUST_BOUGHT_RETRY_DELAYS_MS } from "@/lib/entitlementLag";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import type { ExportOutput } from "@/types/export";
 import type { PrintProject, Section } from "@/types/recipe";
@@ -130,15 +131,32 @@ export function cardExportFileName(project: PrintProject): string {
   return recipes[0].recipe?.title?.trim() || "Recipe card";
 }
 
+type CardExportReply = {
+  error?: string;
+  reason?: string;
+  rendererStatus?: number;
+  needsPro?: boolean;
+  reasons?: ProLockReason[];
+  downloadUrl?: string;
+  fileName?: string;
+  skippedPhotos?: string[];
+};
+
 export async function downloadCards({
   project,
   output,
   revenueCatUserId,
+  browserHasPro = false,
 }: {
   project: PrintProject;
   output: ExportOutput;
   /** Signed out, a purchase belongs to the browser's anonymous RevenueCat id. */
   revenueCatUserId: string | null;
+  /** The browser's own read says this customer has Pro (RevenueCat's live
+      answer, as straight after buying). The route reads only the webhook's
+      mirror, which lands later, so a Pro refusal is asked again for a while
+      before it's believed. Without it a refusal is shown at once. */
+  browserHasPro?: boolean;
 }): Promise<{ skippedPhotos: string[] }> {
   let ready: PrintProject;
   try {
@@ -149,38 +167,41 @@ export async function downloadCards({
       reason: "photo_prep",
     });
   }
-  const idToken = await accountIdToken();
-  let response: Response;
-  try {
-    response = await fetch("/api/card-export", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        ...(idToken ? { authorization: `Bearer ${idToken}` } : {}),
-      },
-      body: JSON.stringify({
-        output,
-        fileName: cardExportFileName(ready),
-        project: ready,
-        ...(idToken ? {} : { customerId: revenueCatUserId }),
-      }),
-    });
-  } catch (error) {
-    console.warn("RecipePrinter: a card download got no answer", error);
-    throw new CardExportError("The download couldn't be made. Try again in a moment.", { reason: "network" });
+  const ask = async (): Promise<{ response: Response; body: CardExportReply | null }> => {
+    const idToken = await accountIdToken();
+    let response: Response;
+    try {
+      response = await fetch("/api/card-export", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...(idToken ? { authorization: `Bearer ${idToken}` } : {}),
+        },
+        body: JSON.stringify({
+          output,
+          fileName: cardExportFileName(ready),
+          project: ready,
+          ...(idToken ? {} : { customerId: revenueCatUserId }),
+        }),
+      });
+    } catch (error) {
+      console.warn("RecipePrinter: a card download got no answer", error);
+      throw new CardExportError("The download couldn't be made. Try again in a moment.", { reason: "network" });
+    }
+    return { response, body: (await response.json().catch(() => null)) as CardExportReply | null };
+  };
+  let { response, body } = await ask();
+  // Pro in the browser, refused by the server: the webhook's mirror hasn't
+  // caught up with a purchase yet. Keep asking, as a just-bought cookbook does
+  // (lib/cookbookPdfExport.ts), rather than telling someone who just paid that
+  // the download needs Pro. The server still decides every time.
+  if (browserHasPro && response.status === 403 && body?.needsPro) {
+    for (const delay of JUST_BOUGHT_RETRY_DELAYS_MS) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      ({ response, body } = await ask());
+      if (!(response.status === 403 && body?.needsPro)) break;
+    }
   }
-  const body = (await response.json().catch(() => null)) as
-    | {
-        error?: string;
-        reason?: string;
-        rendererStatus?: number;
-        needsPro?: boolean;
-        reasons?: ProLockReason[];
-        downloadUrl?: string;
-        fileName?: string;
-        skippedPhotos?: string[];
-      }
-    | null;
   if (!response.ok || !body?.downloadUrl) {
     throw new CardExportError(body?.error ?? "The download couldn't be made. Try again in a moment.", {
       status: response.status,

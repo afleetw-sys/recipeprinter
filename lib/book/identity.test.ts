@@ -89,6 +89,9 @@ describe("which document a working copy is", () => {
         run([alice({ type: "revision_reread", revision: 5 })], bobs),
         run([{ type: "checked", account: "alice" }], bobs),
         run([alice({ type: "attached", id: "book-2", revision: 1, how: "saved" })], attached),
+        run([alice({ type: "attached", id: "book-2", revision: 1, how: "reattached" })], attached),
+        // Opening another book from its link is a switch the cook asked for.
+        run([alice({ type: "attached", id: "book-2", revision: 1, how: "opened" })], attached),
         run([alice({ type: "detached", id: "book-2" })], attached),
         run([alice({ type: "attached", id: "book-1", revision: 1, how: "saved" })], run([{ type: "account_changed", account: "alice" }]).state),
       ].map(({ anomalies }) => anomalies),
@@ -97,6 +100,8 @@ describe("which document a working copy is", () => {
       ["revision_reread: other_account"],
       ["checked: other_account"],
       ["attached: switched_document"],
+      ["attached: switched_document"],
+      [],
       ["detached: detached_other"],
       ["attached: saved_unchecked"],
     ]);

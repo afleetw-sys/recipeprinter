@@ -1,5 +1,6 @@
 "use client";
 
+import { inBackground } from "@/lib/backgroundWork";
 import type {
   CookbookFrontMatter,
   CoverConfig,
@@ -636,7 +637,7 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
   if (committed.created) projectLibraryChanged(project.ownerUid);
   // Its recipes are kept in Your recipes too, so they stay there after they
   // leave this project. Not awaited: it never holds a save (or a print).
-  void import("@/lib/recipeLibrary").then(({ keepProjectRecipes }) => keepProjectRecipes([committed.project]));
+  void inBackground(import("@/lib/recipeLibrary").then(({ keepProjectRecipes }) => keepProjectRecipes([committed.project])));
   return committed.project;
 }
 
@@ -1090,14 +1091,13 @@ async function tidyAfterDelete(
   const unused = await photosNothingElseUses(ownerUid, projectId, ownUrls, options.keepUrls);
   // A photo that fails to delete costs a little storage, not a broken book.
   // A photo's miniature copy (lib/photoPreview) goes with it.
-  const { previewUrlFor } = await import("@/lib/photoPreview");
-  const withPreviews = unused.flatMap((url) => {
-    const preview = previewUrlFor(url);
-    return preview ? [url, preview] : [url];
-  });
+  const { photoObjectsToDelete } = await import("@/lib/photoPreview");
+  const withPreviews = unused.flatMap(photoObjectsToDelete);
   await Promise.all(
     withPreviews.map((url) =>
       deleteObject(ref(storage, url)).catch((error) => {
+        // Most older photos never had a preview made: nothing to delete.
+        if ((error as { code?: string } | null)?.code === "storage/object-not-found") return;
         console.warn("RecipePrinter: could not delete a project photo", error);
       }),
     ),

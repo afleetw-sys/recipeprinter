@@ -172,7 +172,7 @@ async function main() {
   }
   if (byUid.size > 0 && counts[0] > 5) {
     console.log("⚠  At least one account holds far more unlocks than anyone buys. Expect the");
-    console.log("   autosave fork bug + the old reconcile mirror (see duplicateProjects.ts).\n");
+    console.log("   autosave fork bug + the old reconcile mirror (the sweep that cleaned those up was retired in December 2026).\n");
   }
 }
 

@@ -34,11 +34,6 @@ import {
 } from "@/lib/printProjects";
 import { followRenamedRevision } from "@/lib/workingBase";
 import { forgetProjectId } from "@/lib/projectIdentity";
-import {
-  deleteDuplicateProjects,
-  grantCookbookUnlock,
-  planDuplicateCleanup,
-} from "@/lib/duplicateProjects";
 import { track } from "@/lib/analytics";
 import { isCookbookProjectUnlocked, loadCookbookProjectUnlocks } from "@/lib/cookbookUnlocks";
 import {
@@ -296,31 +291,19 @@ export default function ProjectsPage() {
       const purchasedProjectIds = new Set(
         next.filter((project) => unlockedIds.has(project.id)).map((project) => project.id),
       );
-      // Clear the copies an old autosave bug forked into this account before
-      // rendering, so they are never on screen. Silent and unprompted: nobody
-      // asked for thirty copies of their cookbook, so nobody is asked to tidy
-      // them up. Purchased copies are pinned — an unlock hangs off its own
-      // project id, and no cleanup is worth stranding a purchase.
-      const { keep, remove, granted } = await planDuplicateCleanup(user.uid, next, {
-        isPurchased: (project) => purchasedProjectIds.has(project.id),
-        grantUnlock: grantCookbookUnlock,
-      });
-      // A keeper handed the unlock of a copy being deleted is purchased now.
-      granted.forEach((projectId) => purchasedProjectIds.add(projectId));
+      // Nothing is deleted on the way to the list. An automatic sweep of an
+      // old autosave bug's forks used to run here; it also caught deliberate
+      // books made from an older one, and was retired in December 2026
+      // (docs/closeout-review-2026-12.md, B4).
       setPurchasedIds(purchasedProjectIds);
       setPartnerIds(partnerUnlockIds);
-      setAccountProjects(keep);
+      setAccountProjects(next);
       // This account now holds these books, so this device's copies of them are
       // redundant. Only ever after a SUCCESSFUL read — a failed one is the
       // absence of an answer, not proof the account has anything, and the whole
       // point of the shelf is that it doesn't lose books to a bad connection.
-      pruneLocalProjects(keep);
+      pruneLocalProjects(next);
       setLocalProjects(loadLocalProjects().map(summarizePrintProject));
-      if (remove.length > 0) {
-        void deleteDuplicateProjects(user.uid, remove).then((cleaned) => {
-          if (cleaned > 0) track("duplicate_projects_cleaned", { count: cleaned });
-        });
-      }
     } catch {
       setError("We couldn’t load your projects. Try again.");
     } finally {

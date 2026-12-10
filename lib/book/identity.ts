@@ -67,7 +67,8 @@ export type IdentityAnomaly =
   /** The event is about an account that isn't the current one: a read or
       write that began before an account change finished after it. */
   | "other_account"
-  /** An attached copy became a different document without being detached. */
+  /** An attached copy became a different document without the cook opening
+      it: a save or a reattach for a document other than the attached one. */
   | "switched_document"
   /** A document was detached that this copy isn't attached to. */
   | "detached_other"
@@ -107,11 +108,17 @@ export function transition(state: BookIdentity, event: IdentityEvent): Transitio
 function anomalyOf(state: BookIdentity, event: Exclude<IdentityEvent, { type: "account_changed" }>): IdentityAnomaly | null {
   if (event.account !== state.account) return "other_account";
   if (event.type === "attached") {
-    if (state.attachedId !== null && state.attachedId !== event.id) return "switched_document";
+    if (state.attachedId !== null && state.attachedId !== event.id && !opensAnotherBook(event.how)) return "switched_document";
     if (event.how === "saved" && !state.checked) return "saved_unchecked";
   }
   if (event.type === "detached" && state.attachedId !== event.id) return "detached_other";
   return null;
+}
+
+/** Opening a book from its link (the account menu is a client-side
+    navigation) replaces whatever was attached: a detach, then an attach. */
+function opensAnotherBook(how: AttachedHow): boolean {
+  return how === "opened" || how === "recovered";
 }
 
 /** The document a save of this working copy writes to: its own when
