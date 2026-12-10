@@ -1,4 +1,5 @@
 import type {
+  EntitlementInfo,
   CustomerInfo,
   Offering,
   Offerings,
@@ -48,7 +49,7 @@ import {
 import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 import { revenueCatIdentityTransition } from "@/lib/purchaseAccess";
 import { localCurrenciesLive, tableAmountsFor, type PricedProduct, type PriceSheet } from "@/lib/priceCurrency";
-import { GIFT_PRODUCT_IDS, RECIPEPRINTER_GIFT_OFFERING_ID, type GiftKind } from "@/lib/giftProduct";
+import { GIFT_PRODUCT_IDS, giftOfferingFor, type GiftKind } from "@/lib/giftProduct";
 import { setLivePriceSheet, visitorCurrency } from "@/lib/visitorCurrency";
 import { prefillsDiscountCode } from "@/lib/discountCode";
 
@@ -1015,7 +1016,7 @@ export async function purchaseRecipePrinterGift({
 }): Promise<CheckoutResult> {
   const purchases = await getPurchases(userId);
   const productId = GIFT_PRODUCT_IDS[kind];
-  const rcPackage = findPackage(await offeringFor(purchases, userId, RECIPEPRINTER_GIFT_OFFERING_ID), productId, productId);
+  const rcPackage = findPackage(await offeringFor(purchases, userId, giftOfferingFor(kind)), productId, productId);
   if (!rcPackage) throw new Error("Gifts aren't ready to buy yet.");
   const giftFields = { gift_id: giftId, gift_to: toName, gift_from: fromName, gift_design: design, gift_message: message };
   await purchases
@@ -1064,6 +1065,9 @@ export async function authenticatedProManagementUrl(idToken: string): Promise<Pr
 }
 
 export interface ProSubscriptionDetails {
+  /** Which plan this is: Studio when the account has a Studio entitlement,
+      which includes Pro, so a Studio member is shown Studio, not Pro. */
+  plan: "pro" | "studio";
   cycle: ProBillingCycle | null;
   /** True even while canceled (`willRenew: false`) — access lasts through
    *  `expiresAtMs`, it isn't revoked the moment someone cancels. */
@@ -1076,18 +1080,33 @@ export interface ProSubscriptionDetails {
  *  RevenueCat's own `EntitlementInfo` rather than scattered field reads at
  *  each render site. Returns nulls/false across the board when there is no
  *  Pro entitlement at all (never subscribed). */
+/** The plan entitlement an account's plan is described by: a live Studio
+    first, else Pro, else whichever one it ever had (an ended plan still says
+    which plan ended). */
+function planEntitlementOf(customerInfo: CustomerInfo | null): { plan: "pro" | "studio"; entitlement: EntitlementInfo } | null {
+  const all = customerInfo?.entitlements.all;
+  const studio = all?.[RECIPEPRINTER_STUDIO_ENTITLEMENT_ID];
+  const pro = all?.[RECIPEPRINTER_PRO_ENTITLEMENT_ID];
+  if (studio && hasStudioEntitlement(customerInfo)) return { plan: "studio", entitlement: studio };
+  if (pro) return { plan: "pro", entitlement: pro };
+  return studio ? { plan: "studio", entitlement: studio } : null;
+}
+
 export function proSubscriptionDetails(customerInfo: CustomerInfo | null): ProSubscriptionDetails {
-  const entitlement = customerInfo?.entitlements.all[RECIPEPRINTER_PRO_ENTITLEMENT_ID];
-  if (!entitlement) {
-    return { cycle: null, active: false, willRenew: false, expiresAtMs: null };
+  const held = planEntitlementOf(customerInfo);
+  if (!held) {
+    return { plan: "pro", cycle: null, active: false, willRenew: false, expiresAtMs: null };
   }
+  const { plan, entitlement } = held;
+  const product = entitlement.productIdentifier;
   const cycle: ProBillingCycle | null =
-    entitlement.productIdentifier === proProductId("annual")
+    product === proProductId("annual") || product === studioProductId("annual")
       ? "annual"
-      : entitlement.productIdentifier === proProductId("monthly")
+      : product === proProductId("monthly") || product === studioProductId("monthly")
         ? "monthly"
         : null;
   return {
+    plan,
     cycle,
     active: entitlement.isActive,
     willRenew: entitlement.willRenew,
@@ -1105,7 +1124,7 @@ export function proSubscriptionDetails(customerInfo: CustomerInfo | null): ProSu
 export function proPaidPrice(
   customerInfo: CustomerInfo | null,
 ): { amount: number; currency: string } | null {
-  const productId = customerInfo?.entitlements.all[RECIPEPRINTER_PRO_ENTITLEMENT_ID]?.productIdentifier;
+  const productId = planEntitlementOf(customerInfo)?.entitlement.productIdentifier;
   const price = productId ? customerInfo?.subscriptionsByProductIdentifier?.[productId]?.price : null;
   return price ? { amount: Math.round(price.amountMicros / 10_000), currency: price.currency } : null;
 }

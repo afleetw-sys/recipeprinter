@@ -11,9 +11,10 @@ import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
 import { BookIcon, CheckIcon, CrownIcon, ICON_SIZE, InfoIcon, LinkIcon, PrintIcon, SpinnerIcon, XIcon } from "@/components/icons";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { GiftReveal } from "@/components/gift/GiftReveal";
-import { COOKBOOK_GIFT_NOTE, GIFT_CARD_DESIGNS, giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS } from "@/lib/giftCard";
+import { COOKBOOK_GIFT_NOTE, GIFT_CARD_DESIGNS, giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS, STUDIO_GIFT_NOTE } from "@/lib/giftCard";
 import type { GiftCardDesignId } from "@/types/recipe";
-import { GIFT_FROM_MAX, GIFT_PURCHASE_EVENT, GIFT_TO_MAX, giftUrl, type GiftKind } from "@/lib/giftProduct";
+import { cookbookGiftKind, giftTitle, GIFT_FROM_MAX, GIFT_PURCHASE_EVENT, GIFT_TO_MAX, giftUrl, type GiftKind } from "@/lib/giftProduct";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import {
   downloadGiftCard,
   myGifts,
@@ -40,10 +41,22 @@ import { useSiteOrigin } from "@/lib/useSiteOrigin";
  * The buyer sends the card themselves: we email no one.
  */
 
-const CHOICES: { kind: GiftKind; title: string; buy: string; blurb: string; price: string; icon: typeof CrownIcon }[] = [
-  { kind: "cookbook", title: "A cookbook", buy: "Gift a cookbook", blurb: "One cookbook they build from their own recipes.", price: COOKBOOK_PRICE_FALLBACK, icon: BookIcon },
-  { kind: "pro_year", title: "A year of Pro", buy: "Gift a year of Pro", blurb: "Everything in Pro for a year.", price: PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, ""), icon: CrownIcon },
-];
+type GiftChoice = { kind: GiftKind; title: string; buy: string; blurb: string; price: string; icon: typeof CrownIcon };
+const PRO_YEAR_PRICE = PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, "");
+// Named by what they give, never by plan (the consolidated plan, D6). Once
+// Studio is on sale the cookbook gift is two months of Studio at the same
+// price, so the recipient can make as many books as they like in that time.
+// The Studio-era words are DRAFT, for Amelia's review with the gift terms.
+const CHOICES: GiftChoice[] = STUDIO_LIVE
+  ? [
+      { kind: "studio_2mo", title: "A cookbook", buy: "Gift a Cookbook", blurb: "Two months to make and download as many cookbooks as they like.", price: COOKBOOK_PRICE_FALLBACK, icon: BookIcon },
+      { kind: "pro_year", title: "A year of RecipePrinter", buy: "Gift a Year of RecipePrinter", blurb: "Every theme, 4x6 cards and unlimited imports for a year.", price: PRO_YEAR_PRICE, icon: CrownIcon },
+    ]
+  : [
+      { kind: "cookbook", title: "A cookbook", buy: "Gift a cookbook", blurb: "One cookbook they build from their own recipes.", price: COOKBOOK_PRICE_FALLBACK, icon: BookIcon },
+      { kind: "pro_year", title: "A year of Pro", buy: "Gift a year of Pro", blurb: "Everything in Pro for a year.", price: PRO_YEAR_PRICE, icon: CrownIcon },
+    ];
+const COOKBOOK_KIND = cookbookGiftKind();
 
 /** The shared Pro dialog, loaded only when "See what's in a year of Pro" is pressed. */
 const ProUpgradeDialog = dynamic(() => import("@/components/ProUpgradeDialog").then((module) => module.ProUpgradeDialog), {
@@ -65,7 +78,7 @@ export function GiftPage() {
   useEffect(() => setMounted(true), []);
   const user = mounted ? auth.user : null;
   const { label: price } = useVisitorPrices();
-  const [kind, setKind] = useState<GiftKind>("cookbook");
+  const [kind, setKind] = useState<GiftKind>(COOKBOOK_KIND);
   const [toName, setToName] = useState("");
   const [fromName, setFromName] = useState("");
   const [design, setDesign] = useState<GiftCardDesignId>("classic");
@@ -165,7 +178,7 @@ export function GiftPage() {
   /** Closing the ready (or still-on-its-way) dialog: a fresh form for the next gift. */
   function startOver() {
     setPhase({ step: "idle" });
-    setKind("cookbook");
+    setKind(COOKBOOK_KIND);
     setToName("");
     setFromName("");
     setDesign("classic");
@@ -317,8 +330,8 @@ export function GiftPage() {
                 <div className="rp-gift-callout">
                   <InfoIcon size={ICON_SIZE.md} className="shrink-0" />
                   <span className="rp-gift-callout__notes">
-                    <span aria-hidden={kind !== "cookbook"} className={kind === "cookbook" ? undefined : "invisible"}>
-                      {COOKBOOK_GIFT_NOTE}
+                    <span aria-hidden={kind === "pro_year"} className={kind !== "pro_year" ? undefined : "invisible"}>
+                      {kind === "studio_2mo" ? STUDIO_GIFT_NOTE : COOKBOOK_GIFT_NOTE}
                     </span>
                     <span aria-hidden={kind !== "pro_year"} className={kind === "pro_year" ? undefined : "invisible"}>
                       {PRO_YEAR_TERMS}
@@ -654,7 +667,7 @@ function YourGifts({ gifts }: { gifts: BoughtGift[] }) {
             <div className="flex flex-wrap items-center justify-between gap-cp-3">
               <div>
                 <p className="font-bold text-ink">
-                  {gift.kind === "cookbook" ? "A cookbook" : "A year of Pro"}
+                  {giftTitle(gift.kind)}
                   {gift.toName ? ` for ${gift.toName}` : ""}
                 </p>
                 <p className="text-cp-small text-ink-soft">

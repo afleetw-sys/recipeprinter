@@ -1,4 +1,5 @@
 import { formatGiftCode, GIFT_FROM_MAX, GIFT_TO_MAX, type GiftKind } from "@/lib/giftProduct";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import type { GiftCardDesignId, GiftCardFaceContent, Recipe } from "@/types/recipe";
 
 /**
@@ -40,8 +41,12 @@ export function normalizeGiftCardDesign(value: unknown): GiftCardDesignId {
 /** The card's amount line and the words under it. */
 export const GIFT_AMOUNT: Record<GiftKind, { amount: string; label: string }> = {
   // "Gift" for both (Amelia, 2026-12-01): a gifted year is never a subscription.
-  pro_year: { amount: "One Year of Pro", label: "Gift" },
+  // "Gift a Year of RecipePrinter" once Studio is on sale (2026-12-10).
+  pro_year: { amount: STUDIO_LIVE ? "One Year of RecipePrinter" : "One Year of Pro", label: "Gift" },
   cookbook: { amount: "One Cookbook", label: "Gift" },
+  // Still the cookbook gift on the card: gifts are named by what they give
+  // (two months of Studio is how, not what). DRAFT, for Amelia's review.
+  studio_2mo: { amount: "A Cookbook", label: "Gift" },
 };
 
 /* When a gifted year starts, for the line under Pro's benefits on /gift.
@@ -49,6 +54,8 @@ export const GIFT_AMOUNT: Record<GiftKind, { amount: string; label: string }> = 
    The list itself is PRO_BENEFITS, so it never disagrees with the Pro dialog. */
 /* The cookbook's note in the same callout, so the box is there for both gifts. */
 export const COOKBOOK_GIFT_NOTE = "They can redeem it whenever they're ready to make their book. Gifts never expire.";
+/** DRAFT, for Amelia's review with the gift terms (D19). */
+export const STUDIO_GIFT_NOTE = "Their two months start the day they redeem it. Gifts never expire.";
 export const PRO_YEAR_TERMS = "Starts the day they redeem it. If they already have Pro, it adds a year to their plan.";
 
 function clip(text: string | null | undefined, max: number): string {

@@ -45,9 +45,20 @@ export interface PublicGift {
 }
 
 export type RedeemResult =
-  | { ok: true; kind: "pro_year"; fulfillment: "promo" | "extension" | "pending"; endsAtMs: number | null }
+  | {
+      ok: true;
+      kind: "pro_year" | "studio_2mo";
+      fulfillment: "promo" | "extension" | "pending";
+      endsAtMs: number | null;
+      /** What the gift gave or moved (CookPilot's giftSteps, decision D6): a
+          Year gift to a Studio member extends Studio, so it can say Studio.
+          Missing from a server older than Studio, which only gave Pro. */
+      entitlement?: "pro" | "studio";
+    }
   | { ok: true; kind: "cookbook"; credits: number }
-  | { ok: false; reason: "not_found" | "already_redeemed" | "void" | "own_gift" };
+  // already_have: the gift would give nothing (a year of Pro to someone with
+  // Pro for good); the code stays unspent for someone else.
+  | { ok: false; reason: "not_found" | "already_redeemed" | "void" | "own_gift" | "already_have" };
 
 export function giftStatus(giftId: string): Promise<{ ready: false } | { ready: true; gift: BoughtGift }> {
   return callGift({ op: "status", giftId });

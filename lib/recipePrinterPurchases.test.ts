@@ -265,12 +265,14 @@ describe("access model — every ownership state stays distinct", () => {
 describe("proSubscriptionDetails", () => {
   test("no entitlement at all reads as fully inactive", () => {
     expect(proSubscriptionDetails(null)).toEqual({
+      plan: "pro",
       cycle: null,
       active: false,
       willRenew: false,
       expiresAtMs: null,
     });
     expect(proSubscriptionDetails(NO_ENTITLEMENTS)).toEqual({
+      plan: "pro",
       cycle: null,
       active: false,
       willRenew: false,
@@ -284,6 +286,7 @@ describe("proSubscriptionDetails", () => {
       pro: { productIdentifier: "pro_monthly", expirationDate: expires, willRenew: true, isActive: true },
     });
     expect(proSubscriptionDetails(info)).toEqual({
+      plan: "pro",
       cycle: "monthly",
       active: true,
       willRenew: true,
@@ -301,6 +304,29 @@ describe("proSubscriptionDetails", () => {
     expect(details.active).toBe(true);
     expect(details.willRenew).toBe(false);
     expect(details.expiresAtMs).toBe(expires.getTime());
+  });
+
+  // Studio includes Pro, so a Studio member (who may also still hold a Pro
+  // entitlement while a plan change settles) is described by Studio: its
+  // cycle, its renewal, and the price Settings shows.
+  test("a Studio member reads as Studio, with Studio's cycle and renewal", () => {
+    const studioEnds = new Date("2027-02-01T00:00:00Z");
+    const proEnds = new Date("2026-12-20T00:00:00Z");
+    for (const info of [
+      customerWith({ studio: { productIdentifier: "studio_annual", expirationDate: studioEnds, willRenew: true, isActive: true } }),
+      customerWith({
+        pro: { productIdentifier: "pro_monthly", expirationDate: proEnds, willRenew: false, isActive: true },
+        studio: { productIdentifier: "studio_annual", expirationDate: studioEnds, willRenew: true, isActive: true },
+      }),
+    ]) {
+      expect(proSubscriptionDetails(info)).toEqual({
+        plan: "studio",
+        cycle: "annual",
+        active: true,
+        willRenew: true,
+        expiresAtMs: studioEnds.getTime(),
+      });
+    }
   });
 });
 

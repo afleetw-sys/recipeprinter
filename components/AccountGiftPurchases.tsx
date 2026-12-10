@@ -1,5 +1,6 @@
 "use client";
 
+import { giftTitle } from "@/lib/giftProduct";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
@@ -102,7 +103,7 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
               >
                 <span className="min-w-0">
                   <span className="block truncate text-cp-small font-bold text-ink">
-                    {gift.kind === "cookbook" ? "A cookbook" : "A year of Pro"}
+                    {giftTitle(gift.kind)}
                     {gift.toName ? ` for ${gift.toName}` : ""}
                   </span>
                   <span className="block text-cp-caption text-ink-soft">{STATUS[gift.status]}</span>
@@ -140,7 +141,7 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
             compact
             heading={
               <h2 id="purchased-gift-title" className="text-cp-dialog-title font-bold tracking-tight">
-                {showing.kind === "cookbook" ? "A cookbook" : "A year of Pro"}
+                {giftTitle(showing.kind)}
                 {showing.toName ? ` for ${showing.toName}` : ""}
               </h2>
             }

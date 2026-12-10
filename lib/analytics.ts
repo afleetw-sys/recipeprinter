@@ -710,9 +710,9 @@ type EventProps = {
   gift_banner_shown: Record<string, never>;
   gift_banner_dismissed: Record<string, never>;
   /** A gift's link was opened (/gift/<code>), before any sign-in. */
-  gift_link_opened: { kind?: "cookbook" | "pro_year"; redeemable?: boolean };
+  gift_link_opened: { kind?: "cookbook" | "pro_year" | "studio_2mo"; redeemable?: boolean };
   /** A gift was redeemed. `fulfillment` is Pro only: promo, a moved renewal, or still settling. */
-  gift_redeemed: { kind: "cookbook" | "pro_year"; fulfillment?: "promo" | "extension" | "pending" };
+  gift_redeemed: { kind: "cookbook" | "pro_year" | "studio_2mo"; fulfillment?: "promo" | "extension" | "pending" };
   /** A redeemed gift Cookbook paid for a book in place of checkout. */
   gift_credit_applied: Record<string, never>;
   /** The buyer copied, shared or printed a gift's card. */
