@@ -329,6 +329,24 @@ export function ProUpgradeDialog({
     const yearly = plan === "studio" ? visitorPrices.studioAnnualTotal : visitorPrices.annualTotal;
     return { amount, note: cycle === "annual" ? `Billed yearly at ${yearly}` : "Billed monthly", onSale };
   }
+  // "Making a cookbook? Start one free", inside Studio wherever Studio is
+  // shown (Amelia, 2026-12-10), never at the foot of the dialog.
+  const startFree = onMakeCookbook ? (
+    <>
+      Making a cookbook?{" "}
+      <button
+        type="button"
+        className="bg-transparent border-0 p-0 font-semibold text-ink underline underline-offset-2"
+        disabled={busy}
+        onClick={() => {
+          onClose();
+          onMakeCookbook();
+        }}
+      >
+        Start one free
+      </button>
+    </>
+  ) : null;
   // With Studio live, the plan is the choice and the period a small switch
   // beside it (Amelia, 2026-12-10, after Canva's): every plan offered is a
   // row with its price. Before then, the dialog is as it was.
@@ -495,29 +513,9 @@ export function ProUpgradeDialog({
             track("pro_plan_selected", { cycle });
           }}
           onChoose={(chosen, cycle) => handleContinue(cycle, chosen)}
+          studioExtra={startFree}
         />
-        {/* A general door's line already says "switch or cancel any time". */}
-        {(!general || onMakeCookbook) && (
-        <p className="text-center text-cp-label text-ink-soft">
-          {!general && "Cancel any time from Settings."}
-          {onMakeCookbook && (
-            <>
-              {!general && " "}Making a cookbook?{" "}
-              <button
-                type="button"
-                className="bg-transparent border-0 p-0 font-semibold text-ink underline underline-offset-2"
-                disabled={busy}
-                onClick={() => {
-                  onClose();
-                  onMakeCookbook();
-                }}
-              >
-                Start one free
-              </button>
-            </>
-          )}
-        </p>
-        )}
+        {!general && <p className="text-center text-cp-label text-ink-soft">Cancel any time from Settings.</p>}
       </Dialog>
     );
   }
@@ -604,8 +602,8 @@ export function ProUpgradeDialog({
                   const { amount, note, onSale } = planPrice(plan);
                   const picked = plan === selectedPlan;
                   return (
+                    <div key={plan} className={`plan-pick__option${picked ? " is-picked" : ""}`}>
                     <button
-                      key={plan}
                       type="button"
                       role="radio"
                       aria-checked={picked}
@@ -633,6 +631,8 @@ export function ProUpgradeDialog({
                         <span className="plan-pick__note">{note}</span>
                       </span>
                     </button>
+                    {plan === "studio" && startFree && <span className="plan-pick__free">{startFree}</span>}
+                    </div>
                   );
                 })}
               </div>
@@ -743,7 +743,8 @@ export function ProUpgradeDialog({
                 ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
                 : "Cancel any time from Settings."}
           </p>
-          {onMakeCookbook && !studio && (
+          {/* Before Studio, the free cookbook is its own line here. */}
+          {onMakeCookbook && !STUDIO_LIVE && (
             <p className="text-center text-cp-label text-ink-soft">
               Making a cookbook?{" "}
               <button
@@ -755,7 +756,7 @@ export function ProUpgradeDialog({
                   onMakeCookbook();
                 }}
               >
-                {offer.plans.includes("studio") ? "Start one free" : "Start one without Pro"}
+                Start one without Pro
               </button>
             </p>
           )}

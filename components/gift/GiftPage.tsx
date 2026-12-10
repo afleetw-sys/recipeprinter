@@ -46,11 +46,12 @@ const PRO_YEAR_PRICE = PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, 
 // Named by what they give, never by plan (the consolidated plan, D6). Once
 // Studio is on sale the cookbook gift is two months of Studio at the same
 // price, so the recipient can make as many books as they like in that time.
-// The Studio-era words are DRAFT, for Amelia's review with the gift terms.
+// Each leads with what they'll make (Amelia, 2026-12-10); the cookbook one
+// says "as many as they like", since it's never just one book.
 const CHOICES: GiftChoice[] = STUDIO_LIVE
   ? [
-      { kind: "studio_2mo", title: "A cookbook", buy: "Gift a Cookbook", blurb: "Two months to make and download as many cookbooks as they like.", price: COOKBOOK_PRICE_FALLBACK, icon: BookIcon },
-      { kind: "pro_year", title: "A year of RecipePrinter", buy: "Gift a Year of RecipePrinter", blurb: "Every theme, 4x6 cards and unlimited imports for a year.", price: PRO_YEAR_PRICE, icon: CrownIcon },
+      { kind: "studio_2mo", title: "A Cookbook", buy: "Gift a Cookbook", blurb: "Two months to make as many cookbooks as they like, each with its own cover and chapters, ready to print.", price: COOKBOOK_PRICE_FALLBACK, icon: BookIcon },
+      { kind: "pro_year", title: "A Year of RecipePrinter", buy: "Gift a Year of RecipePrinter", blurb: "A year of recipe cards in every theme and size, from as many recipes as they like.", price: PRO_YEAR_PRICE, icon: CrownIcon },
     ]
   : [
       { kind: "cookbook", title: "A cookbook", buy: "Gift a cookbook", blurb: "One cookbook they build from their own recipes.", price: COOKBOOK_PRICE_FALLBACK, icon: BookIcon },
@@ -263,9 +264,11 @@ export function GiftPage() {
 
         <aside className="rp-gift-panel">
           <header className="pb-cp-3">
-            <h1 className="text-cp-section-sm font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-cp-panel-title sm:leading-[1.1] sm:tracking-[-0.035em]">{STUDIO_LIVE ? "Give a cookbook or a year of RecipePrinter" : "Give a cookbook or a year of Pro"}</h1>
+            <h1 className="text-cp-section-sm font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-cp-panel-title sm:leading-[1.1] sm:tracking-[-0.035em]">{STUDIO_LIVE ? "Give a cook their own cookbooks and recipe cards" : "Give a cookbook or a year of Pro"}</h1>
             <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft sm:text-cp-body-lg">
-              {"You'll get a card to print or send, with a code they redeem on their own account."}
+              {STUDIO_LIVE
+                ? "Both are paid once, with nothing to renew, and they won't need a card to redeem theirs. You'll get a gift card to print or send right away."
+                : "You'll get a card to print or send, with a code they redeem on their own account."}
             </p>
           </header>
 
@@ -296,11 +299,11 @@ export function GiftPage() {
                           onChange={() => setKind(option.kind)}
                         />
                         <span className="flex items-center justify-between gap-cp-2">
-                          <span className="flex items-center gap-cp-2 font-extrabold">
+                          <span className="flex min-w-0 items-center gap-cp-2 font-extrabold">
                             <Icon size={ICON_SIZE.md} className="shrink-0" />
                             {option.title}
                           </span>
-                          <span className="font-bold">{price(option.price)}</span>
+                          <span className="shrink-0 font-bold">{price(option.price)}</span>
                         </span>
                         <span className="rp-gift-tile__blurb text-cp-caption leading-snug sm:text-cp-small">{option.blurb}</span>
                         {/* Pro's benefits in the shared Pro dialog, as the
@@ -517,7 +520,7 @@ export function GiftPage() {
           variant="gift"
           busy={false}
           cookPilotUser={user}
-          title="A year of RecipePrinter Pro"
+          title={STUDIO_LIVE ? "What's in a Year of RecipePrinter" : "A year of RecipePrinter Pro"}
           onClose={() => setShowProDialog(false)}
           onChoose={() => setShowProDialog(false)}
         />

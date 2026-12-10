@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { SegmentedControl } from "@/components/Controls";
 import { CheckIcon, ICON_SIZE } from "@/components/icons";
 import { DEFAULT_PRO_CYCLE, PRO_PRICE_FALLBACKS, type ProBillingCycle } from "@/lib/proProduct";
@@ -27,6 +28,7 @@ export function PlanChoiceCards({
   onCycle,
   onChoose,
   busy,
+  studioExtra,
 }: {
   plans: readonly PaidPlan[];
   /** The billing period both cards are priced on. */
@@ -34,6 +36,8 @@ export function PlanChoiceCards({
   onCycle: (cycle: ProBillingCycle) => void;
   onChoose: (plan: PaidPlan, cycle: ProBillingCycle) => void;
   busy: boolean;
+  /** Under Studio's button: the free way to start a book. */
+  studioExtra?: ReactNode;
 }) {
   const prices = useVisitorPrices();
   const priceOf = (plan: PaidPlan) =>
@@ -95,6 +99,7 @@ export function PlanChoiceCards({
               </button>
               {/* Monthly Studio's promise, where the choice is made. */}
               {plan === "studio" && cycle === "monthly" && <p className="plan-choice__promise">{STUDIO_CARD_REMINDER}</p>}
+              {plan === "studio" && studioExtra && <p className="plan-choice__promise">{studioExtra}</p>}
               <hr className="plan-choice__rule" />
               <ul className="plan-choice__list">
                 {benefits.map((line) => (
