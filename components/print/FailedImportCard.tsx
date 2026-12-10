@@ -1,5 +1,6 @@
 "use client";
 
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { CrownIcon, ICON_SIZE, PlusIcon, TrashIcon } from "@/components/icons";
 import type { QueueItem } from "@/types/recipe";
 
@@ -45,7 +46,7 @@ export function FailedImportCard({
         {onUpgrade && (
           <button type="button" className="btn btn-primary btn-compact" onClick={onUpgrade}>
             <CrownIcon size={ICON_SIZE.md} />
-            Upgrade to Pro
+            {STUDIO_LIVE ? "Upgrade" : "Upgrade to Pro"}
           </button>
         )}
         <button

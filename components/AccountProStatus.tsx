@@ -386,10 +386,10 @@ export function AccountProStatus({ user }: { user: User }) {
           // opens never disagree about what Pro includes.
           <FreePlanCards
             busy={proBusy}
-            onUpgrade={(cycle) => {
+            onUpgrade={(cycle, plan) => {
               track("paywall_viewed", { trigger: "account_menu" });
-              track("pro_continue_clicked", { cycle });
-              void purchaseProAndContinue(cycle, () => undefined);
+              track("pro_continue_clicked", { cycle, plan });
+              void purchaseProAndContinue(cycle, () => undefined, { plan });
             }}
           />
         )}
