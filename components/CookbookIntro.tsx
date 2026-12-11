@@ -10,15 +10,10 @@ import { SalePrice } from "@/components/SalePrice";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { CookbookDemo } from "@/components/CookbookDemo";
 
-const STEPS = [
-  { title: "Add recipes", body: "Links, photos of handwritten cards, or a recipe app." },
-  { title: "Design every page", body: "Pick a theme, then make the cover, chapters and layouts yours." },
-  { title: "Download and print", body: "A print-ready PDF for home, a print shop, or Lulu." },
-] as const;
-
 /**
- * The homepage's Cookbook tab: the door into a new book, then how one gets
- * made.
+ * The homepage's Cookbook tab: the door into a new book. The three numbered
+ * steps that sat under it went (Amelia, 2026-12-11): the demo already shows
+ * how a book gets made.
  *
  * It used to be the Recipe cards box with a different button, so a book could
  * only begin by importing a recipe into it. A book is a cover, chapters and a
@@ -63,17 +58,6 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
           </>)}
         </p>
       </div>
-      <ol className="rp-cookbook-page__steps">
-        {STEPS.map(({ title, body }, index) => (
-          <li key={title}>
-            <span className="cookbook-welcome__step-num" aria-hidden>{index + 1}</span>
-            <div>
-              <h3 className="text-cp-body font-bold text-ink">{title}</h3>
-              <p className="mt-0.5 text-cp-small leading-snug text-ink-soft">{body}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
     </section>
   );
 }

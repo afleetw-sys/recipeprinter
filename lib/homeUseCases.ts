@@ -1,67 +1,52 @@
-import type { FeatureCard } from "@/lib/seoAssets";
+import { CalendarIcon, HeartIcon, HouseIcon, SparkleIcon, UsersIcon } from "@/components/icons";
+import type { OverviewItem } from "@/components/seo/OverviewGrid";
 
 /**
- * What people make with RecipePrinter, three per homepage tab (Amelia,
- * 2026-12-11), drawn in the shared FeatureCards. Chosen from what customers
- * actually do, read off PostHog and the guide pages they arrive on, not from
- * what would sound nicest:
- *
- * Recipe cards: most imports are links (Facebook leads the guide traffic),
- * then pasted text and photos, many of them handwritten cards; nearly every
- * print is one recipe. So the feed-to-counter print, the handwritten card,
- * and a box of keepers built up one at a time. Weekly meal plans and cards
- * handed out at gatherings were candidates with nothing behind them yet: a
- * several-recipe print is rare, and the meal-plan guide barely gets visits.
- *
- * Cookbooks: family books from handwritten cards (the family recipe book and
- * handwritten guides), books given as gifts (the gift, Christmas and bridal
- * shower guides), and the rest, Paprika collections among them.
- *
- * No quotes and no customer names: these describe uses, they don't claim
- * anyone said them.
- *
- * Headings say what you do, in the words someone would search for ("Print a
- * recipe from Facebook"), never a slogan ("From your feed to the counter"),
- * which nobody understood at a glance (Amelia, 2026-12-11; docs/voice.md).
+ * Ideas for what to make, three per homepage tab, as icon cards in the shared
+ * OverviewGrid (Amelia, 2026-12-11). Real-life reasons to print, not import
+ * methods, features or guide topics: two specific scenes people will
+ * recognise, then one that says it's theirs to use however they like. Short
+ * and plain, never a slogan (docs/voice.md). Icons, not photos: no photo we
+ * had showed these uses as well as the words do.
  */
-export const HOME_USE_CASES: Record<"cards" | "cookbook", { heading: string; items: FeatureCard[] }> = {
+export const HOME_USE_CASES: Record<"cards" | "cookbook", { heading: string; items: OverviewItem[] }> = {
   cards: {
-    heading: "What people print",
+    heading: "Ideas for your recipe cards",
     items: [
       {
-        heading: "Print a recipe from Facebook or Instagram",
-        body: "Paste the link to a recipe you saved, from TikTok or any blog too, and print just the recipe, without the ads.",
-        image: "counter-card",
+        title: "Plan the week's dinners",
+        body: "Print the week's recipes on Sunday and keep them on the counter while you cook.",
+        icon: CalendarIcon,
       },
       {
-        heading: "Copy a handwritten recipe card",
-        body: "Take a photo of an old or stained card and print a clean copy that's easy to read.",
-        image: "handwritten-card",
+        title: "Bring the recipe along",
+        body: "Set a card beside your dish at a potluck, or hand them out at a cookie exchange.",
+        icon: UsersIcon,
       },
       {
-        heading: "Fill a recipe box",
-        body: "Print the recipes you make again on 4×6 cards that fit a recipe box.",
-        image: "card-in-box",
+        title: "Use them your way",
+        body: "Fill a recipe box, tuck a few into a gift, or find a use that's all your own.",
+        icon: SparkleIcon,
       },
     ],
   },
   cookbook: {
-    heading: "What people make",
+    heading: "Ideas for your cookbook",
     items: [
       {
-        heading: "Turn family recipes into a cookbook",
-        body: "Put handwritten cards, saved links and family favorites into one printed book.",
-        image: "handwritten-to-printed-hero",
+        title: "A family cookbook",
+        body: "Gather Grandma's cards and everyone's favorites into one book the whole family can keep.",
+        icon: HeartIcon,
       },
       {
-        heading: "Make a cookbook as a gift",
-        body: "For Christmas, a wedding or a bridal shower, with a dedication page in your own words.",
-        image: "dedication-page",
+        title: "A first apartment cookbook",
+        body: "The recipes they grew up on, for someone cooking on their own for the first time.",
+        icon: HouseIcon,
       },
       {
-        heading: "Print your Paprika recipes as a book",
-        body: "Bring in your Paprika collection and print it as a cookbook, sorted into chapters.",
-        image: "spiral-and-binder",
+        title: "Whatever you want to make",
+        body: "Your go-to recipes, a baking book, a cookbook with friends. It's your book.",
+        icon: SparkleIcon,
       },
     ],
   },

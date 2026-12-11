@@ -3902,8 +3902,8 @@
     min-width: 0;
   }
 
-  /* The Cookbook tab (CookbookIntro), straight on the page with no panel: a
-     centred start button under the tabs, then three steps on a hairline. */
+  /* The Cookbook tab (CookbookIntro), straight on the page with no panel: the
+     demo and a centred start button under the tabs. */
   .rp-cookbook-page {
     display: flex;
     flex-direction: column;
@@ -3979,27 +3979,6 @@
       margin-top: .75rem;
     }
   }
-  /* How a book gets made, in three short numbered lines. */
-  .rp-cookbook-page__steps {
-    display: grid;
-    gap: 1rem;
-    margin: 0;
-    padding: 1.75rem 0 0;
-    border-top: 1px solid var(--cp-line);
-    list-style: none;
-  }
-  .rp-cookbook-page__steps li {
-    display: flex;
-    align-items: flex-start;
-    gap: .75rem;
-  }
-  @media (min-width: 768px) {
-    .rp-cookbook-page__steps {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1.5rem;
-    }
-  }
-
   /* The homepage's cookbook panel (HolidayCookbookBanner): the import box's
      own `.panel`, in cream, so it reads as a permanent part of the page. */
   /* The homepage's cookbook panel (HolidayCookbookBanner): big enough to
