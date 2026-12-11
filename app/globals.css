@@ -3903,16 +3903,16 @@
     min-height: 44px;
     padding: 0 22px;
   }
-  /* The cookbook designer playing once (CookbookDemo), on its own blue
-     panel (Amelia, 2026-12-11). No white box round it. The blue is the
-     canvas the video used to carry inside it. Kept small, a glimpse rather
-     than the page's main event (Amelia, 2026-12-11: "make it smaller"). */
+  /* The cookbook designer (CookbookDemo), on its own blue panel, resting on
+     a finished spread until someone asks to see it (Amelia, 2026-12-11).
+     Small enough that the start button and its price line sit on the first
+     screen under it. */
   .rp-cookbook-demo-figure {
     position: relative;
     margin: 0;
     width: 100%;
-    max-width: 640px;
-    padding: 1.5rem 1.5rem 2.25rem;
+    max-width: 480px;
+    padding: .875rem .875rem 1.25rem;
     border-radius: var(--cp-radius-card);
     background: color-mix(in srgb, var(--cp-accent) 13%, var(--cp-card));
     text-align: left;
@@ -3931,18 +3931,18 @@
     height: 100%;
     object-fit: cover;
   }
-  /* One step at a time, on a card hanging off the video's bottom-right
-     corner, so it never covers the middle of what's playing. The text fades
-     in when the step changes. */
+  /* While it plays, one step at a time on a card hanging off the video's
+     bottom-right corner, so it never covers the middle of what's playing.
+     The text fades in when the step changes. */
   .rp-cookbook-demo__caption {
     position: absolute;
-    right: .75rem;
-    bottom: .75rem;
+    right: .5rem;
+    bottom: .5rem;
     display: flex;
     align-items: center;
     gap: .625rem;
-    max-width: calc(100% - 1.5rem);
-    padding: .75rem 1.125rem;
+    max-width: calc(100% - 1rem);
+    padding: .625rem 1rem;
     overflow: hidden;
     border-radius: var(--cp-radius-md);
     background: var(--cp-card);
@@ -3968,96 +3968,76 @@
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
   }
-  /* At the end, the printed book has moved to the video's left half, and
-     its right half holds a button to start a cookbook (Amelia,
-     2026-12-11). The button is the card, so the caption's own card steps
-     aside. Its box is the video's right half: the figure's padding, then
-     half the width between. */
-  .rp-cookbook-demo__caption--action {
-    top: 1.5rem;
-    right: 1.5rem;
-    bottom: 2.25rem;
-    left: calc(1.5rem + (100% - 3rem) / 2);
-    justify-content: center;
-    max-width: none;
-    padding: 0;
-    background: none;
-    box-shadow: none;
-    overflow: visible;
-    white-space: normal;
-  }
-  .rp-cookbook-demo__caption--action::before {
-    content: none;
-  }
-  .rp-cookbook-demo__start {
-    min-height: 44px;
-    padding: 0 20px;
-    box-shadow: var(--cp-shadow-md);
-    animation: rp-cookbook-demo-caption 300ms ease-out;
-  }
   @media (prefers-reduced-motion: reduce) {
-    .rp-cookbook-demo__caption-text,
-    .rp-cookbook-demo__start { animation: none; }
+    .rp-cookbook-demo__caption-text { animation: none; }
   }
-  @media (max-width: 767px) {
-    .rp-cookbook-demo-figure {
-      padding: .75rem .75rem 1.75rem;
-    }
-    .rp-cookbook-demo__caption {
-      right: .5rem;
-      bottom: .5rem;
-      padding: .625rem .875rem;
-    }
-    .rp-cookbook-demo__caption--action {
-      top: .75rem;
-      right: .75rem;
-      bottom: 1.75rem;
-      left: calc(.75rem + (100% - 1.5rem) / 2);
-      padding: 0 .5rem;
-    }
-    /* Half a phone's video is narrow: smaller, and free to wrap. */
-    .rp-cookbook-demo__start {
-      min-height: 40px;
-      padding: 6px 12px;
-      font-size: var(--cp-fs-small);
-      white-space: normal;
-      text-align: center;
-    }
-  }
-  /* Small and quiet, in the corner: there to be found, not to be pressed.
-     Pause while it plays, replay once it has ended. */
-  .rp-cookbook-demo__replay {
+  /* "See how it works": a secondary button on the picture's corner, quiet
+     enough that the start button under it stays the one thing the page asks
+     for. Solid, since it sits on a photo. */
+  .rp-cookbook-demo__play.btn {
     position: absolute;
-    left: 10px;
-    bottom: 10px;
+    left: .625rem;
+    bottom: .625rem;
+    min-height: 36px;
+    padding: 0 14px;
+    gap: 6px;
+    border-color: var(--cp-line);
+    background: var(--cp-card);
+    font-size: var(--cp-fs-small);
+  }
+  .rp-cookbook-demo__play.btn:hover:not(:disabled) {
+    background: var(--cp-card);
+    border-color: var(--cp-line-strong);
+  }
+  /* Pause and resume while it runs, in the same corner. */
+  .rp-cookbook-demo__pause {
+    position: absolute;
+    left: .625rem;
+    bottom: .625rem;
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     border: 1px solid var(--cp-line);
     border-radius: 999px;
-    background: color-mix(in srgb, var(--cp-card) 92%, transparent);
+    background: var(--cp-card);
     color: var(--cp-ink-soft);
     transition: color 150ms ease, border-color 150ms ease;
   }
-  .rp-cookbook-demo__replay:hover {
+  .rp-cookbook-demo__pause:hover {
     color: var(--cp-ink);
     border-color: var(--cp-line-strong);
   }
-  .rp-cookbook-demo__replay:focus-visible {
+  .rp-cookbook-demo__pause:focus-visible {
     outline: var(--cp-focus-ring);
     outline-offset: var(--cp-focus-ring-offset);
+  }
+  @media (max-width: 767px) {
+    .rp-cookbook-demo-figure {
+      max-width: 320px;
+      padding: .5rem .5rem 1rem;
+    }
+    .rp-cookbook-demo__caption {
+      padding: .5rem .75rem;
+      font-size: var(--cp-fs-small);
+    }
+    .rp-cookbook-demo__play.btn {
+      left: .4rem;
+      bottom: .4rem;
+      min-height: 30px;
+      padding: 0 10px;
+      font-size: var(--cp-fs-caption);
+    }
+    .rp-cookbook-demo__pause {
+      left: .4rem;
+      bottom: .4rem;
+      width: 30px;
+      height: 30px;
+    }
   }
   @media (max-width: 639px) {
     .rp-cookbook-page__price span {
       display: block;
-    }
-    /* A phone has no room for the demo above the button: the button and its
-       price line come first, on the first screen, and the demo plays under
-       them as it scrolls into view. */
-    .rp-cookbook-page__go .rp-cookbook-demo-figure {
-      order: 1;
-      margin-top: .75rem;
     }
   }
   /* The homepage's cookbook panel (HolidayCookbookBanner): the import box's
