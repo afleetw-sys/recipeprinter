@@ -4,7 +4,7 @@ import { BillingToggle } from "@/components/PlanPicker";
 import { CheckIcon, ICON_SIZE } from "@/components/icons";
 import { PRO_PRICE_FALLBACKS, type ProBillingCycle } from "@/lib/proProduct";
 import { PLAN_ADDS_HEADING, PRO_BENEFITS, STUDIO_ADDS } from "@/lib/planBenefits";
-import { PLAN_TAGLINE, STUDIO_MONTHLY_NOTE } from "@/lib/studioUpgradeCopy";
+import { PLAN_CANCEL_NOTE, PLAN_TAGLINE, billingNote } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 
@@ -69,7 +69,7 @@ export function PlanChoiceCards({
                 {priceOf(plan)} <span className="plan-choice__per">/ month</span>
               </p>
               <p className="plan-choice__billing">
-                {cycle === "annual" ? `Billed yearly at ${yearlyOf(plan)}` : plan === "studio" ? STUDIO_MONTHLY_NOTE : "Billed monthly"}
+                {billingNote(cycle, yearlyOf(plan))}
               </p>
               {/* Under the price, so the name, what it's for, the price
                   and the button read as one (Amelia, 2026-12-10). */}
@@ -95,6 +95,8 @@ export function PlanChoiceCards({
           );
         })}
       </div>
+      {/* One reassurance for both cards, for the period picked. */}
+      <p className="text-center text-cp-label text-ink-soft">{PLAN_CANCEL_NOTE[cycle]}</p>
     </div>
   );
 }

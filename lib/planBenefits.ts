@@ -29,10 +29,11 @@ export const BASIC_BENEFITS = [
   "Full-page printing with two free themes",
 ];
 
-/** Free once Studio is live: the printing basics, plus making and previewing
-    a cookbook (COOKBOOK_COST_SENTENCE's "making and previewing a cookbook is
-    free"). */
-export const FREE_BENEFITS = [...BASIC_BENEFITS, "Create and preview cookbooks"];
+/** Free once Studio is live: the printing basics, plus starting a cookbook
+    and previewing it with your own recipes (COOKBOOK_COST_SENTENCE). Said
+    plainly, never as the headline: how far a free book goes depends on the
+    import allowance and saved recipes. */
+export const FREE_BENEFITS = [...BASIC_BENEFITS, "Start a cookbook and preview it with your recipes"];
 
 // ── Pro ─────────────────────────────────────────────────────────────────────
 
@@ -96,6 +97,14 @@ export const STUDIO_BENEFITS = [
   STUDIO_BOOKS_BENEFIT,
   STUDIO_DOWNLOAD_BENEFIT,
 ];
+
+/** Pro's part of Studio, said once and compactly under Studio's cookbook
+    lines where Studio is sold alone (Amelia, 2026-12-11), instead of a bare
+    "Everything in Pro". Says nothing PRO_BENEFITS doesn't. */
+export const STUDIO_PRO_PART = {
+  heading: "Plus all Pro benefits",
+  summary: "Unlimited recipe imports, 4×6 cards, premium themes and more.",
+} as const;
 
 /** What Studio adds to Pro: its list after "Everything in Pro", for a list
     headed "Everything in Pro, plus". */

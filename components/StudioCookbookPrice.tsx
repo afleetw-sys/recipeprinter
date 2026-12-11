@@ -8,15 +8,20 @@ import { STUDIO_MONTHLY_PROMISE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProd
 /**
  * What a cookbook costs once Studio is live, where the per-book price used to
  * be (the cookbook welcome, Make a cookbook, the homepage's Cookbook tab):
- * free to make and preview, Studio to download, with monthly's promise. Shown
- * before anyone upgrades, so the promise is a reason to say yes. In the
- * visitor's currency like every other price.
+ * Studio, the full cookbook designer, and its price. In the visitor's
+ * currency like every other price.
+ *
+ * Studio leads; previewing is mentioned once, as "your recipes" (never as
+ * "free with as many recipes as you like"): how far a book goes before
+ * Studio depends on the import allowance and saved recipes (Amelia,
+ * 2026-12-11). The box gives monthly's promise; the welcome's last step
+ * (`short`) is just the price, under its own description of Studio.
  *
  * Someone who already has Studio sees what's included instead, never a price
  * or a pitch. While a signed-in cook's plan is still being read, the box
- * waits rather than flash a price at a member. Draft words, for staging review.
+ * waits rather than flash a price at a member.
  */
-export function StudioCookbookPrice({ variant = "box" }: { variant?: "box" | "line" }) {
+export function StudioCookbookPrice({ variant = "box" }: { variant?: "box" | "short" | "line" }) {
   const { label: local } = useVisitorPrices();
   const owns = useOwnsStudio();
   const monthly = local(STUDIO_PRICE_FALLBACKS.monthly);
@@ -25,26 +30,33 @@ export function StudioCookbookPrice({ variant = "box" }: { variant?: "box" | "li
     return owns ? (
       <>
         <b className="font-semibold text-ink">Included in your Studio plan.</b>{" "}
-        <span>Make it, design it and download it whenever you&rsquo;re ready.</span>
+        <span>Design it and download it whenever you&rsquo;re ready.</span>
       </>
     ) : (
       <>
-        <b className="font-semibold text-ink">Free to make and preview.</b>{" "}
-        <span>Download it with Studio, {monthly} a month.</span>
+        <b className="font-semibold text-ink">See your recipes as pages first.</b>{" "}
+        <span>Design and download it with Studio, {monthly} a month.</span>
       </>
     );
   }
-  return owns ? (
-    <>
-      <p className="cookbook-tour__amount">Included in your Studio plan</p>
-      <p>Add as many recipes as you like, design every page, and download it whenever you&rsquo;re ready.</p>
-    </>
-  ) : (
+  if (owns) {
+    return (
+      <>
+        <p className="cookbook-tour__amount">Included in your Studio plan</p>
+        {variant === "box" && (
+          <p>Add as many recipes as you like, design every page, and download it whenever you&rsquo;re ready.</p>
+        )}
+      </>
+    );
+  }
+  return (
     <>
       <p className="cookbook-tour__amount">
-        {monthly} <span className="cookbook-tour__per">a month with Studio, to download</span>
+        {monthly} <span className="cookbook-tour__per">a month for Studio</span>
       </p>
-      <p>Free to make and preview, with as many recipes as you like. {STUDIO_MONTHLY_PROMISE}</p>
+      {variant === "box" && (
+        <p>The full cookbook designer, with print-ready downloads. {STUDIO_MONTHLY_PROMISE}</p>
+      )}
     </>
   );
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { ArrowRightIcon, ICON_SIZE } from "@/components/icons";
 import { PREVIEW_RULE } from "@/components/CookbookWelcomeDialog";
 import { STUDIO_LIVE } from "@/lib/studioProduct";
@@ -9,11 +8,11 @@ import { useCookbookOffer } from "@/components/HolidayCookbookBanner";
 import { cookbookPriceLabel, isSaleDiscount } from "@/lib/cookbookProduct";
 import { SalePrice } from "@/components/SalePrice";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
-import { COOKBOOK_HERO as HERO } from "@/lib/cookbookHero";
+import { CookbookDemo } from "@/components/CookbookDemo";
 
 const STEPS = [
   { title: "Add recipes", body: "Links, photos of handwritten cards, or a recipe app." },
-  { title: "Sort into chapters", body: "We handle the cover, contents and page numbers." },
+  { title: "Design every page", body: "Pick a theme, then make the cover, chapters and layouts yours." },
   { title: "Download and print", body: "A print-ready PDF for home, a print shop, or Lulu." },
 ] as const;
 
@@ -28,10 +27,11 @@ const STEPS = [
  *
  * No panel. Anything boxed under the tabs read as a banner dropped into the
  * page, however plain the box was; this sits on the page itself, the way the
- * hero above it does. Above the button, a photo of a real printed book: a
- * drawing of one read as fake, and a ghosted outline said nothing about what
- * you get. The button sits under it, not on it, so the pair never reads as
- * an ad.
+ * hero above it does. Above the button, the real cookbook designer at work
+ * (CookbookDemo), where a photo of a printed book used to be: the photo
+ * showed what you get, and the designer shows how you make it, which is what
+ * Studio is (Amelia, 2026-12-11). The button sits under it, not on it, so the
+ * pair never reads as an ad.
  */
 export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () => void }) {
   const { label: local } = useVisitorPrices();
@@ -39,10 +39,7 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
   return (
     <section aria-label="Start a cookbook" className="rp-cookbook-page animate-fade-up">
       <div className="rp-cookbook-page__go">
-        {/* A real printed book, so the button says what it makes. */}
-        <div className="rp-cookbook-hero">
-          <Image {...HERO} priority className="rp-cookbook-hero__photo" />
-        </div>
+        <CookbookDemo />
         <button
           type="button"
           className="btn btn-primary rp-cookbook-page__start"

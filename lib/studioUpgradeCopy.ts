@@ -45,13 +45,14 @@ export function planForTrigger(trigger: string, studioLive = STUDIO_LIVE): "pro"
 /** Each Studio paywall's title, and the lines of Studio's list (lib/planBenefits)
     the title already says, which its list then leaves out. */
 const DESIGN_LEAD = [STUDIO_DESIGNER_BENEFIT, STUDIO_DESIGN_TOOLS_BENEFIT];
-const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; lead: string[] }> = {
-  studio_cover: { title: "Design your cover with RecipePrinter Studio", lead: DESIGN_LEAD },
-  studio_chapters: { title: "Organize your book into chapters with Studio", lead: DESIGN_LEAD },
-  studio_layout: { title: "Lay out your pages your way with Studio", lead: DESIGN_LEAD },
-  studio_download: { title: "Download your cookbook with RecipePrinter Studio", lead: [STUDIO_DOWNLOAD_BENEFIT] },
-  studio_large_book: { title: "Make your cookbook as big as you like with Studio", lead: [] },
-  studio_general: { title: "Make cookbooks with RecipePrinter Studio", lead: [] },
+/** The button says what happens next, for what opened it (Amelia, 2026-12-11). */
+const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; lead: string[]; cta: string }> = {
+  studio_cover: { title: "Design your cover with RecipePrinter Studio", lead: DESIGN_LEAD, cta: "Get Studio and design your cover" },
+  studio_chapters: { title: "Organize your book into chapters with Studio", lead: DESIGN_LEAD, cta: "Get Studio and add chapters" },
+  studio_layout: { title: "Lay out your pages your way with Studio", lead: DESIGN_LEAD, cta: "Get Studio and change the layout" },
+  studio_download: { title: "Download your cookbook with RecipePrinter Studio", lead: [STUDIO_DOWNLOAD_BENEFIT], cta: "Get Studio and download" },
+  studio_large_book: { title: "Make your cookbook as big as you like with Studio", lead: [], cta: "Get Studio and add recipes" },
+  studio_general: { title: "Make cookbooks with RecipePrinter Studio", lead: [], cta: "Get Studio" },
 };
 
 const STUDIO_IMAGE = {
@@ -78,13 +79,14 @@ export function bookOrStudioCopy(price: string): ProUpgradeCopy {
 }
 
 export function studioUpgradeCopy(trigger: StudioTrigger): ProUpgradeCopy {
-  const { title, lead } = LEAD_BY_TRIGGER[trigger];
+  const { title, lead, cta } = LEAD_BY_TRIGGER[trigger];
   return {
     title,
     benefits: STUDIO_BENEFITS,
     // The title already says the one that opened it.
     highlights: STUDIO_BENEFITS.filter((benefit) => !lead.includes(benefit)),
-    ctaLabel: "Get Studio and continue",
+    ctaLabel: cta,
+    atDownload: trigger === STUDIO_TRIGGERS.download,
     listHeading: lead.length ? "You'll also get" : "Studio includes",
     images: [STUDIO_IMAGE],
   };
@@ -103,10 +105,26 @@ export const GENERAL_UPGRADE_COPY = {
 };
 
 export const FREE_TAGLINE = "For printing your favorite recipes";
-/** Under monthly Studio's price, in place of "Billed monthly": understated,
-    the fuller promise is in the FAQ and the dialog (Amelia, 2026-12-10). */
-export const STUDIO_MONTHLY_NOTE = "Subscribe for as long as you need";
-/** The same in a dialog's fine print, with the promise in full. */
+
+/**
+ * Under a paid plan's price, the same words for Pro and Studio (Amelia,
+ * 2026-12-11): a different line under Studio read as Studio being the more
+ * flexible subscription. `yearlyTotal` is the localized yearly price.
+ */
+export function billingNote(cycle: "monthly" | "annual", yearlyTotal: string): string {
+  return cycle === "annual" ? `Billed yearly at ${yearlyTotal}` : "Billed monthly";
+}
+
+/** Said once under a plan comparison, for the period selected: the same
+    for every plan. */
+export const PLAN_CANCEL_NOTE = {
+  monthly: "Cancel any time from Settings. Your plan stays on to the end of the month you've paid for.",
+  annual: "Cancel any time from Settings. Your plan stays on to the end of the year you've paid for.",
+} as const;
+
+/** Monthly Studio's fine print where Studio is sold alone, at a cookbook
+    tool (not its download): the promise in full. Kept out of plan
+    comparisons, which use PLAN_CANCEL_NOTE. */
 export const STUDIO_MONTHLY_DIALOG_NOTE =
   "Subscribe for as long as you need. After you download your cookbook, we'll remind you that you can switch to Pro or cancel.";
 
@@ -117,6 +135,3 @@ export const PLAN_TAGLINE = {
   studio: "Pro + cookbook designer",
 } as const;
 
-/** Monthly Studio's promise (lib/studioProduct.ts STUDIO_MONTHLY_PROMISE),
-    short enough for a card. Kept by lib/studioDoneReminder.ts. */
-export const STUDIO_CARD_REMINDER = "When you download your cookbook, we'll remind you that you can switch to Pro or cancel.";

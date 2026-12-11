@@ -342,6 +342,10 @@ export interface ProUpgradeCopy {
       Pro choices back, changes the recipe, or prints one on its own
       (`ProFreeWay`). */
   freeWay?: ProFreeWay;
+  /** Opened at a cookbook's download: the fine print leaves out monthly
+      Studio's "we'll remind you after you download" (Amelia, 2026-12-11).
+      They're already downloading; the reminder itself still runs. */
+  atDownload?: boolean;
 }
 
 export const GENERIC_COPY: ProUpgradeCopy = {

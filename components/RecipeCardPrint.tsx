@@ -61,6 +61,7 @@ import { markImageAvailable, markImageUnavailable } from "@/lib/imageFailure";
 import { chapterIntroFromRecipes } from "@/lib/chapterIntro";
 import { SUPPER_UTENSILS } from "@/lib/themeAccent";
 import { SUPPER_UTENSIL_PATHS, SUPPER_UTENSIL_VIEWBOX } from "@/components/print/supperUtensilPaths";
+import { useStudioFieldGate } from "@/components/print/StudioFieldGate";
 import { useThemeArt } from "@/lib/themeArt";
 import { usePrintResolution } from "@/lib/printResolution";
 import { coverPhotoPlacement, useQuietTheme } from "@/lib/bookTheme";
@@ -3016,6 +3017,8 @@ export const CoverFace = memo(function CoverFace({
   const coverCaret = useRef<CaretRange | null>(null);
   const canEdit = Boolean(inlineEdit);
   const showEmpty = canEdit && showEmptyFields;
+  // Cover lines are Studio's: a locked one asks as you click in.
+  const askStudio = useStudioFieldGate();
   const draft = inlineEdit?.cover ?? cover;
   // Which cover field is open, if any. Local because a cover writes straight
   // through `onChange` — there is no editing target to share with the deck, only
@@ -3142,6 +3145,7 @@ export const CoverFace = memo(function CoverFace({
           onClick={
             canEdit
               ? (event) => {
+                  if (!askStudio("cover")) return;
                   coverCaret.current = caretFromClick(event);
                   // Editing sample words starts from them, as the cook's own:
                   // deleting them all is what takes the line off.
@@ -3166,6 +3170,7 @@ export const CoverFace = memo(function CoverFace({
         className={`${className} recipe-card__cover-field--empty`}
         data-field-prompt={name}
         onClick={(event) => {
+          if (!askStudio("cover")) return;
           setAddedField(takeAdded(event) ? name : null);
           setEditingField(name);
         }}

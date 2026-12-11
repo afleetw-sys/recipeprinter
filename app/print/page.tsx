@@ -97,7 +97,7 @@ import { DeckPane, useDeckModel, useDeckNavigation, usePageDeletion } from "@/ap
 import { ProjectUnavailable } from "@/app/print/features/gates";
 import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from "@/app/print/features/rail";
 import { AddRecipePane, useAddFlow, useImportGates, useSavedRecipesSource } from "@/app/print/features/add";
-import { BuyBookOnce, ImportLimitDialogs, ProUpgradePane, useArrivalPass, useBookPlace, useFreeWays, useProCheckout, useProUpgrade, useStudioGate } from "@/app/print/features/upgrade";
+import { BuyBookOnce, ImportLimitDialogs, ProUpgradePane, useArrivalPass, useBookPlace, useFreeWays, useProCheckout, useProUpgrade, useStudioGate, StudioFieldGateProvider } from "@/app/print/features/upgrade";
 import { useOrganizeMode, useOrganizeReplace } from "@/app/print/features/organize";
 
 
@@ -1435,7 +1435,7 @@ function PrintPage() {
   const deleteDialog = deleteDialogText(pendingDelete, cookbookMode);
 
   return (
-    <ThemeArtProvider value={themeArt}>
+    <ThemeArtProvider value={themeArt}><StudioFieldGateProvider value={studioGate.ask}>
     <RecipeFieldsProvider value={fieldSwitches}>
     <QuietThemeProvider quiet={render.quiet}>
     <BookUploadsProvider photos={projectMeta.meta.uploadedPhotos ?? NO_UPLOADS} onAdd={projectMeta.addUploadedPhotos}>
@@ -1589,6 +1589,6 @@ function PrintPage() {
     </BookUploadsProvider>
     </QuietThemeProvider>
     </RecipeFieldsProvider>
-    </ThemeArtProvider>
+    </StudioFieldGateProvider></ThemeArtProvider>
   );
 }

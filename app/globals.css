@@ -3929,27 +3929,61 @@
     min-height: 44px;
     padding: 0 22px;
   }
-  /* The printed-book photo above the Start button (CookbookIntro): the
-     carousel's first, a tall shot, cropped to a 3:2 window on the open book
-     (its recipe title at the top edge). Never squashed. */
-  .rp-cookbook-hero {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-  }
-  .rp-cookbook-hero__photo {
-    display: block;
-    width: min(100%, 400px);
-    height: auto;
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
-    object-position: center 42%;
+  /* The cookbook designer playing once (CookbookDemo), where the printed
+     book's photo was. Framed like the photo was: a hairline and the card
+     radius, no shadow. Wide enough on a desktop for the app to read as the
+     app; on a phone, the phone cut in a frame sized off the screen's height,
+     so the Start button under it is never far away. */
+  .rp-cookbook-demo {
+    position: relative;
+    width: min(100%, 640px);
+    overflow: hidden;
     border: 1px solid var(--cp-line);
     border-radius: var(--cp-radius-xl);
+    background: var(--cp-card);
+  }
+  .rp-cookbook-demo--phone {
+    width: min(100%, 280px, calc(66svh * 600 / 1046));
+  }
+  .rp-cookbook-demo__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Small and quiet, in the corner: there to be found, not to be pressed. */
+  .rp-cookbook-demo__replay {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--cp-line);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--cp-card) 92%, transparent);
+    color: var(--cp-ink-soft);
+    transition: color 150ms ease, border-color 150ms ease;
+  }
+  .rp-cookbook-demo__replay:hover {
+    color: var(--cp-ink);
+    border-color: var(--cp-line-strong);
+  }
+  .rp-cookbook-demo__replay:focus-visible {
+    outline: var(--cp-focus-ring);
+    outline-offset: var(--cp-focus-ring-offset);
   }
   @media (max-width: 639px) {
     .rp-cookbook-page__price span {
       display: block;
+    }
+    /* A phone has no room for the demo above the button: the button and its
+       price line come first, on the first screen, and the demo plays under
+       them as it scrolls into view. */
+    .rp-cookbook-page__go .rp-cookbook-demo {
+      order: 1;
+      margin-top: .75rem;
     }
   }
   /* How a book gets made, in three short numbered lines. */

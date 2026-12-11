@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from "react";
+import { useLockedFieldFocus, type StudioFieldTool } from "@/components/print/StudioFieldGate";
 import { Checkbox, SelectTile } from "@/components/Controls";
 import { ChevronDownIcon, ICON_SIZE, TrashIcon } from "@/components/icons";
 import { MoveToSectionMenu } from "@/components/print/MoveToSectionMenu";
@@ -43,6 +44,9 @@ export interface PageField {
   value: string;
   multiline?: boolean;
   onCommit: (value: string) => void;
+  /** The Studio tool these words belong to: a locked field asks on focus
+      (components/print/StudioFieldGate.tsx). */
+  studioTool?: StudioFieldTool;
 }
 
 export interface PageToggle {
@@ -223,6 +227,7 @@ function PageTextField({ field }: { field: PageField }) {
   const timer = useRef<number | undefined>(undefined);
   const latest = useRef(field);
   latest.current = field;
+  const lockedFocus = useLockedFieldFocus(field.studioTool);
 
   useEffect(() => {
     if (!focused.current) setDraft(field.value);
@@ -244,7 +249,8 @@ function PageTextField({ field }: { field: PageField }) {
     id: `page-field-${field.id}`,
     className: "field field--compact recipe-page-fields__input",
     value: draft,
-    onFocus: () => {
+    onFocus: (event: FocusEvent<HTMLElement>) => {
+      if (!lockedFocus(event)) return;
       focused.current = true;
     },
     onBlur: () => {

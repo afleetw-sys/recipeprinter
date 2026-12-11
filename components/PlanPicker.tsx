@@ -25,6 +25,9 @@ export type PlanRowPrice = {
  * Monthly switch, left-aligned above the plans, setting both; then a row per
  * plan with what it's for and its price at that period. The same in the
  * upgrade dialog, Add more and Settings, so they can't drift apart.
+ *
+ * With only one plan on offer there's nothing to pick (Amelia, 2026-12-11):
+ * no radio and no card, just the plan and its price under the same switch.
  */
 export function PlanPicker({
   plans,
@@ -48,6 +51,9 @@ export function PlanPicker({
       <div className="pb-cp-2">
         <BillingToggle cycle={cycle} onCycle={onCycle} disabled={disabled} />
       </div>
+      {plans.length === 1 ? (
+        <OnePlan plan={plans[0]} price={priceFor(plans[0])} />
+      ) : (
       <div role="radiogroup" aria-label="Plan" className="plan-pick">
         {plans.map((plan) => {
           const { amount, note, was } = priceFor(plan);
@@ -87,6 +93,33 @@ export function PlanPicker({
           );
         })}
       </div>
+      )}
+    </div>
+  );
+}
+
+/** The one plan on offer: its name and price, nothing to select. */
+function OnePlan({ plan, price: { amount, note, was } }: { plan: PaidPlan; price: PlanRowPrice }) {
+  return (
+    <div className="flex items-center gap-cp-3">
+      <span className="plan-pick__what">
+        <span className="plan-pick__name">{PLAN_NAME[plan]}</span>
+      </span>
+      <span className="plan-pick__cost">
+        <span className="plan-pick__price">
+          {was && (
+            <>
+              <s className="pro-plan-option__was">
+                <span className="sr-only">Was </span>
+                {was}
+              </s>{" "}
+              <span className="sr-only">now </span>
+            </>
+          )}
+          {amount} <span className="plan-pick__per">/ month</span>
+        </span>
+        <span className="plan-pick__note">{note}</span>
+      </span>
     </div>
   );
 }

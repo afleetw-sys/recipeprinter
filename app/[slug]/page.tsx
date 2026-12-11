@@ -205,7 +205,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
   const startButton = page.startsCookbook ? (
     <CookbookStartButton label={page.importSubmitLabel} query={page.cookbookStartQuery} />
   ) : (
-    <LandingCta label={page.importSubmitLabel ?? "Start your cookbook"} />
+    <LandingCta label={page.importSubmitLabel ?? "Start a cookbook"} />
   );
   // Every page's hero is the same: an 11/9 split and a 4:3 photo. It used to
   // vary with how many import modes a page offered (and the PDF page had its

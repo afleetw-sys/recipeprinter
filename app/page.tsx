@@ -1,7 +1,7 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PrinterWorkspace } from "@/components/PrinterWorkspace";
-import { HomeGallery, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
+import { HomeGallery, HomeKindProvider, HomeKindTabs, HomeSubhead, HomeUseCases } from "@/components/HomeKind";
 import { homeJsonLd } from "@/lib/seo";
 
 // The homepage is a focused utility: understand what RecipePrinter does and
@@ -97,7 +97,10 @@ export default function Home() {
         {/* Below the tool, never above it: what other people printed is an
             argument for staying, not the reason a visitor came. Renders
             nothing at all until there are photographs to show. */}
-        <div className="max-w-content mx-auto pb-cp-7">
+        {/* What people make with it, then photographs of what they made:
+            both below the tool, both following the tab. */}
+        <div className="max-w-content mx-auto flex flex-col gap-cp-7 pt-cp-7 pb-cp-7">
+          <HomeUseCases />
           <HomeGallery />
         </div>
         </HomeKindProvider>

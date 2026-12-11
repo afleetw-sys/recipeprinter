@@ -110,8 +110,9 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
   }, [updateSection]);
   const editSectionTitle = useCallback(
     (sectionId: string, value: string) => {
-      // The first keystroke in a chapter title opens Studio's dialog, which
-      // is modal, so no later keystroke lands either.
+      // A locked title never opens (Studio asks on the click, the same as
+      // every locked field: components/print/StudioFieldGate.tsx). This is
+      // only the backstop, so no write lands without Studio.
       if (!allowChapters()) return;
       setEditingSectionTitle(value);
       setNewSectionTitleId(null);
