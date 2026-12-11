@@ -13,7 +13,7 @@ import {
   PRO_ANNUAL_PRICE_FALLBACK,
   PRO_MONTHLY_PRICE_FALLBACK,
 } from "@/lib/proProduct";
-import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
+import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/planBenefits";
 import {
   COOKBOOK_PRO_DISCOUNT_PERCENT,
   FREE_IMPORTS_PHRASE,

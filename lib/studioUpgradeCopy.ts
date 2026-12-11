@@ -6,7 +6,14 @@
  * DRAFT COPY, for Amelia's review before launch (the consolidated plan's copy
  * review): titles, benefit lines and the picture.
  */
-import { BASIC_BENEFITS, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import type { ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import {
+  PLAN_ADDS_HEADING,
+  STUDIO_BENEFITS,
+  STUDIO_DESIGN_TOOLS_BENEFIT,
+  STUDIO_DESIGNER_BENEFIT,
+  STUDIO_DOWNLOAD_BENEFIT,
+} from "@/lib/planBenefits";
 import { STUDIO_LIVE } from "@/lib/studioProduct";
 
 /** What opened a Studio dialog. The page passes these as the upgrade trigger,
@@ -35,27 +42,16 @@ export function planForTrigger(trigger: string, studioLive = STUDIO_LIVE): "pro"
   return studioLive && isStudioTrigger(trigger) ? "studio" : "pro";
 }
 
-/**
- * Studio's one list, wherever Studio is described: the upgrade dialog, Add
- * more recipes, Settings, /pricing and the FAQ (Amelia, 2026-12-10: every
- * list for a plan says the same thing). Everything in Pro first, as the plans
- * build on one another.
- */
-const PRO_INCLUDED_BENEFIT = "Everything in Pro";
-// Amelia, 2026-12-10: the designer, then what you can make and keep.
-const DESIGN_BENEFIT = "Full cookbook designer";
-const BOOKS_BENEFIT = "Create as many cookbooks as you like";
-const DOWNLOAD_BENEFIT = "Download print-ready PDFs that are yours to keep";
-
-export const STUDIO_BENEFITS = [PRO_INCLUDED_BENEFIT, DESIGN_BENEFIT, BOOKS_BENEFIT, DOWNLOAD_BENEFIT];
-
-const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; lead: string | null }> = {
-  studio_cover: { title: "Design your cover with RecipePrinter Studio", lead: DESIGN_BENEFIT },
-  studio_chapters: { title: "Organize your book into chapters with Studio", lead: DESIGN_BENEFIT },
-  studio_layout: { title: "Lay out your pages your way with Studio", lead: DESIGN_BENEFIT },
-  studio_download: { title: "Download your cookbook with RecipePrinter Studio", lead: DOWNLOAD_BENEFIT },
-  studio_large_book: { title: "Make your cookbook as big as you like with Studio", lead: null },
-  studio_general: { title: "Make cookbooks with RecipePrinter Studio", lead: null },
+/** Each Studio paywall's title, and the lines of Studio's list (lib/planBenefits)
+    the title already says, which its list then leaves out. */
+const DESIGN_LEAD = [STUDIO_DESIGNER_BENEFIT, STUDIO_DESIGN_TOOLS_BENEFIT];
+const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; lead: string[] }> = {
+  studio_cover: { title: "Design your cover with RecipePrinter Studio", lead: DESIGN_LEAD },
+  studio_chapters: { title: "Organize your book into chapters with Studio", lead: DESIGN_LEAD },
+  studio_layout: { title: "Lay out your pages your way with Studio", lead: DESIGN_LEAD },
+  studio_download: { title: "Download your cookbook with RecipePrinter Studio", lead: [STUDIO_DOWNLOAD_BENEFIT] },
+  studio_large_book: { title: "Make your cookbook as big as you like with Studio", lead: [] },
+  studio_general: { title: "Make cookbooks with RecipePrinter Studio", lead: [] },
 };
 
 const STUDIO_IMAGE = {
@@ -87,18 +83,16 @@ export function studioUpgradeCopy(trigger: StudioTrigger): ProUpgradeCopy {
     title,
     benefits: STUDIO_BENEFITS,
     // The title already says the one that opened it.
-    highlights: lead ? STUDIO_BENEFITS.filter((benefit) => benefit !== lead) : STUDIO_BENEFITS,
+    highlights: STUDIO_BENEFITS.filter((benefit) => !lead.includes(benefit)),
     ctaLabel: "Get Studio and continue",
-    listHeading: lead ? "You'll also get" : "Studio includes",
+    listHeading: lead.length ? "You'll also get" : "Studio includes",
     images: [STUDIO_IMAGE],
   };
 }
 
-/** What Studio adds to Pro, for a dialog that opened on Pro and then had
-    Studio chosen (lib/upgradeOffer.ts): Studio's own list after its first
-    line, under "Everything in Pro, plus". */
-export const STUDIO_ADDS = STUDIO_BENEFITS.filter((benefit) => benefit !== PRO_INCLUDED_BENEFIT);
-export const STUDIO_ADDS_HEADING = "Everything in Pro, plus";
+/** Over Studio's additions (lib/planBenefits STUDIO_ADDS) in a dialog that
+    opened on Pro and then had Studio chosen (lib/upgradeOffer.ts). */
+export const STUDIO_ADDS_HEADING = PLAN_ADDS_HEADING.studio;
 export const STUDIO_PICTURE = STUDIO_IMAGE;
 
 /** The words for a door with no one feature behind it, once Studio is live:
@@ -108,17 +102,6 @@ export const GENERAL_UPGRADE_COPY = {
   body: "Pick the plan for what you're making. You can switch or cancel any time.",
 };
 
-/** The three plans side by side (/pricing, Settings): each paid plan's list
-    says what it adds to the one before, under "Everything in …, plus"
-    (Amelia, 2026-12-10). Free's "Create and preview cookbooks" is
-    COOKBOOK_COST_SENTENCE's "making and previewing a cookbook is free". */
-export const FREE_PLAN_BENEFITS = [...BASIC_BENEFITS, "Create and preview cookbooks"];
-export const STUDIO_PLAN_ADDS = [
-  "Full cookbook designer",
-  "Custom covers, chapters and page layouts",
-  "Create as many cookbooks as you like",
-  "Download print-ready PDFs that are yours to keep",
-];
 export const FREE_TAGLINE = "For printing your favorite recipes";
 /** Under monthly Studio's price, in place of "Billed monthly": understated,
     the fuller promise is in the FAQ and the dialog (Amelia, 2026-12-10). */

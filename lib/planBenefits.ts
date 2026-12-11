@@ -1,0 +1,108 @@
+/**
+ * What each plan includes, in one place (Amelia, 2026-12-10): every full plan
+ * comparison (the pricing page, the general upgrade dialog, Settings, the FAQ)
+ * lists these words, in this order. A contextual paywall or a marketing
+ * section may show fewer or lead with the one that matters there, but always
+ * picks from these lists rather than writing its own.
+ *
+ * Every Pro line is a real, implemented gate (computeProLocks in
+ * lib/recipePrinterPurchases.ts). Don't add one without wiring the real thing
+ * behind it first.
+ */
+import type { ProLockReason } from "@/lib/recipePrinterPurchases";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
+import { FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
+
+// ── Free ────────────────────────────────────────────────────────────────────
+
+/** The import allowance, which /account shows usage under. Photo imports are
+    paced by the hour on every plan (lib/imageImportQuota.ts), so neither plan
+    claims more than this. */
+export const FREE_IMPORTS_BENEFIT = `${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days`;
+
+/** Free for printing recipes. What it gives, never what it lacks: "one recipe
+    at a time" is real but a limit, not a benefit. */
+export const BASIC_BENEFITS = [
+  FREE_IMPORTS_BENEFIT,
+  "Import from recipe sites, Instagram, TikTok, Pinterest & more",
+  "Edit any recipe and add your own photos",
+  "Full-page printing with two free themes",
+];
+
+/** Free once Studio is live: the printing basics, plus making and previewing
+    a cookbook (COOKBOOK_COST_SENTENCE's "making and previewing a cookbook is
+    free"). */
+export const FREE_BENEFITS = [...BASIC_BENEFITS, "Create and preview cookbooks"];
+
+// ── Pro ─────────────────────────────────────────────────────────────────────
+
+/** Pro's line for each lock, so a paywall can lead with the one it hit. */
+export const PRO_BENEFIT_BY_REASON: Record<ProLockReason, string> = {
+  multi_recipe: "Print several recipes at once",
+  card_size: "4×6 recipe cards",
+  theme: "All premium themes",
+  // Text size was this line until 2026-11; it's one of the Customize
+  // settings now, and they're all Pro on a card.
+  font_size: "Customize any theme",
+};
+/** Pro's first-cookbook discount, while a cookbook is still a one-book sale. */
+export const COOKBOOK_DISCOUNT_BENEFIT = "20% off your first cookbook";
+// Not "no watermark": the free line is a quiet footer, not a watermark, and
+// the wording shouldn't talk the free tier down.
+export const NO_BRANDING_BENEFIT = "No RecipePrinter branding on your prints";
+/** Links and text are unlimited on Pro; photos stay paced by the hour. */
+export const UNLIMITED_IMPORTS_BENEFIT = "Unlimited imports";
+
+/**
+ * Pro's full list. Ordered by how many people hit each one at the paywall
+ * (PostHog, distinct people, 30 days to 2026-11-17): several recipes,
+ * imports, 4×6 cards, themes, branding, Customize. The cookbook discount
+ * opens no paywall, so it ends the list, and goes once Studio is live
+ * (decision D3): cookbooks are Studio then.
+ */
+export const PRO_BENEFITS = [
+  PRO_BENEFIT_BY_REASON.multi_recipe,
+  UNLIMITED_IMPORTS_BENEFIT,
+  PRO_BENEFIT_BY_REASON.card_size,
+  PRO_BENEFIT_BY_REASON.theme,
+  NO_BRANDING_BENEFIT,
+  PRO_BENEFIT_BY_REASON.font_size,
+  ...(STUDIO_LIVE ? [] : [COOKBOOK_DISCOUNT_BENEFIT]),
+];
+
+/** Pro in four lines, beside Studio's list in an upgrade dialog that shows
+    both plans: easy to scan there (Amelia, 2026-12-10). Says nothing
+    PRO_BENEFITS doesn't. */
+export const PRO_BENEFITS_SHORT = [
+  "4×6 cards and several recipes at once",
+  "Every premium theme, yours to customize",
+  UNLIMITED_IMPORTS_BENEFIT,
+  NO_BRANDING_BENEFIT,
+];
+
+// ── Studio ──────────────────────────────────────────────────────────────────
+
+export const STUDIO_INCLUDES_PRO_BENEFIT = "Everything in Pro";
+export const STUDIO_DESIGNER_BENEFIT = "Full cookbook designer";
+export const STUDIO_DESIGN_TOOLS_BENEFIT = "Custom covers, chapters and page layouts";
+export const STUDIO_BOOKS_BENEFIT = "Create as many cookbooks as you like";
+export const STUDIO_DOWNLOAD_BENEFIT = "Unlimited print-ready PDF downloads, yours to keep";
+
+/** Studio's canonical list (Amelia, 2026-12-10). */
+export const STUDIO_BENEFITS = [
+  STUDIO_INCLUDES_PRO_BENEFIT,
+  STUDIO_DESIGNER_BENEFIT,
+  STUDIO_DESIGN_TOOLS_BENEFIT,
+  STUDIO_BOOKS_BENEFIT,
+  STUDIO_DOWNLOAD_BENEFIT,
+];
+
+/** What Studio adds to Pro: its list after "Everything in Pro", for a list
+    headed "Everything in Pro, plus". */
+export const STUDIO_ADDS = STUDIO_BENEFITS.filter((benefit) => benefit !== STUDIO_INCLUDES_PRO_BENEFIT);
+
+/** The heading over a paid plan's list when the plans build on one another. */
+export const PLAN_ADDS_HEADING = {
+  pro: "Everything in Free, plus",
+  studio: "Everything in Pro, plus",
+} as const;

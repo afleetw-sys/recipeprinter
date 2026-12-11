@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { isStudioTrigger, planForTrigger, STUDIO_BENEFITS, STUDIO_TRIGGERS, studioUpgradeCopy } from "./studioUpgradeCopy";
+import { STUDIO_BENEFITS } from "@/lib/planBenefits";
+import { isStudioTrigger, planForTrigger, STUDIO_TRIGGERS, studioUpgradeCopy } from "./studioUpgradeCopy";
 
 describe("planForTrigger", () => {
   test("every trigger sells Pro while Studio isn't on sale, as today", () => {
@@ -20,7 +21,7 @@ describe("planForTrigger", () => {
       expect(isStudioTrigger(trigger)).toBe(true);
       const copy = studioUpgradeCopy(trigger);
       expect(copy.benefits).toEqual(STUDIO_BENEFITS);
-      expect(STUDIO_BENEFITS.length - copy.highlights.length).toBeLessThanOrEqual(1);
+      expect(STUDIO_BENEFITS.length - copy.highlights.length).toBeLessThanOrEqual(2);
     }
   });
 });

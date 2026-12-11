@@ -1,94 +1,21 @@
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
+import {
+  COOKBOOK_DISCOUNT_BENEFIT,
+  NO_BRANDING_BENEFIT,
+  PRO_BENEFIT_BY_REASON,
+  PRO_BENEFITS,
+  UNLIMITED_IMPORTS_BENEFIT,
+} from "@/lib/planBenefits";
 import { IMAGE_IMPORTS_PER_HOUR_FREE, IMAGE_IMPORTS_PER_HOUR_PRO } from "@/lib/imageImportQuota";
 import {
   FREE_IMPORTS_PER_WINDOW,
-  FREE_IMPORT_WINDOW_DAYS,
   formatImportReturnDate,
 } from "@/lib/freeImports";
 
-// Every one of these is a real, implemented gate (see computeProLocks in
-// lib/recipePrinterPurchases.ts). A "20% off your first cookbook export"
-// line used to sit here too, then got pulled because no checkout path
-// anywhere actually applied the discount — a Pro subscriber was charged the
-// same $19.99 as anyone else. That's fixed now (see
-// lib/cookbookProduct.ts's isFirstCookbookDiscountEligible, threaded through
-// lib/useCookbookPurchase.ts to lib/recipePrinterPurchases.ts's
-// packageForCookbook, which resolves RevenueCat's real `cookbook_pro_first`
-// package). Don't add a benefit back here without wiring the real thing
-// behind it first.
-//
-const BENEFIT_BY_REASON: Record<ProLockReason, string> = {
-  multi_recipe: "Print several recipes at once",
-  card_size: "4×6 recipe cards",
-  theme: "All premium themes",
-  // Text size was this line until 2026-11; it's one of the Customize
-  // settings now, and they're all Pro on a card.
-  font_size: "Customize any theme",
-};
-const COOKBOOK_BENEFIT = "20% off your first cookbook";
-// Not "no watermark": the free line is a quiet footer, not a watermark, and
-// the wording shouldn't talk the free tier down. See `.recipe-print-page--pro`.
-const NO_BRANDING_BENEFIT = "No RecipePrinter branding on your prints";
-// Free accounts get a monthly allowance of imports (lib/freeImports.ts, enforced
-// by CookPilot's import meter); Pro has none for links and text. Photo imports
-// stay paced by the hour on every plan. The benefit line is the short
-// "Unlimited imports" all the same (Amelia, 2026-11-16).
-const UNLIMITED_IMPORTS_BENEFIT = "Unlimited imports";
-
-// What Free (the free tier) actually includes. Shared by /account and
-// /pricing, so the two cannot describe the free plan differently — and it's a lot, which the
-// old "Classic & Pantry themes / Full Page printing / one recipe at a time"
-// list undersold by leading with a limitation.
-// "One recipe at a time" is real (see PrintSetupControls.tsx's "This
-// recipe" title) but it's a constraint, not a benefit, so it doesn't belong
-// on a list meant to make the case for staying on Free being a perfectly
-// good deal. The first line is the import allowance, whose usage /account
-// shows under it. The hourly photo pacing (lib/imageImportQuota.ts) is named
-// only on the Pro line, which would otherwise overclaim. /account still shows
-// this hour's photo usage, as usage rather than as a benefit.
-export const FREE_IMPORTS_BENEFIT = `${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days`;
-export const BASIC_BENEFITS = [
-  FREE_IMPORTS_BENEFIT,
-  "Import from recipe sites, Instagram, TikTok, Pinterest & more",
-  "Edit any recipe and add your own photos",
-  "Full-page printing with two free themes",
-];
-
-// Exported so `AccountProStatus` can show the same list to a Free account —
-// one list, so a change here doesn't quietly leave the two surfaces
-// disagreeing about what Pro actually includes. The photo-import allowance is
-// enforced by CookPilot per plan (see lib/imageImportQuota.ts), not by a lock
-// here, so it has no `ProLockReason`.
-//
-// Ordered by how many people hit each one at the paywall (PostHog,
-// paywall_viewed + pro_feature_encountered, distinct people, 30 days to
-// 2026-11-17): several recipes 34, imports 21, 4×6 cards 18, themes 8,
-// branding 5, Customize 3. The cookbook discount opens no paywall, so it ends
-// the list.
-/** Pro in four lines, for an upgrade dialog that shows the plans to pick
-    from: easy to scan beside the plans (Amelia, 2026-12-10). Says nothing
-    PRO_BENEFITS doesn't. */
-export const PRO_DIALOG_BENEFITS = [
-  "4×6 cards and several recipes at once",
-  "Every premium theme, yours to customize",
-  "Unlimited imports",
-  "No RecipePrinter branding on your prints",
-];
-
-/** Pro's one list, wherever Pro is described: the upgrade dialog, Add more
-    recipes, Settings, /pricing and the FAQ (Amelia, 2026-12-10). */
-export const PRO_BENEFITS = [
-  BENEFIT_BY_REASON.multi_recipe,
-  UNLIMITED_IMPORTS_BENEFIT,
-  BENEFIT_BY_REASON.card_size,
-  BENEFIT_BY_REASON.theme,
-  NO_BRANDING_BENEFIT,
-  BENEFIT_BY_REASON.font_size,
-  // The first-cookbook discount goes with the single-book sale once Studio
-  // is live (decision D3); cookbooks are Studio then.
-  ...(STUDIO_LIVE ? [] : [COOKBOOK_BENEFIT]),
-];
+// Each plan's benefit lines live in lib/planBenefits.ts, the one list every
+// pricing and upgrade surface reads.
+const BENEFIT_BY_REASON = PRO_BENEFIT_BY_REASON;
+const COOKBOOK_BENEFIT = COOKBOOK_DISCOUNT_BENEFIT;
 
 /**
  * The dialog's list: what opened it first, then every other benefit in

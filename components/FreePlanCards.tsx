@@ -7,12 +7,11 @@ import { PlanColumns } from "@/components/PlanColumns";
 import { CheckIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { DEFAULT_PRO_CYCLE, PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
-import { BASIC_BENEFITS, FREE_IMPORTS_BENEFIT, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
+import { BASIC_BENEFITS, FREE_IMPORTS_BENEFIT, PRO_BENEFITS, STUDIO_BENEFITS } from "@/lib/planBenefits";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { BLACK_FRIDAY_PRO_MONTHLY_MONTHS, BLACK_FRIDAY_PRO_MONTHLY_PRICE, proCycleToOpenOn } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
 import { STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
-import { STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 
 const CYCLE_OPTIONS = (first: ProBillingCycle) =>

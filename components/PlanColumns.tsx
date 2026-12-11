@@ -5,14 +5,8 @@ import { CheckIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
 import { BillingToggle } from "@/components/PlanPicker";
 import { BLACK_FRIDAY_PRO_MONTHLY_MONTHS, BLACK_FRIDAY_PRO_MONTHLY_PRICE } from "@/lib/blackFriday";
 import { PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
-import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
-import {
-  FREE_PLAN_BENEFITS,
-  FREE_TAGLINE,
-  PLAN_TAGLINE,
-  STUDIO_MONTHLY_NOTE,
-  STUDIO_PLAN_ADDS,
-} from "@/lib/studioUpgradeCopy";
+import { FREE_BENEFITS, PLAN_ADDS_HEADING, PRO_BENEFITS, STUDIO_ADDS } from "@/lib/planBenefits";
+import { FREE_TAGLINE, PLAN_TAGLINE, STUDIO_MONTHLY_NOTE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 import { useSaleLive } from "@/lib/useSaleLive";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
@@ -121,7 +115,7 @@ export function PlanColumns({
           {amount} <span className="text-cp-small font-semibold text-ink-soft">/ month</span>
         </p>
         <p className="text-cp-label text-ink-soft">{note}</p>
-        {plan === "pro" ? list("Everything in Free, plus", PRO_BENEFITS) : list("Everything in Pro, plus", STUDIO_PLAN_ADDS)}
+        {plan === "pro" ? list(PLAN_ADDS_HEADING.pro, PRO_BENEFITS) : list(PLAN_ADDS_HEADING.studio, STUDIO_ADDS)}
         <button
           type="button"
           className={`btn btn-primary mt-auto w-full${page ? "" : " btn-compact"}`}
@@ -147,7 +141,7 @@ export function PlanColumns({
             {prices.free} <span className="text-cp-small font-semibold text-ink-soft">/ month</span>
           </p>
           <p className="text-cp-label text-ink-soft">{freeNote}</p>
-          {list("Includes", FREE_PLAN_BENEFITS, freeBenefitExtra)}
+          {list("Includes", FREE_BENEFITS, freeBenefitExtra)}
           <div className="mt-auto">{freeAction}</div>
         </div>
         {paid("pro")}

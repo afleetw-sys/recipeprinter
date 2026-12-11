@@ -3,8 +3,8 @@
 import { BillingToggle } from "@/components/PlanPicker";
 import { CheckIcon, ICON_SIZE } from "@/components/icons";
 import { PRO_PRICE_FALLBACKS, type ProBillingCycle } from "@/lib/proProduct";
-import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
-import { PLAN_TAGLINE, STUDIO_BENEFITS, STUDIO_MONTHLY_NOTE } from "@/lib/studioUpgradeCopy";
+import { PRO_BENEFITS, STUDIO_BENEFITS } from "@/lib/planBenefits";
+import { PLAN_TAGLINE, STUDIO_MONTHLY_NOTE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 

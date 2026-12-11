@@ -11,7 +11,7 @@ import { cookbookPriceLabel, isSaleDiscount, type CookbookDiscount } from "@/lib
 import { track } from "@/lib/analytics";
 import { proCycleToOpenOn } from "@/lib/blackFriday";
 import { DEFAULT_PRO_CYCLE, PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
-import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
+import { PRO_BENEFITS } from "@/lib/planBenefits";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 
 /**
