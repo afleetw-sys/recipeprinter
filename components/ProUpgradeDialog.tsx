@@ -26,7 +26,7 @@ import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib
 import { GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, billingNote, STUDIO_ADDS_HEADING, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
-import { PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
+import { BillingToggle, PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_MONTHS,
   BLACK_FRIDAY_PRO_MONTHLY_PRICE,
@@ -633,7 +633,45 @@ export function ProUpgradeDialog({
           {/* The plans (lib/upgradeOffer.ts): the first choice to make, so
               the biggest. Each row says what the plan is for and its price
               at its own period. */}
-          {planRows && (
+          {/* Studio alone (every Studio-only door: cover, chapters, layout,
+              download and the rest): nothing to pick, so the switch, then one
+              plan summary in the plan cards' own frame, its price as big as
+              theirs, with rules between the price, what Studio adds and the
+              Pro it includes (Amelia, 2026-12-11). The button stays outside
+              it, below. */}
+          {studioOnly ? (
+            <div className="flex flex-col gap-cp-3">
+              <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
+              {(() => {
+                const { amount, note, onSale } = planPrice("studio");
+                return (
+                  <section className="plan-choice__card plan-choice__card--summary" aria-labelledby="studio-plan-name">
+                    <h3 id="studio-plan-name" className="plan-choice__name">{PLAN_NAME.studio}</h3>
+                    <p className="plan-choice__price">
+                      {onSale && (
+                        <>
+                          <s className="pro-plan-option__was">
+                            <span className="sr-only">Was </span>
+                            {monthlyAmount}
+                          </s>{" "}
+                          <span className="sr-only">now </span>
+                        </>
+                      )}
+                      {amount} <span className="plan-choice__per">/ month</span>
+                    </p>
+                    <p className="plan-choice__billing">{note}</p>
+                    <hr className="plan-choice__rule" />
+                    {benefitList(STUDIO_ADDS)}
+                    <hr className="plan-choice__rule" />
+                    <div className="text-cp-small">
+                      <p className="font-bold text-ink">{STUDIO_PRO_PART.heading}</p>
+                      <p className="text-ink-soft">{STUDIO_PRO_PART.summary}</p>
+                    </div>
+                  </section>
+                );
+              })()}
+            </div>
+          ) : planRows && (
             <PlanPicker
               plans={offer.plans}
               selected={selectedPlan}
@@ -647,17 +685,10 @@ export function ProUpgradeDialog({
             />
           )}
 
+          {!studioOnly && (
           <div className="flex flex-col gap-cp-2">
             {!planRows && <p className="text-cp-small text-ink-soft">{view.listHeading}</p>}
-            {studioOnly ? (
-              <>
-                {benefitList(STUDIO_ADDS)}
-                <div className="mt-cp-2 text-cp-small">
-                  <p className="font-bold text-ink">{STUDIO_PRO_PART.heading}</p>
-                  <p className="text-ink-soft">{STUDIO_PRO_PART.summary}</p>
-                </div>
-              </>
-            ) : planRows ? (
+            {planRows ? (
               <PlanSwap
                 selected={selectedPlan}
                 parts={perPlan((row) => benefitList(row === "studio" ? STUDIO_BENEFITS : PRO_BENEFITS_SHORT))}
@@ -666,6 +697,7 @@ export function ProUpgradeDialog({
               benefitList(view.highlights)
             )}
           </div>
+          )}
 
           {/* Two plan cards side by side, Annual first and chosen
               (Amelia, 2026-11-17), each with its price as a monthly figure so

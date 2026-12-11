@@ -479,9 +479,22 @@
   display: none;
 }
 
-.cookbook-tour__words {
+/* The step's words and, stacked under them out of sight, the last step's:
+   the box is always the longest step's size and every step starts at its
+   top, so the words, the picture and the buttons never move. */
+.cookbook-tour__wordbox {
+  display: grid;
   align-self: center;
+}
+.cookbook-tour__wordbox > * {
+  grid-area: 1 / 1;
+}
+.cookbook-tour__words {
   animation: cookbook-tour-in 320ms ease both;
+}
+.cookbook-tour__words--sizer {
+  visibility: hidden;
+  animation: none;
 }
 @keyframes cookbook-tour-in {
   from {
@@ -660,6 +673,15 @@
   margin: 2px 0 16px;
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-label);
+}
+/* The one plan of a Studio-only dialog (ProUpgradeDialog): the price, its
+   billing, then rules between what Studio adds and the Pro it includes. No
+   button inside: the dialog's own sits under the card. */
+.plan-choice__card--summary .plan-choice__billing {
+  margin-bottom: 0;
+}
+.plan-choice__card--summary .plan-choice__rule {
+  margin: 14px 0;
 }
 .plan-choice__promise {
   margin: 8px 0 0;
@@ -858,15 +880,8 @@
     flex: 1 1 0;
     min-width: 0;
   }
-  /* On the last step the two buttons stack full width, the way in on top. */
-  .cookbook-tour__actions:has(.cookbook-tour__start) {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-  }
-  .cookbook-tour__actions:has(.cookbook-tour__start) .cookbook-tour__start {
-    order: 0;
-  }
+  /* The last step's two buttons sit side by side like Back and Next, so the
+     sheet keeps its height on every step. */
 }
 
 /* A confirm's heading and message name things (a recipe, a project, a link a

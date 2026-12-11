@@ -56,10 +56,12 @@ const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; lead: string[]; ct
 };
 
 const STUDIO_IMAGE = {
-  src: "/images/cookbook-printed-cover.jpg",
+  // The holiday banner's photo, the whole book in view (Amelia, 2026-12-11:
+  // the close crop was too zoomed in).
+  src: "/images/cookbook.jpeg",
   alt: "A printed RecipePrinter cookbook with its own cover",
-  width: 900,
-  height: 1161,
+  width: 1600,
+  height: 2400,
 };
 
 /**
