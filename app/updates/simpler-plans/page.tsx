@@ -9,12 +9,7 @@ import { Breadcrumb } from "@/components/seo/Breadcrumb";
 import { FaqCards } from "@/components/seo/FaqCards";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
 import { PriceText } from "@/components/PriceText";
-import {
-  STUDIO_BOOKS_BENEFIT,
-  STUDIO_DESIGN_TOOLS_BENEFIT,
-  STUDIO_DOWNLOAD_BENEFIT,
-  STUDIO_INCLUDES_PRO_BENEFIT,
-} from "@/lib/planBenefits";
+import { STUDIO_BENEFITS } from "@/lib/planBenefits";
 import {
   PRO_MONTHLY_PRICE,
   SIMPLER_PLANS_PATH,
@@ -57,14 +52,6 @@ const PLANS = [
   { name: "Studio", price: `${STUDIO_MONTHLY_PRICE}/month`, says: "Everything in Pro, plus our full cookbook designer." },
 ];
 
-/** Studio's list (lib/planBenefits), led by what it adds, as a marketing
-    section may. */
-const STUDIO_POINTS = [
-  STUDIO_DESIGN_TOOLS_BENEFIT,
-  STUDIO_BOOKS_BENEFIT,
-  STUDIO_DOWNLOAD_BENEFIT,
-  STUDIO_INCLUDES_PRO_BENEFIT,
-];
 
 /** What existing customers keep. A cookbook in progress is one started
     before Studio: it can still be bought once at its original price, or
@@ -120,15 +107,15 @@ function Part({ id, heading, children }: { id: string; heading: string; children
   );
 }
 
-const prose = "max-w-[46rem] text-cp-body leading-relaxed text-ink-soft sm:text-cp-body-lg";
+const prose = "max-w-[60rem] text-cp-body leading-relaxed text-ink-soft sm:text-cp-body-lg";
 
 export default function SimplerPlansPage() {
   if (!STUDIO_LIVE) notFound();
   return (
     <LandingFrame headerActions={<LandingCta label="Go to printer" href="/" compact />}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
-      {/* The pricing page's width (Amelia, 2026-12-10); paragraphs keep a
-          reading measure inside it. */}
+      {/* The pricing page's width (Amelia, 2026-12-10). Paragraphs use most
+          of it, stopping short only where a line would get hard to follow. */}
       <article className="mx-auto flex w-full max-w-[72rem] flex-col gap-[48px] pt-cp-4 sm:pt-cp-6 lg:gap-[56px] lg:pt-[48px]">
         <header className="flex flex-col gap-cp-4">
           <Breadcrumb trail={TRAIL} />
@@ -173,18 +160,19 @@ export default function SimplerPlansPage() {
           </p>
         </Part>
 
-        {/* Studio with the printed cookbook beside it: the one place the
-            page shows what it's selling. */}
+        {/* Studio beside an open cookbook, a real recipe page laid out by
+            the designer: what Studio makes, not a busy cover. Half the card,
+            so the picture sits level with the words rather than over them. */}
         <section
           aria-labelledby="simpler-studio"
-          className="grid overflow-hidden rounded-2xl border border-line bg-card sm:grid-cols-[2fr_3fr]"
+          className="grid overflow-hidden rounded-2xl border border-line bg-card md:grid-cols-2"
         >
-          <div className="relative aspect-[4/3] sm:aspect-auto">
+          <div className="relative aspect-[3/2] md:aspect-auto">
             <Image
-              src="/images/cookbook-printed-cover.jpg"
-              alt="A printed, spiral-bound family cookbook made with RecipePrinter Studio"
+              src="/images/cookbook-onboarding-hero.jpg"
+              alt="An open RecipePrinter cookbook showing a photo beside a recipe page"
               fill
-              sizes="(min-width: 1152px) 460px, (min-width: 640px) 40vw, 100vw"
+              sizes="(min-width: 1152px) 576px, (min-width: 768px) 50vw, 100vw"
               className="object-cover"
             />
           </div>
@@ -193,7 +181,7 @@ export default function SimplerPlansPage() {
               Introducing Studio
             </h2>
             <ul className="flex flex-col gap-cp-2">
-              {STUDIO_POINTS.map((point) => (
+              {STUDIO_BENEFITS.map((point) => (
                 <li key={point} className="flex items-start gap-cp-2 text-cp-body text-ink">
                   <CheckIcon size={ICON_SIZE.sm} className="mt-[4px] shrink-0" />
                   {point}
@@ -201,7 +189,7 @@ export default function SimplerPlansPage() {
               ))}
             </ul>
             <div>
-              <CookbookStartButton />
+              <CookbookStartButton label="Start a cookbook for free" />
             </div>
             <p className="max-w-[34rem] text-cp-small leading-relaxed text-ink-soft">
               Subscribe monthly for as long as you need. We&rsquo;ll remind you that you can switch plans or cancel when
