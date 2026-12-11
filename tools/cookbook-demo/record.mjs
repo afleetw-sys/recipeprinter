@@ -164,21 +164,6 @@ await pause(700);
   await pause(400);
   await click("add", page.getByRole("button", { name: "Add", exact: true }), 1500);
 
-  beat("cover");
-  await page.evaluate(([x, y]) => { document.getElementById("demo-cursor").style.transform = `translate(${x}px, ${y}px)`; }, [W * 0.09, H * 0.5]);
-  await scrollRailTo(/^The Family Table$/);
-  await click("cover-page", railItem(/^The Family Table$/), 350);
-  // The cover is already made (Amelia, 2026-12-11): the demo edits it, right
-  // on the page, the way a cook makes it theirs.
-  const title = page.locator(".recipe-page-slide.is-active [data-element=cover-title]").first();
-  await click("cover-edit", title, 300);
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.type("Our Family Table", { delay: 55 });
-  mark("cover-typed");
-  await pause(300);
-  await page.keyboard.press("Enter");
-  await pause(800);
-
   beat("chapters");
   await click("organize", page.getByRole("button", { name: /Organize/ }), 500);
   await pause(300);
@@ -202,29 +187,18 @@ await pause(700);
   await pause(500);
   await click("back", page.getByRole("button", { name: "Back to pages" }), 700);
 
-  beat("theme");
-  // Classic: the most-picked paid theme (PostHog, 2026-12); the free ones
-  // are picked because they're free.
-  // Down the panel to a theme, scrolled the way a person scrolls it:
-  // clicking a tile below the fold made the panel jump to it, which read as
-  // a glitch.
-  const classic = page.locator('[aria-label="Classic"]');
-  await page.evaluate(([x, y]) => { document.getElementById("demo-cursor").style.transform = `translate(${x}px, ${y}px)`; }, [W * 0.87, H * 0.6]);
-  await page.mouse.move(W * 0.87, H * 0.6);
-  await pause(300);
-  for (let i = 0; i < 30; i++) {
-    const b = await classic.boundingBox();
-    if (b && b.y + b.height <= H - 40) break;
-    await page.mouse.wheel(0, 24);
-    await pause(16);
-  }
-  await pause(250);
-  await click("theme", classic, 1300);
-
-  beat("ready");
-  // Open on the pizza: our own photo, full page, beside its recipe.
+  beat("customize");
+  // Customize everything (Amelia, 2026-12-11): the pizza spread open, then a
+  // few themes in turn, so the whole book visibly restyles each time, ending
+  // on Classic, the most-picked paid theme (PostHog, 2026-12). All three
+  // tiles show without scrolling the panel; scrolling it read as a glitch.
   await scrollRailTo(/^Margherita Pizza$/);
   await click("open-spread", railItem(/^Margherita Pizza$/), 700);
+  await click("theme-1", page.locator('[aria-label="Christmas"]').first(), 1200);
+  await click("theme-2", page.locator('[aria-label="Typewriter"]').first(), 1200);
+  await click("theme", page.locator('[aria-label="Classic"]').first(), 1300);
+
+  beat("ready");
   // The finished book (Amelia, 2026-12-11: end on the spread, not on a page
   // being edited). The designer always marks one spread as the current one,
   // so what wouldn't print fades out here: the outline, the page toolbar,
