@@ -671,11 +671,17 @@
   border: 0;
   border-top: 1px solid var(--cp-line);
 }
-/* The Monthly / Yearly switch sets both cards, so it sits centred over
-   the pair rather than over Pro. */
+/* The Monthly / Yearly switch sets both cards, so from 640px, with the
+   cards side by side, it sits centred over the pair rather than over Pro.
+   On a phone it lines up on the left with the title and the cards. */
 .plan-choice__cycle {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
+}
+@media (min-width: 640px) {
+  .plan-choice__cycle {
+    justify-content: center;
+  }
 }
 /* What a plan adds: a small heading, then a quieter list. The price and
    button are the decision; this is the detail behind it. */
