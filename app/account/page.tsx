@@ -9,6 +9,7 @@ import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAu
 import { AccountPersonalDetails } from "@/components/AccountPersonalDetails";
 import { AccountProStatus } from "@/components/AccountProStatus";
 import { FreePlanCards } from "@/components/FreePlanCards";
+import { FreePlanSummary, PlanHeading } from "@/components/AccountPlanCard";
 import { AccountIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 
 /**
@@ -94,8 +95,17 @@ export default function AccountPage() {
               asks for sign-in and stops there: the account that signs in may
               already have Pro, and its own Plan section says which. */}
           <section id="plan" className="mb-cp-6 scroll-mt-24 sm:mb-cp-7">
-            <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plan</h2>
-            <FreePlanCards onUpgrade={() => setLogin("upgrade")} />
+            {STUDIO_LIVE ? (
+              <>
+                <PlanHeading level={2} />
+                <FreePlanSummary yours={false} onUpgrade={() => setLogin("upgrade")} />
+              </>
+            ) : (
+              <>
+                <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plan</h2>
+                <FreePlanCards onUpgrade={() => setLogin("upgrade")} />
+              </>
+            )}
           </section>
           </>
         )}

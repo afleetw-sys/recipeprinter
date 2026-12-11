@@ -86,4 +86,4 @@ export function downloadSellsStudio(hasGiftCredit: boolean, isPartner: boolean, 
  * annual is a year chosen on purpose. Draft words, for review on staging.
  */
 export const STUDIO_MONTHLY_PROMISE =
-  "Use it for as long as your cookbook takes. When you download it, we'll remind you that you can switch to Pro or cancel.";
+  "Use it for as long as your cookbook takes. When you download your cookbook, we'll remind you that you can switch to Pro or cancel.";

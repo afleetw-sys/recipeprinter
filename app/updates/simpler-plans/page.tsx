@@ -61,8 +61,9 @@ const STUDIO_POINTS = [
 ];
 
 /** What existing customers keep, by what they had. Bought and unbought
-    cookbooks are told apart: a bought one needs no plan at all; an unbought
-    one is free to keep making and previewing, and Studio downloads it. */
+    cookbooks are told apart (Amelia's words, 2026-12-10): a bought one needs
+    no plan at all; an unbought one keeps its work and editing tools, and
+    Studio or an eligible cookbook credit downloads it. */
 const KEPT: { who: string; says: string }[] = [
   {
     who: "Cookbooks you bought",
@@ -70,7 +71,7 @@ const KEPT: { who: string; says: string }[] = [
   },
   {
     who: "Cookbooks you started",
-    says: "Everything you made is saved: the recipes, cover, chapters and pages. Keep adding recipes and previewing for free, and choose Studio when you're ready to download it or change its design.",
+    says: "If you started one before we introduced Studio, you keep your existing work and editing tools. You'll need Studio or an eligible cookbook credit to download it.",
   },
   {
     who: "Pro members",
@@ -78,7 +79,7 @@ const KEPT: { who: string; says: string }[] = [
   },
   {
     who: "Gifts and credits",
-    says: "Gift cards and cookbook credits still give exactly what was bought, whenever they're redeemed.",
+    says: "We continue to honor all previously purchased gifts and cookbook credits.",
   },
 ];
 
@@ -95,7 +96,7 @@ const FAQS = [
   {
     question: "What happened to the cookbook I hadn't bought yet?",
     answer:
-      "It's saved with everything you made in it. You can keep adding recipes and previewing it for free, and Studio lets you download it and design its cover, chapters and pages.",
+      "You keep your existing work and editing tools. You'll need Studio or an eligible cookbook credit to download it.",
   },
   {
     question: "I'm on Pro. Should I switch to Studio?",
@@ -233,7 +234,7 @@ export default function SimplerPlansPage() {
               <CookbookStartButton />
             </div>
             <p className="text-cp-small leading-relaxed text-ink-soft">
-              Monthly Studio is there for as long as your book takes. After you download it, we&rsquo;ll remind you that
+              Monthly Studio is there for as long as your book takes. After you download your cookbook, we&rsquo;ll remind you that
               you can switch to Pro or cancel.
             </p>
           </div>

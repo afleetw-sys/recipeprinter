@@ -8,9 +8,19 @@ import { useImportUsage } from "@/lib/useImportUsage";
  * card (see `AccountProStatus`). The count is CookPilot's, not this browser's.
  * Renders nothing while the allowance isn't live.
  */
-export function AccountImportAllowanceUsage() {
+export function AccountImportAllowanceUsage({ label }: { label?: string } = {}) {
   const { hidden, usage } = useImportUsage();
   if (hidden) return null;
+  if (label) {
+    // With its own heading, for Settings' plan card: the heading goes
+    // when the meter does.
+    return (
+      <div>
+        <p className="text-cp-small font-bold text-ink">{label}</p>
+        <AccountImportAllowanceUsage />
+      </div>
+    );
+  }
   const limit = usage?.limit ?? 0;
   const used = usage ? Math.min(usage.used, usage.limit) : 0;
 

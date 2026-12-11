@@ -76,7 +76,7 @@ const STUDIO_FAQS = [
   },
   {
     question: "Can I subscribe to Studio just to make one cookbook?",
-    answer: `Yes, and plenty of people do. Pick monthly Studio and keep it for as long as your cookbook takes. When you download it, we'll remind you that you can switch to Pro or cancel, and you can do either from Settings whenever you like.`,
+    answer: `Yes, and plenty of people do. Pick monthly Studio and keep it for as long as your cookbook takes. When you download your cookbook, we'll remind you that you can switch to Pro or cancel, and you can do either from Settings whenever you like.`,
   },
   {
     question: "What happens to my cookbooks if I cancel?",
@@ -90,8 +90,9 @@ const STUDIO_FAQS = [
   },
   {
     question: "What happens to cookbooks I previously purchased or started?",
+    // Amelia's words (2026-12-10). Paragraphs split on a blank line.
     answer:
-      "A cookbook you bought keeps editing and downloading for good, with no subscription. A cookbook you'd started keeps everything you made in it: its cover, chapters and pages. Gifts and cookbook credits still give exactly what was bought, whenever they're used.",
+      "If you've already purchased a cookbook, you can continue editing and downloading it whenever you'd like, without a subscription.\n\nIf you started a cookbook before we introduced Studio, you'll keep your existing work and editing tools. You'll need Studio or an eligible cookbook credit to download it.\n\nWe'll also continue to honor all previously purchased gifts and cookbook credits.",
     links: [{ href: SIMPLER_PLANS_PATH, label: "What changed" }],
   },
   {
@@ -178,7 +179,7 @@ export default function PricingPage() {
           h1="Pricing"
           lede={
             STUDIO_LIVE
-              ? "Whether it's tonight's dinner or a family cookbook, there's a plan for it. Print any recipe for free, turn your favorites into beautiful recipe cards with Pro, and design cookbooks of your own with Studio."
+              ? "From printable recipes to personalized cookbooks, find the right plan for you."
               : "Printing full-page recipes is free. Pro adds unlimited imports, 4×6 cards, premium themes, and a way to print several recipes at once. Each cookbook is a separate purchase."
           }
           above={<Breadcrumb trail={TRAIL} />}
@@ -263,7 +264,22 @@ export default function PricingPage() {
         )}
 
         <LandingSection id="pricing-faq-heading" heading="Questions about pricing" compactOnPhone>
-          <FaqCards items={FAQS} />
+          <FaqCards
+            items={FAQS.map((item) =>
+              item.answer.includes("\n\n")
+                ? {
+                    ...item,
+                    answer: (
+                      <span className="flex flex-col gap-cp-2">
+                        {item.answer.split("\n\n").map((paragraph) => (
+                          <span key={paragraph}>{paragraph}</span>
+                        ))}
+                      </span>
+                    ),
+                  }
+                : item,
+            )}
+          />
         </LandingSection>
       </div>
     </LandingFrame>
