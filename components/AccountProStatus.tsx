@@ -12,7 +12,6 @@ import { BASIC_BENEFITS, PRO_BENEFITS, STUDIO_BENEFITS } from "@/lib/planBenefit
 import { STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 import { FreePlanCards } from "@/components/FreePlanCards";
 import { FreePlanSummary, PlanHeading } from "@/components/AccountPlanCard";
-import { PLAN_TAGLINE } from "@/lib/studioUpgradeCopy";
 import { isGeneralUpgradeTrigger, upgradeOfferFor } from "@/lib/upgradeOffer";
 import { planOf } from "@/lib/access/plans";
 import { AccountCookbookPurchases } from "@/components/AccountCookbookPurchases";
@@ -219,10 +218,8 @@ export function AccountProStatus({ user }: { user: User }) {
             <div className="flex flex-wrap items-center gap-2">
               <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
               <p className="text-cp-body font-extrabold text-ink">{planName}</p>
-              <Badge tone="success">Your plan</Badge>
               {isRealPartner && <Badge>Partner</Badge>}
             </div>
-            <p className="text-cp-small text-ink-soft">{PLAN_TAGLINE[proDetails.plan]}</p>
             {isPartner && <p className="mt-1 text-cp-small font-bold text-ink">Free cookbooks are included too.</p>}
           </div>
           {/* What they pay, never today's price list. */}
@@ -375,9 +372,10 @@ export function AccountProStatus({ user }: { user: User }) {
       <div>
         {/* On the page, not in a card: each plan is its own card below it,
             rather than cards inside a card. */}
-        {/* Purchases: the plan, then the cookbooks bought. People came here
-            looking for their cookbooks (Amelia, 2026-11-30). */}
-        <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Purchases</h2>
+        {/* The plan, then the cookbooks bought. People came here looking for
+            their cookbooks (Amelia, 2026-11-30); "Plans & purchases" as a free
+            plan isn't a purchase (2026-12-10). */}
+        <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plans &amp; purchases</h2>
         {STUDIO_LIVE ? <PlanHeading /> : <h3 className="mb-cp-2 text-cp-body font-extrabold text-ink">Plan</h3>}
         {proInfoLoading ? (
           <p className="rounded-xl border border-line bg-card p-cp-4 text-cp-small text-ink-soft sm:p-cp-5">Loading…</p>
