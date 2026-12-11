@@ -220,7 +220,7 @@ test("the page toolbar can be wider than a small page", async ({ page, isMobile 
 test("a cookbook page's bar stays on a phone's screen, whichever side of the spread", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const tab = page.getByRole("tab", { name: /Cookbook/ });
+  const tab = page.getByRole("tab", { name: /cookbook/i });
   await expect(async () => {
     await tab.click();
     await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 1_000 });
@@ -261,7 +261,7 @@ test("a cookbook page's bar stays on a phone's screen, whichever side of the spr
 test("a phone's page name stands clear of the bar's edge, on every kind of page", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const tab = page.getByRole("tab", { name: /Cookbook/ });
+  const tab = page.getByRole("tab", { name: /cookbook/i });
   await expect(async () => {
     await tab.click();
     await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 1_000 });

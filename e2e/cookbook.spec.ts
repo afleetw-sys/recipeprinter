@@ -64,7 +64,7 @@ test("a cookbook the account has paid for exports", async ({ page, request }) =>
    checkout. Buying comes first; recipes can be added after. */
 test("an empty cookbook can be bought before it has any recipes, signed out or in", async ({ page, request }) => {
   await page.goto("/");
-  const tab = page.getByRole("tab", { name: /Cookbook/ });
+  const tab = page.getByRole("tab", { name: /cookbook/i });
   await expect(async () => {
     await tab.click();
     await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 1_000 });
