@@ -10,7 +10,7 @@
  * Four beats at real speed, kept short by doing less rather than doing it
  * quicker (Amelia, 2026-12-11): the cover and full-page photos are already
  * set, and "Customize everything" is three themes restyling an open spread.
- * Each beat's title is listed beside the video, never in it. One cut, the desktop designer, for every
+ * Each beat's title is a caption over the video's corner, never in it. One cut, the desktop designer, for every
  * screen: it ends close in on a finished spread, which reads at phone width.
  * A poster for its first frame shows while it loads, and one for its last is
  * what anyone who asks for less motion sees, and what a second visit to the
@@ -37,9 +37,6 @@ const BEATS: readonly (readonly [CookbookDemoBeat, number])[] = [
   ["customize", 10.4],
   ["ready", 17.8],
 ];
-
-/** The beats in order, for the list beside the video. */
-export const COOKBOOK_DEMO_STEPS: readonly CookbookDemoBeat[] = BEATS.map(([beat]) => beat);
 
 export const COOKBOOK_DEMO = {
   src: "/videos/cookbook-designer.mp4",
