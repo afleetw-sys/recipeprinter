@@ -11380,6 +11380,25 @@ img[data-photo-zoom] {
   display: none;
 }
 
+/* "Printed from recipeprinter.com" (lib/promoCredit.tsx), RecipePrinter's own
+   promo prints. Wherever the card draws the line its footer shows, past every
+   rule above that hides it (a back, a premium theme, Pro's brandless card),
+   and the content keeps the footer's room clear, as it does for a link. The
+   measurers carry the same line, so the room is counted before the recipe is
+   split across faces. A face with the link already keeps that room (and some
+   themes keep more), so it is left alone. Doubled classes only to out-rank
+   those rules. */
+.recipe-card.recipe-card .recipe-card__footer.recipe-card__footer:has(.recipe-card__promo) {
+  display: flex;
+}
+/* It stands in for "Printed with RecipePrinter", so the two never stack. */
+.recipe-card__footer:has(.recipe-card__promo) .recipe-card__footer-brand {
+  display: none;
+}
+.recipe-card.recipe-card.recipe-card:has(.recipe-card__promo):not(:has(.recipe-card__footer-source)) .recipe-card__cols {
+  padding-bottom: var(--recipe-card-footer-reserve);
+}
+
 .recipe-print-preview[data-double-sided="true"] .recipe-template--classic .recipe-card--back .recipe-card__accent {
   background: linear-gradient(270deg, var(--recipe-accent), var(--recipe-accent-2));
 }

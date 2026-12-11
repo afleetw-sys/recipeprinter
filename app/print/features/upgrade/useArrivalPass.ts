@@ -12,6 +12,7 @@ import { clearImportsUnlimited, markImportsUnlimited } from "@/lib/importMeter";
 import { isIOSPrinter } from "@/lib/printGesture";
 import { CustomerInfoLoadStatus, EffectiveCustomerInfo } from "@/lib/proAccessFallback";
 import { User } from "firebase/auth";
+import { promoCreditOfferedTo } from "@/lib/promoCredit";
 
 export interface ArrivalPassDeps {
   effectiveCustomerInfo: EffectiveCustomerInfo;
@@ -22,7 +23,7 @@ export interface ArrivalPassDeps {
 }
 
 export function useArrivalPass({ effectiveCustomerInfo, revenueCatUserId, cookPilotUser, owned, customerInfoStatus }: ArrivalPassDeps) {
-  const { setBrandHidden } = useBookSettingsStore();
+  const { setBrandHidden, setPromoCreditOffered } = useBookSettingsStore();
   /**
    * A subscriber's print pass, fetched ahead of the tap for the same
    * reason as the photos, and renewed well inside its 30-minute life.
@@ -60,6 +61,10 @@ export function useArrivalPass({ effectiveCustomerInfo, revenueCatUserId, cookPi
   useEffect(() => {
     setBrandHidden(brandless);
   }, [brandless, setBrandHidden]);
+  const promoOffered = promoCreditOfferedTo(cookPilotUser?.email);
+  useEffect(() => {
+    setPromoCreditOffered(promoOffered);
+  }, [promoOffered, setPromoCreditOffered]);
 
   return { importsUnlimited, handoffPassRef };
 }

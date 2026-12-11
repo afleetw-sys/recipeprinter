@@ -9,6 +9,7 @@
  * lib/book/settings.ts.
  */
 import { useCallback, useMemo, useState } from "react";
+import { usePromoCreditSetting } from "@/lib/promoCredit";
 import { settingsFromSaved, type BookSettings } from "@/lib/book/settings";
 import { artScaleVars, type ArtScale } from "@/lib/artScale";
 import type { FontScale } from "@/lib/fontScale";
@@ -43,6 +44,10 @@ export function useBookSettings(params: { get(name: string): string | null }) {
       the free themes too. Not saved with the book: it follows the account,
       and is set once the purchase state loads (features/upgrade/useArrivalPass). */
   const [brandHidden, setBrandHidden] = useState(false);
+  /** "Printed from recipeprinter.com" (lib/promoCredit.tsx): whether this
+      account is offered it (set in useArrivalPass), and the box, per device. */
+  const [promoCreditOffered, setPromoCreditOffered] = useState(false);
+  const [promoCreditSetting, setPromoCreditSetting] = usePromoCreditSetting();
   const themeLook = useMemo(() => lookFor(themeLooks, template), [themeLooks, template]);
 
   /** One change to the current theme's look. */
@@ -92,6 +97,7 @@ export function useBookSettings(params: { get(name: string): string | null }) {
     // the deck, rail, measurers and print all take it (lib/artScale.ts).
     artRootStyle: artScaleVars(themeLook.artScale),
     brandHidden, setBrandHidden,
+    promoCreditOffered, setPromoCreditOffered, promoCreditSetting, setPromoCreditSetting,
     setFontScale, setArtScale, setPhotoScale, setAccent, setPosterColor, setUtensil, setStacked, setBackground, setTitleFont, setTextFont, resetThemeLook,
     applySaved,
   };
