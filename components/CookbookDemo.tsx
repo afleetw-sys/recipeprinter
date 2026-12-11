@@ -26,11 +26,10 @@ function holdStill(): boolean {
 }
 
 /**
- * The real cookbook designer, playing once (Amelia, 2026-12-11): a theme
- * restyling the cover and every page, a recipe's layout changing, a new
- * chapter with a recipe moved into it, and the finished pages. It reads as
- * the app at work, so it wears no player: no controls, no sound, no big play
- * button, no timeline. It starts the first time the Cookbook tab is on
+ * The cookbook designer, playing once (Amelia, 2026-12-11): a theme
+ * restyling every page, a recipe's layout changing, and a new chapter with a
+ * recipe moved into it. It reads as the app at work, so it wears no player: no
+ * controls, no sound, no big play button, no timeline. It starts the first time the Cookbook tab is on
  * screen, stops on its last frame, and a small replay button plays it again.
  *
  * Nothing loads until it plays (`preload="none"`), and it only exists on the
@@ -98,7 +97,7 @@ export function CookbookDemo() {
         preload="none"
         disablePictureInPicture
         disableRemotePlayback
-        aria-label="The RecipePrinter cookbook designer: a theme restyles the cover and pages, a recipe switches to a stacked layout, a Holidays chapter is added and a recipe moved into it, then the finished pages."
+        aria-label="The RecipePrinter cookbook designer: the Classic theme restyles every page, a recipe switches to a stacked layout, and a Holidays chapter is added with a recipe moved into it."
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => {

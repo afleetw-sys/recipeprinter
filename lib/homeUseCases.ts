@@ -19,24 +19,28 @@ import type { FeatureCard } from "@/lib/seoAssets";
  *
  * No quotes and no customer names: these describe uses, they don't claim
  * anyone said them.
+ *
+ * Headings say what you do, in the words someone would search for ("Print a
+ * recipe from Facebook"), never a slogan ("From your feed to the counter"),
+ * which nobody understood at a glance (Amelia, 2026-12-11; docs/voice.md).
  */
 export const HOME_USE_CASES: Record<"cards" | "cookbook", { heading: string; items: FeatureCard[] }> = {
   cards: {
     heading: "What people print",
     items: [
       {
-        heading: "From your feed to the counter",
-        body: "The recipe you saved on Facebook, Instagram, TikTok or a blog, printed so you can cook from paper instead of a phone.",
+        heading: "Print a recipe from Facebook or Instagram",
+        body: "Paste the link to a recipe you saved, from TikTok or any blog too, and print just the recipe, without the ads.",
         image: "counter-card",
       },
       {
-        heading: "Handwritten cards, readable again",
-        body: "Snap a photo of a faded or stained card and print a clean copy you can actually cook from.",
+        heading: "Copy a handwritten recipe card",
+        body: "Take a photo of an old or stained card and print a clean copy that's easy to read.",
         image: "handwritten-card",
       },
       {
-        heading: "A box of keepers",
-        body: "Print the recipes worth making again as they come along, and build a collection you reach for.",
+        heading: "Fill a recipe box",
+        body: "Print the recipes you make again on 4×6 cards that fit a recipe box.",
         image: "card-in-box",
       },
     ],
@@ -45,18 +49,18 @@ export const HOME_USE_CASES: Record<"cards" | "cookbook", { heading: string; ite
     heading: "What people make",
     items: [
       {
-        heading: "A family cookbook",
-        body: "Gather the handwritten cards and family favorites into one book everyone can cook from.",
+        heading: "Turn family recipes into a cookbook",
+        body: "Put handwritten cards, saved links and family favorites into one printed book.",
         image: "handwritten-to-printed-hero",
       },
       {
-        heading: "A cookbook to give",
-        body: "For the holidays, a wedding or a bridal shower, with a dedication page in your own words.",
+        heading: "Make a cookbook as a gift",
+        body: "For Christmas, a wedding or a bridal shower, with a dedication page in your own words.",
         image: "dedication-page",
       },
       {
-        heading: "And so much more",
-        body: "A Paprika collection made printable, a book for someone's first kitchen, or your own favorites in one place.",
+        heading: "Print your Paprika recipes as a book",
+        body: "Bring in your Paprika collection and print it as a cookbook, sorted into chapters.",
         image: "spiral-and-binder",
       },
     ],
