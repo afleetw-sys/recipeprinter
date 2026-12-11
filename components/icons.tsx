@@ -142,6 +142,15 @@ export const UndoIcon = (p: IconProps) => (
   </Base>
 );
 
+/** Play it again: a circle that turns back to its start. Same construction
+    as Lucide's rotate-ccw (ISC). The homepage's cookbook demo uses it. */
+export const ReplayIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
+  </Base>
+);
+
 export const ArrowRightIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 12h14" />
