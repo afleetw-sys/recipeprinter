@@ -1,4 +1,4 @@
-import { CalendarIcon, HeartIcon, HouseIcon, SparkleIcon, UsersIcon } from "@/components/icons";
+import { CalendarIcon, HeartIcon, SparkleIcon, UsersIcon } from "@/components/icons";
 import type { OverviewItem } from "@/components/seo/OverviewGrid";
 
 /**
@@ -9,9 +9,12 @@ import type { OverviewItem } from "@/components/seo/OverviewGrid";
  * and plain, never a slogan (docs/voice.md). Icons, not photos: no photo we
  * had showed these uses as well as the words do.
  */
+/** One heading on both tabs (Amelia, 2026-12-11). */
+const HEADING = "What people make with RecipePrinter";
+
 export const HOME_USE_CASES: Record<"cards" | "cookbook", { heading: string; items: OverviewItem[] }> = {
   cards: {
-    heading: "Ideas for your recipe cards",
+    heading: HEADING,
     items: [
       {
         title: "Plan the week's dinners",
@@ -31,21 +34,21 @@ export const HOME_USE_CASES: Record<"cards" | "cookbook", { heading: string; ite
     ],
   },
   cookbook: {
-    heading: "Ideas for your cookbook",
+    heading: HEADING,
     items: [
       {
-        title: "A family cookbook",
-        body: "Gather Grandma's cards and everyone's favorites into one book the whole family can keep.",
+        title: "Family cookbooks",
+        body: "Bring generations of family recipes together in one book.",
         icon: HeartIcon,
       },
       {
-        title: "A first apartment cookbook",
-        body: "The recipes they grew up on, for someone cooking on their own for the first time.",
-        icon: HouseIcon,
+        title: "Cookbooks for friends",
+        body: "Collect the recipes you've made together with friends or roommates.",
+        icon: UsersIcon,
       },
       {
         title: "Whatever you want to make",
-        body: "Your go-to recipes, a baking book, a cookbook with friends. It's your book.",
+        body: "Your go-to dinners, a baking collection, a housewarming gift or something entirely your own.",
         icon: SparkleIcon,
       },
     ],
