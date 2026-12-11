@@ -87,7 +87,9 @@ export default function TermsPage() {
           Much of the Service is free and does not require an account. Some
           features are paid: RecipePrinter Pro is a subscription that includes
           additional print themes, 4×6 card printing, and other recipe-card
-          tools, and unlocking a cookbook is a separate one-time purchase.
+          tools{STUDIO_LIVE
+            ? ", and RecipePrinter Studio is a subscription that adds designing and downloading cookbooks."
+            : ", and unlocking a cookbook is a separate one-time purchase."}
         </p>
       </LegalSection>
 
