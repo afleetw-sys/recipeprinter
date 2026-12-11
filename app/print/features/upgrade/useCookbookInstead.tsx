@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { AddMoreChoiceDialog } from "@/components/print/AddMoreChoiceDialog";
 import { MakeCookbookDialog } from "@/components/print/MakeCookbookDialog";
 import { track } from "@/lib/analytics";
@@ -45,6 +46,9 @@ export function useCookbookInstead({
   partner: boolean;
   pro: boolean;
 }) {
+  /** Add more's free way on (`ProFreeWay` "swap"): Change recipe. Set by
+      useFreeWays, which runs once the add flow it needs exists. */
+  const changeRecipeRef = useRef<() => void>(() => {});
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items } = usePrintJobStore();
   const cardsFromCookbook = Boolean(useProjectMetaStore().meta.cardsFromCookbook);
@@ -83,6 +87,7 @@ export function useCookbookInstead({
             setShowProUpgradeDialog(true);
           }}
           onCookbook={() => makeCookbook(signedIn)}
+          onChangeRecipe={() => changeRecipeRef.current()}
           cookbookPrice={price}
           cookbookFullPrice={shownFullPrice}
           cookbookDiscount={discount}
@@ -110,6 +115,7 @@ export function useCookbookInstead({
     addMoreOffered,
     openMake: () => setOpen("make"),
     openAddMore: () => setOpen("add-more"),
+    changeRecipeRef,
     dialogs,
   };
 }

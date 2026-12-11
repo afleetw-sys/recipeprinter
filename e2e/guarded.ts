@@ -23,6 +23,10 @@ export const test = base.extend<{ guard: void }>({
         // reload or navigation, as an uncaught error. It is the page going
         // away, not a fault in it.
         if (/Firestore\/Listen\/channel.*due to access control checks/.test(error.message)) return;
+        // Likewise Next's prefetch of a route's server payload (`?_rsc=`), such
+        // as the logo link's "/", still loading when a test's page.goto leaves
+        // (seen on recipe-photo-dialog, 2026-12-10).
+        if (/\?_rsc=.*due to access control checks/.test(error.message)) return;
         // A browser warning (WebKit raises it as an error) that a resize
         // callback changed layout again; nothing failed.
         if (error.message.startsWith("ResizeObserver loop")) return;

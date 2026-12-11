@@ -11,7 +11,7 @@ import { QueueItem, Section } from "@/types/recipe";
 import { useAddDialogStore, useAddTargetStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface AddRecipePaneProps {
-  savedRecipesSource: { uid: string; currentProjectId: string; onAdd: (copies: QueueItem[]) => number; } | null;
+  savedRecipesSource: { uid: string; currentProjectId: string; onAdd: (copies: QueueItem[]) => Promise<number>; } | null;
   armSwap: () => void;
   multiRecipeAddLocked: boolean;
   singleRecipeOnly: boolean;

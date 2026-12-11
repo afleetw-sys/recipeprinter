@@ -515,6 +515,10 @@ type EventProps = {
    *  sends nothing, so skips are `pro_decline_asked` minus these. "other" carries
    *  what the cook typed as `detail` (trimmed, at most 500 characters). */
   pro_decline_answered: { reason: ProDeclineReason; detail?: string };
+  /** A paywall's way on without Pro was taken (lib/proUpgradeCopy
+   *  `ProFreeWay`): back to free settings, Change recipe, or one recipe on its
+   *  own. `trigger` is the door the paywall opened from, as in `paywall_viewed`. */
+  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way"; trigger: string };
   /** The Monthly/Annual tile was picked in the upgrade dialog — an interest
    *  signal, fired the moment the toggle changes, before Continue is ever
    *  pressed. Separate from `pro_continue_clicked` so the funnel can tell

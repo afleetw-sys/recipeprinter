@@ -1,5 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { BASIC_BENEFITS, IMAGE_IMPORT_LIMIT_TRIGGER, PRO_BENEFITS, proUpgradeCopy } from "@/lib/proUpgradeCopy";
+import {
+  BASIC_BENEFITS,
+  IMAGE_IMPORT_LIMIT_TRIGGER,
+  IMPORT_LIMIT_TRIGGER,
+  MULTI_RECIPE_FOUND_TRIGGER,
+  PRO_BENEFITS,
+  REMOVE_BRANDING_TRIGGER,
+  proUpgradeCopy,
+} from "@/lib/proUpgradeCopy";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 
 // Which pitch the dialog makes, not its words: copy changes freely.
@@ -42,5 +50,37 @@ describe("proUpgradeCopy", () => {
     // Pro names its photo cap so "unlimited" does not overclaim; Free has no
     // reason to sell a pace.
     expect(BASIC_BENEFITS.some((benefit) => /an hour/.test(benefit))).toBe(false);
+  });
+
+  // Every paywall offers its free way on as an action where one exists, and
+  // none where it would undermine Pro (Amelia, 2026-12-10). Which way, not its words.
+  test("each door offers the free way on it can, and only that one", () => {
+    const way = (reasons: ProLockReason[], trigger: string, detail = {}) =>
+      proUpgradeCopy(reasons, trigger, null, null, detail).freeWay?.kind;
+    const all = { revertable: true, swappable: true, soloable: true };
+    for (const trigger of ["print_button", "download_button"]) {
+      for (const reasons of [["theme"], ["card_size"], ["font_size"], ["theme", "card_size", "font_size"]] as ProLockReason[][]) {
+        expect(way(reasons, trigger, all)).toBe("revert");
+        expect(way(reasons, trigger)).toBeUndefined();
+      }
+      // Several recipes can't be changed back: one goes on its own, when it can.
+      expect(way(["multi_recipe"], trigger, all)).toBe("solo");
+      expect(way(["theme", "multi_recipe"], trigger, all)).toBe("solo");
+      expect(way(["multi_recipe"], trigger, { revertable: true })).toBeUndefined();
+    }
+    expect(way(["multi_recipe"], "add_more_recipes", all)).toBe("swap");
+    expect(way(["multi_recipe"], "add_more_recipes", { revertable: true, soloable: true })).toBeUndefined();
+    // A photo the hourly limit stopped can come in as a link or text instead.
+    expect(way([], IMAGE_IMPORT_LIMIT_TRIGGER, { anotherWay: true })).toBe("another_way");
+    expect(way([], IMAGE_IMPORT_LIMIT_TRIGGER)).toBeUndefined();
+    // No free way around the monthly allowance, the branding or a voluntary upgrade.
+    for (const trigger of [IMPORT_LIMIT_TRIGGER, REMOVE_BRANDING_TRIGGER, "topbar_button", MULTI_RECIPE_FOUND_TRIGGER]) {
+      expect(way([], trigger, { ...all, anotherWay: true })).toBeUndefined();
+    }
+    // With a free way the body doesn't also explain it.
+    for (const reasons of [["theme"], ["multi_recipe"]] as ProLockReason[][]) {
+      const trigger = reasons[0] === "multi_recipe" ? "add_more_recipes" : "print_button";
+      expect(proUpgradeCopy(reasons, trigger, null, null, all).body).not.toBe(proUpgradeCopy(reasons, trigger).body);
+    }
   });
 });

@@ -35,7 +35,7 @@ export interface SavedRecipesSourceConfig {
   currentProjectId: string;
   /** Adds the copies. Free accounts may pick several here: they are
       previewed, and printing more than one is what asks for Pro. */
-  onAdd: (items: QueueItem[]) => number;
+  onAdd: (items: QueueItem[]) => number | Promise<number>;
 }
 
 export const SavedRecipesContext = createContext<SavedRecipesSourceConfig | null>(null);
@@ -76,7 +76,7 @@ export function SavedRecipesSource({
   /** The project being added to, left out of the list, when there is one. */
   currentProjectId?: string | null;
   /** Adds the copies. */
-  onAdd: (items: QueueItem[]) => number;
+  onAdd: (items: QueueItem[]) => number | Promise<number>;
   items: QueueItem[];
   commitLabel: string;
   commitRef?: LibraryCommitRef;

@@ -44,11 +44,15 @@ import { gzipSync } from "node:zlib";
  * half a kilobyte of 230 and lib/printProjects, which the home page imports, gained the check
  * that knows this tab's own saves after a reload (about 0.2 kB). Everything that could wait
  * (the stored stamps, the credential refresh) loads only when a save or export runs.
+ * / raised 231 -> 232 on 2026-12-10: every import now counts toward the 10 free
+ * ones, recipe-app picks included (Amelia), so the queue the homepage loads
+ * meters Paprika and CookPilot picks (lib/queue.ts addReadyRecipes, about 1 kB).
+ * Nothing else grew.
  */
 const BUDGETS_KB = {
   "/print/page": 480,
   "/projects/page": 278,
-  "/page": 231,
+  "/page": 232,
 };
 /** Every other route. The largest today is /account at 266. */
 const DEFAULT_BUDGET_KB = 270;

@@ -242,7 +242,7 @@ export function ImportPanel({
   onAddUrl: (url: string) => void;
   onAddImageFiles: (files: File[], label: string) => void;
   onAddText: (text: string) => void;
-  onAddReadyRecipes: (recipes: QueueItem[]) => number;
+  onAddReadyRecipes: (recipes: QueueItem[]) => number | Promise<number>;
   /** Filled in by this panel with a function that submits whatever is in the
       form, so a parent's own "done" button can finish the job. On the Recipe
       apps tab that is the library's ticked recipes, which take a moment to

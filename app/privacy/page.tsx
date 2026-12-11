@@ -303,7 +303,7 @@ export default function PrivacyPage() {
             apply the free import allowance and show you how much of it you
             have used. For each import we keep
             the time, the kind of import, and a short one-way fingerprint of the
-            link or text, so importing the same recipe again is not counted
+            link, text or recipe, so importing the same recipe again is not counted
             twice; the recipe itself is not kept. The analytics opt-out does not
             stop these counts.
           </li>

@@ -20,8 +20,11 @@ import { resetWokenFunctionsForTest, wakeFunction } from "@/lib/wakeFunctions";
  * only ever slows an import down by its own round trip: any error, or an
  * answer slower than 5 seconds, imports normally ("fails open").
  *
- * Cookbooks never reach the meter (they have their own free size, counted in
- * the browser), and neither does a visitor this browser already knows is Pro.
+ * Every way a recipe comes in counts the same: a link, photos, pasted text, and
+ * a recipe picked from a Paprika export or a CookPilot library (Amelia,
+ * 2026-11-07: one import is one import, whatever it came from). Cookbooks
+ * never reach the meter (they have their own free size, counted in the
+ * browser), and neither does a visitor this browser already knows is Pro.
  *
  * The count a cook sees ("4 of 10 free imports used") is always the server's.
  * Each answer is remembered here so the import boxes can show it without
@@ -54,7 +57,7 @@ export function meterReachableHere(): boolean {
   return IMPORT_METER_DEPLOYED && (isProductionRuntime() || useLocalFunctions);
 }
 
-export type MeteredMethod = "url" | "image" | "text";
+export type MeteredMethod = "url" | "image" | "text" | "paprika" | "cookpilot";
 
 /** How much of the allowance is used, as the server reports it. */
 export interface ImportUsage {
@@ -87,8 +90,14 @@ export type Reservation =
 
 export const SKIPPED: Reservation = { status: "skipped" };
 
+/**
+ * Everything that brings a recipe in. Not `manual` (a blank card the cook types
+ * into) or `shared` (a card someone sent them): neither is an import.
+ */
 function isMeteredMethod(method: ImportMethod): method is MeteredMethod {
-  return method === "url" || method === "image" || method === "text";
+  return (
+    method === "url" || method === "image" || method === "text" || method === "paprika" || method === "cookpilot"
+  );
 }
 
 /**
@@ -531,10 +540,52 @@ export function meterDedupeInput(input: { kind: "url"; url: string } | { kind: "
   return canonicalUrl(unwrapRedirectUrl(url)) || unwrapRedirectUrl(normalizeImportURL(url));
 }
 
-/** `meterDedupeInput` for a payload handed to `/print`; none for photos. */
-export function handoffDedupeInput(payload: { kind: string; url?: string; text?: string }): string | undefined {
+/**
+ * What the meter dedupes a recipe from a recipe app on: its id in that app
+ * ("paprika:…", "cookpilot:…"), which is the same every time it's picked.
+ */
+export function readyDedupeInput(recipe: { id: string }): string {
+  return recipe.id;
+}
+
+/**
+ * A recipe picked from a Paprika export or a CookPilot library, as it comes
+ * from that app: its id is the app's own (lib/paprikaImport, lib/cookpilotRecipes).
+ * That pick is an import and counts toward the free allowance; a copy of it
+ * made later gets a new id and doesn't.
+ */
+export function isRecipeAppPick(recipe: { id: string; method: ImportMethod }): boolean {
+  return (
+    (recipe.method === "paprika" && recipe.id.startsWith("paprika:")) ||
+    (recipe.method === "cookpilot" && recipe.id.startsWith("cookpilot:"))
+  );
+}
+
+/**
+ * Whether a payload handed to `/print` is an import the allowance counts: a
+ * link, photos, text or a fresh recipe-app pick. Not a blank card, and not
+ * copies of recipes the cook already has (Your recipes), which reuse what was
+ * imported once.
+ */
+export function countsAsImport(payload: { kind: string; recipes?: Array<{ id: string; method: ImportMethod }> }): boolean {
+  if (payload.kind === "empty") return false;
+  if (payload.kind === "ready") return (payload.recipes ?? []).some(isRecipeAppPick);
+  return true;
+}
+
+/**
+ * `meterDedupeInput` for a payload handed to `/print`; none for photos, or for
+ * several recipe-app picks at once (each is counted on its own on `/print`).
+ */
+export function handoffDedupeInput(payload: {
+  kind: string;
+  url?: string;
+  text?: string;
+  recipes?: Array<{ id: string }>;
+}): string | undefined {
   if (payload.kind === "url" && payload.url) return meterDedupeInput({ kind: "url", url: payload.url });
   if (payload.kind === "text" && payload.text) return meterDedupeInput({ kind: "text", text: payload.text });
+  if (payload.kind === "ready" && payload.recipes?.length === 1) return readyDedupeInput(payload.recipes[0]!);
   return undefined;
 }
 

@@ -133,15 +133,16 @@ export function useAddAfterBookBought({
   showToast,
 }: {
   bookRoom: number | null;
-  addReadyRecipes: (recipes: QueueItem[]) => number;
+  addReadyRecipes: (recipes: QueueItem[]) => Promise<number>;
   showToast: (message: string) => void;
 }) {
   const [held, setHeld] = useState<QueueItem[] | null>(null);
   useEffect(() => {
     if (!held || bookRoom !== null) return;
-    const added = addReadyRecipes(held);
     setHeld(null);
-    if (added > 0) showToast(added === 1 ? "We added your other recipe." : `We added your other ${added} recipes.`);
+    void addReadyRecipes(held).then((added) => {
+      if (added > 0) showToast(added === 1 ? "We added your other recipe." : `We added your other ${added} recipes.`);
+    });
     // The queue's add methods are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [held, bookRoom]);

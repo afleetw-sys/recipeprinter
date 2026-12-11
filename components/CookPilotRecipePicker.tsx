@@ -140,7 +140,7 @@ function SignedInCookPilotImport({
 }: {
   user: User;
   items: QueueItem[];
-  onAddRecipes: (recipes: QueueItem[]) => number;
+  onAddRecipes: (recipes: QueueItem[]) => number | Promise<number>;
   commitLabel: string;
   commitLeavesPage: boolean;
   onCommitEmpty?: () => void;
@@ -388,7 +388,7 @@ function SignedInCookPilotImport({
     setCommitting(true);
     try {
       const { items: queueItems, failedIds } = await loadCookPilotQueueItems(user.uid, targets);
-      onAddRecipes(queueItems);
+      await onAddRecipes(queueItems);
       const failed = new Set(failedIds.map(cookPilotQueueId));
       setSelectedIds((current) => new Set(Array.from(current).filter((id) => failed.has(id))));
       if (failedIds.length > 0) {
@@ -520,7 +520,7 @@ export function CookPilotImportSource({
   onLockedTap,
 }: {
   items: QueueItem[];
-  onAddRecipes: (recipes: QueueItem[]) => number;
+  onAddRecipes: (recipes: QueueItem[]) => number | Promise<number>;
   /** What the surrounding panel's submit says — see ImportPanel. */
   commitLabel: string;
   /** And whether pressing it navigates, which decides its icon. */
