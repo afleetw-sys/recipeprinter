@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CommunityGallery } from "@/components/CommunityGallery";
-import { FeatureCards } from "@/components/seo/FeatureCards";
+import { OverviewGrid } from "@/components/seo/OverviewGrid";
 import { HOME_USE_CASES } from "@/lib/homeUseCases";
 import { COMMUNITY_PHOTOS, COOKBOOK_PHOTOS } from "@/lib/communityGallery";
 import { preloadCookbookDemo } from "@/lib/cookbookDemo";
@@ -41,6 +41,32 @@ export function useHomeKind() {
   return shared ?? { kind, setKind };
 }
 
+/** The hero's headline, following the tab. Server-rendered as the recipe
+    cards line, which is what search engines and a first paint get.
+    Clay type. docs/color-roles.md gives everything non-interactive that
+    should catch the eye to clay, and this is a phrase to look at rather than
+    a thing to click. Clay on this background is 3.44:1, under the 4.5:1 body
+    text answers to and over the 3:1 that LARGE text does. The headline is
+    800 weight at 44px on a desktop and 28px on a phone, both well past the
+    18.66px bold that counts as large, so it holds here and nowhere smaller.
+    The design-system audit bans clay as a word outright because that is the
+    right default; these two lines are allowlisted there, by their exact
+    text, with the same reasoning. */
+export function HomeHeadline() {
+  const { kind } = useHomeKind();
+  return kind === "cookbook" ? (
+    <>
+      Make a cookbook{" "}
+      <span className="text-[var(--cp-accent-warm)]">worth keeping.</span>
+    </>
+  ) : (
+    <>
+      Print the recipes{" "}
+      <span className="text-[var(--cp-accent-warm)]">worth making again.</span>
+    </>
+  );
+}
+
 /** The hero's second line. Server-rendered as the recipe-cards sentence, which
     is what search engines and a first paint get. */
 export function HomeSubhead() {
@@ -50,8 +76,8 @@ export function HomeSubhead() {
     : <>Turn web and social recipe links into printable recipe cards for your kitchen.</>;
 }
 
-/** Three real ways people use whichever thing the tab makes, in the cards
-    the guide pages use (lib/homeUseCases.ts). */
+/** Three ideas for whichever thing the tab makes, as the guide pages' icon
+    cards (lib/homeUseCases.ts). */
 export function HomeUseCases() {
   const { kind } = useHomeKind();
   const { heading, items } = HOME_USE_CASES[kind];
@@ -60,7 +86,7 @@ export function HomeUseCases() {
       <h2 id="home-use-cases" className="text-cp-section-sm font-extrabold tracking-[-0.03em]">
         {heading}
       </h2>
-      <FeatureCards key={kind} items={items} />
+      <OverviewGrid key={kind} items={items} />
     </section>
   );
 }

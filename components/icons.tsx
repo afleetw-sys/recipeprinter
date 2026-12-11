@@ -520,6 +520,41 @@ export const AlertIcon = (p: IconProps) => (
   </Base>
 );
 
+/** A wall calendar: a week planned ahead. */
+export const CalendarIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+    <path d="M3.5 10h17" />
+    <path d="M8 3v4" />
+    <path d="M16 3v4" />
+  </Base>
+);
+
+/** A heart: the people a recipe is for. */
+export const HeartIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" />
+  </Base>
+);
+
+/** A small house: a first place of one's own. */
+export const HouseIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4 11l8-6.5 8 6.5" />
+    <path d="M6 9.5v10h12v-10" />
+    <path d="M10 19.5v-5h4v5" />
+  </Base>
+);
+
+/** A four-pointed sparkle: something of your own invention. */
+export const SparkleIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9-1.9 5.6-1.9-5.6-5.6-1.9 5.6-1.9z" />
+    <path d="M18.5 16v4" />
+    <path d="M16.5 18h4" />
+  </Base>
+);
+
 export const ClockIcon = (p: IconProps) => (
   <Base {...p}>
     <circle cx="12" cy="12" r="8.5" />

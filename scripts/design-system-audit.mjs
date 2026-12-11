@@ -49,7 +49,11 @@ function report(file, line, message) {
 const allowedClayText = new Map([
   [
     '<span className="text-[var(--cp-accent-warm)]">worth making again.</span>',
-    "app/page.tsx — the h1, 800 weight at 44px desktop / 28px mobile",
+    "components/HomeKind.tsx — the homepage h1, 800 weight at 44px desktop / 28px mobile",
+  ],
+  [
+    '<span className="text-[var(--cp-accent-warm)]">worth keeping.</span>',
+    "components/HomeKind.tsx — the homepage h1 on the Cookbook tab, same size",
   ],
   [
     'Get <span className="text-[var(--cp-accent-warm)]">50% off</span> your first{" "}',
