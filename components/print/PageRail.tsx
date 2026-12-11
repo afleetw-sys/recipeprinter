@@ -39,7 +39,7 @@ import {
   XIcon,
 } from "@/components/icons";
 import { IconButton } from "@/components/Controls";
-import { ProBadge } from "@/components/ProBadge"; import { StudioCrown } from "@/components/print/StudioFieldGate";
+import { ProBadge } from "@/components/ProBadge"; import { StudioCrown, useBookTools } from "@/components/print/StudioFieldGate";
 import { ScaledPage } from "@/components/print/ScaledPage";
 import { PendingImportRows } from "@/components/print/PendingImportRows";
 import { BACK_COVER_NAV_ID, pendingAnchorIndex, sectionDrawsNestingLine } from "@/lib/railPending";
@@ -808,7 +808,7 @@ export function PageRail(props: PageRailProps) {
         <span>{BOOK_PAGE_ADD_LABEL[page]}</span>
       </button>
     ));
-  const showBookPageAdds = Boolean(projectMeta.meta.cookbookMode) && !organizeMode;
+  const bookTools = useBookTools() && Boolean(projectMeta.meta.cookbookMode); const showBookPageAdds = bookTools && !organizeMode; // lib/book/studioStage.ts
 
   return (
         <nav
@@ -846,7 +846,7 @@ export function PageRail(props: PageRailProps) {
                    filling it), so it wears the ink primary, top left where the
                    eye starts. */
                 className={`btn btn-compact recipe-page-rail__add-main ${
-                  projectMeta.meta.cookbookMode ? "btn-primary recipe-page-rail__add-main--paired" : "btn-neutral"
+                  bookTools ? "btn-primary recipe-page-rail__add-main--paired" : projectMeta.meta.cookbookMode ? "btn-primary" : "btn-neutral"
                 }`}
                 onClick={() => {
                   setAddMenuOpen(false);
@@ -880,7 +880,7 @@ export function PageRail(props: PageRailProps) {
                   opposite — unreachable, and the button simply vanished from the
                   organizer. It lives in the organizer's own toolbar now, which
                   is the only place it was ever meant to appear. */}
-              {projectMeta.meta.cookbookMode && !organizeMode && (
+              {bookTools && !organizeMode && (
                 <>
                   <button
                     ref={addMenuTriggerRef}
@@ -1241,7 +1241,7 @@ export function PageRail(props: PageRailProps) {
                     wraps THOSE into a new section, and with nothing selected it
                     drops an empty one — which is why it sits beside the other
                     whole-book actions rather than on any single section. */}
-                <button
+                {bookTools && <button
                   type="button"
                   className="btn btn-primary btn-header recipe-organize-bar__add-section"
                   data-rail-new-section
@@ -1258,7 +1258,7 @@ export function PageRail(props: PageRailProps) {
                       a recipe. The behaviour still reads: you selected some
                       recipes, you pressed Add chapter, they are in it. */}
                   <span>Add chapter</span><StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
-                </button>
+                </button>}
               </div>
               {/* Replace: a second line under Find, so the two read as one
                   sentence ("find this, replace with that") and the tiles
@@ -1571,7 +1571,7 @@ export function PageRail(props: PageRailProps) {
                     <div className="recipe-organize-start">
                       <p className="recipe-organize-start__title">Nothing to organize yet</p>
                       <p className="recipe-organize-start__body">
-                        Add recipes to your book, or set up chapters first and fill them as you go.
+                        {bookTools ? "Add recipes to your book, or set up chapters first and fill them as you go." : "Add recipes to your book."}
                       </p>
                       <div className="recipe-organize-start__actions">
                         <button
@@ -1582,14 +1582,14 @@ export function PageRail(props: PageRailProps) {
                           <PlusIcon size={ICON_SIZE.md} />
                           Add recipes
                         </button>
-                        <button
+                        {bookTools && <button
                           type="button"
                           className="btn btn-secondary btn-header"
                           onClick={() => addSectionDivider()}
                         >
                           <PlusIcon size={ICON_SIZE.md} />
                           Add chapter <StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
-                        </button>
+                        </button>}
                       </div>
                     </div>
                   )}

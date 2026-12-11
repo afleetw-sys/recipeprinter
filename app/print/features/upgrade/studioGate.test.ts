@@ -26,6 +26,7 @@ function gate(owned: Ownership, place: Place, studioLive: boolean, cookbookMode 
     cookbookMode,
     openUpgrade,
     bookId: null,
+    book: { designed: true, marked: true, mark: vi.fn() },
     cookPilotUser: null,
     customerInfo: null,
     closeDialog: vi.fn(),

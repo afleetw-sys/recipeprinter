@@ -21,7 +21,8 @@ import { useNearViewport } from "@/lib/useNearViewport";
 import { PhotoPreviewContext } from "@/lib/photoPreview";
 import type { NavItem, PageSheet } from "@/lib/usePrintSheets";
 import type { CookbookPresetId, Section } from "@/types/recipe";
-import { StudioCrown } from "@/components/print/StudioFieldGate";
+import { StudioCrown, useBookTools } from "@/components/print/StudioFieldGate";
+import { BookDesignerIntro } from "@/components/print/BookDesigner";
 
 /** Puts the page count back in the top bar once the sheet has gone. */
 function clearPagesLift() {
@@ -192,6 +193,9 @@ export function MobilePagesPanel({
   // Organize is a mode, off each time the view opens (Amelia, 2026-11-29).
   // Recipe cards have no chapters to organize, so theirs is only the list.
   const [organizeOn, setOrganizeOn] = useState(false);
+  // A book at its recipes alone (lib/book/studioStage.ts): no book pages to
+  // add back, no chapters or blank pages to add, nothing to move between.
+  const bookTools = useBookTools();
   const organizing = cookbookMode && organizeOn;
   // The page as the deck draws it (app/print/page.tsx `previewDims`): a
   // cookbook's is its format's sheet, not the letter card, which is a
@@ -665,7 +669,7 @@ export function MobilePagesPanel({
   const groups: Group[] = [];
   // A missing cover, dedication or contents page is put back from the list:
   // it's a page, not something to organize.
-  const missing = cookbookMode && !organizeOn ? [...missingBookPages] : [];
+  const missing = cookbookMode && bookTools && !organizeOn ? [...missingBookPages] : [];
   const groupFor = (nav: NavItem): { key: string; sectionId: string | null; heading: string | null } => {
     if (!cookbookMode) return { key: "all", sectionId: null, heading: null };
     if (nav.kind === "toc" || (nav.kind === "cover" && coverSideOf(nav) !== "back")) {
@@ -1052,12 +1056,13 @@ export function MobilePagesPanel({
       {!organizing && bookStatus ? <div className="recipe-pages-view__status">{bookStatus}</div> : null}
       {organizing && (
         <p className="recipe-pages-view__hint">
-          {boards && !openGroup
+          {(boards && !openGroup) || !bookTools
             ? "Drag to reorder, or select one to delete it."
             : "Drag to reorder, or select to move into a chapter."}
         </p>
       )}
       <div ref={setScroller} className="recipe-pages-view__scroll">
+        {!organizing && !openGroup && <BookDesignerIntro className="book-designer--pages" />}
         {openGroup ? (
           <div className="recipe-pages-view__chapter-view">
             <div className="recipe-pages-view__chapter-bar">
@@ -1105,7 +1110,8 @@ export function MobilePagesPanel({
             aria-label={ticked ? "Add" : undefined}
             aria-haspopup="menu"
             aria-expanded={addMenuOpen}
-            onClick={() => setAddMenuOpen((value) => !value)}
+            // With only recipes to add, Add adds one.
+            onClick={() => (bookTools ? setAddMenuOpen((value) => !value) : onAddRecipe())}
           >
             <PlusIcon size={ICON_SIZE.md} />
             {!ticked && "Add"}
@@ -1138,6 +1144,7 @@ export function MobilePagesPanel({
               </button>
               {/* Outlined (Amelia, 2026-12-03). The tiles' own ticks say
                   what's picked, so the bar doesn't count them. */}
+              {bookTools && (
               <button
                 type="button"
                 className="recipe-pages-view__fab-button recipe-pages-view__fab-button--outline"
@@ -1150,6 +1157,7 @@ export function MobilePagesPanel({
               >
                 Move to
               </button>
+              )}
             </>
           ) : null}
           {!organizing && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useStudioAccess } from "@/components/print/StudioFieldGate";
 import { memo, useEffect, useState, type CSSProperties } from "react";
 import {
   RecipeCardFace,
@@ -216,6 +217,9 @@ function ScaledPageBody({
   // `presetCardDims`). A plain card project keeps its own fixed page.
   const bookPreset = getCookbookPreset(preset);
   const quietTheme = useQuietTheme();
+  // Page numbers and running heads are the designer's (lib/book/studioStage.ts):
+  // a book at its recipes alone prints neither.
+  const bookFurniture = !useStudioAccess().preparing;
   const photoFocus = usePhotoFocus();
   const wantsPhotoPreview = useWantsPhotoPreview();
   const dims = cookbookMode ? presetCardDims(bookPreset) : PAGE_DIMS[size];
@@ -802,6 +806,7 @@ function ScaledPageBody({
                   picture with a numeral over it is not a book, it's a mistake.
                   `layoutKind` is what makes it a photo page. */}
               {cookbookMode &&
+                bookFurniture &&
                 sheet.pageNumber !== undefined &&
                 !sheet.layoutKind && (
                   <>

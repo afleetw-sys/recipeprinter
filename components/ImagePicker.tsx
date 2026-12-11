@@ -11,7 +11,7 @@ import { partitionImageFiles } from "@/lib/imageImport";
 import { storePickedPhotoFile } from "@/lib/photoStorage";
 import { useDeckMobile } from "@/lib/useDeckScroller";
 import { softPhotoMessage, useMeasuredPrintResolution } from "@/lib/printResolution";
-import { StudioCrown } from "@/components/print/StudioFieldGate";
+import { StudioCrown, useBookTools } from "@/components/print/StudioFieldGate";
 
 /** Same breakpoint the print workspace already switches its own chrome on
     (the rail-vs-filmstrip deck, the config panel's drawer) — reused here
@@ -135,6 +135,8 @@ export function ImagePicker({
       opens the crop editor for it. */
   gridCrop?: (url: string, index: number) => PhotoCropTarget | undefined;
 }) {
+  // A book at its recipes alone isn't offered Full page, the designer's layout.
+  const bookTools = useBookTools();
   const [open, setOpen] = useState(false);
   // The photo the crop editor is open on, or null for the picker itself.
   const [editing, setEditing] = useState<string | null>(null);
@@ -460,7 +462,7 @@ export function ImagePicker({
       >
         <h3>{placementBelow ? "On this card" : "Photo layout"}</h3>
         <div className="image-picker__placement-row" role="group">
-          {placementOptions.map((option) => (
+          {placementOptions.filter((option) => bookTools || option.id !== "full").map((option) => (
             <button
               key={option.id}
               type="button"

@@ -14,6 +14,7 @@ import { PrintCardSize, QueueItem, Recipe, RecipePrintTemplate, Section } from "
 import { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { RailDragController } from "@/lib/useRailDrag";
 import { DeckSpread, NavItem, PageSheet } from "@/lib/usePrintSheets";
+import { useBookTools } from "@/components/print/StudioFieldGate";
 import { useAddDialogStore, useAddTargetStore, useBookSettingsStore, useBookSortStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface RailPaneProps {
@@ -76,6 +77,9 @@ export interface RailPaneProps {
 }
 
 export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailWidth, exitOrganizeMode, enterOrganizeMode, sidePanelsHidden, setSidePanelsHidden, recipeCount, railBookHeader, bookCapReached, hasGiftCredit, buyBookThenAdd, multiRecipeAddLocked, railScrollRef, railDrag, railSelection, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, organizeMode, cookbookView, navItems, navIndexForSheet, railRows, sheets, spreads, sections, sectionForNavItem, sectionAndIndexForItem, sectionTitleForId, itemIdsForSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, activeNavIndex, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, missingBookPages, addBookPage, pendingImportItems, openAddRecipeBelow, addSectionDivider, addBlankPage, makeSectionFromSelection, moveRecipesToSection, removeRecipesFromChapter, linkedNote, cookbookMode, openPrintAsCards, replaceInRecipes }: RailPaneProps) {
+  // A book at its recipes alone (lib/book/studioStage.ts) has no book pages
+  // to put back and no blank pages to add.
+  const bookTools = useBookTools();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { addTarget, aimAdd } = useAddTargetStore();
   const { railSortMode, applyRailSort } = useBookSortStore();
@@ -169,7 +173,7 @@ export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailW
         activeImportId={activeImportId}
         settlingIds={settlingIds}
         goToSlide={goToPageSlide}
-        missingBookPages={missingBookPages}
+        missingBookPages={bookTools ? missingBookPages : []}
         onAddBookPage={addBookPage}
         railShake={railShake}
         pendingAddAfterRecipeId={addTarget.afterRecipeId}
@@ -180,7 +184,7 @@ export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailW
         setAddDialogFrom={setAddDialogFrom}
         openAddRecipeBelow={openAddRecipeBelow}
         addSectionDivider={addSectionDivider}
-        addBlankPage={() => addBlankPage()}
+        addBlankPage={bookTools ? () => addBlankPage() : undefined}
         makeSectionFromSelection={makeSectionFromSelection}
         moveRecipesToSection={moveRecipesToSection}
         removeRecipesFromChapter={removeRecipesFromChapter}

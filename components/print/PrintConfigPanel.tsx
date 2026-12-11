@@ -1,5 +1,6 @@
 "use client";
 
+import { BookDesignerIntro } from "@/components/print/BookDesigner";
 import type { Access } from "@/lib/access/plans";
 import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { ChevronLeftIcon, ICON_SIZE, XIcon } from "@/components/icons";
@@ -298,6 +299,9 @@ export function PrintConfigPanel({
         )}
         {showBook && !customizing && (
         <>
+        {/* The designer, as the book's next step, while the book is its
+            recipes alone (components/print/BookDesigner.tsx). */}
+        {cookbookMode && !mobileDrawer && <BookDesignerIntro />}
         <PrintSetupControls
           cookbookMode={cookbookMode}
           cardSize={cardSize}

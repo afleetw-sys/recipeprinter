@@ -7,7 +7,7 @@ import { BOOK_PHOTO_OPTIONS, PhotoStylePreview, type PhotoChoice } from "@/compo
 import { PhotoStyleTip, type PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import { useProjectMeta } from "@/lib/project";
 import type { Section } from "@/types/recipe";
-import { StudioCrown } from "@/components/print/StudioFieldGate";
+import { StudioCrown, useBookTools } from "@/components/print/StudioFieldGate";
 
 interface MobileStructureSheetProps {
   projectMeta: ReturnType<typeof useProjectMeta>;
@@ -61,6 +61,8 @@ export function MobileStructureSheet({
   bookSheet,
   setBookSheet,
 }: MobileStructureSheetProps) {
+  // Full page is the designer's: not offered while the book is its recipes.
+  const bookTools = useBookTools();
     if (!projectMeta.meta.cookbookMode) return null;
     return (
       <>
@@ -90,7 +92,7 @@ export function MobileStructureSheet({
                   role="radiogroup"
                   aria-labelledby="sheet-photos-label"
                 >
-                  {BOOK_PHOTO_OPTIONS.map((option) => (
+                  {BOOK_PHOTO_OPTIONS.filter((option) => bookTools || option.id !== "full").map((option) => (
                     <SelectTile
                       key={option.id}
                       selected={bookPhotoStyle === option.id}
