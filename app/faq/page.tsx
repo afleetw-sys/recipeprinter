@@ -14,9 +14,8 @@ import { BookIcon, CheckIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
 import { PriceText } from "@/components/PriceText";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
-import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
+import { PRO_BENEFITS, STUDIO_BENEFITS } from "@/lib/planBenefits";
 import { PRO_PRICE_SENTENCE, STUDIO_LIVE, STUDIO_MONTHLY_PROMISE, STUDIO_PRICE_SENTENCE } from "@/lib/marketingFacts";
-import { STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
 import {
   FAQ,
   FAQ_GROUPS,

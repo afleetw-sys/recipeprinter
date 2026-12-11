@@ -10,6 +10,12 @@ import { FaqCards } from "@/components/seo/FaqCards";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
 import { PriceText } from "@/components/PriceText";
 import {
+  STUDIO_BOOKS_BENEFIT,
+  STUDIO_DESIGN_TOOLS_BENEFIT,
+  STUDIO_DOWNLOAD_BENEFIT,
+  STUDIO_INCLUDES_PRO_BENEFIT,
+} from "@/lib/planBenefits";
+import {
   PRO_MONTHLY_PRICE,
   SIMPLER_PLANS_PATH,
   SIMPLER_PLANS_TITLE,
@@ -51,11 +57,13 @@ const PLANS = [
   { name: "Studio", price: `${STUDIO_MONTHLY_PRICE}/month`, says: "Everything in Pro, plus our full cookbook designer." },
 ];
 
+/** Studio's list (lib/planBenefits), led by what it adds, as a marketing
+    section may. */
 const STUDIO_POINTS = [
-  "Custom covers, chapters and page layouts",
-  "Create as many cookbooks as you like",
-  "Print-ready PDFs that are yours to keep",
-  "All the benefits of Pro",
+  STUDIO_DESIGN_TOOLS_BENEFIT,
+  STUDIO_BOOKS_BENEFIT,
+  STUDIO_DOWNLOAD_BENEFIT,
+  STUDIO_INCLUDES_PRO_BENEFIT,
 ];
 
 /** What existing customers keep. A cookbook in progress is one started

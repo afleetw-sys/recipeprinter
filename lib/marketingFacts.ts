@@ -67,7 +67,7 @@ export const COOKBOOK_PRO_DISCOUNT_PERCENT = Math.round(
 /**
  * What RecipePrinter Pro adds over Free, for sentences that say "Pro adds …".
  * One list, so a plan change (Studio) edits it here and every FAQ follows.
- * Mirrors PRO_BENEFITS in lib/proUpgradeCopy.ts, the in-app list.
+ * Mirrors PRO_BENEFITS in lib/planBenefits.ts, the in-app list.
  */
 export const PRO_INCLUDES_PHRASE =
   "unlimited imports, 4×6 recipe cards, premium themes, Customize theme, and printing several recipes at once";

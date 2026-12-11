@@ -13,7 +13,8 @@ import {
   proDeclineAskedOnDevice,
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
-import { GENERIC_COPY, forBothPlans, PRO_DIALOG_BENEFITS, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
+import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
+import { PRO_BENEFITS_SHORT, STUDIO_ADDS, STUDIO_BENEFITS } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import {
   DEFAULT_PRO_CYCLE,
@@ -22,7 +23,7 @@ import {
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
-import { GENERAL_UPGRADE_COPY, STUDIO_ADDS, STUDIO_ADDS_HEADING, STUDIO_BENEFITS, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
+import { GENERAL_UPGRADE_COPY, STUDIO_ADDS_HEADING, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
 import { PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
@@ -643,7 +644,7 @@ export function ProUpgradeDialog({
             {planRows ? (
               <PlanSwap
                 selected={selectedPlan}
-                parts={perPlan((row) => benefitList(row === "studio" ? STUDIO_BENEFITS : PRO_DIALOG_BENEFITS))}
+                parts={perPlan((row) => benefitList(row === "studio" ? STUDIO_BENEFITS : PRO_BENEFITS_SHORT))}
               />
             ) : (
               benefitList(view.highlights)

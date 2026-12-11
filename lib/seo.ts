@@ -498,7 +498,7 @@ const FAQ_BEFORE_STUDIO: FaqItem[] = [
   // ── RecipePrinter Pro ──
   {
     // The same benefits, in the same order, as PRO_BENEFITS in
-    // lib/proUpgradeCopy.ts.
+    // lib/planBenefits.ts.
     question: "What does RecipePrinter Pro include?",
     group: "pro",
     answer: `Printing several recipes at once, unlimited imports, 4×6 recipe cards, every theme, Customize theme, prints without the "Printed with RecipePrinter" line, and ${COOKBOOK_PRO_DISCOUNT_PERCENT}% off your first cookbook.`,
