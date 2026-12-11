@@ -4,7 +4,7 @@ import { BillingToggle } from "@/components/PlanPicker";
 import { CheckIcon, ICON_SIZE } from "@/components/icons";
 import { PRO_PRICE_FALLBACKS, type ProBillingCycle } from "@/lib/proProduct";
 import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
-import { PLAN_TAGLINE, STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
+import { PLAN_TAGLINE, STUDIO_BENEFITS, STUDIO_MONTHLY_NOTE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 
@@ -66,7 +66,7 @@ export function PlanChoiceCards({
                 {priceOf(plan)} <span className="plan-choice__per">/ month</span>
               </p>
               <p className="plan-choice__billing">
-                {cycle === "annual" ? `Billed yearly at ${yearlyOf(plan)}` : "Billed monthly"}
+                {cycle === "annual" ? `Billed yearly at ${yearlyOf(plan)}` : plan === "studio" ? STUDIO_MONTHLY_NOTE : "Billed monthly"}
               </p>
               <hr className="plan-choice__rule" />
               <ul className="plan-choice__list">

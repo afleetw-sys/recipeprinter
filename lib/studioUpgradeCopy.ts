@@ -6,7 +6,7 @@
  * DRAFT COPY, for Amelia's review before launch (the consolidated plan's copy
  * review): titles, benefit lines and the picture.
  */
-import type { ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { BASIC_BENEFITS, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
 import { STUDIO_LIVE } from "@/lib/studioProduct";
 
 /** What opened a Studio dialog. The page passes these as the upgrade trigger,
@@ -91,6 +91,25 @@ export const GENERAL_UPGRADE_COPY = {
   title: "Upgrade RecipePrinter",
   body: "Pick the plan for what you're making. You can switch or cancel any time.",
 };
+
+/** The three plans side by side (/pricing, Settings): each paid plan's list
+    says what it adds to the one before, under "Everything in …, plus"
+    (Amelia, 2026-12-10). Free's "Create and preview cookbooks" is
+    COOKBOOK_COST_SENTENCE's "making and previewing a cookbook is free". */
+export const FREE_PLAN_BENEFITS = [...BASIC_BENEFITS, "Create and preview cookbooks"];
+export const STUDIO_PLAN_ADDS = [
+  "Full cookbook designer",
+  "Custom covers, chapters and page layouts",
+  "Create as many cookbooks as you like",
+  "Download print-ready PDFs that are yours to keep",
+];
+export const FREE_TAGLINE = "For printing your favorite recipes";
+/** Under monthly Studio's price, in place of "Billed monthly": understated,
+    the fuller promise is in the FAQ and the dialog (Amelia, 2026-12-10). */
+export const STUDIO_MONTHLY_NOTE = "Subscribe for as long as you need";
+/** The same in a dialog's fine print, with the promise in full. */
+export const STUDIO_MONTHLY_DIALOG_NOTE =
+  "Subscribe for as long as you need. After you download your cookbook, we'll remind you that you can switch to Pro or cancel.";
 
 /** What each plan is for, under its name on a plan card. */
 export const PLAN_TAGLINE = {

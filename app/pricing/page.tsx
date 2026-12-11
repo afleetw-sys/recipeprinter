@@ -19,7 +19,6 @@ import {
   FREE_IMPORTS_PHRASE,
   PRO_INCLUDES_PHRASE,
   SIMPLER_PLANS_PATH,
-  SIMPLER_PLANS_TITLE,
   STUDIO_INCLUDES_PHRASE,
   STUDIO_LIVE,
 } from "@/lib/marketingFacts";
@@ -64,30 +63,45 @@ const COOKBOOK_POINTS = [
   "Print-ready files for home, a copy shop, Lulu, or Blurb",
 ];
 
-// Once Studio is live (pricing plan 2027). Draft words, for review on staging.
+// Once Studio is live. In the order people ask them (Amelia, 2026-12-10):
+// every price and plan claim is read from lib/marketingFacts.
 const STUDIO_FAQS = [
   {
+    question: "Can I create a cookbook for free?",
+    answer: `Yes. You can make a cookbook and preview it for free, with as many recipes as you like. Studio is what lets you design its cover, chapters and pages, and download it ready to print. On Free you get ${FREE_IMPORTS_PHRASE}, shared across your cards and cookbooks, and Pro and Studio make them unlimited.`,
+  },
+  {
+    question: "What's the difference between Pro and Studio?",
+    answer: `Pro is for everyday recipe printing: ${PRO_INCLUDES_PHRASE}. Studio is everything in Pro, plus the full cookbook designer: ${STUDIO_INCLUDES_PHRASE}, with as many cookbooks as you like and print-ready PDFs that are yours to keep.`,
+  },
+  {
+    question: "Can I subscribe to Studio just to make one cookbook?",
+    answer: `Yes, and plenty of people do. Pick monthly Studio and keep it for as long as your cookbook takes. When you download it, we'll remind you that you can switch to Pro or cancel, and you can do either from Settings whenever you like.`,
+  },
+  {
+    question: "What happens to my cookbooks if I cancel?",
+    answer:
+      "They stay saved in your account, with their covers, chapters and pages, and every PDF you've downloaded is yours to keep. Studio stays on until the end of the period you've paid for. Whenever you want to change a book's design or download it again, pick Studio back up and carry on where you left off.",
+  },
+  {
+    question: "Can I upgrade from Pro to Studio?",
+    answer:
+      "Yes, in one step from Settings. Studio starts straight away, and you're refunded for the Pro time you haven't used.",
+  },
+  {
+    question: "What happens to cookbooks I previously purchased or started?",
+    answer:
+      "A cookbook you bought keeps editing and downloading for good, with no subscription. A cookbook you'd started keeps everything you made in it: its cover, chapters and pages. Gifts and cookbook credits still give exactly what was bought, whenever they're used.",
+    links: [{ href: SIMPLER_PLANS_PATH, label: "What changed" }],
+  },
+  {
     question: "Do I need a paid plan to print recipes?",
-    answer: `No. Printing or downloading full-page recipes is free, with no account and ${FREE_IMPORTS_PHRASE}. Pro adds ${PRO_INCLUDES_PHRASE}. Studio adds ${STUDIO_INCLUDES_PHRASE}.`,
-  },
-  {
-    question: "Can I use Studio just for one cookbook?",
-    answer: `Yes. Monthly Studio is made for it: use it for as long as your cookbook takes. When you download it, we'll remind you that you can switch to Pro or cancel, and you can do either from Settings whenever you like.`,
-  },
-  {
-    question: "What happens to my cookbook if I cancel Studio?",
-    answer:
-      "It stays saved in your account, with its cover, chapters and pages, and any PDF you downloaded is yours to keep. Studio stays on until the end of the period you've paid for. Downloading again or changing the book's design needs Studio, whenever you pick it back up.",
-  },
-  {
-    question: "I bought a cookbook before Studio. What changes?",
-    answer:
-      "Nothing. A cookbook you bought keeps editing and downloading for good, with no subscription. A cookbook you'd started keeps everything you'd made in it.",
+    answer: `No. Printing and downloading full-page recipes is free, with ${FREE_IMPORTS_PHRASE}. Pro is there when you want recipe cards and every theme.`,
   },
   {
     question: "Do I need an account?",
     answer:
-      "Not to print. Signing in keeps your projects and cookbooks so you can come back to them on any device, and buying Pro or Studio needs an account.",
+      "Not to print. Signing in keeps your projects and cookbooks so you can come back to them on any device, and you'll need one to get Pro or Studio.",
   },
 ];
 
@@ -164,7 +178,7 @@ export default function PricingPage() {
           h1="Pricing"
           lede={
             STUDIO_LIVE
-              ? "Printing full-page recipes is free. Pro prints them your way, on 4×6 cards and in every theme. Studio makes cookbooks. Each plan includes the one before it."
+              ? "Whether it's tonight's dinner or a family cookbook, there's a plan for it. Print any recipe for free, turn your favorites into beautiful recipe cards with Pro, and design cookbooks of your own with Studio."
               : "Printing full-page recipes is free. Pro adds unlimited imports, 4×6 cards, premium themes, and a way to print several recipes at once. Each cookbook is a separate purchase."
           }
           above={<Breadcrumb trail={TRAIL} />}
@@ -217,11 +231,11 @@ export default function PricingPage() {
 
         {STUDIO_LIVE && (
           <p className="mx-auto max-w-[40rem] text-center text-cp-body text-ink-soft">
-            New to these plans?{" "}
+            Already using RecipePrinter?{" "}
             <Link href={SIMPLER_PLANS_PATH} className="font-semibold text-ink underline underline-offset-2">
-              {SIMPLER_PLANS_TITLE}
-            </Link>{" "}
-            explains what changed and how cookbooks you&rsquo;ve already bought are kept.
+              Learn about our new plans
+            </Link>
+            .
           </p>
         )}
 

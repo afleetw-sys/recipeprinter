@@ -66,7 +66,7 @@ export function FreePlanCards({
         }}
         onChoose={(plan, cycle) => onUpgrade(cycle, plan)}
         busy={busy}
-        freeTitle={free}
+        freeNote="No payment needed"
         freeAction={
           <button type="button" className="btn btn-secondary btn-compact w-full" disabled>
             Your current plan
