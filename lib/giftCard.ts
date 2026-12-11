@@ -41,8 +41,7 @@ export function normalizeGiftCardDesign(value: unknown): GiftCardDesignId {
 /** The card's amount line and the words under it. */
 export const GIFT_AMOUNT: Record<GiftKind, { amount: string; label: string }> = {
   // "Gift" for both (Amelia, 2026-12-01): a gifted year is never a subscription.
-  // "Gift a Year of RecipePrinter" once Studio is on sale (2026-12-10).
-  pro_year: { amount: STUDIO_LIVE ? "One Year of RecipePrinter" : "One Year of Pro", label: "Gift" },
+  pro_year: { amount: "One Year of Pro", label: "Gift" },
   cookbook: { amount: "One Cookbook", label: "Gift" },
   // Named by what they'll make, and plural: it's as many books as they like
   // for two months, never just one (Amelia, 2026-12-10).
@@ -56,6 +55,9 @@ export const GIFT_AMOUNT: Record<GiftKind, { amount: string; label: string }> = 
 export const COOKBOOK_GIFT_NOTE = "They can redeem it whenever they're ready to make their book. Gifts never expire.";
 /** Each gift's own terms. "Paid once, nothing renews, no card needed" is said
     once, over both, on /gift (Amelia, 2026-12-10). */
+/** With Studio live, one line under both gifts (Amelia, 2026-12-10). */
+export const GIFT_TERMS =
+  "Their access begins when they redeem their gift. Gift codes never expire, and no payment information is required.";
 export const STUDIO_GIFT_NOTE = "Their two months start the day they redeem it, and gifts never expire.";
 export const PRO_YEAR_TERMS = STUDIO_LIVE
   ? "Their year starts the day they redeem it. If they already pay for RecipePrinter, it's added to their plan, so their next payment moves later."
