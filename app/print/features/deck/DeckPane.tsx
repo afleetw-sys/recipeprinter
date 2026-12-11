@@ -5,6 +5,7 @@
  * docs/print-architecture.md), and the phone's page overview inside it.
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
+import { useBookTools } from "@/components/print/StudioFieldGate";
 import type { JSX } from "react";
 import { MobilePagesPanel } from "@/components/print/MobilePagesPanel";
 import { NOT_IN_A_CHAPTER } from "@/lib/recipeMoveDestinations";
@@ -133,6 +134,9 @@ export interface DeckPaneProps {
 }
 
 export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpgradeButton, access, singleRecipePrintView, cookbookView, previewMeasuring, previewDims, spreadWidth, stackSpreads, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, twoPerSheetOffered, setBookShowSourceUrl, fieldSwitches, setFieldShown, recipeHasPhoto, cookbookMode, photoStyle, singleRecipeOnly, sheets, navItems, spreads, sections, navIndexForSheet, firstNavIndexBySheet, activeNavIndex, activeNavItem, activeRecipeItem, focusedSheet, focusSheetInSpread, canvasSide, setCanvasSide, deckScale, deckZoom, requestDeleteNavItem, missingBookPages, addBookPage, togglePagesPanel, pagesPanelOpen, closePagesPanel, goToPageSlide, bookRoom, bookStatusLine, bookCapReached, recipeCount, hasGiftCredit, addBlankPage, itemIdsForSection, buyBookThenAdd, openAddRecipeBelow, requestDeleteSection, openChapterPhoneMenu, sectionForNavItem, renameSectionEverywhere, removeRecipesFromChapter, moveRecipesToSection, makeSectionFromSelection, setPendingDelete, addStructureSection, moveRecipeToSection, moveRecipeToNewSection, openPhotoDialog, stepDeckZoom, setDeckZoom, deckRef, slideRefs, goToSlide, showEmptyFields, toggleShowEmptyFields, restoreHeadings, addField, activeInlineEdit, editingSectionId, setEditingSectionId, editingSectionTitle, newSectionTitleId, setEditingSectionTitle, editSectionTitle, commitSectionEdit, startSectionEdit, coverSideFromNavItem, coverForSide, defaultCover, setCoverForSide, coverPhotoCandidates, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, bookSectionImages, renderCoverPhotoControl, renderImagePagePhotoControl, deckPendingImports, replacingRecipe, printDifferentRecipe, activeImportId, selectImport, failedImports, tryAnotherImportWay, importsUnlimited, openProUpgradeDialog, openImageLimitPaywall, cardDeckDrawn }: DeckPaneProps) {
+  // A book at its recipes alone (lib/book/studioStage.ts): no chapters to
+  // move a recipe between.
+  const bookTools = useBookTools();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { aimAdd, addTarget } = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -274,7 +278,7 @@ export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpg
               projectMeta.reorderSections(from, at);
             }}
             onDeleteChapter={requestDeleteSection}
-            onChapterMenu={cookbookMode ? openChapterPhoneMenu : undefined}
+            onChapterMenu={cookbookMode && bookTools ? openChapterPhoneMenu : undefined}
             sections={sections}
             sectionOfNav={(nav) =>
               nav.kind === "section-photo"
@@ -298,7 +302,7 @@ export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpg
             onAddChapter={addStructureSection}
           />
         }
-        onMoveRecipeToSection={moveRecipeToSection}
+        onMoveRecipeToSection={bookTools ? moveRecipeToSection : undefined}
         onMoveRecipeToNewSection={moveRecipeToNewSection}
         openPhotoDialog={openPhotoDialog}
         onZoomStep={stepDeckZoom}

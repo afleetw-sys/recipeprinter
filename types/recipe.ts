@@ -732,6 +732,8 @@ export interface PrintProjectSettings {
   sampleLines?: boolean;
   /** See `ProjectMeta.quietTheme`. Absent on books made before. */
   quietTheme?: boolean;
+  /** See `ProjectMeta.designedWithStudio`. */
+  designedWithStudio?: boolean;
   /** See `ProjectMeta.optionalLinesExplicit`. Saved so a reloaded book isn't
       taken for one from before optional lines and migrated again. */
   optionalLinesExplicit?: boolean;

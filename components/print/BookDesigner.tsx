@@ -1,0 +1,104 @@
+"use client";
+
+import { useState } from "react";
+import { Dialog } from "@/components/Dialog";
+import { IconButton } from "@/components/Controls";
+import { CheckIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { ProBadge } from "@/components/ProBadge";
+import { useStudioAccess } from "@/components/print/StudioFieldGate";
+import { COOKBOOK_DEMO } from "@/lib/cookbookDemo";
+
+const DESIGNER_PARTS = ["Custom covers", "Chapters and table of contents", "Custom pages and layouts", "Print-ready PDF downloads"];
+
+/**
+ * What comes after a book's recipes (Amelia, 2026-12-11): a book without
+ * Studio is its recipes as cookbook pages (lib/book/studioStage.ts), and
+ * this is the one place that says what the designer adds, as the next step
+ * rather than a list of locked parts. It sits at the top of the Cookbook
+ * settings panel on a computer and the Pages panel on a phone, neither of
+ * which grows with the recipes, so a long book never pushes it out of reach.
+ *
+ * "See an example" plays the designer's demo (lib/cookbookDemo.ts), the
+ * homepage's own video, in a small dialog: the finished book, with nothing
+ * here to click that isn't real.
+ */
+export function BookDesignerIntro({ className = "" }: { className?: string }) {
+  const { preparing, getStudio } = useStudioAccess();
+  const [example, setExample] = useState(false);
+  if (!preparing) return null;
+  return (
+    <section className={`book-designer ${className}`} aria-labelledby="book-designer-title">
+      <h2 id="book-designer-title" className="book-designer__title">
+        Design your cookbook
+      </h2>
+      <p className="book-designer__lede">Turn your recipe collection into a finished cookbook with Studio.</p>
+      <ul className="book-designer__parts">
+        {DESIGNER_PARTS.map((part) => (
+          <li key={part}>
+            <CheckIcon size={ICON_SIZE.sm} />
+            {part}
+          </li>
+        ))}
+      </ul>
+      <div className="book-designer__actions">
+        <button type="button" className="btn btn-primary btn-compact book-designer__unlock" onClick={getStudio}>
+          Unlock designer
+          <ProBadge variant="inline" plan="studio" />
+        </button>
+        <button type="button" className="book-designer__example" onClick={() => setExample(true)}>
+          See an example
+        </button>
+      </div>
+      {example && (
+        <BookDesignerExample
+          onClose={() => setExample(false)}
+          onUnlock={() => {
+            setExample(false);
+            getStudio();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+function BookDesignerExample({ onClose, onUnlock }: { onClose: () => void; onUnlock: () => void }) {
+  return (
+    <Dialog
+      onClose={onClose}
+      labelledBy="book-designer-example-title"
+      dismissOnBackdropClick
+      className="fixed inset-0 z-[var(--z-dialog)] grid place-items-center dialog-scrim p-cp-4"
+      panelClassName="relative w-full max-w-3xl rounded-2xl border border-line bg-card p-cp-6 shadow-cp-lg"
+      portal
+    >
+      <IconButton className="absolute right-3 top-3" aria-label="Close" onClick={onClose}>
+        <XIcon size={ICON_SIZE.md} />
+      </IconButton>
+      <h2 id="book-designer-example-title" className="pr-10 text-cp-dialog-title font-bold tracking-tight">
+        An example cookbook
+      </h2>
+      <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
+        A recipe goes in, then a cover, chapters and a theme. Your recipes are already set as pages like these.
+      </p>
+      <video
+        className="mt-cp-4 block w-full rounded-xl border border-line"
+        src={COOKBOOK_DEMO.src}
+        poster={COOKBOOK_DEMO.start}
+        width={COOKBOOK_DEMO.width}
+        height={COOKBOOK_DEMO.height}
+        controls
+        muted
+        playsInline
+        autoPlay
+        preload="metadata"
+      />
+      <div className="mt-cp-5 flex justify-end">
+        <button type="button" className="btn btn-primary book-designer__unlock" onClick={onUnlock}>
+          Unlock designer
+          <ProBadge variant="inline" plan="studio" />
+        </button>
+      </div>
+    </Dialog>
+  );
+}

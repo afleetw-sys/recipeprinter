@@ -3620,6 +3620,76 @@
 .recipe-config-panel__note--studio .pro-badge {
   margin-top: 2px;
 }
+/* Design your cookbook (components/print/BookDesigner.tsx): the book's next
+   step while it's its recipes alone. A flat, hairline-bordered section like
+   the panel's others, not a banner: no fill, no shadow. */
+.book-designer {
+  margin: 0 0 18px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--cp-line);
+  border-radius: 12px;
+  background: var(--cp-card);
+}
+.book-designer__title {
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.book-designer__lede {
+  margin: 4px 0 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  line-height: 1.45;
+}
+.book-designer__parts {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  line-height: 1.35;
+}
+.book-designer__parts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.book-designer__parts svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--cp-ink-soft);
+}
+.book-designer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 12px;
+}
+/* The word, then the crown, as on Download. */
+.book-designer__unlock {
+  gap: 6px;
+}
+.book-designer__example {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cp-ink);
+  font: inherit;
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+/* On a phone, at the top of the Pages panel, above the pages. */
+.book-designer--pages {
+  margin: 4px 0 16px;
+}
 .recipe-config-panel__note-link {
   padding: 0;
   border: 0;
