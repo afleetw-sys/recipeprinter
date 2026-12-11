@@ -23,15 +23,12 @@ export interface StudioGateValue {
   has: (tool: StudioTool) => boolean;
   /** Opens the Studio dialog with no one tool behind it. */
   getStudio: () => void;
-  /** The book shows its recipes alone, without the designer
-      (lib/book/studioStage.ts): the designer's controls aren't drawn. */
-  preparing: boolean;
 }
 
 /** Every book tool Studio unlocks, the fields' two and page layout. */
 export type StudioTool = StudioFieldTool | "layout";
 
-const StudioFieldGateContext = createContext<StudioGateValue>({ ask: () => true, has: () => true, getStudio: () => {}, preparing: false });
+const StudioFieldGateContext = createContext<StudioGateValue>({ ask: () => true, has: () => true, getStudio: () => {} });
 
 export const StudioFieldGateProvider = StudioFieldGateContext.Provider;
 
@@ -45,45 +42,30 @@ export function useStudioAccess(): StudioGateValue {
   return useContext(StudioFieldGateContext);
 }
 
-/** Whether to draw a designer's control (Add chapter, Add blank page, Full
-    page, Move to chapter): not while the book is its recipes alone. */
-export function useBookTools(): boolean {
-  return !useContext(StudioFieldGateContext).preparing;
-}
-
 /** The crown beside a book tool's control (Add chapter, Full page), only for
     a customer who hasn't got that tool: the same crown as every paid
     feature, Pro or Studio. */
 export function StudioCrown({ tool, tooltip, variant = "inline" }: { tool: StudioTool; tooltip: string; variant?: "inline" | "overlay" }) {
-  const { has, preparing } = useStudioAccess();
-  // A book at its recipes alone draws none of the designer's controls, and
-  // what's left of one there (Organize's reordering) is free.
-  if (has(tool) || preparing) return null;
+  if (useStudioAccess().has(tool)) return null;
   return <ProBadge variant={variant} plan="studio" tooltip={tooltip} />;
 }
 
-/** One quiet line under the Cookbook settings title for a book its customer
-    can't design: what Studio is, as the whole designer rather than a list of
-    locked parts, and a way to it. No banner (Amelia, 2026-12-11). */
-export function StudioNote() {
-  const { has, getStudio, preparing } = useStudioAccess();
-  // A book still at its recipes has the Design your cookbook section instead.
-  if (has("cover") || preparing) return null;
-  return (
-    <p className="recipe-config-panel__note recipe-config-panel__note--studio">
-      <ProBadge variant="inline" plan="studio" />
-      <span>
-        Unlock all cookbook design tools{" "}
-        <span className="whitespace-nowrap">
-          with{" "}
-          <button type="button" className="recipe-config-panel__note-link" onClick={getStudio}>
-            Studio
-          </button>
-          .
-        </span>
-      </span>
-    </p>
-  );
+/** The Studio tool behind a sheet's page: a cover, dedication or back cover;
+    a chapter opener or its facing photo; a full-page photo. */
+function sheetTool(sheet: { slots: readonly ({ kind: string } | null)[] } | undefined): StudioTool | null {
+  const kind = sheet?.slots[0]?.kind;
+  return kind === "section-photo" ? "chapters" : kind ? pageTool(kind) : null;
+}
+
+/** Whether a page's thumbnail (the rail, the phone's Pages panel) is muted:
+    a page the customer can see in their theme but can't design without
+    Studio (Amelia, 2026-12-11). The page itself, on the canvas, never is. */
+export function useMutedThumb(): (sheet: { slots: readonly ({ kind: string } | null)[] } | undefined) => boolean {
+  const { has } = useStudioAccess();
+  return (sheet) => {
+    const tool = sheetTool(sheet);
+    return tool !== null && !has(tool);
+  };
 }
 
 /** The Studio tool behind a book page's words: a cover or dedication, a

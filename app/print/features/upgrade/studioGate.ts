@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { downloadOffer, plansInclude, type Access } from "@/lib/access/plans";
-import { preparingRecipes } from "@/lib/book/studioStage";
+import { useRef, useState } from "react";
+import { downloadOffer, type Access } from "@/lib/access/plans";
 import { planSwitch } from "./planSwitch";
 import { openPlanPortal } from "@/lib/planPortal";
 import { dueForBook, markBook, remindsWhenDone } from "@/lib/studioDoneReminder";
@@ -34,11 +33,6 @@ export type StudioTool = "cover" | "chapters" | "layout";
  * Kept in a ref because the tools' hooks run before the page has its access
  * and its upgrade dialog: `ask` is stable, and `bind` points it at the
  * current ones each render.
- *
- * `preparing` is the book's stage (lib/book/studioStage.ts): its recipes
- * alone, without the designer. The page lays its sheets out before it knows
- * its access, so `bind` settles it during the same render (React re-renders
- * at once, before anything paints), and the sheets read it from here.
  */
 export function useStudioGate() {
   const current = useRef<(tool: StudioTool) => boolean>(() => true);
@@ -47,19 +41,7 @@ export function useStudioGate() {
   /** For the page's context: `ask`, and `has` to mark what is locked
       without opening anything (components/print/StudioFieldGate.tsx). */
   const getStudio = useRef<() => void>(() => {});
-  const [preparing, setPreparing] = useState(false);
-  const gate = useMemo(
-    () => ({ ask, has: (tool: StudioTool) => allowed.current(tool), getStudio: () => getStudio.current(), preparing }),
-    [ask, preparing],
-  );
-  // A Studio member's book is marked as theirs once (ProjectMeta.designedWithStudio),
-  // after the render that found it unmarked.
-  const stamp = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    const mark = stamp.current;
-    stamp.current = null;
-    mark?.();
-  });
+  const gate = useRef({ ask, has: (tool: StudioTool) => allowed.current(tool), getStudio: () => getStudio.current() }).current;
   // Monthly Studio's reminder: a download in the Cookbook ready dialog arms
   // it, and it opens when that dialog closes, never on top of it.
   const downloaded = useRef(false);
@@ -70,20 +52,13 @@ export function useStudioGate() {
     cookbookMode,
     openUpgrade,
     bookId,
-    book,
     ...portal
   }: {
     access: Access;
     cookbookMode: boolean;
     openUpgrade: (trigger: string) => void;
     bookId: string | null;
-    /** Whether the book holds the designer's work, whether it's marked as a
-        Studio member's, and the mark. */
-    book: { designed: boolean; marked: boolean; mark: () => void };
   } & Parameters<typeof planSwitch>[0]) {
-    const stage = preparingRecipes({ cookbookMode, canDesign: access.can({ kind: "book_design", tool: "cover" }), designed: book.designed });
-    if (stage !== preparing) setPreparing(stage);
-    stamp.current = cookbookMode && !book.marked && plansInclude(access.owned, "book_design") ? book.mark : null;
     const { cookPilotUser, customerInfo, showErrorToast } = portal;
     const studioDone = {
       open: doneOpen,
@@ -145,5 +120,5 @@ export function useStudioGate() {
     };
     return { switchToStudio: planSwitch(portal), studioDone, studioWelcome: welcome };
   }
-  return { ask, gate, bind, preparing };
+  return { ask, gate, bind };
 }

@@ -156,6 +156,12 @@ async function filesInFolder(folder: FileSystemDirectoryEntry): Promise<PaprikaE
 // change.
 let lastOpenSource: SourceId | null = null;
 
+/** The next Recipe apps panel opens on Your recipes: the way on for a cook
+    out of imports, whose recipes are theirs to add again without one. */
+export function openSavedRecipesNext() {
+  lastOpenSource = "saved";
+}
+
 /** A field error with, when there is one, the button that does what it says
     to do next. */
 function ErrorWithAction({ error, action }: { error: string; action?: { label: string; onSelect: () => void } }) {

@@ -229,7 +229,6 @@ export const BOOK_SETTING_KEYS = [
   "fieldSwitches",
   "sampleLines",
   "quietTheme",
-  "designedWithStudio",
   "optionalLinesExplicit",
   "railSortMode",
   "lastImportSource",

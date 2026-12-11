@@ -97,7 +97,7 @@ import { DeckPane, useDeckModel, useDeckNavigation, usePageDeletion } from "@/ap
 import { ProjectUnavailable } from "@/app/print/features/gates";
 import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from "@/app/print/features/rail";
 import { AddRecipePane, useAddFlow, useImportGates, useSavedRecipesSource } from "@/app/print/features/add";
-import { bookDesigned } from "@/lib/book/studioStage"; import { BuyBookOnce, ImportLimitDialogs, ProUpgradePane, useArrivalPass, useBookPlace, useFreeWays, useProCheckout, useProUpgrade, useStudioGate, StudioFieldGateProvider } from "@/app/print/features/upgrade";
+import { BuyBookOnce, ImportLimitDialogs, ProUpgradePane, useArrivalPass, useBookPlace, useFreeWays, useProCheckout, useProUpgrade, useStudioGate, StudioFieldGateProvider } from "@/app/print/features/upgrade";
 import { useOrganizeMode, useOrganizeReplace } from "@/app/print/features/organize";
 
 
@@ -455,10 +455,10 @@ function PrintPage() {
     measurers,
   } = usePrintSheets({
     sections,
-    cover: studioGate.preparing ? undefined : projectMeta.meta.cover,
-    backCover: studioGate.preparing ? undefined : projectMeta.meta.backCover,
-    dedication: studioGate.preparing ? undefined : dedicationPage,
-    tableOfContents: render.tableOfContents && !studioGate.preparing,
+    cover: projectMeta.meta.cover,
+    backCover: projectMeta.meta.backCover,
+    dedication: dedicationPage,
+    tableOfContents: render.tableOfContents,
     cookbookMode: projectMeta.meta.cookbookMode,
     itemPlacements: projectMeta.meta.itemPlacements,
     defaultFullPage,
@@ -504,7 +504,7 @@ function PrintPage() {
   const previewPhotoScale = previewConfig?.photoScale ?? photoScale;
   const { itemIdsForSection, sectionTitleForId, parsingImportCount, parsingImports, sectionAndIndexForItem, pendingImportItems, railRows, sectionForNavItem, firstNavIndexBySheet, deckPendingImports, replacingRecipe, failedImports } = useDeckModel({ sections, navItems, isOursToAwait });
 
-  const { organizeMode, organizeWide, organizeAnimating, enterOrganizeMode, exitOrganizeMode, moveRecipesToSection, removeRecipesFromChapter } = useOrganizeMode({ railScrollRef, itemIdsForSection, sections });
+  const { organizeMode, organizeWide, organizeAnimating, enterOrganizeMode, exitOrganizeMode, moveRecipesToSection, removeRecipesFromChapter } = useOrganizeMode({ railScrollRef, itemIdsForSection, sections, allowReorder: () => studioGate.ask("chapters") });
   const { setArtPhoto, setArtCaption, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, moveRecipeToSection, moveRecipeToNewSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, addSectionDivider, addStructureSection, editingSectionId, editingSectionTitle, newSectionTitleId, editSectionTitle, commitSectionEdit, startSectionEdit } = useChapterEditing({ sections, sectionTitleForId, setPendingDelete, itemIdsForSection, allowChapters: () => studioGate.ask("chapters") });
 
   // The single per-recipe photo axis, matching the book-wide "Photos" control:
@@ -1009,7 +1009,7 @@ function PrintPage() {
   const moveProjectItem = projectMeta.moveItem;
   const { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, projectContentPending } = useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject });
   // Pro checkout from the dialog, the Add more choice and a resumed sign-in (features/upgrade).
-  const { switchToStudio, studioDone, studioWelcome } = studioGate.bind({ access, cookbookMode, book: { designed: bookDesigned(projectMeta.meta, items), marked: Boolean(projectMeta.meta.designedWithStudio), mark: projectMeta.setDesignedWithStudio }, bookId: cookbookProjectId ?? null, openUpgrade: openProUpgradeDialog, cookPilotUser, customerInfo: effectiveCustomerInfo.customerInfo, closeDialog: () => setShowProUpgradeDialog(false), showErrorToast });
+  const { switchToStudio, studioDone, studioWelcome } = studioGate.bind({ access, cookbookMode, bookId: cookbookProjectId ?? null, openUpgrade: openProUpgradeDialog, cookPilotUser, customerInfo: effectiveCustomerInfo.customerInfo, closeDialog: () => setShowProUpgradeDialog(false), showErrorToast });
   const continueProCheckout = useProCheckout({ purchaseProAndContinue, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, cookPilotUser, autosaveEnabledForCurrentMode, handleSaveProject, handlePrint });
 
 
@@ -1330,9 +1330,9 @@ function PrintPage() {
     clearRailSelection,
     orderedRailSelection,
   } = railSelection;
-  const { swapRecipe, openAddRecipeBelow, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget } = useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, addMoreCookbookOffered: cookbookInstead.addMoreOffered, openAddMoreChoice: cookbookInstead.openAddMore, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId });
-  const { takeFreeWay, proUpgradeDialogCopy } = useFreeWays({ changeRecipeRef: cookbookInstead.changeRecipeRef, trigger: proUpgradeTrigger, copyFor: proUpgradeDialogCopyFor, revertToFree, setShowProUpgradeDialog, swapRecipe, tryAnotherImportWay, printOneOnItsOwn, activeRecipeId, imageLimitFailedIdRef, signedIn: Boolean(cookPilotUser), jobSaved: autosaveEnabledForCurrentMode, cookbookMode, bookOrStudio: cookbookLocked && bookDownloadOffer === "book_or_studio", bookPrice: cookbookPrice, buyThisBook: buyBookAndDownload });
-  const { railDrag } = useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, navItems, pendingImportItems });
+  const { swapRecipe, openAddRecipeBelow, openYourRecipes, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget } = useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, addMoreCookbookOffered: cookbookInstead.addMoreOffered, openAddMoreChoice: cookbookInstead.openAddMore, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId });
+  const { takeFreeWay, proUpgradeDialogCopy } = useFreeWays({ changeRecipeRef: cookbookInstead.changeRecipeRef, trigger: proUpgradeTrigger, copyFor: proUpgradeDialogCopyFor, revertToFree, setShowProUpgradeDialog, swapRecipe, tryAnotherImportWay, printOneOnItsOwn, activeRecipeId, imageLimitFailedIdRef, signedIn: Boolean(cookPilotUser), jobSaved: autosaveEnabledForCurrentMode, cookbookMode, bookOrStudio: cookbookLocked && bookDownloadOffer === "book_or_studio", bookPrice: cookbookPrice, buyThisBook: buyBookAndDownload, reuseRecipes: openYourRecipes });
+  const { railDrag } = useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, navItems, pendingImportItems, allowReorder: () => studioGate.ask("chapters") });
   // Editing a recipe, and what the edit reveals on it (app/print/state/recipeEdit.ts).
   const updateRecipeAndRevealPhoto = useRecipeEdit({ cookbookMode, photoStyle, photoModeFor });
 

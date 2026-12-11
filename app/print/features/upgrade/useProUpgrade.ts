@@ -87,7 +87,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
   const upgradeGeneral = isGeneralUpgradeTrigger(proUpgradeTrigger);
   /** The dialog's words, given what the page knows about which free ways
       (lib/proUpgradeCopy `ProFreeWay`) it can take right now. */
-  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay">) => upgradePlan === "studio" && upgradeOffer.layout !== "choice" ? studioUpgradeCopy(isStudioTrigger(proUpgradeTrigger) ? proUpgradeTrigger : STUDIO_TRIGGERS.general) : proUpgradeCopy(
+  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay" | "reusable">) => upgradePlan === "studio" && upgradeOffer.layout !== "choice" ? studioUpgradeCopy(isStudioTrigger(proUpgradeTrigger) ? proUpgradeTrigger : STUDIO_TRIGGERS.general) : proUpgradeCopy(
     proUpgradeLockReasons,
     proUpgradeTrigger,
     // Read when the dialog renders: the refusal that opened it has just

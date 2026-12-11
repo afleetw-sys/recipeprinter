@@ -203,7 +203,6 @@ describe("a saved book reopens with every part it was saved with", () => {
     optionalLinesExplicit: true,
     sampleLines: true,
     quietTheme: true,
-    designedWithStudio: true,
     cookbookPreset: "hardcover-8x10",
     sections: [
       {

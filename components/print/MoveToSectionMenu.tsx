@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { ICON_SIZE, PlusIcon, PrintIcon } from "@/components/icons";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
-import { StudioCrown, useBookTools } from "@/components/print/StudioFieldGate";
+import { StudioCrown } from "@/components/print/StudioFieldGate";
 
 /** A chapter a recipe can be moved into. */
 export interface MoveToSectionOption {
@@ -74,21 +74,17 @@ export function MoveToSectionMenu({
   }, [anchor]);
 
   useMenuDismiss(ref, onClose);
-  // A book at its recipes alone has no chapters to move between: only what
-  // else the menu does (Print as recipe cards) is left.
-  const bookTools = useBookTools();
-  if (!bookTools && !onPrintAsCards) return null;
 
   return createPortal(
     <div
       ref={ref}
       className="cp-menu rail-tile-menu"
       role="menu"
-      aria-label={bookTools ? heading : "Recipe"}
+      aria-label={heading}
       style={{ top: anchor.y, left: anchor.x }}
     >
-      {bookTools && <p className="cp-menu__heading">{heading}</p>}
-      {bookTools && sections.map((section) => (
+      <p className="cp-menu__heading">{heading}</p>
+      {sections.map((section) => (
         <button
           key={section.id}
           type="button"
@@ -102,7 +98,7 @@ export function MoveToSectionMenu({
           {section.title?.trim() || "Untitled chapter"}
         </button>
       ))}
-      {bookTools && onNewSection && (
+      {onNewSection && (
         <button
           type="button"
           role="menuitem"

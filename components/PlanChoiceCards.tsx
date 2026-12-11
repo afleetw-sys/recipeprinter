@@ -64,17 +64,30 @@ export function PlanChoiceCards({
               className="plan-choice__card"
               aria-labelledby={`plan-choice-${plan}`}
             >
-              <h3 id={`plan-choice-${plan}`} className="plan-choice__name">
-                {PLAN_NAME[plan]}
-                {inBook && plan === "studio" && <span className="pro-plan-save-tag ml-cp-2">{STUDIO_BOOK_TAG}</span>}
-              </h3>
-              <p className="plan-choice__tagline">{inBook && plan === "pro" ? PRO_TAGLINE_IN_BOOK : PLAN_TAGLINE[plan]}</p>
-              <p className="plan-choice__price">
-                {priceOf(plan)} <span className="plan-choice__per">/ month</span>
-              </p>
-              <p className="plan-choice__billing">
-                {billingNote(cycle, yearlyOf(plan))}
-              </p>
+              {/* On a phone the price sits beside the name, so each card
+                  is shorter and both fit with less scrolling (Amelia,
+                  2026-12-11). Side by side, it stays under the tagline. */}
+              <div className="flex items-start justify-between gap-cp-3 max-sm:mb-cp-4 sm:block">
+                <div className="min-w-0">
+                  <h3 id={`plan-choice-${plan}`} className="plan-choice__name">
+                    {PLAN_NAME[plan]}
+                    {inBook && plan === "studio" && <span className="pro-plan-save-tag ml-cp-2">{STUDIO_BOOK_TAG}</span>}
+                  </h3>
+                  <p className="plan-choice__tagline">{inBook && plan === "pro" ? PRO_TAGLINE_IN_BOOK : PLAN_TAGLINE[plan]}</p>
+                </div>
+                <div className="shrink-0 text-right sm:text-left">
+                  <p className="plan-choice__price whitespace-nowrap max-sm:!mt-0">
+                    {priceOf(plan)}{" "}
+                    <span className="plan-choice__per">
+                      <span className="sm:hidden">/mo</span>
+                      <span className="max-sm:hidden">/ month</span>
+                    </span>
+                  </p>
+                  <p className="plan-choice__billing max-sm:!mb-0">
+                    {billingNote(cycle, yearlyOf(plan))}
+                  </p>
+                </div>
+              </div>
               {/* Under the price, so the name, what it's for, the price
                   and the button read as one (Amelia, 2026-12-10). */}
               <button

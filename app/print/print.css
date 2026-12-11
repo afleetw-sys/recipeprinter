@@ -3609,19 +3609,8 @@
   margin-left: 2px;
 }
 
-/* The Studio line (StudioNote): the crown, then the words and their link,
-   in the note's own quiet type. */
-.recipe-config-panel__note--studio {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: 0;
-}
-.recipe-config-panel__note--studio .pro-badge {
-  margin-top: 2px;
-}
 /* Design your cookbook (components/print/BookDesigner.tsx): the book's next
-   step while it's its recipes alone. A flat, hairline-bordered section like
+   step for a customer without the designer. A flat, hairline-bordered section like
    the panel's others, not a banner: no fill, no shadow. */
 .book-designer {
   margin: 0 0 18px;
@@ -3663,16 +3652,21 @@
   margin-top: 2px;
   color: var(--cp-ink-soft);
 }
+/* The button across the section, the example link centred under it. */
 .book-designer__actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  gap: 6px 14px;
+  gap: 8px;
   margin-top: 12px;
 }
 /* The word, then the crown, as on Download. */
 .book-designer__unlock {
   gap: 6px;
+}
+.book-designer__actions .book-designer__unlock {
+  width: 100%;
+  justify-content: center;
 }
 .book-designer__example {
   padding: 0;
@@ -3690,18 +3684,13 @@
 .book-designer--pages {
   margin: 4px 0 16px;
 }
-.recipe-config-panel__note-link {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--cp-ink);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
+/* A page's thumbnail the customer can't design without Studio: slightly
+   quieter than the pages they can change. The page on the canvas is never
+   muted. */
+.recipe-page-rail__thumb.is-muted .recipe-page-scaler,
+.recipe-pages-view__frame.is-muted > * {
+  opacity: 0.6;
 }
-
 .recipe-config-panel__note {
   flex: 0 0 auto;
   /* Up under the title: the title's row is as tall as the collapse button

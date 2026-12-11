@@ -177,7 +177,7 @@ export function useChapterEditing({ sections, sectionTitleForId, setPendingDelet
   const moveRecipeToSection = useCallback(
     (recipeId: string, sectionId: string) => {
       const destination = projectMeta.meta.sections.find((section) => section.id === sectionId);
-      if (!destination) return;
+      if (!destination || !allowChapters()) return;
       projectMeta.moveItems([recipeId], sectionId, destination.itemIds.length);
       const name = sectionTitleForId(sectionId);
       showToast(name ? `Moved to ${name}` : "Moved");
