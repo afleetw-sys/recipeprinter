@@ -48,17 +48,11 @@ export const COOKBOOK_DEMO = {
   lastBeat: BEATS[BEATS.length - 1][0],
 };
 
-/** The beat playing at `seconds` in (the last one started), and how far
-    through it, 0 to 1; the last beat runs to `duration`. */
-export function cookbookDemoBeatAt(seconds: number, duration = Infinity): { beat: CookbookDemoBeat; progress: number } {
-  let i = 0;
-  BEATS.forEach(([, at], k) => {
-    if (seconds >= at) i = k;
-  });
-  const start = BEATS[i][1];
-  const end = BEATS[i + 1]?.[1] ?? duration;
-  const progress = Number.isFinite(end) && end > start ? Math.min(1, Math.max(0, (seconds - start) / (end - start))) : 0;
-  return { beat: BEATS[i][0], progress };
+/** The beat playing at `seconds` in: the last one started. */
+export function cookbookDemoBeatAt(seconds: number): CookbookDemoBeat {
+  let current = BEATS[0][0];
+  for (const [beat, at] of BEATS) if (seconds >= at) current = beat;
+  return current;
 }
 
 let posterRequested = false;
