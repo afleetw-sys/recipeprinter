@@ -11,7 +11,7 @@ import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
 import { BookIcon, CheckIcon, CrownIcon, ICON_SIZE, InfoIcon, LinkIcon, PrintIcon, SpinnerIcon, XIcon } from "@/components/icons";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { GiftReveal } from "@/components/gift/GiftReveal";
-import { COOKBOOK_GIFT_NOTE, GIFT_CARD_DESIGNS, giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS, STUDIO_GIFT_NOTE } from "@/lib/giftCard";
+import { COOKBOOK_GIFT_NOTE, GIFT_CARD_DESIGNS, GIFT_TERMS, giftCardFace, giftCardQrDataUrl, PRO_YEAR_TERMS, STUDIO_GIFT_NOTE } from "@/lib/giftCard";
 import type { GiftCardDesignId } from "@/types/recipe";
 import { cookbookGiftKind, giftTitle, GIFT_FROM_MAX, GIFT_PURCHASE_EVENT, GIFT_TO_MAX, giftUrl, type GiftKind } from "@/lib/giftProduct";
 import { STUDIO_LIVE } from "@/lib/studioProduct";
@@ -41,7 +41,7 @@ import { useSiteOrigin } from "@/lib/useSiteOrigin";
  * The buyer sends the card themselves: we email no one.
  */
 
-type GiftChoice = { kind: GiftKind; title: string; buy: string; blurb: string; price: string; icon: typeof CrownIcon };
+type GiftChoice = { kind: GiftKind; title: string; buy: string; blurb: string; price: string; icon: typeof CrownIcon; includes?: string };
 const PRO_YEAR_PRICE = PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, "");
 // Named by what they give, never by plan (the consolidated plan, D6). Once
 // Studio is on sale the cookbook gift is two months of Studio at the same
@@ -50,8 +50,10 @@ const PRO_YEAR_PRICE = PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, 
 // says "as many as they like", since it's never just one book.
 const CHOICES: GiftChoice[] = STUDIO_LIVE
   ? [
-      { kind: "studio_2mo", title: "A Cookbook", buy: "Gift a Cookbook", blurb: "Two months to make as many cookbooks as they like, each with its own cover and chapters, ready to print.", price: COOKBOOK_PRICE_FALLBACK, icon: BookIcon },
-      { kind: "pro_year", title: "A Year of RecipePrinter", buy: "Gift a Year of RecipePrinter", blurb: "A year of recipe cards in every theme and size, from as many recipes as they like.", price: PRO_YEAR_PRICE, icon: CrownIcon },
+      // Amelia's rewrite (2026-12-10): what they'll make, then the plan it
+      // comes with on its own line.
+      { kind: "studio_2mo", title: "Gift a Cookbook", buy: "Gift a Cookbook", blurb: "Give them everything they need to turn their favorite recipes into beautiful, personalized cookbooks.", includes: "Includes two months of Studio.", price: COOKBOOK_PRICE_FALLBACK, icon: BookIcon },
+      { kind: "pro_year", title: "Gift a Year of Pro", buy: "Gift a Year of Pro", blurb: "A whole year of beautiful recipe cards, premium themes, customization and unlimited recipe imports.", includes: "Includes twelve months of Pro.", price: PRO_YEAR_PRICE, icon: CrownIcon },
     ]
   : [
       { kind: "cookbook", title: "A cookbook", buy: "Gift a cookbook", blurb: "One cookbook they build from their own recipes.", price: COOKBOOK_PRICE_FALLBACK, icon: BookIcon },
@@ -264,12 +266,17 @@ export function GiftPage() {
 
         <aside className="rp-gift-panel">
           <header className="pb-cp-3">
-            <h1 className="text-cp-section-sm font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-cp-panel-title sm:leading-[1.1] sm:tracking-[-0.035em]">{STUDIO_LIVE ? "Give a cook their own cookbooks and recipe cards" : "Give a cookbook or a year of Pro"}</h1>
+            <h1 className="text-cp-section-sm font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-cp-panel-title sm:leading-[1.1] sm:tracking-[-0.035em]">{STUDIO_LIVE ? "A gift for anyone who loves to cook" : "Give a cookbook or a year of Pro"}</h1>
             <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft sm:text-cp-body-lg">
               {STUDIO_LIVE
-                ? "Both are paid once, with nothing to renew, and they won't need a card to redeem theirs. You'll get a gift card to print or send right away."
+                ? "Give someone a way to preserve family recipes, design their own cookbooks or create beautiful recipe cards."
                 : "You'll get a card to print or send, with a code they redeem on their own account."}
             </p>
+            {STUDIO_LIVE && (
+              <p className="mt-cp-3 text-cp-small text-ink-soft">
+                Personalize a gift card to print or send instantly. No recurring payments.
+              </p>
+            )}
           </header>
 
             <form
@@ -282,7 +289,7 @@ export function GiftPage() {
               }}
             >
               <fieldset className="flex flex-col gap-cp-3">
-                <legend className="field-label mb-cp-3">What&rsquo;s the gift?</legend>
+                <legend className={STUDIO_LIVE ? "mb-cp-3 text-cp-body font-extrabold text-ink" : "field-label mb-cp-3"}>{STUDIO_LIVE ? "Choose your gift" : "What\u2019s the gift?"}</legend>
                 <div className="grid gap-cp-3 sm:grid-cols-2">
                   {CHOICES.map((option) => {
                     const Icon = option.icon;
@@ -300,16 +307,19 @@ export function GiftPage() {
                         />
                         <span className="flex items-center justify-between gap-cp-2">
                           <span className="flex min-w-0 items-center gap-cp-2 font-extrabold">
-                            <Icon size={ICON_SIZE.md} className="shrink-0" />
+                            {!STUDIO_LIVE && <Icon size={ICON_SIZE.md} className="shrink-0" />}
                             {option.title}
                           </span>
                           <span className="shrink-0 font-bold">{price(option.price)}</span>
                         </span>
                         <span className="rp-gift-tile__blurb text-cp-caption leading-snug sm:text-cp-small">{option.blurb}</span>
+                        {option.includes && (
+                          <span className="rp-gift-tile__blurb mt-auto pt-cp-2 text-cp-caption text-ink-soft sm:text-cp-small">{option.includes}</span>
+                        )}
                         {/* Pro's benefits in the shared Pro dialog, as the
                             tile's last line (Amelia, 2026-12-01). Pressing it
                             chooses Pro too. */}
-                        {option.kind === "pro_year" && (
+                        {option.kind === "pro_year" && !STUDIO_LIVE && (
                           <button
                             type="button"
                             className="self-start text-cp-caption font-bold text-ink underline underline-offset-2 hover:text-accent-ink sm:text-cp-small"
@@ -330,6 +340,12 @@ export function GiftPage() {
                     only the chosen one shows, so the box is always the taller
                     one's height and switching gifts moves nothing below it
                     (Amelia, 2026-12-01: it jumped on a phone). */}
+                {STUDIO_LIVE ? (
+                  <div className="rp-gift-callout">
+                    <InfoIcon size={ICON_SIZE.md} className="shrink-0" />
+                    <span>{GIFT_TERMS}</span>
+                  </div>
+                ) : (
                 <div className="rp-gift-callout">
                   <InfoIcon size={ICON_SIZE.md} className="shrink-0" />
                   <span className="rp-gift-callout__notes">
@@ -341,6 +357,7 @@ export function GiftPage() {
                     </span>
                   </span>
                 </div>
+                )}
               </fieldset>
 
               <div className="grid grid-cols-2 gap-cp-4">
@@ -520,7 +537,7 @@ export function GiftPage() {
           variant="gift"
           busy={false}
           cookPilotUser={user}
-          title={STUDIO_LIVE ? "What's in a Year of RecipePrinter" : "A year of RecipePrinter Pro"}
+          title={STUDIO_LIVE ? "What's in a Year of Pro" : "A year of RecipePrinter Pro"}
           onClose={() => setShowProDialog(false)}
           onChoose={() => setShowProDialog(false)}
         />

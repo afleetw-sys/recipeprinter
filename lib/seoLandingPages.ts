@@ -4304,11 +4304,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           ),
         },
         {
-          lead: whenStudio("A year of Pro.", "Gift a Year of RecipePrinter."),
+          lead: whenStudio("A year of Pro.", "Gift a Year of Pro."),
           text: "4×6 recipe cards, every premium theme and unlimited recipe imports, so they can give each favorite a card of its own.",
         },
       ],
-      outro: whenStudio(`The cookbook is ${COOKBOOK_PRICE_FALLBACK} and a year of Pro is ${PRO_ANNUAL_PRICE}. Gift cards never expire, so they can redeem theirs whenever they're ready.`, `Gift a Cookbook is ${GIFT_COOKBOOK_PRICE} and Gift a Year of RecipePrinter is ${PRO_ANNUAL_PRICE}. Gift cards never expire, so they can redeem theirs whenever they're ready.`),
+      outro: whenStudio(`The cookbook is ${COOKBOOK_PRICE_FALLBACK} and a year of Pro is ${PRO_ANNUAL_PRICE}. Gift cards never expire, so they can redeem theirs whenever they're ready.`, `Gift a Cookbook is ${GIFT_COOKBOOK_PRICE} and Gift a Year of Pro is ${PRO_ANNUAL_PRICE}. Gift cards never expire, so they can redeem theirs whenever they're ready.`),
     },
     howToHeading: "How giving RecipePrinter works",
     howTo: [
@@ -4316,7 +4316,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         name: "Pick the gift and the card",
         text: whenStudio(
           "Choose a cookbook or a year of Pro, pick a card design and write their name on it.",
-          "Choose Gift a Cookbook or Gift a Year of RecipePrinter, pick a card design and write their name on it.",
+          "Choose Gift a Cookbook or Gift a Year of Pro, pick a card design and write their name on it.",
         ),
       },
       {
@@ -4342,7 +4342,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "For the cook who'd rather read a recipe on paper",
         image: "card-in-box",
         body:
-          `Plenty of great cooks keep a recipe box and follow a card on the counter, not a phone that dims halfway through the gravy. ${whenStudio("A year of Pro", "A Year of RecipePrinter")} gives them 4×6 cards in themes that look at home in that box, printed on any home printer.`,
+          `Plenty of great cooks keep a recipe box and follow a card on the counter, not a phone that dims halfway through the gravy. ${"A year of Pro"} gives them 4×6 cards in themes that look at home in that box, printed on any home printer.`,
         links: [{ phrase: "a phone that dims halfway through the gravy", href: "/screen-free-cooking" }],
       },
       {
