@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { CheckIcon, ICON_SIZE } from "@/components/icons";
+import { BookIcon, CheckIcon, CrownIcon, DownloadIcon, GiftIcon, ICON_SIZE } from "@/components/icons";
 import { LandingCta, LandingFrame } from "@/components/seo/LandingFrame";
 import { Breadcrumb } from "@/components/seo/Breadcrumb";
 import { FaqCards } from "@/components/seo/FaqCards";
@@ -56,14 +56,15 @@ const PLANS = [
 /** What existing customers keep. A cookbook in progress is one started
     before Studio: it can still be bought once at its original price, or
     finished with Studio (lib/access/plans downloadOffer). */
-const KEPT: { who: string; says: string }[] = [
-  { who: "Purchased cookbooks", says: "Continue editing and downloading your purchased cookbooks without a subscription." },
+const KEPT: { who: string; says: string; Icon: typeof BookIcon }[] = [
+  { who: "Purchased cookbooks", Icon: DownloadIcon, says: "Continue editing and downloading your purchased cookbooks without a subscription." },
   {
     who: "Cookbooks in progress",
+    Icon: BookIcon,
     says: "Finish your existing cookbook and purchase it at the original one-time price, or choose Studio.",
   },
-  { who: "Pro members", says: "Your existing subscription price and benefits haven't changed." },
-  { who: "Gifts and credits", says: "All previously purchased gifts and credits are still honored." },
+  { who: "Pro members", Icon: CrownIcon, says: "Your existing subscription price and benefits haven't changed." },
+  { who: "Gifts and credits", Icon: GiftIcon, says: "All previously purchased gifts and credits will be honored under their original terms." },
 ];
 
 /** Only what the sections above don't already say (Amelia, 2026-12-10). */
@@ -198,21 +199,20 @@ export default function SimplerPlansPage() {
           </div>
         </section>
 
-        {/* Information for people who already use RecipePrinter, not a
-            benefits grid: one box, a row per kind of customer (Amelia,
+        {/* For people who already use RecipePrinter: a card each, two by
+            two, with a small icon naming who it's for (Amelia's mockup,
             2026-12-10). */}
         <Part id="simpler-kept" heading="What this means for existing customers">
-          <p className={prose}>
-            Everything you&rsquo;ve already bought is protected, and you don&rsquo;t need to do anything.
-          </p>
-          <dl className="divide-y divide-line rounded-2xl border border-line bg-card">
-            {KEPT.map((item) => (
-              <div key={item.who} className="flex flex-col gap-1 p-cp-4 sm:flex-row sm:gap-cp-5 sm:p-cp-5">
-                <dt className="text-cp-body font-extrabold text-ink sm:w-[14rem] sm:shrink-0">{item.who}</dt>
-                <dd className="text-cp-body leading-relaxed text-ink-soft">{item.says}</dd>
-              </div>
+          <p className={prose}>Your existing purchases and projects are protected. There&rsquo;s nothing you need to do.</p>
+          <ul className="grid gap-cp-4 sm:grid-cols-2">
+            {KEPT.map(({ who, says, Icon }) => (
+              <li key={who} className="flex flex-col gap-cp-2 rounded-2xl border border-line bg-card p-cp-5 sm:p-cp-6">
+                <Icon size={22} className="mb-cp-1 text-brand-ink" aria-hidden />
+                <h3 className="text-cp-body-lg font-extrabold text-ink">{who}</h3>
+                <p className="text-cp-body leading-relaxed text-ink-soft">{says}</p>
+              </li>
             ))}
-          </dl>
+          </ul>
         </Part>
 
         <Part id="simpler-faq" heading="Frequently asked questions">
