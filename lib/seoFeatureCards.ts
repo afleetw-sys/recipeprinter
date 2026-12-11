@@ -112,7 +112,7 @@ export const POINTS: FeatureCard[] = [
       "Most recipe sites keep a tidy copy of the recipe for Google to read. RecipePrinter takes that one, so the story, the ads and the comments never come with it.",
   },
   {
-    heading: "It rebuilds it for the paper",
+    heading: "It lays it out to fit your card or page",
     image: "card-in-box",
     body:
       "Ingredients down one side, method down the other, set for the size you pick. A long recipe continues on the back when Two-sided is on, and a 4×6 card adds cut lines to trim by.",
