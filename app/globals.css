@@ -2515,6 +2515,7 @@
   .billing-toggle__save {
     margin-left: 4px;
     color: var(--cp-accent);
+    font-size: var(--cp-fs-caption);
     font-weight: 500;
   }
   /* A track round every option, not only the picked one (Amelia,

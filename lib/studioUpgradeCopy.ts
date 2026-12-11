@@ -42,16 +42,17 @@ export function planForTrigger(trigger: string, studioLive = STUDIO_LIVE): "pro"
  * build on one another.
  */
 const PRO_INCLUDED_BENEFIT = "Everything in Pro";
-const DESIGN_BENEFIT = "Custom covers and chapters";
-const LAYOUT_BENEFIT = "Flexible cookbook layouts";
-const DOWNLOAD_BENEFIT = "Unlimited cookbook downloads";
+// Amelia, 2026-12-10: the designer, then what you can make and keep.
+const DESIGN_BENEFIT = "Full cookbook designer";
+const BOOKS_BENEFIT = "Create as many cookbooks as you like";
+const DOWNLOAD_BENEFIT = "Download print-ready PDFs that are yours to keep";
 
-export const STUDIO_BENEFITS = [PRO_INCLUDED_BENEFIT, DESIGN_BENEFIT, LAYOUT_BENEFIT, DOWNLOAD_BENEFIT];
+export const STUDIO_BENEFITS = [PRO_INCLUDED_BENEFIT, DESIGN_BENEFIT, BOOKS_BENEFIT, DOWNLOAD_BENEFIT];
 
 const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; lead: string | null }> = {
   studio_cover: { title: "Design your cover with RecipePrinter Studio", lead: DESIGN_BENEFIT },
   studio_chapters: { title: "Organize your book into chapters with Studio", lead: DESIGN_BENEFIT },
-  studio_layout: { title: "Lay out your pages your way with Studio", lead: LAYOUT_BENEFIT },
+  studio_layout: { title: "Lay out your pages your way with Studio", lead: DESIGN_BENEFIT },
   studio_download: { title: "Download your cookbook with RecipePrinter Studio", lead: DOWNLOAD_BENEFIT },
   studio_large_book: { title: "Make your cookbook as big as you like with Studio", lead: null },
   studio_general: { title: "Make cookbooks with RecipePrinter Studio", lead: null },
@@ -95,7 +96,7 @@ export const GENERAL_UPGRADE_COPY = {
 export const PLAN_TAGLINE = {
   pro: "For everyday recipe printing",
   // What it's for, not what it adds: "Everything in Pro" heads its list.
-  studio: "For making your own cookbooks",
+  studio: "Pro + cookbook designer",
 } as const;
 
 /** Monthly Studio's promise (lib/studioProduct.ts STUDIO_MONTHLY_PROMISE),

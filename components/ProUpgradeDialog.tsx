@@ -550,13 +550,11 @@ export function ProUpgradeDialog({
       panelClassName={`panel panel--modal mobile-sheet-panel w-full ${gift ? "sm:max-w-md" : "sm:max-w-[820px]"} max-h-[92dvh] sm:max-h-[calc(100dvh-48px)] sm:h-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-0 flex flex-col sm:flex-row relative overflow-y-auto sm:overflow-hidden`}
       portal
     >
-      {/* Centred by auto margins on the first and last of the text (after
-          the close button), not justify-center: when the text is taller than
-          a short or zoomed window, justify-center pushes the overflow out
-          above as well as below, where scrolling can't reach, and the title
-          was lost off the top. Auto margins collapse to nothing instead, so
-          it starts at the top and scrolls. */}
-      <div className="flex min-w-0 flex-1 flex-col gap-cp-5 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-7 sm:[&>:nth-child(2)]:mt-auto sm:[&>:last-child]:mb-auto">
+      {/* The text starts at the top and its buttons sit at the foot (Amelia,
+          2026-12-10), by an auto margin on the buttons, not justify-content:
+          that pushed overflow out of reach above on a short or zoomed
+          window, and an auto margin collapses to nothing instead. */}
+      <div className="flex min-w-0 flex-1 flex-col gap-cp-5 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-7">
       <button
         type="button"
         className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
@@ -704,8 +702,10 @@ export function ProUpgradeDialog({
             </p>
           )}
           {/* The two choices together (Amelia, 2026-12-10): the plan's button
-              and, close under it, the free way as a quieter text button. */}
-          <div className="flex flex-col gap-cp-2">
+              and, close under it, the free way as a quieter text button.
+              Pinned to the dialog's foot on a computer, the plan above
+              starting at the top. */}
+          <div className="flex flex-col gap-cp-2 sm:mt-auto">
           <button
             type="button"
             className="btn btn-primary w-full"
@@ -735,14 +735,15 @@ export function ProUpgradeDialog({
           </div>
           {/* The reassurance under both choices, set off by a rule. */}
           {planRows ? (
-            <div className="plan-fine-print">
+            <div className="flex-1">
               {/* Every plan and period's fine print in the same space, so
                   neither picking a plan nor the period moves the dialog. */}
               <PlanSwap
+                atFoot
                 selected={`${selectedPlan}-${selectedCycle}` as string}
                 parts={Object.fromEntries(
                   offer.plans.flatMap((row) =>
-                    (["annual", "monthly"] as const).map((cycle) => [`${row}-${cycle}`, disclosureFor(row === "studio", cycle)]),
+                    (["annual", "monthly"] as const).map((cycle) => [`${row}-${cycle}`, <div key={`${row}-${cycle}`} className="plan-fine-print">{disclosureFor(row === "studio", cycle)}</div>]),
                   ),
                 )}
               />
