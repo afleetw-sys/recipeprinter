@@ -198,14 +198,17 @@ export default function SimplerPlansPage() {
           </div>
         </section>
 
-        <Part id="simpler-kept" heading="What this means for you">
-          <dl className="grid gap-px overflow-hidden rounded-2xl border border-line bg-[var(--cp-line)] sm:grid-cols-2 lg:grid-cols-4">
+        {/* Information for people who already use RecipePrinter, not a
+            benefits grid: one box, a row per kind of customer (Amelia,
+            2026-12-10). */}
+        <Part id="simpler-kept" heading="What this means for existing customers">
+          <p className={prose}>
+            Everything you&rsquo;ve already bought is protected, and you don&rsquo;t need to do anything.
+          </p>
+          <dl className="divide-y divide-line rounded-2xl border border-line bg-card">
             {KEPT.map((item) => (
-              <div key={item.who} className="flex flex-col gap-cp-2 bg-card p-cp-5">
-                <dt className="flex items-center gap-cp-2 text-cp-body font-extrabold text-ink">
-                  <CheckIcon size={ICON_SIZE.sm} className="shrink-0" />
-                  {item.who}
-                </dt>
+              <div key={item.who} className="flex flex-col gap-1 p-cp-4 sm:flex-row sm:gap-cp-5 sm:p-cp-5">
+                <dt className="text-cp-body font-extrabold text-ink sm:w-[14rem] sm:shrink-0">{item.who}</dt>
                 <dd className="text-cp-body leading-relaxed text-ink-soft">{item.says}</dd>
               </div>
             ))}
@@ -216,16 +219,6 @@ export default function SimplerPlansPage() {
           <FaqCards items={FAQS} />
         </Part>
 
-        <section aria-label="A note from Amelia" className="flex flex-col gap-cp-4 border-t border-line pt-[40px]">
-          <p className={prose}>
-            Thank you for all the feedback you&rsquo;ve shared with me as I&rsquo;ve continued to build RecipePrinter. It
-            really does help shape the product.
-          </p>
-          <p className="text-cp-body text-ink">
-            <span className="font-extrabold">Amelia</span>
-            <span className="block text-ink-soft">Founder of RecipePrinter</span>
-          </p>
-        </section>
       </article>
     </LandingFrame>
   );
