@@ -105,6 +105,17 @@ const TOUR_STEPS: readonly TourStep[] = [
   },
 ];
 
+/**
+ * The last step once Studio is live: what Studio is, then its price, and
+ * nothing more (Amelia, 2026-12-11). A partner's books are free, so they keep
+ * the step above.
+ */
+const STUDIO_LAST_STEP: TourStep = {
+  ...TOUR_STEPS[TOUR_STEPS.length - 1],
+  title: "Design and download it with Studio",
+  body: "Studio is our full cookbook designer: your cover, chapters and page layouts, and a print-ready PDF for home, a copy shop, Lulu or Blurb.",
+};
+
 const LAST = TOUR_STEPS.length - 1;
 // A swipe has to travel this far sideways (and more sideways than down) to
 // turn the page, so a tap or a scroll never does.
@@ -197,7 +208,7 @@ export function CookbookWelcomeDialog({
     go(step + (dx < 0 ? 1 : -1), "swipe");
   };
 
-  const current = TOUR_STEPS[step];
+  const current = atEnd && STUDIO_LIVE && !partner ? STUDIO_LAST_STEP : TOUR_STEPS[step];
   const discounted = Boolean(fullPrice && fullPrice !== price);
   // A sale shows its regular price struck through and says why. The Pro
   // first-book price is one line, "$15.99 for your first cookbook with Pro":
@@ -280,7 +291,7 @@ export function CookbookWelcomeDialog({
             {atEnd && partner && <PartnerCookbookPrice />}
             {atEnd && !partner && STUDIO_LIVE && (
               <div className="cookbook-tour__price">
-                <StudioCookbookPrice />
+                <StudioCookbookPrice variant="short" />
               </div>
             )}
             {atEnd && !partner && !STUDIO_LIVE && (

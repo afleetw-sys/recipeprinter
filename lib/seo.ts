@@ -574,7 +574,7 @@ const STUDIO_FAQ_CHANGES: Record<string, Omit<FaqItem, "group" | "links"> | null
   },
   "How much does a cookbook cost?": {
     question: "How much does a cookbook cost?",
-    answer: `Making and previewing a cookbook is free, with as many recipes as you like. Downloading it, and designing its cover, chapters and pages, is RecipePrinter Studio: ${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year. ${STUDIO_MONTHLY_PROMISE}`,
+    answer: `A cookbook is RecipePrinter Studio, the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year. You can start a cookbook and preview your own pages on any plan before you subscribe. ${STUDIO_MONTHLY_PROMISE}`,
   },
   "Do I need Pro to make a cookbook?": {
     question: "Can I use Studio just for one cookbook?",
@@ -595,7 +595,7 @@ const STUDIO_FAQ_CHANGES: Record<string, Omit<FaqItem, "group" | "links"> | null
   },
   "Does Pro include cookbooks?": {
     question: "Does Pro include cookbooks?",
-    answer: "Making and previewing a cookbook is free on any plan. Downloading one is RecipePrinter Studio, which includes everything in Pro. A Pro member moves up in one step and is refunded for the Pro time they haven't used.",
+    answer: "Cookbooks are RecipePrinter Studio, the full cookbook designer, which includes everything in Pro. You can start one and preview your own pages on any plan. A Pro member moves up in one step and is refunded for the Pro time they haven't used.",
   },
   "What happens to my recipes if Pro ends?": {
     question: "What happens to my recipes if Pro ends?",

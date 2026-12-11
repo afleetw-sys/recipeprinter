@@ -67,8 +67,8 @@ const COOKBOOK_POINTS = [
 // every price and plan claim is read from lib/marketingFacts.
 const STUDIO_FAQS = [
   {
-    question: "Can I create a cookbook for free?",
-    answer: `Yes. You can make a cookbook and preview it for free, with as many recipes as you like. Studio is what lets you design its cover, chapters and pages, and download it ready to print. On Free you get ${FREE_IMPORTS_PHRASE}, shared across your cards and cookbooks, and Pro and Studio make them unlimited.`,
+    question: "Can I try a cookbook before I subscribe?",
+    answer: `Yes. Start a cookbook on any plan and see your own recipes laid out as pages, from recipes you import or already have saved. Studio is the full cookbook designer: it lets you design the cover, chapters and pages, and download the book ready to print. On Free you get ${FREE_IMPORTS_PHRASE}, shared across your cards and cookbooks, and Pro and Studio make them unlimited.`,
   },
   {
     question: "What's the difference between Pro and Studio?",

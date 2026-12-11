@@ -29,10 +29,11 @@ export const BASIC_BENEFITS = [
   "Full-page printing with two free themes",
 ];
 
-/** Free once Studio is live: the printing basics, plus making and previewing
-    a cookbook (COOKBOOK_COST_SENTENCE's "making and previewing a cookbook is
-    free"). */
-export const FREE_BENEFITS = [...BASIC_BENEFITS, "Create and preview cookbooks"];
+/** Free once Studio is live: the printing basics, plus starting a cookbook
+    and previewing it with your own recipes (COOKBOOK_COST_SENTENCE). Said
+    plainly, never as the headline: how far a free book goes depends on the
+    import allowance and saved recipes. */
+export const FREE_BENEFITS = [...BASIC_BENEFITS, "Start a cookbook and preview it with your recipes"];
 
 // ── Pro ─────────────────────────────────────────────────────────────────────
 
