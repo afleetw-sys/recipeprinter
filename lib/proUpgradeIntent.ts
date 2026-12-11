@@ -1,6 +1,6 @@
 "use client";
 
-import { sessionStore } from "@/lib/storage";
+import { localStore, sessionStore } from "@/lib/storage";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import { currentPagePath } from "@/lib/currentPagePath";
 
@@ -22,6 +22,11 @@ import { currentPagePath } from "@/lib/currentPagePath";
  * otherwise leave a React ref back at its default — a cook who made an
  * account because we asked, only to land back on a plain print page with
  * their plan choice forgotten.
+ *
+ * Local storage, for the same reason as the email code step
+ * (lib/emailCodePending): a cook who leaves for Mail to fetch the code can
+ * come back to a new tab, which has no session storage. One-shot and short,
+ * so it never starts a checkout on a later, unrelated visit.
  */
 const PRO_UPGRADE_INTENT_KEY = "recipeprinter:pro-upgrade-after-signin:v1";
 
@@ -50,7 +55,7 @@ interface StoredProUpgradeIntent extends ProUpgradeIntent {
 /** Records the plan a signed-out cook chose, waiting on the sign-in that
  *  will let checkout for it actually start. */
 export function rememberProUpgradeIntent(trigger: string, cycle: ProBillingCycle): void {
-  sessionStore.setJson(PRO_UPGRADE_INTENT_KEY, {
+  localStore.setJson(PRO_UPGRADE_INTENT_KEY, {
     trigger,
     cycle,
     at: Date.now(),
@@ -60,29 +65,37 @@ export function rememberProUpgradeIntent(trigger: string, cycle: ProBillingCycle
 
 /** Drops it — the cook walked away from sign-in, or checkout resumed. */
 export function forgetProUpgradeIntent(): void {
-  sessionStore.remove(PRO_UPGRADE_INTENT_KEY);
+  localStore.remove(PRO_UPGRADE_INTENT_KEY);
 }
 
 /** Whether a plan is waiting on a sign-in, without spending it: a page that
  *  loads its checkout lazily asks this to know it must load it now. */
 export function hasProUpgradeIntent(now = Date.now()): boolean {
-  const intent = sessionStore.getJson<StoredProUpgradeIntent>(PRO_UPGRADE_INTENT_KEY);
+  const intent = localStore.getJson<StoredProUpgradeIntent>(PRO_UPGRADE_INTENT_KEY);
   return !!intent && Number.isFinite(intent.at) && now - intent.at <= PRO_UPGRADE_INTENT_TTL_MS;
 }
 
 /** Where the waiting plan was chosen, while it is still live: the page a
  *  returning sign-in redirect belongs on. Does not spend it. */
 export function proUpgradeIntentReturnPath(now = Date.now()): string | null {
-  const intent = sessionStore.getJson<StoredProUpgradeIntent>(PRO_UPGRADE_INTENT_KEY);
+  const intent = localStore.getJson<StoredProUpgradeIntent>(PRO_UPGRADE_INTENT_KEY);
   if (!intent || !Number.isFinite(intent.at) || now - intent.at > PRO_UPGRADE_INTENT_TTL_MS) return null;
   return typeof intent.returnTo === "string" ? intent.returnTo : null;
+}
+
+/** The plan waiting on a sign-in, without spending it: what the upgrade
+ *  dialog reopens on when the cook comes back to finish signing in. */
+export function peekProUpgradeIntent(now = Date.now()): ProUpgradeIntent | null {
+  const intent = localStore.getJson<StoredProUpgradeIntent>(PRO_UPGRADE_INTENT_KEY);
+  if (!intent || !Number.isFinite(intent.at) || now - intent.at > PRO_UPGRADE_INTENT_TTL_MS) return null;
+  return { trigger: intent.trigger, cycle: intent.cycle };
 }
 
 /** The plan to resume checkout with, spending the intent if present.
  *  One-shot: signing in must not resume a checkout again on a later visit
  *  just because the flag was never explicitly cleared. */
 export function takeProUpgradeIntent(now = Date.now()): ProUpgradeIntent | null {
-  const intent = sessionStore.getJson<StoredProUpgradeIntent>(PRO_UPGRADE_INTENT_KEY);
+  const intent = localStore.getJson<StoredProUpgradeIntent>(PRO_UPGRADE_INTENT_KEY);
   if (!intent) return null;
   forgetProUpgradeIntent();
   const expired = !Number.isFinite(intent.at) || now - intent.at > PRO_UPGRADE_INTENT_TTL_MS;

@@ -1045,11 +1045,17 @@ export function CookPilotLoginDialog({
   footer?: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
+  // Closed on purpose: the code step stays closed, here and in other tabs
+  // (it is kept in local storage so a trip to Mail can't lose it).
+  const close = () => {
+    forgetPendingCode();
+    onClose();
+  };
   const title =
     intro?.title ?? (reason === "purchase" ? "Save your cookbook and purchase" : "Create an account or sign in");
   return (
     <Dialog
-      onClose={onClose}
+      onClose={close}
       closeDisabled={busy}
       label={title}
       portal
@@ -1059,7 +1065,7 @@ export function CookPilotLoginDialog({
       <button
         type="button"
         className="absolute right-3 top-3 icon-close-btn"
-        onClick={onClose}
+        onClick={close}
         aria-label="Close"
         disabled={busy}
       >

@@ -45,6 +45,9 @@ export function useStandaloneProUpgrade(
     images?: ProDialogImage[];
     listHeading?: string;
   },
+  /** A plan chosen before this page loaded, still waiting on its sign-in:
+      the dialog opens on the sign-in step for it (lib/proUpgradeIntent). */
+  signInFor?: ProBillingCycle,
 ): {
   openProUpgrade: () => void;
   /** Render this once, anywhere in the tree. */
@@ -130,15 +133,17 @@ export function useStandaloneProUpgrade(
 
   const openProUpgrade = useCallback(() => {
     setProMessage(null);
-    track("paywall_viewed", { trigger });
+    // Coming back to finish a sign-in is not another look at the paywall.
+    if (!signInFor) track("paywall_viewed", { trigger });
     setOpen(true);
-  }, [trigger]);
+  }, [trigger, signInFor]);
 
   const proUpgradeDialog = open ? (
     <ProUpgradeDialog
       busy={proBusy}
       cookPilotUser={user}
       {...copy}
+      signInFor={signInFor}
       onClose={() => {
         // Closing after picking a plan but before finishing sign-in must drop
         // the stored intent, or signing in later for something unrelated

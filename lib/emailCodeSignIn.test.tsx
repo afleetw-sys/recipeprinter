@@ -65,6 +65,7 @@ beforeEach(() => {
   now = Date.parse("2026-10-18T12:18:57Z");
   vi.spyOn(Date, "now").mockImplementation(() => now);
   sessionStorage.clear();
+  localStorage.clear();
   sendEmailCode.mockReset().mockResolvedValue({ status: "sent", hasPassword: true });
   verifyEmailCode.mockReset().mockResolvedValue({ status: "wrong", attemptsLeft: 4 });
 });
@@ -116,6 +117,7 @@ describe("email code sign-in, speed", () => {
       for (const arrival of ["typed their email", "came back from their email app"] as const) {
         resetWokenFunctionsForTest();
         sessionStorage.clear();
+        localStorage.clear();
         const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null));
         if (arrival === "came back from their email app") {
           rememberPendingCode({ email: "cook@example.com", hasPassword: false, sentAtMs: now });
