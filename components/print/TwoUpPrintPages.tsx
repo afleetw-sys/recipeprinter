@@ -7,7 +7,6 @@ import { pairCardsOnLetter, type TwoUpCard } from "@/lib/twoUpPages";
 import { fontScaleVars, type FontScale } from "@/lib/fontScale";
 import { ElementPageProvider, pageAddressForSlot, type PageLooks } from "@/lib/pageLooks";
 import { photoScaleVars, type PhotoScale } from "@/lib/photoScale";
-import { useBacksUpsideDown } from "@/lib/backsUpsideDown";
 
 /**
  * What prints when 4x6 cards go two to a Letter sheet (see lib/twoUpPages.ts).
@@ -46,7 +45,6 @@ export const TwoUpPrintPages = memo(function TwoUpPrintPages({
   pageLooks?: PageLooks;
 }) {
   const pages = useMemo(() => pairCardsOnLetter(sheets), [sheets]);
-  const backsUpsideDown = useBacksUpsideDown();
   if (pages.length === 0) return null;
 
   // The last piece of paper, front or back, asks for no break after itself,
@@ -61,7 +59,6 @@ export const TwoUpPrintPages = memo(function TwoUpPrintPages({
       }`}
       style={{ ...fontScaleVars(fontScale), ...photoScaleVars(photoScale) }}
       data-double-sided={doubleSided ? "true" : "false"}
-      data-backs-upside-down={doubleSided && backsUpsideDown ? "true" : undefined}
       aria-hidden
     >
       <div className={`recipe-card-set recipe-card-set--card-6x4 recipe-template--${template}`}>

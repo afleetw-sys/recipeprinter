@@ -64,7 +64,7 @@ export interface ConfigPanelSectionsDeps {
 
 export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, activeNavItem, coverSideFromNavItem, openPhotoDialog, requestDeleteNavItem, coverForSide, setCoverForSide, renderPageImagePicker, coverPhotoCandidates, elementPhotoCrop, photoDialogSignal, clearPhotoDialogSignal, sections, photoStyle, bookSectionImages, setArtPhoto, setArtCaption, photoModeFor, photoChoiceFor, setRecipePhotoChoice, bookImageOf, fieldSwitches, cookbookMode, moveRecipeToSection, moveRecipeToNewSection }: ConfigPanelSectionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, doubleSided, setDoubleSided, showDescription, showSourceUrl, promoCreditOffered, promoCreditSetting, setPromoCreditSetting, backsUpsideDown, setBacksUpsideDown } = useBookSettingsStore();
+  const { twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, doubleSided, setDoubleSided, showDescription, showSourceUrl, promoCreditOffered, promoCreditSetting, setPromoCreditSetting } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
   const { items } = usePrintJobStore();
   const queue = useQueueStore();
@@ -163,16 +163,6 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
               hint="Longer recipes print on the back."
               checked={doubleSided}
               onChange={(event) => setDoubleSided(event.target.checked)}
-          />
-        )}
-        {/* For cards fed back in by hand: lib/backsUpsideDown.tsx. Our own
-            accounts only for now (the same list as the promo line). */}
-        {promoCreditOffered && hasRecipeBackSide && !projectMeta.meta.cookbookMode && doubleSided && (
-          <Checkbox
-              label="Print backs upside down"
-              hint="If your backs only line up when you feed the card in the other way round."
-              checked={backsUpsideDown}
-              onChange={(event) => setBacksUpsideDown(event.target.checked)}
           />
         )}
       </>
