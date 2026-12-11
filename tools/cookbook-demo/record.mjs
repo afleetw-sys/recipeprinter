@@ -155,7 +155,7 @@ const railItem = (text) => rail.getByText(text).filter({ visible: true }).first(
 async function scrollRailTo(text) {
   for (let i = 0; i < 14 && !(await railItem(text).count()); i++) {
     await page.mouse.move(W * 0.09, H * 0.6);
-    await page.mouse.wheel(0, /Our Family Cookbook/.test(String(text)) ? -400 : 400);
+    await page.mouse.wheel(0, /The Family Table/.test(String(text)) ? -400 : 400);
     await pause(120);
   }
 }
@@ -163,33 +163,6 @@ async function scrollRailTo(text) {
 {
   // The scene before the camera rolls: the Weeknight Dinners chapter chosen,
   // so the import lands in it.
-  // The cover's title at the size the printed book in the homepage photo
-  // has, set with the title's own size control (Amelia, 2026-12-11), so the
-  // cover the video ends on matches that book when it fades into it.
-  await page.locator(".recipe-page-slide.is-active .recipe-card__cover-title").first().click();
-  await page.getByRole("button", { name: /Title text size/ }).click();
-  await page.getByRole("menuitemradio", { name: /^21\.5/ }).or(page.getByRole("option", { name: /^21\.5/ })).or(page.getByRole("menuitem", { name: /^21\.5/ })).first().click();
-  await pause(300);
-  await page.keyboard.press("Escape");
-  await page.mouse.click(W * 0.5, H * 0.95);
-  await pause(300);
-  // Bistro set to teal ahead of time, then the book put back on its first
-  // theme: on camera, Bistro arrives teal and one colour change makes it
-  // the printed book's (Amelia, 2026-12-11: one colour, not two).
-  const swatch = (name) => page.getByRole("button", { name, exact: true }).or(page.getByRole("radio", { name, exact: true })).filter({ visible: true }).first();
-  const chosen = page.locator('.recipe-template-option[aria-pressed="true"]').first();
-  await chosen.waitFor({ timeout: 20000 });
-  const first = await chosen.getAttribute("aria-label");
-  await page.locator('[aria-label="Bistro"]').first().click();
-  await page.getByRole("button", { name: /^Customize/ }).filter({ visible: true }).first().click();
-  await swatch("Teal").click();
-  await page.getByRole("button", { name: "Back to themes" }).click();
-  await pause(400);
-  await page.locator(`[aria-label="${first}"]`).first().click();
-  await pause(400);
-  await page.mouse.move(W * 0.95, H * 0.3);
-  await page.mouse.wheel(0, -2000);
-  await pause(300);
   await scrollRailTo(/^Weeknight Dinners$/);
   await railItem(/^Weeknight Dinners$/).click();
   await pause(1200);
@@ -232,40 +205,29 @@ await pause(700);
   await click("back", page.getByRole("button", { name: "Back to pages" }), 500);
 
   beat("customize");
-  // Customize everything (Amelia, 2026-12-11), on the cover: Bistro, then
-  // its own colour, which makes it the book in the homepage photo the video
-  // ends on. The cover is the first page in the rail.
-  // The import left the rail down at the new recipe: back up to the cover,
-  // gently.
-  const coverItem = rail.getByText(/^Our Family Cookbook$/).filter({ visible: true }).last();
-  await page.evaluate(([x, y]) => { document.getElementById("demo-cursor").style.transform = `translate(${x}px, ${y}px)`; }, [W * 0.1, H * 0.55]);
-  await page.mouse.move(W * 0.1, H * 0.55);
+  // Customize everything (Amelia, 2026-12-11): on the recipe just imported,
+  // a theme, then into Customize for an accent colour, so the visitor sees
+  // the whole spread change and where the finer controls live. Classic is
+  // the most-picked paid theme (PostHog, 2026-12).
+  // Leaving Organize lands on the cover, so first back down the rail to
+  // the bowl, scrolled gently, as a hand on a trackpad would.
+  await page.evaluate(([x, y]) => { document.getElementById("demo-cursor").style.transform = `translate(${x}px, ${y}px)`; }, [W * 0.1, H * 0.6]);
+  await page.mouse.move(W * 0.1, H * 0.6);
+  await pause(300);
+  const bowl = railItem(/^Hot Honey Chicken/);
+  for (let i = 0; i < 120; i++) {
+    const b = await bowl.boundingBox().catch(() => null);
+    if (b && b.y + b.height < H * 0.8) break;
+    await page.mouse.wheel(0, 40);
+    await pause(16);
+  }
   await pause(200);
-  for (let i = 0; i < 80; i++) {
-    const b = await coverItem.boundingBox().catch(() => null);
-    if (b && b.y > H * 0.25) break;
-    await page.mouse.wheel(0, -45);
-    await pause(16);
-  }
-  await pause(150);
-  await clickInPlace("open-cover", coverItem, 500);
-  // Bistro sits below the panel's fold: a gentle scroll, as a hand on a
-  // trackpad would, never a jump.
-  const bistro = page.locator('[aria-label="Bistro"]').first();
-  await page.evaluate(([x, y]) => { document.getElementById("demo-cursor").style.transform = `translate(${x}px, ${y}px)`; }, [W * 0.86, H * 0.6]);
-  await page.mouse.move(W * 0.86, H * 0.6);
-  await pause(250);
-  for (let i = 0; i < 60; i++) {
-    const b = await bistro.boundingBox();
-    if (b && b.y + b.height < H * 0.9) break;
-    await page.mouse.wheel(0, 30);
-    await pause(16);
-  }
-  await pause(150);
-  await clickInPlace("theme", bistro, 900);
-  await clickInPlace("customize-open", page.getByRole("button", { name: /^Customize/ }).filter({ visible: true }).first(), 600);
+  await clickInPlace("open-spread", bowl, 900);
+  await clickInPlace("theme", page.locator('[aria-label="Classic"]').first(), 900);
+  await clickInPlace("customize-open", page.getByRole("button", { name: /^Customize/ }).filter({ visible: true }).first(), 700);
   const swatch = (name) => page.getByRole("button", { name, exact: true }).or(page.getByRole("radio", { name, exact: true })).filter({ visible: true }).first();
-  await clickInPlace("accent", swatch("Default"), 1000);
+  // One colour, not two (Amelia, 2026-12-11): one change shows it.
+  await clickInPlace("accent", swatch("Green"), 1200);
 
   beat("ready");
   // The finished book (Amelia, 2026-12-11: end on the spread, not on a page

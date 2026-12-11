@@ -23,8 +23,9 @@ import { CookbookDemo } from "@/components/CookbookDemo";
  * Above the button, the real cookbook designer at work
  * (CookbookDemo), where a photo of a printed book used to be: the photo
  * showed what you get, and the designer shows how you make it, which is what
- * Studio is (Amelia, 2026-12-11). The button sits under it, not on it, so the
- * pair never reads as an ad.
+ * Studio is (Amelia, 2026-12-11). It plays only when asked, and holds no
+ * button of its own: this one, under it, is the tab's one action, there
+ * whether or not the demo is playing.
  */
 export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () => void }) {
   const { label: local } = useVisitorPrices();
@@ -34,7 +35,7 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
       {/* No white box round it (Amelia, 2026-12-11): the demo brings its own
           blue panel, and the button and price sit under it on the page. */}
       <div className="rp-cookbook-page__go">
-        <CookbookDemo busy={busy} onStart={onStart} />
+        <CookbookDemo />
         <button
           type="button"
           className="btn btn-primary rp-cookbook-page__start"
