@@ -11,7 +11,7 @@ import { BASIC_BENEFITS, FREE_IMPORTS_BENEFIT, PRO_BENEFITS, STUDIO_BENEFITS } f
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { BLACK_FRIDAY_PRO_MONTHLY_MONTHS, BLACK_FRIDAY_PRO_MONTHLY_PRICE, proCycleToOpenOn } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
-import { STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 
 const CYCLE_OPTIONS = (first: ProBillingCycle) =>
@@ -72,7 +72,6 @@ export function FreePlanCards({
           </button>
         }
         freeBenefitExtra={(benefit) => (benefit === FREE_IMPORTS_BENEFIT ? <AccountImportAllowanceUsage /> : null)}
-        footnote="Cancel any time."
       />
     );
   }
@@ -213,7 +212,7 @@ export function FreePlanCards({
             ) : (
               <p className="mt-1 text-cp-body font-bold text-ink-soft">
                 {studioMonthly}/mo
-                <span className="block text-cp-label font-normal">{STUDIO_MONTHLY_PROMISE}</span>
+                <span className="block text-cp-label font-normal">Billed monthly</span>
               </p>
             )}
             <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">

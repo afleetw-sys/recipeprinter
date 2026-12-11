@@ -105,10 +105,26 @@ export const GENERAL_UPGRADE_COPY = {
 };
 
 export const FREE_TAGLINE = "For printing your favorite recipes";
-/** Under monthly Studio's price, in place of "Billed monthly": understated,
-    the fuller promise is in the FAQ and the dialog (Amelia, 2026-12-10). */
-export const STUDIO_MONTHLY_NOTE = "Subscribe for as long as you need";
-/** The same in a dialog's fine print, with the promise in full. */
+
+/**
+ * Under a paid plan's price, the same words for Pro and Studio (Amelia,
+ * 2026-12-11): a different line under Studio read as Studio being the more
+ * flexible subscription. `yearlyTotal` is the localized yearly price.
+ */
+export function billingNote(cycle: "monthly" | "annual", yearlyTotal: string): string {
+  return cycle === "annual" ? `Billed yearly at ${yearlyTotal}` : "Billed monthly";
+}
+
+/** Said once under a plan comparison, for the period selected: the same
+    for every plan. */
+export const PLAN_CANCEL_NOTE = {
+  monthly: "Cancel any time from Settings. Your plan stays on to the end of the month you've paid for.",
+  annual: "Cancel any time from Settings. Your plan stays on to the end of the year you've paid for.",
+} as const;
+
+/** Monthly Studio's fine print where Studio is sold alone, at a cookbook
+    tool (not its download): the promise in full. Kept out of plan
+    comparisons, which use PLAN_CANCEL_NOTE. */
 export const STUDIO_MONTHLY_DIALOG_NOTE =
   "Subscribe for as long as you need. After you download your cookbook, we'll remind you that you can switch to Pro or cancel.";
 
@@ -119,6 +135,3 @@ export const PLAN_TAGLINE = {
   studio: "Pro + cookbook designer",
 } as const;
 
-/** Monthly Studio's promise (lib/studioProduct.ts STUDIO_MONTHLY_PROMISE),
-    short enough for a card. Kept by lib/studioDoneReminder.ts. */
-export const STUDIO_CARD_REMINDER = "When you download your cookbook, we'll remind you that you can switch to Pro or cancel.";
