@@ -11,6 +11,7 @@ import { recipeLinkOn } from "@/lib/recipeLink";
 import { ImagePicker } from "@/components/ImagePicker";
 import { Checkbox } from "@/components/Controls";
 import { PROMO_CREDIT_TEXT } from "@/lib/promoCredit";
+import { isRecipeEntry } from "@/lib/bookPages";
 import { type PhotoChoice } from "@/components/print/photoStyle";
 import { PageSettings, type PageField } from "@/components/print/PageSettings";
 import { BOOK_PAGE_PHOTO_LAYOUTS, CHAPTER_LOOKS, COVER_LOOKS, RECIPE_LOOKS, removeLabelFor } from "./lookOptions";
@@ -76,7 +77,12 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
         {twoPerSheetOffered && (
           <Checkbox
               label="Print 2 cards per sheet"
-              hint="Uncheck for 4×6 card stock."
+              // One recipe fills both halves with itself (lib/twoUpPages.ts).
+              hint={
+                items?.filter(isRecipeEntry).length === 1
+                  ? "Two of this card on each sheet. Uncheck for 4×6 card stock."
+                  : "Uncheck for 4×6 card stock."
+              }
               checked={twoPerSheet}
               onChange={(event) => {
                 setTwoPerSheet(event.target.checked);

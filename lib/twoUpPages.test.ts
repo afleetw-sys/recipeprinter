@@ -33,9 +33,10 @@ function cardSheets(faces: number[], twoSided: boolean): PageSheet[] {
 }
 
 describe("two 4x6 cards on a Letter sheet", () => {
-  it("only ever puts two different recipes on one sheet, and every card prints once", () => {
-    // Two-up is offered for two recipes or more, never for one card.
-    expect(twoPerSheetOffered({ cardSize: "card-6x4", cookbookMode: false, recipeCount: 1 })).toBe(false);
+  it("puts two different recipes on a sheet, or one recipe's same card twice", () => {
+    // Two-up is offered for any 4x6 card job, one recipe included.
+    expect(twoPerSheetOffered({ cardSize: "card-6x4", cookbookMode: false, recipeCount: 0 })).toBe(false);
+    expect(twoPerSheetOffered({ cardSize: "card-6x4", cookbookMode: false, recipeCount: 1 })).toBe(true);
     expect(twoPerSheetOffered({ cardSize: "card-6x4", cookbookMode: false, recipeCount: 2 })).toBe(true);
 
     const decks = [[1], [2], [3], [4], [1, 1], [2, 1], [1, 2], [1, 2, 1], [3, 3], [2, 2, 2]];
@@ -44,17 +45,21 @@ describe("two 4x6 cards on a Letter sheet", () => {
         const sheets = cardSheets(deck, twoSided);
         const pages = pairCardsOnLetter(sheets);
         const where = `${JSON.stringify(deck)} two-sided ${twoSided ? "on" : "off"}`;
+        const oneRecipe = deck.length === 1;
 
         for (const page of pages) {
           const [top, bottom] = page.cards;
           // A card's back (or, two-sided off, its continuation) never shares
-          // the sheet with its front, and a lone card is not printed twice.
-          if (top && bottom) expect(top.slot.recipeId, where).not.toBe(bottom.slot.recipeId);
+          // the sheet with its front: one recipe's sheet holds the same card
+          // twice, anything else two different recipes.
+          if (oneRecipe) expect(bottom?.slot, where).toBe(top?.slot);
+          else if (top && bottom) expect(top.slot.recipeId, where).not.toBe(bottom.slot.recipeId);
           // A back that has content always prints behind its front.
           if (top?.slot.back || bottom?.slot.back) expect(page.hasBack, where).toBe(true);
         }
 
-        const printed = pages.flatMap((page) => page.cards).filter((card) => card !== null);
+        // Every card prints once, or one recipe's cards each twice.
+        const printed = pages.flatMap((page) => (oneRecipe ? [page.cards[0]] : page.cards)).filter((card) => card !== null);
         const expected = sheets.map((sheet) => sheet.slots[0]);
         expect(printed.map((card) => card.slot), where).toEqual(expected);
       }
