@@ -32,12 +32,15 @@ export interface HeaderPaneProps {
   /** Download sells Studio (usePrintActions `downloadSellsStudio`): the
       button says Download with a Studio tag, not "Buy & download". */
   downloadSellsStudio?: boolean;
+  /** A book started before Studio: Download offers it once or Studio,
+      so the button just says Download (lib/access/plans downloadOffer). */
+  bookOrStudio?: boolean;
   hasGiftCredit: boolean;
   handleDownloadCards: (output: ExportOutput) => Promise<void>;
   handleNavigateHome: () => void;
 }
 
-export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, downloadSellsStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome }: HeaderPaneProps) {
+export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome }: HeaderPaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { coolPrint, cardDownloadBusy } = usePrintOutputStore();
   return (
@@ -146,7 +149,7 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveCon
           <>
             Download <ProBadge variant="inline" plan="studio" tooltip="Downloading a cookbook is part of Studio" />
           </>
-        ) : cookbookLocked ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
+        ) : cookbookLocked && !bookOrStudio ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
                 </button>
                 )}
                 {/* The other ways out, whichever one the main half is not.

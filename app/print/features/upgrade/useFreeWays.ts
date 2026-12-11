@@ -13,6 +13,7 @@ import type { MutableRefObject } from "react";
 import { track } from "@/lib/analytics";
 import { forgetProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import type { ProFreeWay, ProLockDetail, ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { bookOrStudioCopy, STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 import { usePageDialogsStore, usePrintJobStore } from "@/app/print/state/stores";
 
 export function useFreeWays({
@@ -29,6 +30,9 @@ export function useFreeWays({
   signedIn,
   jobSaved,
   cookbookMode,
+  bookOrStudio = false,
+  bookPrice = "",
+  buyThisBook,
 }: {
   /** Add more's Change recipe (useCookbookInstead). */
   changeRecipeRef: MutableRefObject<() => void>;
@@ -45,6 +49,13 @@ export function useFreeWays({
   /** This job is saved in Projects (and in this mode), so leaving it loses nothing. */
   jobSaved: boolean;
   cookbookMode: boolean;
+  /** A book started before Studio, not bought: Download's Studio dialog also
+      sells this book once (lib/access/plans downloadOffer). */
+  bookOrStudio?: boolean;
+  /** The visitor's cookbook price, for that choice's words. */
+  bookPrice?: string;
+  /** Buys this book once and downloads it (usePrintActions). */
+  buyThisBook?: () => void;
 }) {
   const { items } = usePrintJobStore();
   const { setCookbookInsteadOpen } = usePageDialogsStore();
@@ -60,7 +71,8 @@ export function useFreeWays({
     forgetProUpgradeIntent();
     setShowProUpgradeDialog(false);
     setCookbookInsteadOpen(null);
-    if (way.kind === "swap") swapRecipe();
+    if (way.kind === "buy_book") buyThisBook?.();
+    else if (way.kind === "swap") swapRecipe();
     else if (way.kind === "another_way") {
       const failedId = imageLimitFailedIdRef.current;
       if (failedId) tryAnotherImportWay(failedId);
@@ -69,13 +81,16 @@ export function useFreeWays({
   changeRecipeRef.current = () => takeFreeWay({ kind: "swap", label: "" }, "add_more_recipes");
 
   const failedId = imageLimitFailedIdRef.current;
-  const proUpgradeDialogCopy = copyFor({
+  const lockCopy = copyFor({
     swappable: trigger === "add_more_recipes" && Boolean(items?.some((item) => item.status === "ready" && item.recipe)),
     // Only while this job is saved in Projects, so the rest stay findable.
     soloable: (trigger === "print_button" || trigger === "download_button") && signedIn && jobSaved && !cookbookMode,
     // While the stopped photo's failed card is still there to be replaced.
     anotherWay: Boolean(failedId && items?.some((item) => item.id === failedId)),
   });
+
+  const proUpgradeDialogCopy =
+    bookOrStudio && buyThisBook && trigger === STUDIO_TRIGGERS.download ? bookOrStudioCopy(bookPrice) : lockCopy;
 
   return { takeFreeWay, proUpgradeDialogCopy };
 }

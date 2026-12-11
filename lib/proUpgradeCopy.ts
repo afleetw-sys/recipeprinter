@@ -155,11 +155,13 @@ export interface ProLockDetail {
  * - solo: print the recipe on screen on its own (`printOneOnItsOwn`).
  * - another_way: bring a photo the hourly limit stopped in as a link or
  *   pasted text (`tryAnotherImportWay`), which no hourly limit paces.
+ * - buy_book: buy a book started before Studio once, at its original price,
+ *   instead of Studio (`buyBookAndDownload`; lib/access/plans downloadOffer).
  *
  * Nothing is lost either way: revert has Undo, swap only removes the old
  * recipe once the new one lands, and solo leaves the saved job as it was.
  */
-export type ProFreeWayKind = "revert" | "swap" | "solo" | "another_way";
+export type ProFreeWayKind = "revert" | "swap" | "solo" | "another_way" | "buy_book";
 export interface ProFreeWay {
   kind: ProFreeWayKind;
   label: string;

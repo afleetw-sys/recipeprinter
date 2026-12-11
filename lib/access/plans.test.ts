@@ -3,6 +3,7 @@ import {
   accessFor,
   bookPlace,
   canUse,
+  downloadOffer,
   isGrandfatheredBook,
   MIRRORED_ENTITLEMENT_IDS,
   OWNS_NOTHING,
@@ -317,6 +318,29 @@ describe("grandfathered books (D2)", () => {
 
   it("every book counts as made before launch while no launch date is set", () => {
     expect(isGrandfatheredBook(Date.now(), null)).toBe(true);
+  });
+});
+
+/* Amelia, 2026-12-10: a book started before Studio can still be bought once
+   at the original price, or finished with Studio; a book started after is
+   Studio's. A gift credit or a partner unlock always pays for the book itself,
+   and with Studio off every book is bought once, as before. */
+describe("what a locked book's Download sells", () => {
+  const LAUNCH = Date.parse("2026-12-21T15:00:00Z");
+  const before = bookPlace({ bought: false, createdAtMs: LAUNCH - 1, launchedAtMs: LAUNCH });
+  const after = bookPlace({ bought: false, createdAtMs: LAUNCH + 1, launchedAtMs: LAUNCH });
+  const stillReading: Place = { ...before, pending: true } as Place;
+  const ROWS: { name: string; place: Place; credit?: boolean; partner?: boolean; live: boolean; offer: string }[] = [
+    { name: "started before launch: the book once, or Studio", place: before, live: true, offer: "book_or_studio" },
+    { name: "started after launch, or a copy made after: Studio only", place: after, live: true, offer: "studio" },
+    { name: "creation date not read yet: nothing sold on a guess", place: stillReading, live: true, offer: "studio" },
+    { name: "started before, with a gift credit: the credit pays for it", place: before, credit: true, live: true, offer: "book" },
+    { name: "started after, with a gift credit: the credit pays for it", place: after, credit: true, live: true, offer: "book" },
+    { name: "a partner's book: unlocked, never sold", place: after, partner: true, live: true, offer: "book" },
+    { name: "Studio not live: every book is bought once", place: after, live: false, offer: "book" },
+  ];
+  it.each(ROWS)("$name", ({ place, credit = false, partner = false, live, offer }) => {
+    expect(downloadOffer(place, { hasGiftCredit: credit, isPartner: partner }, live)).toBe(offer);
   });
 });
 

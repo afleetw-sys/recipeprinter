@@ -92,7 +92,7 @@ const STUDIO_FAQS = [
     question: "What happens to cookbooks I previously purchased or started?",
     // Amelia's words (2026-12-10). Paragraphs split on a blank line.
     answer:
-      "If you've already purchased a cookbook, you can continue editing and downloading it whenever you'd like, without a subscription.\n\nIf you started a cookbook before we introduced Studio, you'll keep your existing work and editing tools. You'll need Studio or an eligible cookbook credit to download it.\n\nWe'll also continue to honor all previously purchased gifts and cookbook credits.",
+      "If you've already purchased a cookbook, you can continue editing and downloading it whenever you'd like, without a subscription.\n\nIf you started a cookbook before we introduced Studio, you'll keep your existing work and editing tools. When you're ready to download it, you can buy that cookbook once at the original one-time price and keep editing and downloading it for good, with no subscription. Or finish it with Studio if you'd rather.\n\nWe'll also continue to honor all previously purchased gifts and cookbook credits.",
     links: [{ href: SIMPLER_PLANS_PATH, label: "What changed" }],
   },
   {

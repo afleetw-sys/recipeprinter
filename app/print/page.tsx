@@ -1,7 +1,7 @@
 "use client";
 
 import { cardLooksCustomized, partTextSized } from "@/lib/access/cardJob";
-import { accessFor, canUse, ON_CARDS, planOf } from "@/lib/access/plans";
+import { accessFor, canUse, downloadOffer, ON_CARDS, planOf } from "@/lib/access/plans";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SignInToSaveHint } from "@/components/print/SignInToSaveHint";
@@ -35,7 +35,6 @@ import { type PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 
 import { computeProLocks, hasProEntitlement, hasStudioEntitlement } from "@/lib/recipePrinterPurchases";
-import { downloadSellsStudio } from "@/lib/studioProduct";
 import { useAccountAccess } from "@/app/print/state/access";
 import { useBookHistory } from "@/app/print/state/bookHistory";
 import { usePrintLinkedRecipes } from "@/app/print/state/linkedRecipes";
@@ -98,7 +97,7 @@ import { DeckPane, useDeckModel, useDeckNavigation, usePageDeletion } from "@/ap
 import { ProjectUnavailable } from "@/app/print/features/gates";
 import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from "@/app/print/features/rail";
 import { AddRecipePane, useAddFlow, useImportGates, useSavedRecipesSource } from "@/app/print/features/add";
-import { ImportLimitDialogs, ProUpgradePane, useArrivalPass, useBookPlace, useFreeWays, useProCheckout, useProUpgrade, useStudioGate } from "@/app/print/features/upgrade";
+import { BuyBookOnce, ImportLimitDialogs, ProUpgradePane, useArrivalPass, useBookPlace, useFreeWays, useProCheckout, useProUpgrade, useStudioGate } from "@/app/print/features/upgrade";
 import { useOrganizeMode, useOrganizeReplace } from "@/app/print/features/organize";
 
 
@@ -898,6 +897,7 @@ function PrintPage() {
   // (bought, a preview, or made before Studio). lib/access/plans.ts.
   const openBookBought = cookbookAccessStatus === "unlocked" || isCookbookProjectUnlocked(cookbookProjectId);
   const place = useBookPlace({ cookbookMode, projectId: cookbookProjectId, uid: cookPilotUser?.uid, bought: openBookBought });
+  const bookDownloadOffer = downloadOffer(place, { hasGiftCredit, isPartner });
   const access = useMemo(() => accessFor(owned, place), [owned, place]);
 
   // `items` (below) is projected through `jobIds`, which only gains an id
@@ -946,7 +946,7 @@ function PrintPage() {
       be more than one card and some card has a photo. One card's own photo
       picker is that card's setting. */
   const cardPhotosSheet = !cookbookMode && !singleRecipeOnly && anyRecipeHasImage;
-  const { buyCookbookAndStay, proBookMember, bookRoom, bookCapReached, recipeChoiceAnchorPresent, recipeChoiceLimit, addChosen, bookCapDialog, setBookCapDialog, setAddAfterBookBought } = useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog });
+  const { buyCookbookAndStay, proBookMember, bookRoom, bookCapReached, recipeChoiceAnchorPresent, recipeChoiceLimit, addChosen, bookCapDialog, setBookCapDialog, setAddAfterBookBought } = useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleable: bookDownloadOffer !== "studio", cookbookProjectId, recipeCount, cookbookPrice, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog });
 
 
 
@@ -990,7 +990,7 @@ function PrintPage() {
   // that relationship ever changes).
   const nothingToPrint = navItems.length === 0 && spreads.length === 0;
   const printBlocked = proBusy || cookbookPurchaseBusy || nothingToPrint;
-  const { handlePrint, handlePrintRef, pressPrint, warmPrint } = usePrintActions({ arrivedByHandoff: ARRIVED_BY_HANDOFF, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio: downloadSellsStudio(hasGiftCredit, isPartner), cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset });
+  const { handlePrint, handlePrintRef, pressPrint, warmPrint, buyBookAndDownload } = usePrintActions({ arrivedByHandoff: ARRIVED_BY_HANDOFF, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset });
 
   const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro: hasProEntitlement(effectiveCustomerInfo.customerInfo), offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser });
 
@@ -1071,12 +1071,12 @@ function PrintPage() {
             Buy now
           </button>
         ) : null}
+        {bookRoom === null && cookbookLocked && bookDownloadOffer === "book_or_studio" ? <BuyBookOnce price={cookbookPrice} busy={cookbookPurchaseBusy} onBuy={() => buyCookbookAndStay(source)} /> : null}
       </p>
     </div>
   );
   const railBookHeader = cookbookMode ? bookStatusLine("rail") : null;
   useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, cookPilotUser, savedToProfile, cookbookBuilding, keptOnItsOwnRef });
-
 
   // Finished imports land in the book; a swap completes or ends
   // (app/print/state/importLanding.ts).
@@ -1331,7 +1331,7 @@ function PrintPage() {
     orderedRailSelection,
   } = railSelection;
   const { swapRecipe, openAddRecipeBelow, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget } = useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, addMoreCookbookOffered: cookbookInstead.addMoreOffered, openAddMoreChoice: cookbookInstead.openAddMore, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId });
-  const { takeFreeWay, proUpgradeDialogCopy } = useFreeWays({ changeRecipeRef: cookbookInstead.changeRecipeRef, trigger: proUpgradeTrigger, copyFor: proUpgradeDialogCopyFor, revertToFree, setShowProUpgradeDialog, swapRecipe, tryAnotherImportWay, printOneOnItsOwn, activeRecipeId, imageLimitFailedIdRef, signedIn: Boolean(cookPilotUser), jobSaved: autosaveEnabledForCurrentMode, cookbookMode });
+  const { takeFreeWay, proUpgradeDialogCopy } = useFreeWays({ changeRecipeRef: cookbookInstead.changeRecipeRef, trigger: proUpgradeTrigger, copyFor: proUpgradeDialogCopyFor, revertToFree, setShowProUpgradeDialog, swapRecipe, tryAnotherImportWay, printOneOnItsOwn, activeRecipeId, imageLimitFailedIdRef, signedIn: Boolean(cookPilotUser), jobSaved: autosaveEnabledForCurrentMode, cookbookMode, bookOrStudio: cookbookLocked && bookDownloadOffer === "book_or_studio", bookPrice: cookbookPrice, buyThisBook: buyBookAndDownload });
   const { railDrag } = useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, navItems, pendingImportItems });
   // Editing a recipe, and what the edit reveals on it (app/print/state/recipeEdit.ts).
   const updateRecipeAndRevealPhoto = useRecipeEdit({ cookbookMode, photoStyle, photoModeFor });
@@ -1453,7 +1453,7 @@ function PrintPage() {
     >
       {measurers}
       {bookOpening && <PrintLoadingScreen over {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />}
-      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, downloadSellsStudio: downloadSellsStudio(hasGiftCredit, isPartner), hasGiftCredit, handleDownloadCards, handleNavigateHome }} />
+      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", hasGiftCredit, handleDownloadCards, handleNavigateHome }} />
 
       {/* Print preview / printed content */}
     <>
@@ -1485,7 +1485,7 @@ function PrintPage() {
 
         <ConfigPane {...{ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, stacked, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderPageSettings }} />
 
-        <MobileToolbar {...{ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, downloadSellsStudio: downloadSellsStudio(hasGiftCredit, isPartner), handleDownloadCards }} />
+        <MobileToolbar {...{ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", handleDownloadCards }} />
 
         <MobileSheets {...{ sections, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, websitePhotosField, setBookShowSourceUrl, bookSheet, setBookSheet, phoneMenu, setPhoneMenu, moveSectionInBook, setPagesPanelOpen, requestDeleteSection, cookbookMode, renderPageSettings, cardPhotosSheet, setAllShowPhoto, sizeMenuOpen, setSizeMenuOpen, access, hasPrintSettingsFields, renderPrintSettingsFields }} />
 
