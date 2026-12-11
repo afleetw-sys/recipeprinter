@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Badge } from "@/components/Controls";
 import { AccountImportAllowanceUsage } from "@/components/AccountImportAllowanceUsage";
-import { FREE_TAGLINE } from "@/lib/studioUpgradeCopy";
 
 /**
  * Settings' Plan section with Studio live (Amelia, 2026-12-10): the plan
@@ -26,32 +24,25 @@ export function PlanHeading({ level = 3 }: { level?: 2 | 3 }) {
   );
 }
 
-/** The Free plan: what it is, the import meter and its reset date, Upgrade. */
+/** The Free plan: its name, Upgrade, and the import meter with its reset
+    date, all in the one card. No "Your plan" badge or tagline: the whole
+    card is their plan, and Settings isn't for selling (Amelia, 2026-12-10). */
 export function FreePlanSummary({
   onUpgrade,
   busy = false,
-  yours = true,
 }: {
   onUpgrade: () => void;
   busy?: boolean;
-  /** False signed out, where there's no account whose plan it is. */
-  yours?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-cp-3 rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
-      <div className="flex items-start justify-between gap-cp-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="text-cp-body font-extrabold text-ink">Free</p>
-            {yours && <Badge tone="success">Your plan</Badge>}
-          </div>
-          <p className="text-cp-small text-ink-soft">{FREE_TAGLINE}</p>
-        </div>
+      <div className="flex items-center justify-between gap-cp-3">
+        <p className="text-cp-body font-extrabold text-ink">Free</p>
         <button type="button" className="btn btn-primary btn-compact shrink-0" disabled={busy} onClick={onUpgrade}>
           Upgrade
         </button>
       </div>
-      <AccountImportAllowanceUsage label="Recipe imports" />
+      <AccountImportAllowanceUsage inline />
     </div>
   );
 }

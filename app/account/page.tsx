@@ -98,7 +98,7 @@ export default function AccountPage() {
             {STUDIO_LIVE ? (
               <>
                 <PlanHeading level={2} />
-                <FreePlanSummary yours={false} onUpgrade={() => setLogin("upgrade")} />
+                <FreePlanSummary onUpgrade={() => setLogin("upgrade")} />
               </>
             ) : (
               <>
