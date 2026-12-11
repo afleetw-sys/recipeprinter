@@ -1,11 +1,14 @@
 /**
- * The homepage Cookbook tab's demo: a recording of the real cookbook designer
- * (/print), made with Playwright against a sample book of recipes written for
- * it, so no one else's words or photos are in it.
+ * The homepage Cookbook tab's demo (Amelia, 2026-12-11): the real cookbook
+ * designer, recorded on a sample book, then framed in a window on the flat
+ * blue canvas with the camera easing in on each action. Between a raw screen
+ * recording (too plain) and the redrawn SEO pictures (too staged): everything
+ * on screen is the app as it drew itself. tools/cookbook-demo/ records and
+ * composes it, so it can be made again when the designer changes.
  *
- * Two cuts, because the designer itself is two layouts: the desktop one, with
- * its pages rail and settings panel, and the phone one, with its bottom bar
- * and sheets. A phone gets the phone cut rather than a desktop shrunk to
+ * Two cuts, because the designer is two layouts: the desktop one, with its
+ * pages rail and settings panel, and the phone one, with its bottom bar and
+ * sheets. A phone gets the phone cut rather than a desktop shrunk to
  * unreadable. Each has a poster for its first frame, shown while the video
  * loads, and one for its last, which is what anyone who asks for less motion
  * sees, and what a second visit to the tab opens on.
