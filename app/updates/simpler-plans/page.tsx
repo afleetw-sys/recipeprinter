@@ -107,15 +107,15 @@ function Part({ id, heading, children }: { id: string; heading: string; children
   );
 }
 
-const prose = "max-w-[60rem] text-cp-body leading-relaxed text-ink-soft sm:text-cp-body-lg";
+const prose = "text-cp-body leading-relaxed text-ink-soft sm:text-cp-body-lg";
 
 export default function SimplerPlansPage() {
   if (!STUDIO_LIVE) notFound();
   return (
     <LandingFrame headerActions={<LandingCta label="Go to printer" href="/" compact />}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
-      {/* The pricing page's width (Amelia, 2026-12-10). Paragraphs use most
-          of it, stopping short only where a line would get hard to follow. */}
+      {/* The pricing page's width (Amelia, 2026-12-10), paragraphs included:
+          a narrower measure made them wrap early beside the wide sections. */}
       <article className="mx-auto flex w-full max-w-[72rem] flex-col gap-[48px] pt-cp-4 sm:pt-cp-6 lg:gap-[56px] lg:pt-[48px]">
         <header className="flex flex-col gap-cp-4">
           <Breadcrumb trail={TRAIL} />
