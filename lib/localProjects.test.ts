@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   MAX_LOCAL_PROJECTS,
   deleteLocalProject,
@@ -332,5 +332,30 @@ describe("filing a book a purchase is riding on", () => {
   it("still files repeat prints of unpaid content back into one document", () => {
     expect(fileProjectLocally(items(), cookbookMeta({ projectId: "book-a" }))).toBe("book-a");
     expect(fileProjectLocally(items(), cookbookMeta({ projectId: "book-b" }))).toBe("book-a");
+  });
+});
+
+/* Refiling a book on this device stamped it with a new creation date every
+   time, and the date is what decides whether a book was started before
+   Studio (lib/access/plans isGrandfatheredBook). A book started before launch,
+   filed again after it, and adopted into an account later would have lost
+   what it was promised. Every way a book is filed keeps its first date. */
+describe("a filed book keeps the date it was first filed", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("whether refiled from the workspace or saved whole", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000);
+    fileProjectLocally([recipeItem("r1", "Sourdough")], cookbookMeta());
+    expect(loadLocalProject("book-a")?.createdAt).toBe(1_000);
+
+    vi.setSystemTime(5_000);
+    fileProjectLocally([recipeItem("r1", "Sourdough"), recipeItem("r2", "Focaccia")], cookbookMeta());
+    expect(loadLocalProject("book-a")?.createdAt).toBe(1_000);
+
+    saveLocalProject(project({ createdAt: 9_000, updatedAt: 9_000 }));
+    expect(loadLocalProject("book-a")?.createdAt).toBe(1_000);
   });
 });

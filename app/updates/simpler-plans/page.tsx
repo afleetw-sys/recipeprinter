@@ -62,8 +62,9 @@ const STUDIO_POINTS = [
 
 /** What existing customers keep, by what they had. Bought and unbought
     cookbooks are told apart (Amelia's words, 2026-12-10): a bought one needs
-    no plan at all; an unbought one keeps its work and editing tools, and
-    Studio or an eligible cookbook credit downloads it. */
+    no plan at all; an unbought one keeps its work and editing tools, and can
+    still be bought once at the original price, or finished with Studio
+    (Amelia, 2026-12-10: lib/access/plans downloadOffer). */
 const KEPT: { who: string; says: string }[] = [
   {
     who: "Cookbooks you bought",
@@ -71,7 +72,7 @@ const KEPT: { who: string; says: string }[] = [
   },
   {
     who: "Cookbooks you started",
-    says: "If you started one before we introduced Studio, you keep your existing work and editing tools. You'll need Studio or an eligible cookbook credit to download it.",
+    says: "If you started one before we introduced Studio, you keep your existing work and editing tools. Buy it once at the original price to keep it for good, or finish it with Studio.",
   },
   {
     who: "Pro members",
@@ -96,7 +97,7 @@ const FAQS = [
   {
     question: "What happened to the cookbook I hadn't bought yet?",
     answer:
-      "You keep your existing work and editing tools. You'll need Studio or an eligible cookbook credit to download it.",
+      "You keep your existing work and editing tools. When you're ready to download it, you can buy that cookbook once at the original one-time price and keep editing and downloading it for good, with no subscription. Or finish it with Studio if you'd rather. Any cookbook credit you have still pays for it.",
   },
   {
     question: "I'm on Pro. Should I switch to Studio?",

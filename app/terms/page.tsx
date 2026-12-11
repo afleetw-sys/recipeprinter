@@ -331,8 +331,14 @@ export default function TermsPage() {
                 <strong>Cookbooks bought before Studio.</strong> A cookbook you
                 bought as a one-time purchase before Studio launched keeps its
                 editing and downloading for the life of that cookbook, without a
-                subscription. A cookbook you started but had not bought keeps the
-                design you had made in it; downloading it requires Studio.
+                subscription. A cookbook you started before Studio launched but
+                had not bought keeps the design you had made in it and its
+                editing tools. You may buy that cookbook as a one-time purchase
+                at the price shown at checkout, after which it keeps its
+                editing and downloading for the life of that cookbook without a
+                subscription, or download it with Studio. This applies only to
+                the cookbook you started before Studio launched, not to a
+                cookbook created or copied after.
               </li>
               <li>
                 <strong>Gifts.</strong> You can buy Gift a Cookbook, which gives

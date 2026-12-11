@@ -178,8 +178,11 @@ export type Feature =
 export type BookDesignTool = "cover" | "chapters" | "layout";
 
 /** Where a feature is used. Only a book can have been bought; `grandfathered`
-    marks a book made before Studio launched (`bookPlace`). */
-export type Place = { kind: "cards" } | { kind: "book"; bought: boolean; grandfathered?: boolean };
+    marks a book made before Studio launched (`bookPlace`). `pending`: the
+    book's creation date is still being read, so it counts as grandfathered
+    for its tools (never less than today) but is offered nothing it would
+    have to have been made before launch to buy (`downloadOffer`). */
+export type Place = { kind: "cards" } | { kind: "book"; bought: boolean; grandfathered?: boolean; pending?: boolean };
 
 export const ON_CARDS: Place = { kind: "cards" };
 
@@ -220,6 +223,34 @@ export function bookPlace({
   launchedAtMs?: number | null;
 }): Place {
   return { kind: "book", bought, grandfathered: !bought && isGrandfatheredBook(createdAtMs, launchedAtMs) };
+}
+
+/**
+ * What a locked book's Download sells (Amelia, 2026-12-10):
+ *
+ * - `book`: this one book, once, at the cookbook price. Every book before
+ *   Studio is live; and whenever a gift credit or a partner unlock can pay
+ *   for it instead (decisions D3, D7), whose flow starts at the same place.
+ * - `book_or_studio`: a book started before Studio launched (D2) and not
+ *   bought: its original one-time price, or Studio if they'd rather. Tied to
+ *   this project and its first creation date, which reopening, recovering
+ *   and adopting keep and a new or copied book doesn't.
+ * - `studio`: every other book once Studio is live. Never the one-time
+ *   purchase.
+ *
+ * Only asked about a locked book: a bought, credited or partner-unlocked book
+ * and a Studio member's books are never locked.
+ */
+export type DownloadOffer = "book" | "book_or_studio" | "studio";
+
+export function downloadOffer(
+  place: Place,
+  { hasGiftCredit, isPartner }: { hasGiftCredit: boolean; isPartner: boolean },
+  studioLive: boolean = STUDIO_LIVE,
+): DownloadOffer {
+  if (!studioLive || hasGiftCredit || isPartner) return "book";
+  if (place.kind === "book" && !place.bought && place.grandfathered && !place.pending) return "book_or_studio";
+  return "studio";
 }
 
 /** The capability a feature needs; null when everyone has it. */

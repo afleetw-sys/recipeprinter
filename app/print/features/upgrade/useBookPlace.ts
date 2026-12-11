@@ -76,7 +76,9 @@ export function useBookPlace({
   return useMemo(() => {
     if (!cookbookMode) return ON_CARDS;
     const known = createdAt.key === key ? createdAt.value : undefined;
-    // Pending (undefined) counts as made before launch.
-    return bookPlace({ bought, createdAtMs: known === undefined ? 0 : known });
-  }, [cookbookMode, bought, createdAt, key]);
+    // Pending (undefined) counts as made before launch for its tools, and is
+    // marked so nothing is sold on that guess (downloadOffer).
+    const place = bookPlace({ bought, createdAtMs: known === undefined ? 0 : known });
+    return known === undefined && needed ? { ...place, pending: true } : place;
+  }, [cookbookMode, bought, createdAt, key, needed]);
 }

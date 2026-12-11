@@ -37,12 +37,15 @@ export interface ImportGatesDeps {
   openProUpgradeDialogRef: MutableRefObject<(trigger: string) => void>;
   singleRecipeOnly: boolean;
   openBookBought: boolean;
+  /** This book can be bought once (lib/access/plans downloadOffer is not
+      Studio only): a new book once Studio is live never is. */
+  bookSaleable?: boolean;
   importsUnlimited: boolean;
   customerInfoStatus: CustomerInfoLoadStatus;
   openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog }: ImportGatesDeps) {
+export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleable = true, cookbookProjectId, recipeCount, cookbookPrice, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog }: ImportGatesDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { swapRef } = useAddTargetStore();
   const { cookbookPurchaseThenRef } = usePageDialogsStore();
@@ -65,7 +68,7 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, cookbookPr
     pro: proBookMember,
   });
   const bookCapReached = bookRoom === 0;
-  const openBookUnbought = cookbookMode && cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId);
+  const openBookUnbought = cookbookMode && cookbookLocked && bookSaleable && !isCookbookProjectUnlocked(cookbookProjectId);
   /**
    * Buys the open book without downloading it: the rail's Buy now, beside
    * "3 of 10 free", and the sale banner's Claim cookbook. For a cook who has
