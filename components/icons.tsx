@@ -537,15 +537,6 @@ export const HeartIcon = (p: IconProps) => (
   </Base>
 );
 
-/** A small house: a first place of one's own. */
-export const HouseIcon = (p: IconProps) => (
-  <Base {...p}>
-    <path d="M4 11l8-6.5 8 6.5" />
-    <path d="M6 9.5v10h12v-10" />
-    <path d="M10 19.5v-5h4v5" />
-  </Base>
-);
-
 /** A four-pointed sparkle: something of your own invention. */
 export const SparkleIcon = (p: IconProps) => (
   <Base {...p}>

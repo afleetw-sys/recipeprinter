@@ -72,7 +72,7 @@ export function HomeHeadline() {
 export function HomeSubhead() {
   const { kind } = useHomeKind();
   return kind === "cookbook"
-    ? <>Design a printed cookbook from the recipes your family cooks.</>
+    ? <>Turn recipes from websites, social media, photos and recipe apps into a personalized cookbook.</>
     : <>Turn web and social recipe links into printable recipe cards for your kitchen.</>;
 }
 

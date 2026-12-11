@@ -11,10 +11,9 @@ import { STUDIO_MONTHLY_PROMISE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProd
  * Studio, the full cookbook designer, and its price. In the visitor's
  * currency like every other price.
  *
- * Studio leads; previewing is mentioned once, as "your recipes" (never as
- * "free with as many recipes as you like"): how far a book goes before
- * Studio depends on the import allowance and saved recipes (Amelia,
- * 2026-12-11). The box gives monthly's promise; the welcome's last step
+ * Studio leads. The homepage's line under Start a cookbook promises no
+ * preview of the cook's own book: how far one goes before Studio depends on
+ * the import allowance (Amelia, 2026-12-11). The box gives monthly's promise; the welcome's last step
  * (`short`) is just the price, under its own description of Studio.
  *
  * Someone who already has Studio sees what's included instead, never a price
@@ -33,10 +32,7 @@ export function StudioCookbookPrice({ variant = "box" }: { variant?: "box" | "sh
         <span>Design it and download it whenever you&rsquo;re ready.</span>
       </>
     ) : (
-      <>
-        <b className="font-semibold text-ink">See your recipes as pages first.</b>{" "}
-        <span>Design and download it with Studio, {monthly} a month.</span>
-      </>
+      <span>Full cookbook design and PDF downloads with Studio, {monthly}/month.</span>
     );
   }
   if (owns) {
