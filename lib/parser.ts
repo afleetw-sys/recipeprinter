@@ -477,12 +477,17 @@ async function parseUrlWithCookPilot(
   url: string,
   signal: AbortSignal,
   localError?: string,
+  importId?: string,
 ): Promise<Recipe[]> {
   try {
     // `multiRecipe` opts into roundup handling: CookPilot returns every recipe it
     // finds ({ recipes: [...] }) instead of only the single main one. A normal page
     // simply comes back as one, so `adaptCookPilotRecipes` always yields ≥1 here.
-    const data = await callCookPilotParser("parseRecipeFromURL", { url, multiRecipe: true }, signal);
+    const data = await callCookPilotParser(
+      "parseRecipeFromURL",
+      { url, multiRecipe: true, ...(importId ? { importId } : {}) },
+      signal,
+    );
     const recipes = adaptCookPilotRecipes(data, url);
     if (recipes.length === 0) {
       throw new ImportError(
@@ -587,7 +592,7 @@ async function parseUrlBeforeDeadline(
   if (shouldTryUrlFallback(local)) {
     const fallbackAt = performance.now();
     try {
-      return await parseUrlWithCookPilot(url, signal, local.error);
+      return await parseUrlWithCookPilot(url, signal, local.error, importId);
     } catch (err) {
       // The route may have fingerprinted the wall before handing over. That
       // fact is still true whatever the fallback then made of the page, and
@@ -645,6 +650,8 @@ export async function parseImages(
     ocrText?: string;
     /** The cook chose a PDF, so failures talk about a PDF rather than photos. */
     fromPdf?: boolean;
+    /** The import's id, for CookPilot to check its meter ticket. */
+    importId?: string;
   },
 ): Promise<Recipe[]> {
   const forCookbook = opts?.forCookbook === true;
@@ -662,6 +669,7 @@ export async function parseImages(
       ...(fromPdf ? { fromPdf: true } : {}),
       multiRecipe: true,
       ...(forCookbook ? { forCookbook: true } : {}),
+      ...(opts?.importId ? { importId: opts.importId } : {}),
     });
     const recipes = photoRecipeNodes(data).flatMap((node) => {
       const recipe = adaptCookPilotRecipe(node);
@@ -799,8 +807,9 @@ export function titleOnlyPaste(rawText: string): string | null {
   return text;
 }
 
-export async function parseText(rawText: string): Promise<Recipe> {
+export async function parseText(rawText: string, opts?: { importId?: string }): Promise<Recipe> {
   const text = normalizeFractions(rawText);
+  const readPastedText = (words: string) => readPastedTextOnce(words, opts?.importId);
   try {
     const data = await readPastedText(text);
     if (!cameFromALinkedPage(data)) return pastedRecipe(data, sourceUrlFromResponse(data));
@@ -832,11 +841,12 @@ export async function parseText(rawText: string): Promise<Recipe> {
   }
 }
 
-function readPastedText(text: string): Promise<unknown> {
+function readPastedTextOnce(text: string, importId?: string): Promise<unknown> {
   return callCookPilotParser("parseSocialRecipe", {
     platform: "other",
     caption: text,
     transcript: text,
+    ...(importId ? { importId } : {}),
   });
 }
 

@@ -421,6 +421,7 @@ async function parseSuppliedHtml(
   headers: Headers,
   html: string,
   deadline: Deadline,
+  importId?: string,
 ): Promise<SuppliedHtmlOutcome> {
   const endpoint = process.env.COOKPILOT_SUPPLIED_HTML_PARSER_URL?.trim();
   const secret = process.env.RECIPEPRINTER_PARSER_SECRET?.trim();
@@ -449,6 +450,9 @@ async function parseSuppliedHtml(
         status,
         headers: Object.fromEntries(headers.entries()),
         html,
+        // So CookPilot can check this import's meter ticket, as it does for
+        // the URL parser.
+        ...(importId ? { importId } : {}),
       }),
       signal: deadline.signal(SUPPLIED_HTML_TIMEOUT_MS),
     });
@@ -768,7 +772,7 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
       // parser classifies it now; a prefix is all the fingerprints ever read.
       const prefix = await timing.span("fetch", () => readBodyPrefix(response));
       const classified = await timing.span("supplied", () =>
-        parseSuppliedHtml(url, response.status, response.headers, prefix, deadline),
+        parseSuppliedHtml(url, response.status, response.headers, prefix, deadline, importId),
       );
       const verdict: PageVerdict =
         classified.kind === "verdict" ? classified.verdict : { kind: "none" };
@@ -812,7 +816,7 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
 
     const html = await timing.span("fetch", () => readHtmlWithLimit(response));
     const shared = await timing.span("supplied", () =>
-      parseSuppliedHtml(url, response.status, response.headers, html, deadline),
+      parseSuppliedHtml(url, response.status, response.headers, html, deadline, importId),
     );
 
     if (shared.kind === "recipes") {

@@ -139,7 +139,6 @@ export function ThemePicker({
       {active && (
         <button type="button" className="recipe-template-customize" onClick={onCustomize}>
           Customize
-          {customizeLocked && <ProBadge variant="inline" tooltip="Customizing a theme is Pro" />}
           <ChevronRightIcon size={ICON_SIZE.sm} />
         </button>
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { IconButton } from "@/components/Controls";
 import { CheckIcon, ICON_SIZE, XIcon } from "@/components/icons";
@@ -69,6 +69,38 @@ export function BookDesignerIntro({ className = "" }: { className?: string }) {
   );
 }
 
+let showExample: (() => void) | null = null;
+
+/** Plays the example cookbook from anywhere on /print: the import limit's
+    way on for a customer with no recipes to reuse (Amelia, 2026-12-11). */
+export function openCookbookExample(): void {
+  showExample?.();
+}
+
+/** Mounted once on /print (DeckPane), so `openCookbookExample` has a dialog
+    to open whatever panel is showing. */
+export function CookbookExampleHost() {
+  const { getStudio } = useStudioAccess();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    showExample = show;
+    return () => {
+      if (showExample === show) showExample = null;
+    };
+  }, []);
+  if (!open) return null;
+  return (
+    <BookDesignerExample
+      onClose={() => setOpen(false)}
+      onUnlock={() => {
+        setOpen(false);
+        getStudio();
+      }}
+    />
+  );
+}
+
 function BookDesignerExample({ onClose, onUnlock }: { onClose: () => void; onUnlock: () => void }) {
   return (
     <Dialog
@@ -91,7 +123,7 @@ function BookDesignerExample({ onClose, onUnlock }: { onClose: () => void; onUnl
       <video
         className="mt-cp-4 block w-full rounded-xl border border-line"
         src={COOKBOOK_DEMO.src}
-        poster={COOKBOOK_DEMO.start}
+        poster={COOKBOOK_DEMO.poster}
         width={COOKBOOK_DEMO.width}
         height={COOKBOOK_DEMO.height}
         controls

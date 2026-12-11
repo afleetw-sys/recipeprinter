@@ -20,6 +20,7 @@ import { DeckSpread, NavItem, PageSheet } from "@/lib/usePrintSheets";
 import { BookPageSlot } from "@/components/print/PageRail";
 import { PendingDelete } from "@/lib/book/deletion";
 import { RecipeCardInlineEdit } from "@/lib/recipeCardLayout";
+import { CookbookExampleHost } from "@/components/print/BookDesigner";
 import { useAddDialogStore, useAddTargetStore, useBookSettingsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface DeckPaneProps {
@@ -146,6 +147,7 @@ export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpg
   const queue = useQueueStore();
   return (
     <>
+      {cookbookMode && <CookbookExampleHost />}
       {/* Center: large preview of the selected page */}
       <PrintDeck
         saveControl={({ historyFolded }) => renderPhoneSaveControl(historyFolded)}
