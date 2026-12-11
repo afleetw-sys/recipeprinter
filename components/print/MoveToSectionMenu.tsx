@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { ICON_SIZE, PlusIcon, PrintIcon } from "@/components/icons";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
+import { StudioCrown } from "@/components/print/StudioFieldGate";
 
 /** A chapter a recipe can be moved into. */
 export interface MoveToSectionOption {
@@ -109,6 +110,7 @@ export function MoveToSectionMenu({
         >
           <PlusIcon size={ICON_SIZE.sm} />
           Add chapter
+          <StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
         </button>
       )}
       {onPrintAsCards && (

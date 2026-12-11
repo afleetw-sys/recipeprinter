@@ -3594,6 +3594,35 @@
 }
 /* Under the title (and the Book / Page tabs): what the settings below
    change. */
+/* A page Studio locks (PageStudioCrown): its crown, and no "+" for lines
+   the customer can't write. */
+.recipe-page-toolbar:has(.recipe-page-toolbar__btn--crown) .recipe-page-toolbar__group--fields {
+  display: none;
+}
+
+/* The Studio line (StudioNote): the crown, then the words and their link,
+   in the note's own quiet type. */
+.recipe-config-panel__note--studio {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 0;
+}
+.recipe-config-panel__note--studio .pro-badge {
+  margin-top: 2px;
+}
+.recipe-config-panel__note-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cp-ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
 .recipe-config-panel__note {
   flex: 0 0 auto;
   /* Up under the title: the title's row is as tall as the collapse button
@@ -3844,6 +3873,8 @@ textarea.recipe-page-fields__input {
 }
 
 .recipe-photo-style__tile {
+  /* Holds a crown in its corner, as a theme tile does (Full page). */
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;

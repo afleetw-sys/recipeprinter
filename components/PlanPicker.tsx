@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { Switch } from "@/components/Controls";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
-import { PLAN_TAGLINE } from "@/lib/studioUpgradeCopy";
+import { PLAN_TAGLINE, PRO_TAGLINE_IN_BOOK, STUDIO_BOOK_TAG } from "@/lib/studioUpgradeCopy";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 
@@ -37,6 +37,7 @@ export function PlanPicker({
   onCycle,
   priceFor,
   disabled = false,
+  inBook = false,
 }: {
   plans: readonly PaidPlan[];
   selected: PaidPlan;
@@ -45,6 +46,9 @@ export function PlanPicker({
   onCycle: (cycle: ProBillingCycle) => void;
   priceFor: (plan: PaidPlan) => PlanRowPrice;
   disabled?: boolean;
+  /** Inside a cookbook (lib/upgradeOffer.ts `inBook`): Studio marked for the
+      book, Pro saying what it leaves out. */
+  inBook?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-cp-3">
@@ -70,8 +74,11 @@ export function PlanPicker({
               >
                 <span className="plan-pick__radio" aria-hidden="true" />
                 <span className="plan-pick__what">
-                  <span className="plan-pick__name">{PLAN_NAME[plan]}</span>
-                  <span className="plan-pick__tagline">{PLAN_ROW_TAGLINE[plan]}</span>
+                  <span className="plan-pick__name">
+                    {PLAN_NAME[plan]}
+                    {inBook && plan === "studio" && <span className="pro-plan-save-tag ml-cp-2">{STUDIO_BOOK_TAG}</span>}
+                  </span>
+                  <span className="plan-pick__tagline">{inBook && plan === "pro" ? PRO_TAGLINE_IN_BOOK : PLAN_ROW_TAGLINE[plan]}</span>
                 </span>
                 <span className="plan-pick__cost">
                   <span className="plan-pick__price">

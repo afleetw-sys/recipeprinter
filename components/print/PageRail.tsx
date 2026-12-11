@@ -39,7 +39,7 @@ import {
   XIcon,
 } from "@/components/icons";
 import { IconButton } from "@/components/Controls";
-import { ProBadge } from "@/components/ProBadge";
+import { ProBadge } from "@/components/ProBadge"; import { StudioCrown } from "@/components/print/StudioFieldGate";
 import { ScaledPage } from "@/components/print/ScaledPage";
 import { PendingImportRows } from "@/components/print/PendingImportRows";
 import { BACK_COVER_NAV_ID, pendingAnchorIndex, sectionDrawsNestingLine } from "@/lib/railPending";
@@ -910,7 +910,7 @@ export function PageRail(props: PageRailProps) {
                           }}
                         >
                           <PlusIcon size={ICON_SIZE.sm} />
-                          Add chapter
+                          Add chapter <StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
                         </button>
                         {addBlankPage && (
                           <button
@@ -1257,7 +1257,7 @@ export function PageRail(props: PageRailProps) {
                       "Organize recipes" wraps to two lines every time you tick
                       a recipe. The behaviour still reads: you selected some
                       recipes, you pressed Add chapter, they are in it. */}
-                  <span>Add chapter</span>
+                  <span>Add chapter</span><StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
                 </button>
               </div>
               {/* Replace: a second line under Find, so the two read as one
@@ -1588,7 +1588,7 @@ export function PageRail(props: PageRailProps) {
                           onClick={() => addSectionDivider()}
                         >
                           <PlusIcon size={ICON_SIZE.md} />
-                          Add chapter
+                          Add chapter <StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
                         </button>
                       </div>
                     </div>

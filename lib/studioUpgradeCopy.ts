@@ -131,6 +131,12 @@ export const STUDIO_MONTHLY_DIALOG_NOTE =
   "Subscribe for as long as you need. After you download your cookbook, we'll remind you that you can switch to Pro or cancel.";
 
 /** What each plan is for, under its name on a plan card. */
+/** Pro's line beside Studio inside a book: what it's for, and what it isn't. */
+export const PRO_TAGLINE_IN_BOOK = "Recipe cards only. Cookbooks need Studio.";
+
+/** Studio's mark inside a book, where it's the plan that makes the book. */
+export const STUDIO_BOOK_TAG = "Best for cookbooks";
+
 export const PLAN_TAGLINE = {
   pro: "For everyday recipe printing",
   // What it's for, not what it adds: "Everything in Pro" heads its list.

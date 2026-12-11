@@ -36,6 +36,10 @@ export interface UpgradeOffer {
       plans to pick from beside the feature's picture ("choice"), or one plan
       ("single"). */
   layout: "table" | "choice" | "single";
+  /** Offered from inside a cookbook, where both plans are on show: Studio is
+      marked as the one for a book, and Pro says plainly that cookbook design
+      and downloads aren't in it (Amelia, 2026-12-11). */
+  inBook?: boolean;
 }
 
 /** The header's Upgrade pressed inside a cookbook: both plans, opening on
@@ -71,8 +75,9 @@ export function upgradeOfferFor(
   const cookbook = isStudioTrigger(trigger);
   if (current === "pro") return cookbook || GENERAL_TRIGGERS.has(trigger) ? STUDIO_ONLY : null;
   if (cookbook) return STUDIO_ONLY;
-  const start = inCookbook || trigger === TOPBAR_IN_BOOK_TRIGGER ? "studio" : "pro";
-  return { plans: ["pro", "studio"], start, layout: GENERAL_TRIGGERS.has(trigger) ? "table" : "choice" };
+  const inBook = inCookbook || trigger === TOPBAR_IN_BOOK_TRIGGER;
+  const layout = GENERAL_TRIGGERS.has(trigger) ? "table" : "choice";
+  return inBook ? { plans: ["pro", "studio"], start: "studio", layout, inBook } : { plans: ["pro", "studio"], start: "pro", layout };
 }
 
 /** A door is general when no one feature opened it: its title and pictures

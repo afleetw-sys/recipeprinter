@@ -17,6 +17,7 @@ import type { ArtScale } from "@/lib/artScale";
 import type { AccentColor, SupperUtensil } from "@/lib/themeAccent";
 import type { FontRole, ThemeFont } from "@/lib/themeFonts";
 import type { PageLooks } from "@/lib/pageLooks";
+import { StudioNote } from "@/components/print/StudioFieldGate";
 
 interface PrintConfigPanelProps {
   configPanelRef: RefObject<HTMLElement | null>;
@@ -254,6 +255,8 @@ export function PrintConfigPanel({
         </div>
       )}
 
+      {/* What Studio adds, once, for a book its customer can't design yet. */}
+      {cookbookMode && !mobileDrawer && !customizing && <StudioNote />}
       {/* Only the Page tab says where its changes go: the panel is the
           book's unless it says otherwise. */}
       {cookbookMode && !mobileDrawer && !customizing && tabbed && tab === "page" && (

@@ -67,7 +67,7 @@ import {
 import { useDeckMobile, type useDeckScroller } from "@/lib/useDeckScroller";
 import { isPhotoOpenClick, photoDialogKey, type PhotoPress } from "@/lib/photoOpenGesture";
 import { LineSelectionToolbar } from "@/components/print/LineSelectionToolbar";
-import { TextFieldToolbar } from "@/components/print/TextFieldToolbar";
+import { TextFieldToolbar } from "@/components/print/TextFieldToolbar"; import { PageStudioCrown } from "@/components/print/StudioFieldGate";
 import { SAMPLE_LINES, lineShown } from "@/lib/bookPageSamples";
 import type { useRecipeInlineEditor } from "@/lib/useRecipeInlineEditor";
 import { PageToolbar, PageToolbarItem } from "@/components/print/PageToolbar";
@@ -1069,7 +1069,7 @@ export function PrintDeck(props: PrintDeckProps) {
               removed line's name back in front of the cook every time they
               looked at the page. Picking one puts just that line back, as its
               prompt, opened ready to type into. */}
-          {showFieldsButton && !editing && (
+          <PageStudioCrown kind={navItem.kind} />{showFieldsButton && !editing && (
             <div className="recipe-page-toolbar__group recipe-page-toolbar__group--fields">
               <button
                 ref={addMenuTriggerRef}

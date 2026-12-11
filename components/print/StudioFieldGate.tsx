@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type FocusEvent } from "react";
+import { ProBadge } from "@/components/ProBadge";
 
 /** The book tools whose words a field edits (app/print/features/upgrade/studioGate.ts). */
 export type StudioFieldTool = "cover" | "chapters";
@@ -14,12 +15,93 @@ export type StudioFieldTool = "cover" | "chapters";
  * Asking opens the Studio dialog when it says no. Outside the print page there
  * is no gate and every field is open.
  */
-const StudioFieldGateContext = createContext<(tool: StudioFieldTool) => boolean>(() => true);
+/** The page's Studio gate (app/print/features/upgrade/studioGate.ts): `ask`
+    opens the Studio dialog when it refuses; `has` only says, for marking what
+    is locked before anyone tries it (one crown on the page's toolbar). */
+export interface StudioGateValue {
+  ask: (tool: StudioTool) => boolean;
+  has: (tool: StudioTool) => boolean;
+  /** Opens the Studio dialog with no one tool behind it. */
+  getStudio: () => void;
+}
+
+/** Every book tool Studio unlocks, the fields' two and page layout. */
+export type StudioTool = StudioFieldTool | "layout";
+
+const StudioFieldGateContext = createContext<StudioGateValue>({ ask: () => true, has: () => true, getStudio: () => {} });
 
 export const StudioFieldGateProvider = StudioFieldGateContext.Provider;
 
 export function useStudioFieldGate(): (tool: StudioFieldTool) => boolean {
+  return useContext(StudioFieldGateContext).ask;
+}
+
+/** Whether this customer has a Studio tool, without asking: for drawing the
+    crown and leaving off the editable look on what they can't change. */
+export function useStudioAccess(): StudioGateValue {
   return useContext(StudioFieldGateContext);
+}
+
+/** The crown beside a book tool's control (Add chapter, Full page), only for
+    a customer who hasn't got that tool: the same crown as every paid
+    feature, Pro or Studio. */
+export function StudioCrown({ tool, tooltip, variant = "inline" }: { tool: StudioTool; tooltip: string; variant?: "inline" | "overlay" }) {
+  if (useStudioAccess().has(tool)) return null;
+  return <ProBadge variant={variant} plan="studio" tooltip={tooltip} />;
+}
+
+/** One quiet line under the Cookbook settings title for a book its customer
+    can't design: what Studio is, as the whole designer rather than a list of
+    locked parts, and a way to it. No banner (Amelia, 2026-12-11). */
+export function StudioNote() {
+  const { has, getStudio } = useStudioAccess();
+  if (has("cover")) return null;
+  return (
+    <p className="recipe-config-panel__note recipe-config-panel__note--studio">
+      <ProBadge variant="inline" plan="studio" />
+      <span>
+        Studio unlocks the full cookbook designer.{" "}
+        <button type="button" className="recipe-config-panel__note-link" onClick={getStudio}>
+          See Studio
+        </button>
+      </span>
+    </p>
+  );
+}
+
+/** The Studio tool behind a book page's words: a cover or dedication, a
+    chapter opener, a full-page photo. */
+function pageTool(kind: string): StudioTool | null {
+  return kind === "cover" ? "cover" : kind === "divider" ? "chapters" : kind === "image" ? "layout" : null;
+}
+
+/**
+ * One crown on a page's toolbar (PrintDeck) when the page is Studio's and the
+ * customer hasn't got it: first on the bar, the same on a phone (where the
+ * bar shows for the page on screen, so a tap finds it) as on a computer. It
+ * opens the Studio dialog for that page's tool. While it shows, the bar's "+"
+ * for lines they can't write is hidden (print.css).
+ */
+export function PageStudioCrown({ kind }: { kind: string }) {
+  const { has, ask } = useStudioAccess();
+  const tool = pageTool(kind);
+  if (!tool || has(tool)) return null;
+  return (
+    <div className="recipe-page-toolbar__group">
+      <button
+        type="button"
+        className="recipe-page-toolbar__btn recipe-page-toolbar__btn--icon recipe-page-toolbar__btn--crown"
+        aria-label="Design this page with Studio"
+        title="Design this page with Studio"
+        onClick={(event) => {
+          event.stopPropagation();
+          ask(tool);
+        }}
+      >
+        <ProBadge variant="inline" plan="studio" />
+      </button>
+    </div>
+  );
 }
 
 /** An onFocus for a locked field: refused, the field lets go of the focus

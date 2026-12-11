@@ -542,6 +542,7 @@ export function ProUpgradeDialog({
         </div>
         <PlanChoiceCards
           plans={offer.plans}
+          inBook={offer.inBook}
           // One period for both (Amelia, 2026-12-10), opening on the
           // default of the plan the door leads with.
           cycle={cycles[offer.start]}
@@ -674,6 +675,7 @@ export function ProUpgradeDialog({
           ) : planRows && (
             <PlanPicker
               plans={offer.plans}
+              inBook={offer.inBook}
               selected={selectedPlan}
               onSelect={switchPlan}
               cycle={selectedCycle}

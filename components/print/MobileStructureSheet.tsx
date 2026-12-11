@@ -7,6 +7,7 @@ import { BOOK_PHOTO_OPTIONS, PhotoStylePreview, type PhotoChoice } from "@/compo
 import { PhotoStyleTip, type PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import { useProjectMeta } from "@/lib/project";
 import type { Section } from "@/types/recipe";
+import { StudioCrown } from "@/components/print/StudioFieldGate";
 
 interface MobileStructureSheetProps {
   projectMeta: ReturnType<typeof useProjectMeta>;
@@ -104,6 +105,7 @@ export function MobileStructureSheet({
                       />
                       <PhotoStylePreview id={option.id} />
                       <span className="recipe-photo-style__tile-label">{option.short}</span>
+                  {option.id === "full" && <StudioCrown tool="layout" variant="overlay" tooltip="Full-page photos are part of Studio" />}
                     </SelectTile>
                   ))}
                 </div>
