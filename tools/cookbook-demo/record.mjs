@@ -71,7 +71,7 @@ const deck = demoDeck(APP, origin, D, { omit: ["d1"] });
 const PHOTO = "https://photos.recipe-demo.test/hot-honey-chicken-power-bowl.jpg";
 const LINK = "instagram.com/p/C9xQ2mLtR4k";
 await page.route("**/api/parse", async (route) => {
-  await new Promise((done) => setTimeout(done, 1100));
+  await new Promise((done) => setTimeout(done, 300));
   await route.fulfill({ status: 200, contentType: "application/json",
     body: JSON.stringify({ success: true, recipes: [{ ...deck.recipes.d1, image: PHOTO, sourceUrl: `https://www.${LINK}/` }] }) });
 });
@@ -161,28 +161,27 @@ await pause(700);
   const linkField = page.locator("[role=dialog] input").last();
   await click("paste", linkField, 0);
   await linkField.fill(LINK);
-  await pause(350);
-  await click("add", page.getByRole("button", { name: "Add", exact: true }), 1900);
+  await pause(400);
+  await click("add", page.getByRole("button", { name: "Add", exact: true }), 1500);
 
   beat("cover");
   await page.evaluate(([x, y]) => { document.getElementById("demo-cursor").style.transform = `translate(${x}px, ${y}px)`; }, [W * 0.09, H * 0.5]);
   await scrollRailTo(/^The Family Table$/);
   await click("cover-page", railItem(/^The Family Table$/), 350);
-  await click("cover-photo", page.locator("button", { hasText: /^Add photo$/ }).filter({ visible: true }).first(), 350);
-  await click("cover-layout", page.getByRole("button", { name: "Background", exact: true }), 150);
-  // The salmon bowl, the first photo offered: the pizza is the spread the
-  // video ends on, and the cookies open the Holidays chapter.
-  await click("cover-pick", page.locator("[role=dialog] button:has(img)").first(), 300);
-  await click("cover-done", page.getByRole("button", { name: "Done" }), 1100);
+  // The cover is already made (Amelia, 2026-12-11): the demo edits it, right
+  // on the page, the way a cook makes it theirs.
+  const title = page.locator(".recipe-page-slide.is-active [data-element=cover-title]").first();
+  await click("cover-edit", title, 300);
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("Our Family Table", { delay: 55 });
+  mark("cover-typed");
+  await pause(300);
+  await page.keyboard.press("Enter");
+  await pause(800);
 
   beat("chapters");
   await click("organize", page.getByRole("button", { name: /Organize/ }), 500);
-  await click("add-chapter", page.getByRole("button", { name: "Add chapter" }), 250);
-  await page.keyboard.type("Holidays", { delay: 40 });
-  await page.keyboard.press("Enter");
   await pause(300);
-  await page.mouse.click(W - 40, H - 20);
-  await pause(200);
   const bread = page.getByText(/^Chocolate Mint Cookies$/).filter({ visible: true }).first();
   const target = page.getByText(/Drag a recipe here/).first();
   const from = await pointAt(bread);
@@ -200,16 +199,15 @@ await pause(700);
   await page.mouse.up();
   mark("drop", tb);
   await page.evaluate(() => { document.getElementById("demo-cursor").style.transition = ""; });
-  await pause(800);
+  await pause(500);
   await click("back", page.getByRole("button", { name: "Back to pages" }), 700);
 
   beat("theme");
   // Classic: the most-picked paid theme (PostHog, 2026-12); the free ones
   // are picked because they're free.
-  // A layout for every recipe at once: the photo on its own page. Then down
-  // the panel to a theme, scrolled the way a person scrolls it: clicking a
-  // tile below the fold made the panel jump to it, which read as a glitch.
-  await click("layout", page.getByText("Full page", { exact: true }).filter({ visible: true }).first(), 900);
+  // Down the panel to a theme, scrolled the way a person scrolls it:
+  // clicking a tile below the fold made the panel jump to it, which read as
+  // a glitch.
   const classic = page.locator('[aria-label="Classic"]');
   await page.evaluate(([x, y]) => { document.getElementById("demo-cursor").style.transform = `translate(${x}px, ${y}px)`; }, [W * 0.87, H * 0.6]);
   await page.mouse.move(W * 0.87, H * 0.6);
@@ -224,9 +222,9 @@ await pause(700);
   await click("theme", classic, 1300);
 
   beat("ready");
-  await pointAt(page.getByRole("button", { name: /^Download/ }).first());
-  mark("download");
-  await pause(500);
+  // Open on the pizza: our own photo, full page, beside its recipe.
+  await scrollRailTo(/^Margherita Pizza$/);
+  await click("open-spread", railItem(/^Margherita Pizza$/), 700);
   // The finished book (Amelia, 2026-12-11: end on the spread, not on a page
   // being edited). The designer always marks one spread as the current one,
   // so what wouldn't print fades out here: the outline, the page toolbar,

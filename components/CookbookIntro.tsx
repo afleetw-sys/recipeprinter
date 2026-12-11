@@ -20,8 +20,7 @@ import { CookbookDemo } from "@/components/CookbookDemo";
  * contents page that recipes go into over time, so this opens an empty book
  * and the recipes go in from inside it.
  *
- * In the same box as the recipe-cards tab's import form, at its width, so the
- * two tabs match (Amelia, 2026-12-11). Above the button, the real cookbook designer at work
+ * Above the button, the real cookbook designer at work
  * (CookbookDemo), where a photo of a printed book used to be: the photo
  * showed what you get, and the designer shows how you make it, which is what
  * Studio is (Amelia, 2026-12-11). The button sits under it, not on it, so the
@@ -32,11 +31,9 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
   const offer = useCookbookOffer();
   return (
     <section aria-label="Start a cookbook" className="rp-cookbook-page animate-fade-up">
-      {/* The recipe-cards tab's own box (ImportPanel's classes), so both tabs
-          put their one thing in the same frame at the same width, and the
-          demo, the button and its price read as one piece (Amelia,
-          2026-12-11). */}
-      <div className="rp-cookbook-page__go panel rp-import-panel rp-import-panel--workspace -mx-3 p-3 lg:mx-0 lg:p-cp-6">
+      {/* No white box round it (Amelia, 2026-12-11): the demo brings its own
+          blue panel, and the button and price sit under it on the page. */}
+      <div className="rp-cookbook-page__go">
         <CookbookDemo />
         <button
           type="button"

@@ -7,9 +7,11 @@
  * tools/cookbook-demo/ records and composes it, so it can be made again when
  * the designer changes.
  *
- * Five beats, each with a short title under the video, never in it. One cut,
- * the desktop designer, for every screen: it ends close in on a finished
- * spread, which reads at phone width, and the titles carry the story there.
+ * Five beats at real speed, kept short by doing less rather than doing it
+ * quicker (Amelia, 2026-12-11): the cover and full-page photos are already
+ * set, so the demo edits rather than sets up. Each beat's title is listed
+ * beside the video, never in it. One cut, the desktop designer, for every
+ * screen: it ends close in on a finished spread, which reads at phone width.
  * A poster for its first frame shows while it loads, and one for its last is
  * what anyone who asks for less motion sees, and what a second visit to the
  * tab opens on.
@@ -32,11 +34,14 @@ export const COOKBOOK_DEMO_TITLES: Record<CookbookDemoBeat, string> = {
 /** When each beat starts, in seconds, as compose.mjs prints them. */
 const BEATS: readonly (readonly [CookbookDemoBeat, number])[] = [
   ["import", 0],
-  ["cover", 4],
-  ["chapters", 8.3],
-  ["theme", 13.2],
-  ["ready", 16.5],
+  ["cover", 4.7],
+  ["chapters", 9],
+  ["theme", 14],
+  ["ready", 16.7],
 ];
+
+/** The beats in order, for the list beside the video. */
+export const COOKBOOK_DEMO_STEPS: readonly CookbookDemoBeat[] = BEATS.map(([beat]) => beat);
 
 export const COOKBOOK_DEMO = {
   src: "/videos/cookbook-designer.mp4",

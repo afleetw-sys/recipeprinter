@@ -3922,20 +3922,29 @@
     min-height: 44px;
     padding: 0 22px;
   }
-  /* The cookbook designer playing once (CookbookDemo), where the printed
-     book's photo was. Framed like the photo was: a hairline and the card
-     radius, no shadow. Wide enough on a desktop for the app to read as the
-     app; on a phone, the full width, where it ends close in on a spread. */
+  /* The cookbook designer playing once (CookbookDemo), on its own blue
+     panel with the steps beside it (Amelia, 2026-12-11): no white box
+     round it, and the video small enough that the steps are read too. The
+     blue is the canvas the video used to carry inside itself. On a phone,
+     the video takes the width and only the step playing shows, under it. */
   .rp-cookbook-demo-figure {
     margin: 0;
-    width: min(100%, 640px);
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 14rem;
+    align-items: center;
+    gap: 2rem;
+    padding: 1.75rem 2rem;
+    border-radius: var(--cp-radius-card);
+    background: color-mix(in srgb, var(--cp-accent) 13%, var(--cp-card));
+    text-align: left;
   }
   .rp-cookbook-demo {
     position: relative;
     width: 100%;
     overflow: hidden;
-    border: 1px solid var(--cp-line);
-    border-radius: var(--cp-radius-xl);
+    border: 1px solid color-mix(in srgb, var(--cp-accent) 22%, transparent);
+    border-radius: var(--cp-radius-md);
     background: var(--cp-card);
   }
   .rp-cookbook-demo__video {
@@ -3944,28 +3953,45 @@
     height: 100%;
     object-fit: cover;
   }
-  /* The title of the beat playing: one quiet line, always in the same place
-     under the frame, so the eye learns where to glance. It fades in, never
-     slides, and holds its line's height so nothing below it moves. */
-  .rp-cookbook-demo__title {
-    margin-top: .625rem;
-    min-height: 1.5em;
-    text-align: center;
-    font-size: var(--cp-fs-small);
-    line-height: 1.5;
+  .rp-cookbook-demo__steps ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: .25rem;
+  }
+  /* The step playing in ink with an accent rule; the rest quieter. A colour
+     change, never a move, so the list holds still while it plays. */
+  .rp-cookbook-demo__step {
+    padding: .5rem 0 .5rem .875rem;
+    border-left: 2px solid color-mix(in srgb, var(--cp-accent) 20%, transparent);
+    font-size: var(--cp-fs-body);
+    line-height: 1.35;
     font-weight: 600;
     color: var(--cp-ink-soft);
+    transition: color 250ms ease, border-color 250ms ease;
   }
-  .rp-cookbook-demo__title-text {
-    display: inline-block;
-    animation: rp-cookbook-demo-title 320ms ease-out;
-  }
-  @keyframes rp-cookbook-demo-title {
-    from { opacity: 0; }
-    to { opacity: 1; }
+  .rp-cookbook-demo__step.is-current {
+    border-left-color: var(--cp-accent);
+    color: var(--cp-ink);
   }
   @media (prefers-reduced-motion: reduce) {
-    .rp-cookbook-demo__title-text { animation: none; }
+    .rp-cookbook-demo__step { transition: none; }
+  }
+  @media (max-width: 767px) {
+    .rp-cookbook-demo-figure {
+      grid-template-columns: minmax(0, 1fr);
+      gap: .875rem;
+      padding: .875rem;
+    }
+    .rp-cookbook-demo__step:not(.is-current) {
+      display: none;
+    }
+    .rp-cookbook-demo__step.is-current {
+      padding: 0;
+      border: 0;
+      text-align: center;
+    }
   }
   /* Small and quiet, in the corner: there to be found, not to be pressed. */
   .rp-cookbook-demo__replay {
@@ -3989,11 +4015,6 @@
   .rp-cookbook-demo__replay:focus-visible {
     outline: var(--cp-focus-ring);
     outline-offset: var(--cp-focus-ring-offset);
-  }
-  /* In the tab's panel, the demo fills the panel's width like the import
-     form does. */
-  .rp-cookbook-page__go .rp-cookbook-demo-figure {
-    width: 100%;
   }
   @media (max-width: 639px) {
     .rp-cookbook-page__price span {
