@@ -4,7 +4,7 @@ import { BillingToggle } from "@/components/PlanPicker";
 import { CheckIcon, ICON_SIZE } from "@/components/icons";
 import { PRO_PRICE_FALLBACKS, type ProBillingCycle } from "@/lib/proProduct";
 import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
-import { PLAN_TAGLINE, STUDIO_BENEFITS, STUDIO_CARD_REMINDER } from "@/lib/studioUpgradeCopy";
+import { PLAN_TAGLINE, STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 
@@ -76,8 +76,6 @@ export function PlanChoiceCards({
               >
                 Get {PLAN_NAME[plan]}
               </button>
-              {/* Monthly Studio's promise, where the choice is made. */}
-              {plan === "studio" && cycle === "monthly" && <p className="plan-choice__promise">{STUDIO_CARD_REMINDER}</p>}
               <hr className="plan-choice__rule" />
               <ul className="plan-choice__list">
                 {benefits.map((line) => (
