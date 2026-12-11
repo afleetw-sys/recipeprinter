@@ -183,6 +183,7 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
     singleRecipeOnly,
     cookbookMode,
     bookBought: cookbookMode && openBookBought,
+    ...(cookbookMode && openBookBought ? { bookId: cookbookProjectId } : {}),
     // Pro for sure, or remembered as Pro while the purchase SDK is still
     // loading: a Pro member's first import after a reload must not be metered
     // (or refused) in the second before their entitlement arrives.

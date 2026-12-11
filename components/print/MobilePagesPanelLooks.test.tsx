@@ -105,6 +105,30 @@ describe("phone Pages thumbnails", () => {
   });
 });
 
+describe("phone Pages panel and Escape", () => {
+  // Escape on the example cookbook dialog, opened from the Pages panel, also
+  // closed the panel under it (2026-12-11). Any dialog over the panel takes
+  // its own Escape; only an Escape nothing else handled closes the panel.
+  it("closes on its own Escape, not on one a dialog over it handled", () => {
+    const onClose = vi.fn();
+    render(<MobilePagesPanel {...panelProps({ onClose })} />);
+    const press = () => {
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        vi.advanceTimersByTime(100);
+      });
+    };
+    // A modal dialog (lib/useModalFocus) handles Escape on the document first.
+    const dialog = (event: KeyboardEvent) => event.key === "Escape" && event.preventDefault();
+    document.addEventListener("keydown", dialog);
+    press();
+    expect(onClose).not.toHaveBeenCalled();
+    document.removeEventListener("keydown", dialog);
+    press();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
 function panelProps(extra: Record<string, unknown>) {
   const sheet = {
     id: "s1",

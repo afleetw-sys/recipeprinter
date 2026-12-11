@@ -950,7 +950,7 @@ export function PageRail(props: PageRailProps) {
                       "Organize recipes" once you are there. Add keeps its noun,
                       because there it separates the button from the "Add chapter"
                       in its own overflow. */}
-                  <span>Organize</span><StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
+                  <span>Organize</span>
                   <ChevronRightIcon size={ICON_SIZE.sm} />
                 </button>
               )}

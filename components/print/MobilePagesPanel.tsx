@@ -21,7 +21,7 @@ import { useNearViewport } from "@/lib/useNearViewport";
 import { PhotoPreviewContext } from "@/lib/photoPreview";
 import type { NavItem, PageSheet } from "@/lib/usePrintSheets";
 import type { CookbookPresetId, Section } from "@/types/recipe";
-import { StudioCrown, useMutedThumb, useStudioFieldGate } from "@/components/print/StudioFieldGate";
+import { useMutedThumb, useStudioFieldGate } from "@/components/print/StudioFieldGate";
 import { BookDesignerIntro } from "@/components/print/BookDesigner";
 
 /** Puts the page count back in the top bar once the sheet has gone. */
@@ -440,7 +440,9 @@ export function MobilePagesPanel({
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") requestClose();
+      // Not an Escape a dialog over the panel already took (the example
+      // cookbook, from the Design your cookbook section).
+      if (event.key === "Escape" && !event.defaultPrevented) requestClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -1168,11 +1170,9 @@ export function MobilePagesPanel({
           {!organizing && (
             <button type="button" className="recipe-pages-view__fab-button" onClick={() => setOrganizeOn(true)}>
               <GripIcon size={ICON_SIZE.md} />
-              {/* The word and its crown on one line, as on Download. */}
-              <span className="inline-flex items-center gap-1">
-                Organize
-                <StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
-              </span>
+              {/* No crown: Organize opens for everyone, and a change in it
+                  is what asks for Studio (Amelia, 2026-12-11). */}
+              <span className="inline-flex items-center gap-1">Organize</span>
             </button>
           )}
           {addMenuOpen && (

@@ -193,8 +193,9 @@ describe("a missing or slow meter imports normally", () => {
     callCookPilotParser.mockRejectedValue(Object.assign(new Error("not-found"), { code: "functions/not-found" }));
     const { result } = setup();
     act(() => start(result.current));
-    await vi.waitFor(() => expect(result.current.items[0]?.status).toBe("ready"));
-    expect(parser).toHaveBeenCalledTimes(1);
+    // Not parsed: a card to try again (rule E1).
+    await vi.waitFor(() => expect(result.current.items[0]?.errorCode).toBe("meter_unavailable"));
+    expect(parser).not.toHaveBeenCalled();
     expect(track).toHaveBeenCalledWith(
       "import_meter_unavailable",
       expect.objectContaining({ op: "reserve", reason: "error" }),
@@ -220,7 +221,8 @@ describe("a missing or slow meter imports normally", () => {
     expect(parser).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(1);
-    await vi.waitFor(() => expect(parser).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(result.current.items[0]?.errorCode).toBe("meter_unavailable"));
+    expect(parser).not.toHaveBeenCalled();
     expect(track).toHaveBeenCalledWith(
       "import_meter_unavailable",
       expect.objectContaining({ op: "reserve", reason: "timeout" }),
@@ -311,7 +313,9 @@ describe("out of free imports", () => {
     expect(rememberedImportUsage()).toBeNull();
   });
 
-  // Rule E1: what a meter we can't reach means depends on its last answer.
+  // Rule E1: a meter we can't reach never lets a new import through
+  // (Amelia, 2026-12-11; it used to fail open). Its last answer only decides
+  // which way the cook is told: out of imports, or a card to try again.
   test.each([
     { name: "last answer was none left", last: { used: 10 }, refused: true },
     { name: "last answer had imports left", last: { used: 9 }, refused: false },
@@ -328,11 +332,12 @@ describe("out of free imports", () => {
     act(() => result.current.addText("Borscht\n2 beets\nSimmer."));
     if (refused) {
       await vi.waitFor(() => expect(onImportLimitReached).toHaveBeenCalled());
-      expect(parseText).not.toHaveBeenCalled();
     } else {
-      await vi.waitFor(() => expect(parseText).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(result.current.items[0]?.status).toBe("error"));
+      expect(result.current.items[0]?.errorCode).toBe("meter_unavailable");
       expect(onImportLimitReached).not.toHaveBeenCalled();
     }
+    expect(parseText).not.toHaveBeenCalled();
   });
 
   test("nothing is refused while the allowance isn't live, whatever the server says", () => {
@@ -369,7 +374,7 @@ describe("a link or text already counted in the 30 days", () => {
       again: { kind: "text", text: " borscht 2 beets\n\nsimmer. " },
       other: { kind: "text", text: "Stew\n1 onion" },
     },
-  ] as const)("$method: still imports after the last free one is used", async ({ parser, start, again, other }) => {
+  ] as const)("$method: the same link again is let through after the last free one is used", async ({ parser, start, again, other }) => {
     const atLimit = { mode: "enforce", allowed: true, used: 10, limit: 10, nextFreeAt: Date.UTC(2099, 0, 1) };
     callCookPilotParser.mockImplementation(async (_name: string, data: { op: string }) =>
       data.op === "reserve" ? { ...atLimit, used: 9 } : { ok: true, ...atLimit },
@@ -386,9 +391,12 @@ describe("a link or text already counted in the 30 days", () => {
     stop();
 
     act(() => result.current.remove(result.current.items[0].id));
+    // With the meter out of reach, not even a repeat is parsed (rule E1):
+    // a card to try again, not the limit dialog.
     callCookPilotParser.mockRejectedValue(new Error("offline"));
     act(() => start(result.current));
-    await vi.waitFor(() => expect(parser).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(result.current.items[0]?.errorCode).toBe("meter_unavailable"));
+    expect(parser).toHaveBeenCalledTimes(1);
     expect(onImportLimitReached).not.toHaveBeenCalled();
   });
 });

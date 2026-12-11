@@ -113,6 +113,16 @@ function isMeteredMethod(method: ImportMethod): method is MeteredMethod {
  * starts building the book, so `cookbookMode` is still false when the import
  * starts (see the pending-import effect in app/print/page.tsx).
  */
+/**
+ * Whether CookPilot's parsers can require the meter's ticket
+ * (recipePrinterImportTickets, CookPilot 261a571): every import then reserves,
+ * a Pro member's and a bought book's too, so each has a ticket to show, and
+ * the meter (not this browser) decides that they aren't counted. A bought
+ * book sends its id for the server to check. Off until that CookPilot build
+ * is deployed: an older meter would count a bought book's import.
+ */
+export const METER_TICKETS = false;
+
 export function meterGateFor(input: {
   method: ImportMethod;
   cookbookMode: boolean;
@@ -125,9 +135,12 @@ export function meterGateFor(input: {
       never metered; once it's live the 10 a month count everywhere, except in
       a bought book, which works as if on Studio (lib/access/plans.ts). */
   studioLive?: boolean;
+  /** `METER_TICKETS`. */
+  tickets?: boolean;
 }): "skip" | "reserve" {
   if (!(input.deployed ?? meterReachableHere())) return "skip";
   if (!isMeteredMethod(input.method)) return "skip";
+  if (input.tickets ?? METER_TICKETS) return "reserve";
   if (input.clientPro) return "skip";
   const intoBook = input.cookbookMode || Boolean(input.override);
   if (intoBook && (!(input.studioLive ?? STUDIO_LIVE) || (input.cookbookMode && input.bookBought))) return "skip";
@@ -652,6 +665,9 @@ export async function reserveImport(input: {
   importId: string;
   method: MeteredMethod;
   dedupeInput?: string;
+  /** A bought book this lands in, for the meter to check and not count
+      (`METER_TICKETS`). */
+  bookId?: string;
 }): Promise<Reservation> {
   const startedAt = Date.now();
   const at: { stage: MeterStage } = { stage: "load" };
@@ -671,6 +687,7 @@ export async function reserveImport(input: {
         importId: input.importId,
         method: input.method,
         ...(dedupeKey ? { dedupeKey } : {}),
+        ...(input.bookId && METER_TICKETS ? { bookId: input.bookId } : {}),
       },
       (stage) => {
         at.stage = stage;
@@ -768,6 +785,16 @@ export function importRefused(
   if (!last || !last.enforcing) return false;
   const now = usageNow(last, nowMs);
   return now.used >= now.limit;
+}
+
+/**
+ * A meter that couldn't be reached: the import isn't started (Amelia,
+ * 2026-12-11; it used to go ahead). Unless `importRefused` already says
+ * they're out, the cook gets a card to try again. Recipes they already have
+ * are untouched, and reusing one is never an import.
+ */
+export function meterUnchecked(reservation: Reservation, live: boolean = IMPORT_ALLOWANCE_LIVE): boolean {
+  return live && reservation.status === "unavailable";
 }
 
 /**

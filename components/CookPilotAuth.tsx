@@ -300,6 +300,12 @@ function startAuthSubscription(): void {
     // sign-out so the next person on a shared device isn't recorded as them.
     syncAnalyticsIdentity(nextUser?.uid ?? null);
     if (nextUser) {
+      // Recipes imported on this browser while signed out move into this
+      // account's Your recipes (lib/localRecipeHistory). Only when there are
+      // some, and after the page has settled: it loads Firestore.
+      void import("@/lib/localRecipeHistory").then(({ hasLocalHistory, adoptLocalHistory }) => {
+        if (hasLocalHistory()) window.setTimeout(() => void adoptLocalHistory(nextUser.uid), 4000);
+      });
       // Account metadata is best-effort and must never hold the sign-in UI
       // hostage. Rules allow only these harmless timestamps; server-owned
       // purchases, entitlements, grants, and roles cannot be changed here.

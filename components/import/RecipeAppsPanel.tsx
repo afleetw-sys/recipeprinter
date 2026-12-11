@@ -3,6 +3,7 @@
 import { PAPRIKA_EXPORT_GROUPS } from "@/lib/paprikaExportSteps";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
+import { useLocalHistory } from "@/lib/localRecipeHistory";
 import { LogoMark } from "@/components/Logo";
 import { CookPilotImportSource, prewarmCookPilotImport } from "@/components/CookPilotRecipePicker";
 import { SavedRecipesSource, useSavedRecipesSource } from "@/components/import/SavedRecipesSource";
@@ -530,6 +531,10 @@ export function RecipeAppsPanel({
   // Bumped when the open Paprika file changes, so the row below re-reads it.
   const [libraryNonce, setLibraryNonce] = useState(0);
   const { user, ready } = useCookPilotAuth();
+  // Signed out, the recipes this browser imported (lib/localRecipeHistory)
+  // are Your recipes until they sign in (Amelia, 2026-12-11).
+  const localHistory = useLocalHistory();
+  const yourRecipes = ready && (Boolean(user) || localHistory.length > 0);
   // /print hands in its own handler, tied to the print job it would resume. On
   // every other page "upgrade to Pro" opens the same dialog right here, rather
   // than sending the cook off to /account to find it.
@@ -742,7 +747,7 @@ export function RecipeAppsPanel({
     open("paprika");
   }
 
-  if (source === "saved" && ready && user) {
+  if (source === "saved" && yourRecipes) {
     return (
       <div className="flex flex-col gap-cp-4">
         <button
@@ -754,7 +759,7 @@ export function RecipeAppsPanel({
           {primarySource ? "Back" : "Recipe apps"}
         </button>
         <SavedRecipesSource
-          uid={user.uid}
+          uid={user?.uid ?? null}
           currentProjectId={savedRecipes?.currentProjectId}
           onAdd={savedRecipes?.onAdd ?? onAddRecipes}
           items={items}
@@ -853,7 +858,7 @@ export function RecipeAppsPanel({
         />
         {/* The cook's own recipes stay a press away when signed in, but
             quietly: the export is what this page is for. */}
-        {ready && user && (
+        {yourRecipes && (
           <button type="button" className="btn-ghost btn-compact self-start" onClick={() => open("saved")}>
             <LogoMark size={16} rounded={4} />
             Your RecipePrinter recipes
@@ -912,10 +917,10 @@ export function RecipeAppsPanel({
         {/* The cook's own recipes, from their other RecipePrinter projects:
             one more app to bring recipes from. Whenever they're signed in, on
             every page (Amelia, 2026-11-22). */}
-        {ready && user && (
+        {yourRecipes && (
           <IntegrationCard
             name="RecipePrinter"
-            description="From your cookbooks and recipe cards."
+            description={user ? "From your cookbooks and recipe cards." : "Recipes you've imported on this browser."}
             icon={<LogoMark size={26} rounded={7} />}
             action="Choose recipes"
             onOpen={() => open("saved")}

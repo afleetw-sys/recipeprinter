@@ -57,9 +57,9 @@ function sheetTool(sheet: { slots: readonly ({ kind: string } | null)[] } | unde
   return kind === "section-photo" ? "chapters" : kind ? pageTool(kind) : null;
 }
 
-/** Whether a page's thumbnail (the rail, the phone's Pages panel) is muted:
-    a page the customer can see in their theme but can't design without
-    Studio (Amelia, 2026-12-11). The page itself, on the canvas, never is. */
+/** Whether a book page is muted, in its thumbnail (the rail, the phone's
+    Pages panel) and on the canvas: a page the customer can see in their
+    theme but can't design without Studio (Amelia, 2026-12-11). */
 export function useMutedThumb(): (sheet: { slots: readonly ({ kind: string } | null)[] } | undefined) => boolean {
   const { has } = useStudioAccess();
   return (sheet) => {

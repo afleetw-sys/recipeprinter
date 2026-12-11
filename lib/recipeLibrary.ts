@@ -80,7 +80,7 @@ export type LibrarySort = "newest" | "oldest" | "edited" | "az";
 /** "all", "loose" (in no project) or a project id. */
 export type LibraryFilter = string;
 
-function libraryPath(uid: string) {
+export function libraryPath(uid: string) {
   return ["products", "recipePrinter", "users", uid, "recipes"] as const;
 }
 
@@ -171,8 +171,22 @@ async function signedInUid(): Promise<string | null> {
   return user && !user.isAnonymous ? user.uid : null;
 }
 
+/** An import as Your recipes keeps it. */
+function importedEntry(item: QueueItem, now: number): LibraryRecipeDoc {
+  const recipe = item.recipe!;
+  return {
+    recipe: { ...recipe, image: lastingImage(recipe.image) },
+    title: recipe.title || item.title || "Untitled recipe",
+    method: item.method,
+    source: item.source ?? "",
+    sourceUrl: sourceUrlOf(item, recipe),
+    importedAt: now,
+  };
+}
+
 /**
- * Keeps successful imports for a signed-in cook. Fire and forget: a failure
+ * Keeps successful imports: in Your recipes for a signed-in cook, on this
+ * browser for a signed-out one (lib/localRecipeHistory). Fire and forget: a failure
  * here never touches the import, and the recipe is still in the open project.
  */
 export async function keepImportedRecipes(items: QueueItem[]): Promise<void> {
@@ -180,7 +194,14 @@ export async function keepImportedRecipes(items: QueueItem[]): Promise<void> {
     const ready = items.filter((item) => item.recipe && !isBookPage(item));
     if (ready.length === 0) return;
     const uid = await signedInUid();
-    if (!uid) return;
+    if (!uid) {
+      // Signed out: kept on this browser, to move into Your recipes on
+      // sign-in (lib/localRecipeHistory).
+      const { rememberLocally } = await import("@/lib/localRecipeHistory");
+      const now = Date.now();
+      rememberLocally(ready.map((item) => ({ id: libraryDocIdFor(item, item.recipe!), ...importedEntry(item, now) })));
+      return;
+    }
     const [{ doc, runTransaction }, { getDb }, { stripUndefined }] = await Promise.all([
       import("firebase/firestore"),
       import("@/lib/firebase/db"),
@@ -196,14 +217,7 @@ export async function keepImportedRecipes(items: QueueItem[]): Promise<void> {
     await runTransaction(db, async (transaction) => {
       for (const item of ready) {
         const recipe = item.recipe!;
-        const entry: LibraryRecipeDoc = {
-          recipe: { ...recipe, image: lastingImage(recipe.image) },
-          title: recipe.title || item.title || "Untitled recipe",
-          method: item.method,
-          source: item.source ?? "",
-          sourceUrl: sourceUrlOf(item, recipe),
-          importedAt: now,
-        };
+        const entry = importedEntry(item, now);
         const id = libraryDocIdFor(item, recipe);
         transaction.set(doc(db, ...libraryPath(uid), id), stripUndefined(entry));
         written.push(id);

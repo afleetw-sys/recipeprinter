@@ -73,6 +73,8 @@ export interface ProLockDetail {
   /** Out of imports, signed in: Your recipes holds what they've imported
       before, to add again without an import (`openYourRecipes`). */
   reusable?: boolean;
+  /** Out of imports in a cookbook with nothing to reuse: the example cookbook. */
+  exampleBook?: boolean;
 }
 
 /**
@@ -87,13 +89,15 @@ export interface ProLockDetail {
  *   pasted text (`tryAnotherImportWay`), which no hourly limit paces.
  * - reuse: out of imports, add a recipe they already have from Your recipes
  *   (`openYourRecipes`), which is a copy, not an import.
+ * - example: out of imports in a cookbook with nothing to reuse, the example
+ *   cookbook (`openCookbookExample`), so the dialog isn't a dead end.
  * - buy_book: buy a book started before Studio once, at its original price,
  *   instead of Studio (`buyBookAndDownload`; lib/access/plans downloadOffer).
  *
  * Nothing is lost either way: revert has Undo, swap only removes the old
  * recipe once the new one lands, and solo leaves the saved job as it was.
  */
-export type ProFreeWayKind = "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse";
+export type ProFreeWayKind = "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse" | "example";
 export interface ProFreeWay {
   kind: ProFreeWayKind;
   label: string;
@@ -415,7 +419,11 @@ export function proUpgradeCopy(
       // edit…" and "Pro lets you keep importing" read as filler beside a
       // title and a list that already say it (Amelia, 2026-11-18).
       body: `You've used your ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.${back}`,
-      ...(detail.reusable ? { freeWay: { kind: "reuse", label: "Or add a recipe you've already imported" } } : {}),
+      ...(detail.reusable
+        ? { freeWay: { kind: "reuse", label: "Or add a recipe you've already imported" } }
+        : detail.exampleBook
+          ? { freeWay: { kind: "example", label: "Or see an example cookbook" } }
+          : {}),
       benefits: PRO_BENEFITS,
       ...splitBenefits([], UNLIMITED_IMPORTS_BENEFIT),
       ctaLabel: "Get Pro",
