@@ -49,7 +49,7 @@ export function PricingPlans() {
           setRequest((last) => ({ plan, cycle: chosen, n: (last?.n ?? 0) + 1 }));
           if (!Checkout) load();
         }}
-        freeTitle="No account needed to print"
+        freeNote="No account needed to print"
         freeAction={
           <Link href="/" className="btn btn-secondary w-full">
             Start printing

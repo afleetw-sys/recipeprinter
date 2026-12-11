@@ -22,7 +22,7 @@ import {
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
-import { GENERAL_UPGRADE_COPY, STUDIO_ADDS, STUDIO_ADDS_HEADING, STUDIO_BENEFITS, STUDIO_PICTURE } from "@/lib/studioUpgradeCopy";
+import { GENERAL_UPGRADE_COPY, STUDIO_ADDS, STUDIO_ADDS_HEADING, STUDIO_BENEFITS, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
 import { PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
@@ -348,8 +348,10 @@ export function ProUpgradeDialog({
   // row with its price. Before then, the dialog is as it was.
   const planRows = !gift && STUDIO_LIVE;
   // The fine print: "Cancel any time from Settings." for every plan and
-  // period, monthly Studio too (Amelia, 2026-12-10); only a sale's later
-  // price or a switch from Pro says more.
+  // period but monthly Studio, which says it's there for as long as they
+  // need and keeps the promise to remind them after their download
+  // (Amelia, 2026-12-10, the pricing refinement). A sale's later price or a
+  // switch from Pro says more.
   const disclosureFor = (studio: boolean, selectedCycle: ProBillingCycle = cycles[selectedPlan]) => (
     <p className="text-center text-cp-label text-ink-soft">
       {/* What the sale price turns into, said once, in the fine print. */}
@@ -357,7 +359,9 @@ export function ProUpgradeDialog({
         ? "Studio starts today, and you're refunded for the Pro time you haven't used."
         : saleLive && selectedCycle === "monthly"
           ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
-          : "Cancel any time from Settings."}
+          : studio && selectedCycle === "monthly"
+            ? STUDIO_MONTHLY_DIALOG_NOTE
+            : "Cancel any time from Settings."}
     </p>
   );
   const disclosure = disclosureFor(studio);
