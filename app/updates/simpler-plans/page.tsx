@@ -15,7 +15,6 @@ import {
   SIMPLER_PLANS_TITLE,
   STUDIO_LIVE,
   STUDIO_MONTHLY_PRICE,
-  STUDIO_MONTHLY_PROMISE,
 } from "@/lib/marketingFacts";
 import { absoluteUrl, breadcrumbNode, faqJsonLd, pageMetadata } from "@/lib/seo";
 
@@ -34,8 +33,6 @@ const TRAIL = [
   { name: "Simpler plans", href: SIMPLER_PLANS_PATH },
 ];
 
-const CONTACT_EMAIL = "recipeprinter@goodproblem.studio";
-
 export const metadata: Metadata = pageMetadata({
   title: SIMPLER_PLANS_TITLE,
   description:
@@ -43,75 +40,47 @@ export const metadata: Metadata = pageMetadata({
   path: SIMPLER_PLANS_PATH,
 });
 
+// Amelia's copy, 2026-12-10. Prices from lib/marketingFacts, localized by PriceText.
 const PLANS = [
-  { name: "Free", price: "$0", says: "Import any recipe and print it as a clean full page. Make and preview cookbooks, too." },
+  { name: "Free", price: "$0", says: "Import, edit and print recipes, and preview your own cookbooks." },
   {
     name: "Pro",
-    price: `${PRO_MONTHLY_PRICE} a month`,
-    says: "Beautiful 4×6 recipe cards, every theme, unlimited imports and several recipes at once.",
+    price: `${PRO_MONTHLY_PRICE}/month`,
+    says: "Everything in Free, plus unlimited imports, premium themes, customization and more printing options.",
   },
-  { name: "Studio", price: `${STUDIO_MONTHLY_PRICE} a month`, says: "Everything in Pro, plus the full cookbook designer." },
+  { name: "Studio", price: `${STUDIO_MONTHLY_PRICE}/month`, says: "Everything in Pro, plus our full cookbook designer." },
 ];
 
 const STUDIO_POINTS = [
   "Custom covers, chapters and page layouts",
-  "As many cookbooks as you like, with as many recipes as you like",
-  "Print-ready PDFs for home, a copy shop, Lulu or Blurb, yours to keep",
-  "Everything in Pro for your recipe cards",
+  "Create as many cookbooks as you like",
+  "Print-ready PDFs that are yours to keep",
+  "All the benefits of Pro",
 ];
 
-/** What existing customers keep, by what they had. Bought and unbought
-    cookbooks are told apart (Amelia's words, 2026-12-10): a bought one needs
-    no plan at all; an unbought one keeps its work and editing tools, and can
-    still be bought once at the original price, or finished with Studio
-    (Amelia, 2026-12-10: lib/access/plans downloadOffer). */
+/** What existing customers keep. A cookbook in progress is one started
+    before Studio: it can still be bought once at its original price, or
+    finished with Studio (lib/access/plans downloadOffer). */
 const KEPT: { who: string; says: string }[] = [
+  { who: "Purchased cookbooks", says: "Continue editing and downloading your purchased cookbooks without a subscription." },
   {
-    who: "Cookbooks you bought",
-    says: "They're still yours. Edit and download them whenever you like, with no subscription.",
+    who: "Cookbooks in progress",
+    says: "Finish your existing cookbook and purchase it at the original one-time price, or choose Studio.",
   },
-  {
-    who: "Cookbooks you started",
-    says: "If you started one before we introduced Studio, you keep your existing work and editing tools. Buy it once at the original price to keep it for good, or finish it with Studio.",
-  },
-  {
-    who: "Pro members",
-    says: "Your plan and price haven't changed. If you'd like Studio, upgrade from Settings and you're refunded for the Pro time you haven't used.",
-  },
-  {
-    who: "Gifts and credits",
-    says: "We continue to honor all previously purchased gifts and cookbook credits.",
-  },
+  { who: "Pro members", says: "Your existing subscription price and benefits haven't changed." },
+  { who: "Gifts and credits", says: "All previously purchased gifts and credits are still honored." },
 ];
 
+/** Only what the sections above don't already say (Amelia, 2026-12-10). */
 const FAQS = [
   {
-    question: "Do I need to do anything?",
-    answer: "No. Your recipes, cards and cookbooks are right where you left them, and anything you bought is still yours.",
+    question: "How do I switch from Pro to Studio?",
+    answer: "Upgrade from Settings in one step. You're refunded for the Pro time you haven't used.",
   },
   {
-    question: "I bought a cookbook before. Do I need Studio?",
+    question: "What happens if I cancel Studio?",
     answer:
-      "Not for that book. You can edit and download it whenever you like, with no subscription. Studio is for designing and downloading new cookbooks.",
-  },
-  {
-    question: "What happened to the cookbook I hadn't bought yet?",
-    answer:
-      "You keep your existing work and editing tools. When you're ready to download it, you can buy that cookbook once at the original one-time price and keep editing and downloading it for good, with no subscription. Or finish it with Studio if you'd rather. Any cookbook credit you have still pays for it.",
-  },
-  {
-    question: "I'm on Pro. Should I switch to Studio?",
-    answer:
-      "Only if you'd like to make cookbooks. Pro still covers everything for recipe cards. When you're ready for a book, upgrade from Settings in one step, and you're refunded for the Pro time you haven't used.",
-  },
-  {
-    question: "Can I use Studio for just one cookbook?",
-    answer: `Of course. ${STUDIO_MONTHLY_PROMISE} You can do either from Settings whenever you like.`,
-  },
-  {
-    question: "What if I cancel Studio?",
-    answer:
-      "Your cookbooks stay saved in your account, and every PDF you've downloaded is yours to keep. Studio carries on until the end of the period you've paid for, and you can pick it back up whenever you want to download or redesign a book.",
+      "Studio continues until the end of the period you've paid for. Your cookbooks stay saved in your account, every PDF you've downloaded is yours to keep, and you can come back to Studio whenever you want to download or redesign a book.",
   },
 ];
 
@@ -143,15 +112,16 @@ function Part({ id, heading, children }: { id: string; heading: string; children
   );
 }
 
-const prose = "text-cp-body leading-relaxed text-ink-soft sm:text-cp-body-lg";
+const prose = "max-w-[46rem] text-cp-body leading-relaxed text-ink-soft sm:text-cp-body-lg";
 
 export default function SimplerPlansPage() {
   if (!STUDIO_LIVE) notFound();
   return (
     <LandingFrame headerActions={<LandingCta label="Go to printer" href="/" compact />}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
-      {/* One reading column, everything aligned to it. */}
-      <article className="mx-auto flex w-full max-w-[46rem] flex-col gap-[48px] pt-cp-4 sm:pt-cp-6 lg:gap-[56px] lg:pt-[48px]">
+      {/* The pricing page's width (Amelia, 2026-12-10); paragraphs keep a
+          reading measure inside it. */}
+      <article className="mx-auto flex w-full max-w-[72rem] flex-col gap-[48px] pt-cp-4 sm:pt-cp-6 lg:gap-[56px] lg:pt-[48px]">
         <header className="flex flex-col gap-cp-4">
           <Breadcrumb trail={TRAIL} />
           <p className="text-cp-small font-bold uppercase tracking-[0.08em] text-ink-soft">Product update</p>
@@ -159,44 +129,39 @@ export default function SimplerPlansPage() {
             {SIMPLER_PLANS_TITLE}
           </h1>
           <p className={prose}>
-            RecipePrinter now has three plans, Free, Pro and Studio, and each one builds on the one before. Here&rsquo;s
-            why we made the change, what Studio adds, and how everything you already have is kept.
+            Introducing RecipePrinter Studio, our full cookbook designer, and three plans that work together.
           </p>
         </header>
 
         <Part id="simpler-why" heading="Why we changed our plans">
           <p className={prose}>
-            Since we introduced cookbooks, we&rsquo;ve heard from many of you who weren&rsquo;t sure what you needed: Pro,
-            a cookbook purchase, or both. Recipe cards and cookbooks had become two separate things to buy, and working
-            out which one you needed got in the way of actually making something.
+            Since introducing cookbooks, I&rsquo;ve heard from many customers who weren&rsquo;t sure whether they needed
+            Pro, a cookbook purchase, or both.
           </p>
           <p className={prose}>
-            So we rebuilt our plans around what you make. Each one includes everything in the plan before it, and the next
-            step is always clear.
+            To make things simpler, our plans now build on one another, making it easier to move between recipe printing
+            and cookbook design.
           </p>
         </Part>
 
-        <Part id="simpler-plans" heading="Three plans that build on each other">
-          <ul className="divide-y divide-line rounded-2xl border border-line bg-card">
+        <Part id="simpler-plans" heading="Our new plans">
+          <ul className="grid divide-y divide-line rounded-2xl border border-line bg-card md:grid-cols-3 md:divide-x md:divide-y-0">
             {PLANS.map((plan) => (
-              <li key={plan.name} className="flex flex-col gap-1 p-cp-4 sm:flex-row sm:items-baseline sm:gap-cp-5 sm:p-cp-5">
-                <span className="text-cp-body-lg font-extrabold text-ink sm:w-[5.5rem] sm:shrink-0">{plan.name}</span>
-                <span className="text-cp-body text-ink-soft sm:flex-1">{plan.says}</span>
-                <span className="text-cp-body font-bold text-ink sm:shrink-0 sm:text-right">
-                  <PriceText>{plan.price}</PriceText>
+              <li key={plan.name} className="flex flex-col gap-cp-2 p-cp-5">
+                <span className="flex items-baseline justify-between gap-cp-3">
+                  <span className="text-cp-body-lg font-extrabold text-ink">{plan.name}</span>
+                  <span className="text-cp-body font-bold text-ink">
+                    <PriceText>{plan.price}</PriceText>
+                  </span>
                 </span>
+                <span className="text-cp-body leading-relaxed text-ink-soft">{plan.says}</span>
               </li>
             ))}
           </ul>
           <p className="text-cp-body">
             <Link href="/pricing" className="font-semibold text-ink underline underline-offset-2">
-              See full pricing
+              Compare plans
             </Link>
-          </p>
-          <p className={prose}>
-            Recipe cards and cookbooks now work together, too. The recipes you import, the themes you pick and the edits
-            you make carry over between a card and a cookbook page, so you can print a few favorites today and turn them
-            into a book whenever you&rsquo;re ready, without starting over.
           </p>
         </Part>
 
@@ -211,18 +176,14 @@ export default function SimplerPlansPage() {
               src="/images/cookbook-printed-cover.jpg"
               alt="A printed, spiral-bound family cookbook made with RecipePrinter Studio"
               fill
-              sizes="(min-width: 640px) 300px, 100vw"
+              sizes="(min-width: 1152px) 460px, (min-width: 640px) 40vw, 100vw"
               className="object-cover"
             />
           </div>
-          <div className="flex flex-col gap-cp-4 p-cp-5 sm:p-cp-6">
+          <div className="flex flex-col gap-cp-4 p-cp-5 sm:p-cp-6 lg:p-[48px]">
             <h2 id="simpler-studio" className="text-cp-section-sm font-extrabold leading-[1.2] tracking-[-0.025em] text-ink">
-              Meet Studio, our full cookbook designer
+              Introducing Studio
             </h2>
-            <p className="text-cp-body leading-relaxed text-ink-soft">
-              Studio turns your recipes into a cookbook that&rsquo;s entirely yours, whether it&rsquo;s one book for the
-              family or a whole shelf of them.
-            </p>
             <ul className="flex flex-col gap-cp-2">
               {STUDIO_POINTS.map((point) => (
                 <li key={point} className="flex items-start gap-cp-2 text-cp-body text-ink">
@@ -234,16 +195,15 @@ export default function SimplerPlansPage() {
             <div>
               <CookbookStartButton />
             </div>
-            <p className="text-cp-small leading-relaxed text-ink-soft">
-              Monthly Studio is there for as long as your book takes. After you download your cookbook, we&rsquo;ll remind you that
-              you can switch to Pro or cancel.
+            <p className="max-w-[34rem] text-cp-small leading-relaxed text-ink-soft">
+              Subscribe monthly for as long as you need. We&rsquo;ll remind you that you can switch plans or cancel when
+              you download your cookbook.
             </p>
           </div>
         </section>
 
-        <Part id="simpler-kept" heading="If you were already a customer">
-          <p className={prose}>Everything you had is kept. Here&rsquo;s what that means for you.</p>
-          <dl className="grid gap-px overflow-hidden rounded-2xl border border-line bg-[var(--cp-line)] sm:grid-cols-2">
+        <Part id="simpler-kept" heading="What this means for you">
+          <dl className="grid gap-px overflow-hidden rounded-2xl border border-line bg-[var(--cp-line)] sm:grid-cols-2 lg:grid-cols-4">
             {KEPT.map((item) => (
               <div key={item.who} className="flex flex-col gap-cp-2 bg-card p-cp-5">
                 <dt className="flex items-center gap-cp-2 text-cp-body font-extrabold text-ink">
@@ -256,29 +216,18 @@ export default function SimplerPlansPage() {
           </dl>
         </Part>
 
-        <Part id="simpler-faq" heading="Questions about the change">
+        <Part id="simpler-faq" heading="Frequently asked questions">
           <FaqCards items={FAQS} />
         </Part>
 
-        <section aria-labelledby="simpler-thanks" className="flex flex-col gap-cp-4 border-t border-line pt-[40px]">
-          <h2 id="simpler-thanks" className="text-cp-section-sm font-extrabold leading-[1.2] tracking-[-0.025em] text-ink">
-            A note from me
-          </h2>
+        <section aria-label="A note from Amelia" className="flex flex-col gap-cp-4 border-t border-line pt-[40px]">
           <p className={prose}>
-            Thank you for making RecipePrinter part of your kitchen. These plans came straight out of your messages and
-            feedback, and they&rsquo;re built to make whatever you&rsquo;re making a little easier, from a single recipe card
-            to a cookbook your family keeps for years.
-          </p>
-          <p className={prose}>
-            If anything&rsquo;s unclear, or you&rsquo;d like a hand with your plan,{" "}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-ink underline underline-offset-2">
-              email us
-            </a>
-            . I&rsquo;d love to hear from you.
+            Thank you for all the feedback you&rsquo;ve shared with me as I&rsquo;ve continued to build RecipePrinter. It
+            really does help shape the product.
           </p>
           <p className="text-cp-body text-ink">
             <span className="font-extrabold">Amelia</span>
-            <span className="block text-ink-soft">Founder, RecipePrinter</span>
+            <span className="block text-ink-soft">Founder of RecipePrinter</span>
           </p>
         </section>
       </article>
