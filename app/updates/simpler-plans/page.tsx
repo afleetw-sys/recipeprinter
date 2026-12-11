@@ -76,7 +76,7 @@ const FAQS = [
   {
     question: "What happens if I cancel Studio?",
     answer:
-      "Studio continues until the end of the period you've paid for. Your cookbooks stay saved in your account, every PDF you've downloaded is yours to keep, and you can come back to Studio whenever you want to download or redesign a book.",
+      "Studio continues until the end of the period you've paid for. Your cookbooks stay saved in your account, every PDF you've downloaded is yours to keep, and you can still add and edit their recipes. Come back to Studio whenever you want to download or redesign a book.",
   },
 ];
 

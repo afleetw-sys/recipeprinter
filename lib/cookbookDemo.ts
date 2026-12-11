@@ -37,9 +37,10 @@ export const COOKBOOK_DEMO_TITLES: Record<CookbookDemoBeat, string> = {
 /** When each beat starts, in seconds, as compose.mjs prints them. */
 const BEATS: readonly (readonly [CookbookDemoBeat, number])[] = [
   ["import", 0],
-  ["chapters", 5.2],
-  ["customize", 10.3],
-  ["ready", 19.2],
+  ["chapters", 4.5],
+  ["customize", 9],
+  // As the printed book settles on the left, the start button on the right.
+  ["ready", 17.2],
 ];
 
 export const COOKBOOK_DEMO = {

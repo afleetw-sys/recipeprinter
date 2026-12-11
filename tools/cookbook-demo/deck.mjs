@@ -23,6 +23,8 @@ for (const [id, name] of Object.entries(PHOTO_FILES)) {
   execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", join(app, "tools/cookbook-demo/photos", src), "-vf", "scale=600:-2", "-q:v", "4", join(dir, `${name}.jpg`)]);
   PHOTOS[id] = "data:image/jpeg;base64," + fs.readFileSync(join(dir, `${name}.jpg`)).toString("base64");
 }
+const COVER_PHOTOS = [1, 2, 3, 4, 5, 6].map((n) =>
+  "data:image/jpeg;base64," + fs.readFileSync(join(app, `tools/cookbook-demo/photos/cover-${n}.jpg`)).toString("base64"));
 const R = (id, title, servings, time, ingredients, steps, description) => ({
   id, method: "manual", source: "handoff", status: "ready", title, addedAt: 1,
   recipe: { title, servings, totalTime: time, description, ...(PHOTOS[id] ? { image: PHOTOS[id] } : {}),
@@ -65,10 +67,12 @@ const items = [
 ];
 const meta = {
   cookbookMode: true, projectId: "demo-book-1",
-  cover: { title: "The Family Table", subtitle: "Recipes we keep coming back to", author: "The Parker Family", template: "heirloom",
-    // A finished cover to start from: adding the photo was setup to watch,
-    // not the feature (Amelia, 2026-12-11). The demo only edits it.
-    layout: "photo", imageUrl: PHOTOS.d2, photoPlacement: "background" },
+  // The book in the homepage photo (public/images/cookbook.jpeg), its six
+  // photos cropped from that picture, so the demo can end on this cover and
+  // fade into the printed one (Amelia, 2026-12-11). It starts in the default
+  // theme; the demo's Customize turns it into the printed one.
+  cover: { title: "Our Family Cookbook", subtitle: "Recipes worth keeping", author: "", edition: "Started fall 2026",
+    template: "classic", layout: "collage", gridImages: COVER_PHOTOS, photoPlacement: "background" },
   // Full-page photos from the start, for the same reason: the theme is the
   // one change the visitor watches the whole book take.
   photoStyle: "full",

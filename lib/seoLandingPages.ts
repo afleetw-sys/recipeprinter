@@ -2784,7 +2784,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         heading: "Start with the recipes you already have",
         paragraphs: [
-          "You don't need to retype anything to begin. Take a photo of a handwritten card or a scanned page, or paste the text from a Word doc, and each recipe comes out on the same clean page. Once you download the PDF it's yours, so print as many copies as the whole family needs.",
+          "You don't need to retype anything to begin. Take a photo of a handwritten card or a scanned page, or paste the text from a Word doc, and each recipe comes out on the same clean page. Then print the PDF as many times as the whole family needs.",
         ],
       },
     ],
@@ -2793,7 +2793,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How do I get copies for everyone in the family?",
         answer:
-          "Download the PDF once and keep it. Print it at home or take it to a print shop as many times as you need.",
+          "Download the PDF and print it at home or take it to a print shop as many times as you need.",
       },
       {
         question: "Can other people in the family add theirs?",
@@ -3035,7 +3035,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         ],
       },
       {
-        heading: "Pay for the book once, print as many copies as you want",
+        heading: whenStudio("Pay for the book once, print as many copies as you want", "Print as many copies as you want"),
         image: "print-cookbook",
         body:
           "You get the finished cookbook files, not one printed copy. Download US Letter for a home printer, a 3-ring binder or a copy shop's spiral binding. Or pick Lulu (coil-bound or hardcover, US Letter) or Blurb (8 × 10 hardcover), and the cover comes as its own file, the way those printers want it.",
@@ -3102,7 +3102,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: whenStudio("Can I edit my cookbook after I buy it?", `Can I keep editing my cookbook?`),
         answer:
-          whenStudio("Yes. After purchasing a cookbook, you can continue editing that cookbook and download updated versions later.", `Yes. Your cookbook is always saved, so you can keep editing it whenever you like and download an updated copy with Studio.`),
+          whenStudio("Yes. After purchasing a cookbook, you can continue editing that cookbook and download updated versions later.", `Yes. Your cookbook stays saved in your account, and you can add and edit its recipes any time. Changing its cover, chapters or layout, or downloading an updated copy, takes Studio.`),
       },
       {
         question: "Can I use my own cover or chapter page designs?",
@@ -3498,7 +3498,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: whenStudio("Can I keep editing the cookbook after I buy it?", `Can I keep editing the cookbook later?`),
         answer:
-          whenStudio("Yes. The purchase belongs to that cookbook, so you can continue editing it and download updated versions later.", `Yes. It's saved in your account, so you can keep editing it and download an updated version with Studio whenever you like.`),
+          whenStudio("Yes. The purchase belongs to that cookbook, so you can continue editing it and download updated versions later.", `Yes. It's saved in your account, so you can add and fix recipes any time. Changing its design or downloading an updated version takes Studio.`),
       },
       {
         question: "Does RecipePrinter print and ship the cookbook?",
@@ -3827,7 +3827,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I keep editing before I give it?",
         answer:
-          "Yes. Editing is always free, before and after you download, and downloading an updated copy costs nothing extra.",
+          whenStudio(
+            "Yes. Editing is always free, before and after you download, and downloading an updated copy costs nothing extra.",
+            "Yes. It stays saved, so you can keep adding recipes until you're ready to give it, and download an updated copy with Studio as often as you like.",
+          ),
       },
       {
         question: "How much does a homemade cookbook cost?",
@@ -4100,7 +4103,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I update the book after Christmas?",
         answer:
-          whenStudio("Yes. The cookbook purchase stays with that cookbook, so you can keep editing it, add newly found family recipes, and download updated PDFs later without buying it again.", `Yes. Your cookbook stays saved, so you can keep editing it, add newly found family recipes, and download an updated PDF with Studio whenever you like.`),
+          whenStudio("Yes. The cookbook purchase stays with that cookbook, so you can keep editing it, add newly found family recipes, and download updated PDFs later without buying it again.", `Yes. Your cookbook stays saved, so you can add newly found family recipes any time and download an updated PDF with Studio.`),
       },
       {
         question: "How much does a Christmas cookbook cost?",
@@ -4175,7 +4178,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Print it and give it",
-        text: "Download the finished cookbook as a PDF and print it at home or with the printer of your choice. You can keep editing the cookbook if more recipes come in later.",
+        text: whenStudio("Download the finished cookbook as a PDF and print it at home or with the printer of your choice. You can keep editing the cookbook if more recipes come in later.", "Download the finished cookbook as a PDF with Studio and print it at home or with the printer of your choice. If more recipes come in later, add them and download it again."),
       },
     ],
     featureSections: [
@@ -4961,7 +4964,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         body:
           "Your download is a print-ready PDF sized for the binding you pick: a lay-flat spiral, a hardcover, or loose pages for a binder. Print a few copies at home, take it to a copy shop, or order bound copies from Lulu or Blurb.",
         afterBody:
-          whenStudio("Keep editing after you buy and download a new version whenever you like, at no extra cost. Printing is paid to whoever prints it.", `Keep editing whenever you like and download a new version with Studio as often as you like. Printing is paid to whoever prints it.`),
+          whenStudio("Keep editing after you buy and download a new version whenever you like, at no extra cost. Printing is paid to whoever prints it.", `Your cookbook stays saved, and you can download a new version with Studio as often as you like. Printing is paid to whoever prints it.`),
       },
     ],
     comparison: {
@@ -5038,7 +5041,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I change the book after I've paid?",
         answer:
-          "Yes, with both. RecipePrinter lets you keep editing the cookbook and download a new version whenever you like. CreateMyCookbook lets you edit the book and order more copies for 90 days after an order.",
+          whenStudio(
+            "Yes, with both. RecipePrinter lets you keep editing the cookbook and download a new version whenever you like. CreateMyCookbook lets you edit the book and order more copies for 90 days after an order.",
+            "Yes, with both. With RecipePrinter Studio you can change the book and download a new version whenever you like. CreateMyCookbook lets you edit the book and order more copies for 90 days after an order.",
+          ),
       },
       {
         question: "What about Heritage Cookbook?",

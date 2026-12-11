@@ -81,7 +81,7 @@ const STUDIO_FAQS = [
   {
     question: "What happens to my cookbooks if I cancel?",
     answer:
-      "They stay saved in your account, with their covers, chapters and pages, and every PDF you've downloaded is yours to keep. Studio stays on until the end of the period you've paid for. Whenever you want to change a book's design or download it again, pick Studio back up and carry on where you left off.",
+      "They stay saved in your account, with their covers, chapters and pages, and every PDF you've downloaded is yours to keep. Studio stays on until the end of the period you've paid for. After that you can still open your books and add or edit their recipes. Whenever you want to change a book's design or download it again, pick Studio back up and carry on where you left off.",
   },
   {
     question: "Can I upgrade from Pro to Studio?",

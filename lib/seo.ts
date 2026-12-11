@@ -584,10 +584,15 @@ const STUDIO_FAQ_CHANGES: Record<string, Omit<FaqItem, "group" | "links"> | null
     question: "Does Studio cover all my cookbooks?",
     answer: "Yes. Make as many cookbooks as you like, each with as many recipes as you like, and download them whenever you want.",
   },
+  "Can I print several recipes at once?": {
+    question: "Can I print several recipes at once?",
+    answer:
+      "Yes, with RecipePrinter Pro. Add as many as you like and print them all at once, which is what most people do for a recipe binder or a week of dinners. Printing one recipe at a time is free, no account needed. Making a book of them? A cookbook takes as many recipes as you like.",
+  },
   "Does buying a cookbook give me Pro?": {
     question: "What happens to my cookbook if I cancel Studio?",
     answer:
-      "It stays saved in your account, with its cover, chapters and pages, and any PDF you downloaded is yours to keep. Studio stays on until the end of the period you've paid for. Downloading again or changing the book's design needs Studio, whenever you pick it back up.",
+      "It stays saved in your account, with its cover, chapters and pages, and any PDF you downloaded is yours to keep. Studio stays on until the end of the period you've paid for. After that you can still open it and add or edit its recipes. Changing its design or downloading it again needs Studio, whenever you pick it back up.",
   },
   "What does RecipePrinter Pro include?": {
     question: "What does RecipePrinter Pro include?",

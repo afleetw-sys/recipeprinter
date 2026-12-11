@@ -3904,12 +3904,14 @@
     padding: 0 22px;
   }
   /* The cookbook designer playing once (CookbookDemo), on its own blue
-     panel, as wide as the panel allows (Amelia, 2026-12-11). No white box
-     round it. The blue is the canvas the video used to carry inside it. */
+     panel (Amelia, 2026-12-11). No white box round it. The blue is the
+     canvas the video used to carry inside it. Kept small, a glimpse rather
+     than the page's main event (Amelia, 2026-12-11: "make it smaller"). */
   .rp-cookbook-demo-figure {
     position: relative;
     margin: 0;
     width: 100%;
+    max-width: 640px;
     padding: 1.5rem 1.5rem 2.25rem;
     border-radius: var(--cp-radius-card);
     background: color-mix(in srgb, var(--cp-accent) 13%, var(--cp-card));
@@ -3966,13 +3968,23 @@
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
   }
-  /* At the end, the caption's place holds a button to start a cookbook:
-     the button is the card, so the caption's own card steps aside. */
+  /* At the end, the printed book has moved to the video's left half, and
+     its right half holds a button to start a cookbook (Amelia,
+     2026-12-11). The button is the card, so the caption's own card steps
+     aside. Its box is the video's right half: the figure's padding, then
+     half the width between. */
   .rp-cookbook-demo__caption--action {
+    top: 1.5rem;
+    right: 1.5rem;
+    bottom: 2.25rem;
+    left: calc(1.5rem + (100% - 3rem) / 2);
+    justify-content: center;
+    max-width: none;
     padding: 0;
     background: none;
     box-shadow: none;
     overflow: visible;
+    white-space: normal;
   }
   .rp-cookbook-demo__caption--action::before {
     content: none;
@@ -3996,8 +4008,24 @@
       bottom: .5rem;
       padding: .625rem .875rem;
     }
+    .rp-cookbook-demo__caption--action {
+      top: .75rem;
+      right: .75rem;
+      bottom: 1.75rem;
+      left: calc(.75rem + (100% - 1.5rem) / 2);
+      padding: 0 .5rem;
+    }
+    /* Half a phone's video is narrow: smaller, and free to wrap. */
+    .rp-cookbook-demo__start {
+      min-height: 40px;
+      padding: 6px 12px;
+      font-size: var(--cp-fs-small);
+      white-space: normal;
+      text-align: center;
+    }
   }
-  /* Small and quiet, in the corner: there to be found, not to be pressed. */
+  /* Small and quiet, in the corner: there to be found, not to be pressed.
+     Pause while it plays, replay once it has ended. */
   .rp-cookbook-demo__replay {
     position: absolute;
     left: 10px;
