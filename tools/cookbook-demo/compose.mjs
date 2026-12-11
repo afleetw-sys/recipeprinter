@@ -37,40 +37,26 @@ const outputTime = (rec) => timeline.findIndex((r) => r >= rec) / FPS;
 // recording's 0–1 space. Between keys it eases; scale 1 is the whole app.
 const keys = [
       [0, 1, .5, .5],
-      // Import: in on the link box, then out to see the page arrive.
+      // Import: in on the link box, then across to the page it became.
       [time("add-recipes") + .1, 1, .5, .5],
       [time("add-recipes") + .6, 1.15, .5, .44],
       [time("add") + .3, 1.15, .5, .44],
-      // ...then across to the page it became, in its chapter.
       [time("add") + 1.1, 1.18, .48, .55],
-      [time("cover-page") - .5, 1.18, .48, .55],
-      // Cover: in on its title while it's retyped, held a moment after.
-      [time("cover-page") + .1, 1, .5, .5],
-      [time("cover-edit") - .2, 1, .5, .5],
-      [time("cover-edit") + .4, ...focusOn("cover-edit", 1.45)],
-      [time("cover-typed") + 1.0, ...focusOn("cover-edit", 1.45)],
-      [time("organize") - .4, 1, .5, .5],
-      // Chapters: the whole list, then in on the new chapter and the drag.
+      [time("organize") - .5, 1.18, .48, .55],
+      // Chapters: the whole list, then in on the drag.
       [time("organize") + .2, 1, .5, .5],
       [time("drag") - .3, 1, .5, .5],
       [time("drag") + .3, 1.15, .45, .58],
       [time("drop") + .5, 1.15, .45, .6],
       [time("back") - .1, 1, .5, .5],
-      // Theme: the panel and the pages together.
-      [time("theme") - .8, 1, .5, .5],
-      [time("theme"), 1.12, .62, .5],
-      [time("theme") + 1.0, 1.12, .62, .5],
-      [time("theme") + 1.4, 1, .5, .5],
+      // Customize: the whole app, so every page restyles at once, rail
+      // and all.
+      [time("theme") + 1.0, 1, .5, .5],
       // Ready: in on the finished spread, its editing marks gone, and held.
       [time("spread") + .05, 1, .5, .5],
       [time("spread") + 1.1, ...spreadView()],
       [T, ...spreadView()],
     ];
-// The camera centred on a step's target, at a given zoom.
-function focusOn(name, scale) {
-  const b = at(name).box;
-  return [scale, b.x + b.w / 2, b.y + b.h / 2];
-}
 // The camera that fills the window with the finished spread, a margin round it.
 function spreadView() {
   const b = at("spread").box;

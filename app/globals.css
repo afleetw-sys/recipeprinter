@@ -3975,23 +3975,60 @@
     display: grid;
     gap: .25rem;
   }
-  /* The step playing in ink with an accent rule; the rest quieter. A colour
-     change, never a move, so the list holds still while it plays. */
+  /* Each step says where it stands, so a change is seen without reading:
+     done ones ticked, the one playing on a white card with a bar filling
+     as it plays, the rest still to come, quieter (Amelia, 2026-12-11: with
+     every step always shown, it wasn't clear when one changed). */
   .rp-cookbook-demo__step {
-    padding: .5rem 0 .5rem .875rem;
-    border-left: 2px solid color-mix(in srgb, var(--cp-accent) 20%, transparent);
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .625rem .75rem;
+    overflow: hidden;
+    border-radius: var(--cp-radius-md);
     font-size: var(--cp-fs-body);
     line-height: 1.35;
     font-weight: 600;
     color: var(--cp-ink-soft);
-    transition: color 250ms ease, border-color 250ms ease;
+    transition: background-color 250ms ease, color 250ms ease;
+  }
+  .rp-cookbook-demo__step-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    border: 1.5px solid color-mix(in srgb, var(--cp-accent) 35%, transparent);
+    transition: background-color 250ms ease, border-color 250ms ease;
+  }
+  .rp-cookbook-demo__step.is-done .rp-cookbook-demo__step-mark {
+    border-color: var(--cp-accent);
+    background: var(--cp-accent);
+    color: var(--cp-on-accent);
   }
   .rp-cookbook-demo__step.is-current {
-    border-left-color: var(--cp-accent);
+    background: var(--cp-card);
     color: var(--cp-ink);
   }
+  .rp-cookbook-demo__step.is-current .rp-cookbook-demo__step-mark {
+    border-color: var(--cp-accent);
+    border-width: 6px;
+  }
+  .rp-cookbook-demo__step-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: var(--cp-accent);
+    transform-origin: left;
+    transform: scaleX(var(--rp-step-progress, 1));
+  }
   @media (prefers-reduced-motion: reduce) {
-    .rp-cookbook-demo__step { transition: none; }
+    .rp-cookbook-demo__step,
+    .rp-cookbook-demo__step-mark { transition: none; }
   }
   @media (max-width: 767px) {
     .rp-cookbook-demo-figure {
@@ -4003,9 +4040,7 @@
       display: none;
     }
     .rp-cookbook-demo__step.is-current {
-      padding: 0;
-      border: 0;
-      text-align: center;
+      justify-content: center;
     }
   }
   /* Small and quiet, in the corner: there to be found, not to be pressed. */
