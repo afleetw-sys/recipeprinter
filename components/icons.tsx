@@ -142,7 +142,7 @@ export const UndoIcon = (p: IconProps) => (
   </Base>
 );
 
-/** Play it again: a circle that turns back to its start. Same construction
+/** Start over: a circle that turns back to its start. Same construction
     as Lucide's rotate-ccw (ISC). The homepage's cookbook demo uses it. */
 export const ReplayIcon = (p: IconProps) => (
   <Base {...p}>
@@ -163,6 +163,26 @@ export const PauseIcon = (p: IconProps) => (
 export const PlayIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M6 3l14 9-14 9V3z" />
+  </Base>
+);
+
+/** Full screen and back, for the homepage's cookbook demo. Same construction
+    as Lucide's maximize and minimize (ISC). */
+export const ExpandIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+    <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+    <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+    <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+  </Base>
+);
+
+export const ShrinkIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+    <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+    <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+    <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
   </Base>
 );
 

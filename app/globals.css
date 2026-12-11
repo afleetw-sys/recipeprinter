@@ -3938,6 +3938,7 @@
     position: absolute;
     right: .5rem;
     bottom: .5rem;
+    z-index: 1;
     display: flex;
     align-items: center;
     gap: .625rem;
@@ -3989,28 +3990,109 @@
     background: var(--cp-card);
     border-color: var(--cp-line-strong);
   }
-  /* Pause and resume while it runs, in the same corner. */
-  .rp-cookbook-demo__pause {
+  /* Once it runs, a real player's controls (Amelia, 2026-12-11): pause,
+     start over, a slider, the time and full screen, on one card along the
+     bottom. Shown while the pointer is over the video or a control has
+     focus, and always on a touch screen, which can't hover. */
+  .rp-cookbook-demo__controls {
     position: absolute;
-    left: .625rem;
-    bottom: .625rem;
+    left: .5rem;
+    right: .5rem;
+    bottom: .5rem;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 36px;
+    padding: 0 4px;
+    border: 1px solid var(--cp-line);
+    border-radius: var(--cp-radius-md);
+    background: var(--cp-card);
+    box-shadow: var(--cp-shadow-md);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+  }
+  .rp-cookbook-demo:hover .rp-cookbook-demo__controls,
+  .rp-cookbook-demo:focus-within .rp-cookbook-demo__controls {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  @media (hover: none) {
+    .rp-cookbook-demo__controls {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+  .rp-cookbook-demo__control {
+    flex: none;
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
-    border: 1px solid var(--cp-line);
-    border-radius: 999px;
-    background: var(--cp-card);
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: var(--cp-radius-sm);
+    background: none;
     color: var(--cp-ink-soft);
-    transition: color 150ms ease, border-color 150ms ease;
+    transition: color 150ms ease, background-color 150ms ease;
   }
-  .rp-cookbook-demo__pause:hover {
+  .rp-cookbook-demo__control:hover {
     color: var(--cp-ink);
-    border-color: var(--cp-line-strong);
+    background: var(--cp-overlay-hover);
   }
-  .rp-cookbook-demo__pause:focus-visible {
+  .rp-cookbook-demo__control:focus-visible,
+  .rp-cookbook-demo__scrub:focus-visible {
     outline: var(--cp-focus-ring);
     outline-offset: var(--cp-focus-ring-offset);
+  }
+  .rp-cookbook-demo__scrub {
+    flex: 1;
+    min-width: 0;
+    margin: 0 6px;
+    accent-color: var(--cp-accent);
+    cursor: pointer;
+  }
+  .rp-cookbook-demo__time {
+    flex: none;
+    padding-right: 4px;
+    font-size: var(--cp-fs-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--cp-ink-soft);
+  }
+  /* The caption steps up above the bar whenever the bar shows. */
+  .rp-cookbook-demo__caption {
+    transition: bottom 150ms ease;
+  }
+  .rp-cookbook-demo:hover .rp-cookbook-demo__caption,
+  .rp-cookbook-demo:focus-within .rp-cookbook-demo__caption {
+    bottom: calc(.5rem + 36px + .375rem);
+  }
+  @media (hover: none) {
+    .rp-cookbook-demo[data-running] .rp-cookbook-demo__caption {
+      bottom: calc(.5rem + 36px + .375rem);
+    }
+  }
+  /* Full screen: the whole frame, video, caption and bar together, with
+     the video letterboxed on the page colour. */
+  .rp-cookbook-demo:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    border: 0;
+    border-radius: 0;
+    background: var(--cp-page);
+  }
+  .rp-cookbook-demo:fullscreen .rp-cookbook-demo__video {
+    object-fit: contain;
+  }
+  .rp-cookbook-demo:fullscreen .rp-cookbook-demo__controls {
+    left: 50%;
+    right: auto;
+    bottom: 1.5rem;
+    width: min(720px, calc(100% - 3rem));
+    transform: translateX(-50%);
+  }
+  .rp-cookbook-demo:fullscreen .rp-cookbook-demo__caption {
+    right: 1.5rem;
+    bottom: calc(1.5rem + 36px + .75rem);
   }
   @media (max-width: 767px) {
     .rp-cookbook-demo-figure {
@@ -4028,11 +4110,13 @@
       padding: 0 10px;
       font-size: var(--cp-fs-caption);
     }
-    .rp-cookbook-demo__pause {
-      left: .4rem;
-      bottom: .4rem;
-      width: 30px;
-      height: 30px;
+    .rp-cookbook-demo__controls {
+      left: .375rem;
+      right: .375rem;
+      bottom: .375rem;
+    }
+    .rp-cookbook-demo__time {
+      display: none;
     }
   }
   @media (max-width: 639px) {
