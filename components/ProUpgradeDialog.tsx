@@ -343,15 +343,13 @@ export function ProUpgradeDialog({
   // beside it (Amelia, 2026-12-10, after Canva's): every plan offered is a
   // row with its price. Before then, the dialog is as it was.
   const planRows = !gift && STUDIO_LIVE;
-  // The fine print: billing terms, or monthly Studio's promise.
+  // The fine print: "Cancel any time from Settings." for every plan and
+  // period, monthly Studio too (Amelia, 2026-12-10); only a sale's later
+  // price or a switch from Pro says more.
   const disclosureFor = (studio: boolean, selectedCycle: ProBillingCycle = cycles[selectedPlan]) => (
     <p className="text-center text-cp-label text-ink-soft">
-      {/* What the sale price turns into, said once, in the fine print.
-          Monthly Studio's promise replaces "cancel any time", which it
-          already says. */}
-      {planRows && studio && selectedCycle === "monthly" && !onSwitchPlan
-        ? STUDIO_MONTHLY_PROMISE
-        : studio && onSwitchPlan
+      {/* What the sale price turns into, said once, in the fine print. */}
+      {studio && onSwitchPlan
         ? "Studio starts today, and you're refunded for the Pro time you haven't used."
         : saleLive && selectedCycle === "monthly"
           ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`

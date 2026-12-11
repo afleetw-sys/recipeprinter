@@ -139,7 +139,7 @@ export function FreePlanCards({
                 ),
                 studio: (
                   <p className="text-center text-cp-label text-ink-soft">
-                    {billingCycle === "monthly" ? STUDIO_MONTHLY_PROMISE : "Cancel any time."}
+                    Cancel any time.
                   </p>
                 ),
               }}
