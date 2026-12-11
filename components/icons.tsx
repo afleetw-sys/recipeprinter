@@ -151,6 +151,21 @@ export const ReplayIcon = (p: IconProps) => (
   </Base>
 );
 
+/** Pause and play, for the homepage's cookbook demo. Same construction as
+    Lucide's pause and play (ISC). */
+export const PauseIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="6" y="4" width="4" height="16" rx="1" />
+    <rect x="14" y="4" width="4" height="16" rx="1" />
+  </Base>
+);
+
+export const PlayIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M6 3l14 9-14 9V3z" />
+  </Base>
+);
+
 export const ArrowRightIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 12h14" />
