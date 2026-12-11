@@ -3,7 +3,7 @@
 import { BillingToggle } from "@/components/PlanPicker";
 import { CheckIcon, ICON_SIZE } from "@/components/icons";
 import { PRO_PRICE_FALLBACKS, type ProBillingCycle } from "@/lib/proProduct";
-import { PRO_BENEFITS, STUDIO_BENEFITS } from "@/lib/planBenefits";
+import { PLAN_ADDS_HEADING, PRO_BENEFITS, STUDIO_ADDS } from "@/lib/planBenefits";
 import { PLAN_TAGLINE, STUDIO_MONTHLY_NOTE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
@@ -13,13 +13,14 @@ const PLAN_NAME: Record<PaidPlan, string> = { pro: "Pro", studio: "Studio" };
 /**
  * Pro and Studio as a pricing table (Amelia, 2026-12-10, after a reference
  * she liked): each plan its own card with its name, what it's for, its
- * price, its button near the top, then a rule and what it includes. Used by
+ * price as the strongest thing in it and its button straight under, then a
+ * rule and, quieter, what it adds over the plan below it. Used by
  * the upgrade dialog whenever it offers both plans (lib/upgradeOffer.ts
  * "choice": the header's Upgrade, Settings, a limit both plans lift).
  *
- * One Annual / Monthly switch above both cards sets both prices (Amelia,
- * 2026-12-10). Studio, the plan that includes the other, carries the
- * stronger outline.
+ * One Monthly / Yearly switch, centred above both cards since it sets both
+ * prices (Amelia, 2026-12-10). The two cards look alike: neither is greyed
+ * out or outlined harder than the other.
  */
 export function PlanChoiceCards({
   plans,
@@ -48,10 +49,12 @@ export function PlanChoiceCards({
 
   return (
     <div className="flex flex-col gap-cp-4">
-      <BillingToggle cycle={cycle} onCycle={onCycle} />
+      <div className="plan-choice__cycle">
+        <BillingToggle cycle={cycle} onCycle={onCycle} />
+      </div>
       <div className="plan-choice">
         {plans.map((plan) => {
-          const benefits = plan === "studio" ? STUDIO_BENEFITS : PRO_BENEFITS;
+          const benefits = plan === "studio" ? STUDIO_ADDS : PRO_BENEFITS;
           return (
             <section
               key={plan}
@@ -68,25 +71,26 @@ export function PlanChoiceCards({
               <p className="plan-choice__billing">
                 {cycle === "annual" ? `Billed yearly at ${yearlyOf(plan)}` : plan === "studio" ? STUDIO_MONTHLY_NOTE : "Billed monthly"}
               </p>
-              <hr className="plan-choice__rule" />
-              <ul className="plan-choice__list">
-                {benefits.map((line) => (
-                  <li key={line}>
-                    <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
-                    {line}
-                  </li>
-                ))}
-              </ul>
-              {/* At the card's foot, so both plans' buttons line up
-                  whatever the length of their lists (Amelia, 2026-12-10). */}
+              {/* Under the price, so the name, what it's for, the price
+                  and the button read as one (Amelia, 2026-12-10). */}
               <button
                 type="button"
-                className="btn btn-primary mt-auto w-full"
+                className="btn btn-primary w-full"
                 disabled={busy}
                 onClick={() => onChoose(plan, cycle)}
               >
                 Get {PLAN_NAME[plan]}
               </button>
+              <hr className="plan-choice__rule" />
+              <h4 className="plan-choice__adds">{PLAN_ADDS_HEADING[plan]}:</h4>
+              <ul className="plan-choice__list">
+                {benefits.map((line) => (
+                  <li key={line}>
+                    <CheckIcon size={ICON_SIZE.xs} className="mt-[3px] shrink-0" />
+                    {line}
+                  </li>
+                ))}
+              </ul>
             </section>
           );
         })}

@@ -512,7 +512,9 @@ export function ProUpgradeDialog({
           <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:balance]">
             {shownTitle}
           </h2>
-          {shownBody && (
+          {/* The general dialog has no line under its title: the cards say
+              it (Amelia, 2026-12-10). A lock's line says why it opened. */}
+          {shownBody && !general && (
             <p className="mt-cp-2 text-cp-body text-ink-soft">
               {shownBody}
               {freeWay && onFreeWay && (

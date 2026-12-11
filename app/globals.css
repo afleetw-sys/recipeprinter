@@ -647,7 +647,7 @@
 .plan-choice__price {
   margin: 14px 0 0;
   color: var(--cp-ink);
-  font-size: var(--cp-fs-dialog-title);
+  font-size: var(--cp-fs-price);
   font-weight: 850;
   line-height: 1.2;
 }
@@ -657,7 +657,7 @@
   font-weight: 600;
 }
 .plan-choice__billing {
-  margin: 2px 0 14px;
+  margin: 2px 0 16px;
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-label);
 }
@@ -667,22 +667,37 @@
   font-size: var(--cp-fs-label);
 }
 .plan-choice__rule {
-  margin: 16px 0 12px;
+  margin: 20px 0 14px;
   border: 0;
   border-top: 1px solid var(--cp-line);
+}
+/* The Monthly / Yearly switch sets both cards, so it sits centred over
+   the pair rather than over Pro. */
+.plan-choice__cycle {
+  display: flex;
+  justify-content: center;
+}
+/* What a plan adds: a small heading, then a quieter list. The price and
+   button are the decision; this is the detail behind it. */
+.plan-choice__adds {
+  margin: 0 0 8px;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-caption);
+  font-weight: 700;
 }
 .plan-choice__list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: 0 0 20px;
+  gap: 6px;
+  margin: 0;
 }
 .plan-choice__list li {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-small);
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+  line-height: 1.4;
 }
 
 /* With Studio live, both cards share one hierarchy (Amelia, 2026-12-10):
