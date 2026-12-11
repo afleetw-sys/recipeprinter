@@ -50,11 +50,12 @@ const DOWNLOAD_BENEFIT = "Download print-ready PDFs that are yours to keep";
 export const STUDIO_BENEFITS = [PRO_INCLUDED_BENEFIT, DESIGN_BENEFIT, BOOKS_BENEFIT, DOWNLOAD_BENEFIT];
 
 const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; lead: string | null }> = {
-  studio_cover: { title: "Design your cover with RecipePrinter Studio", lead: DESIGN_BENEFIT },
-  studio_chapters: { title: "Organize your book into chapters with Studio", lead: DESIGN_BENEFIT },
-  studio_layout: { title: "Lay out your pages your way with Studio", lead: DESIGN_BENEFIT },
-  studio_download: { title: "Download your cookbook with RecipePrinter Studio", lead: DOWNLOAD_BENEFIT },
-  studio_large_book: { title: "Make your cookbook as big as you like with Studio", lead: null },
+  // "Upgrade to" and what's locked, like the Pro locks (Amelia, 2026-12-10).
+  studio_cover: { title: "Upgrade to design your cover", lead: DESIGN_BENEFIT },
+  studio_chapters: { title: "Upgrade to add chapters", lead: DESIGN_BENEFIT },
+  studio_layout: { title: "Upgrade to choose your page layouts", lead: DESIGN_BENEFIT },
+  studio_download: { title: "Upgrade to download your cookbook", lead: DOWNLOAD_BENEFIT },
+  studio_large_book: { title: "Upgrade to add more recipes to your cookbook", lead: null },
   studio_general: { title: "Make cookbooks with RecipePrinter Studio", lead: null },
 };
 
