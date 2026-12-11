@@ -2,44 +2,53 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ICON_SIZE, ReplayIcon } from "@/components/icons";
-import { COOKBOOK_DEMO, COOKBOOK_DEMO_PHONE_QUERY, type CookbookDemoCut } from "@/lib/cookbookDemo";
+import {
+  COOKBOOK_DEMO,
+  COOKBOOK_DEMO_TITLES,
+  cookbookDemoBeatAt,
+  type CookbookDemoBeat,
+} from "@/lib/cookbookDemo";
 
 /** Once per visit: coming back to the tab opens on the finished book, with
     the replay button, rather than running the whole thing again. */
 let playedThisVisit = false;
 
-function subscribeTo(query: string) {
-  return (onChange: () => void) => {
-    const list = window.matchMedia(query);
-    list.addEventListener("change", onChange);
-    return () => list.removeEventListener("change", onChange);
-  };
+function subscribeMotion(onChange: () => void) {
+  const list = window.matchMedia("(prefers-reduced-motion: reduce)");
+  list.addEventListener("change", onChange);
+  return () => list.removeEventListener("change", onChange);
 }
-const subscribePhone = subscribeTo(COOKBOOK_DEMO_PHONE_QUERY);
-const subscribeMotion = subscribeTo("(prefers-reduced-motion: reduce)");
 
 /** Asked for less motion, or to save data: the finished frame, still. */
 function holdStill(): boolean {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return true;
+  const connection = (
+    navigator as Navigator & { connection?: { saveData?: boolean } }
+  ).connection;
   return Boolean(connection?.saveData);
 }
 
 /**
- * The cookbook designer, playing once (Amelia, 2026-12-11): a theme
- * restyling every page, a recipe's layout changing, and a new chapter with a
- * recipe moved into it. It reads as the app at work, so it wears no player: no
- * controls, no sound, no big play button, no timeline. It starts the first time the Cookbook tab is on
- * screen, stops on its last frame, and a small replay button plays it again.
+ * The cookbook designer, playing once (Amelia, 2026-12-11): a recipe imported
+ * from a link, the cover, a new chapter, the theme, and the finished book. It
+ * reads as the app at work, so it wears no player: no controls, no sound, no
+ * big play button, no timeline. A short title under it names each beat as it
+ * plays, so nobody has to follow the pointer to know what happened; the
+ * titles are page text (lib/cookbookDemo.ts), never part of the video.
+ * It starts the first time the Cookbook tab is on screen, stops on the
+ * finished spread, and a small replay button plays it again.
  *
  * Nothing loads until it plays (`preload="none"`), and it only exists on the
  * Cookbook tab, so the Recipe cards tab never downloads it.
  */
 export function CookbookDemo() {
-  const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(COOKBOOK_DEMO_PHONE_QUERY).matches, () => false);
-  const reducedMotion = useSyncExternalStore(subscribeMotion, holdStill, () => false);
-  const cut: CookbookDemoCut = phone ? "phone" : "desktop";
-  const demo = COOKBOOK_DEMO[cut];
+  const reducedMotion = useSyncExternalStore(
+    subscribeMotion,
+    holdStill,
+    () => false,
+  );
+  const demo = COOKBOOK_DEMO;
   const frameRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   // Whether this mount will play by itself; decided once, on mount.
@@ -48,6 +57,26 @@ export function CookbookDemo() {
   // The replay button waits for the first run to finish; with nothing to
   // run first, it's there from the start.
   const [canReplay, setCanReplay] = useState(!autoplay);
+  // The title under the video. Before it plays, the first; once it has
+  // played (or never will), the last, matching the finished frame.
+  const [beat, setBeat] = useState<CookbookDemoBeat>(() =>
+    autoplay ? demo.firstBeat : demo.lastBeat,
+  );
+
+  // Follow the playhead while playing: timeupdate alone fires only about four
+  // times a second, late enough to see a title change after its action.
+  useEffect(() => {
+    if (!playing) return;
+    const video = videoRef.current;
+    if (!video) return;
+    let frame = 0;
+    const tick = () => {
+      setBeat(cookbookDemoBeatAt(video.currentTime));
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(frame);
+  }, [playing]);
 
   useEffect(() => {
     if (!autoplay || reducedMotion) return;
@@ -65,7 +94,7 @@ export function CookbookDemo() {
     );
     observer.observe(frame);
     return () => observer.disconnect();
-  }, [autoplay, reducedMotion, cut]);
+  }, [autoplay, reducedMotion]);
 
   function replay() {
     const video = videoRef.current;
@@ -75,41 +104,56 @@ export function CookbookDemo() {
     video.play().catch(() => undefined);
   }
 
+  const shownBeat = reducedMotion ? demo.lastBeat : beat;
+
   return (
-    <div
-      ref={frameRef}
-      // Spelled out whole: Tailwind keeps only class names it can find written.
-      className={phone ? "rp-cookbook-demo rp-cookbook-demo--phone" : "rp-cookbook-demo"}
-      style={{ aspectRatio: `${demo.width} / ${demo.height}` }}
-    >
-      <video
-        // A new element per cut: a phone turned sideways past the breakpoint
-        // swaps the recording rather than stretching the other one.
-        key={cut}
-        ref={videoRef}
-        className="rp-cookbook-demo__video"
-        src={demo.src}
-        poster={autoplay && !reducedMotion ? demo.start : demo.end}
-        width={demo.width}
-        height={demo.height}
-        muted
-        playsInline
-        preload="none"
-        disablePictureInPicture
-        disableRemotePlayback
-        aria-label="The RecipePrinter cookbook designer: the Classic theme restyles every page, a recipe switches to a stacked layout, and a Holidays chapter is added with a recipe moved into it."
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => {
-          setPlaying(false);
-          setCanReplay(true);
-        }}
-      />
-      {!playing && (canReplay || reducedMotion) && (
-        <button type="button" className="rp-cookbook-demo__replay" onClick={replay} aria-label="Play the cookbook designer demo again">
-          <ReplayIcon size={ICON_SIZE.md} />
-        </button>
-      )}
-    </div>
+    <figure className="rp-cookbook-demo-figure">
+      <div
+        ref={frameRef}
+        className="rp-cookbook-demo"
+        style={{ aspectRatio: `${demo.width} / ${demo.height}` }}
+      >
+        <video
+          ref={videoRef}
+          className="rp-cookbook-demo__video"
+          src={demo.src}
+          poster={autoplay && !reducedMotion ? demo.start : demo.end}
+          width={demo.width}
+          height={demo.height}
+          muted
+          playsInline
+          preload="none"
+          disablePictureInPicture
+          disableRemotePlayback
+          aria-label="The RecipePrinter cookbook designer: a recipe imported from a link becomes a cookbook page, a photo goes on the cover, a Holidays chapter is added with a recipe moved into it, and the Classic theme and full-page photos restyle the whole book."
+          onPlay={() => {
+            setBeat(cookbookDemoBeatAt(videoRef.current?.currentTime ?? 0));
+            setPlaying(true);
+          }}
+          onPause={() => setPlaying(false)}
+          onEnded={() => {
+            setPlaying(false);
+            setCanReplay(true);
+          }}
+        />
+        {!playing && (canReplay || reducedMotion) && (
+          <button
+            type="button"
+            className="rp-cookbook-demo__replay"
+            onClick={replay}
+            aria-label="Play the cookbook designer demo again"
+          >
+            <ReplayIcon size={ICON_SIZE.md} />
+          </button>
+        )}
+      </div>
+      {/* Not a live region: the video's label already says all of it, and a
+          title read out every few seconds would talk over the page. */}
+      <figcaption className="rp-cookbook-demo__title">
+        <span key={shownBeat} className="rp-cookbook-demo__title-text">
+          {COOKBOOK_DEMO_TITLES[shownBeat]}
+        </span>
+      </figcaption>
+    </figure>
   );
 }
