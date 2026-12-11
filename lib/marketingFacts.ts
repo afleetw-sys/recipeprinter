@@ -51,11 +51,11 @@ export const SIMPLER_PLANS_TITLE = "A simpler way to use RecipePrinter";
  * paragraphs: per book before Studio, Studio after (with monthly's promise).
  */
 export const COOKBOOK_COST_SENTENCE = STUDIO_LIVE
-  ? `Making and previewing a cookbook is free, with as many recipes as you like. Downloading it and designing its cover, chapters and pages is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_MONTHLY_PROMISE}`
+  ? `RecipePrinter Studio is the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month. You can start a cookbook and preview your own pages before you subscribe. ${STUDIO_MONTHLY_PROMISE}`
   : `Previewing a cookbook is free with up to ${FREE_COOKBOOK_RECIPES} recipes. ${COOKBOOK_PRICE_FALLBACK} for that book lets you download it and add more.`;
 /** The same, short, for a table cell or a heading's neighbour. */
 export const COOKBOOK_COST_SHORT = STUDIO_LIVE
-  ? `Free to make and preview; Studio (${STUDIO_MONTHLY_PRICE}/mo) to download`
+  ? `With RecipePrinter Studio (${STUDIO_MONTHLY_PRICE}/mo)`
   : `${FREE_COOKBOOK_RECIPES}-recipe preview free; ${COOKBOOK_PRICE_FALLBACK} to download or add more`;
 
 /** The Pro first-cookbook discount, as a whole percent (20), from the two prices. */

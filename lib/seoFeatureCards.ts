@@ -91,7 +91,7 @@ export const PRINT_CARDS: FeatureCard[] = [
     heading: "Cookbook builder",
     image: "bound-cookbook",
     body:
-      `Sort your recipes into chapters and choose a cover, and RecipePrinter builds the table of contents and page numbers. Print it at home for a 3-ring binder, or send it to a print shop for a spiral-bound or hardcover book. ${STUDIO_LIVE ? "Make and preview it free; RecipePrinter Studio lets you download it." : `Preview up to ${FREE_COOKBOOK_RECIPES} recipes free; ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more recipes. It's separate from RecipePrinter Pro.`}`,
+      `Sort your recipes into chapters and choose a cover, and RecipePrinter builds the table of contents and page numbers. Print it at home for a 3-ring binder, or send it to a print shop for a spiral-bound or hardcover book. ${STUDIO_LIVE ? "RecipePrinter Studio, the full cookbook designer, lets you design it and download it ready to print." : `Preview up to ${FREE_COOKBOOK_RECIPES} recipes free; ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more recipes. It's separate from RecipePrinter Pro.`}`,
   },
 ];
 
