@@ -49,9 +49,14 @@ const keys = [
       [time("drag") + .3, 1.15, .45, .58],
       [time("drop") + .5, 1.15, .45, .6],
       [time("back") - .1, 1, .5, .5],
-      // Customize: the whole app, so every page restyles at once, rail
-      // and all.
-      [time("theme") + 1.0, 1, .5, .5],
+      // Customize: the spread and the panel together, the theme, then
+      // Customize and its colours.
+      [time("open-spread") + .4, 1, .5, .5],
+      [time("theme"), 1.1, .62, .5],
+      [time("customize-open") + .2, 1.1, .62, .5],
+      // In on the recipe page and the colours together while they change.
+      [time("customize-open") + .9, 1.4, .7, .38],
+      [time("accent") + 1.2, 1.4, .7, .38],
       // Ready: in on the finished spread, its editing marks gone, and held.
       [time("spread") + .05, 1, .5, .5],
       [time("spread") + 1.1, ...spreadView()],
@@ -88,8 +93,11 @@ html,body{margin:0;width:${S.w}px;height:${S.h}px;overflow:hidden;background:#e2
 // quarter second; the screencast catches two or three frames of it, which
 // read as a glitch. A quick crossfade across it instead: any longer and the
 // two screens sit on top of each other.
+// Opening a spread from the rail moves the desk to it in one frame; the same
+// short crossfade reads as turning to the page.
 const fades = [
   [time("back") + .1, time("back") + .45],
+  [time("open-spread") + .05, time("open-spread") + .5],
 ];
 const out = join(D, "out");
 fs.rmSync(out, { recursive: true, force: true });

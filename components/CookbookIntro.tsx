@@ -34,7 +34,7 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
       {/* No white box round it (Amelia, 2026-12-11): the demo brings its own
           blue panel, and the button and price sit under it on the page. */}
       <div className="rp-cookbook-page__go">
-        <CookbookDemo />
+        <CookbookDemo busy={busy} onStart={onStart} />
         <button
           type="button"
           className="btn btn-primary rp-cookbook-page__start"

@@ -9,7 +9,9 @@
  *
  * Four beats at real speed, kept short by doing less rather than doing it
  * quicker (Amelia, 2026-12-11): the cover and full-page photos are already
- * set, and "Customize everything" is three themes restyling an open spread.
+ * set, and "Customize everything" is a theme, then into Customize for its
+ * colours, on the recipe just imported. The last beat ends on that spread
+ * with a button to start a cookbook where its caption would be.
  * Each beat's title is a caption over the video's corner, never in it. One cut, the desktop designer, for every
  * screen: it ends close in on a finished spread, which reads at phone width.
  * A poster for its first frame shows while it loads, and one for its last is
@@ -27,15 +29,17 @@ export const COOKBOOK_DEMO_TITLES: Record<CookbookDemoBeat, string> = {
   import: "Import recipes from anywhere",
   chapters: "Organize with chapters",
   customize: "Customize everything",
-  ready: "Ready to print",
+  // Not a caption: the last beat is the finished spread, and in its place
+  // a button that starts one (Amelia, 2026-12-11).
+  ready: "Start my cookbook",
 };
 
 /** When each beat starts, in seconds, as compose.mjs prints them. */
 const BEATS: readonly (readonly [CookbookDemoBeat, number])[] = [
   ["import", 0],
-  ["chapters", 5.3],
-  ["customize", 10.4],
-  ["ready", 17.8],
+  ["chapters", 5.2],
+  ["customize", 10.3],
+  ["ready", 19.2],
 ];
 
 export const COOKBOOK_DEMO = {

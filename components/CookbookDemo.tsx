@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ICON_SIZE, ReplayIcon } from "@/components/icons";
+import { ArrowRightIcon, ICON_SIZE, ReplayIcon } from "@/components/icons";
 import {
   COOKBOOK_DEMO,
   COOKBOOK_DEMO_TITLES,
@@ -42,7 +42,13 @@ function holdStill(): boolean {
  * Nothing loads until it plays (`preload="none"`), and it only exists on the
  * Cookbook tab, so the Recipe cards tab never downloads it.
  */
-export function CookbookDemo() {
+export function CookbookDemo({
+  busy,
+  onStart,
+}: {
+  busy: boolean;
+  onStart: () => void;
+}) {
   const reducedMotion = useSyncExternalStore(
     subscribeMotion,
     holdStill,
@@ -151,11 +157,28 @@ export function CookbookDemo() {
           2026-12-11). Not a live region: the video's label already says
           all of it, and a step read out every few seconds would talk over
           the page. */}
-      <figcaption className="rp-cookbook-demo__caption">
-        <span key={shownBeat} className="rp-cookbook-demo__caption-text">
-          {COOKBOOK_DEMO_TITLES[shownBeat]}
-        </span>
-      </figcaption>
+      {shownBeat === "ready" ? (
+        // The finished spread: no caption, a way to start one instead.
+        <figcaption className="rp-cookbook-demo__caption rp-cookbook-demo__caption--action">
+          <button
+            key={shownBeat}
+            type="button"
+            className="btn btn-primary rp-cookbook-demo__start"
+            onClick={onStart}
+            disabled={busy}
+            aria-busy={busy || undefined}
+          >
+            {COOKBOOK_DEMO_TITLES.ready}
+            <ArrowRightIcon size={ICON_SIZE.md} />
+          </button>
+        </figcaption>
+      ) : (
+        <figcaption className="rp-cookbook-demo__caption">
+          <span key={shownBeat} className="rp-cookbook-demo__caption-text">
+            {COOKBOOK_DEMO_TITLES[shownBeat]}
+          </span>
+        </figcaption>
+      )}
     </figure>
   );
 }

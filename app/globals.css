@@ -4000,8 +4000,26 @@
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
   }
+  /* At the end, the caption's place holds a button to start a cookbook:
+     the button is the card, so the caption's own card steps aside. */
+  .rp-cookbook-demo__caption--action {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .rp-cookbook-demo__caption--action::before {
+    content: none;
+  }
+  .rp-cookbook-demo__start {
+    min-height: 44px;
+    padding: 0 20px;
+    box-shadow: var(--cp-shadow-md);
+    animation: rp-cookbook-demo-caption 300ms ease-out;
+  }
   @media (prefers-reduced-motion: reduce) {
-    .rp-cookbook-demo__caption-text { animation: none; }
+    .rp-cookbook-demo__caption-text,
+    .rp-cookbook-demo__start { animation: none; }
   }
   @media (max-width: 767px) {
     .rp-cookbook-demo-figure {
