@@ -55,7 +55,6 @@ import {
 } from "@/lib/pageLooks";
 import { photoScaleVars, type PhotoScale } from "@/lib/photoScale";
 import { useQuietTheme } from "@/lib/bookTheme";
-import { useBacksUpsideDown } from "@/lib/backsUpsideDown";
 
 /**
  * A physical sheet rendered at true page size, scaled down by `scale` on
@@ -217,7 +216,6 @@ function ScaledPageBody({
   // `presetCardDims`). A plain card project keeps its own fixed page.
   const bookPreset = getCookbookPreset(preset);
   const quietTheme = useQuietTheme();
-  const backsUpsideDown = useBacksUpsideDown();
   const photoFocus = usePhotoFocus();
   const wantsPhotoPreview = useWantsPhotoPreview();
   const dims = cookbookMode ? presetCardDims(bookPreset) : PAGE_DIMS[size];
@@ -755,7 +753,6 @@ function ScaledPageBody({
             ...photoScaleVars(photoScale),
           }}
           data-double-sided={doubleSided ? "true" : "false"}
-          data-backs-upside-down={doubleSided && backsUpsideDown ? "true" : undefined}
         >
           <div
             className={`recipe-card-set recipe-card-set--${size} recipe-template--${template}`}
