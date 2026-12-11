@@ -188,11 +188,18 @@ function lockTitle(reason: ProLockReason, trigger: string, detail: ProLockDetail
       return "This one's a Pro theme";
     case "card_size":
       return `Upgrade to ${lockVerb(trigger)} 4×6 recipe cards`;
+    // What's locked and that upgrading is the way through (Amelia,
+    // 2026-12-10, after "Upgrade to print 4×6 recipe cards"). The theme's
+    // own title already says both.
     case "multi_recipe":
-      return trigger === "add_more_recipes" ? "Room for more recipes with Pro" : "Print the whole stack at once";
+      return trigger === "add_more_recipes"
+        ? "Upgrade to add more recipes"
+        : `Upgrade to ${lockVerb(trigger)} several recipes at once`;
     case "font_size": {
       const changed = detail.customized ?? [];
-      return changed.length && changed.length <= 2 ? `Love the new ${listOf(changed)}?` : "Love your custom look?";
+      return changed.length && changed.length <= 2
+        ? `Upgrade to ${lockVerb(trigger)} your new ${listOf(changed)}`
+        : `Upgrade to ${lockVerb(trigger)} your custom look`;
     }
   }
 }
@@ -465,7 +472,7 @@ export function proUpgradeCopy(
     return {
       // An invitation, not "that's a lot": nobody should feel told off for
       // using the app (Amelia, 2026-11-16).
-      title: "Unlimited imports with Pro",
+      title: "Upgrade for unlimited imports",
       // What happened and when it comes back, nothing more: "you can still
       // edit…" and "Pro lets you keep importing" read as filler beside a
       // title and a list that already say it (Amelia, 2026-11-18).
@@ -480,7 +487,7 @@ export function proUpgradeCopy(
   if (trigger === IMAGE_IMPORT_LIMIT_TRIGGER) {
     return {
       // Says it's a limit that was reached, not only what Pro offers.
-      title: "More photo imports with Pro",
+      title: "Upgrade to import more photos",
       body: `The free plan imports ${IMAGE_IMPORTS_PER_HOUR_FREE} photos an hour, and this hour's are used. Pro imports up to ${IMAGE_IMPORTS_PER_HOUR_PRO} an hour.`,
       benefits: PRO_BENEFITS,
       ...splitBenefits([]),
@@ -494,7 +501,7 @@ export function proUpgradeCopy(
   // moment, and it isn't what was clicked.
   if (trigger === REMOVE_BRANDING_TRIGGER) {
     return {
-      title: "Print without the RecipePrinter line",
+      title: "Upgrade to print without our branding",
       benefits: [NO_BRANDING_BENEFIT, ...PRO_BENEFITS.filter((b) => b !== NO_BRANDING_BENEFIT)],
       ...splitBenefits([], NO_BRANDING_BENEFIT),
       ctaLabel: "Get Pro and continue",
@@ -546,8 +553,6 @@ export function forBothPlans(text: string | undefined): string | undefined {
     .replace(/\bGet Pro\b/g, "Upgrade")
     .replace(/\bcome with Pro\b/g, "come with Pro and Studio")
     .replace(/\bpart of Pro\b/g, "part of Pro and Studio")
-    .replace(/\ba Pro theme\b/g, "a premium theme")
-    .replace(/\bPro touches\b/g, "premium touches")
     .replace(/\bPro adds\b/g, "Pro and Studio add")
     .replace(/\bPro imports\b/g, "Pro and Studio import");
 }
