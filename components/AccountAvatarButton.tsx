@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { signOutOnPurpose } from "@/lib/sessionEnd";
-import { readPendingCode } from "@/lib/emailCodePending";
+import { claimPendingCodeResume } from "@/lib/emailCodePending";
 import {
   AppleIcon,
   BookIcon,
@@ -264,7 +264,7 @@ export default function AccountAvatarButton({
   // A code was emailed before this page loaded: back to the sign-in dialog,
   // which reopens on the code step (lib/emailCodePending).
   useEffect(() => {
-    if (ready && !uid && readPendingCode()) setLogin((current) => current ?? {});
+    if (ready && !uid && claimPendingCodeResume()) setLogin((current) => current ?? {});
   }, [ready, uid]);
 
   const closeMenu = useCallback(() => setOpen(false), []);
