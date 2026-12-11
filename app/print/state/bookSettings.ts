@@ -10,6 +10,7 @@
  */
 import { useCallback, useMemo, useState } from "react";
 import { usePromoCreditSetting } from "@/lib/promoCredit";
+import { useBacksUpsideDownSetting } from "@/lib/backsUpsideDown";
 import { settingsFromSaved, type BookSettings } from "@/lib/book/settings";
 import { artScaleVars, type ArtScale } from "@/lib/artScale";
 import type { FontScale } from "@/lib/fontScale";
@@ -48,6 +49,9 @@ export function useBookSettings(params: { get(name: string): string | null }) {
       account is offered it (set in useArrivalPass), and the box, per device. */
   const [promoCreditOffered, setPromoCreditOffered] = useState(false);
   const [promoCreditSetting, setPromoCreditSetting] = usePromoCreditSetting();
+  /** Two-sided backs printed turned round, for cards fed back in by hand
+      (lib/backsUpsideDown.tsx). Per device: it follows the printer. */
+  const [backsUpsideDown, setBacksUpsideDown] = useBacksUpsideDownSetting();
   const themeLook = useMemo(() => lookFor(themeLooks, template), [themeLooks, template]);
 
   /** One change to the current theme's look. */
@@ -98,6 +102,7 @@ export function useBookSettings(params: { get(name: string): string | null }) {
     artRootStyle: artScaleVars(themeLook.artScale),
     brandHidden, setBrandHidden,
     promoCreditOffered, setPromoCreditOffered, promoCreditSetting, setPromoCreditSetting,
+    backsUpsideDown, setBacksUpsideDown,
     setFontScale, setArtScale, setPhotoScale, setAccent, setPosterColor, setUtensil, setStacked, setBackground, setTitleFont, setTextFont, resetThemeLook,
     applySaved,
   };

@@ -14681,6 +14681,25 @@ img[data-photo-zoom] {
     outline: none !important;
   }
 
+  /* Backs upside down (lib/backsUpsideDown.tsx): every back turned 180
+     degrees, for a card fed back in the end that lines up. `rotate`, not
+     `transform`, so it adds to any transform a theme already gives the card.
+
+     One card to a page: the card sits centred on its page, so turning it on
+     its own centre is the same as turning the page.
+
+     Two to a sheet: the sheet turns as a whole, about the centre of the PAPER
+     (8.5 x 11in, `@page rp-twoup-letter`), not of the 10.5in box, so the top
+     card's back lands behind it once the sheet is fed back in the other end
+     first. */
+  .recipe-print-preview[data-backs-upside-down="true"] .recipe-card-page--back .recipe-card {
+    rotate: 180deg;
+  }
+  .rp-twoup[data-backs-upside-down="true"] .rp-twoup__page--back {
+    rotate: 180deg;
+    transform-origin: 50% 5.5in;
+  }
+
   /* Safari: the same unsplittable cards and pages as the one-card print (see
      "On Safari, a recipe card is never fragmented" above), for the same
      reason: WebKit paginates against a page height of its own, and a card cut

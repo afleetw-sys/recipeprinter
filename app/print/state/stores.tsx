@@ -46,6 +46,7 @@ import { useRecipeChoiceLifecycle, useRecipeChoiceState } from "@/app/print/stat
 import { useBookSortLifecycle, useBookSortState } from "@/app/print/state/bookSort";
 import { useAddTarget } from "@/app/print/state/importLanding";
 import { PromoCreditProvider } from "@/lib/promoCredit";
+import { BacksUpsideDownProvider } from "@/lib/backsUpsideDown";
 
 type Queue = ReturnType<typeof useQueue>;
 type PrintJob = ReturnType<typeof usePrintJob>;
@@ -205,7 +206,17 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
       <PromoCreditProvider
         on={bookSettings.promoCreditOffered && bookSettings.promoCreditSetting && !projectMeta.meta.cookbookMode}
       >
-        {children}
+        {/* Two-sided backs turned round for printing (lib/backsUpsideDown.tsx). */}
+        <BacksUpsideDownProvider
+          on={
+            bookSettings.promoCreditOffered &&
+            bookSettings.backsUpsideDown &&
+            bookSettings.doubleSided &&
+            !projectMeta.meta.cookbookMode
+          }
+        >
+          {children}
+        </BacksUpsideDownProvider>
       </PromoCreditProvider>
     </>
   );
