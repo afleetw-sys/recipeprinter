@@ -3938,18 +3938,13 @@
     padding: 0 22px;
   }
   /* The cookbook designer playing once (CookbookDemo), on its own blue
-     panel with the steps beside it (Amelia, 2026-12-11): no white box
-     round it, and the video small enough that the steps are read too. The
-     blue is the canvas the video used to carry inside itself. On a phone,
-     the video takes the width and only the step playing shows, under it. */
+     panel, as wide as the panel allows (Amelia, 2026-12-11). No white box
+     round it. The blue is the canvas the video used to carry inside it. */
   .rp-cookbook-demo-figure {
+    position: relative;
     margin: 0;
     width: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 14rem;
-    align-items: center;
-    gap: 2rem;
-    padding: 1.75rem 2rem;
+    padding: 1.5rem 1.5rem 2.25rem;
     border-radius: var(--cp-radius-card);
     background: color-mix(in srgb, var(--cp-accent) 13%, var(--cp-card));
     text-align: left;
@@ -3968,55 +3963,44 @@
     height: 100%;
     object-fit: cover;
   }
-  .rp-cookbook-demo__steps ol {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    gap: .25rem;
-  }
-  /* Each step says where it stands, so a change is seen without reading:
-     done ones ticked, the one playing on a white card with a bar filling
-     as it plays, the rest still to come, quieter (Amelia, 2026-12-11: with
-     every step always shown, it wasn't clear when one changed). */
-  .rp-cookbook-demo__step {
-    position: relative;
+  /* One step at a time, on a card hanging off the video's bottom-right
+     corner, so it never covers the middle of what's playing. The text fades
+     in when the step changes; the bar under it fills as the step plays. */
+  .rp-cookbook-demo__caption {
+    position: absolute;
+    right: .75rem;
+    bottom: .75rem;
     display: flex;
     align-items: center;
-    gap: .75rem;
-    padding: .625rem .75rem;
+    gap: .625rem;
+    max-width: calc(100% - 1.5rem);
+    padding: .75rem 1.125rem;
     overflow: hidden;
     border-radius: var(--cp-radius-md);
-    font-size: var(--cp-fs-body);
-    line-height: 1.35;
-    font-weight: 600;
-    color: var(--cp-ink-soft);
-    transition: background-color 250ms ease, color 250ms ease;
-  }
-  .rp-cookbook-demo__step-mark {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 999px;
-    border: 1.5px solid color-mix(in srgb, var(--cp-accent) 35%, transparent);
-    transition: background-color 250ms ease, border-color 250ms ease;
-  }
-  .rp-cookbook-demo__step.is-done .rp-cookbook-demo__step-mark {
-    border-color: var(--cp-accent);
-    background: var(--cp-accent);
-    color: var(--cp-on-accent);
-  }
-  .rp-cookbook-demo__step.is-current {
     background: var(--cp-card);
+    box-shadow: var(--cp-shadow-md);
+    font-size: var(--cp-fs-body);
+    line-height: 1.3;
+    font-weight: 600;
     color: var(--cp-ink);
+    white-space: nowrap;
   }
-  .rp-cookbook-demo__step.is-current .rp-cookbook-demo__step-mark {
-    border-color: var(--cp-accent);
-    border-width: 6px;
+  .rp-cookbook-demo__caption::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--cp-accent);
   }
-  .rp-cookbook-demo__step-bar {
+  .rp-cookbook-demo__caption-text {
+    animation: rp-cookbook-demo-caption 300ms ease-out;
+  }
+  @keyframes rp-cookbook-demo-caption {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+  .rp-cookbook-demo__caption-bar {
     position: absolute;
     left: 0;
     right: 0;
@@ -4027,26 +4011,22 @@
     transform: scaleX(var(--rp-step-progress, 1));
   }
   @media (prefers-reduced-motion: reduce) {
-    .rp-cookbook-demo__step,
-    .rp-cookbook-demo__step-mark { transition: none; }
+    .rp-cookbook-demo__caption-text { animation: none; }
   }
   @media (max-width: 767px) {
     .rp-cookbook-demo-figure {
-      grid-template-columns: minmax(0, 1fr);
-      gap: .875rem;
-      padding: .875rem;
+      padding: .75rem .75rem 1.75rem;
     }
-    .rp-cookbook-demo__step:not(.is-current) {
-      display: none;
-    }
-    .rp-cookbook-demo__step.is-current {
-      justify-content: center;
+    .rp-cookbook-demo__caption {
+      right: .5rem;
+      bottom: .5rem;
+      padding: .625rem .875rem;
     }
   }
   /* Small and quiet, in the corner: there to be found, not to be pressed. */
   .rp-cookbook-demo__replay {
     position: absolute;
-    right: 10px;
+    left: 10px;
     bottom: 10px;
     display: grid;
     place-items: center;

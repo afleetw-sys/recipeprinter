@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { CheckIcon, ICON_SIZE, ReplayIcon } from "@/components/icons";
+import { ICON_SIZE, ReplayIcon } from "@/components/icons";
 import {
   COOKBOOK_DEMO,
-  COOKBOOK_DEMO_STEPS,
   COOKBOOK_DEMO_TITLES,
   cookbookDemoBeatAt,
   type CookbookDemoBeat,
@@ -40,7 +39,7 @@ function holdStill(): boolean {
  * The cookbook designer, playing once (Amelia, 2026-12-11): a recipe imported
  * from a link, the cover, a new chapter, the theme, and the finished book. It
  * reads as the app at work, so it wears no player: no controls, no sound, no
- * big play button, no timeline. The steps listed beside it mark each beat as
+ * big play button, no timeline. A caption on its corner names each beat as
  * it plays, so nobody has to follow the pointer to know what happened; the
  * titles are page text (lib/cookbookDemo.ts), never part of the video.
  * It starts the first time the Cookbook tab is on screen, stops on the
@@ -65,7 +64,7 @@ export function CookbookDemo() {
   // The replay button waits for the first run to finish; with nothing to
   // run first, it's there from the start.
   const [canReplay, setCanReplay] = useState(!autoplay);
-  // The step marked beside the video. Before it plays, the first; once it has
+  // The step captioned on the video. Before it plays, the first; once it has
   // played (or never will), the last, matching the finished frame.
   const [beat, setBeat] = useState<CookbookDemoBeat>(() =>
     autoplay ? demo.firstBeat : demo.lastBeat,
@@ -120,7 +119,6 @@ export function CookbookDemo() {
   }
 
   const shownBeat = reducedMotion ? demo.lastBeat : beat;
-  const shownIndex = COOKBOOK_DEMO_STEPS.indexOf(shownBeat);
 
   return (
     <figure ref={figureRef} className="rp-cookbook-demo-figure">
@@ -166,52 +164,16 @@ export function CookbookDemo() {
           </button>
         )}
       </div>
-      {/* The five steps beside the video, the one playing marked, so the
-          story reads at a glance without following the pointer. Not a live
-          region: the video's label already says all of it, and a step read
-          out every few seconds would talk over the page. On a phone, only
-          the step playing shows, under the video. */}
-      <figcaption className="rp-cookbook-demo__steps">
-        <ol>
-          {COOKBOOK_DEMO_STEPS.map((step, index) => {
-            const state =
-              index < shownIndex
-                ? "is-done"
-                : index === shownIndex
-                  ? "is-current"
-                  : "is-upcoming";
-            return (
-              <li
-                key={step}
-                // Spelled out whole: Tailwind keeps only class names it can find written.
-                className={
-                  state === "is-done"
-                    ? "rp-cookbook-demo__step is-done"
-                    : state === "is-current"
-                      ? "rp-cookbook-demo__step is-current"
-                      : "rp-cookbook-demo__step is-upcoming"
-                }
-                aria-current={state === "is-current" ? "step" : undefined}
-              >
-                <span
-                  className="rp-cookbook-demo__step-mark"
-                  aria-hidden="true"
-                >
-                  {state === "is-done" && <CheckIcon size={ICON_SIZE.xs} />}
-                </span>
-                <span className="rp-cookbook-demo__step-text">
-                  {COOKBOOK_DEMO_TITLES[step]}
-                </span>
-                {state === "is-current" && (
-                  <span
-                    className="rp-cookbook-demo__step-bar"
-                    aria-hidden="true"
-                  />
-                )}
-              </li>
-            );
-          })}
-        </ol>
+      {/* One step at a time, on a card over the video's corner (Amelia,
+          2026-12-11), with a bar filling as it plays, so a change is seen
+          without reading. Not a live region: the video's label already says
+          all of it, and a step read out every few seconds would talk over
+          the page. */}
+      <figcaption className="rp-cookbook-demo__caption">
+        <span key={shownBeat} className="rp-cookbook-demo__caption-text">
+          {COOKBOOK_DEMO_TITLES[shownBeat]}
+        </span>
+        <span className="rp-cookbook-demo__caption-bar" aria-hidden="true" />
       </figcaption>
     </figure>
   );
