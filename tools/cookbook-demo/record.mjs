@@ -1,37 +1,44 @@
 // Records the homepage Cookbook tab's demo from the real /print designer, on
 // the sample book in deck.mjs. Frames come from Chrome's screencast, so they
 // are what the app drew; a pointer is drawn where each real click lands.
-// Every step's time and target box go to steps-<cut>.json, which
+// Every step's time and target box go to steps.json, which
 // compose.mjs reads to frame the recording and zoom in on each action.
 //
-// Needs a local dev server with Studio on and the book grandfathered (so
-// the design tools are open and the header says Download):
-//   NEXT_PUBLIC_STUDIO_LIVE=true NEXT_PUBLIC_STUDIO_LAUNCHED_AT=2027-01-01T00:00:00Z npm run dev -- -p 3330
+// It records as a Studio member (account.mjs: an emulator account, never a
+// real one), so it shows what a member sees, with nothing locked. Needs a
+// local dev server with Studio launched:
+//   NEXT_PUBLIC_STUDIO_LIVE=true NEXT_PUBLIC_STUDIO_LAUNCHED_AT=2026-12-01T00:00:00Z npm run dev -- -p 3330
 //
-//   node tools/cookbook-demo/record.mjs desktop|phone [origin]
+//   DEMO_AUTH=9197 DEMO_FIRESTORE=8181 node tools/cookbook-demo/record.mjs [origin]
 //
-// Never point it at production (analytics) or import anything (ScraperAPI):
-// the book arrives by hand-off link.
-import { chromium, devices } from "playwright";
+// Never point it at production (analytics). The book arrives by hand-off
+// link, and the one recipe imported on camera is answered inside this
+// browser (`/api/parse` and its photo are stubbed), so nothing is fetched and
+// ScraperAPI is never billed.
+//
+// Each beat is marked "beat:<id>"; compose.mjs turns those into the title
+// times the homepage shows beside the video (lib/cookbookDemo.ts).
+import { chromium } from "playwright";
 import fs from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { deckUrl } from "./deck.mjs";
+import { demoDeck } from "./deck.mjs";
+import { studioMember } from "./account.mjs";
 
-const cut = process.argv[2] ?? "desktop";
-const origin = process.argv[3] ?? "http://localhost:3330";
-const phone = cut === "phone";
+
+const origin = process.argv[2] ?? "http://localhost:3330";
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const D = join(tmpdir(), "cookbook-demo");
-const FR = join(D, `raw-${cut}`);
+const FR = join(D, "raw");
 fs.rmSync(FR, { recursive: true, force: true });
 fs.mkdirSync(FR, { recursive: true });
 
-const browser = await chromium.launch();
-const ctx = await browser.newContext(phone
-  ? { ...devices["iPhone 13"], viewport: { width: 390, height: 680 } }
-  : { viewport: { width: 1120, height: 700 }, deviceScaleFactor: 2 });
+// Without forcing the scale factor, headless Chrome's screencast sends
+// CSS-pixel frames whatever the context's deviceScaleFactor, and the
+// compositor's zooms blew them up soft.
+const browser = await chromium.launch({ args: ["--force-device-scale-factor=2"] });
+const ctx = await browser.newContext({ viewport: { width: 1120, height: 700 }, deviceScaleFactor: 2 });
 // A returning visitor's designer: the one-time hints (swipe up, sign in to
 // save, the gift banner) already seen.
 await ctx.addInitScript(() => {
@@ -41,16 +48,46 @@ await ctx.addInitScript(() => {
 });
 const page = await ctx.newPage();
 const { width: W, height: H } = page.viewportSize();
-await page.goto(deckUrl(APP, origin, D));
+
+// Sign in as a Studio member, the way a cook does.
+const member = await studioMember();
+await page.goto(`${origin}/`);
+const accountButton = page.getByRole("button", { name: "Open account or sign in" });
+await accountButton.waitFor();
+await page.waitForTimeout(2500);
+await accountButton.click();
+await page.getByRole("button", { name: "Continue with email" }).click();
+const emailField = page.locator('input[type="email"]').first();
+await emailField.fill(member.email);
+await emailField.press("Enter");
+await page.getByRole("button", { name: "Use my password instead" }).click();
+await page.locator('input[type="password"]').fill(member.password);
+await page.getByRole("button", { name: "Sign in", exact: true }).click();
+await page.getByRole("button", { name: "Open account menu" }).waitFor({ timeout: 20000 });
+
+// The recipe imported on camera: the chicken bowl, from a social post. The
+// parse answers after a beat, as a real one does, so the importing state shows.
+const deck = demoDeck(APP, origin, D, { omit: ["d1"] });
+const PHOTO = "https://photos.recipe-demo.test/hot-honey-chicken-power-bowl.jpg";
+const LINK = "instagram.com/p/C9xQ2mLtR4k";
+await page.route("**/api/parse", async (route) => {
+  await new Promise((done) => setTimeout(done, 1100));
+  await route.fulfill({ status: 200, contentType: "application/json",
+    body: JSON.stringify({ success: true, recipes: [{ ...deck.recipes.d1, image: PHOTO, sourceUrl: `https://www.${LINK}/` }] }) });
+});
+await page.route(PHOTO, (route) => route.fulfill({ status: 200, contentType: "image/jpeg", body: fs.readFileSync(join(D, "chicken-bowl.jpg")) }));
+// Signing in can still be settling; a load it aborts is retried once.
+await page.waitForTimeout(1500);
+await page.goto(deck.url).catch(() => page.waitForTimeout(1500).then(() => page.goto(deck.url)));
 await page.waitForTimeout(8000);
-// Not the designer: the dev badge, and the prompts a signed-out visitor sees.
+// Not the designer: the dev badge.
 await page.addStyleTag({ content: `
   nextjs-portal, [data-nextjs-toast] { display: none !important; }
   #demo-cursor { position: fixed; z-index: 2147483647; left: 0; top: 0; pointer-events: none;
-    transition: transform 560ms cubic-bezier(.45,0,.2,1); transform: translate(${W * 0.62}px, ${H * 0.72}px); }
-  #demo-cursor svg { display: ${phone ? "none" : "block"}; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
+    transition: transform 340ms cubic-bezier(.45,0,.2,1); transform: translate(${W * 0.62}px, ${H * 0.72}px); }
+  #demo-cursor svg { display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
   #demo-cursor .ring { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%;
-    background: rgba(34,48,58,.16); border: 2px solid rgba(34,48,58,.35); opacity: ${phone ? 1 : 0}; transform: scale(${phone ? 0 : .4}); }
+    background: rgba(34,48,58,.16); border: 2px solid rgba(34,48,58,.35); opacity: 0; transform: scale(.4); }
   #demo-cursor.click .ring { animation: demo-ring 480ms ease-out; }
   @keyframes demo-ring { 0% { opacity: .9; transform: scale(.5); } 100% { opacity: 0; transform: scale(1.5); } }
 `});
@@ -63,10 +100,6 @@ await page.evaluate(() => {
 });
 const hide = () => page.evaluate(() => {
   document.querySelectorAll("nextjs-portal").forEach((el) => el.remove());
-  for (const el of document.querySelectorAll("button, a, span, p")) {
-    const t = (el.textContent || "").trim();
-    if (/^Upgrade$|Buy once for|Sign in to save/.test(t)) (el.closest("button,a") || el).style.visibility = "hidden";
-  }
 }).catch(() => {});
 const hideTimer = setInterval(hide, 150);
 
@@ -86,7 +119,7 @@ async function pointAt(locator) {
   const b = await locator.boundingBox();
   const x = b.x + b.width / 2, y = b.y + b.height / 2;
   await page.evaluate(([x, y]) => { document.getElementById("demo-cursor").style.transform = `translate(${x}px, ${y}px)`; }, [x, y]);
-  await pause(600);
+  await pause(380);
   await page.mouse.move(x, y);
   return { x, y, b };
 }
@@ -94,72 +127,146 @@ async function click(name, locator, after = 900) {
   const { b } = await pointAt(locator);
   mark(name, b);
   await page.evaluate(() => { const c = document.getElementById("demo-cursor"); c.classList.remove("click"); void c.offsetWidth; c.classList.add("click"); });
-  await (phone ? locator.tap() : locator.click());
+  await locator.click();
   await pause(after);
 }
 
-await cdp.send("Page.startScreencast", { format: "jpeg", quality: 90, everyNthFrame: 1 });
+const beat = (id) => mark(`beat:${id}`);
+const rail = page.locator(".recipe-page-rail");
+const railItem = (text) => rail.getByText(text).filter({ visible: true }).first();
+async function scrollRailTo(text) {
+  for (let i = 0; i < 14 && !(await railItem(text).count()); i++) {
+    await page.mouse.move(W * 0.09, H * 0.6);
+    await page.mouse.wheel(0, /The Family Table/.test(String(text)) ? -400 : 400);
+    await pause(120);
+  }
+}
+
+{
+  // The scene before the camera rolls: the Weeknight Dinners chapter chosen,
+  // so the import lands in it.
+  await scrollRailTo(/^Weeknight Dinners$/);
+  await railItem(/^Weeknight Dinners$/).click();
+  await pause(1200);
+}
+await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, everyNthFrame: 1, maxWidth: W * 2, maxHeight: H * 2 });
 mark("start");
-await pause(1000);
-if (!phone) {
-  // A theme restyles the cover and every page. Classic: the most-picked
-  // paid theme (PostHog, 2026-12); the free ones are picked because they're free.
-  await click("theme", page.locator('[aria-label="Classic"]'), 1600);
-  // One recipe's layout: stacked, photo on top.
-  await click("recipe", page.locator("aside button, nav button, [class*=rail] button").filter({ hasText: "Chicken Tzatziki" }).first(), 900);
-  await click("customize", page.getByRole("button", { name: "Customize" }), 700);
-  await click("layout", page.locator("label", { hasText: /^Stacked$/ }).first(), 1500);
-  // A new chapter, and a recipe moved into it.
-  await click("organize", page.getByRole("button", { name: /Organize/ }), 900);
-  await click("add-chapter", page.getByRole("button", { name: "Add chapter" }), 400);
-  await page.keyboard.type("Holidays", { delay: 70 });
+await pause(700);
+{
+  // Showcase, don't tour (Amelia, 2026-12-11): five beats, one or two
+  // clicks each, each with its title on the homepage.
+  beat("import");
+  await click("add-recipes", page.getByRole("button", { name: /^Add recipes/ }).first(), 350);
+  // Pasted, as a cook does with a link they copied.
+  const linkField = page.locator("[role=dialog] input").last();
+  await click("paste", linkField, 0);
+  await linkField.fill(LINK);
+  await pause(350);
+  await click("add", page.getByRole("button", { name: "Add", exact: true }), 1900);
+
+  beat("cover");
+  await page.evaluate(([x, y]) => { document.getElementById("demo-cursor").style.transform = `translate(${x}px, ${y}px)`; }, [W * 0.09, H * 0.5]);
+  await scrollRailTo(/^The Family Table$/);
+  await click("cover-page", railItem(/^The Family Table$/), 350);
+  await click("cover-photo", page.locator("button", { hasText: /^Add photo$/ }).filter({ visible: true }).first(), 350);
+  await click("cover-layout", page.getByRole("button", { name: "Background", exact: true }), 150);
+  // The salmon bowl, the first photo offered: the pizza is the spread the
+  // video ends on, and the cookies open the Holidays chapter.
+  await click("cover-pick", page.locator("[role=dialog] button:has(img)").first(), 300);
+  await click("cover-done", page.getByRole("button", { name: "Done" }), 1100);
+
+  beat("chapters");
+  await click("organize", page.getByRole("button", { name: /Organize/ }), 500);
+  await click("add-chapter", page.getByRole("button", { name: "Add chapter" }), 250);
+  await page.keyboard.type("Holidays", { delay: 40 });
   await page.keyboard.press("Enter");
-  await pause(400);
-  await page.mouse.click(W - 40, H - 20);
   await pause(300);
-  const bread = page.getByText(/^Pumpkin Bread$/).filter({ visible: true }).first();
+  await page.mouse.click(W - 40, H - 20);
+  await pause(200);
+  const bread = page.getByText(/^Chocolate Mint Cookies$/).filter({ visible: true }).first();
   const target = page.getByText(/Drag a recipe here/).first();
   const from = await pointAt(bread);
   mark("drag", from.b);
   await page.mouse.down();
   const tb = await target.boundingBox();
   const to = { x: tb.x + tb.width / 2, y: tb.y + tb.height / 2 };
-  for (let i = 1; i <= 22; i++) {
-    const x = from.x + ((to.x - from.x) * i) / 22, y = from.y + ((to.y - from.y) * i) / 22;
+  for (let i = 1; i <= 20; i++) {
+    const x = from.x + ((to.x - from.x) * i) / 20, y = from.y + ((to.y - from.y) * i) / 20;
     await page.mouse.move(x, y);
     await page.evaluate(([x, y]) => { const c = document.getElementById("demo-cursor"); c.style.transition = "none"; c.style.transform = `translate(${x}px, ${y}px)`; }, [x, y]);
-    await pause(32);
+    await pause(30);
   }
-  await pause(250);
+  await pause(200);
   await page.mouse.up();
   mark("drop", tb);
   await page.evaluate(() => { document.getElementById("demo-cursor").style.transition = ""; });
-  await pause(1000);
-  // Back to the pages, open on the moved recipe.
-  await click("back", page.getByRole("button", { name: "Back to pages" }), 900);
-  // A click on the empty desk clears the selection, so the spread ends clean.
-  const desk = { x: W * 0.47, y: H * 0.88 };
-  await page.evaluate(([x, y]) => { document.getElementById("demo-cursor").style.transform = `translate(${x}px, ${y}px)`; }, [desk.x, desk.y]);
-  await pause(600);
-  mark("deselect", { x: desk.x - 10, y: desk.y - 10, width: 20, height: 20 });
-  await page.mouse.click(desk.x, desk.y);
-  await pause(600);
-} else {
-  await click("themes", page.getByRole("button", { name: "Themes" }).first(), 900);
-  await click("theme", page.locator('[aria-label="Classic"]').first(), 1500);
-  if (await page.getByRole("button", { name: "Close" }).first().isVisible().catch(() => false)) {
-    await click("close", page.getByRole("button", { name: "Close" }).first(), 900);
+  await pause(800);
+  await click("back", page.getByRole("button", { name: "Back to pages" }), 700);
+
+  beat("theme");
+  // Classic: the most-picked paid theme (PostHog, 2026-12); the free ones
+  // are picked because they're free.
+  // A layout for every recipe at once: the photo on its own page. Then down
+  // the panel to a theme, scrolled the way a person scrolls it: clicking a
+  // tile below the fold made the panel jump to it, which read as a glitch.
+  await click("layout", page.getByText("Full page", { exact: true }).filter({ visible: true }).first(), 900);
+  const classic = page.locator('[aria-label="Classic"]');
+  await page.evaluate(([x, y]) => { document.getElementById("demo-cursor").style.transform = `translate(${x}px, ${y}px)`; }, [W * 0.87, H * 0.6]);
+  await page.mouse.move(W * 0.87, H * 0.6);
+  await pause(300);
+  for (let i = 0; i < 30; i++) {
+    const b = await classic.boundingBox();
+    if (b && b.y + b.height <= H - 40) break;
+    await page.mouse.wheel(0, 24);
+    await pause(16);
   }
-  await click("pages", page.getByRole("button", { name: "Pages" }).filter({ visible: true }).first(), 1000);
-  await click("contents", page.getByRole("button", { name: /Add table of contents/ }).first(), 1500);
+  await pause(250);
+  await click("theme", classic, 1300);
+
+  beat("ready");
+  await pointAt(page.getByRole("button", { name: /^Download/ }).first());
+  mark("download");
+  await pause(500);
+  // The finished book (Amelia, 2026-12-11: end on the spread, not on a page
+  // being edited). The designer always marks one spread as the current one,
+  // so what wouldn't print fades out here: the outline, the page toolbar,
+  // the photo's reposition hint and zoom (no-print in the app), the deck
+  // zoom and the pointer. The pages themselves are untouched.
+  await page.mouse.move(W - 4, H * 0.5);
+  const spread = await page.evaluate(() => {
+    const active = document.querySelector(".recipe-page-slide.is-active");
+    const style = document.createElement("style");
+    style.textContent = `.recipe-page-toolbar, .recipe-deck-zoom, #demo-cursor, .recipe-page-slide.is-active .no-print { transition: opacity 450ms ease !important; opacity: 0 !important; }`;
+    document.head.appendChild(style);
+    // The frame round the pages, never anything printed on them (a list's
+    // bullets are pseudo-elements too).
+    const onPage = (el) => el.closest(".recipe-card, .recipe-image-spread, [class*='recipe-card__'], [class*='recipe-image-spread__']");
+    for (const el of [active, ...active.querySelectorAll("*")].filter((el) => !onPage(el))) {
+      for (const pseudo of [null, "::before", "::after"]) {
+        const cs = getComputedStyle(el, pseudo);
+        const outlined = cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0;
+        if (pseudo) {
+          if (cs.content !== "none" && (outlined || cs.borderStyle !== "none")) el.classList.add("demo-no-ring");
+        } else if (outlined) {
+          el.style.transition = "outline-color 450ms ease";
+          el.style.outlineColor = "transparent";
+        }
+      }
+    }
+    style.textContent += `.demo-no-ring::before, .demo-no-ring::after { transition: opacity 450ms ease; opacity: 0 !important; }`;
+    const r = active.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+  mark("spread", spread);
+  await pause(700);
 }
 await page.evaluate(() => { document.getElementById("demo-cursor").style.opacity = "0"; });
 mark("end");
-await pause(2200);
-await page.screenshot({ path: join(D, `end-${cut}.png`) });
+await pause(1000);
+await page.screenshot({ path: join(D, "end.png") });
 await cdp.send("Page.stopScreencast");
 clearInterval(hideTimer);
 await pause(300);
-fs.writeFileSync(join(D, `steps-${cut}.json`), JSON.stringify({ W, H, frames: stamps.map(([f, t]) => [f, t]), steps }, null, 1));
-console.log(cut, "frames", stamps.length, "seconds", (stamps.at(-1)[1] - stamps[0][1]).toFixed(1), steps.map((s) => s.name).join(" "));
+fs.writeFileSync(join(D, "steps.json"), JSON.stringify({ W, H, frames: stamps.map(([f, t]) => [f, t]), steps }, null, 1));
+console.log("frames", stamps.length, "seconds", (stamps.at(-1)[1] - stamps[0][1]).toFixed(1), steps.map((s) => s.name).join(" "));
 await browser.close();

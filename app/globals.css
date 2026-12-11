@@ -3925,24 +3925,47 @@
   /* The cookbook designer playing once (CookbookDemo), where the printed
      book's photo was. Framed like the photo was: a hairline and the card
      radius, no shadow. Wide enough on a desktop for the app to read as the
-     app; on a phone, the phone cut in a frame sized off the screen's height,
-     so the Start button under it is never far away. */
+     app; on a phone, the full width, where it ends close in on a spread. */
+  .rp-cookbook-demo-figure {
+    margin: 0;
+    width: min(100%, 640px);
+  }
   .rp-cookbook-demo {
     position: relative;
-    width: min(100%, 640px);
+    width: 100%;
     overflow: hidden;
     border: 1px solid var(--cp-line);
     border-radius: var(--cp-radius-xl);
     background: var(--cp-card);
-  }
-  .rp-cookbook-demo--phone {
-    width: min(100%, 280px, calc(66svh * 600 / 1046));
   }
   .rp-cookbook-demo__video {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+  /* The title of the beat playing: one quiet line, always in the same place
+     under the frame, so the eye learns where to glance. It fades in, never
+     slides, and holds its line's height so nothing below it moves. */
+  .rp-cookbook-demo__title {
+    margin-top: .625rem;
+    min-height: 1.5em;
+    text-align: center;
+    font-size: var(--cp-fs-small);
+    line-height: 1.5;
+    font-weight: 600;
+    color: var(--cp-ink-soft);
+  }
+  .rp-cookbook-demo__title-text {
+    display: inline-block;
+    animation: rp-cookbook-demo-title 320ms ease-out;
+  }
+  @keyframes rp-cookbook-demo-title {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rp-cookbook-demo__title-text { animation: none; }
   }
   /* Small and quiet, in the corner: there to be found, not to be pressed. */
   .rp-cookbook-demo__replay {
@@ -3967,10 +3990,9 @@
     outline: var(--cp-focus-ring);
     outline-offset: var(--cp-focus-ring-offset);
   }
-  /* In the tab's panel, the desktop demo fills the panel's width like the
-     import form does; the phone cut keeps its own phone-sized frame. */
-  .rp-cookbook-page__go .rp-cookbook-demo-figure:not(.rp-cookbook-demo-figure--phone),
-  .rp-cookbook-page__go .rp-cookbook-demo:not(.rp-cookbook-demo--phone) {
+  /* In the tab's panel, the demo fills the panel's width like the import
+     form does. */
+  .rp-cookbook-page__go .rp-cookbook-demo-figure {
     width: 100%;
   }
   @media (max-width: 639px) {
@@ -3980,7 +4002,7 @@
     /* A phone has no room for the demo above the button: the button and its
        price line come first, on the first screen, and the demo plays under
        them as it scrolls into view. */
-    .rp-cookbook-page__go .rp-cookbook-demo {
+    .rp-cookbook-page__go .rp-cookbook-demo-figure {
       order: 1;
       margin-top: .75rem;
     }
