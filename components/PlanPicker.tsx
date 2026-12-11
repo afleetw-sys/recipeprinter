@@ -133,13 +133,23 @@ export function BillingToggle({
  * space but hidden, so picking a plan never changes the dialog's height
  * (Amelia, 2026-12-10).
  */
-export function PlanSwap<K extends string>({ selected, parts }: { selected: K; parts: Record<K, ReactNode> }) {
+export function PlanSwap<K extends string>({
+  selected,
+  parts,
+  atFoot = false,
+}: {
+  selected: K;
+  parts: Record<K, ReactNode>;
+  /** Each part sits at the foot of the shared space, so any room to spare
+      is above it: for what closes a dialog. */
+  atFoot?: boolean;
+}) {
   return (
-    <div className="grid">
+    <div className="grid h-full">
       {(Object.keys(parts) as K[]).map((plan) => (
         <div
           key={plan}
-          className={`[grid-area:1/1] ${plan === selected ? "" : "invisible"}`}
+          className={`[grid-area:1/1] ${atFoot ? "self-end" : ""} ${plan === selected ? "" : "invisible"}`}
           aria-hidden={plan === selected ? undefined : true}
         >
           {parts[plan]}
