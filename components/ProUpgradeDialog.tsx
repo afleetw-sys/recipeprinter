@@ -14,7 +14,7 @@ import {
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
 import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
-import { PRO_BENEFITS_SHORT, STUDIO_ADDS, STUDIO_BENEFITS } from "@/lib/planBenefits";
+import { PRO_BENEFITS_SHORT, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_PRO_PART } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import {
   DEFAULT_PRO_CYCLE,
@@ -106,6 +106,7 @@ export function ProUpgradeDialog({
   signInPlan,
   initialCycle,
   onSwitchPlan,
+  atDownload = false,
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
@@ -170,6 +171,8 @@ export function ProUpgradeDialog({
       customer portal, opened from this click (lib/planPortal.ts), never a
       second checkout (decision D16). The plan cards then only show prices. */
   onSwitchPlan?: () => void;
+  /** Opened at a cookbook's download (`ProUpgradeCopy.atDownload`). */
+  atDownload?: boolean;
 }) {
   const gift = variant === "gift";
   // The plan selected: what the plan cards price and the button buys.
@@ -348,6 +351,9 @@ export function ProUpgradeDialog({
   // beside it (Amelia, 2026-12-10, after Canva's): every plan offered is a
   // row with its price. Before then, the dialog is as it was.
   const planRows = !gift && STUDIO_LIVE;
+  // Studio sold alone (a cookbook tool): its cookbook lines lead, Pro's part
+  // follows as one compact line (Amelia, 2026-12-11).
+  const studioOnly = planRows && offer.plans.length === 1 && offer.plans[0] === "studio";
   // The fine print: "Cancel any time from Settings." for every plan and
   // period but monthly Studio, which says it's there for as long as they
   // need and keeps the promise to remind them after their download
@@ -360,7 +366,7 @@ export function ProUpgradeDialog({
         ? "Studio starts today, and you're refunded for the Pro time you haven't used."
         : saleLive && selectedCycle === "monthly"
           ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
-          : studio && selectedCycle === "monthly"
+          : studio && selectedCycle === "monthly" && !atDownload
             ? STUDIO_MONTHLY_DIALOG_NOTE
             : "Cancel any time from Settings."}
     </p>
@@ -643,7 +649,15 @@ export function ProUpgradeDialog({
 
           <div className="flex flex-col gap-cp-2">
             {!planRows && <p className="text-cp-small text-ink-soft">{view.listHeading}</p>}
-            {planRows ? (
+            {studioOnly ? (
+              <>
+                {benefitList(STUDIO_ADDS)}
+                <div className="mt-cp-2 text-cp-small">
+                  <p className="font-bold text-ink">{STUDIO_PRO_PART.heading}</p>
+                  <p className="text-ink-soft">{STUDIO_PRO_PART.summary}</p>
+                </div>
+              </>
+            ) : planRows ? (
               <PlanSwap
                 selected={selectedPlan}
                 parts={perPlan((row) => benefitList(row === "studio" ? STUDIO_BENEFITS : PRO_BENEFITS_SHORT))}
