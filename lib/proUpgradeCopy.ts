@@ -187,7 +187,7 @@ function lockTitle(reason: ProLockReason, trigger: string, detail: ProLockDetail
     case "theme":
       return "This one's a Pro theme";
     case "card_size":
-      return "Ready to print 4×6 recipe cards?";
+      return `Upgrade to ${lockVerb(trigger)} 4×6 recipe cards`;
     case "multi_recipe":
       return trigger === "add_more_recipes" ? "Room for more recipes with Pro" : "Print the whole stack at once";
     case "font_size": {

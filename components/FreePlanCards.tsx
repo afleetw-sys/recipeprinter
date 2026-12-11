@@ -3,15 +3,16 @@
 import { useState } from "react";
 import { AccountImportAllowanceUsage } from "@/components/AccountImportAllowanceUsage";
 import { SegmentedControl } from "@/components/Controls";
+import { PlanPicker } from "@/components/PlanPicker";
 import { CheckIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { DEFAULT_PRO_CYCLE, PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
-import { BASIC_BENEFITS, FREE_IMPORTS_BENEFIT, PRO_BENEFITS } from "@/lib/proUpgradeCopy";
+import { BASIC_BENEFITS, FREE_IMPORTS_BENEFIT, PRO_BENEFITS, PRO_DIALOG_BENEFITS } from "@/lib/proUpgradeCopy";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { BLACK_FRIDAY_PRO_MONTHLY_MONTHS, BLACK_FRIDAY_PRO_MONTHLY_PRICE, proCycleToOpenOn } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
 import { STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
-import { STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
+import { STUDIO_ADDS, STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 
 const CYCLE_OPTIONS = (first: ProBillingCycle) =>
@@ -43,9 +44,87 @@ export function FreePlanCards({
       anything — `ProUpgradeDialog` still has its own cycle picker once
       you're actually choosing. */
   const [billingCycle, setBillingCycle] = useState<ProBillingCycle>(proCycleToOpenOn);
+  const [plan, setPlan] = useState<PaidPlan>("pro");
   const saleLive = useSaleLive();
   const { label: price, annualSavingsPercent, annualPerMonth, annualTotal, free, studioMonthly, studioAnnualPerMonth, studioAnnualTotal } =
     useVisitorPrices();
+
+  // With Studio live, the plan you're on, then the same plan picker as the
+  // upgrade dialog (Amelia, 2026-12-10): one Yearly / Monthly switch over
+  // both plans, a row each, the picked plan's list, one button and the
+  // reassurance under it.
+  if (STUDIO_LIVE) {
+    const studio = plan === "studio";
+    const onSale = !studio && saleLive && billingCycle === "monthly";
+    return (
+      <div className="flex flex-col gap-cp-3">
+        <div className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-cp-2">
+            <h3 className="text-cp-body font-extrabold text-ink">Free</h3>
+            <span className="text-cp-label font-semibold text-ink-soft">Your current plan</span>
+          </div>
+          <ul className="mt-cp-2 flex flex-col gap-cp-1">
+            {BASIC_BENEFITS.map((benefit) => (
+              <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">
+                <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
+                <div className="min-w-0 flex-1">
+                  {benefit}
+                  {benefit === FREE_IMPORTS_BENEFIT && <AccountImportAllowanceUsage />}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="flex flex-col gap-cp-3 rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
+          <PlanPicker
+            plans={["pro", "studio"]}
+            selected={plan}
+            onSelect={setPlan}
+            cycle={billingCycle}
+            onCycle={(cycle) => {
+              setBillingCycle(cycle);
+              track("pro_plan_selected", { cycle, plan });
+            }}
+            disabled={busy}
+            priceFor={(row) =>
+              row === "studio"
+                ? {
+                    amount: billingCycle === "annual" ? studioAnnualPerMonth : studioMonthly,
+                    note: billingCycle === "annual" ? `Billed yearly at ${studioAnnualTotal}` : "Billed monthly",
+                  }
+                : billingCycle === "annual"
+                  ? { amount: annualPerMonth, note: `Billed yearly at ${annualTotal}` }
+                  : saleLive
+                    ? {
+                        amount: price(BLACK_FRIDAY_PRO_MONTHLY_PRICE).replace(/\s*\/\s*mo\.?$/i, ""),
+                        was: price(PRO_MONTHLY_PRICE_FALLBACK).replace(/\s*\/\s*mo\.?$/i, ""),
+                        note: `For your first ${BLACK_FRIDAY_PRO_MONTHLY_MONTHS} months`,
+                      }
+                    : { amount: price(PRO_MONTHLY_PRICE_FALLBACK).replace(/\s*\/\s*mo\.?$/i, ""), note: "Billed monthly" }
+            }
+          />
+          <ul className="flex flex-col gap-[6px]">
+            {(studio ? STUDIO_ADDS : PRO_DIALOG_BENEFITS).map((benefit) => (
+              <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink">
+                <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
+                {benefit}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => onUpgrade(billingCycle, plan)}>
+            {busy ? "Opening checkout…" : onSale ? "Claim offer" : studio ? "Get Studio" : "Get Pro"}
+          </button>
+          <p className="text-center text-cp-label text-ink-soft">
+            {studio && billingCycle === "monthly"
+              ? STUDIO_MONTHLY_PROMISE
+              : onSale
+                ? `Then ${price(PRO_MONTHLY_PRICE_FALLBACK).replace(/\s*\/\s*mo\.?$/i, "")} a month. New members only. Cancel any time.`
+                : "Cancel any time."}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
