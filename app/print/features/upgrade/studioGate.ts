@@ -36,7 +36,12 @@ export type StudioTool = "cover" | "chapters" | "layout";
  */
 export function useStudioGate() {
   const current = useRef<(tool: StudioTool) => boolean>(() => true);
+  const allowed = useRef<(tool: StudioTool) => boolean>(() => true);
   const ask = useRef((tool: StudioTool) => current.current(tool)).current;
+  /** For the page's context: `ask`, and `has` to mark what is locked
+      without opening anything (components/print/StudioFieldGate.tsx). */
+  const getStudio = useRef<() => void>(() => {});
+  const gate = useRef({ ask, has: (tool: StudioTool) => allowed.current(tool), getStudio: () => getStudio.current() }).current;
   // Monthly Studio's reminder: a download in the Cookbook ready dialog arms
   // it, and it opens when that dialog closes, never on top of it.
   const downloaded = useRef(false);
@@ -96,9 +101,10 @@ export function useStudioGate() {
         });
       },
     };
+    getStudio.current = () => openUpgrade(STUDIO_TRIGGERS.general);
+    allowed.current = (tool) => !cookbookMode || access.can({ kind: "book_design", tool });
     current.current = (tool) => {
-      if (!cookbookMode) return true;
-      if (access.can({ kind: "book_design", tool })) return true;
+      if (allowed.current(tool)) return true;
       openUpgrade(STUDIO_TRIGGERS[tool]);
       return false;
     };
@@ -114,5 +120,5 @@ export function useStudioGate() {
     };
     return { switchToStudio: planSwitch(portal), studioDone, studioWelcome: welcome };
   }
-  return { ask, bind };
+  return { ask, gate, bind };
 }

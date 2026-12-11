@@ -4,7 +4,7 @@ import { BillingToggle } from "@/components/PlanPicker";
 import { CheckIcon, ICON_SIZE } from "@/components/icons";
 import { PRO_PRICE_FALLBACKS, type ProBillingCycle } from "@/lib/proProduct";
 import { PLAN_ADDS_HEADING, PRO_BENEFITS, STUDIO_ADDS } from "@/lib/planBenefits";
-import { PLAN_CANCEL_NOTE, PLAN_TAGLINE, billingNote } from "@/lib/studioUpgradeCopy";
+import { PLAN_CANCEL_NOTE, PLAN_TAGLINE, billingNote, PRO_TAGLINE_IN_BOOK, STUDIO_BOOK_TAG } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 
@@ -28,6 +28,7 @@ export function PlanChoiceCards({
   onCycle,
   onChoose,
   busy,
+  inBook = false,
 }: {
   plans: readonly PaidPlan[];
   /** The billing period both cards are priced on. */
@@ -35,6 +36,8 @@ export function PlanChoiceCards({
   onCycle: (cycle: ProBillingCycle) => void;
   onChoose: (plan: PaidPlan, cycle: ProBillingCycle) => void;
   busy: boolean;
+  /** Inside a cookbook (lib/upgradeOffer.ts `inBook`). */
+  inBook?: boolean;
 }) {
   const prices = useVisitorPrices();
   const priceOf = (plan: PaidPlan) =>
@@ -63,8 +66,9 @@ export function PlanChoiceCards({
             >
               <h3 id={`plan-choice-${plan}`} className="plan-choice__name">
                 {PLAN_NAME[plan]}
+                {inBook && plan === "studio" && <span className="pro-plan-save-tag ml-cp-2">{STUDIO_BOOK_TAG}</span>}
               </h3>
-              <p className="plan-choice__tagline">{PLAN_TAGLINE[plan]}</p>
+              <p className="plan-choice__tagline">{inBook && plan === "pro" ? PRO_TAGLINE_IN_BOOK : PLAN_TAGLINE[plan]}</p>
               <p className="plan-choice__price">
                 {priceOf(plan)} <span className="plan-choice__per">/ month</span>
               </p>

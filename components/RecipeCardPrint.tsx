@@ -61,7 +61,7 @@ import { markImageAvailable, markImageUnavailable } from "@/lib/imageFailure";
 import { chapterIntroFromRecipes } from "@/lib/chapterIntro";
 import { SUPPER_UTENSILS } from "@/lib/themeAccent";
 import { SUPPER_UTENSIL_PATHS, SUPPER_UTENSIL_VIEWBOX } from "@/components/print/supperUtensilPaths";
-import { useStudioFieldGate } from "@/components/print/StudioFieldGate";
+import { useStudioAccess, useStudioFieldGate } from "@/components/print/StudioFieldGate";
 import { useThemeArt } from "@/lib/themeArt";
 import { usePrintResolution } from "@/lib/printResolution";
 import { coverPhotoPlacement, useQuietTheme } from "@/lib/bookTheme";
@@ -2554,6 +2554,9 @@ export const DividerFace = memo(function DividerFace({
     if (titleSelected) titleFieldRef.current?.select();
   }, [titleSelected]);
   const canEdit = Boolean(inlineEdit);
+  // A chapter's name is Studio's: without it the title still opens the Studio
+  // dialog when clicked, but doesn't look editable.
+  const chaptersOpen = useStudioAccess().has("chapters");
   const showEmpty = canEdit && showEmptyFields;
   // Which of the two straight-through lines is open, if any. Local for the same
   // reason a cover's is: they write through `onChange` with no buffer to share
@@ -2845,7 +2848,7 @@ export const DividerFace = memo(function DividerFace({
         ) : title.trim() ? (
           <h1
             {...el("title")}
-            className={`recipe-card__divider-title ${canEdit ? "recipe-card__opener-field--editable" : ""}`}
+            className={`recipe-card__divider-title ${canEdit && chaptersOpen ? "recipe-card__opener-field--editable" : ""}`}
             onMouseDown={canEdit ? fieldOpener(openTitleField) : undefined}
           >
             {title}
@@ -3019,6 +3022,9 @@ export const CoverFace = memo(function CoverFace({
   const showEmpty = canEdit && showEmptyFields;
   // Cover lines are Studio's: a locked one asks as you click in.
   const askStudio = useStudioFieldGate();
+  // Without Studio the lines still open the Studio dialog when clicked, but
+  // never look editable: no hover ring, and no prompts for lines to add.
+  const coverOpen = useStudioAccess().has("cover");
   const draft = inlineEdit?.cover ?? cover;
   // Which cover field is open, if any. Local because a cover writes straight
   // through `onChange` — there is no editing target to share with the deck, only
@@ -3140,7 +3146,7 @@ export const CoverFace = memo(function CoverFace({
       return (
         <Tag
           {...el(name, undefined, !canEdit)}
-          className={`${className} ${canEdit ? "recipe-card__cover-field--editable" : ""}`}
+          className={`${className} ${canEdit && coverOpen ? "recipe-card__cover-field--editable" : ""}`}
           data-field-line={name}
           onClick={
             canEdit
@@ -3163,7 +3169,7 @@ export const CoverFace = memo(function CoverFace({
     // and no ×. The page toolbar's "+" menu puts it back. Only a title, which
     // has no sample, still comes back through the reveal.
     if (SAMPLE_LINES[name] !== undefined) return null;
-    if (!canEdit || (removed && !showEmpty)) return null;
+    if (!canEdit || !coverOpen || (removed && !showEmpty)) return null;
     return (
       <Tag
         {...el(name)}
