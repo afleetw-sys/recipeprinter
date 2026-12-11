@@ -68,14 +68,6 @@ export function PlanChoiceCards({
               <p className="plan-choice__billing">
                 {cycle === "annual" ? `Billed yearly at ${yearlyOf(plan)}` : "Billed monthly"}
               </p>
-              <button
-                type="button"
-                className="btn btn-primary w-full"
-                disabled={busy}
-                onClick={() => onChoose(plan, cycle)}
-              >
-                Get {PLAN_NAME[plan]}
-              </button>
               <hr className="plan-choice__rule" />
               <ul className="plan-choice__list">
                 {benefits.map((line) => (
@@ -85,6 +77,16 @@ export function PlanChoiceCards({
                   </li>
                 ))}
               </ul>
+              {/* At the card's foot, so both plans' buttons line up
+                  whatever the length of their lists (Amelia, 2026-12-10). */}
+              <button
+                type="button"
+                className="btn btn-primary mt-auto w-full"
+                disabled={busy}
+                onClick={() => onChoose(plan, cycle)}
+              >
+                Get {PLAN_NAME[plan]}
+              </button>
             </section>
           );
         })}

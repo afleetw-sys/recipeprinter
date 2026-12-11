@@ -126,7 +126,7 @@ export function FreePlanCards({
           <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => onUpgrade(billingCycle, plan)}>
             {busy ? "Opening checkout…" : onSale ? "Claim offer" : studio ? "Get Studio" : "Get Pro"}
           </button>
-          <div className="plan-fine-print">
+          <div>
             <PlanSwap
               selected={plan}
               parts={{

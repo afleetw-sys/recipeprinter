@@ -678,7 +678,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 0;
+  margin: 0 0 20px;
 }
 .plan-choice__list li {
   display: flex;
@@ -2509,11 +2509,13 @@
     cursor: pointer;
   }
   /* The period in use is ink, the other grey; same weight (Amelia). */
-  .billing-toggle__label[data-on],
-  .billing-toggle__save[data-on] {
+  .billing-toggle__label[data-on] {
     color: var(--cp-ink);
   }
-  /* Yearly's colour: grey while Monthly is picked (Amelia, 2026-12-10). */
+  /* Blue with Yearly picked, grey otherwise (Amelia, 2026-12-10). */
+  .billing-toggle__save[data-on] {
+    color: var(--cp-accent);
+  }
   .billing-toggle__save {
     margin-left: 4px;
     color: var(--cp-ink-soft);
