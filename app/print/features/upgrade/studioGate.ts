@@ -1,15 +1,17 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { Access } from "@/lib/access/plans";
+import { downloadOffer, type Access } from "@/lib/access/plans";
 import { planSwitch } from "./planSwitch";
 import { openPlanPortal } from "@/lib/planPortal";
 import { dueForBook, markBook, remindsWhenDone } from "@/lib/studioDoneReminder";
 import type { StudioDoneChoice } from "@/components/StudioDoneReminder";
+import type { StudioWelcome } from "@/components/CookbookWelcomeDialog";
 import { track } from "@/lib/analytics";
 import { STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 
 /** A book tool Studio unlocks (lib/access/plans.ts `book_design`). */
+
 export type StudioTool = "cover" | "chapters" | "layout";
 
 /**
@@ -100,7 +102,17 @@ export function useStudioGate() {
       openUpgrade(STUDIO_TRIGGERS[tool]);
       return false;
     };
-    return { switchToStudio: planSwitch(portal), studioDone };
+    const place = access.place;
+    const welcome: StudioWelcome = {
+      mode:
+        access.owned.plans.has("studio") || (place.kind === "book" && place.bought)
+          ? "included"
+          : downloadOffer(place, { hasGiftCredit: false, isPartner: false }) === "book_or_studio"
+            ? "grandfathered"
+            : "pitch",
+      getStudio: () => openUpgrade(STUDIO_TRIGGERS.general),
+    };
+    return { switchToStudio: planSwitch(portal), studioDone, studioWelcome: welcome };
   }
   return { ask, bind };
 }

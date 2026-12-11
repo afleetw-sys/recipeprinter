@@ -841,6 +841,8 @@ type EventProps = {
   cookbook_tour_step: { step: number; via: "next" | "back" | "skip" | "swipe" | "key" | "dot" };
   /** "Start adding recipes" (or "Take a look") on the walkthrough's last step. */
   cookbook_onboarding_started: { price?: string; hasRecipes: boolean };
+  /** The welcome's last step, with Studio live: Get Studio pressed. */
+  cookbook_onboarding_get_studio: { hasRecipes: boolean };
   /** Switched back from a cookbook to plain recipe cards — how sticky the mode
       is (build one, then bail?). `recipeCount` for consistent segmentation. */
   cookbook_cover_layout_selected: { layout: "photo" | "collage" | "typographic" };
