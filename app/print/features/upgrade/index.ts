@@ -6,4 +6,5 @@ export { useProCheckout } from "./useProCheckout";
 export { useProUpgrade } from "./useProUpgrade";
 export { useFreeWays } from "./useFreeWays";
 export { useStudioGate, type StudioTool } from "./studioGate";
+export { StudioFieldGateProvider } from "@/components/print/StudioFieldGate";
 export { BuyBookOnce } from "./BuyBookOnce";
