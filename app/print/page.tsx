@@ -1009,7 +1009,7 @@ function PrintPage() {
   const moveProjectItem = projectMeta.moveItem;
   const { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, projectContentPending } = useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject });
   // Pro checkout from the dialog, the Add more choice and a resumed sign-in (features/upgrade).
-  const { switchToStudio, studioDone } = studioGate.bind({ access, cookbookMode, bookId: cookbookProjectId ?? null, openUpgrade: openProUpgradeDialog, cookPilotUser, customerInfo: effectiveCustomerInfo.customerInfo, closeDialog: () => setShowProUpgradeDialog(false), showErrorToast });
+  const { switchToStudio, studioDone, studioWelcome } = studioGate.bind({ access, cookbookMode, bookId: cookbookProjectId ?? null, openUpgrade: openProUpgradeDialog, cookPilotUser, customerInfo: effectiveCustomerInfo.customerInfo, closeDialog: () => setShowProUpgradeDialog(false), showErrorToast });
   const continueProCheckout = useProCheckout({ purchaseProAndContinue, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, cookPilotUser, autosaveEnabledForCurrentMode, handleSaveProject, handlePrint });
 
 
@@ -1519,7 +1519,7 @@ function PrintPage() {
         discount={cookbookOffer.discount}
         hasRecipes={recipeCount > 0}
         partner={isPartner && !partnerAllowanceUsed}
-        pro={proBookMember}
+        pro={proBookMember} studio={studioWelcome} onGetStudio={() => { setShowCookbookOfferDialog(false); studioWelcome.getStudio(); }}
         onClose={() => {
           // The X, Escape and the backdrop only dismiss the panel. The cook
           // just watched this book get built; closing the thing sitting on top

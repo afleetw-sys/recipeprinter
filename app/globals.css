@@ -444,20 +444,15 @@
 .cookbook-tour__picture.is-active {
   opacity: 1;
 }
-/* A picture shown whole (the cover) sits on the panel's soft ground. */
-.cookbook-tour__picture.is-whole {
-  background: var(--cp-surface-muted);
+/* Each step has a picture laid out for the computer's tall panel and one for
+   the phone's wide band (a <picture> picks it). */
+.cookbook-tour__picture picture {
+  display: contents;
 }
-.cookbook-tour__picture.is-whole img {
-  object-fit: contain;
-  padding: 24px;
-}
-.cookbook-tour__picture img {
+.cookbook-tour__img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(var(--tour-zoom, 1));
-  transform-origin: var(--tour-origin, 50% 50%);
 }
 
 .cookbook-tour__copy {
@@ -532,6 +527,11 @@
   font-size: var(--cp-fs-dialog-title);
   font-weight: 850;
   line-height: 1.2;
+}
+.cookbook-tour__note {
+  margin: 10px 0 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
 }
 .cookbook-tour__per {
   color: var(--cp-ink-soft);
@@ -805,13 +805,6 @@
   .cookbook-tour__stage {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 180px auto;
-  }
-  .cookbook-tour__picture img {
-    transform: scale(var(--tour-zoom-phone, 1));
-    transform-origin: var(--tour-origin-phone, 50% 50%);
-  }
-  .cookbook-tour__picture.is-whole img {
-    padding: 12px;
   }
   .cookbook-tour__copy {
     padding: 16px 24px max(24px, env(safe-area-inset-bottom));
