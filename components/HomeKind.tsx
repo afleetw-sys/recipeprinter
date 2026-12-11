@@ -115,7 +115,7 @@ export function HomeGallery() {
  * picking between two states. It is measured off the active button's own box,
  * since the two labels aren't the same width. Same technique as
  * `SegmentedControl`'s thumb (components/Controls.tsx); not reused directly
- * because these tabs carry their own padding, dimming and "New" badge.
+ * because these tabs carry their own padding and dimming.
  */
 export function HomeKindTabs() {
   const { kind, setKind } = useHomeKind();
@@ -195,11 +195,10 @@ export function HomeKindTabs() {
         />
       )}
       <button type="button" role="tab" aria-selected={kind === "cards"} onClick={() => setKind("cards")} className={tabClass(kind === "cards")}>
-        Recipe cards
+        Print recipes
       </button>
       <button type="button" role="tab" aria-selected={kind === "cookbook"} onClick={() => setKind("cookbook")} onPointerEnter={preloadCookbookDemo} onPointerDown={preloadCookbookDemo} onFocus={preloadCookbookDemo} className={tabClass(kind === "cookbook")}>
-        Cookbook
-        <span className="rp-new-badge">New</span>
+        Make a cookbook
       </button>
     </div>
   );

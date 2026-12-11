@@ -10,25 +10,25 @@ import type { OverviewItem } from "@/components/seo/OverviewGrid";
  * had showed these uses as well as the words do.
  */
 /** One heading on both tabs (Amelia, 2026-12-11). */
-const HEADING = "What people make with RecipePrinter";
+const HEADING = "How people use RecipePrinter";
 
 export const HOME_USE_CASES: Record<"cards" | "cookbook", { heading: string; items: OverviewItem[] }> = {
   cards: {
     heading: HEADING,
     items: [
       {
-        title: "Plan the week's dinners",
-        body: "Print the week's recipes on Sunday and keep them on the counter while you cook.",
+        title: "Plan your weekly meals",
+        body: "Print the week's recipes and keep them handy while you cook.",
         icon: CalendarIcon,
       },
       {
-        title: "Bring the recipe along",
-        body: "Set a card beside your dish at a potluck, or hand them out at a cookie exchange.",
+        title: "Share your favorite recipes",
+        body: "Print recipe cards to share at potlucks, cookie exchanges or family gatherings.",
         icon: UsersIcon,
       },
       {
         title: "Use them your way",
-        body: "Fill a recipe box, tuck a few into a gift, or find a use that's all your own.",
+        body: "Fill a recipe box, put together a gift or find your own way to use them.",
         icon: SparkleIcon,
       },
     ],
