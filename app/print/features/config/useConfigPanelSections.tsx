@@ -239,7 +239,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
                 : null
           }
           // Your own image has no words on it; they are kept for going back.
-          fields={ownImage ? undefined : fields}
+          fields={ownImage ? undefined : fields.map((field) => ({ ...field, studioTool: "cover" as const }))}
           remove={remove}
         />
       );
@@ -364,6 +364,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
               label: "Title",
               value: section.title ?? "",
               onCommit: (v) => projectMeta.updateSection(section.id, { title: v || undefined, titleOverride: undefined }),
+              studioTool: "chapters",
             },
             {
               id: "subtitle",
