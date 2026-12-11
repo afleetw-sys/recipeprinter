@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ICON_SIZE, ReplayIcon } from "@/components/icons";
 import {
   COOKBOOK_DEMO,
+  COOKBOOK_DEMO_STEPS,
   COOKBOOK_DEMO_TITLES,
   cookbookDemoBeatAt,
   type CookbookDemoBeat,
@@ -33,8 +34,8 @@ function holdStill(): boolean {
  * The cookbook designer, playing once (Amelia, 2026-12-11): a recipe imported
  * from a link, the cover, a new chapter, the theme, and the finished book. It
  * reads as the app at work, so it wears no player: no controls, no sound, no
- * big play button, no timeline. A short title under it names each beat as it
- * plays, so nobody has to follow the pointer to know what happened; the
+ * big play button, no timeline. The steps listed beside it mark each beat as
+ * it plays, so nobody has to follow the pointer to know what happened; the
  * titles are page text (lib/cookbookDemo.ts), never part of the video.
  * It starts the first time the Cookbook tab is on screen, stops on the
  * finished spread, and a small replay button plays it again.
@@ -57,7 +58,7 @@ export function CookbookDemo() {
   // The replay button waits for the first run to finish; with nothing to
   // run first, it's there from the start.
   const [canReplay, setCanReplay] = useState(!autoplay);
-  // The title under the video. Before it plays, the first; once it has
+  // The step marked beside the video. Before it plays, the first; once it has
   // played (or never will), the last, matching the finished frame.
   const [beat, setBeat] = useState<CookbookDemoBeat>(() =>
     autoplay ? demo.firstBeat : demo.lastBeat,
@@ -147,12 +148,23 @@ export function CookbookDemo() {
           </button>
         )}
       </div>
-      {/* Not a live region: the video's label already says all of it, and a
-          title read out every few seconds would talk over the page. */}
-      <figcaption className="rp-cookbook-demo__title">
-        <span key={shownBeat} className="rp-cookbook-demo__title-text">
-          {COOKBOOK_DEMO_TITLES[shownBeat]}
-        </span>
+      {/* The five steps beside the video, the one playing marked, so the
+          story reads at a glance without following the pointer. Not a live
+          region: the video's label already says all of it, and a step read
+          out every few seconds would talk over the page. On a phone, only
+          the step playing shows, under the video. */}
+      <figcaption className="rp-cookbook-demo__steps">
+        <ol>
+          {COOKBOOK_DEMO_STEPS.map((step) => (
+            <li
+              key={step}
+              className={step === shownBeat ? "rp-cookbook-demo__step is-current" : "rp-cookbook-demo__step"}
+              aria-current={step === shownBeat ? "step" : undefined}
+            >
+              {COOKBOOK_DEMO_TITLES[step]}
+            </li>
+          ))}
+        </ol>
       </figcaption>
     </figure>
   );

@@ -1,6 +1,7 @@
 // Turns record.mjs's raw screencast into the homepage demo: the real
-// designer in a rounded window on a soft canvas, the camera easing in on
-// each action and back out, then the finished frame held. Not a raw screen
+// designer edge to edge (the page frames it, on its own blue panel), the
+// camera easing in on each action and back out, then the finished spread
+// held. Not a raw screen
 // recording, and not a redrawn mockup: what's on screen is the app as it
 // drew itself (Amelia, 2026-12-11).
 //
@@ -26,23 +27,10 @@ const FPS = 30;
 const HOLD = 1.2; // the finished frame, before the video stops on it
 const T = frames.at(-1)[1] - t0 + HOLD; // in recording time
 
-// Pace: what the visitor is meant to watch plays at its real speed (a recipe
-// arriving, the cover filling, the drag, the theme and layout restyling the
-// book, the finished spread). The rest, the pointer on its way and dialogs
-// opening, plays quicker, so the demo is short without anything in it rushed.
-const QUICK = 1.7;
-const watch = [
-  [time("add") + .2, time("add") + 1.9],
-  [time("cover-done"), time("cover-done") + 1.0],
-  [time("drag"), time("drop") + .6],
-  [time("layout") - .05, time("layout") + .9],
-  [time("theme") - .05, time("theme") + 1.1],
-  [time("spread"), T],
-];
-const speedAt = (r) => (watch.some(([a, b]) => r >= a && r <= b) ? 1 : QUICK);
-// Every output frame's moment in the recording.
+// Pace: real speed throughout (Amelia, 2026-12-11: sped up, it read as too
+// fast). The video is kept short by doing less, not by doing it quicker.
 const timeline = [];
-for (let r = 0; r <= T; r += speedAt(r) / FPS) timeline.push(r);
+for (let r = 0; r <= T; r += 1 / FPS) timeline.push(r);
 const outputTime = (rec) => timeline.findIndex((r) => r >= rec) / FPS;
 
 // Camera: where the window looks, as [time, scale, focus x, focus y] in the
@@ -56,29 +44,33 @@ const keys = [
       // ...then across to the page it became, in its chapter.
       [time("add") + 1.1, 1.18, .48, .55],
       [time("cover-page") - .5, 1.18, .48, .55],
-      // Cover: in on the photo picker, then on the finished cover.
+      // Cover: in on its title while it's retyped, held a moment after.
       [time("cover-page") + .1, 1, .5, .5],
-      [time("cover-photo") + .1, 1, .5, .5],
-      [time("cover-photo") + .6, 1.15, .5, .46],
-      [time("cover-done") + .1, 1.15, .5, .46],
-      [time("cover-done") + .8, 1.12, .45, .55],
-      [time("organize") - .3, 1.12, .45, .55],
+      [time("cover-edit") - .2, 1, .5, .5],
+      [time("cover-edit") + .4, ...focusOn("cover-edit", 1.45)],
+      [time("cover-typed") + 1.0, ...focusOn("cover-edit", 1.45)],
+      [time("organize") - .4, 1, .5, .5],
       // Chapters: the whole list, then in on the new chapter and the drag.
       [time("organize") + .2, 1, .5, .5],
-      [time("add-chapter") - .1, 1, .5, .5],
-      [time("add-chapter") + .5, 1.15, .45, .55],
+      [time("drag") - .3, 1, .5, .5],
+      [time("drag") + .3, 1.15, .45, .58],
       [time("drop") + .5, 1.15, .45, .6],
       [time("back") - .1, 1, .5, .5],
-      // Layout and theme: the panel and the pages together.
-      [time("layout") - .5, 1, .5, .5],
-      [time("layout"), 1.12, .62, .5],
+      // Theme: the panel and the pages together.
+      [time("theme") - .8, 1, .5, .5],
+      [time("theme"), 1.12, .62, .5],
       [time("theme") + 1.0, 1.12, .62, .5],
-      [time("download") - .3, 1, .5, .5],
+      [time("theme") + 1.4, 1, .5, .5],
       // Ready: in on the finished spread, its editing marks gone, and held.
       [time("spread") + .05, 1, .5, .5],
       [time("spread") + 1.1, ...spreadView()],
       [T, ...spreadView()],
     ];
+// The camera centred on a step's target, at a given zoom.
+function focusOn(name, scale) {
+  const b = at(name).box;
+  return [scale, b.x + b.w / 2, b.y + b.h / 2];
+}
 // The camera that fills the window with the finished spread, a margin round it.
 function spreadView() {
   const b = at("spread").box;
@@ -98,12 +90,11 @@ function camera(t) {
 }
 
 // The stage: output size over its pixel ratio.
-const S = { w: 1200, h: 750, dpr: 1.2, pad: 30, r: 16 };
-const winW = S.w - S.pad * 2, winH = winW * (H / W);
+const S = { w: 1200, h: 750, dpr: 1.2 };
+const winW = S.w, winH = S.h;
 const html = `<!doctype html><html><head><style>
 html,body{margin:0;width:${S.w}px;height:${S.h}px;overflow:hidden;background:#e2e9f5}
-#win{position:absolute;left:${S.pad}px;top:${(S.h - winH) / 2}px;width:${winW}px;height:${winH}px;border-radius:${S.r}px;overflow:hidden;background:#fff;
-  box-shadow:0 0 0 1px rgba(34,48,58,.08),0 24px 60px rgba(34,48,58,.14),0 4px 12px rgba(34,48,58,.06)}
+#win{position:absolute;inset:0;overflow:hidden;background:#fff}
 #f,#g{position:absolute;left:0;top:0;width:${winW}px;height:${winH}px;transform-origin:0 0}
 #g{opacity:0}
 </style></head><body><div id="win"><img id="f"><img id="g"></div></body></html>`;
@@ -111,12 +102,8 @@ html,body{margin:0;width:${S.w}px;height:${S.h}px;overflow:hidden;background:#e2
 // quarter second; the screencast catches two or three frames of it, which
 // read as a glitch. A quick crossfade across it instead: any longer and the
 // two screens sit on top of each other.
-// Full page photos re-lay the whole book out, and the desk lands on another
-// spread in a single frame. The same short crossfade there reads as the book
-// settling into its new layout.
 const fades = [
   [time("back") + .1, time("back") + .45],
-  [time("layout") + .05, time("layout") + .55],
 ];
 const out = join(D, "out");
 fs.rmSync(out, { recursive: true, force: true });

@@ -65,11 +65,20 @@ const items = [
 ];
 const meta = {
   cookbookMode: true, projectId: "demo-book-1",
-  cover: { title: "The Family Table", subtitle: "Recipes we keep coming back to", author: "The Parker Family", template: "heirloom" },
+  cover: { title: "The Family Table", subtitle: "Recipes we keep coming back to", author: "The Parker Family", template: "heirloom",
+    // A finished cover to start from: adding the photo was setup to watch,
+    // not the feature (Amelia, 2026-12-11). The demo only edits it.
+    layout: "photo", imageUrl: PHOTOS.d2, photoPlacement: "background" },
+  // Full-page photos from the start, for the same reason: the theme is the
+  // one change the visitor watches the whole book take.
+  photoStyle: "full",
   sections: [
     { id: "c1", title: "Breakfast", itemIds: ["b1", "b2", "b3"] },
     { id: "c2", title: "Weeknight Dinners", itemIds: ["d1", "d2", "d3"] },
     { id: "c3", title: "Sweets", itemIds: ["s1", "s2", "s3"] },
+    // Empty, waiting for the drag: naming a chapter on camera was typing to
+    // watch, not the feature.
+    { id: "c4", title: "Holidays", itemIds: [] },
   ],
 };
 // A recipe the demo imports on camera starts outside the book.
