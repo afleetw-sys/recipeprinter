@@ -74,6 +74,7 @@ import {
   type HeaderPart,
 } from "@/lib/recipeFields";
 import { useFieldSwitches } from "@/lib/recipeFieldsContext";
+import { PROMO_CREDIT_TEXT, usePromoCredit } from "@/lib/promoCredit";
 import { listStyle } from "@/lib/recipeLists";
 
 // Layout-budget engine (the character-cost heuristics that decide what fits on
@@ -730,6 +731,13 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   const quietTheme = useQuietTheme() && Boolean(cookbookMode);
   const edgeOnly = Boolean(cookbookMode) && (continued || quietTheme);
   const source = sourceLabel(recipe);
+  // "Printed from recipeprinter.com" (lib/promoCredit.tsx): on the back of a
+  // card whose link shows and that has a back, so it stays clear of the link;
+  // otherwise on the front, in the footer. Never in a book.
+  const promoCredit = usePromoCredit();
+  const promoOnBack = showSourceUrl && Boolean(source) && hasBackFace;
+  const promoHere = promoCredit && !cookbookMode && !blank && (promoOnBack ? continued : !continued);
+  const promoLine = promoHere ? <span className="recipe-card__promo">{PROMO_CREDIT_TEXT}</span> : null;
   // Cook time and servings the book has switched off (lib/recipeFields.ts)
   // read as missing everywhere on the card, the cookbook facts included.
   const timeOn = fieldShown(fieldSwitches, "time", cookbookMode);
@@ -2334,7 +2342,10 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       {/* No footer in cookbook mode: the "Printed with RecipePrinter" brand is
           dropped for a bound book (even on free templates), and the source link
           has moved up under the meta line above. */}
-      {!cookbookMode && (
+      {/* A back carrying the promo line gets a footer of that line alone. */}
+      {!cookbookMode && continued && promoLine ? (
+        <footer className="recipe-card__footer">{promoLine}</footer>
+      ) : !cookbookMode && (
         <footer className="recipe-card__footer">
           {inlineEdit?.onRemoveBranding ? (
             // Looks like any other line you can click into; the click opens
@@ -2378,6 +2389,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
               source && <span {...el("source")} className="recipe-card__footer-source">{source}</span>
             )
           )}
+          {promoLine}
         </footer>
       )}
     </article>

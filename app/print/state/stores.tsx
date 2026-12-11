@@ -45,6 +45,7 @@ import { useAddDialogState, useDeckFocusState, usePageDialogsState } from "@/app
 import { useRecipeChoiceLifecycle, useRecipeChoiceState } from "@/app/print/state/recipeChoice";
 import { useBookSortLifecycle, useBookSortState } from "@/app/print/state/bookSort";
 import { useAddTarget } from "@/app/print/state/importLanding";
+import { PromoCreditProvider } from "@/lib/promoCredit";
 
 type Queue = ReturnType<typeof useQueue>;
 type PrintJob = ReturnType<typeof usePrintJob>;
@@ -200,7 +201,12 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
         output={outputLifecycle}
         bookSort={bookSortLifecycle}
       />
-      {children}
+      {/* The promo line (lib/promoCredit.tsx), read by every card and measurer. */}
+      <PromoCreditProvider
+        on={bookSettings.promoCreditOffered && bookSettings.promoCreditSetting && !projectMeta.meta.cookbookMode}
+      >
+        {children}
+      </PromoCreditProvider>
     </>
   );
   const layers = [
