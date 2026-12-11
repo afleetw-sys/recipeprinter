@@ -120,4 +120,4 @@ export const PLAN_TAGLINE = {
 
 /** Monthly Studio's promise (lib/studioProduct.ts STUDIO_MONTHLY_PROMISE),
     short enough for a card. Kept by lib/studioDoneReminder.ts. */
-export const STUDIO_CARD_REMINDER = "When you download it, we'll remind you that you can switch to Pro or cancel.";
+export const STUDIO_CARD_REMINDER = "When you download your cookbook, we'll remind you that you can switch to Pro or cancel.";
