@@ -55,7 +55,6 @@ export function PricingPlans() {
             Start printing
           </Link>
         }
-        footnote="Cancel any time from Settings."
       />
       {Checkout && <Checkout request={request} />}
     </div>

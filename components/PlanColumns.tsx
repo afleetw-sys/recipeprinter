@@ -6,7 +6,7 @@ import { BillingToggle } from "@/components/PlanPicker";
 import { BLACK_FRIDAY_PRO_MONTHLY_MONTHS, BLACK_FRIDAY_PRO_MONTHLY_PRICE } from "@/lib/blackFriday";
 import { PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
 import { FREE_BENEFITS, PLAN_ADDS_HEADING, PRO_BENEFITS, STUDIO_ADDS } from "@/lib/planBenefits";
-import { FREE_TAGLINE, PLAN_TAGLINE, STUDIO_MONTHLY_NOTE } from "@/lib/studioUpgradeCopy";
+import { FREE_TAGLINE, PLAN_CANCEL_NOTE, PLAN_TAGLINE, billingNote } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 import { useSaleLive } from "@/lib/useSaleLive";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
@@ -28,7 +28,6 @@ export function PlanColumns({
   freeNote,
   freeAction,
   freeBenefitExtra,
-  footnote,
 }: {
   cycle: ProBillingCycle;
   onCycle: (cycle: ProBillingCycle) => void;
@@ -42,8 +41,6 @@ export function PlanColumns({
   freeAction: ReactNode;
   /** Shown under one of Free's lines (Settings' import allowance). */
   freeBenefitExtra?: (benefit: string) => ReactNode;
-  /** Under all three cards. */
-  footnote?: ReactNode;
 }) {
   const prices = useVisitorPrices();
   const saleLive = useSaleLive();
@@ -56,10 +53,10 @@ export function PlanColumns({
   function price(plan: PaidPlan): { amount: string; was?: string; note: string } {
     if (plan === "studio") {
       return cycle === "annual"
-        ? { amount: prices.studioAnnualPerMonth, note: `Billed yearly at ${prices.studioAnnualTotal}` }
-        : { amount: prices.studioMonthly, note: STUDIO_MONTHLY_NOTE };
+        ? { amount: prices.studioAnnualPerMonth, note: billingNote(cycle, prices.studioAnnualTotal) }
+        : { amount: prices.studioMonthly, note: billingNote(cycle, prices.studioAnnualTotal) };
     }
-    if (cycle === "annual") return { amount: prices.annualPerMonth, note: `Billed yearly at ${prices.annualTotal}` };
+    if (cycle === "annual") return { amount: prices.annualPerMonth, note: billingNote(cycle, prices.annualTotal) };
     const monthly = perMonth(prices.label(PRO_MONTHLY_PRICE_FALLBACK));
     return saleLive
       ? {
@@ -67,7 +64,7 @@ export function PlanColumns({
           was: monthly,
           note: `For your first ${BLACK_FRIDAY_PRO_MONTHLY_MONTHS} months, then ${monthly} a month`,
         }
-      : { amount: monthly, note: "Billed monthly" };
+      : { amount: monthly, note: billingNote(cycle, prices.annualTotal) };
   }
 
   // Each list under a heading, so the three start on one line and the paid
@@ -147,7 +144,8 @@ export function PlanColumns({
         {paid("pro")}
         {paid("studio")}
       </div>
-      {footnote && <p className="text-center text-cp-label text-ink-soft">{footnote}</p>}
+      {/* The same for every plan, for the period picked, said once. */}
+      <p className="text-center text-cp-label text-ink-soft">{PLAN_CANCEL_NOTE[cycle]}</p>
     </div>
   );
 }

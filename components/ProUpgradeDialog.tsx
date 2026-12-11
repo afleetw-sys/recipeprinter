@@ -23,7 +23,7 @@ import {
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
-import { GENERAL_UPGRADE_COPY, STUDIO_ADDS_HEADING, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
+import { GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, billingNote, STUDIO_ADDS_HEADING, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
 import { PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
@@ -345,7 +345,7 @@ export function ProUpgradeDialog({
             ? saleMonthlyAmount
             : price(PRO_PRICE_FALLBACKS.monthly).replace(/\s*\/\s*mo\.?$/i, "");
     const yearly = plan === "studio" ? visitorPrices.studioAnnualTotal : visitorPrices.annualTotal;
-    return { amount, note: cycle === "annual" ? `Billed yearly at ${yearly}` : "Billed monthly", onSale };
+    return { amount, note: billingNote(cycle, yearly), onSale };
   }
   // With Studio live, the plan is the choice and the period a small switch
   // beside it (Amelia, 2026-12-10, after Canva's): every plan offered is a
@@ -354,11 +354,10 @@ export function ProUpgradeDialog({
   // Studio sold alone (a cookbook tool): its cookbook lines lead, Pro's part
   // follows as one compact line (Amelia, 2026-12-11).
   const studioOnly = planRows && offer.plans.length === 1 && offer.plans[0] === "studio";
-  // The fine print: "Cancel any time from Settings." for every plan and
-  // period but monthly Studio, which says it's there for as long as they
-  // need and keeps the promise to remind them after their download
-  // (Amelia, 2026-12-10, the pricing refinement). A sale's later price or a
-  // switch from Pro says more.
+  // The fine print: one cancel line for the period picked, the same for
+  // every plan (Amelia, 2026-12-11). Only Studio sold alone at a cookbook
+  // tool, monthly, promises the reminder after download, and not at the
+  // download itself. A sale's later price or a switch from Pro says more.
   const disclosureFor = (studio: boolean, selectedCycle: ProBillingCycle = cycles[selectedPlan]) => (
     <p className="text-center text-cp-label text-ink-soft">
       {/* What the sale price turns into, said once, in the fine print. */}
@@ -366,9 +365,11 @@ export function ProUpgradeDialog({
         ? "Studio starts today, and you're refunded for the Pro time you haven't used."
         : saleLive && selectedCycle === "monthly"
           ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
-          : studio && selectedCycle === "monthly" && !atDownload
+          : studioOnly && selectedCycle === "monthly" && !atDownload
             ? STUDIO_MONTHLY_DIALOG_NOTE
-            : "Cancel any time from Settings."}
+            : planRows
+              ? PLAN_CANCEL_NOTE[selectedCycle]
+              : "Cancel any time from Settings."}
     </p>
   );
   const disclosure = disclosureFor(studio);
@@ -551,7 +552,6 @@ export function ProUpgradeDialog({
           }}
           onChoose={(chosen, cycle) => handleContinue(cycle, chosen)}
         />
-        {!general && <p className="text-center text-cp-label text-ink-soft">Cancel any time from Settings.</p>}
       </Dialog>
     );
   }
