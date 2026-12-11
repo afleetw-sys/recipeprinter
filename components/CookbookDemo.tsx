@@ -19,12 +19,6 @@ function subscribeMotion(onChange: () => void) {
   return () => list.removeEventListener("change", onChange);
 }
 
-/** How far through the current step, as a CSS variable for its bar: set
-    straight on the element every frame rather than re-rendering for it. */
-function setStepProgress(figure: HTMLElement | null, progress: number) {
-  figure?.style.setProperty("--rp-step-progress", String(progress));
-}
-
 /** Asked for less motion, or to save data: the finished frame, still. */
 function holdStill(): boolean {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -55,7 +49,6 @@ export function CookbookDemo() {
     () => false,
   );
   const demo = COOKBOOK_DEMO;
-  const figureRef = useRef<HTMLElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   // Whether this mount will play by itself; decided once, on mount.
@@ -70,11 +63,6 @@ export function CookbookDemo() {
     autoplay ? demo.firstBeat : demo.lastBeat,
   );
 
-  // Empty before the first run, full for a demo that has run or never will.
-  useEffect(() => {
-    setStepProgress(figureRef.current, autoplay && !reducedMotion ? 0 : 1);
-  }, [autoplay, reducedMotion]);
-
   // Follow the playhead while playing: timeupdate alone fires only about four
   // times a second, late enough to see a step change after its action.
   useEffect(() => {
@@ -83,9 +71,7 @@ export function CookbookDemo() {
     if (!video) return;
     let frame = 0;
     const tick = () => {
-      const at = cookbookDemoBeatAt(video.currentTime, video.duration);
-      setBeat(at.beat);
-      setStepProgress(figureRef.current, at.progress);
+      setBeat(cookbookDemoBeatAt(video.currentTime));
       frame = requestAnimationFrame(tick);
     };
     tick();
@@ -121,7 +107,7 @@ export function CookbookDemo() {
   const shownBeat = reducedMotion ? demo.lastBeat : beat;
 
   return (
-    <figure ref={figureRef} className="rp-cookbook-demo-figure">
+    <figure className="rp-cookbook-demo-figure">
       <div
         ref={frameRef}
         className="rp-cookbook-demo"
@@ -141,15 +127,12 @@ export function CookbookDemo() {
           disableRemotePlayback
           aria-label="The RecipePrinter cookbook designer: a recipe imported from a link becomes a cookbook page, a photo goes on the cover, a Holidays chapter is added with a recipe moved into it, and the Classic theme and full-page photos restyle the whole book."
           onPlay={() => {
-            setBeat(
-              cookbookDemoBeatAt(videoRef.current?.currentTime ?? 0).beat,
-            );
+            setBeat(cookbookDemoBeatAt(videoRef.current?.currentTime ?? 0));
             setPlaying(true);
           }}
           onPause={() => setPlaying(false)}
           onEnded={() => {
             setPlaying(false);
-            setStepProgress(figureRef.current, 1);
             setCanReplay(true);
           }}
         />
@@ -165,15 +148,13 @@ export function CookbookDemo() {
         )}
       </div>
       {/* One step at a time, on a card over the video's corner (Amelia,
-          2026-12-11), with a bar filling as it plays, so a change is seen
-          without reading. Not a live region: the video's label already says
+          2026-12-11). Not a live region: the video's label already says
           all of it, and a step read out every few seconds would talk over
           the page. */}
       <figcaption className="rp-cookbook-demo__caption">
         <span key={shownBeat} className="rp-cookbook-demo__caption-text">
           {COOKBOOK_DEMO_TITLES[shownBeat]}
         </span>
-        <span className="rp-cookbook-demo__caption-bar" aria-hidden="true" />
       </figcaption>
     </figure>
   );

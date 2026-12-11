@@ -3965,7 +3965,7 @@
   }
   /* One step at a time, on a card hanging off the video's bottom-right
      corner, so it never covers the middle of what's playing. The text fades
-     in when the step changes; the bar under it fills as the step plays. */
+     in when the step changes. */
   .rp-cookbook-demo__caption {
     position: absolute;
     right: .75rem;
@@ -3999,16 +3999,6 @@
   @keyframes rp-cookbook-demo-caption {
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
-  }
-  .rp-cookbook-demo__caption-bar {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 3px;
-    background: var(--cp-accent);
-    transform-origin: left;
-    transform: scaleX(var(--rp-step-progress, 1));
   }
   @media (prefers-reduced-motion: reduce) {
     .rp-cookbook-demo__caption-text { animation: none; }
