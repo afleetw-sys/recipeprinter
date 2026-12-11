@@ -123,6 +123,19 @@ async function pointAt(locator) {
   await page.mouse.move(x, y);
   return { x, y, b };
 }
+// Clicked where it is: Playwright's own click scrolls its target into
+// view first, and in the settings panel that read as the themes jumping.
+async function clickInPlace(name, locator, after = 900) {
+  const b = await locator.boundingBox();
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.evaluate(([x, y]) => { document.getElementById("demo-cursor").style.transform = `translate(${x}px, ${y}px)`; }, [x, y]);
+  await pause(380);
+  await page.mouse.move(x, y);
+  mark(name, b);
+  await page.evaluate(() => { const c = document.getElementById("demo-cursor"); c.classList.remove("click"); void c.offsetWidth; c.classList.add("click"); });
+  await page.mouse.click(x, y);
+  await pause(after);
+}
 async function click(name, locator, after = 900) {
   const { b } = await pointAt(locator);
   mark(name, b);
@@ -188,15 +201,29 @@ await pause(700);
   await click("back", page.getByRole("button", { name: "Back to pages" }), 700);
 
   beat("customize");
-  // Customize everything (Amelia, 2026-12-11): the pizza spread open, then a
-  // few themes in turn, so the whole book visibly restyles each time, ending
-  // on Classic, the most-picked paid theme (PostHog, 2026-12). All three
-  // tiles show without scrolling the panel; scrolling it read as a glitch.
-  await scrollRailTo(/^Margherita Pizza$/);
-  await click("open-spread", railItem(/^Margherita Pizza$/), 700);
-  await click("theme-1", page.locator('[aria-label="Christmas"]').first(), 1200);
-  await click("theme-2", page.locator('[aria-label="Typewriter"]').first(), 1200);
-  await click("theme", page.locator('[aria-label="Classic"]').first(), 1300);
+  // Customize everything (Amelia, 2026-12-11): on the recipe just imported,
+  // a theme, then into Customize for an accent colour, so the visitor sees
+  // the whole spread change and where the finer controls live. Classic is
+  // the most-picked paid theme (PostHog, 2026-12).
+  // Leaving Organize lands on the cover, so first back down the rail to
+  // the bowl, scrolled gently, as a hand on a trackpad would.
+  await page.evaluate(([x, y]) => { document.getElementById("demo-cursor").style.transform = `translate(${x}px, ${y}px)`; }, [W * 0.1, H * 0.6]);
+  await page.mouse.move(W * 0.1, H * 0.6);
+  await pause(300);
+  const bowl = railItem(/^Hot Honey Chicken/);
+  for (let i = 0; i < 120; i++) {
+    const b = await bowl.boundingBox().catch(() => null);
+    if (b && b.y + b.height < H * 0.8) break;
+    await page.mouse.wheel(0, 40);
+    await pause(16);
+  }
+  await pause(200);
+  await clickInPlace("open-spread", bowl, 900);
+  await clickInPlace("theme", page.locator('[aria-label="Classic"]').first(), 1200);
+  await clickInPlace("customize-open", page.getByRole("button", { name: /^Customize/ }).filter({ visible: true }).first(), 900);
+  const swatch = (name) => page.getByRole("button", { name, exact: true }).or(page.getByRole("radio", { name, exact: true })).filter({ visible: true }).first();
+  await clickInPlace("accent-1", swatch("Red"), 1000);
+  await clickInPlace("accent", swatch("Green"), 1500);
 
   beat("ready");
   // The finished book (Amelia, 2026-12-11: end on the spread, not on a page
