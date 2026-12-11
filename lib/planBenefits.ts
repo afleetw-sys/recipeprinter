@@ -98,6 +98,14 @@ export const STUDIO_BENEFITS = [
   STUDIO_DOWNLOAD_BENEFIT,
 ];
 
+/** Pro's part of Studio, said once and compactly under Studio's cookbook
+    lines where Studio is sold alone (Amelia, 2026-12-11), instead of a bare
+    "Everything in Pro". Says nothing PRO_BENEFITS doesn't. */
+export const STUDIO_PRO_PART = {
+  heading: "Plus all Pro benefits",
+  summary: "Unlimited recipe imports, 4×6 cards, premium themes and more.",
+} as const;
+
 /** What Studio adds to Pro: its list after "Everything in Pro", for a list
     headed "Everything in Pro, plus". */
 export const STUDIO_ADDS = STUDIO_BENEFITS.filter((benefit) => benefit !== STUDIO_INCLUDES_PRO_BENEFIT);
