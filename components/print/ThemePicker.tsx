@@ -21,6 +21,9 @@ interface ThemePickerProps {
   setToastMessage: (message: string | null) => void;
   setMobileDrawer: Dispatch<SetStateAction<"template" | null>>;
   onCustomize: () => void;
+  /** Customizing needs a plan this customer hasn't got: the Customize button
+      carries the crown, as Download does. */
+  customizeLocked?: boolean;
   /** Whether a theme's thumbnail shows its paper color: as each theme would
       print in this project (lib/themeLooks `showsBackground`). */
   backgroundShown: (template: RecipePrintTemplate) => boolean;
@@ -52,6 +55,7 @@ export function ThemePicker({
   setToastMessage,
   setMobileDrawer,
   onCustomize,
+  customizeLocked = false,
   backgroundShown,
 }: ThemePickerProps) {
   const today = new Date();
@@ -135,6 +139,7 @@ export function ThemePicker({
       {active && (
         <button type="button" className="recipe-template-customize" onClick={onCustomize}>
           Customize
+          {customizeLocked && <ProBadge variant="inline" tooltip="Customizing a theme is Pro" />}
           <ChevronRightIcon size={ICON_SIZE.sm} />
         </button>
       )}

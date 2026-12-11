@@ -3599,6 +3599,15 @@
 .recipe-page-toolbar:has(.recipe-page-toolbar__btn--crown) .recipe-page-toolbar__group--fields {
   display: none;
 }
+/* "Edit" then the crown, spaced as Download's are. */
+.recipe-page-toolbar__btn--crown {
+  gap: 5px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.recipe-template-customize .pro-badge {
+  margin-left: 2px;
+}
 
 /* The Studio line (StudioNote): the crown, then the words and their link,
    in the note's own quiet type. */

@@ -21,6 +21,7 @@ import { useNearViewport } from "@/lib/useNearViewport";
 import { PhotoPreviewContext } from "@/lib/photoPreview";
 import type { NavItem, PageSheet } from "@/lib/usePrintSheets";
 import type { CookbookPresetId, Section } from "@/types/recipe";
+import { StudioCrown } from "@/components/print/StudioFieldGate";
 
 /** Puts the page count back in the top bar once the sheet has gone. */
 function clearPagesLift() {
@@ -1154,7 +1155,11 @@ export function MobilePagesPanel({
           {!organizing && (
             <button type="button" className="recipe-pages-view__fab-button" onClick={() => setOrganizeOn(true)}>
               <GripIcon size={ICON_SIZE.md} />
-              Organize
+              {/* The word and its crown on one line, as on Download. */}
+              <span className="inline-flex items-center gap-1">
+                Organize
+                <StudioCrown tool="chapters" tooltip="Chapters are part of Studio" />
+              </span>
             </button>
           )}
           {addMenuOpen && (

@@ -325,6 +325,7 @@ export function PrintConfigPanel({
           setToastMessage={setToastMessage}
           setMobileDrawer={setMobileDrawer}
           onCustomize={() => setCustomizing(true)}
+          customizeLocked={customizeProMarked}
           backgroundShown={themeBackgroundShown}
         />
         </>

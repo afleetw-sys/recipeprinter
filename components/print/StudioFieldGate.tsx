@@ -60,10 +60,14 @@ export function StudioNote() {
     <p className="recipe-config-panel__note recipe-config-panel__note--studio">
       <ProBadge variant="inline" plan="studio" />
       <span>
-        Studio unlocks the full cookbook designer.{" "}
-        <button type="button" className="recipe-config-panel__note-link" onClick={getStudio}>
-          See Studio
-        </button>
+        Unlock all cookbook design tools{" "}
+        <span className="whitespace-nowrap">
+          with{" "}
+          <button type="button" className="recipe-config-panel__note-link" onClick={getStudio}>
+            Studio
+          </button>
+          .
+        </span>
       </span>
     </p>
   );
@@ -76,11 +80,13 @@ function pageTool(kind: string): StudioTool | null {
 }
 
 /**
- * One crown on a page's toolbar (PrintDeck) when the page is Studio's and the
- * customer hasn't got it: first on the bar, the same on a phone (where the
- * bar shows for the page on screen, so a tap finds it) as on a computer. It
- * opens the Studio dialog for that page's tool. While it shows, the bar's "+"
- * for lines they can't write is hidden (print.css).
+ * "Edit" and the crown, first on a page's toolbar (PrintDeck), when the page
+ * is Studio's and the customer hasn't got it: worded like the Download
+ * button, so it reads as "editing this page needs a plan" rather than an
+ * action of its own (Amelia, 2026-12-11). The same on a phone, where the bar
+ * shows for the page on screen, so a tap finds it. It opens the Studio dialog
+ * for that page's tool. While it shows, the bar's "+" for lines they can't
+ * write is hidden (print.css).
  */
 export function PageStudioCrown({ kind }: { kind: string }) {
   const { has, ask } = useStudioAccess();
@@ -90,14 +96,15 @@ export function PageStudioCrown({ kind }: { kind: string }) {
     <div className="recipe-page-toolbar__group">
       <button
         type="button"
-        className="recipe-page-toolbar__btn recipe-page-toolbar__btn--icon recipe-page-toolbar__btn--crown"
-        aria-label="Design this page with Studio"
-        title="Design this page with Studio"
+        className="recipe-page-toolbar__btn recipe-page-toolbar__btn--crown"
+        aria-label="Edit this page with Studio"
+        title="Editing this page is part of Studio"
         onClick={(event) => {
           event.stopPropagation();
           ask(tool);
         }}
       >
+        Edit
         <ProBadge variant="inline" plan="studio" />
       </button>
     </div>
