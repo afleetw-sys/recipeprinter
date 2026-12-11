@@ -6,19 +6,28 @@ import { Dialog } from "@/components/Dialog";
 import { CheckIcon, ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import { SegmentedControl } from "@/components/Controls";
 import { SalePrice } from "@/components/SalePrice";
+import { PlanPicker } from "@/components/PlanPicker";
+import { ProDialogArt } from "@/components/ProDialogArt";
 import { COOKBOOK_HIGHLIGHTS } from "@/components/print/MakeCookbookDialog";
 import { cookbookPriceLabel, isSaleDiscount, type CookbookDiscount } from "@/lib/cookbookProduct";
 import { track } from "@/lib/analytics";
 import { proCycleToOpenOn } from "@/lib/blackFriday";
 import { DEFAULT_PRO_CYCLE, PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
-import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
+import { PRO_BENEFITS, PRO_DIALOG_BENEFITS, type ProDialogImage } from "@/lib/proUpgradeCopy";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
-import { PLAN_TAGLINE, STUDIO_BENEFITS, STUDIO_CARD_REMINDER } from "@/lib/studioUpgradeCopy";
+import { PLAN_TAGLINE, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_CARD_REMINDER } from "@/lib/studioUpgradeCopy";
+import type { PaidPlan } from "@/lib/upgradeOffer";
 
 /** Over Studio's button: their own book comes together before they pay,
     without calling it a trial (Amelia, 2026-12-10). */
 const STUDIO_PREVIEW_NOTE = "Add your recipes and preview your cookbook before subscribing.";
+
+/** Each plan's picture on the right, the one picked showing. */
+const PLAN_ART: Record<PaidPlan, ProDialogImage> = {
+  pro: { src: "/images/themes-grid-flat.jpg", alt: "Recipe cards in RecipePrinter's themes", width: 2400, height: 1520 },
+  studio: { src: "/images/cookbook-onboarding-hero.jpg", alt: "A cookbook made with RecipePrinter", width: 1536, height: 1024 },
+};
 
 /**
  * What "Add more" on free recipe cards opens (Amelia, 2026-12-07): a paywall
@@ -67,12 +76,14 @@ export function AddMoreChoiceDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cycle, setCycle] = useState<ProBillingCycle>(proCycleToOpenOn);
+  const [plan, setPlan] = useState<PaidPlan>("pro");
   const { label: local, annualPerMonth, annualTotal, studioAnnualPerMonth, studioAnnualTotal } = useVisitorPrices();
   const monthly = local(PRO_MONTHLY_PRICE_FALLBACK).replace(/\s*\/\s*mo\.?$/i, "");
   useEffect(() => {
     if (!open) return;
     setBusy(false);
     setError(null);
+    setPlan("pro");
     // This is the paywall now: Get Pro skips the Pro dialog, which counted it.
     track("paywall_viewed", { trigger: "add_more_recipes" });
   }, [open]);
@@ -108,6 +119,127 @@ export function AddMoreChoiceDialog({
             ]
       }
     />
+    );
+  }
+
+  async function startCookbook() {
+    setBusy(true);
+    setError(null);
+    try {
+      await onCookbook();
+    } catch {
+      setError("We couldn't start your cookbook. Please try again.");
+      setBusy(false);
+    }
+  }
+
+  // With Studio live, the same plan picker as the upgrade dialog (Amelia,
+  // 2026-12-10): one Yearly / Monthly switch over both plans, a row each,
+  // the picked plan's list, one button, the reassurance under it, then the
+  // free way. Studio's button still starts the book free: it's paid for
+  // once it's made, as before.
+  if (studioPlans) {
+    const studio = plan === "studio";
+    return (
+      <Dialog
+        onClose={locked ? () => {} : onClose}
+        closeDisabled={locked}
+        labelledBy="add-more-choice-title"
+        className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
+        panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[820px] max-h-[92dvh] sm:max-h-[calc(100dvh-48px)] sm:h-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-0 flex flex-col sm:flex-row relative overflow-y-auto sm:overflow-hidden"
+        portal
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-cp-4 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-6 sm:[&>:nth-child(2)]:mt-auto sm:[&>:last-child]:mb-auto">
+          <button
+            type="button"
+            className="icon-close-btn absolute right-3 top-3 z-10"
+            aria-label="Close"
+            disabled={locked}
+            onClick={onClose}
+          >
+            <XIcon size={ICON_SIZE.md} />
+          </button>
+          <div className="pr-10">
+            <h2 id="add-more-choice-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight">
+              Add more recipes
+            </h2>
+            <p className="mt-cp-1 text-cp-body text-ink-soft">What are you making?</p>
+          </div>
+          <PlanPicker
+            plans={["pro", "studio"]}
+            selected={plan}
+            onSelect={(next) => {
+              if (next === plan) return;
+              setPlan(next);
+              track("upgrade_plan_switched", { plan: next, layout: "choice" });
+            }}
+            cycle={cycle}
+            onCycle={(next) => {
+              setCycle(next);
+              track("pro_plan_selected", { cycle: next, plan });
+            }}
+            disabled={locked}
+            priceFor={(row) =>
+              row === "studio"
+                ? {
+                    amount: cycle === "annual" ? studioAnnualPerMonth : local(STUDIO_PRICE_FALLBACKS.monthly),
+                    note: cycle === "annual" ? `Billed yearly at ${studioAnnualTotal}` : "Billed monthly",
+                  }
+                : {
+                    amount: cycle === "annual" ? annualPerMonth : monthly,
+                    note: cycle === "annual" ? `Billed yearly at ${annualTotal}` : "Billed monthly",
+                  }
+            }
+          />
+          <ul className="flex flex-col gap-[6px]">
+            {(studio ? STUDIO_ADDS : PRO_DIALOG_BENEFITS).map((line) => (
+              <li key={line} className="flex items-start gap-cp-2 text-cp-small text-ink">
+                <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
+                {line}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="btn btn-primary w-full"
+            disabled={locked}
+            aria-busy={(studio ? busy : proBusy) || undefined}
+            onClick={() => {
+              if (studio) {
+                void startCookbook();
+                return;
+              }
+              track("pro_continue_clicked", { cycle });
+              onPro(cycle);
+            }}
+          >
+            {(studio ? busy : proBusy) && <SpinnerIcon size={ICON_SIZE.sm} />}
+            {studio ? "Start a cookbook for free" : "Get Pro"}
+          </button>
+          <p className="text-center text-cp-label text-ink-soft">
+            {studio
+              ? `${STUDIO_PREVIEW_NOTE}${cycle === "monthly" ? ` ${STUDIO_CARD_REMINDER}` : ""}`
+              : "Cancel any time from Settings."}
+          </p>
+          {error && (
+            <p className="field-error" role="alert">
+              {error}
+            </p>
+          )}
+          {onChangeRecipe && (
+            <button
+              type="button"
+              data-free-way="swap"
+              className="btn btn-ghost w-full"
+              disabled={locked}
+              onClick={onChangeRecipe}
+            >
+              Change recipe for free
+            </button>
+          )}
+        </div>
+        <ProDialogArt key={plan} images={[PLAN_ART[plan]]} className="hidden sm:block sm:w-[44%] sm:shrink-0" />
+      </Dialog>
     );
   }
 

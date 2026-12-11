@@ -48,7 +48,7 @@ export function PlanChoiceCards({
 
   return (
     <div className="flex flex-col gap-cp-4">
-      <div className="flex justify-center">
+      <div className="flex justify-start">
         <SegmentedControl
           label="Billing plan"
           value={cycle}

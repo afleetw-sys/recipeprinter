@@ -26,6 +26,7 @@ import { GENERAL_UPGRADE_COPY, STUDIO_ADDS, STUDIO_ADDS_HEADING, STUDIO_PICTURE 
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
 import { SegmentedControl } from "@/components/Controls";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
+import { PLAN_NAME, PlanPicker } from "@/components/PlanPicker";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_MONTHS,
   BLACK_FRIDAY_PRO_MONTHLY_PRICE,
@@ -40,10 +41,8 @@ const PRO_CYCLE_LABEL: Record<ProBillingCycle, string> = {
 
 // Display order of the plan tiles: the default plan first, the other under it
 // (Amelia, 2026-11-16). The order stays put when the cook picks the other one.
-const PLAN_NAME: Record<PaidPlan, string> = { pro: "Pro", studio: "Studio" };
 /** Each plan in a few words, on its row: Studio as Pro plus cookbooks, so
     the plans read as building on one another (Amelia, 2026-12-10). */
-const ROW_TAGLINE: Record<PaidPlan, string> = { pro: "For everyday recipe printing", studio: "Everything in Pro, plus cookbooks" };
 
 /** A free way's link text as a button: "Or switch to Full page" → "Switch to Full page". */
 function freeWayAction(label: string): string {
@@ -604,56 +603,17 @@ export function ProUpgradeDialog({
               the biggest. Each row says what the plan is for and its price
               at its own period. */}
           {planRows && (
-            <div className="flex flex-col gap-cp-2">
-              {/* One period for both plans, above them (Amelia, 2026-12-10). */}
-              <div className="flex justify-end">
-                <SegmentedControl
-                  label="Billing period"
-                  className="segmented-control--compact"
-                  value={selectedCycle}
-                  onChange={selectCycle}
-                  options={planCycles.map((cycle) => ({ id: cycle, label: PRO_CYCLE_LABEL[cycle] }))}
-                />
-              </div>
-              <div role="radiogroup" aria-label="Plan" className="plan-pick">
-                {offer.plans.map((plan) => {
-                  const { amount, note, onSale } = planPrice(plan);
-                  const picked = plan === selectedPlan;
-                  return (
-                    <div key={plan} className={`plan-pick__option${picked ? " is-picked" : ""}`}>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={picked}
-                      className="plan-pick__row"
-                      onClick={() => switchPlan(plan)}
-                    >
-                      <span className="plan-pick__radio" aria-hidden="true" />
-                      <span className="plan-pick__what">
-                        <span className="plan-pick__name">{PLAN_NAME[plan]}</span>
-                        <span className="plan-pick__tagline">{ROW_TAGLINE[plan]}</span>
-                      </span>
-                      <span className="plan-pick__cost">
-                        <span className="plan-pick__price">
-                          {onSale && (
-                            <>
-                              <s className="pro-plan-option__was">
-                                <span className="sr-only">Was </span>
-                                {monthlyAmount}
-                              </s>{" "}
-                              <span className="sr-only">now </span>
-                            </>
-                          )}
-                          {amount} <span className="plan-pick__per">/ month</span>
-                        </span>
-                        <span className="plan-pick__note">{note}</span>
-                      </span>
-                    </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            <PlanPicker
+              plans={offer.plans}
+              selected={selectedPlan}
+              onSelect={switchPlan}
+              cycle={selectedCycle}
+              onCycle={selectCycle}
+              priceFor={(row) => {
+                const { amount, note, onSale } = planPrice(row);
+                return { amount, note, was: onSale ? monthlyAmount : null };
+              }}
+            />
           )}
 
           <div className="flex flex-col gap-cp-2">
