@@ -12,7 +12,7 @@
 import type { MutableRefObject } from "react";
 import { track } from "@/lib/analytics";
 import { forgetProUpgradeIntent } from "@/lib/proUpgradeIntent";
-import type { ProFreeWay, ProLockDetail, ProUpgradeCopy } from "@/lib/proUpgradeCopy";
+import { IMPORT_LIMIT_TRIGGER, type ProFreeWay, type ProLockDetail, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
 import { bookOrStudioCopy, STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 import { usePageDialogsStore, usePrintJobStore } from "@/app/print/state/stores";
 
@@ -33,11 +33,12 @@ export function useFreeWays({
   bookOrStudio = false,
   bookPrice = "",
   buyThisBook,
+  reuseRecipes,
 }: {
   /** Add more's Change recipe (useCookbookInstead). */
   changeRecipeRef: MutableRefObject<() => void>;
   trigger: string;
-  copyFor: (ways: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay">) => ProUpgradeCopy;
+  copyFor: (ways: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay" | "reusable">) => ProUpgradeCopy;
   revertToFree: () => void;
   setShowProUpgradeDialog: (show: boolean) => void;
   swapRecipe: () => void;
@@ -56,6 +57,8 @@ export function useFreeWays({
   bookPrice?: string;
   /** Buys this book once and downloads it (usePrintActions). */
   buyThisBook?: () => void;
+  /** The import limit's way on: Your recipes, past the paywall (useAddFlow). */
+  reuseRecipes?: () => void;
 }) {
   const { items } = usePrintJobStore();
   const { setCookbookInsteadOpen } = usePageDialogsStore();
@@ -72,6 +75,7 @@ export function useFreeWays({
     setShowProUpgradeDialog(false);
     setCookbookInsteadOpen(null);
     if (way.kind === "buy_book") buyThisBook?.();
+    else if (way.kind === "reuse") reuseRecipes?.();
     else if (way.kind === "swap") swapRecipe();
     else if (way.kind === "another_way") {
       const failedId = imageLimitFailedIdRef.current;
@@ -87,6 +91,8 @@ export function useFreeWays({
     soloable: (trigger === "print_button" || trigger === "download_button") && signedIn && jobSaved && !cookbookMode,
     // While the stopped photo's failed card is still there to be replaced.
     anotherWay: Boolean(failedId && items?.some((item) => item.id === failedId)),
+    // Signed in, the recipes they've imported before are in Your recipes.
+    reusable: trigger === IMPORT_LIMIT_TRIGGER && signedIn && Boolean(reuseRecipes),
   });
 
   const proUpgradeDialogCopy =

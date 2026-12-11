@@ -7,7 +7,7 @@ import type { PrintCardSize } from "@/components/RecipeCardPrint";
 import { BOOK_PHOTO_OPTIONS, PHOTO_STYLE_OPTIONS, PhotoStylePreview, type PhotoChoice } from "@/components/print/photoStyle";
 import { PhotoStyleTip, type PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import type { Access } from "@/lib/access/plans";
-import { StudioCrown, useBookTools } from "@/components/print/StudioFieldGate";
+import { StudioCrown } from "@/components/print/StudioFieldGate";
 
 interface PrintSetupControlsProps {
   cookbookMode: boolean;
@@ -71,8 +71,6 @@ export function PrintSetupControls({
   hasPrintSettingsFields,
   cardSettingsFields,
 }: PrintSetupControlsProps) {
-  // Full page is the designer's: not offered while the book is its recipes.
-  const bookTools = useBookTools();
   return (
     <>
       {/* Print format is a recipe-card concept only. A cookbook is always
@@ -152,7 +150,7 @@ export function PrintSetupControls({
               role="radiogroup"
               aria-labelledby="recipe-photos-label"
             >
-              {BOOK_PHOTO_OPTIONS.filter((option) => bookTools || option.id !== "full").map((option) => (
+              {BOOK_PHOTO_OPTIONS.map((option) => (
                 <SelectTile
                   key={option.id}
                   selected={bookPhotoStyle === option.id}

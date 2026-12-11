@@ -87,6 +87,11 @@ export function useRailDrag(
   /** The rail's own layout moved (the drop slot opened somewhere new), so any
       cached measurements of its rows are stale. */
   onLayoutChange?: () => void,
+  /** Whether a card may be lifted, asked as the drag would begin (past the
+      threshold, or the hold). Refused, nothing lifts and the press doesn't
+      count as a click: a cookbook without Studio, whose order it can't
+      change (Amelia, 2026-12-11), asks for Studio here instead. */
+  mayBegin?: (kind: RailDragKind, id: string) => boolean,
 ): RailDragController {
   const [dragging, setDragging] = useState<{ id: string; kind: RailDragKind } | null>(null);
   const resolveRef = useRef(resolve);
@@ -97,6 +102,8 @@ export function useRailDrag(
   countForRef.current = countFor;
   const onLayoutChangeRef = useRef(onLayoutChange);
   onLayoutChangeRef.current = onLayoutChange;
+  const mayBeginRef = useRef(mayBegin);
+  mayBeginRef.current = mayBegin;
 
   const gesture = useRef<Gesture | null>(null);
   const preview = useRef<HTMLElement | null>(null);
@@ -279,9 +286,14 @@ export function useRailDrag(
       rafId.current = requestAnimationFrame(tick);
     };
 
-    const begin = (g: Gesture) => {
+    const begin = (g: Gesture): boolean => {
       if (g.holdTimer != null) window.clearTimeout(g.holdTimer);
       g.holdTimer = null;
+      if (mayBeginRef.current && !mayBeginRef.current(g.kind, g.id)) {
+        gesture.current = null;
+        didDragRef.current = true;
+        return false;
+      }
       g.active = true;
       didDragRef.current = true;
       onBeginRef.current?.(g.kind, g.id);
@@ -334,6 +346,7 @@ export function useRailDrag(
       document.body.style.cursor = "grabbing";
       setDragging({ id: g.id, kind: g.kind });
       rafId.current = requestAnimationFrame(tick);
+      return true;
     };
 
     const teardown = () => {
@@ -386,7 +399,7 @@ export function useRailDrag(
           gesture.current = null;
           return;
         }
-        begin(g);
+        if (!begin(g)) return;
       }
       // The carried card follows the pointer from the event itself, not the
       // next animation frame, which left it trailing a frame behind the hand.
@@ -440,8 +453,7 @@ export function useRailDrag(
     };
 
     beginRef.current = (g: Gesture) => {
-      begin(g);
-      applyPreview(g);
+      if (begin(g)) applyPreview(g);
     };
     window.addEventListener("pointermove", onMove, { passive: false });
     window.addEventListener("pointerup", onUp);

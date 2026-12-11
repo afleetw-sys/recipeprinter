@@ -70,6 +70,9 @@ export interface ProLockDetail {
   /** The hourly photo limit stopped a photo import that "Try another way"
       can bring in as a link or pasted text instead (`tryAnotherImportWay`). */
   anotherWay?: boolean;
+  /** Out of imports, signed in: Your recipes holds what they've imported
+      before, to add again without an import (`openYourRecipes`). */
+  reusable?: boolean;
 }
 
 /**
@@ -82,13 +85,15 @@ export interface ProLockDetail {
  * - solo: print the recipe on screen on its own (`printOneOnItsOwn`).
  * - another_way: bring a photo the hourly limit stopped in as a link or
  *   pasted text (`tryAnotherImportWay`), which no hourly limit paces.
+ * - reuse: out of imports, add a recipe they already have from Your recipes
+ *   (`openYourRecipes`), which is a copy, not an import.
  * - buy_book: buy a book started before Studio once, at its original price,
  *   instead of Studio (`buyBookAndDownload`; lib/access/plans downloadOffer).
  *
  * Nothing is lost either way: revert has Undo, swap only removes the old
  * recipe once the new one lands, and solo leaves the saved job as it was.
  */
-export type ProFreeWayKind = "revert" | "swap" | "solo" | "another_way" | "buy_book";
+export type ProFreeWayKind = "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse";
 export interface ProFreeWay {
   kind: ProFreeWayKind;
   label: string;
@@ -410,6 +415,7 @@ export function proUpgradeCopy(
       // edit…" and "Pro lets you keep importing" read as filler beside a
       // title and a list that already say it (Amelia, 2026-11-18).
       body: `You've used your ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.${back}`,
+      ...(detail.reusable ? { freeWay: { kind: "reuse", label: "Or add a recipe you've already imported" } } : {}),
       benefits: PRO_BENEFITS,
       ...splitBenefits([], UNLIMITED_IMPORTS_BENEFIT),
       ctaLabel: "Get Pro",

@@ -1,6 +1,5 @@
 "use client";
 
-import { BookDesignerIntro } from "@/components/print/BookDesigner";
 import type { Access } from "@/lib/access/plans";
 import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { ChevronLeftIcon, ICON_SIZE, XIcon } from "@/components/icons";
@@ -18,7 +17,7 @@ import type { ArtScale } from "@/lib/artScale";
 import type { AccentColor, SupperUtensil } from "@/lib/themeAccent";
 import type { FontRole, ThemeFont } from "@/lib/themeFonts";
 import type { PageLooks } from "@/lib/pageLooks";
-import { StudioNote } from "@/components/print/StudioFieldGate";
+import { BookDesignerIntro } from "@/components/print/BookDesigner";
 
 interface PrintConfigPanelProps {
   configPanelRef: RefObject<HTMLElement | null>;
@@ -256,8 +255,6 @@ export function PrintConfigPanel({
         </div>
       )}
 
-      {/* What Studio adds, once, for a book its customer can't design yet. */}
-      {cookbookMode && !mobileDrawer && !customizing && <StudioNote />}
       {/* Only the Page tab says where its changes go: the panel is the
           book's unless it says otherwise. */}
       {cookbookMode && !mobileDrawer && !customizing && tabbed && tab === "page" && (
@@ -299,8 +296,8 @@ export function PrintConfigPanel({
         )}
         {showBook && !customizing && (
         <>
-        {/* The designer, as the book's next step, while the book is its
-            recipes alone (components/print/BookDesigner.tsx). */}
+        {/* What Studio adds, once, for a book its customer can't design yet
+            (components/print/BookDesigner.tsx). */}
         {cookbookMode && !mobileDrawer && <BookDesignerIntro />}
         <PrintSetupControls
           cookbookMode={cookbookMode}

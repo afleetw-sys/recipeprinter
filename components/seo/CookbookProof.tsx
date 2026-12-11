@@ -64,10 +64,15 @@ export function CookbookProof({
       ),
     },
     {
-      title: STUDIO_LIVE ? "Download once, print anywhere." : "Pay once, print anywhere.",
+      // Not "Download once": with Studio you download whenever you like,
+      // and once read as a one-time step you had to get right (Amelia,
+      // 2026-12-11).
+      title: STUDIO_LIVE ? "Print it anywhere." : "Pay once, print anywhere.",
       text: (
         <PriceText>
-          {`${STUDIO_LIVE ? "Studio gets you the cookbook as a PDF you keep." : `${COOKBOOK_PRICE_FALLBACK} gets you the cookbook as a PDF you keep.`} Print it at home or take it to a print shop or an online book printer as many times as you want, and just pay them for the printing.`}
+          {STUDIO_LIVE
+            ? "Studio gets you a print-ready PDF of your cookbook. Print it at home, or take it to a print shop or an online book printer, as many times as you like, and just pay them for the printing."
+            : `${COOKBOOK_PRICE_FALLBACK} gets you the cookbook as a PDF you keep. Print it at home or take it to a print shop or an online book printer as many times as you want, and just pay them for the printing.`}
         </PriceText>
       ),
     },
@@ -76,11 +81,14 @@ export function CookbookProof({
       // cookbook, edited as long as you like, and a new cookbook is its own
       // purchase (Amelia, 2026-11-18). "Download the new copy" read like a
       // second book for free.
-      title: "Yours to keep editing.",
+      // With Studio, editing comes with the subscription, so "yours to
+      // keep editing" sold nothing (Amelia, 2026-12-11): the pages built for
+      // you are the reason instead.
+      title: STUDIO_LIVE ? "The book pages are made for you." : "Yours to keep editing.",
       text: (
         <>
           {STUDIO_LIVE ? (
-            <>Your cookbook stays saved, so next year&rsquo;s recipes can go straight in, and you download it again whenever you&rsquo;re ready.</>
+            <>Pick a theme and the cover, table of contents, chapters and page numbers are made for you, ready to change however you like.</>
           ) : (
             <>
               Add next year&rsquo;s recipes to the same cookbook and download it again at no extra cost. Each new

@@ -8,24 +8,31 @@ import { ProBadge } from "@/components/ProBadge";
 import { useStudioAccess } from "@/components/print/StudioFieldGate";
 import { COOKBOOK_DEMO } from "@/lib/cookbookDemo";
 
-const DESIGNER_PARTS = ["Custom covers", "Chapters and table of contents", "Custom pages and layouts", "Print-ready PDF downloads"];
+const DESIGNER_PARTS = [
+  "Custom covers",
+  "Chapters and table of contents",
+  "Custom pages and layouts",
+  "Print-ready PDF downloads",
+  "Unlimited recipe imports",
+];
 
 /**
- * What comes after a book's recipes (Amelia, 2026-12-11): a book without
- * Studio is its recipes as cookbook pages (lib/book/studioStage.ts), and
- * this is the one place that says what the designer adds, as the next step
- * rather than a list of locked parts. It sits at the top of the Cookbook
- * settings panel on a computer and the Pages panel on a phone, neither of
- * which grows with the recipes, so a long book never pushes it out of reach.
+ * What Studio adds to a book (Amelia, 2026-12-11): a book without Studio
+ * shows every page the designer makes, cover to back cover, in its theme,
+ * and this is the one place that says what designing them takes, as the
+ * next step rather than a list of locked parts. It sits at the top of the
+ * Cookbook settings panel on a computer and the Pages panel on a phone,
+ * neither of which grows with the recipes, so a long book never pushes it
+ * out of reach. Shown only to a customer without the designer.
  *
  * "See an example" plays the designer's demo (lib/cookbookDemo.ts), the
  * homepage's own video, in a small dialog: the finished book, with nothing
  * here to click that isn't real.
  */
 export function BookDesignerIntro({ className = "" }: { className?: string }) {
-  const { preparing, getStudio } = useStudioAccess();
+  const { has, getStudio } = useStudioAccess();
   const [example, setExample] = useState(false);
-  if (!preparing) return null;
+  if (has("cover")) return null;
   return (
     <section className={`book-designer ${className}`} aria-labelledby="book-designer-title">
       <h2 id="book-designer-title" className="book-designer__title">
@@ -79,7 +86,7 @@ function BookDesignerExample({ onClose, onUnlock }: { onClose: () => void; onUnl
         An example cookbook
       </h2>
       <p className="mt-cp-2 text-cp-body leading-relaxed text-ink-soft">
-        A recipe goes in, then a cover, chapters and a theme. Your recipes are already set as pages like these.
+        A recipe goes in, then a cover, chapters and a theme, and out comes a finished book.
       </p>
       <video
         className="mt-cp-4 block w-full rounded-xl border border-line"

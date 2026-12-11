@@ -20,7 +20,7 @@ export interface OrganizeModeDeps {
   sections: Section[];
 }
 
-export function useOrganizeMode({ railScrollRef, itemIdsForSection, sections }: OrganizeModeDeps) {
+export function useOrganizeMode({ railScrollRef, itemIdsForSection, sections, allowReorder = () => true }: OrganizeModeDeps & { allowReorder?: () => boolean }) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { markCustomOrder } = useBookSortStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -206,6 +206,8 @@ export function useOrganizeMode({ railScrollRef, itemIdsForSection, sections }: 
   // land at the end of the receiving section, in book order.
   function moveRecipesToSection(ids: string[], sectionId: string) {
     if (ids.length === 0) return;
+    // Rearranging a book is Studio's: refused, the Studio dialog opens.
+    if (!allowReorder()) return;
     markCustomOrder();
     const moving = new Set(ids);
     projectMeta.moveItems(
@@ -219,6 +221,7 @@ export function useOrganizeMode({ railScrollRef, itemIdsForSection, sections }: 
       with no name, or a new one at the end when every recipe is in a
       chapter. */
   function removeRecipesFromChapter(ids: string[]) {
+    if (!allowReorder()) return;
     const target = sections.find((section) => !section.title?.trim())?.id ?? projectMeta.addSection();
     moveRecipesToSection(ids, target);
   }

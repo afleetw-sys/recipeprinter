@@ -258,11 +258,6 @@ export interface ProjectMeta {
       made from 2026-11-23 on; absent on every book made before, which keep
       the art on every recipe page exactly as they always printed. */
   quietTheme?: boolean;
-  /** Opened by a Studio member: the book's own pages (cover, dedication,
-      contents, back cover) are theirs and stay on show if the plan ends,
-      rather than folding back into the recipes-only stage a book without
-      Studio starts in (lib/book/studioStage.ts). Only ever turned on. */
-  designedWithStudio?: boolean;
   /** The print-format preset this cookbook exports at (trim/bleed/margin/gutter
       — see lib/cookbookPresets.ts). Absent = the default preset. Cookbook-only;
       cleared when the project stops being a cookbook. */
@@ -1200,11 +1195,6 @@ export function useProjectMetaState() {
     update((current) => (current.quietTheme ? current : { ...current, quietTheme: true }));
   }, [update]);
 
-  /** See `ProjectMeta.designedWithStudio`. Only ever turned on. */
-  const setDesignedWithStudio = useCallback(() => {
-    update((current) => (current.designedWithStudio ? current : { ...current, designedWithStudio: true }));
-  }, [update]);
-
   /** Remembers photos the cook uploaded (`PrintProjectSettings.uploadedPhotos`). */
   const addUploadedPhotos = useCallback(
     (urls: string[]) => {
@@ -1493,7 +1483,6 @@ export function useProjectMetaState() {
     setOwnPhotosOnly,
     addUploadedPhotos,
     setQuietTheme,
-    setDesignedWithStudio,
     startNewProject,
     clearCookbookIntent,
     clearFillFrom,
