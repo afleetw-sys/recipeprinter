@@ -611,8 +611,9 @@
   line-height: 1.2;
 }
 /* Pro and Studio as a pricing table in the upgrade dialog
-   (components/PlanChoiceCards). Flat cards on a hairline; Studio, which
-   includes Pro, has the stronger outline. Side by side from 640px up. */
+   (components/PlanChoiceCards). Two equal, flat cards on a hairline: a
+   grey card beside a white one read as disabled (Amelia, 2026-12-10).
+   Side by side from 640px up. */
 .plan-choice {
   display: grid;
   gap: 12px;
@@ -630,10 +631,6 @@
   padding: 20px;
   border: 1px solid var(--cp-line);
   border-radius: 16px;
-  background: var(--cp-surface-muted);
-}
-.plan-choice__card--top {
-  border-color: var(--cp-ink);
   background: var(--cp-card);
 }
 .plan-choice__name {

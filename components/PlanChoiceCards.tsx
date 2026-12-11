@@ -55,7 +55,7 @@ export function PlanChoiceCards({
           return (
             <section
               key={plan}
-              className={`plan-choice__card${plan === "studio" ? " plan-choice__card--top" : ""}`}
+              className="plan-choice__card"
               aria-labelledby={`plan-choice-${plan}`}
             >
               <h3 id={`plan-choice-${plan}`} className="plan-choice__name">
