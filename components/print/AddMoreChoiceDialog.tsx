@@ -6,7 +6,7 @@ import { Dialog } from "@/components/Dialog";
 import { CheckIcon, ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import { SegmentedControl } from "@/components/Controls";
 import { SalePrice } from "@/components/SalePrice";
-import { PlanPicker } from "@/components/PlanPicker";
+import { PlanPicker, PlanSwap } from "@/components/PlanPicker";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import { COOKBOOK_HIGHLIGHTS } from "@/components/print/MakeCookbookDialog";
 import { cookbookPriceLabel, isSaleDiscount, type CookbookDiscount } from "@/lib/cookbookProduct";
@@ -22,6 +22,19 @@ import type { PaidPlan } from "@/lib/upgradeOffer";
 /** Over Studio's button: their own book comes together before they pay,
     without calling it a trial (Amelia, 2026-12-10). */
 const STUDIO_PREVIEW_NOTE = "Add your recipes and preview your cookbook before subscribing.";
+
+function BenefitList({ lines }: { lines: readonly string[] }) {
+  return (
+    <ul className="flex flex-col gap-cp-2">
+      {lines.map((line) => (
+        <li key={line} className="flex items-start gap-cp-2 text-cp-small text-ink">
+          <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
+          {line}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** Each plan's picture on the right, the one picked showing. */
 const PLAN_ART: Record<PaidPlan, ProDialogImage> = {
@@ -149,7 +162,7 @@ export function AddMoreChoiceDialog({
         panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[820px] max-h-[92dvh] sm:max-h-[calc(100dvh-48px)] sm:h-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-0 flex flex-col sm:flex-row relative overflow-y-auto sm:overflow-hidden"
         portal
       >
-        <div className="flex min-w-0 flex-1 flex-col gap-cp-4 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-6 sm:[&>:nth-child(2)]:mt-auto sm:[&>:last-child]:mb-auto">
+        <div className="flex min-w-0 flex-1 flex-col gap-cp-5 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-7 sm:[&>:nth-child(2)]:mt-auto sm:[&>:last-child]:mb-auto">
           <button
             type="button"
             className="icon-close-btn absolute right-3 top-3 z-10"
@@ -192,15 +205,14 @@ export function AddMoreChoiceDialog({
                   }
             }
           />
-          <ul className="flex flex-col gap-[6px]">
-            {(studio ? STUDIO_ADDS : PRO_DIALOG_BENEFITS).map((line) => (
-              <li key={line} className="flex items-start gap-cp-2 text-cp-small text-ink">
-                <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
-                {line}
-              </li>
-            ))}
-          </ul>
-          <div className="flex flex-col gap-cp-1">
+          <PlanSwap
+            selected={plan}
+            parts={{
+              pro: <BenefitList lines={PRO_DIALOG_BENEFITS} />,
+              studio: <BenefitList lines={STUDIO_ADDS} />,
+            }}
+          />
+          <div className="flex flex-col gap-cp-2">
           <button
             type="button"
             className="btn btn-primary w-full"
@@ -236,11 +248,18 @@ export function AddMoreChoiceDialog({
           )}
           </div>
           <div className="plan-fine-print">
-            <p className="text-center text-cp-label text-ink-soft">
-              {studio
-                ? `${STUDIO_PREVIEW_NOTE}${cycle === "monthly" ? ` ${STUDIO_CARD_REMINDER}` : ""}`
-                : "Cancel any time from Settings."}
-            </p>
+            <PlanSwap
+              selected={plan === "studio" ? `studio-${cycle}` : "pro"}
+              parts={{
+                pro: <p className="text-center text-cp-label text-ink-soft">Cancel any time from Settings.</p>,
+                "studio-annual": <p className="text-center text-cp-label text-ink-soft">{STUDIO_PREVIEW_NOTE}</p>,
+                "studio-monthly": (
+                  <p className="text-center text-cp-label text-ink-soft">
+                    {STUDIO_PREVIEW_NOTE} {STUDIO_CARD_REMINDER}
+                  </p>
+                ),
+              }}
+            />
           </div>
         </div>
         <ProDialogArt key={plan} images={[PLAN_ART[plan]]} className="hidden sm:block sm:w-[44%] sm:shrink-0" />
