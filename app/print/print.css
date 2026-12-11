@@ -6547,7 +6547,72 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 /* A back or continued face keeps its front's padding, top and bottom, so a
    card's two sides frame their text the same way (Amelia, 2026-12-10). It
    used to reclaim most of it (0.16in top, 0.14in bottom) to fit more lines,
-   and the back read as a different, cramped card. */
+   and the back read as a different, cramped card.
+
+   Equal padding still left the back's first line about 0.17in (4x6) to 0.27in
+   (Full page) lower than the front's title (Amelia, "still", 2026-12-11): the
+   columns' top padding and the steps' margin above them are the room a front
+   keeps under its title, and a back has no title. So a back's text starts
+   where the front's header does, `.recipe-card__header`'s 3px margin
+   included. e2e/back-face-top.spec.ts holds it on every theme and size. */
+.recipe-card.recipe-card--continued .recipe-card__cols {
+  padding-top: var(--recipe-card-back-drop, 3px);
+}
+
+/* A Full Page title's larger type leaves more room above its capitals inside
+   its line than a small heading does, so the back drops 2px more to meet it. */
+.recipe-print-preview--letter .recipe-card.recipe-card--continued .recipe-card__cols {
+  padding-top: var(--recipe-card-back-drop, 5px);
+}
+
+/* Title fonts whose capitals sit further from the top of their line than most
+   (or nearer, Christmas's), measured by the spec above: without these their
+   backs start 0.02in to 0.04in off the title. */
+.recipe-print-preview--card-6x4 .recipe-template--diner {
+  --recipe-card-back-drop: 7px;
+}
+
+.recipe-print-preview--letter .recipe-template--diner,
+.recipe-print-preview--letter .recipe-template--keepsake {
+  --recipe-card-back-drop: 8px;
+}
+
+.recipe-print-preview--card-6x4 .recipe-template--garden {
+  --recipe-card-back-drop: 6px;
+}
+
+.recipe-print-preview--letter .recipe-template--garden {
+  --recipe-card-back-drop: 7px;
+}
+
+.recipe-print-preview--card-6x4 .recipe-template--keepsake {
+  --recipe-card-back-drop: 5px;
+}
+
+.recipe-print-preview .recipe-template--christmas {
+  --recipe-card-back-drop: 1px;
+}
+
+.recipe-print-preview--card-6x4 :is(.recipe-template--classic, .recipe-template--heirloom, .recipe-template--supper) {
+  --recipe-card-back-drop: 4px;
+}
+
+.recipe-print-preview--letter :is(.recipe-template--classic, .recipe-template--heirloom, .recipe-template--supper) {
+  --recipe-card-back-drop: 7px;
+}
+
+.recipe-print-preview--card-6x4 .recipe-template--market {
+  --recipe-card-back-drop: 5px;
+}
+
+.recipe-print-preview--letter .recipe-template--market {
+  --recipe-card-back-drop: 6.5px;
+}
+
+.recipe-card.recipe-card--continued .recipe-card__cols > :first-child,
+.recipe-card.recipe-card--continued .recipe-card__cols > :first-child > .recipe-card__label:first-child {
+  margin-top: 0;
+}
 
 /* Cut lines toggle: a dashed guide flush against the card's true edge, not
    overlapping card content, so the preview matches what prints. Flush
@@ -6577,6 +6642,20 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
    0.4in margin of its own. */
 .recipe-print-preview--card-6x4 .recipe-template--counter .recipe-card--continued {
   --recipe-card-padding-top: 0.52in;
+}
+
+/* That padding already holds the header's 0.27in, so a back's text starts
+   right at it, level with the front's title (see "A back or continued face
+   keeps its front's padding"). */
+.recipe-print-preview--card-6x4 .recipe-template--counter .recipe-card--continued .recipe-card__cols {
+  padding-top: 0;
+}
+
+/* On Letter the front's title drops 0.5in below the padding (the header rule
+   further down), so the back's text drops the same. A quiet book's pages have
+   no band and no drop. */
+.recipe-print-preview--letter .recipe-template--counter .recipe-card--continued:not([data-quiet-theme]) .recipe-card__cols {
+  padding-top: calc(0.5in + 2px);
 }
 
 
@@ -13911,6 +13990,15 @@ img[data-photo-zoom] {
 }
 
 .recipe-template--winter .recipe-card:has(.recipe-card__header) {
+  --recipe-card-padding-top: 0.24in;
+}
+
+/* A card's back starts level with its front's title (see "A back or
+   continued face keeps its front's padding"). Its text keeps the same side
+   padding as the title, which already clears the corner snowflakes, so it
+   needs no more room above it than the front. Letter's sum comes out the same
+   already. */
+.recipe-print-preview--card-6x4 .recipe-template--winter .recipe-card.recipe-card--continued:not(.recipe-card--edge-only) {
   --recipe-card-padding-top: 0.24in;
 }
 
