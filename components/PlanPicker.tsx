@@ -3,15 +3,13 @@
 import type { ReactNode } from "react";
 import { Switch } from "@/components/Controls";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
+import { PLAN_TAGLINE } from "@/lib/studioUpgradeCopy";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 
 export const PLAN_NAME: Record<PaidPlan, string> = { pro: "Pro", studio: "Studio" };
 /** What each plan is for, in a plan row. */
-export const PLAN_ROW_TAGLINE: Record<PaidPlan, string> = {
-  pro: "For everyday recipe printing",
-  studio: "Everything in Pro, plus cookbooks",
-};
+export const PLAN_ROW_TAGLINE: Record<PaidPlan, string> = PLAN_TAGLINE;
 
 export type PlanRowPrice = {
   /** The price as a monthly figure, without "/ month". */

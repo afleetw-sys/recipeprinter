@@ -12,7 +12,7 @@ import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { BLACK_FRIDAY_PRO_MONTHLY_MONTHS, BLACK_FRIDAY_PRO_MONTHLY_PRICE, proCycleToOpenOn } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
 import { STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
-import { STUDIO_ADDS, STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
+import { STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 
 const CYCLE_OPTIONS = (first: ProBillingCycle) =>
@@ -120,7 +120,7 @@ export function FreePlanCards({
             selected={plan}
             parts={{
               pro: <PlanBenefits lines={PRO_DIALOG_BENEFITS} />,
-              studio: <PlanBenefits lines={STUDIO_ADDS} />,
+              studio: <PlanBenefits lines={STUDIO_BENEFITS} />,
             }}
           />
           <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => onUpgrade(billingCycle, plan)}>

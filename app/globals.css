@@ -1890,6 +1890,13 @@
     background: transparent;
     color: var(--cp-ink);
   }
+  /* The upgrade dialogs' X (Amelia, 2026-12-10): a faint white circle, so
+     it reads over the picture. It stays that circle on hover. */
+  .icon-close-btn.icon-close-btn--soft,
+  .icon-close-btn.icon-close-btn--soft:hover:not(:disabled) {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--cp-card) 60%, transparent);
+  }
   .icon-button.is-active {
     border-color: var(--cp-selected-border);
     background: var(--cp-selected-fill);
@@ -2452,8 +2459,8 @@
   .control-switch {
     position: relative;
     flex-shrink: 0;
-    width: 36px;
-    height: 20px;
+    width: 28px;
+    height: 16px;
     padding: 0;
     border: 0;
     border-radius: 999px;
@@ -2474,16 +2481,16 @@
   }
   .control-switch__knob {
     position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 14px;
-    height: 14px;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
     background: var(--cp-card);
     transition: transform 160ms ease;
   }
   .control-switch[aria-checked="true"] .control-switch__knob {
-    transform: translateX(16px);
+    transform: translateX(12px);
   }
   /* Plan pickers' Monthly [switch] Yearly  Save N%. */
   .billing-toggle {
@@ -2498,17 +2505,17 @@
     border: 0;
     background: transparent;
     color: var(--cp-ink-soft);
-    font-weight: 600;
+    font-weight: 500;
     cursor: pointer;
   }
+  /* The period in use is ink, the other grey; same weight (Amelia). */
   .billing-toggle__label[data-on] {
     color: var(--cp-ink);
-    font-weight: 800;
   }
   .billing-toggle__save {
     margin-left: 4px;
     color: var(--cp-accent);
-    font-weight: 700;
+    font-weight: 500;
   }
   /* A track round every option, not only the picked one (Amelia,
      2026-12-10): the plan pickers' Yearly / Monthly. */

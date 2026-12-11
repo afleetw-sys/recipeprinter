@@ -22,7 +22,7 @@ import {
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
-import { GENERAL_UPGRADE_COPY, STUDIO_ADDS, STUDIO_ADDS_HEADING, STUDIO_PICTURE } from "@/lib/studioUpgradeCopy";
+import { GENERAL_UPGRADE_COPY, STUDIO_ADDS, STUDIO_ADDS_HEADING, STUDIO_BENEFITS, STUDIO_PICTURE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
 import { PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
@@ -411,7 +411,7 @@ export function ProUpgradeDialog({
         panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[440px] max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-cp-6 flex flex-col gap-cp-4 relative"
         portal
       >
-        <button type="button" className="icon-close-btn absolute right-3 top-3 z-10" aria-label="Close" onClick={onClose}>
+        <button type="button" className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10" aria-label="Close" onClick={onClose}>
           <XIcon size={ICON_SIZE.md} />
         </button>
         <div className="pr-8">
@@ -494,7 +494,7 @@ export function ProUpgradeDialog({
       >
         <button
           type="button"
-          className="icon-close-btn absolute right-3 top-3 z-10"
+          className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
           aria-label="Close"
           disabled={closeDisabled}
           onClick={handleClose}
@@ -559,7 +559,7 @@ export function ProUpgradeDialog({
       <div className="flex min-w-0 flex-1 flex-col gap-cp-5 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-7 sm:[&>:nth-child(2)]:mt-auto sm:[&>:last-child]:mb-auto">
       <button
         type="button"
-        className="icon-close-btn absolute right-3 top-3 z-10"
+        className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
         aria-label="Close"
         disabled={closeDisabled}
         onClick={handleClose}
@@ -639,7 +639,7 @@ export function ProUpgradeDialog({
             {planRows ? (
               <PlanSwap
                 selected={selectedPlan}
-                parts={perPlan((row) => benefitList(row === "studio" ? STUDIO_ADDS : PRO_DIALOG_BENEFITS))}
+                parts={perPlan((row) => benefitList(row === "studio" ? STUDIO_BENEFITS : PRO_DIALOG_BENEFITS))}
               />
             ) : (
               benefitList(view.highlights)

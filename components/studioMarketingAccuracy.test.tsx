@@ -70,7 +70,6 @@ beforeAll(async () => {
   dataText = [JSON.stringify(SEO_LANDING_PAGES), JSON.stringify(FAQ), JSON.stringify(SEO_FEATURE_CARDS ?? null), llms]
     .join(" ")
     .replace(/\\n/g, " ");
-  const { AddMoreChoiceDialog } = await import("@/components/print/AddMoreChoiceDialog");
   const { MakeCookbookDialog } = await import("@/components/print/MakeCookbookDialog");
   const { CookbookIntro } = await import("@/components/CookbookIntro");
   const noop = () => {};
@@ -78,7 +77,6 @@ beforeAll(async () => {
   // Where a cook meets a cookbook's cost inside the app, at the old price the
   // page still hands them (it's a fallback, kept for books bought before).
   inApp = {
-    "Add more recipes": () => <AddMoreChoiceDialog open onClose={noop} onPro={noop} onCookbook={resolved} cookbookPrice="$19.99" />,
     "Make a cookbook": () => <MakeCookbookDialog open onClose={noop} recipeCount={14} price="$19.99" onMake={resolved} />,
     "Cookbook tab": () => <CookbookIntro busy={false} onStart={noop} />,
   };

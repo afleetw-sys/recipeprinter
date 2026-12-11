@@ -94,7 +94,8 @@ export const GENERAL_UPGRADE_COPY = {
 /** What each plan is for, under its name on a plan card. */
 export const PLAN_TAGLINE = {
   pro: "For everyday recipe printing",
-  studio: "For creating your own cookbooks",
+  // What it's for, not what it adds: "Everything in Pro" heads its list.
+  studio: "For making your own cookbooks",
 } as const;
 
 /** Monthly Studio's promise (lib/studioProduct.ts STUDIO_MONTHLY_PROMISE),
