@@ -2254,6 +2254,11 @@
      Canva's): one row each, radio, name and what it's for, its price on the
      right. The plan is the main choice, so the rows are the dialog's
      largest controls; the period is a compact switch under them. */
+  /* The reassurance under a plan's actions, set off by a hairline. */
+  .plan-fine-print {
+    padding-top: 12px;
+    border-top: 1px solid var(--cp-line);
+  }
   .plan-pick {
     display: flex;
     flex-direction: column;

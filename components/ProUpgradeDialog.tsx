@@ -563,7 +563,11 @@ export function ProUpgradeDialog({
               A dialog opened by a locked feature keeps its own title, with
               the badge. */}
           {saleLive && !gift && <span className="pro-sale-badge">Limited time offer</span>}
-          <h2 id="pro-upgrade-title" className="pr-10 text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:balance]">
+          {/* Room for the close button only on a phone, where it's over the
+              text; on a computer it's over the picture, and keeping room for
+              it wrapped titles that fit (e2e/upgrade-dialog-title.spec.ts).
+              Pretty, not balance: balance split a two-word overflow in half. */}
+          <h2 id="pro-upgrade-title" className="pr-10 sm:pr-0 text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
             {saleTitle ? (
               <>
                 Get <span className="text-[var(--cp-accent-warm)]">50% off</span> your first{" "}
@@ -685,6 +689,9 @@ export function ProUpgradeDialog({
               <span>{STUDIO_MONTHLY_PROMISE}</span>
             </p>
           )}
+          {/* The two choices together (Amelia, 2026-12-10): the plan's button
+              and, close under it, the free way as a quieter text button. */}
+          <div className="flex flex-col gap-cp-1">
           <button
             type="button"
             className="btn btn-primary w-full"
@@ -700,22 +707,20 @@ export function ProUpgradeDialog({
           >
             {studio && onSwitchPlan ? "Switch to Studio" : saleLive && selectedCycle === "monthly" ? "Claim offer" : view.ctaLabel}
           </button>
-          {/* The reassurance right under the button (Amelia, 2026-12-10). */}
-          {planRows && disclosure}
-          {/* The way on without paying, as its own quieter button under the
-              main one (Amelia, 2026-12-10). */}
           {planRows && freeWay && onFreeWay && (
             <button
               type="button"
               data-free-way={freeWay.kind}
-              className="btn btn-ghost w-full"
+              className="btn btn-ghost btn-compact w-full"
               disabled={busy}
               onClick={() => onFreeWay(freeWay)}
             >
               {freeWayAction(freeWay.label)}
             </button>
           )}
-          {!planRows && disclosure}
+          </div>
+          {/* The reassurance under both choices, set off by a rule. */}
+          {planRows ? <div className="plan-fine-print">{disclosure}</div> : disclosure}
           {/* Before Studio, the free cookbook is its own line here. */}
           {onMakeCookbook && !STUDIO_LIVE && (
             <p className="text-center text-cp-label text-ink-soft">

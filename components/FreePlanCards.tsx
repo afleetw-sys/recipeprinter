@@ -114,7 +114,7 @@ export function FreePlanCards({
           <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => onUpgrade(billingCycle, plan)}>
             {busy ? "Opening checkout…" : onSale ? "Claim offer" : studio ? "Get Studio" : "Get Pro"}
           </button>
-          <p className="text-center text-cp-label text-ink-soft">
+          <p className="plan-fine-print text-center text-cp-label text-ink-soft">
             {studio && billingCycle === "monthly"
               ? STUDIO_MONTHLY_PROMISE
               : onSale
