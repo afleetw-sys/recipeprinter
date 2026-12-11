@@ -51,6 +51,7 @@ export function PlanChoiceCards({
       <div className="flex justify-start">
         <SegmentedControl
           label="Billing plan"
+          className="segmented-control--track"
           value={cycle}
           onChange={onCycle}
           options={

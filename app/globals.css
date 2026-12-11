@@ -2254,6 +2254,11 @@
      Canva's): one row each, radio, name and what it's for, its price on the
      right. The plan is the main choice, so the rows are the dialog's
      largest controls; the period is a compact switch under them. */
+  /* The reassurance under a plan's actions, set off by a hairline. */
+  .plan-fine-print {
+    padding-top: 12px;
+    border-top: 1px solid var(--cp-line);
+  }
   .plan-pick {
     display: flex;
     flex-direction: column;
@@ -2440,6 +2445,20 @@
   }
   .segmented-control--compact .segmented-control__thumb {
     border-radius: 9px;
+  }
+  /* A track round every option, not only the picked one (Amelia,
+     2026-12-10): the plan pickers' Yearly / Monthly. */
+  .segmented-control--track {
+    padding: 3px;
+    border: 1px solid var(--cp-line);
+    border-radius: 12px;
+    background: var(--cp-surface-strong);
+  }
+  .segmented-control--track .segmented-control__thumb {
+    top: 3px;
+    bottom: 3px;
+    border: 1px solid var(--cp-line-strong);
+    background: var(--cp-card);
   }
 
   /* Base look for the shared Pro indicator (components/ProBadge.tsx) — one

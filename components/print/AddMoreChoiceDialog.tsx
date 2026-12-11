@@ -159,7 +159,8 @@ export function AddMoreChoiceDialog({
           >
             <XIcon size={ICON_SIZE.md} />
           </button>
-          <div className="pr-10">
+          {/* Room for the close button on a phone only: on a computer it's over the picture. */}
+          <div className="pr-10 sm:pr-0">
             <h2 id="add-more-choice-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight">
               Add more recipes
             </h2>
@@ -199,6 +200,7 @@ export function AddMoreChoiceDialog({
               </li>
             ))}
           </ul>
+          <div className="flex flex-col gap-cp-1">
           <button
             type="button"
             className="btn btn-primary w-full"
@@ -216,11 +218,6 @@ export function AddMoreChoiceDialog({
             {(studio ? busy : proBusy) && <SpinnerIcon size={ICON_SIZE.sm} />}
             {studio ? "Start a cookbook for free" : "Get Pro"}
           </button>
-          <p className="text-center text-cp-label text-ink-soft">
-            {studio
-              ? `${STUDIO_PREVIEW_NOTE}${cycle === "monthly" ? ` ${STUDIO_CARD_REMINDER}` : ""}`
-              : "Cancel any time from Settings."}
-          </p>
           {error && (
             <p className="field-error" role="alert">
               {error}
@@ -230,13 +227,21 @@ export function AddMoreChoiceDialog({
             <button
               type="button"
               data-free-way="swap"
-              className="btn btn-ghost w-full"
+              className="btn btn-ghost btn-compact w-full"
               disabled={locked}
               onClick={onChangeRecipe}
             >
               Change recipe for free
             </button>
           )}
+          </div>
+          <div className="plan-fine-print">
+            <p className="text-center text-cp-label text-ink-soft">
+              {studio
+                ? `${STUDIO_PREVIEW_NOTE}${cycle === "monthly" ? ` ${STUDIO_CARD_REMINDER}` : ""}`
+                : "Cancel any time from Settings."}
+            </p>
+          </div>
         </div>
         <ProDialogArt key={plan} images={[PLAN_ART[plan]]} className="hidden sm:block sm:w-[44%] sm:shrink-0" />
       </Dialog>

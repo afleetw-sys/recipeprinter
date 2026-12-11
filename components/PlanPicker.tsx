@@ -49,10 +49,10 @@ export function PlanPicker({
 }) {
   return (
     <div className="flex flex-col gap-cp-2">
-      <div className="flex justify-start">
+      <div className="flex justify-start pb-cp-2">
         <SegmentedControl
           label="Billing period"
-          className="segmented-control--compact"
+          className="segmented-control--compact segmented-control--track"
           value={cycle}
           onChange={onCycle}
           options={CYCLES}
