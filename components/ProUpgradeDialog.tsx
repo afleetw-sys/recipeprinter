@@ -50,11 +50,11 @@ function freeWayAction(label: string): string {
   return bare.charAt(0).toUpperCase() + bare.slice(1);
 }
 
+// The same order on both plans, the default period first (Amelia,
+// 2026-12-10: Monthly is the default everywhere).
 const PRO_PLAN_CYCLES: ProBillingCycle[] =
   DEFAULT_PRO_CYCLE === "annual" ? ["annual", "monthly"] : ["monthly", "annual"];
-// The same order on both plans, Yearly then Monthly (Amelia, 2026-12-10);
-// Studio still opens on monthly (DEFAULT_STUDIO_CYCLE).
-const STUDIO_PLAN_CYCLES: ProBillingCycle[] = ["annual", "monthly"];
+const STUDIO_PLAN_CYCLES: ProBillingCycle[] = PRO_PLAN_CYCLES;
 
 /** The one-tap answers to "Not upgrading today?", in display order. */
 const DECLINE_REASONS: { reason: ProDeclineReason; label: string }[] = [

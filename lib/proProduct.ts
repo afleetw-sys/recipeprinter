@@ -43,10 +43,10 @@ export function proProductId(cycle: ProBillingCycle): string {
 export const PRO_MONTHLY_PRICE_FALLBACK = "$4.99/mo";
 export const PRO_ANNUAL_PRICE_FALLBACK = "$39.99/yr";
 
-/** The plan a Pro picker opens on. Annual for a few weeks from 2026-11-16
- *  (Amelia): nobody had ever chosen it while Monthly was the default. Set it
- *  back to "monthly" to undo; every picker reads it. */
-export const DEFAULT_PRO_CYCLE: ProBillingCycle = "annual";
+/** The period every plan picker opens on: the pricing page, Settings and
+ *  every upgrade dialog read it. Monthly everywhere, Pro and Studio alike
+ *  (Amelia, 2026-12-10), after Annual from 2026-11-16. */
+export const DEFAULT_PRO_CYCLE: ProBillingCycle = "monthly";
 
 export const PRO_PRICE_FALLBACKS = {
   monthly: PRO_MONTHLY_PRICE_FALLBACK,
