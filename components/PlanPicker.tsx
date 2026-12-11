@@ -123,7 +123,7 @@ export function BillingToggle({
       <button type="button" className="billing-toggle__label" aria-hidden tabIndex={-1} data-on={cycle === "annual" || undefined} onClick={() => pick("annual")}>
         Yearly
       </button>
-      {high > 0 && <span className="billing-toggle__save">{low === high ? `Save ${high}%` : `Save up to ${high}%`}</span>}
+      {high > 0 && <span className="billing-toggle__save" data-on={cycle === "annual" || undefined}>{low === high ? `Save ${high}%` : `Save up to ${high}%`}</span>}
     </div>
   );
 }
