@@ -5,8 +5,7 @@ import { LandingCta, LandingFrame, LandingHero, LandingSection } from "@/compone
 import { Breadcrumb } from "@/components/seo/Breadcrumb";
 import { FaqCards } from "@/components/seo/FaqCards";
 import { PricingProButton } from "@/components/seo/PricingProButton";
-import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
-import { STUDIO_BENEFITS } from "@/lib/studioUpgradeCopy";
+import { PricingPlans } from "@/components/seo/PricingPlans";
 import { AnnualSavingsPercent, PriceText } from "@/components/PriceText";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
@@ -21,11 +20,8 @@ import {
   PRO_INCLUDES_PHRASE,
   SIMPLER_PLANS_PATH,
   SIMPLER_PLANS_TITLE,
-  STUDIO_ANNUAL_PRICE,
   STUDIO_INCLUDES_PHRASE,
   STUDIO_LIVE,
-  STUDIO_MONTHLY_PRICE,
-  STUDIO_MONTHLY_PROMISE,
 } from "@/lib/marketingFacts";
 import { absoluteUrl, breadcrumbNode, faqJsonLd, pageMetadata } from "@/lib/seo";
 
@@ -174,59 +170,50 @@ export default function PricingPage() {
           above={<Breadcrumb trail={TRAIL} />}
         />
 
-        {/* Two plans, side by side. The cookbook is NOT a third column: it is
-            a separate purchase for one book, not a tier above Pro, and as the
-            right-hand card of three it read as the most expensive plan. */}
-        <section
-          aria-label="Plans"
-          className={`mx-auto grid w-full gap-cp-5 ${STUDIO_LIVE ? "max-w-[72rem] lg:grid-cols-3" : "max-w-[56rem] md:grid-cols-2"}`}
-        >
-          <div className="flex flex-col rounded-2xl border border-line bg-card p-cp-6">
-            <h2 className="text-cp-h2 font-extrabold text-ink">Free</h2>
-            <p className="mt-cp-2 text-cp-body font-bold text-ink-soft">No account needed to print</p>
-            <PlanList items={BASIC_BENEFITS} />
-            <Link href="/" className="btn btn-secondary mt-cp-6 w-full">
-              Start printing
-            </Link>
-          </div>
-
-          <div className="flex flex-col rounded-2xl border border-line bg-[color-mix(in_srgb,var(--cp-premium-soft)_30%,transparent)] p-cp-6">
-            <div className="flex items-center gap-2">
-              <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
-              <h2 className="text-cp-h2 font-extrabold text-ink">RecipePrinter Pro</h2>
-            </div>
-            <p className="mt-cp-2 text-cp-body font-bold text-ink">
-              <PriceText>{`${PRO_MONTHLY_PRICE_FALLBACK} or ${PRO_ANNUAL_PRICE_FALLBACK}`}</PriceText>
-            </p>
-            <p className="text-cp-small text-ink-soft">
-              Yearly saves <AnnualSavingsPercent />%. Cancel any time from Settings.
-            </p>
-            <PlanList items={PRO_BENEFITS} />
-            <div className="mt-cp-6">
-              <PricingProButton />
-            </div>
-          </div>
-
-          {STUDIO_LIVE && (
+        {/* With Studio live: Free, Pro and Studio under one Yearly / Monthly
+            switch, each with its own Get button (components/seo/PricingPlans,
+            shared with Settings through PlanColumns). */}
+        {STUDIO_LIVE ? (
+          <section aria-label="Plans" className="mx-auto w-full max-w-[72rem]">
+            <PricingPlans />
+          </section>
+        ) : (
+          <>
+          {/* Two plans, side by side. The cookbook is NOT a third column: it is
+              a separate purchase for one book, not a tier above Pro, and as the
+              right-hand card of three it read as the most expensive plan. */}
+          <section
+            aria-label="Plans"
+            className="mx-auto grid w-full max-w-[56rem] gap-cp-5 md:grid-cols-2"
+          >
             <div className="flex flex-col rounded-2xl border border-line bg-card p-cp-6">
+              <h2 className="text-cp-h2 font-extrabold text-ink">Free</h2>
+              <p className="mt-cp-2 text-cp-body font-bold text-ink-soft">No account needed to print</p>
+              <PlanList items={BASIC_BENEFITS} />
+              <Link href="/" className="btn btn-secondary mt-cp-6 w-full">
+                Start printing
+              </Link>
+            </div>
+
+            <div className="flex flex-col rounded-2xl border border-line bg-[color-mix(in_srgb,var(--cp-premium-soft)_30%,transparent)] p-cp-6">
               <div className="flex items-center gap-2">
                 <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
-                <h2 className="text-cp-h2 font-extrabold text-ink">RecipePrinter Studio</h2>
+                <h2 className="text-cp-h2 font-extrabold text-ink">RecipePrinter Pro</h2>
               </div>
               <p className="mt-cp-2 text-cp-body font-bold text-ink">
-                <PriceText>{`${STUDIO_MONTHLY_PRICE}/mo or ${STUDIO_ANNUAL_PRICE}/yr`}</PriceText>
+                <PriceText>{`${PRO_MONTHLY_PRICE_FALLBACK} or ${PRO_ANNUAL_PRICE_FALLBACK}`}</PriceText>
               </p>
-              <p className="mt-cp-2 flex items-start gap-cp-2 rounded-lg border border-line px-cp-3 py-cp-2 text-cp-small text-ink">
-                <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
-                <span>Monthly: {STUDIO_MONTHLY_PROMISE}</span>
+              <p className="text-cp-small text-ink-soft">
+                Yearly saves <AnnualSavingsPercent />%. Cancel any time from Settings.
               </p>
-              <PlanList items={STUDIO_BENEFITS} />
+              <PlanList items={PRO_BENEFITS} />
               <div className="mt-cp-6">
-                <CookbookStartButton />
+                <PricingProButton />
               </div>
             </div>
-          )}
-        </section>
+          </section>
+          </>
+        )}
 
         {STUDIO_LIVE && (
           <p className="mx-auto max-w-[40rem] text-center text-cp-body text-ink-soft">

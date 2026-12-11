@@ -103,6 +103,7 @@ export function ProUpgradeDialog({
   offer = { plans: [plan], start: plan, layout: "single" },
   general = false,
   signInPlan,
+  initialCycle,
   onSwitchPlan,
 }: {
   onClose: () => void;
@@ -161,6 +162,9 @@ export function ProUpgradeDialog({
   general?: boolean;
   /** The plan `signInFor` was chosen on. */
   signInPlan?: PaidPlan;
+  /** The period to open on, when the door already chose one (/pricing's
+      switch). */
+  initialCycle?: ProBillingCycle;
   /** A paying Pro member offered Studio: their plan is changed in the
       customer portal, opened from this click (lib/planPortal.ts), never a
       second checkout (decision D16). The plan cards then only show prices. */
@@ -185,7 +189,7 @@ export function ProUpgradeDialog({
   // points at), monthly for Studio. Picking the other plan keeps it.
   const [cycles, setCycles] = useState<Record<PaidPlan, ProBillingCycle>>(() => {
     const opening = signInPlan && offer.plans.includes(signInPlan) ? signInPlan : offer.start;
-    const cycle = signInFor ?? (opening === "studio" ? DEFAULT_STUDIO_CYCLE : proCycleToOpenOn());
+    const cycle = signInFor ?? initialCycle ?? (opening === "studio" ? DEFAULT_STUDIO_CYCLE : proCycleToOpenOn());
     return { pro: cycle, studio: cycle };
   });
   const selectedCycle = cycles[selectedPlan];

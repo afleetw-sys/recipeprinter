@@ -49,7 +49,9 @@ export function useStandaloneProUpgrade(
     listHeading?: string;
   },
 ): {
-  openProUpgrade: () => void;
+  /** Opens the dialog, on a plan and period when the page already chose
+      them (/pricing's Get Pro / Get Studio). */
+  openProUpgrade: (choice?: { plan: PaidPlan; cycle: ProBillingCycle }) => void;
   /** Render this once, anywhere in the tree. */
   proUpgradeDialog: ReactNode;
   /** Something the cook should be told — a cancelled or failed checkout. */
@@ -141,15 +143,23 @@ export function useStandaloneProUpgrade(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingCycle, uid, customerInfoUid]);
 
-  const openProUpgrade = useCallback(() => {
+  const [choice, setChoice] = useState<{ plan: PaidPlan; cycle: ProBillingCycle } | null>(null);
+  const openProUpgrade = useCallback((picked?: { plan: PaidPlan; cycle: ProBillingCycle }) => {
     setProMessage(null);
+    setChoice(picked ?? null);
     track("paywall_viewed", { trigger });
     setOpen(true);
   }, [trigger]);
 
   // Which plans this door offers (lib/upgradeOffer.ts), for the plan the
   // account is on once that's known; a visitor is on Free.
-  const offer = upgradeOfferFor(trigger, customerInfoUid === uid ? planOf(ownershipFromCustomerInfo(customerInfo)) : "free");
+  const current = customerInfoUid === uid ? planOf(ownershipFromCustomerInfo(customerInfo)) : "free";
+  // Studio chosen on a page whose own door offers a Pro member nothing:
+  // Studio's general door, which offers them the switch.
+  const doorOffer =
+    upgradeOfferFor(trigger, current) ?? (choice?.plan === "studio" ? upgradeOfferFor(STUDIO_TRIGGERS.general, current) : null);
+  // Opened on the plan the page chose, when this door sells it.
+  const offer = doorOffer && choice && doorOffer.plans.includes(choice.plan) ? { ...doorOffer, start: choice.plan } : doorOffer;
   const proUpgradeDialog = open && offer ? (
     <ProUpgradeDialog
       busy={proBusy}
@@ -164,6 +174,7 @@ export function useStandaloneProUpgrade(
         setOpen(false);
       }}
       offer={offer}
+      initialCycle={choice?.cycle}
       general={isGeneralUpgradeTrigger(trigger)}
       onSignInRequired={(cycle, plan) => rememberProUpgradeIntent(trigger, cycle, plan)}
       onChoose={(cycle, plan) => {
