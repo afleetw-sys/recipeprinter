@@ -239,7 +239,7 @@ async function clipUnion(page, selectors, pad = 18, padTop = pad) {
 
 const SHOTS = {
   /**
-   * "Even when a site won't cooperate" — the four import sources, with the paste
+   * "When a recipe link won't import" — the four import sources, with the paste
    * fallback open and holding a real recipe. Shows the recovery path the copy
    * promises, not just a row of buttons.
    */
@@ -252,7 +252,7 @@ const SHOTS = {
    * just as importantly, what it is not.
    */
   /**
-   * "Even when a site won't cooperate" — the payoff the copy promises: unstructured
+   * "When a recipe link won't import" — the payoff the copy promises: unstructured
    * text pasted straight in, and the same clean card out the other side. Shows
    * the recovery rather than the failure, which also means no real recipe site
    * has to be cast as the broken one.

@@ -507,7 +507,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Pick the format that fits how you cook. A 4×6 card, with RecipePrinter Pro, drops straight into a recipe box or an index-card binder. A full page suits long bakes and doubled batches, with room in the margin for your own notes. Keep the finished-dish photo or leave it off to save ink, and the type stays large enough to read from across the counter.",
       },
       {
-        heading: "Even when a site won't cooperate",
+        heading: "When a recipe link won't import",
         image: "paste-in-app",
         body:
           "Some recipes hide behind a login or sit on a site that blocks importers. When a link won't import cleanly, paste the recipe text or upload a screenshot, and RecipePrinter structures it into the same clean printout.",
@@ -1103,7 +1103,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "Rescue recipes from your camera roll",
+        heading: "Turn saved screenshots into printable recipes",
         image: "counter-card",
         body:
           "Recipe screenshots pile up and get lost between photos of everything else. Print the ones you make and keep them right where you cook, so there's no unlocking your phone with flour on your hands.",
@@ -1212,7 +1212,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Plenty of pins never link out to a recipe at all. Some have it typed into the description, and some have it only in the image. Paste the pin's link either way. RecipePrinter follows the link when there's one, reads the description when there isn't, and reads the pin's own image when that's all there is.",
       },
       {
-        heading: "Easier to cook from than a Pinterest board",
+        heading: "Bring your Pinterest recipes into the kitchen",
         image: "counter-card",
         body:
           "A board is a good place to collect recipes and an awkward place to cook from. The screen sleeps, your hands are wet, and you lose your place scrolling back up to the ingredients. A printed card sits on the counter and stays where you left it. Afterwards it goes in a recipe box, a binder, a folder by the stove, or later a bound cookbook.",
@@ -1302,7 +1302,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "Easier to cook from than a Reel",
+        heading: "From Instagram Reels to printable recipes",
         image: "instagram",
         body:
           "Thirty seconds of a Reel tells you whether you want to eat it, which is what it's there for. Cooking is a different job: the caption folds behind a more link, and you lose your place every time you put the phone down. RecipePrinter reads that caption and sets it out as ingredients with their amounts and numbered steps, on one sheet that stays where you left it.",
@@ -1904,7 +1904,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         ],
       },
       {
-        heading: "Find your favorites again, on paper",
+        heading: "Keep your favorite recipes close at hand",
         image: "card-in-box",
         body:
           "Saved posts are easy to lose in a folder full of hundreds of other recipes. A printed recipe is easier to find, cook from, and come back to.",
@@ -2163,7 +2163,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         afterBody: "The week's recipes can stay somewhere everyone in the house can see them.",
       },
       {
-        heading: "Print your favorites once, cook them all year",
+        heading: "Keep your weekly favorites handy",
         image: "card-in-box",
         body:
           "Most weeks repeat at least a few favorite dinners. Keep the recipes you use most in a binder or recipe box, and next time they're on the meal plan you won't have to find them again.",
@@ -3641,7 +3641,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     plainSections: [
       {
-        heading: "A copy that outlasts your phone",
+        heading: "Turn your Paprika collection into a printed cookbook",
         paragraphs: [
           "Paprika is a great place to collect recipes and cook from them. A printed cookbook is the copy you keep on the shelf, hand to family, or pass down.",
           "RecipePrinter turns your Paprika export into a printable cookbook PDF, so the recipes you've gathered there have a home on paper too.",
@@ -4564,7 +4564,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     title: "ReciScan Alternative for Printing Recipes | RecipePrinter",
     description:
       "Looking for a ReciScan alternative? Turn recipe photos and handwritten cards into editable recipes you can review and print right away.",
-    h1: "A ReciScan alternative that prints today",
+    h1: "A ReciScan alternative built for printing",
     anchor: "ReciScan alternative",
     lede:
       "Both read links, photos and pasted text. ReciScan turns them into a bound cookbook and ships it to you. RecipePrinter gives you the pages: print them now, keep the PDF, or take the file to a print shop.",
