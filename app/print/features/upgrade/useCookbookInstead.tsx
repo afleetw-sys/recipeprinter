@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { AddMoreChoiceDialog } from "@/components/print/AddMoreChoiceDialog";
 import { MakeCookbookDialog } from "@/components/print/MakeCookbookDialog";
 import { track } from "@/lib/analytics";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { isBookPage } from "@/lib/bookPages";
 import type { CookbookDiscount } from "@/lib/cookbookProduct";
 import type { ProBillingCycle } from "@/lib/proProduct";
@@ -60,7 +61,10 @@ export function useCookbookInstead({
   /** Add more's cookbook. Signed out too: a free cook's cards hold fewer
       recipes than a free book, so none are left waiting in a card project
       nobody saved. */
-  const addMoreOffered = offeredOnCards;
+  // With Studio live, Add more opens the same upgrade dialog as every other
+  // lock (Amelia, 2026-12-10), Pro or Studio; a partner's books are free,
+  // so theirs still offers a cookbook beside Pro.
+  const addMoreOffered = offeredOnCards && (!STUDIO_LIVE || partner);
   const { cookbookInsteadOpen: open, setCookbookInsteadOpen: setOpen, setProSignInCycle: setSignInCycle } = usePageDialogsStore();
   const close = () => setOpen(null);
   const shownFullPrice = fullPrice !== price ? fullPrice : undefined;
