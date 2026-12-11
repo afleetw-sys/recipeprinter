@@ -48,18 +48,18 @@ const pictureSrc = (name: string, size: keyof typeof PICTURE) => `/images/cookbo
  */
 const TOUR_STEPS: readonly TourStep[] = [
   {
-    title: "Your recipes, as real cookbook pages",
-    body: "Bring them in from any website, a photo, a handwritten card or a recipe app. Each one is laid out as a page, with its photo.",
+    title: "Import recipes from anywhere",
+    body: "Add recipes from websites, social media, photos, handwritten cards or recipe apps. We'll automatically format them into cookbook pages.",
     image: { name: "recipes" },
   },
   {
-    title: "Chapters and contents, done for you",
-    body: "Sort your recipes into chapters. We add the table of contents and number every page.",
+    title: "Organize your cookbook",
+    body: "Arrange your recipes into chapters. Your table of contents and page numbers update automatically.",
     image: { name: "chapters" },
   },
   {
-    title: "A cover that's all yours",
-    body: "Pick a theme and a cover, then make any page your own with notes and photos.",
+    title: "Make it your own",
+    body: "Design your cover, choose a theme, customize page layouts and add personal notes and photos.",
     image: { name: "cover" },
   },
   {
@@ -88,9 +88,9 @@ export interface StudioWelcome {
 const STUDIO_LAST_STEP: TourStep = {
   ...TOUR_STEPS[TOUR_STEPS.length - 1],
   title: "Create your cookbook with Studio",
-  body: "Customize your cover, chapters and page layouts. Download a print-ready PDF for printing at home, at a copy shop, or through Lulu or Blurb.",
+  body: "Download a print-ready PDF to print at home, at a copy shop, or through Lulu or Blurb.",
 };
-const STUDIO_INCLUDES = "Full cookbook designer + all Pro benefits.";
+const STUDIO_INCLUDES = "Full cookbook designer, unlimited recipe imports and all Pro benefits.";
 const STUDIO_REMINDER = "When you download your cookbook, we'll remind you that you can switch plans or cancel.";
 
 /** One picture per step, the phone's band under 640px (the same line as the
@@ -210,13 +210,60 @@ export function CookbookWelcomeDialog({
   const studioEnd = atEnd && STUDIO_LIVE && !partner;
   const studioMode = studio?.mode ?? "pitch";
   const pitch = studioEnd && studioMode === "pitch";
-  const current = studioEnd ? STUDIO_LAST_STEP : TOUR_STEPS[step];
   const studioMonthly = local(STUDIO_PRICE_FALLBACKS.monthly);
   const discounted = Boolean(fullPrice && fullPrice !== price);
   // A sale shows its regular price struck through and says why. The Pro
   // first-book price is one line, "$15.99 for your first cookbook with Pro":
   // its label already says why it's lower (Amelia, 2026-11-30).
   const sale = discounted && isSaleDiscount(discount ?? null);
+
+  function renderWords(at: number, sizer: boolean) {
+    const end = at === LAST;
+    const sEnd = end && STUDIO_LIVE && !partner;
+    const words = sEnd ? STUDIO_LAST_STEP : TOUR_STEPS[at];
+    return (
+      <>
+            <p className="cookbook-tour__count">
+              Step {at + 1} of {TOUR_STEPS.length}
+            </p>
+            <h2 id={sizer ? undefined : "cookbook-tour-title"}>{words.title}</h2>
+            <p className="cookbook-tour__body">{words.body}</p>
+
+            {end && partner && <PartnerCookbookPrice />}
+            {sEnd && (
+              <div className="cookbook-tour__price">
+                {studioMode === "included" ? (
+                  <p className="cookbook-tour__amount">Included in your plan</p>
+                ) : (
+                  <p className="cookbook-tour__amount">
+                    {studioMonthly} <span className="cookbook-tour__per">/ month</span>
+                  </p>
+                )}
+                <p>{STUDIO_INCLUDES}</p>
+                {studioMode === "grandfathered" && <p>Or buy this cookbook once for {local(price)}.</p>}
+              </div>
+            )}
+            {sEnd && studioMode !== "included" && <p className="cookbook-tour__note">{STUDIO_REMINDER}</p>}
+            {end && !partner && !STUDIO_LIVE && (
+              <div className="cookbook-tour__price">
+                <p className="cookbook-tour__amount">
+                  {sale && (
+                    <>
+                      <s className="cookbook-tour__was">
+                        <span className="sr-only">Was </span>
+                        {local(fullPrice ?? price)}
+                      </s>{" "}
+                      <span className="sr-only">now </span>
+                    </>
+                  )}
+                  {local(price)} <span className="cookbook-tour__per">{cookbookPriceLabel(discounted ? discount : null, { withPro: true })}</span>
+                </p>
+                <p>{[sale && discount ? cookbookDiscountNote(discount) : "", pro ? PRO_PREVIEW_RULE : PREVIEW_RULE].filter(Boolean).join(" ")}</p>
+              </div>
+            )}
+      </>
+    );
+  }
 
   return (
     <Dialog
@@ -263,46 +310,16 @@ export function CookbookWelcomeDialog({
             </div>
           </div>
 
-          {/* Keyed by step so each one's words fade in fresh. */}
-          <div key={step} className="cookbook-tour__words" aria-live="polite">
-            <p className="cookbook-tour__count">
-              Step {step + 1} of {TOUR_STEPS.length}
-            </p>
-            <h2 id="cookbook-tour-title">{current.title}</h2>
-            <p className="cookbook-tour__body">{current.body}</p>
-
-            {atEnd && partner && <PartnerCookbookPrice />}
-            {studioEnd && (
-              <div className="cookbook-tour__price">
-                {studioMode === "included" ? (
-                  <p className="cookbook-tour__amount">Included in your plan</p>
-                ) : (
-                  <p className="cookbook-tour__amount">
-                    {studioMonthly} <span className="cookbook-tour__per">/ month</span>
-                  </p>
-                )}
-                <p>{STUDIO_INCLUDES}</p>
-                {studioMode === "grandfathered" && <p>Or buy this cookbook once for {local(price)}.</p>}
-              </div>
-            )}
-            {pitch && <p className="cookbook-tour__note">{STUDIO_REMINDER}</p>}
-            {atEnd && !partner && !STUDIO_LIVE && (
-              <div className="cookbook-tour__price">
-                <p className="cookbook-tour__amount">
-                  {sale && (
-                    <>
-                      <s className="cookbook-tour__was">
-                        <span className="sr-only">Was </span>
-                        {local(fullPrice ?? price)}
-                      </s>{" "}
-                      <span className="sr-only">now </span>
-                    </>
-                  )}
-                  {local(price)} <span className="cookbook-tour__per">{cookbookPriceLabel(discounted ? discount : null, { withPro: true })}</span>
-                </p>
-                <p>{[sale && discount ? cookbookDiscountNote(discount) : "", pro ? PRO_PREVIEW_RULE : PREVIEW_RULE].filter(Boolean).join(" ")}</p>
-              </div>
-            )}
+          {/* Keyed by step so each one's words fade in fresh. Under them, out
+              of sight, the last step's words, the longest: the box is always
+              that size, so nothing moves between steps (Amelia, 2026-12-11). */}
+          <div className="cookbook-tour__wordbox">
+            <div key={step} className="cookbook-tour__words" aria-live="polite">
+              {renderWords(step, false)}
+            </div>
+            <div className="cookbook-tour__words cookbook-tour__words--sizer" aria-hidden>
+              {renderWords(LAST, true)}
+            </div>
           </div>
 
           <div className="cookbook-tour__actions">
