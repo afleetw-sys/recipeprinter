@@ -1,6 +1,8 @@
 "use client";
 
-import { SegmentedControl } from "@/components/Controls";
+import type { ReactNode } from "react";
+import { Switch } from "@/components/Controls";
+import { useVisitorPrices } from "@/lib/visitorCurrency";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 
@@ -10,10 +12,6 @@ export const PLAN_ROW_TAGLINE: Record<PaidPlan, string> = {
   pro: "For everyday recipe printing",
   studio: "Everything in Pro, plus cookbooks",
 };
-const CYCLES: { id: ProBillingCycle; label: string }[] = [
-  { id: "annual", label: "Yearly" },
-  { id: "monthly", label: "Monthly" },
-];
 
 export type PlanRowPrice = {
   /** The price as a monthly figure, without "/ month". */
@@ -48,15 +46,9 @@ export function PlanPicker({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-cp-2">
-      <div className="flex justify-start pb-cp-2">
-        <SegmentedControl
-          label="Billing period"
-          className="segmented-control--compact segmented-control--track"
-          value={cycle}
-          onChange={onCycle}
-          options={CYCLES}
-        />
+    <div className="flex flex-col gap-cp-3">
+      <div className="pb-cp-2">
+        <BillingToggle cycle={cycle} onCycle={onCycle} disabled={disabled} />
       </div>
       <div role="radiogroup" aria-label="Plan" className="plan-pick">
         {plans.map((plan) => {
@@ -97,6 +89,64 @@ export function PlanPicker({
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Monthly, a switch, Yearly, and what yearly saves (Amelia, 2026-12-10,
+ * after a pricing page she liked): one control for both plans. The words
+ * either side pick their period too.
+ */
+export function BillingToggle({
+  cycle,
+  onCycle,
+  disabled = false,
+}: {
+  cycle: ProBillingCycle;
+  onCycle: (cycle: ProBillingCycle) => void;
+  disabled?: boolean;
+}) {
+  const { annualSavingsPercent, studioAnnualSavingsPercent } = useVisitorPrices();
+  const low = Math.min(annualSavingsPercent, studioAnnualSavingsPercent);
+  const high = Math.max(annualSavingsPercent, studioAnnualSavingsPercent);
+  const pick = (next: ProBillingCycle) => !disabled && next !== cycle && onCycle(next);
+  return (
+    <div className="billing-toggle">
+      <button type="button" className="billing-toggle__label" aria-hidden tabIndex={-1} data-on={cycle === "monthly" || undefined} onClick={() => pick("monthly")}>
+        Monthly
+      </button>
+      <Switch
+        checked={cycle === "annual"}
+        onChange={(yearly) => onCycle(yearly ? "annual" : "monthly")}
+        label="Bill yearly"
+        disabled={disabled}
+      />
+      <button type="button" className="billing-toggle__label" aria-hidden tabIndex={-1} data-on={cycle === "annual" || undefined} onClick={() => pick("annual")}>
+        Yearly
+      </button>
+      {high > 0 && <span className="billing-toggle__save">{low === high ? `Save ${high}%` : `Save up to ${high}%`}</span>}
+    </div>
+  );
+}
+
+/**
+ * One plan's part of the dialog, with the other plan's laid out in the same
+ * space but hidden, so picking a plan never changes the dialog's height
+ * (Amelia, 2026-12-10).
+ */
+export function PlanSwap<K extends string>({ selected, parts }: { selected: K; parts: Record<K, ReactNode> }) {
+  return (
+    <div className="grid">
+      {(Object.keys(parts) as K[]).map((plan) => (
+        <div
+          key={plan}
+          className={`[grid-area:1/1] ${plan === selected ? "" : "invisible"}`}
+          aria-hidden={plan === selected ? undefined : true}
+        >
+          {parts[plan]}
+        </div>
+      ))}
     </div>
   );
 }

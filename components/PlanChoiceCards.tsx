@@ -1,8 +1,8 @@
 "use client";
 
-import { SegmentedControl } from "@/components/Controls";
+import { BillingToggle } from "@/components/PlanPicker";
 import { CheckIcon, ICON_SIZE } from "@/components/icons";
-import { DEFAULT_PRO_CYCLE, PRO_PRICE_FALLBACKS, type ProBillingCycle } from "@/lib/proProduct";
+import { PRO_PRICE_FALLBACKS, type ProBillingCycle } from "@/lib/proProduct";
 import { PRO_BENEFITS } from "@/lib/proUpgradeCopy";
 import { PLAN_TAGLINE, STUDIO_BENEFITS, STUDIO_CARD_REMINDER } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
@@ -48,25 +48,7 @@ export function PlanChoiceCards({
 
   return (
     <div className="flex flex-col gap-cp-4">
-      <div className="flex justify-start">
-        <SegmentedControl
-          label="Billing plan"
-          className="segmented-control--track"
-          value={cycle}
-          onChange={onCycle}
-          options={
-            DEFAULT_PRO_CYCLE === "annual"
-              ? [
-                  { id: "annual", label: "Yearly" },
-                  { id: "monthly", label: "Monthly" },
-                ]
-              : [
-                  { id: "monthly", label: "Monthly" },
-                  { id: "annual", label: "Yearly" },
-                ]
-          }
-        />
-      </div>
+      <BillingToggle cycle={cycle} onCycle={onCycle} />
       <div className="plan-choice">
         {plans.map((plan) => {
           const benefits = plan === "studio" ? STUDIO_BENEFITS : PRO_BENEFITS;

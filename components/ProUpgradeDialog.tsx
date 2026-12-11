@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { User } from "firebase/auth";
 import { Dialog } from "@/components/Dialog";
 import { CookPilotLoginDialog } from "@/components/CookPilotAuth";
@@ -24,9 +24,8 @@ import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
 import { GENERAL_UPGRADE_COPY, STUDIO_ADDS, STUDIO_ADDS_HEADING, STUDIO_PICTURE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
-import { SegmentedControl } from "@/components/Controls";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
-import { PLAN_NAME, PlanPicker } from "@/components/PlanPicker";
+import { PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_MONTHS,
   BLACK_FRIDAY_PRO_MONTHLY_PRICE,
@@ -345,7 +344,7 @@ export function ProUpgradeDialog({
   // row with its price. Before then, the dialog is as it was.
   const planRows = !gift && STUDIO_LIVE;
   // The fine print: billing terms, or monthly Studio's promise.
-  const disclosure = (
+  const disclosureFor = (studio: boolean, selectedCycle: ProBillingCycle = cycles[selectedPlan]) => (
     <p className="text-center text-cp-label text-ink-soft">
       {/* What the sale price turns into, said once, in the fine print.
           Monthly Studio's promise replaces "cancel any time", which it
@@ -358,6 +357,21 @@ export function ProUpgradeDialog({
           ? `Then ${monthlyAmount} a month. New members only. Cancel any time from Settings.`
           : "Cancel any time from Settings."}
     </p>
+  );
+  const disclosure = disclosureFor(studio);
+  // Each offered plan's own part, laid out in the same space so picking a
+  // plan never changes the dialog's height (components/PlanPicker PlanSwap).
+  const perPlan = (part: (plan: PaidPlan) => ReactNode) =>
+    Object.fromEntries(offer.plans.map((plan) => [plan, part(plan)])) as Record<PaidPlan, ReactNode>;
+  const benefitList = (benefits: readonly string[]) => (
+    <ul className="flex flex-col gap-cp-2">
+      {benefits.map((benefit) => (
+        <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink">
+          <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
+          {benefit}
+        </li>
+      ))}
+    </ul>
   );
 
   // Signing in is the ordinary sign-in dialog, the same one every other
@@ -542,7 +556,7 @@ export function ProUpgradeDialog({
           above as well as below, where scrolling can't reach, and the title
           was lost off the top. Auto margins collapse to nothing instead, so
           it starts at the top and scrolls. */}
-      <div className="flex min-w-0 flex-1 flex-col gap-cp-4 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-6 sm:[&>:nth-child(2)]:mt-auto sm:[&>:last-child]:mb-auto">
+      <div className="flex min-w-0 flex-1 flex-col gap-cp-5 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-7 sm:[&>:nth-child(2)]:mt-auto sm:[&>:last-child]:mb-auto">
       <button
         type="button"
         className="icon-close-btn absolute right-3 top-3 z-10"
@@ -622,14 +636,14 @@ export function ProUpgradeDialog({
 
           <div className="flex flex-col gap-cp-2">
             {!planRows && <p className="text-cp-small text-ink-soft">{view.listHeading}</p>}
-            <ul className="flex flex-col gap-[6px]">
-              {(planRows ? (studio ? STUDIO_ADDS : PRO_DIALOG_BENEFITS) : view.highlights).map((benefit) => (
-                <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink">
-                  <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
-                  {benefit}
-                </li>
-              ))}
-            </ul>
+            {planRows ? (
+              <PlanSwap
+                selected={selectedPlan}
+                parts={perPlan((row) => benefitList(row === "studio" ? STUDIO_ADDS : PRO_DIALOG_BENEFITS))}
+              />
+            ) : (
+              benefitList(view.highlights)
+            )}
           </div>
 
           {/* Two plan cards side by side, Annual first and chosen
@@ -691,7 +705,7 @@ export function ProUpgradeDialog({
           )}
           {/* The two choices together (Amelia, 2026-12-10): the plan's button
               and, close under it, the free way as a quieter text button. */}
-          <div className="flex flex-col gap-cp-1">
+          <div className="flex flex-col gap-cp-2">
           <button
             type="button"
             className="btn btn-primary w-full"
@@ -720,7 +734,22 @@ export function ProUpgradeDialog({
           )}
           </div>
           {/* The reassurance under both choices, set off by a rule. */}
-          {planRows ? <div className="plan-fine-print">{disclosure}</div> : disclosure}
+          {planRows ? (
+            <div className="plan-fine-print">
+              {/* Every plan and period's fine print in the same space, so
+                  neither picking a plan nor the period moves the dialog. */}
+              <PlanSwap
+                selected={`${selectedPlan}-${selectedCycle}` as string}
+                parts={Object.fromEntries(
+                  offer.plans.flatMap((row) =>
+                    (["annual", "monthly"] as const).map((cycle) => [`${row}-${cycle}`, disclosureFor(row === "studio", cycle)]),
+                  ),
+                )}
+              />
+            </div>
+          ) : (
+            disclosure
+          )}
           {/* Before Studio, the free cookbook is its own line here. */}
           {onMakeCookbook && !STUDIO_LIVE && (
             <p className="text-center text-cp-label text-ink-soft">

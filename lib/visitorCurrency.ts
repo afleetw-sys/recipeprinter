@@ -68,6 +68,8 @@ export interface VisitorPrices {
   studioMonthly: string;
   studioAnnualPerMonth: string;
   studioAnnualTotal: string;
+  /** What Studio's annual saves over twelve monthly payments. */
+  studioAnnualSavingsPercent: number;
 }
 
 /**
@@ -91,5 +93,6 @@ export function useVisitorPrices(): VisitorPrices {
     studioMonthly: formatPrice(sheet.amounts.studio_monthly, sheet.currency, country),
     studioAnnualPerMonth: formatPrice(Math.round(sheet.amounts.studio_annual / 12), sheet.currency, country),
     studioAnnualTotal: formatPrice(sheet.amounts.studio_annual, sheet.currency, country),
+    studioAnnualSavingsPercent: proAnnualSavingsPercent(sheet.amounts.studio_monthly, sheet.amounts.studio_annual),
   };
 }

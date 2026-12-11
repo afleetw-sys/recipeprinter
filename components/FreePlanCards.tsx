@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { AccountImportAllowanceUsage } from "@/components/AccountImportAllowanceUsage";
 import { SegmentedControl } from "@/components/Controls";
-import { PlanPicker } from "@/components/PlanPicker";
+import { PlanPicker, PlanSwap } from "@/components/PlanPicker";
 import { CheckIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { DEFAULT_PRO_CYCLE, PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
@@ -25,6 +25,19 @@ const CYCLE_OPTIONS = (first: ProBillingCycle) =>
         { id: "monthly" as const, label: "Monthly" },
         { id: "annual" as const, label: "Yearly" },
       ];
+
+function PlanBenefits({ lines }: { lines: readonly string[] }) {
+  return (
+    <ul className="flex flex-col gap-cp-2">
+      {lines.map((benefit) => (
+        <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink">
+          <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
+          {benefit}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /**
  * Free beside Pro, for someone on the free plan: Settings' Plan section,
@@ -75,7 +88,7 @@ export function FreePlanCards({
             ))}
           </ul>
         </div>
-        <div className="flex flex-col gap-cp-3 rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
+        <div className="flex flex-col gap-cp-4 rounded-xl border border-line bg-card p-cp-4 sm:p-cp-6">
           <PlanPicker
             plans={["pro", "studio"]}
             selected={plan}
@@ -103,24 +116,35 @@ export function FreePlanCards({
                     : { amount: price(PRO_MONTHLY_PRICE_FALLBACK).replace(/\s*\/\s*mo\.?$/i, ""), note: "Billed monthly" }
             }
           />
-          <ul className="flex flex-col gap-[6px]">
-            {(studio ? STUDIO_ADDS : PRO_DIALOG_BENEFITS).map((benefit) => (
-              <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink">
-                <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
-                {benefit}
-              </li>
-            ))}
-          </ul>
+          <PlanSwap
+            selected={plan}
+            parts={{
+              pro: <PlanBenefits lines={PRO_DIALOG_BENEFITS} />,
+              studio: <PlanBenefits lines={STUDIO_ADDS} />,
+            }}
+          />
           <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => onUpgrade(billingCycle, plan)}>
             {busy ? "Opening checkout…" : onSale ? "Claim offer" : studio ? "Get Studio" : "Get Pro"}
           </button>
-          <p className="plan-fine-print text-center text-cp-label text-ink-soft">
-            {studio && billingCycle === "monthly"
-              ? STUDIO_MONTHLY_PROMISE
-              : onSale
-                ? `Then ${price(PRO_MONTHLY_PRICE_FALLBACK).replace(/\s*\/\s*mo\.?$/i, "")} a month. New members only. Cancel any time.`
-                : "Cancel any time."}
-          </p>
+          <div className="plan-fine-print">
+            <PlanSwap
+              selected={plan}
+              parts={{
+                pro: (
+                  <p className="text-center text-cp-label text-ink-soft">
+                    {saleLive && billingCycle === "monthly"
+                      ? `Then ${price(PRO_MONTHLY_PRICE_FALLBACK).replace(/\s*\/\s*mo\.?$/i, "")} a month. New members only. Cancel any time.`
+                      : "Cancel any time."}
+                  </p>
+                ),
+                studio: (
+                  <p className="text-center text-cp-label text-ink-soft">
+                    {billingCycle === "monthly" ? STUDIO_MONTHLY_PROMISE : "Cancel any time."}
+                  </p>
+                ),
+              }}
+            />
+          </div>
         </div>
       </div>
     );
