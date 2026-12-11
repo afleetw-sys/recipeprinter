@@ -2509,12 +2509,14 @@
     cursor: pointer;
   }
   /* The period in use is ink, the other grey; same weight (Amelia). */
-  .billing-toggle__label[data-on] {
+  .billing-toggle__label[data-on],
+  .billing-toggle__save[data-on] {
     color: var(--cp-ink);
   }
+  /* Yearly's colour: grey while Monthly is picked (Amelia, 2026-12-10). */
   .billing-toggle__save {
     margin-left: 4px;
-    color: var(--cp-accent);
+    color: var(--cp-ink-soft);
     font-size: var(--cp-fs-caption);
     font-weight: 500;
   }
