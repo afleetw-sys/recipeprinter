@@ -3902,8 +3902,8 @@
     min-width: 0;
   }
 
-  /* The Cookbook tab (CookbookIntro), straight on the page with no panel: the
-     demo and a centred start button under the tabs. */
+  /* The Cookbook tab (CookbookIntro): the demo and a centred start button,
+     in the same panel as the recipe-cards tab's import form. */
   .rp-cookbook-page {
     display: flex;
     flex-direction: column;
@@ -3966,6 +3966,12 @@
   .rp-cookbook-demo__replay:focus-visible {
     outline: var(--cp-focus-ring);
     outline-offset: var(--cp-focus-ring-offset);
+  }
+  /* In the tab's panel, the desktop demo fills the panel's width like the
+     import form does; the phone cut keeps its own phone-sized frame. */
+  .rp-cookbook-page__go .rp-cookbook-demo-figure:not(.rp-cookbook-demo-figure--phone),
+  .rp-cookbook-page__go .rp-cookbook-demo:not(.rp-cookbook-demo--phone) {
+    width: 100%;
   }
   @media (max-width: 639px) {
     .rp-cookbook-page__price span {
