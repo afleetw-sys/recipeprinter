@@ -3684,14 +3684,6 @@
 .book-designer--pages {
   margin: 4px 0 16px;
 }
-/* A book page the customer can't design without Studio, in its thumbnail
-   and on the canvas: slightly quieter than the pages they can change
-   (Amelia, 2026-12-11). Its toolbar, with the crown, stays at full strength. */
-.recipe-page-rail__thumb.is-muted .recipe-page-scaler,
-.recipe-pages-view__frame.is-muted > *,
-.recipe-spread__page.is-muted > * {
-  opacity: 0.6;
-}
 .recipe-config-panel__note {
   flex: 0 0 auto;
   /* Up under the title: the title's row is as tall as the collapse button

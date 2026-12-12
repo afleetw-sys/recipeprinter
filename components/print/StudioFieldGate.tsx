@@ -50,23 +50,6 @@ export function StudioCrown({ tool, tooltip, variant = "inline" }: { tool: Studi
   return <ProBadge variant={variant} plan="studio" tooltip={tooltip} />;
 }
 
-/** The Studio tool behind a sheet's page: a cover, dedication or back cover;
-    a chapter opener or its facing photo; a full-page photo. */
-function sheetTool(sheet: { slots: readonly ({ kind: string } | null)[] } | undefined): StudioTool | null {
-  const kind = sheet?.slots[0]?.kind;
-  return kind === "section-photo" ? "chapters" : kind ? pageTool(kind) : null;
-}
-
-/** Whether a book page is muted, in its thumbnail (the rail, the phone's
-    Pages panel) and on the canvas: a page the customer can see in their
-    theme but can't design without Studio (Amelia, 2026-12-11). */
-export function useMutedThumb(): (sheet: { slots: readonly ({ kind: string } | null)[] } | undefined) => boolean {
-  const { has } = useStudioAccess();
-  return (sheet) => {
-    const tool = sheetTool(sheet);
-    return tool !== null && !has(tool);
-  };
-}
 
 /** The Studio tool behind a book page's words: a cover or dedication, a
     chapter opener, a full-page photo. */

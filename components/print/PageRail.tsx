@@ -39,7 +39,7 @@ import {
   XIcon,
 } from "@/components/icons";
 import { IconButton } from "@/components/Controls";
-import { ProBadge } from "@/components/ProBadge"; import { StudioCrown, useMutedThumb } from "@/components/print/StudioFieldGate";
+import { ProBadge } from "@/components/ProBadge"; import { StudioCrown } from "@/components/print/StudioFieldGate";
 import { ScaledPage } from "@/components/print/ScaledPage";
 import { PendingImportRows } from "@/components/print/PendingImportRows";
 import { BACK_COVER_NAV_ID, pendingAnchorIndex, sectionDrawsNestingLine } from "@/lib/railPending";
@@ -808,7 +808,7 @@ export function PageRail(props: PageRailProps) {
         <span>{BOOK_PAGE_ADD_LABEL[page]}</span>
       </button>
     ));
-  const showBookPageAdds = Boolean(projectMeta.meta.cookbookMode) && !organizeMode; const mutedThumb = useMutedThumb();
+  const showBookPageAdds = Boolean(projectMeta.meta.cookbookMode) && !organizeMode;
 
   return (
         <nav
@@ -1969,7 +1969,7 @@ export function PageRail(props: PageRailProps) {
                           scrollRef={railScrollRef}
                           className={`recipe-page-rail__thumb ${
                             isSpreadThumb ? "recipe-page-rail__thumb--spread" : ""
-                          }${unit.thumbSheets.every((i) => mutedThumb(sheets[i])) ? " is-muted" : ""}`}
+                          }`}
                           // One empty scaler box per real page keeps the (single
                           // or side-by-side spread) footprint until it scrolls in.
                           placeholder={unit.thumbSheets.map((sheetIndex, thumbIdx) =>
@@ -2131,7 +2131,7 @@ export function PageRail(props: PageRailProps) {
                     <span className="recipe-page-rail__num">{railPageLabel(navItem)}</span>
                     <LazyRailThumb
                       scrollRef={railScrollRef}
-                      className={`recipe-page-rail__thumb${mutedThumb(sheets[navItem.sheetIndex]) ? " is-muted" : ""}`}
+                      className="recipe-page-rail__thumb"
                       placeholder={<div className="recipe-page-scaler" aria-hidden />}
                     >
                       <ScaledPage
