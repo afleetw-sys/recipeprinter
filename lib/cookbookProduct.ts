@@ -7,6 +7,7 @@ import {
   BLACK_FRIDAY_PRO_COOKBOOK_PRODUCT_ID,
   sitsOutTheSale,
 } from "@/lib/blackFriday";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 
 // One purchase unlocks one stable cookbook project. The RevenueCat web product
 // behind this identifier must be configured as a repeat-purchasable consumable;
@@ -75,18 +76,22 @@ export interface CookbookOffer {
  * The one cookbook price this cook is offered right now, and the RevenueCat
  * package that charges it. During Black Friday (lib/blackFriday.ts): a member
  * who was Pro before the sale gets $9.99 on every book, everyone else $15.99.
- * Otherwise the 20%-off-first rule above, or full price.
+ * Otherwise the 20%-off-first rule above, or full price. Once Studio is on
+ * sale Pro has no cookbook discount (its copy went with the launch), so a
+ * before-Studio book costs a Pro member the same as anyone (2026-12-12).
  */
 export function cookbookOfferFor({
   hasPro,
   proBeforeSale,
   firstCookbookGrantedAt,
   saleLive,
+  studioLive = STUDIO_LIVE,
 }: {
   hasPro: boolean;
   proBeforeSale: boolean;
   firstCookbookGrantedAt: number | null;
   saleLive: boolean;
+  studioLive?: boolean;
 }): CookbookOffer {
   if (saleLive && !sitsOutTheSale({ hasPro, firstCookbookGrantedAt })) {
     return hasPro && proBeforeSale
@@ -105,7 +110,7 @@ export function cookbookOfferFor({
           fullPrice: COOKBOOK_PRICE_FALLBACK,
         };
   }
-  if (isFirstCookbookDiscountEligible({ hasPro, firstCookbookGrantedAt })) {
+  if (!studioLive && isFirstCookbookDiscountEligible({ hasPro, firstCookbookGrantedAt })) {
     return {
       discount: "pro_first",
       packageId: RECIPEPRINTER_COOKBOOK_DISCOUNT_PACKAGE_ID,

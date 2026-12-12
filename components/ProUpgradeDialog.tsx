@@ -23,9 +23,10 @@ import {
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
-import { GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, billingNote, STUDIO_ADDS_HEADING, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
+import { BOOK_OR_STUDIO_CARDS, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, billingNote, STUDIO_ADDS_HEADING, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
+import { PlanCard, PlanCardList } from "@/components/PlanCard";
 import { BillingToggle, PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_MONTHS,
@@ -107,6 +108,7 @@ export function ProUpgradeDialog({
   initialCycle,
   onSwitchPlan,
   atDownload = false,
+  bookOnce,
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
@@ -173,6 +175,10 @@ export function ProUpgradeDialog({
   onSwitchPlan?: () => void;
   /** Opened at a cookbook's download (`ProUpgradeCopy.atDownload`). */
   atDownload?: boolean;
+  /** A book started before Studio (`ProUpgradeCopy.bookOnce`): two cards,
+      this book once at `price` (bought through `onFreeWay(freeWay)`) and
+      Studio monthly. */
+  bookOnce?: { price: string };
 }) {
   const gift = variant === "gift";
   // The plan selected: what the plan cards price and the button buys.
@@ -493,6 +499,79 @@ export function ProUpgradeDialog({
     );
   }
 
+  // A book started before Studio, at its download (Amelia, 2026-12-12): two
+  // cards, the book once and Studio monthly, each with its own button, and
+  // no picture.
+  if (!gift && bookOnce) {
+    const { once, studio: studioCard } = BOOK_OR_STUDIO_CARDS;
+    return (
+      <Dialog
+        onClose={handleClose}
+        closeDisabled={closeDisabled}
+        labelledBy="pro-upgrade-title"
+        className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
+        panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[760px] max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-cp-7 flex flex-col gap-cp-4 relative"
+        portal
+      >
+        <button
+          type="button"
+          className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
+          aria-label="Close"
+          disabled={closeDisabled}
+          onClick={handleClose}
+        >
+          <XIcon size={ICON_SIZE.md} />
+        </button>
+        <div className="pr-10">
+          <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
+            {title}
+          </h2>
+          {body && <p className="mt-cp-2 text-cp-body text-ink-soft">{body}</p>}
+        </div>
+        {/* Side by side from 640px, like Pro and Studio's cards. */}
+        <div className="plan-choice">
+          <PlanCard
+            id="book-once-name"
+            name={once.name}
+            price={bookOnce.price}
+            per={null}
+            action={
+              <button
+                type="button"
+                data-free-way="buy_book"
+                className="btn btn-secondary w-full"
+                disabled={busy || !freeWay || !onFreeWay}
+                onClick={() => freeWay && onFreeWay?.(freeWay)}
+              >
+                {once.cta}
+              </button>
+            }
+          >
+            {/* What it gets you, where Studio's list is, so the two tops match. */}
+            <hr className="plan-choice__rule" />
+            <p className="plan-choice__tagline">{once.body}</p>
+          </PlanCard>
+          <PlanCard
+            id="studio-plan-name"
+            name={PLAN_NAME.studio}
+            price={visitorPrices.studioMonthly}
+            billing={billingNote("monthly", visitorPrices.studioAnnualTotal)}
+            action={
+              <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => handleContinue("monthly", "studio")}>
+                {ctaLabel}
+              </button>
+            }
+          >
+            <PlanCardList items={studioCard.benefits} />
+          </PlanCard>
+        </div>
+        {/* Under both cards, as under Pro and Studio's (PlanChoiceCards), so
+            the two buttons line up. */}
+        <p className="text-center text-cp-label text-ink-soft">{studioCard.note}</p>
+      </Dialog>
+    );
+  }
+
   // Both plans on offer: a pricing table, each plan its own card with its
   // own button (components/PlanChoiceCards.tsx; Amelia, 2026-12-10). The
   // title, the line under it and the free way stay the opening's own.
@@ -646,29 +725,21 @@ export function ProUpgradeDialog({
               {(() => {
                 const { amount, note, onSale } = planPrice("studio");
                 return (
-                  <section className="plan-choice__card plan-choice__card--summary" aria-labelledby="studio-plan-name">
-                    <h3 id="studio-plan-name" className="plan-choice__name">{PLAN_NAME.studio}</h3>
-                    <p className="plan-choice__price">
-                      {onSale && (
-                        <>
-                          <s className="pro-plan-option__was">
-                            <span className="sr-only">Was </span>
-                            {monthlyAmount}
-                          </s>{" "}
-                          <span className="sr-only">now </span>
-                        </>
-                      )}
-                      {amount} <span className="plan-choice__per">/ month</span>
-                    </p>
-                    <p className="plan-choice__billing">{note}</p>
-                    <hr className="plan-choice__rule" />
-                    {benefitList(STUDIO_ADDS)}
+                  <PlanCard
+                    id="studio-plan-name"
+                    className="plan-choice__card--summary"
+                    name={PLAN_NAME.studio}
+                    price={amount}
+                    was={onSale ? monthlyAmount : undefined}
+                    billing={note}
+                  >
+                    <PlanCardList items={STUDIO_ADDS} />
                     <hr className="plan-choice__rule" />
                     <div className="text-cp-small">
                       <p className="font-bold text-ink">{STUDIO_PRO_PART.heading}</p>
                       <p className="text-ink-soft">{STUDIO_PRO_PART.summary}</p>
                     </div>
-                  </section>
+                  </PlanCard>
                 );
               })()}
             </div>
