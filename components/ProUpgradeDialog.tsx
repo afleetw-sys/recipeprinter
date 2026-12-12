@@ -509,7 +509,7 @@ export function ProUpgradeDialog({
         closeDisabled={closeDisabled}
         labelledBy="pro-upgrade-title"
         className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
-        panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[560px] max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-cp-7 flex flex-col gap-cp-4 relative"
+        panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[760px] max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-cp-7 flex flex-col gap-cp-4 relative"
         portal
       >
         <button
@@ -527,6 +527,8 @@ export function ProUpgradeDialog({
           </h2>
           {body && <p className="mt-cp-2 text-cp-body text-ink-soft">{body}</p>}
         </div>
+        {/* Side by side from 640px, like Pro and Studio's cards. */}
+        <div className="plan-choice">
         <section className="plan-choice__card gap-cp-3" aria-labelledby="book-once-name">
           <div className="plan-choice__head">
             <h3 id="book-once-name" className="plan-choice__name">{once.name}</h3>
@@ -536,7 +538,7 @@ export function ProUpgradeDialog({
           <button
             type="button"
             data-free-way="buy_book"
-            className="btn btn-secondary w-full"
+            className="btn btn-secondary w-full sm:mt-auto"
             disabled={busy || !freeWay || !onFreeWay}
             onClick={() => freeWay && onFreeWay?.(freeWay)}
           >
@@ -551,11 +553,14 @@ export function ProUpgradeDialog({
             </p>
           </div>
           {benefitList(studioCard.benefits)}
-          <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => handleContinue("monthly", "studio")}>
+          <button type="button" className="btn btn-primary w-full sm:mt-auto" disabled={busy} onClick={() => handleContinue("monthly", "studio")}>
             {ctaLabel}
           </button>
-          <p className="text-center text-cp-label text-ink-soft">{studioCard.note}</p>
         </section>
+        </div>
+        {/* Under both cards, as under Pro and Studio's (PlanChoiceCards), so
+            the two buttons line up. */}
+        <p className="text-center text-cp-label text-ink-soft">{studioCard.note}</p>
       </Dialog>
     );
   }
