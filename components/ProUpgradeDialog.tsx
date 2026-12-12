@@ -503,7 +503,7 @@ export function ProUpgradeDialog({
         closeDisabled={closeDisabled}
         labelledBy="pro-upgrade-title"
         className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
-        panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[760px] max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-cp-7 flex flex-col gap-cp-5 relative"
+        panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[760px] max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-[var(--cp-dialog-pad-wide)] flex flex-col gap-cp-5 relative"
         portal
       >
         <button
@@ -641,7 +641,8 @@ export function ProUpgradeDialog({
               Pro it includes (Amelia, 2026-12-11). The button stays outside
               it, below. */}
           {studioOnly ? (
-            <div className="flex flex-col gap-cp-3">
+            // Sized like the plan cards it stands in for (globals.css, "Compact density").
+            <div className="flex flex-col gap-cp-3 [container:plan-choice_/_inline-size]">
               <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
               {(() => {
                 const { amount, note, onSale } = planPrice("studio");

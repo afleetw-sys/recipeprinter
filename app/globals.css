@@ -166,6 +166,7 @@
      (Amelia, 2026-12-03). Steps down on a phone, where it wraps sooner. */
   --cp-fs-offer-title: clamp(1.35rem, 1.1rem + 0.8vw, 1.5rem);
   --cp-fs-price: 1.6rem; /* standalone purchase price */
+  --cp-fs-price-compact: 1.3rem; /* a price in a plan card a phone's width or less */
   --cp-fs-h2-lg: clamp(1.2rem, 1rem + 1vw, 1.4rem); /* step numbers, emphasis headings */
   /* One step above a card or section title (h2) on a phone: a reference
      page's section heading (FAQ, Pricing, under a hero-sm title) and an app
@@ -331,6 +332,12 @@
      820-834px wide and keeps the phone layout by design) a button that kept
      spanning read as the loudest thing on the page. */
   --cp-action-max: 28rem;
+
+  /* A wide dialog's padding: a phone sheet's 20px, growing to 32px by the
+     time the dialog has room to stand at its full width. It jumped from 20
+     to 32 at 640px, so a narrow window got desktop padding around cards
+     stacked as on a phone. */
+  --cp-dialog-pad-wide: clamp(1.25rem, -0.25rem + 3vw, 2rem);
 }
 
 /* Saved-project cover thumbnails use persisted cover data without importing
@@ -666,6 +673,11 @@
 .plan-choice {
   display: grid;
   gap: 12px;
+  /* The cards size themselves to the room they get (below), not to the
+     screen: the same dialog is a phone sheet, a narrow desktop window and a
+     tablet, and a card a phone's width wants a phone's density wherever it
+     sits. The grid's own columns still follow the screen. */
+  container: plan-choice / inline-size;
 }
 @media (min-width: 640px) {
   .plan-choice {
@@ -762,6 +774,32 @@
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
   line-height: 1.4;
+}
+
+/* Compact density: a card no wider than a phone (the cards stacked in a
+   sheet, or a narrow window). Same parts in the same order, with the
+   padding, price and gaps a phone's width calls for, so a card inside a
+   20px sheet doesn't add another 20px of its own and a price doesn't
+   outweigh the dialog's title. Side by side in a wide dialog the cards keep
+   the full sizes above. */
+@container plan-choice (max-width: 30rem) {
+  .plan-choice__card {
+    padding: 14px 16px 16px;
+    border-radius: 12px;
+  }
+  .plan-choice__price {
+    margin-top: 6px;
+    font-size: var(--cp-fs-price-compact);
+  }
+  .plan-choice__billing {
+    margin-bottom: 12px;
+  }
+  .plan-choice__rule {
+    margin: 12px 0 10px;
+  }
+  .plan-choice__card--summary .plan-choice__rule {
+    margin: 10px 0;
+  }
 }
 
 /* With Studio live, both cards share one hierarchy (Amelia, 2026-12-10):
