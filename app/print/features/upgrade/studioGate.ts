@@ -18,9 +18,10 @@ export type StudioTool = "cover" | "chapters" | "layout";
  * The print page's one Studio gate: asked by the cover, chapter and page
  * layout tools before they change the book. Allowed → the tool goes ahead;
  * refused → the Studio dialog opens on that tool and the change doesn't
- * happen. Choosing recipes and putting them in order never asks (they're part
- * of a free preview, the plan's "Customize or create" table), and what a book
- * already has stays and shows.
+ * happen. Choosing recipes never asks (part of the free preview); moving them
+ * around the book does, through the chapters tool (Organize's drag, sort and
+ * move to a chapter, Amelia 2026-12-11, a28eff32). What a book already has
+ * stays and shows.
  *
  * With Studio not live every book tool is allowed, exactly as today
  * (`canUse` with the flag off), so this is inert until launch.

@@ -63,7 +63,7 @@ const KEPT: { who: string; says: string; Icon: typeof BookIcon }[] = [
     Icon: BookIcon,
     says: "Finish your existing cookbook and purchase it at the original one-time price, or choose Studio.",
   },
-  { who: "Pro members", Icon: CrownIcon, says: "Your existing subscription price and benefits haven't changed." },
+  { who: "Pro members", Icon: CrownIcon, says: "Your Pro price hasn't changed, and everything Pro does for printing recipes stays the same." },
   { who: "Gifts and credits", Icon: GiftIcon, says: "All previously purchased gifts and credits will be honored under their original terms." },
 ];
 

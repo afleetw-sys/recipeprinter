@@ -568,6 +568,14 @@ const FAQ_BEFORE_STUDIO: FaqItem[] = [
  * other answer stands as it is. Draft words, for review on staging.
  */
 const STUDIO_FAQ_CHANGES: Record<string, Omit<FaqItem, "group" | "links"> | null> = {
+  "How many recipes can I import for free?": {
+    question: "How many recipes can I import for free?",
+    answer: `${FREE_IMPORTS_PER_WINDOW} every ${FREE_IMPORT_WINDOW_DAYS} days, for your recipe cards and cookbooks together. The ${FREE_IMPORT_WINDOW_DAYS} days start with your first import, and when they're up you get all ${FREE_IMPORTS_PER_WINDOW} back. Editing and reprinting a recipe you've already imported doesn't use an import, and neither does adding one you've already imported to a cookbook. RecipePrinter Pro and Studio have unlimited imports. Photo imports are paced by the hour on every plan.`,
+  },
+  "Is RecipePrinter free?": {
+    question: "Is RecipePrinter free?",
+    answer: `Yes. You get ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, with no account required, and you can edit and print full-page recipes, one at a time, in ${FREE_THEMES_PHRASE}, as often as you like. You can also start a cookbook and see your recipes as its pages. RecipePrinter Pro and Studio are optional, and Studio includes everything in Pro.`,
+  },
   "Cookbook or Pro: which do I need?": {
     question: "Pro or Studio: which do I need?",
     answer: `Printing one full-page recipe at a time is free. RecipePrinter Pro is for recipe cards: ${PRO_SHORT_PHRASE}, ${PRO_PRICE_SENTENCE}. RecipePrinter Studio is for cookbooks: ${STUDIO_INCLUDES_PHRASE}, ${STUDIO_PRICE_SENTENCE}. Studio includes everything in Pro. ${STUDIO_MONTHLY_PROMISE}`,

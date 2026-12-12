@@ -931,9 +931,10 @@ export function useQueueState() {
       track("recipe_import_started", { ...outcome, ...context, importId: id, ...(url ? { url } : {}) });
       // The meter reserves BEFORE any parser request starts, and is awaited:
       // a free import is only parsed once the server has it on record. It
-      // can't hold the import up for more than 5 seconds, and never stops it
-      // (see lib/importMeter). Inside the `parsing` state, so the deck shows
-      // the import as under way the whole time.
+      // waits up to 20 seconds for an answer; out of reach, a few imports a
+      // day go ahead on grace and are put on record later (lib/importMeter).
+      // Inside the `parsing` state, so the deck shows the import as under way
+      // the whole time.
       const metered =
         meterGateFor({
           method: origin.source,
@@ -992,7 +993,7 @@ export function useQueueState() {
         };
       };
       try {
-        if (meterUnchecked(reservation)) {
+        if (meterUnchecked(reservation, undefined, { importId: id, method: origin.source as MeteredMethod })) {
           throw new ImportError(
             "We couldn't check your free imports just now, so this one hasn't started. Please try again in a moment.",
             "meter_unavailable",

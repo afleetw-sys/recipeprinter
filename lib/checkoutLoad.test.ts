@@ -238,3 +238,33 @@ test.each(Object.keys(afterSignIn) as (keyof typeof afterSignIn)[])(
     expect(stripeScripts()).toHaveLength(1);
   },
 );
+
+/**
+ * A subscription checkout never opens over a plan this account already pays
+ * for, read fresh at the click: a page whose own read of the account failed
+ * holds no customer info, and used to sell a second subscription on top.
+ */
+test.each([
+  { buying: "pro", holds: "pro", outcome: "already-active" },
+  { buying: "studio", holds: "studio", outcome: "already-active" },
+  { buying: "pro", holds: "studio", outcome: "already-active" },
+  { buying: "studio", holds: "pro", outcome: "switch-plan" },
+] as const)("$buying checkout over a paid $holds plan: $outcome, no checkout", async ({ buying, holds, outcome }) => {
+  const entitlement = { isActive: true, store: "stripe", expirationDate: new Date(Date.now() + 86_400_000) };
+  const active = holds === "studio" ? { studio: entitlement, pro: entitlement } : { pro: entitlement };
+  sdk.getCustomerInfo.mockResolvedValue({ entitlements: { all: active, active } } as unknown as CustomerInfo);
+  const offered = offerings() as ReturnType<typeof offerings> & { all: Record<string, unknown> };
+  const pack = (id: string) => ({ identifier: id, webBillingProduct: { identifier: id, price: { currency: "USD", amountMicros: 1_000_000 } } });
+  offered.all.plans_2027 = {
+    availablePackages: [pack("studio_monthly")],
+    packagesById: { studio_monthly: pack("studio_monthly") },
+  };
+  sdk.getOfferings.mockResolvedValue(offered);
+  const purchases = await import("./recipePrinterPurchases");
+  const checkout =
+    buying === "studio"
+      ? purchases.purchaseRecipePrinterStudio({ userId: "uid", cycle: "monthly" })
+      : purchases.purchaseRecipePrinterPro({ userId: "uid", cycle: "monthly" });
+  await expect(checkout).rejects.toMatchObject({ outcome });
+  expect(sdk.purchase).not.toHaveBeenCalled();
+});

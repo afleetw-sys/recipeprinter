@@ -6,7 +6,7 @@ import { BillingToggle } from "@/components/PlanPicker";
 import { BLACK_FRIDAY_PRO_MONTHLY_MONTHS, BLACK_FRIDAY_PRO_MONTHLY_PRICE } from "@/lib/blackFriday";
 import { PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
 import { FREE_BENEFITS, PLAN_ADDS_HEADING, PRO_BENEFITS, STUDIO_ADDS } from "@/lib/planBenefits";
-import { FREE_TAGLINE, PLAN_CANCEL_NOTE, PLAN_TAGLINE, billingNote } from "@/lib/studioUpgradeCopy";
+import { FREE_TAGLINE, PHOTO_FAIR_USE_NOTE, PLAN_CANCEL_NOTE, PLAN_TAGLINE, billingNote } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 import { useSaleLive } from "@/lib/useSaleLive";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
@@ -92,7 +92,8 @@ export function PlanColumns({
     const { amount, was, note } = price(plan);
     return (
       <div
-        className={`${card} ${plan === "pro" ? "bg-[color-mix(in_srgb,var(--cp-premium-soft)_30%,transparent)]" : "bg-card"}`}
+        // Neither paid plan is shown as the one to pick (Amelia, 2026-12-11).
+        className={`${card} bg-card`}
       >
         <div className="flex items-center gap-2">
           <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
@@ -145,7 +146,9 @@ export function PlanColumns({
         {paid("studio")}
       </div>
       {/* The same for every plan, for the period picked, said once. */}
-      <p className="text-center text-cp-label text-ink-soft">{PLAN_CANCEL_NOTE[cycle]}</p>
+      <p className="text-center text-cp-label text-ink-soft">
+        {PLAN_CANCEL_NOTE[cycle]} {PHOTO_FAIR_USE_NOTE}
+      </p>
     </div>
   );
 }

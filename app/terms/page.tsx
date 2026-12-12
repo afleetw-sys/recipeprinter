@@ -319,8 +319,10 @@ export default function TermsPage() {
               <li>
                 <strong>RecipePrinter Pro.</strong> Pro applies to your whole
                 account and includes every print theme, 4×6 card printing,
-                prints without RecipePrinter branding, and the other recipe-card
-                tools for as long as the subscription is active.
+                prints without RecipePrinter branding, unlimited imports, and the
+                other recipe-card tools for as long as the subscription is
+                active. Photo imports on Pro and Studio are subject to fair use:
+                after 200 in any 30 days, up to 30 a day until those 30 days end.
               </li>
               <li>
                 <strong>RecipePrinter Studio.</strong> Studio applies to your
@@ -344,8 +346,8 @@ export default function TermsPage() {
               </li>
               <li>
                 <strong>Gifts.</strong> You can buy Gift a Cookbook, which gives
-                two months of RecipePrinter Studio, or Gift a Year of
-                RecipePrinter, which gives twelve months of RecipePrinter Pro. A
+                two months of RecipePrinter Studio, or Gift a Year of Pro, which
+                gives twelve months of RecipePrinter Pro. A
                 gift is a one-time purchase that does not renew. You receive a
                 gift card with a code, and you deliver it yourself: we do not
                 contact the person you are giving it to. They redeem the code on
@@ -370,8 +372,11 @@ export default function TermsPage() {
                 <strong>Changing plans or canceling.</strong> You can switch
                 plans or cancel at any time from Settings, which opens our
                 payment processor&apos;s billing page, where you confirm the
-                change. Moving from Pro to Studio starts Studio at once and
-                credits the Pro time you have not used. Your saved recipes, cards
+                change. Moving from Pro to Studio starts Studio at once: you are
+                charged the Studio price that day, and the unused part of your
+                Pro payment is refunded to your payment method. Moving from
+                Studio to Pro takes effect when your current Studio period ends,
+                and Pro is charged from then. Your saved recipes, cards
                 and cookbooks stay in your account whichever you choose, and
                 files you downloaded are yours to keep.
               </li>
@@ -466,7 +471,7 @@ export default function TermsPage() {
         <p>
           Because cookbook features can be unlocked and used immediately, we
           may decline a refund request where the unlocked features or generated
-          file worked as described. Canceling RecipePrinter Pro stops future
+          file worked as described. Canceling {STUDIO_LIVE ? "a subscription" : "RecipePrinter Pro"} stops future
           charges but does not by itself refund a billing period you have
           already paid for.
         </p>

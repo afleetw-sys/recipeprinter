@@ -902,6 +902,26 @@ async function loadPrintProjectLive(ownerUid: string, projectId: string): Promis
  * every time it opened. Post-split the parent document *is* the answer, so this
  * reads one small document and stops.
  */
+/**
+ * When a saved book was first made: its `createdAt` (0 for one saved before
+ * that field existed), or null when the account has no saved copy. Unlike
+ * `loadPrintProjectHead`, a read that fails or runs out of time THROWS: for
+ * Studio's grandfathering "couldn't ask" must never read as "a new book".
+ */
+export async function loadPrintProjectCreatedAt(ownerUid: string, projectId: string): Promise<number | null> {
+  const [{ doc, getDoc }, { getDb, restartFirestoreNetwork }] = await Promise.all([
+    import("firebase/firestore"),
+    import("@/lib/firebase/db"),
+  ]);
+  const found = await withServerReadDeadline(
+    getDoc(doc(getDb(), ...recipePrinterProjectPath(ownerUid, projectId))),
+    restartFirestoreNetwork,
+  );
+  if (!found.exists()) return null;
+  const createdAt = (found.data() as Partial<PrintProject>).createdAt;
+  return typeof createdAt === "number" ? createdAt : 0;
+}
+
 export async function loadPrintProjectHead(
   ownerUid: string,
   projectId: string,

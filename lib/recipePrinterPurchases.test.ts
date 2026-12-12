@@ -306,6 +306,22 @@ describe("proSubscriptionDetails", () => {
     expect(details.expiresAtMs).toBe(expires.getTime());
   });
 
+  // Every subscription product someone can be paying for reads with its
+  // period: Settings treats a missing one as "not a subscription", which hid
+  // billing from Black Friday subscribers and offered them a second checkout.
+  test.each([
+    ["pro_monthly", "pro", "monthly"],
+    ["pro_monthly_bf", "pro", "monthly"],
+    ["pro_annual", "pro", "annual"],
+    ["studio_monthly", "studio", "monthly"],
+    ["studio_annual", "studio", "annual"],
+  ] as const)("%s is a %s subscription billed %s", (productIdentifier, plan, cycle) => {
+    const info = customerWith({
+      [plan]: { productIdentifier, expirationDate: new Date("2027-01-01T00:00:00Z"), willRenew: true, isActive: true },
+    });
+    expect(proSubscriptionDetails(info)).toMatchObject({ plan, cycle });
+  });
+
   // Studio includes Pro, so a Studio member (who may also still hold a Pro
   // entitlement while a plan change settles) is described by Studio: its
   // cycle, its renewal, and the price Settings shows.

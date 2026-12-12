@@ -191,9 +191,19 @@ Until now the parsers never checked that an import had been reserved, and an unr
 the import through. Both are closed in two halves.
 
 **Already in this repo (ships with the branch):**
-- A meter that can't be reached no longer fails open. The import doesn't start; the cook gets a
-  card to try again (`meterUnchecked`, failure code `meter_unavailable`). If the last answer said
-  they were out, they get the limit dialog instead. Recipes they already have are untouched.
+- A meter that can't be reached no longer fails open without limit (2026-12-11, from 30 days of
+  `import_meter_unavailable`: 15 people, every one a real customer who went on to import):
+  - A reserve waits up to 20 s (`IMPORT_METER_RESERVE_PATIENCE_MS`), which catches the cold
+    starts (5-6 s) and most slow App Check tokens (8-19 s on Windows Chrome/Edge).
+  - Still out of reach: if the last answer said they were out, the limit dialog. A link or text
+    this browser already imported in the 30 days goes ahead (it counts for nothing). Otherwise up
+    to `METER_GRACE_PER_DAY` (3) imports a day go ahead on grace (`meterGrace`, event
+    `import_meter_grace`), raise the remembered count, and are put on record (reserve + settle)
+    the next time the meter answers. Past that, a card with Try again (`meter_unavailable`).
+  - Pro, Studio and bought books are never metered, so none of this touches a paying customer.
+  - **With `requireTicket` on, a grace import has no ticket and the parser refuses it.** Before
+    switching tickets on, decide whether grace stays (the parser would have to accept a few
+    ticketless imports per browser) or goes.
 - Every parse call carries its import id: `/api/parse` (URL and supplied-HTML parsers), and the
   `parseRecipeFromURL`, `parseRecipeFromImages` and `parseSocialRecipe` callables.
 - `METER_TICKETS` in `lib/importMeter.ts`, **false**. When true, every import reserves (a Pro

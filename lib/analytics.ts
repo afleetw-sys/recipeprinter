@@ -399,6 +399,8 @@ type EventProps = {
     reason: "timeout" | "error";
     /** What the call was waiting on when it was given up on (lib/importMeter). */
     stage: MeterStage;
+    /** The callable's error code, on an error (e.g. `functions/unauthenticated`). */
+    code?: string;
   };
   /**
    * How a meter call that timed out ended once it was left to finish. `ok` and
@@ -406,6 +408,12 @@ type EventProps = {
    * no event at all, is a call that was never going to answer.
    */
   import_meter_late: { op: "reserve" | "settle"; stage: MeterStage; ok: boolean; ms: number };
+  /**
+   * The meter couldn't be reached for an import and it went ahead on grace
+   * (`granted`), or was stopped because the day's grace was used
+   * (lib/importMeter `meterGrace`). `usedToday` includes this one when granted.
+   */
+  import_meter_grace: { granted: boolean; usedToday: number };
   /**
    * "Buy & add recipes" was pressed: an unbought cookbook's free preview was
    * full, so adding went to the cookbook checkout instead.

@@ -148,18 +148,26 @@ export function useStandaloneProUpgrade(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingCycle, uid, customerInfoUid]);
 
+  // Which plans this door offers (lib/upgradeOffer.ts), for the plan the
+  // account is on once that's known; a visitor is on Free.
+  const current = customerInfoUid === uid ? planOf(ownershipFromCustomerInfo(customerInfo)) : "free";
   const [choice, setChoice] = useState<{ plan: PaidPlan; cycle: ProBillingCycle } | null>(null);
   const openProUpgrade = useCallback((picked?: { plan: PaidPlan; cycle: ProBillingCycle }) => {
     setProMessage(null);
+    // Nothing this door could sell them (a Pro member pressing Get Pro on
+    // /pricing, a Studio member either button): say so, rather than a button
+    // that does nothing.
+    const sells =
+      upgradeOfferFor(trigger, current) ?? ((picked?.plan ?? signInPlan) === "studio" ? upgradeOfferFor(STUDIO_TRIGGERS.general, current) : null);
+    if (!sells && current !== "free") {
+      setProMessage(current === "studio" ? "Studio is already on your account, with everything in Pro." : "Pro is already on your account.");
+      return;
+    }
     setChoice(picked ?? null);
     // Coming back to finish a sign-in is not another look at the paywall.
     if (!signInFor) track("paywall_viewed", { trigger });
     setOpen(true);
-  }, [trigger, signInFor]);
-
-  // Which plans this door offers (lib/upgradeOffer.ts), for the plan the
-  // account is on once that's known; a visitor is on Free.
-  const current = customerInfoUid === uid ? planOf(ownershipFromCustomerInfo(customerInfo)) : "free";
+  }, [trigger, signInFor, signInPlan, current]);
   // Studio chosen on a page whose own door offers a Pro member nothing:
   // Studio's general door, which offers them the switch.
   const doorOffer =
