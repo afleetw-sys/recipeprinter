@@ -40,8 +40,9 @@ Three switches. All three start off, and each one is safe to flip back on its ow
 - `IMPORT_METER_DEPLOYED` stays `false` until section 4's checks pass against the production
   callable. Calling a function that doesn't exist would cost every free import a failed request.
 - `mode` never goes to `measure` before the privacy sentence is live in production.
-- Whatever the switches say, the client **fails open**: a meter error, a missing function, or a
-  reserve slower than 5 seconds imports normally and records `import_meter_unavailable`.
+- A meter error, a missing function, or a reserve slower than 5 seconds records
+  `import_meter_unavailable` and **stops the import** with a card to try again (since 2026-12-11;
+  it used to import normally). See 5d.
 
 ---
 
@@ -184,6 +185,50 @@ also remove the copy and the cookbook cap, set `IMPORT_ALLOWANCE_LIVE = false` a
 
 ---
 
+## 5d. Server-side enforcement: import tickets (2026-12-11)
+
+Until now the parsers never checked that an import had been reserved, and an unreachable meter let
+the import through. Both are closed in two halves.
+
+**Already in this repo (ships with the branch):**
+- A meter that can't be reached no longer fails open without limit (2026-12-11, from 30 days of
+  `import_meter_unavailable`: 15 people, every one a real customer who went on to import):
+  - A reserve waits up to 20 s (`IMPORT_METER_RESERVE_PATIENCE_MS`), which catches the cold
+    starts (5-6 s) and most slow App Check tokens (8-19 s on Windows Chrome/Edge).
+  - Still out of reach: if the last answer said they were out, the limit dialog. A link or text
+    this browser already imported in the 30 days goes ahead (it counts for nothing). Otherwise up
+    to `METER_GRACE_PER_DAY` (3) imports a day go ahead on grace (`meterGrace`, event
+    `import_meter_grace`), raise the remembered count, and are put on record (reserve + settle)
+    the next time the meter answers. Past that, a card with Try again (`meter_unavailable`).
+  - Pro, Studio and bought books are never metered, so none of this touches a paying customer.
+  - **With `requireTicket` on, a grace import has no ticket and the parser refuses it.** Before
+    switching tickets on, decide whether grace stays (the parser would have to accept a few
+    ticketless imports per browser) or goes.
+- Every parse call carries its import id: `/api/parse` (URL and supplied-HTML parsers), and the
+  `parseRecipeFromURL`, `parseRecipeFromImages` and `parseSocialRecipe` callables.
+- `METER_TICKETS` in `lib/importMeter.ts`, **false**. When true, every import reserves (a Pro
+  member's and a bought book's too, the book sending its id), so each has a ticket.
+
+**In CookPilot, commit `261a571`, not deployed:** reserve writes `recipePrinterImportTickets/{importId}`
+for every allowed import (counted, duplicate, pro, bought book checked against
+`cookbookUnlocks/{bookId}`); the parsers refuse a RecipePrinter call without a live ticket
+(callables: `failed-precondition`, `no_import_ticket`; HTTP parsers: 409); a success settled after
+its pending entry went stale still counts, once. Two config switches on
+`recipePrinterConfig/importMeter`, both off: `issueTickets`, `requireTicket` (enforce mode only).
+
+**Switch-on order (each step Amelia's call):**
+1. Deploy CookPilot `261a571` (shared production backend). Nothing changes while both switches are off.
+2. Set `METER_TICKETS = true`, verify, ship RecipePrinter.
+3. Set `issueTickets: true`. Wait at least 15 minutes (ticket life) and check imports still land.
+4. Set `requireTicket: true`.
+5. Optional: TTL policy on `recipePrinterImportTickets`, field `expiresAt`.
+6. The production monitor's import check must reserve first, or it will be refused from step 4.
+
+**Known gap:** a callable call with no `rpAnonId` isn't checked (it looks like a CookPilot app
+call). It then falls under CookPilot's own hourly limits, not the 30-day allowance.
+
+---
+
 ## 6. Rollback
 
 Fastest first. None of them touches Pro, cookbook purchases or the hourly parse quotas.
@@ -192,7 +237,9 @@ Fastest first. None of them touches Pro, cookbook purchases or the hourly parse 
    Within 60 seconds every call returns without reading or writing documents. No deploy.
 2. **Stop the client calling at all:** set `IMPORT_METER_DEPLOYED = false`, `npm run verify`,
    and push (Amelia's call). Imports go back to exactly their pre-meter behaviour.
-3. **Automatic, always on:** any meter error or a reserve slower than 5 seconds imports normally.
+3. **Automatic, always on:** any meter error or a reserve slower than 5 seconds stops that import
+   with a card to try again (5d). To let imports through while the meter is down, set
+   `IMPORT_METER_DEPLOYED = false` (step 2).
 4. **Code:** revert the RecipePrinter commits. The CookPilot function can stay deployed and idle.
 5. **Remove the function** only after the client no longer calls it (step 2 live):
    ```bash

@@ -70,17 +70,22 @@ export function cardJobLocks({
   cardSize,
   recipeCount,
   customized,
+  place: knownPlace,
 }: {
   owned: Ownership;
   cookbookMode: boolean;
+  /** Where the job is, when the caller knows the book (bought, preview, made
+      before Studio). Without it, a book counts as a preview. */
+  place?: Place;
   template: RecipePrintTemplate;
   cardSize: PrintCardSize;
   recipeCount: number;
   customized: boolean;
 }): ProLocks {
-  // Not bought: the book's preview is the most it may need to be, and buying
-  // it never changes a card lock.
-  const place: Place = cookbookMode ? { kind: "book", bought: false } : ON_CARDS;
+  // Before Studio a book's preview is the most it may need to be, and buying
+  // it never changes a card lock; once Studio is live a bought or
+  // grandfathered book gives more than a preview, so the page passes its place.
+  const place: Place = cookbookMode ? knownPlace ?? { kind: "book", bought: false } : ON_CARDS;
   const themeLocked = !canUse(owned, { kind: "theme", template }, place);
   const cardSizeLocked = !canUse(owned, { kind: "card_size", cardSize }, place);
   const fontScaleLocked = customized && !canUse(owned, { kind: "customize" }, place);

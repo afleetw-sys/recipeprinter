@@ -45,6 +45,10 @@ interface UseCookbookPurchaseOptions {
   /** A partner (lib/partner.ts): every cookbook is theirs free. Null while RevenueCat hasn't
       answered yet, which is waited on (at most PARTNER_WAIT_MS) as part of opening the page. */
   isPartner: boolean | null;
+  /** Holds Studio, which downloads every book (lib/access/plans.ts), whether
+      or not Studio is on sale. The book isn't bought: nothing records an
+      unlock, and it's locked again if Studio ends. */
+  ownsStudio?: boolean;
   showToast: (message: string) => void;
   /** For a failure the cook needs to notice. Optional: a caller with only one
       kind of message (the account menu's inline status) falls back to `showToast`. */
@@ -91,6 +95,7 @@ export function useCookbookPurchase({
   projectId,
   offer,
   isPartner,
+  ownsStudio = false,
   showToast,
   showErrorToast = showToast,
   clearToast,
@@ -248,7 +253,7 @@ export function useCookbookPurchase({
       : projectUnlocked
         ? "unlocked"
         : "locked";
-  const cookbookLocked = cookbookAccessStatus === "locked";
+  const cookbookLocked = cookbookAccessStatus === "locked" && !ownsStudio;
 
   // A redeemed gift Cookbook (lib/gift.ts) waiting to be spent. Asked once the
   // book is known to be locked, in the background, so the buy button can say

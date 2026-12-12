@@ -11,7 +11,7 @@ import { cookbookPriceLabel, isSaleDiscount, type CookbookDiscount } from "@/lib
 import { track } from "@/lib/analytics";
 import { proCycleToOpenOn } from "@/lib/blackFriday";
 import { DEFAULT_PRO_CYCLE, PRO_MONTHLY_PRICE_FALLBACK, type ProBillingCycle } from "@/lib/proProduct";
-import { ADD_MORE_PRO_BENEFITS } from "@/lib/proUpgradeCopy";
+import { PRO_BENEFITS } from "@/lib/planBenefits";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 
 /**
@@ -75,6 +75,31 @@ export function AddMoreChoiceDialog({
   const locked = busy || proBusy;
   const discounted = Boolean(cookbookFullPrice && cookbookFullPrice !== cookbookPrice);
   const discount = discounted ? (cookbookDiscount ?? null) : null;
+  const cycleSwitch = cycleSwitchFor(cycle, (next) => {
+    setCycle(next);
+    track("pro_plan_selected", { cycle: next });
+  });
+  function cycleSwitchFor(value: ProBillingCycle, onChange: (next: ProBillingCycle) => void, label = "Billing plan") {
+    return (
+    <SegmentedControl
+      label={label}
+      className="segmented-control--compact"
+      value={value}
+      onChange={onChange}
+      options={
+        DEFAULT_PRO_CYCLE === "annual"
+          ? [
+              { id: "annual", label: "Yearly" },
+              { id: "monthly", label: "Monthly" },
+            ]
+          : [
+              { id: "monthly", label: "Monthly" },
+              { id: "annual", label: "Yearly" },
+            ]
+      }
+    />
+    );
+  }
 
   return (
     <Dialog
@@ -113,26 +138,7 @@ export function AddMoreChoiceDialog({
               <h3 id="add-more-plan-cards" className="add-more-plan__name">
                 Recipe cards <span className="add-more-plan__tag">Pro</span>
               </h3>
-              <SegmentedControl
-                label="Billing plan"
-                className="segmented-control--compact"
-                value={cycle}
-                onChange={(next) => {
-                  setCycle(next);
-                  track("pro_plan_selected", { cycle: next });
-                }}
-                options={
-                  DEFAULT_PRO_CYCLE === "annual"
-                    ? [
-                        { id: "annual", label: "Annual" },
-                        { id: "monthly", label: "Monthly" },
-                      ]
-                    : [
-                        { id: "monthly", label: "Monthly" },
-                        { id: "annual", label: "Annual" },
-                      ]
-                }
-              />
+              {cycleSwitch}
             </div>
             <p className="add-more-plan__amount">
               {cycle === "annual" ? annualPerMonth : monthly} <span className="add-more-plan__per">/ month</span>
@@ -141,7 +147,7 @@ export function AddMoreChoiceDialog({
               {cycle === "annual" ? `Billed yearly at ${annualTotal}` : "Cancel any time from Settings."}
             </p>
             <ul className="add-more-plan__list">
-              {ADD_MORE_PRO_BENEFITS.map((line) => (
+              {PRO_BENEFITS.map((line) => (
                 <li key={line}>
                   <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
                   {line}
@@ -234,16 +240,16 @@ export function AddMoreChoiceDialog({
           wanted a different recipe shouldn't have to find Change recipe on
           the card after closing this. */}
       {onChangeRecipe && (
-        <p className="text-center text-cp-small text-ink-soft">
-          Want a different recipe instead?{" "}
+        <p className="text-center text-cp-body text-ink-soft">
+          Want to print a different recipe?{" "}
           <button
             type="button"
             data-free-way="swap"
-            className="inline border-0 bg-transparent p-0 text-cp-small text-ink-soft underline underline-offset-2 hover:text-ink"
+            className="inline border-0 bg-transparent p-0 text-cp-body font-bold text-ink underline underline-offset-2"
             disabled={locked}
             onClick={onChangeRecipe}
           >
-            Change recipe
+            Change recipe for free
           </button>
         </p>
       )}

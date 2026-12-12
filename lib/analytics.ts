@@ -53,7 +53,7 @@ export type ProDeclineReason =
  *  happen (see lib/premiumTemplates.ts), but old PostHog data stays readable
  *  under that value. New purchases are "pro" or "cookbook". A gift bought for
  *  someone else is the product it gives, flagged `gift` (lib/giftProduct.ts). */
-type PurchasedProduct = "premium_template" | "cookbook" | "pro";
+type PurchasedProduct = "premium_template" | "cookbook" | "pro" | "studio";
 
 /** The Pro-only capability a Free user ran into. Named narrowly enough to be
  *  useful in a funnel ("which feature drives upgrades") without carrying any
@@ -399,6 +399,8 @@ type EventProps = {
     reason: "timeout" | "error";
     /** What the call was waiting on when it was given up on (lib/importMeter). */
     stage: MeterStage;
+    /** The callable's error code, on an error (e.g. `functions/unauthenticated`). */
+    code?: string;
   };
   /**
    * How a meter call that timed out ended once it was left to finish. `ok` and
@@ -406,6 +408,12 @@ type EventProps = {
    * no event at all, is a call that was never going to answer.
    */
   import_meter_late: { op: "reserve" | "settle"; stage: MeterStage; ok: boolean; ms: number };
+  /**
+   * The meter couldn't be reached for an import and it went ahead on grace
+   * (`granted`), or was stopped because the day's grace was used
+   * (lib/importMeter `meterGrace`). `usedToday` includes this one when granted.
+   */
+  import_meter_grace: { granted: boolean; usedToday: number };
   /**
    * "Buy & add recipes" was pressed: an unbought cookbook's free preview was
    * full, so adding went to the cookbook checkout instead.
@@ -518,12 +526,16 @@ type EventProps = {
   /** A paywall's way on without Pro was taken (lib/proUpgradeCopy
    *  `ProFreeWay`): back to free settings, Change recipe, or one recipe on its
    *  own. `trigger` is the door the paywall opened from, as in `paywall_viewed`. */
-  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way"; trigger: string };
+  paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse" | "example"; trigger: string };
   /** The Monthly/Annual tile was picked in the upgrade dialog — an interest
    *  signal, fired the moment the toggle changes, before Continue is ever
    *  pressed. Separate from `pro_continue_clicked` so the funnel can tell
    *  "compared plans" apart from "committed to one". */
-  pro_plan_selected: { cycle: "monthly" | "annual" };
+  pro_plan_selected: { cycle: "monthly" | "annual"; plan?: "pro" | "studio" };
+  /** The upgrade dialog's plan changed between Pro and Studio
+   *  (lib/upgradeOffer.ts): side by side ("choice") or from the link under
+   *  the plan ("link"). */
+  upgrade_plan_switched: { plan: "pro" | "studio"; layout: "table" | "choice" | "single" };
   /** "Making a cookbook? Start one without Pro" in the upgrade dialog. `trigger`
    *  is what opened the dialog, as in `paywall_viewed`. */
   pro_dialog_cookbook_clicked: { trigger: string };
@@ -532,7 +544,9 @@ type EventProps = {
   /** Continue was pressed on the upgrade dialog's plan step, for whichever
    *  cycle was selected at the time — the step right before checkout (signed
    *  in) or the sign-in gate (signed out). */
-  pro_continue_clicked: { cycle: "monthly" | "annual" };
+  /** `switchPlan`: a paying Pro member pressed "Switch to Studio", which opens
+   *  the customer portal rather than checkout. */
+  pro_continue_clicked: { cycle: "monthly" | "annual"; plan?: "pro" | "studio"; switchPlan?: boolean };
   /** The sign-in dialog opened specifically because signing in was required
    *  to continue a Pro purchase (as opposed to the cookbook's existing
    *  "protect your purchase" use of the same dialog). Doubles as the
@@ -601,10 +615,17 @@ type EventProps = {
     accepted: boolean;
     chosen?: "none" | "card" | "full";
   };
+  /** Asked "Use website photos?" on picking photos for a book whose website
+   *  photos are held back: `used` whether they said yes. */
+  website_photos_answered: { scope: "book" | "recipe"; used: boolean };
   /** A Pro subscriber opened RevenueCat's billing portal from the account
    *  menu to manage or cancel. Confirms cancellation is actually
    *  discoverable, not just theoretically available. */
-  manage_subscription_clicked: {};
+  manage_subscription_clicked: { intent?: "change_plan" | "cancel" };
+  /** Monthly Studio's reminder after a cookbook's first download
+      (lib/studioDoneReminder.ts), and what they chose on it. */
+  studio_done_prompt_shown: {};
+  studio_done_prompt_choice: { choice: "keep" | "switch" | "cancel" };
   /** A canceled Pro subscriber, still inside their paid period, pressed
    *  Resubscribe — which opens the billing portal to turn renewal back on. */
   resubscribe_clicked: {};
@@ -708,9 +729,9 @@ type EventProps = {
   gift_banner_shown: Record<string, never>;
   gift_banner_dismissed: Record<string, never>;
   /** A gift's link was opened (/gift/<code>), before any sign-in. */
-  gift_link_opened: { kind?: "cookbook" | "pro_year"; redeemable?: boolean };
+  gift_link_opened: { kind?: "cookbook" | "pro_year" | "studio_2mo"; redeemable?: boolean };
   /** A gift was redeemed. `fulfillment` is Pro only: promo, a moved renewal, or still settling. */
-  gift_redeemed: { kind: "cookbook" | "pro_year"; fulfillment?: "promo" | "extension" | "pending" };
+  gift_redeemed: { kind: "cookbook" | "pro_year" | "studio_2mo"; fulfillment?: "promo" | "extension" | "pending" };
   /** A redeemed gift Cookbook paid for a book in place of checkout. */
   gift_credit_applied: Record<string, never>;
   /** The buyer copied, shared or printed a gift's card. */
@@ -831,6 +852,8 @@ type EventProps = {
   cookbook_tour_step: { step: number; via: "next" | "back" | "skip" | "swipe" | "key" | "dot" };
   /** "Start adding recipes" (or "Take a look") on the walkthrough's last step. */
   cookbook_onboarding_started: { price?: string; hasRecipes: boolean };
+  /** The welcome's last step, with Studio live: Get Studio pressed. */
+  cookbook_onboarding_get_studio: { hasRecipes: boolean };
   /** Switched back from a cookbook to plain recipe cards — how sticky the mode
       is (build one, then bail?). `recipeCount` for consistent segmentation. */
   cookbook_cover_layout_selected: { layout: "photo" | "collage" | "typographic" };

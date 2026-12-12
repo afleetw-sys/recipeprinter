@@ -11,6 +11,8 @@ import { markImportsUnlimited } from "@/lib/importMeter";
 /** `gift`: Pro came from redeeming a gift, so the dialog sends them home to start (Amelia, 2026-12-02). */
 export interface ProWelcomeOptions {
   gift?: boolean;
+  /** The plan bought or given; the welcome names it. Missing means Pro. */
+  plan?: "pro" | "studio";
 }
 
 const listeners = new Set<(options: ProWelcomeOptions) => void>();

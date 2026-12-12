@@ -1,87 +1,21 @@
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
+import {
+  COOKBOOK_DISCOUNT_BENEFIT,
+  NO_BRANDING_BENEFIT,
+  PRO_BENEFIT_BY_REASON,
+  PRO_BENEFITS,
+  UNLIMITED_IMPORTS_BENEFIT,
+} from "@/lib/planBenefits";
 import { IMAGE_IMPORTS_PER_HOUR_FREE, IMAGE_IMPORTS_PER_HOUR_PRO } from "@/lib/imageImportQuota";
 import {
   FREE_IMPORTS_PER_WINDOW,
-  FREE_IMPORT_WINDOW_DAYS,
   formatImportReturnDate,
 } from "@/lib/freeImports";
 
-// Every one of these is a real, implemented gate (see computeProLocks in
-// lib/recipePrinterPurchases.ts). A "20% off your first cookbook export"
-// line used to sit here too, then got pulled because no checkout path
-// anywhere actually applied the discount — a Pro subscriber was charged the
-// same $19.99 as anyone else. That's fixed now (see
-// lib/cookbookProduct.ts's isFirstCookbookDiscountEligible, threaded through
-// lib/useCookbookPurchase.ts to lib/recipePrinterPurchases.ts's
-// packageForCookbook, which resolves RevenueCat's real `cookbook_pro_first`
-// package). Don't add a benefit back here without wiring the real thing
-// behind it first.
-//
-const BENEFIT_BY_REASON: Record<ProLockReason, string> = {
-  multi_recipe: "Print several recipes at once",
-  card_size: "4×6 recipe cards",
-  theme: "All premium themes",
-  // Text size was this line until 2026-11; it's one of the Customize
-  // settings now, and they're all Pro on a card.
-  font_size: "Customize any theme",
-};
-const COOKBOOK_BENEFIT = "20% off your first cookbook";
-// Not "no watermark": the free line is a quiet footer, not a watermark, and
-// the wording shouldn't talk the free tier down. See `.recipe-print-page--pro`.
-const NO_BRANDING_BENEFIT = "No RecipePrinter branding on your prints";
-// Free accounts get a monthly allowance of imports (lib/freeImports.ts, enforced
-// by CookPilot's import meter); Pro has none for links and text. Photo imports
-// stay paced by the hour on every plan. The benefit line is the short
-// "Unlimited imports" all the same (Amelia, 2026-11-16).
-const UNLIMITED_IMPORTS_BENEFIT = "Unlimited imports";
-
-// What Free (the free tier) actually includes. Shared by /account and
-// /pricing, so the two cannot describe the free plan differently — and it's a lot, which the
-// old "Classic & Pantry themes / Full Page printing / one recipe at a time"
-// list undersold by leading with a limitation.
-// "One recipe at a time" is real (see PrintSetupControls.tsx's "This
-// recipe" title) but it's a constraint, not a benefit, so it doesn't belong
-// on a list meant to make the case for staying on Free being a perfectly
-// good deal. The first line is the import allowance, whose usage /account
-// shows under it. The hourly photo pacing (lib/imageImportQuota.ts) is named
-// only on the Pro line, which would otherwise overclaim. /account still shows
-// this hour's photo usage, as usage rather than as a benefit.
-export const FREE_IMPORTS_BENEFIT = `${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days`;
-export const BASIC_BENEFITS = [
-  FREE_IMPORTS_BENEFIT,
-  "Import from recipe sites, Instagram, TikTok, Pinterest & more",
-  "Edit any recipe and add your own photos",
-  "Full-page printing with two free themes",
-];
-
-// Exported so `AccountProStatus` can show the same list to a Free account —
-// one list, so a change here doesn't quietly leave the two surfaces
-// disagreeing about what Pro actually includes. The photo-import allowance is
-// enforced by CookPilot per plan (see lib/imageImportQuota.ts), not by a lock
-// here, so it has no `ProLockReason`.
-//
-// Ordered by how many people hit each one at the paywall (PostHog,
-// paywall_viewed + pro_feature_encountered, distinct people, 30 days to
-// 2026-11-17): several recipes 34, imports 21, 4×6 cards 18, themes 8,
-// branding 5, Customize 3. The cookbook discount opens no paywall, so it ends
-// the list.
-/** What Pro means for someone adding more recipe cards (AddMoreChoiceDialog). */
-export const ADD_MORE_PRO_BENEFITS = [
-  BENEFIT_BY_REASON.multi_recipe,
-  BENEFIT_BY_REASON.theme,
-  BENEFIT_BY_REASON.card_size,
-  UNLIMITED_IMPORTS_BENEFIT,
-];
-
-export const PRO_BENEFITS = [
-  BENEFIT_BY_REASON.multi_recipe,
-  UNLIMITED_IMPORTS_BENEFIT,
-  BENEFIT_BY_REASON.card_size,
-  BENEFIT_BY_REASON.theme,
-  NO_BRANDING_BENEFIT,
-  BENEFIT_BY_REASON.font_size,
-  COOKBOOK_BENEFIT,
-];
+// Each plan's benefit lines live in lib/planBenefits.ts, the one list every
+// pricing and upgrade surface reads.
+const BENEFIT_BY_REASON = PRO_BENEFIT_BY_REASON;
+const COOKBOOK_BENEFIT = COOKBOOK_DISCOUNT_BENEFIT;
 
 /**
  * The dialog's list: what opened it first, then every other benefit in
@@ -136,6 +70,11 @@ export interface ProLockDetail {
   /** The hourly photo limit stopped a photo import that "Try another way"
       can bring in as a link or pasted text instead (`tryAnotherImportWay`). */
   anotherWay?: boolean;
+  /** Out of imports, signed in: Your recipes holds what they've imported
+      before, to add again without an import (`openYourRecipes`). */
+  reusable?: boolean;
+  /** Out of imports in a cookbook with nothing to reuse: the example cookbook. */
+  exampleBook?: boolean;
 }
 
 /**
@@ -148,11 +87,17 @@ export interface ProLockDetail {
  * - solo: print the recipe on screen on its own (`printOneOnItsOwn`).
  * - another_way: bring a photo the hourly limit stopped in as a link or
  *   pasted text (`tryAnotherImportWay`), which no hourly limit paces.
+ * - reuse: out of imports, add a recipe they already have from Your recipes
+ *   (`openYourRecipes`), which is a copy, not an import.
+ * - example: out of imports in a cookbook with nothing to reuse, the example
+ *   cookbook (`openCookbookExample`), so the dialog isn't a dead end.
+ * - buy_book: buy a book started before Studio once, at its original price,
+ *   instead of Studio (`buyBookAndDownload`; lib/access/plans downloadOffer).
  *
  * Nothing is lost either way: revert has Undo, swap only removes the old
  * recipe once the new one lands, and solo leaves the saved job as it was.
  */
-export type ProFreeWayKind = "revert" | "swap" | "solo" | "another_way";
+export type ProFreeWayKind = "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse" | "example";
 export interface ProFreeWay {
   kind: ProFreeWayKind;
   label: string;
@@ -180,12 +125,19 @@ function lockTitle(reason: ProLockReason, trigger: string, detail: ProLockDetail
     case "theme":
       return "This one's a Pro theme";
     case "card_size":
-      return "Ready to print 4×6 recipe cards?";
+      return `Upgrade to ${lockVerb(trigger)} 4×6 recipe cards`;
+    // What's locked and that upgrading is the way through (Amelia,
+    // 2026-12-10, after "Upgrade to print 4×6 recipe cards"). The theme's
+    // own title already says both.
     case "multi_recipe":
-      return trigger === "add_more_recipes" ? "Room for more recipes with Pro" : "Print the whole stack at once";
+      return trigger === "add_more_recipes"
+        ? "Upgrade to add more recipes"
+        : `Upgrade to ${lockVerb(trigger)} several recipes at once`;
     case "font_size": {
       const changed = detail.customized ?? [];
-      return changed.length && changed.length <= 2 ? `Love the new ${listOf(changed)}?` : "Love your custom look?";
+      return changed.length && changed.length <= 2
+        ? `Upgrade to ${lockVerb(trigger)} your new ${listOf(changed)}`
+        : `Upgrade to ${lockVerb(trigger)} your custom look`;
     }
   }
 }
@@ -255,7 +207,9 @@ function lockFreeWay(reasons: ProLockReason[], trigger: string, detail: ProLockD
     case "theme":
       return revert("Or switch to the free Document theme");
     case "card_size":
-      return revert("Or switch to Full page");
+      // The outcome, free (Amelia, 2026-12-10). Not "Print a full page":
+      // it doesn't print by itself (see revertProChoices).
+      return revert("Or switch to a full page for free");
     case "font_size": {
       const changed = detail.customized ?? [];
       if (changed.length === 0 || changed.length > 2) return revert("Or reset Customize theme");
@@ -311,9 +265,14 @@ export interface ProDialogImage {
   backdrop?: string;
 }
 
+/** The flat colour the dialog's mockups are drawn on: they show whole on
+    a panel of it, never cropped to fit (Amelia, 2026-12-10). */
+const DIALOG_BACKDROP = "#e2e8f4";
+
 export const PRO_DIALOG_IMAGES = {
   cards: {
     src: "/images/dialog-4x6-card.jpg",
+    backdrop: DIALOG_BACKDROP,
     alt: "A recipe card measured 6 inches by 4",
     width: 1600,
     height: 2400,
@@ -326,24 +285,28 @@ export const PRO_DIALOG_IMAGES = {
   },
   several: {
     src: "/images/dialog-several-recipes-flat.jpg",
+    backdrop: DIALOG_BACKDROP,
     alt: "A list of recipes in one print, each with its photo, under an Add more recipes button",
     width: 1600,
     height: 2400,
   },
   imports: {
     src: "/images/dialog-imports-flat.jpg",
+    backdrop: DIALOG_BACKDROP,
     alt: "A recipe link pasted into RecipePrinter above the recipe it imported",
     width: 1600,
     height: 2400,
   },
   collection: {
     src: "/images/dialog-collection-library.jpg",
+    backdrop: DIALOG_BACKDROP,
     alt: "A recipe collection of 48 recipes, each with its photo, from pumpkin bread to Nana's handwritten cookie card",
     width: 1600,
     height: 2400,
   },
   photo: {
     src: "/images/dialog-photo-import-arrow.jpg",
+    backdrop: DIALOG_BACKDROP,
     alt: "A photo of a handwritten peanut butter cookie card and the recipe RecipePrinter read from it, 8 ingredients found",
     width: 1600,
     height: 2400,
@@ -380,10 +343,18 @@ export interface ProUpgradeCopy {
   listHeading: string;
   /** The picture beside the pitch; with several, the cook steps through them. */
   images: ProDialogImage[];
+  /** The body only says how to get the feature (or how to skip it), which a
+      dialog showing the plans and the free way already says: it's left out
+      there (Amelia, 2026-12-10: lighter dialogs). */
+  bodyRestatesOffer?: boolean;
   /** A small link after the body that carries on without Pro: puts a lock's
       Pro choices back, changes the recipe, or prints one on its own
       (`ProFreeWay`). */
   freeWay?: ProFreeWay;
+  /** Opened at a cookbook's download: the fine print leaves out monthly
+      Studio's "we'll remind you after you download" (Amelia, 2026-12-11).
+      They're already downloading; the reminder itself still runs. */
+  atDownload?: boolean;
 }
 
 export const GENERIC_COPY: ProUpgradeCopy = {
@@ -443,11 +414,16 @@ export function proUpgradeCopy(
     return {
       // An invitation, not "that's a lot": nobody should feel told off for
       // using the app (Amelia, 2026-11-16).
-      title: "Unlimited imports with Pro",
+      title: "Upgrade for unlimited imports",
       // What happened and when it comes back, nothing more: "you can still
       // edit…" and "Pro lets you keep importing" read as filler beside a
       // title and a list that already say it (Amelia, 2026-11-18).
       body: `You've used your ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.${back}`,
+      ...(detail.reusable
+        ? { freeWay: { kind: "reuse", label: "Or add a recipe you've already imported" } }
+        : detail.exampleBook
+          ? { freeWay: { kind: "example", label: "Or see an example cookbook" } }
+          : {}),
       benefits: PRO_BENEFITS,
       ...splitBenefits([], UNLIMITED_IMPORTS_BENEFIT),
       ctaLabel: "Get Pro",
@@ -458,7 +434,7 @@ export function proUpgradeCopy(
   if (trigger === IMAGE_IMPORT_LIMIT_TRIGGER) {
     return {
       // Says it's a limit that was reached, not only what Pro offers.
-      title: "More photo imports with Pro",
+      title: "Upgrade to import more photos",
       body: `The free plan imports ${IMAGE_IMPORTS_PER_HOUR_FREE} photos an hour, and this hour's are used. Pro imports up to ${IMAGE_IMPORTS_PER_HOUR_PRO} an hour.`,
       benefits: PRO_BENEFITS,
       ...splitBenefits([]),
@@ -472,7 +448,7 @@ export function proUpgradeCopy(
   // moment, and it isn't what was clicked.
   if (trigger === REMOVE_BRANDING_TRIGGER) {
     return {
-      title: "Print without the RecipePrinter line",
+      title: "Upgrade to print without our branding",
       benefits: [NO_BRANDING_BENEFIT, ...PRO_BENEFITS.filter((b) => b !== NO_BRANDING_BENEFIT)],
       ...splitBenefits([], NO_BRANDING_BENEFIT),
       ctaLabel: "Get Pro and continue",
@@ -499,10 +475,31 @@ export function proUpgradeCopy(
           freeWay ? "." : `, or change those back to ${verb} free.`
         }`,
     freeWay,
+    bodyRestatesOffer: Boolean(single),
     benefits,
     ...splitBenefits(benefits.filter((benefit) => triggered.has(benefit)), alreadySaid),
     ctaLabel: trigger === "print_button" ? "Get Pro and print" : "Get Pro and continue",
     listHeading: single ? ALSO_GET : PRO_INCLUDES,
     images: reasons.map((reason) => IMAGE_BY_REASON[reason]).filter((image, i, all) => all.indexOf(image) === i),
   };
+}
+
+/**
+ * A Pro dialog's heading and reason, said for both plans, for a dialog that
+ * offers Pro and Studio side by side (lib/upgradeOffer.ts "choice"). Its
+ * heading stays the same whichever plan is picked (Amelia, 2026-12-10), so
+ * it can't say "with Pro" while Studio is selected.
+ */
+export function forBothPlans(text: string): string;
+export function forBothPlans(text: string | undefined): string | undefined;
+export function forBothPlans(text: string | undefined): string | undefined {
+  if (!text) return text;
+  return text
+    .replace(/ with Pro$/, "")
+    .replace(/\bGet Pro to /g, "Upgrade to ")
+    .replace(/\bGet Pro\b/g, "Upgrade")
+    .replace(/\bcome with Pro\b/g, "come with Pro and Studio")
+    .replace(/\bpart of Pro\b/g, "part of Pro and Studio")
+    .replace(/\bPro adds\b/g, "Pro and Studio add")
+    .replace(/\bPro imports\b/g, "Pro and Studio import");
 }

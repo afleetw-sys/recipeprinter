@@ -29,6 +29,7 @@ import { storeImportedPhoto, withImportedPhoto } from "@/lib/importedPhoto";
 import {
   SKIPPED,
   importRefused,
+  meterUnchecked,
   isRecipeAppPick,
   meterGateFor,
   rememberedImportUsage,
@@ -588,6 +589,7 @@ export function useQueueState() {
   // the first two go on `recipe_imported`.
   const cookbookModeRef = useRef(false);
   const bookBoughtRef = useRef(false);
+  const bookIdRef = useRef<string | undefined>(undefined);
   const clientProRef = useRef(false);
   const onMultiRecipeBlockedRef = useRef<((info: MultiRecipeBlockedInfo) => void) | undefined>(
     undefined,
@@ -642,6 +644,8 @@ export function useQueueState() {
       cookbookMode?: boolean;
       /** This cookbook is bought. Meaningless outside cookbook mode. */
       bookBought?: boolean;
+      /** The open book's id, sent with a bought book's imports (lib/importMeter `METER_TICKETS`). */
+      bookId?: string;
       clientPro?: boolean;
       onMultiRecipeBlocked?: (info: MultiRecipeBlockedInfo) => void;
       /** An import found more recipes than can be added: the page asks which
@@ -665,6 +669,7 @@ export function useQueueState() {
       singleRecipeOnlyRef.current = config.singleRecipeOnly;
       cookbookModeRef.current = Boolean(config.cookbookMode);
       bookBoughtRef.current = Boolean(config.bookBought);
+      bookIdRef.current = config.bookId;
       clientProRef.current = Boolean(config.clientPro);
       onMultiRecipeBlockedRef.current = config.onMultiRecipeBlocked;
       onRecipesFoundRef.current = config.onRecipesFound;
@@ -926,21 +931,26 @@ export function useQueueState() {
       track("recipe_import_started", { ...outcome, ...context, importId: id, ...(url ? { url } : {}) });
       // The meter reserves BEFORE any parser request starts, and is awaited:
       // a free import is only parsed once the server has it on record. It
-      // can't hold the import up for more than 5 seconds, and never stops it
-      // (see lib/importMeter). Inside the `parsing` state, so the deck shows
-      // the import as under way the whole time.
+      // waits up to 20 seconds for an answer; out of reach, a few imports a
+      // day go ahead on grace and are put on record later (lib/importMeter).
+      // Inside the `parsing` state, so the deck shows the import as under way
+      // the whole time.
       const metered =
         meterGateFor({
           method: origin.source,
           cookbookMode: cookbookModeRef.current,
           clientPro: clientProRef.current,
           override: opts?.meterExempt,
+          bookBought: bookBoughtRef.current,
         }) === "reserve";
       const reservation: Reservation = metered
         ? await reserveImport({
             importId: id,
             method: origin.source as MeteredMethod,
             dedupeInput: opts?.dedupeInput,
+            ...(cookbookModeRef.current && bookBoughtRef.current && bookIdRef.current
+              ? { bookId: bookIdRef.current }
+              : {}),
           })
         : SKIPPED;
       // Out of free imports: the parse never starts, so nothing is spent and
@@ -983,6 +993,12 @@ export function useQueueState() {
         };
       };
       try {
+        if (meterUnchecked(reservation, undefined, { importId: id, method: origin.source as MeteredMethod })) {
+          throw new ImportError(
+            "We couldn't check your free imports just now, so this one hasn't started. Please try again in a moment.",
+            "meter_unavailable",
+          );
+        }
         const result = await work();
         endParseTiming();
         // A URL import is a website's page, and we keep none of a website's
@@ -1105,7 +1121,8 @@ export function useQueueState() {
         // "check the link and try again" treats a deliberate placeholder as a
         // typo in a real address, and it is the one failure where we know
         // exactly what happened.
-        const placeholder = origin.hostname ? placeholderHostMessage(origin.hostname) : null;
+        const meterDown = err instanceof ImportError && err.code === "meter_unavailable";
+        const placeholder = origin.hostname && !meterDown ? placeholderHostMessage(origin.hostname) : null;
         const reason = truncateReason(err);
         const category = err instanceof ImportError ? err.code : "unknown";
         // The free hourly photo limit outside a cookbook: a limit, not a failed
@@ -1139,7 +1156,10 @@ export function useQueueState() {
         // already says everything the row could. PostHog still counts them
         // (`search_page`), which is where "how often does this happen" belongs.
         const answeredFromTheUrl =
-          Boolean(placeholder) || category === "search_page" || category === "joined_links";
+          Boolean(placeholder) ||
+          category === "search_page" ||
+          category === "joined_links" ||
+          category === "meter_unavailable";
         let debugPath: string | null = null;
         if (!answeredFromTheUrl) {
           // Best-effort: stash the failed input and link the event to it.
@@ -1195,7 +1215,7 @@ export function useQueueState() {
       const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
       if (input.kind === "text") {
         if (input.preview) failedImages.push(input.preview);
-        return parseImages([], { forCookbook, ocrText: input.ocrText, fromPdf: true });
+        return parseImages([], { forCookbook, ocrText: input.ocrText, fromPdf: true, importId: id });
       }
       failedImages.splice(0, failedImages.length, ...input.images);
       // A scanned page is the cook's own card or page, so in a cookbook it
@@ -1203,7 +1223,7 @@ export function useQueueState() {
       // PDF's page is just text, so it doesn't.
       const storedPhoto =
         importContextRef.current?.context === "cookbook" ? storeImportedPhoto(input.images[0]) : undefined;
-      return withImportedPhoto(await parseImages(input.images, { forCookbook, fromPdf: true }), storedPhoto);
+      return withImportedPhoto(await parseImages(input.images, { forCookbook, fromPdf: true, importId: id }), storedPhoto);
     },
     [],
   );
@@ -1355,7 +1375,7 @@ export function useQueueState() {
           const images = await prepareImageDataUrls(files);
           failedImages.splice(0, failedImages.length, ...images);
           const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
-          return withImportedPhoto(await parseImages(images, { forCookbook }), storedPhoto);
+          return withImportedPhoto(await parseImages(images, { forCookbook, importId: id }), storedPhoto);
         },
         { failedImages, meterExempt: opts?.meterExempt },
       ).finally(() => releaseImportPreview(id));
@@ -1377,7 +1397,7 @@ export function useQueueState() {
         { source: "image" },
         async () => {
           const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
-          return withImportedPhoto(await parseImages(images, { forCookbook }), storedPhoto);
+          return withImportedPhoto(await parseImages(images, { forCookbook, importId: id }), storedPhoto);
         },
         { failedImages: images, meterExempt: opts?.meterExempt },
       ).finally(() => releaseImportPreview(id));
@@ -1406,7 +1426,7 @@ export function useQueueState() {
       const title = titleOnlyPaste(trimmed);
       const work = title
         ? async (): Promise<Recipe> => ({ title, ingredients: [], instructions: [] })
-        : () => parseText(trimmed);
+        : () => parseText(trimmed, { importId: id });
       void runParse(id, { source: "text" }, work, {
         failedText: trimmed,
         meterExempt: opts?.meterExempt || title !== null,

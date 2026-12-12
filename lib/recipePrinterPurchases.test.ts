@@ -6,7 +6,9 @@ import {
   captureImportStartsFresh,
   computeProLocks,
   hasProEntitlement,
+  hasStudioEntitlement,
   hasTemplateEntitlement,
+  proEntitlementEndsAt,
   ownershipFromCustomerInfo,
   proSubscriptionDetails,
 } from "./recipePrinterPurchases";
@@ -89,6 +91,32 @@ describe("hasTemplateEntitlement / hasProEntitlement", () => {
         meterGateFor({ method: "url", cookbookMode: false, clientPro: hasProEntitlement(stale), deployed: true }),
       ).toBe("reserve");
     }
+  });
+});
+
+describe("Studio, from customer info", () => {
+  test("Studio is Pro everywhere Pro is checked, including a promotional Studio with no pro beside it", () => {
+    const future = new Date(Date.now() + 86_400_000);
+    for (const info of [
+      customerWith({ studio: { productIdentifier: "studio_monthly", expirationDate: future }, pro: { productIdentifier: "studio_monthly", expirationDate: future } }),
+      customerWith({ studio: { productIdentifier: "rc_promo_studio_custom", expirationDate: future, willRenew: false } }),
+    ]) {
+      expect(hasProEntitlement(info)).toBe(true);
+      expect(hasStudioEntitlement(info)).toBe(true);
+      expect(can(info, { kind: "theme", template: "heirloom" })).toBe(true);
+      expect(canUse(ownershipFromCustomerInfo(info), { kind: "book_download" }, { kind: "book", bought: false })).toBe(true);
+    }
+    const ended = customerWith({ studio: { productIdentifier: "studio_annual", expirationDate: new Date(Date.now() - 60_000) } });
+    expect(hasProEntitlement(ended)).toBe(false);
+    expect(hasStudioEntitlement(ended)).toBe(false);
+  });
+
+  test("the page refreshes when the first of Pro and Studio ends", () => {
+    const soon = new Date(Date.now() + 60_000);
+    const later = new Date(Date.now() + 86_400_000);
+    const info = customerWith({ pro: { expirationDate: later }, studio: { expirationDate: soon } });
+    expect(proEntitlementEndsAt(info)?.getTime()).toBe(soon.getTime());
+    expect(proEntitlementEndsAt(NO_ENTITLEMENTS)).toBeNull();
   });
 });
 
@@ -237,12 +265,14 @@ describe("access model — every ownership state stays distinct", () => {
 describe("proSubscriptionDetails", () => {
   test("no entitlement at all reads as fully inactive", () => {
     expect(proSubscriptionDetails(null)).toEqual({
+      plan: "pro",
       cycle: null,
       active: false,
       willRenew: false,
       expiresAtMs: null,
     });
     expect(proSubscriptionDetails(NO_ENTITLEMENTS)).toEqual({
+      plan: "pro",
       cycle: null,
       active: false,
       willRenew: false,
@@ -256,6 +286,7 @@ describe("proSubscriptionDetails", () => {
       pro: { productIdentifier: "pro_monthly", expirationDate: expires, willRenew: true, isActive: true },
     });
     expect(proSubscriptionDetails(info)).toEqual({
+      plan: "pro",
       cycle: "monthly",
       active: true,
       willRenew: true,
@@ -273,6 +304,45 @@ describe("proSubscriptionDetails", () => {
     expect(details.active).toBe(true);
     expect(details.willRenew).toBe(false);
     expect(details.expiresAtMs).toBe(expires.getTime());
+  });
+
+  // Every subscription product someone can be paying for reads with its
+  // period: Settings treats a missing one as "not a subscription", which hid
+  // billing from Black Friday subscribers and offered them a second checkout.
+  test.each([
+    ["pro_monthly", "pro", "monthly"],
+    ["pro_monthly_bf", "pro", "monthly"],
+    ["pro_annual", "pro", "annual"],
+    ["studio_monthly", "studio", "monthly"],
+    ["studio_annual", "studio", "annual"],
+  ] as const)("%s is a %s subscription billed %s", (productIdentifier, plan, cycle) => {
+    const info = customerWith({
+      [plan]: { productIdentifier, expirationDate: new Date("2027-01-01T00:00:00Z"), willRenew: true, isActive: true },
+    });
+    expect(proSubscriptionDetails(info)).toMatchObject({ plan, cycle });
+  });
+
+  // Studio includes Pro, so a Studio member (who may also still hold a Pro
+  // entitlement while a plan change settles) is described by Studio: its
+  // cycle, its renewal, and the price Settings shows.
+  test("a Studio member reads as Studio, with Studio's cycle and renewal", () => {
+    const studioEnds = new Date("2027-02-01T00:00:00Z");
+    const proEnds = new Date("2026-12-20T00:00:00Z");
+    for (const info of [
+      customerWith({ studio: { productIdentifier: "studio_annual", expirationDate: studioEnds, willRenew: true, isActive: true } }),
+      customerWith({
+        pro: { productIdentifier: "pro_monthly", expirationDate: proEnds, willRenew: false, isActive: true },
+        studio: { productIdentifier: "studio_annual", expirationDate: studioEnds, willRenew: true, isActive: true },
+      }),
+    ]) {
+      expect(proSubscriptionDetails(info)).toEqual({
+        plan: "studio",
+        cycle: "annual",
+        active: true,
+        willRenew: true,
+        expiresAtMs: studioEnds.getTime(),
+      });
+    }
   });
 });
 

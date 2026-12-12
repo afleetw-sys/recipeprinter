@@ -49,7 +49,7 @@ export async function startCookbook(
   else await page.goto("/");
   const before = await savedProjectIds(request, uid);
 
-  const tab = page.getByRole("tab", { name: /Cookbook/ });
+  const tab = page.getByRole("tab", { name: /cookbook/i });
   // A tab pressed while the page is still settling after sign-in can be lost.
   await expect(async () => {
     await tab.click();

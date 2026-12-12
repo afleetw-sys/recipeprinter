@@ -17,6 +17,7 @@ import type { ArtScale } from "@/lib/artScale";
 import type { AccentColor, SupperUtensil } from "@/lib/themeAccent";
 import type { FontRole, ThemeFont } from "@/lib/themeFonts";
 import type { PageLooks } from "@/lib/pageLooks";
+import { BookDesignerIntro } from "@/components/print/BookDesigner";
 
 interface PrintConfigPanelProps {
   configPanelRef: RefObject<HTMLElement | null>;
@@ -295,6 +296,9 @@ export function PrintConfigPanel({
         )}
         {showBook && !customizing && (
         <>
+        {/* What Studio adds, once, for a book its customer can't design yet
+            (components/print/BookDesigner.tsx). */}
+        {cookbookMode && !mobileDrawer && <BookDesignerIntro />}
         <PrintSetupControls
           cookbookMode={cookbookMode}
           cardSize={cardSize}
@@ -322,6 +326,7 @@ export function PrintConfigPanel({
           setToastMessage={setToastMessage}
           setMobileDrawer={setMobileDrawer}
           onCustomize={() => setCustomizing(true)}
+          customizeLocked={customizeProMarked}
           backgroundShown={themeBackgroundShown}
         />
         </>

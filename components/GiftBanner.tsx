@@ -1,5 +1,6 @@
 "use client";
 
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
@@ -107,7 +108,7 @@ export function GiftBanner() {
       <span className="rp-gift-banner__edge" aria-hidden="true" />
       <div className="rp-gift-banner__inner">
         <p className="rp-gift-banner__text">
-          <strong>Know a cook who&rsquo;d love RecipePrinter?</strong> Gift a cookbook they can make or a year of Pro.
+          <strong>Know a cook who&rsquo;d love RecipePrinter?</strong> {STUDIO_LIVE ? "Give them cookbooks of their own or a year of recipe cards, paid once with nothing to renew." : "Gift a cookbook they can make or a year of Pro."}
         </p>
         <Link
           href="/gift"

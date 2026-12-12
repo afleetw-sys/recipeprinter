@@ -3594,6 +3594,96 @@
 }
 /* Under the title (and the Book / Page tabs): what the settings below
    change. */
+/* A page Studio locks (PageStudioCrown): its crown, and no "+" for lines
+   the customer can't write. */
+.recipe-page-toolbar:has(.recipe-page-toolbar__btn--crown) .recipe-page-toolbar__group--fields {
+  display: none;
+}
+/* "Edit" then the crown, spaced as Download's are. */
+.recipe-page-toolbar__btn--crown {
+  gap: 5px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.recipe-template-customize .pro-badge {
+  margin-left: 2px;
+}
+
+/* Design your cookbook (components/print/BookDesigner.tsx): the book's next
+   step for a customer without the designer. A flat, hairline-bordered section like
+   the panel's others, not a banner: no fill, no shadow. */
+.book-designer {
+  margin: 0 0 18px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--cp-line);
+  border-radius: 12px;
+  background: var(--cp-card);
+}
+.book-designer__title {
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.book-designer__lede {
+  margin: 4px 0 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  line-height: 1.45;
+}
+.book-designer__parts {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  line-height: 1.35;
+}
+.book-designer__parts li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.book-designer__parts svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--cp-ink-soft);
+}
+/* The button across the section, the example link centred under it. */
+.book-designer__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+/* The word, then the crown, as on Download. */
+.book-designer__unlock {
+  gap: 6px;
+}
+.book-designer__actions .book-designer__unlock {
+  width: 100%;
+  justify-content: center;
+}
+.book-designer__example {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cp-ink);
+  font: inherit;
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+/* On a phone, at the top of the Pages panel, above the pages. */
+.book-designer--pages {
+  margin: 4px 0 16px;
+}
 .recipe-config-panel__note {
   flex: 0 0 auto;
   /* Up under the title: the title's row is as tall as the collapse button
@@ -3844,6 +3934,8 @@ textarea.recipe-page-fields__input {
 }
 
 .recipe-photo-style__tile {
+  /* Holds a crown in its corner, as a theme tile does (Full page). */
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;

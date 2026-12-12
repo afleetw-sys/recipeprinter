@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type InputHTMLAttributes } from "react";
+import { useLockedFieldFocus } from "@/components/print/StudioFieldGate";
 
 interface ChapterNameInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> {
@@ -18,11 +19,16 @@ interface ChapterNameInputProps
  * cursor. The field is free to be empty while it has focus; only a non-empty
  * value is written, and leaving it empty snaps back to the saved name.
  */
-export function ChapterNameInput({ value, onRename, onBlur, autosize = false, ...rest }: ChapterNameInputProps) {
+export function ChapterNameInput({ value, onRename, onBlur, onFocus, autosize = false, ...rest }: ChapterNameInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
+  // Renaming a chapter is Studio's: a locked name asks as you click in.
+  const lockedFocus = useLockedFieldFocus("chapters");
   const input = (
     <input
       {...rest}
+      onFocus={(event) => {
+        if (lockedFocus(event)) onFocus?.(event);
+      }}
       // The default 20-character width would hold the box open past a short
       // name; with `autosize` the hidden copy of the text sets it instead.
       size={autosize ? 1 : rest.size}

@@ -30,9 +30,12 @@ export interface RailDragAndDropDeps {
   enterOrganizeMode: () => void;
   navItems: NavItem[];
   pendingImportItems: QueueItem[];
+  /** Whether this book's order may change: a cookbook without Studio's asks,
+      and refused, the Studio dialog opens and nothing lifts. */
+  allowReorder?: () => boolean;
 }
 
-export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, navItems, pendingImportItems }: RailDragAndDropDeps) {
+export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, navItems, pendingImportItems, allowReorder = () => true }: RailDragAndDropDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { markCustomOrder } = useBookSortStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -376,6 +379,7 @@ export function useRailDragAndDrop({ railScrollRef, organizeAnimating, effective
     () => {
       railGeometryDirtyRef.current = true;
     },
+    () => !cookbookMode || allowReorder(),
   );
   // Everything that can move rail rows WITHOUT scrolling the rail — the drag
   // classes landing on the commit after `onBegin`, the organizer's grid/list

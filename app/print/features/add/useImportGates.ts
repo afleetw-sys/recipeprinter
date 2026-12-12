@@ -6,7 +6,7 @@
  * render. Called where this run of statements sat, so its two effects and the
  * render-time configure call keep their order.
  */
-import { Ownership, plansInclude } from "@/lib/access/plans";
+import { canUse, Ownership } from "@/lib/access/plans";
 import { MutableRefObject, useEffect, useRef, useState } from "react";
 import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
 import { choiceLimit, needsChoice, type RecipeChoice } from "@/lib/recipeChoice";
@@ -37,12 +37,15 @@ export interface ImportGatesDeps {
   openProUpgradeDialogRef: MutableRefObject<(trigger: string) => void>;
   singleRecipeOnly: boolean;
   openBookBought: boolean;
+  /** This book can be bought once (lib/access/plans downloadOffer is not
+      Studio only): a new book once Studio is live never is. */
+  bookSaleable?: boolean;
   importsUnlimited: boolean;
   customerInfoStatus: CustomerInfoLoadStatus;
   openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function useImportGates({ owned, cookbookMode, cookbookLocked, cookbookProjectId, recipeCount, cookbookPrice, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog }: ImportGatesDeps) {
+export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleable = true, cookbookProjectId, recipeCount, cookbookPrice, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, openProUpgradeDialogRef, singleRecipeOnly, openBookBought, importsUnlimited, customerInfoStatus, openProUpgradeDialog }: ImportGatesDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { swapRef } = useAddTargetStore();
   const { cookbookPurchaseThenRef } = usePageDialogsStore();
@@ -55,7 +58,9 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, cookbookPr
   // An unbought cookbook's free preview size (lib/cookbookFreeSize): how many
   // more recipes this book can take, or null when nothing caps it (a bought
   // book, a card project, or the allowance not live yet).
-  const proBookMember = plansInclude(owned, "large_books");
+  // No cap for a plan that includes large books, nor at all once Studio is
+  // live (a preview has no recipe cap then): lib/access/plans.ts.
+  const proBookMember = canUse(owned, { kind: "large_book" }, { kind: "book", bought: false });
   const bookRoom = bookRoomLeft({
     cookbookMode,
     locked: cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId),
@@ -63,7 +68,7 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, cookbookPr
     pro: proBookMember,
   });
   const bookCapReached = bookRoom === 0;
-  const openBookUnbought = cookbookMode && cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId);
+  const openBookUnbought = cookbookMode && cookbookLocked && bookSaleable && !isCookbookProjectUnlocked(cookbookProjectId);
   /**
    * Buys the open book without downloading it: the rail's Buy now, beside
    * "3 of 10 free", and the sale banner's Claim cookbook. For a cook who has
@@ -178,6 +183,7 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, cookbookPr
     singleRecipeOnly,
     cookbookMode,
     bookBought: cookbookMode && openBookBought,
+    ...(cookbookMode && openBookBought ? { bookId: cookbookProjectId } : {}),
     // Pro for sure, or remembered as Pro while the purchase SDK is still
     // loading: a Pro member's first import after a reload must not be metered
     // (or refused) in the second before their entitlement arrives.

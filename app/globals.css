@@ -444,20 +444,15 @@
 .cookbook-tour__picture.is-active {
   opacity: 1;
 }
-/* A picture shown whole (the cover) sits on the panel's soft ground. */
-.cookbook-tour__picture.is-whole {
-  background: var(--cp-surface-muted);
+/* Each step has a picture laid out for the computer's tall panel and one for
+   the phone's wide band (a <picture> picks it). */
+.cookbook-tour__picture picture {
+  display: contents;
 }
-.cookbook-tour__picture.is-whole img {
-  object-fit: contain;
-  padding: 24px;
-}
-.cookbook-tour__picture img {
+.cookbook-tour__img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(var(--tour-zoom, 1));
-  transform-origin: var(--tour-origin, 50% 50%);
 }
 
 .cookbook-tour__copy {
@@ -484,9 +479,22 @@
   display: none;
 }
 
-.cookbook-tour__words {
+/* The step's words and, stacked under them out of sight, the last step's:
+   the box is always the longest step's size and every step starts at its
+   top, so the words, the picture and the buttons never move. */
+.cookbook-tour__wordbox {
+  display: grid;
   align-self: center;
+}
+.cookbook-tour__wordbox > * {
+  grid-area: 1 / 1;
+}
+.cookbook-tour__words {
   animation: cookbook-tour-in 320ms ease both;
+}
+.cookbook-tour__words--sizer {
+  visibility: hidden;
+  animation: none;
 }
 @keyframes cookbook-tour-in {
   from {
@@ -532,6 +540,11 @@
   font-size: var(--cp-fs-dialog-title);
   font-weight: 850;
   line-height: 1.2;
+}
+.cookbook-tour__note {
+  margin: 10px 0 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
 }
 .cookbook-tour__per {
   color: var(--cp-ink-soft);
@@ -610,6 +623,141 @@
   font-weight: 850;
   line-height: 1.2;
 }
+/* Pro and Studio as a pricing table in the upgrade dialog
+   (components/PlanChoiceCards). Two equal, flat cards on a hairline: a
+   grey card beside a white one read as disabled (Amelia, 2026-12-10).
+   Side by side from 640px up. */
+.plan-choice {
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .plan-choice {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+}
+.plan-choice__card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--cp-line);
+  border-radius: 16px;
+  background: var(--cp-card);
+}
+.plan-choice__name {
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 800;
+}
+.plan-choice__tagline {
+  margin: 2px 0 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.plan-choice__price {
+  margin: 14px 0 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-price);
+  font-weight: 850;
+  line-height: 1.2;
+}
+.plan-choice__per {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+}
+.plan-choice__billing {
+  margin: 2px 0 16px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-label);
+}
+/* The one plan of a Studio-only dialog (ProUpgradeDialog): the price, its
+   billing, then rules between what Studio adds and the Pro it includes. No
+   button inside: the dialog's own sits under the card. */
+.plan-choice__card--summary .plan-choice__billing {
+  margin-bottom: 0;
+}
+.plan-choice__card--summary .plan-choice__rule {
+  margin: 14px 0;
+}
+.plan-choice__promise {
+  margin: 8px 0 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-label);
+}
+.plan-choice__rule {
+  margin: 20px 0 14px;
+  border: 0;
+  border-top: 1px solid var(--cp-line);
+}
+/* The Monthly / Yearly switch sets both cards, so from 640px, with the
+   cards side by side, it sits centred over the pair rather than over Pro.
+   On a phone it lines up on the left with the title and the cards. */
+.plan-choice__cycle {
+  display: flex;
+  justify-content: flex-start;
+}
+@media (min-width: 640px) {
+  .plan-choice__cycle {
+    justify-content: center;
+  }
+}
+/* What a plan adds: a small heading, then a quieter list. The price and
+   button are the decision; this is the detail behind it. */
+.plan-choice__adds {
+  margin: 0 0 8px;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-caption);
+  font-weight: 700;
+}
+.plan-choice__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.plan-choice__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+  line-height: 1.4;
+}
+
+/* With Studio live, both cards share one hierarchy (Amelia, 2026-12-10):
+   the plan's name, what it's for, its price, a rule, its list, and for
+   Studio a line over the button saying the book can be previewed first. */
+.add-more-plan__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+.add-more-plan__title {
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 800;
+}
+.add-more-plan__tagline {
+  margin: 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.add-more-plan__rule {
+  margin: 12px 0 2px;
+  border: 0;
+  border-top: 1px solid var(--cp-line);
+}
+.add-more-plan__preview {
+  margin: 0 0 10px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
 .add-more-plan__per {
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
@@ -680,13 +828,6 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 180px auto;
   }
-  .cookbook-tour__picture img {
-    transform: scale(var(--tour-zoom-phone, 1));
-    transform-origin: var(--tour-origin-phone, 50% 50%);
-  }
-  .cookbook-tour__picture.is-whole img {
-    padding: 12px;
-  }
   .cookbook-tour__copy {
     padding: 16px 24px max(24px, env(safe-area-inset-bottom));
   }
@@ -739,15 +880,8 @@
     flex: 1 1 0;
     min-width: 0;
   }
-  /* On the last step the two buttons stack full width, the way in on top. */
-  .cookbook-tour__actions:has(.cookbook-tour__start) {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-  }
-  .cookbook-tour__actions:has(.cookbook-tour__start) .cookbook-tour__start {
-    order: 0;
-  }
+  /* The last step's two buttons sit side by side like Back and Next, so the
+     sheet keeps its height on every step. */
 }
 
 /* A confirm's heading and message name things (a recipe, a project, a link a
@@ -1768,7 +1902,8 @@
   /* A dialog's close X is the bare glyph, at every width (Amelia,
      2026-10-13): a box drawn around it reads as a second shape beside the
      title. Only the close X: other icon buttons sit in rows with labelled
-     buttons and keep their box. Hover gives it a soft fill instead. */
+     buttons and keep their box. Hover darkens the glyph, never a fill
+     (Amelia, 2026-12-10). */
   .icon-close-btn {
     border-color: transparent;
     background: transparent;
@@ -1778,7 +1913,15 @@
   }
   .icon-close-btn:hover:not(:disabled) {
     border-color: transparent;
-    background: var(--cp-surface-strong);
+    background: transparent;
+    color: var(--cp-ink);
+  }
+  /* The upgrade dialogs' X (Amelia, 2026-12-10): a faint white circle, so
+     it reads over the picture. It stays that circle on hover. */
+  .icon-close-btn.icon-close-btn--soft,
+  .icon-close-btn.icon-close-btn--soft:hover:not(:disabled) {
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--cp-card) 60%, transparent);
   }
   .icon-button.is-active {
     border-color: var(--cp-selected-border);
@@ -2142,6 +2285,96 @@
     font-size: var(--cp-fs-label);
     line-height: 1.35;
   }
+  /* The upgrade dialog's plans (components/ProUpgradeDialog.tsx, after
+     Canva's): one row each, radio, name and what it's for, its price on the
+     right. The plan is the main choice, so the rows are the dialog's
+     largest controls; the period is a compact switch under them. */
+  /* The reassurance under a plan's actions, set off by a hairline. */
+  .plan-fine-print {
+    padding-top: 16px;
+    border-top: 1px solid var(--cp-line);
+  }
+  .plan-pick {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  /* The option is the bordered box; the radio row fills it, and Studio's
+     selection is drawn on it. */
+  .plan-pick__option {
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 12px;
+    background: var(--cp-card);
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+  .plan-pick__option:hover {
+    border-color: color-mix(in srgb, var(--cp-accent) 45%, var(--cp-line-strong));
+  }
+  .plan-pick__option.is-picked {
+    border-color: var(--cp-selected-border);
+    background: var(--cp-selected-fill);
+  }
+  .plan-pick__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--cp-ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .plan-pick__row:focus-visible {
+    outline: var(--cp-focus-ring);
+    outline-offset: 2px;
+  }
+  .plan-pick__radio {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 50%;
+    background: var(--cp-card);
+  }
+  .plan-pick__row[aria-checked="true"] .plan-pick__radio {
+    border: 5px solid var(--cp-accent);
+  }
+  .plan-pick__what {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .plan-pick__name {
+    font-size: var(--cp-fs-body);
+    font-weight: 800;
+  }
+  .plan-pick__tagline,
+  .plan-pick__note {
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-label);
+    line-height: 1.35;
+  }
+  .plan-pick__cost {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+  }
+  .plan-pick__price {
+    font-size: var(--cp-fs-body);
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .plan-pick__per {
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-label);
+    font-weight: 600;
+  }
   /* The sale's "Limited time offer" pill over the Pro dialog's title
    (lib/blackFriday.ts). A solid fill is fine here: it's a badge, the one
    place a colour means exactly one thing. */
@@ -2247,6 +2480,87 @@
   }
   .segmented-control--compact .segmented-control__thumb {
     border-radius: 9px;
+  }
+  /* Controls.tsx Switch: a pill with a knob, accent when on. */
+  .control-switch {
+    position: relative;
+    flex-shrink: 0;
+    width: 28px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--cp-line-strong);
+    cursor: pointer;
+    transition: background-color 160ms ease;
+  }
+  .control-switch[aria-checked="true"] {
+    background: var(--cp-ink);
+  }
+  .control-switch:focus-visible {
+    outline: var(--cp-focus-ring);
+    outline-offset: 2px;
+  }
+  .control-switch:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+  .control-switch__knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--cp-card);
+    transition: transform 160ms ease;
+  }
+  .control-switch[aria-checked="true"] .control-switch__knob {
+    transform: translateX(12px);
+  }
+  /* Plan pickers' Monthly [switch] Yearly  Save N%. */
+  .billing-toggle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--cp-fs-small);
+  }
+  .billing-toggle__label {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--cp-ink-soft);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  /* The period in use is ink, the other grey; same weight (Amelia). */
+  .billing-toggle__label[data-on] {
+    color: var(--cp-ink);
+  }
+  /* Blue with Yearly picked, grey otherwise (Amelia, 2026-12-10). */
+  .billing-toggle__save[data-on] {
+    color: var(--cp-accent);
+  }
+  .billing-toggle__save {
+    margin-left: 4px;
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-caption);
+    font-weight: 500;
+  }
+  /* A track round every option, not only the picked one (Amelia,
+     2026-12-10): the plan pickers' Yearly / Monthly. */
+  .segmented-control--track {
+    padding: 3px;
+    border: 1px solid var(--cp-line);
+    border-radius: 12px;
+    background: var(--cp-surface-strong);
+  }
+  .segmented-control--track .segmented-control__thumb {
+    top: 3px;
+    bottom: 3px;
+    border: 1px solid var(--cp-line-strong);
+    background: var(--cp-card);
   }
 
   /* Base look for the shared Pro indicator (components/ProBadge.tsx) — one
@@ -2701,40 +3015,6 @@
      with a separator — the way a document header names a file and its branch.
      Stacked, it was two lines deep in a bar that is only 62px tall, which is
      what made the header feel like a page heading rather than a toolbar. */
-  /* Accent fill on a tab that is otherwise plain text, so it reads as a flag
-     rather than a second word in the label. WARM, because "new" is the product
-     announcing something rather than the system reporting state.
-
-     Solid clay with white on it, at 3.7:1 — and that is a DELIBERATE
-     exception, not an oversight, so please don't quietly "fix" it. White on
-     clay clears WCAG's 3:1 for large text but this flag is 9.9px, which is
-     held to 4.5:1. Amelia was shown the number and the two alternatives (keep
-     the accessible tint, or grow the flag past 18.66px so it passes) and chose
-     the solid chip, because it is the shape the brand mark wants and a 19px
-     flag would out-shout the tab it rides on.
-
-     It is the one surface in the app that does not clear AA. Everything else
-     the notice family paints — Purchased, the protect bar —
-     stays a tint with an ink word, because none of those had a reason to
-     spend the same exception. */
-  .rp-new-badge {
-    padding: 1px 5px;
-    border: 1px solid var(--cp-accent-warm);
-    border-radius: 999px;
-    background: var(--cp-accent-warm);
-    color: var(--cp-on-accent-warm);
-    /* A flag has to sit well under the label it rides on or it stops reading as
-       a flag. */
-    font-size: var(--cp-fs-micro);
-    /* 700, down from 800. Worth knowing alongside the contrast note above:
-       this chip is already the app's one AA exception at 3.7:1, and thinner
-       strokes do not help that. It is a two-letter flag at a size nobody
-       reads for meaning, so the trade is acceptable — but it IS a trade. */
-    font-weight: var(--cp-fw-bold);
-    letter-spacing: .02em;
-    line-height: 1.1;
-    text-transform: uppercase;
-  }
 
   .rp-save-state {
     @apply inline-flex items-center gap-1 whitespace-nowrap border-0 bg-transparent;
@@ -3603,8 +3883,8 @@
     min-width: 0;
   }
 
-  /* The Cookbook tab (CookbookIntro), straight on the page with no panel: a
-     centred start button under the tabs, then three steps on a hairline. */
+  /* The Cookbook tab (CookbookIntro): the demo and a centred start button,
+     in the same panel as the recipe-cards tab's import form. */
   .rp-cookbook-page {
     display: flex;
     flex-direction: column;
@@ -3623,50 +3903,242 @@
     min-height: 44px;
     padding: 0 22px;
   }
-  /* The printed-book photo above the Start button (CookbookIntro): the
-     carousel's first, a tall shot, cropped to a 3:2 window on the open book
-     (its recipe title at the top edge). Never squashed. */
-  .rp-cookbook-hero {
-    display: flex;
-    justify-content: center;
+  /* The cookbook designer (CookbookDemo), on its own blue panel, resting on
+     a finished spread until someone asks to see it (Amelia, 2026-12-11).
+     Small enough that the start button and its price line sit on the first
+     screen under it. */
+  .rp-cookbook-demo-figure {
+    position: relative;
+    margin: 0;
     width: 100%;
+    max-width: 480px;
+    padding: .875rem .875rem 1.25rem;
+    border-radius: var(--cp-radius-card);
+    background: color-mix(in srgb, var(--cp-accent) 13%, var(--cp-card));
+    text-align: left;
   }
-  .rp-cookbook-hero__photo {
+  .rp-cookbook-demo {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--cp-accent) 22%, transparent);
+    border-radius: var(--cp-radius-md);
+    background: var(--cp-card);
+  }
+  .rp-cookbook-demo__video {
     display: block;
-    width: min(100%, 400px);
-    height: auto;
-    aspect-ratio: 3 / 2;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
-    object-position: center 42%;
+  }
+  /* While it plays, one step at a time on a card hanging off the video's
+     bottom-right corner, so it never covers the middle of what's playing.
+     The text fades in when the step changes. */
+  .rp-cookbook-demo__caption {
+    position: absolute;
+    right: .5rem;
+    bottom: .5rem;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    max-width: calc(100% - 1rem);
+    padding: .625rem 1rem;
+    overflow: hidden;
+    border-radius: var(--cp-radius-md);
+    background: var(--cp-card);
+    box-shadow: var(--cp-shadow-md);
+    font-size: var(--cp-fs-body);
+    line-height: 1.3;
+    font-weight: 600;
+    color: var(--cp-ink);
+    white-space: nowrap;
+  }
+  .rp-cookbook-demo__caption::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--cp-accent);
+  }
+  .rp-cookbook-demo__caption-text {
+    animation: rp-cookbook-demo-caption 300ms ease-out;
+  }
+  @keyframes rp-cookbook-demo-caption {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rp-cookbook-demo__caption-text { animation: none; }
+  }
+  /* "See how it works": a secondary button on the picture's corner, quiet
+     enough that the start button under it stays the one thing the page asks
+     for. Solid, since it sits on a photo. */
+  .rp-cookbook-demo__play.btn {
+    position: absolute;
+    left: .625rem;
+    bottom: .625rem;
+    min-height: 36px;
+    padding: 0 14px;
+    gap: 6px;
+    border-color: var(--cp-line);
+    background: var(--cp-card);
+    font-size: var(--cp-fs-small);
+  }
+  .rp-cookbook-demo__play.btn:hover:not(:disabled) {
+    background: var(--cp-card);
+    border-color: var(--cp-line-strong);
+  }
+  /* Once it runs, a real player's controls (Amelia, 2026-12-11): pause,
+     start over, a slider, the time and full screen, on one card along the
+     bottom. Shown while the pointer is over the video or a control has
+     focus, and always on a touch screen, which can't hover. */
+  .rp-cookbook-demo__controls {
+    position: absolute;
+    left: .5rem;
+    right: .5rem;
+    bottom: .5rem;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 36px;
+    padding: 0 4px;
     border: 1px solid var(--cp-line);
-    border-radius: var(--cp-radius-xl);
+    border-radius: var(--cp-radius-md);
+    background: var(--cp-card);
+    box-shadow: var(--cp-shadow-md);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+  }
+  .rp-cookbook-demo:hover .rp-cookbook-demo__controls,
+  .rp-cookbook-demo:focus-within .rp-cookbook-demo__controls {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  @media (hover: none) {
+    .rp-cookbook-demo__controls {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+  .rp-cookbook-demo__control {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: var(--cp-radius-sm);
+    background: none;
+    color: var(--cp-ink-soft);
+    transition: color 150ms ease, background-color 150ms ease;
+  }
+  .rp-cookbook-demo__control:hover {
+    color: var(--cp-ink);
+    background: var(--cp-overlay-hover);
+  }
+  .rp-cookbook-demo__control:focus-visible,
+  .rp-cookbook-demo__scrub:focus-visible {
+    outline: var(--cp-focus-ring);
+    outline-offset: var(--cp-focus-ring-offset);
+  }
+  .rp-cookbook-demo__scrub {
+    flex: 1;
+    min-width: 0;
+    margin: 0 6px;
+    accent-color: var(--cp-accent);
+    cursor: pointer;
+  }
+  .rp-cookbook-demo__time {
+    flex: none;
+    padding-right: 4px;
+    font-size: var(--cp-fs-caption);
+    font-variant-numeric: tabular-nums;
+    color: var(--cp-ink-soft);
+  }
+  /* The caption steps up above the bar whenever the bar shows. */
+  .rp-cookbook-demo__caption {
+    transition: bottom 150ms ease;
+  }
+  .rp-cookbook-demo:hover .rp-cookbook-demo__caption,
+  .rp-cookbook-demo:focus-within .rp-cookbook-demo__caption {
+    bottom: calc(.5rem + 36px + .375rem);
+  }
+  @media (hover: none) {
+    .rp-cookbook-demo[data-running] .rp-cookbook-demo__caption {
+      bottom: calc(.5rem + 36px + .375rem);
+    }
+  }
+  /* Full screen: the whole frame goes full screen, but the video stops at
+     a size its 1440px recording still looks sharp at, centred on the page
+     colour (Amelia, 2026-12-11: stretched to the screen it looked low
+     quality). The caption and bar sit on the video as they do on the page.
+     --demo-w is the video's width: the cap, or less on a small screen. */
+  .rp-cookbook-demo:fullscreen {
+    --demo-w: min(960px, calc(100vw - 4rem), calc((100vh - 4rem) * 1.6));
+    --demo-h: calc(var(--demo-w) / 1.6);
+    width: 100vw;
+    height: 100vh;
+    border: 0;
+    border-radius: 0;
+    background: var(--cp-surface-strong);
+  }
+  .rp-cookbook-demo:fullscreen .rp-cookbook-demo__video {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--demo-w);
+    height: var(--demo-h);
+    transform: translate(-50%, -50%);
+    border: 1px solid var(--cp-line);
+    border-radius: var(--cp-radius-md);
+    background: var(--cp-card);
+  }
+  .rp-cookbook-demo:fullscreen .rp-cookbook-demo__controls {
+    left: calc(50% - var(--demo-w) / 2 + .75rem);
+    right: calc(50% - var(--demo-w) / 2 + .75rem);
+    bottom: calc(50% - var(--demo-h) / 2 + .75rem);
+  }
+  .rp-cookbook-demo:fullscreen .rp-cookbook-demo__caption {
+    right: calc(50% - var(--demo-w) / 2 + .75rem);
+    bottom: calc(50% - var(--demo-h) / 2 + .75rem);
+  }
+  .rp-cookbook-demo:fullscreen:hover .rp-cookbook-demo__caption,
+  .rp-cookbook-demo:fullscreen:focus-within .rp-cookbook-demo__caption {
+    bottom: calc(50% - var(--demo-h) / 2 + .75rem + 36px + .375rem);
+  }
+  @media (max-width: 767px) {
+    .rp-cookbook-demo-figure {
+      max-width: 320px;
+      padding: .5rem .5rem 1rem;
+    }
+    .rp-cookbook-demo__caption {
+      padding: .5rem .75rem;
+      font-size: var(--cp-fs-small);
+    }
+    .rp-cookbook-demo__play.btn {
+      left: .4rem;
+      bottom: .4rem;
+      min-height: 30px;
+      padding: 0 10px;
+      font-size: var(--cp-fs-caption);
+    }
+    .rp-cookbook-demo__controls {
+      left: .375rem;
+      right: .375rem;
+      bottom: .375rem;
+    }
+    .rp-cookbook-demo__time {
+      display: none;
+    }
   }
   @media (max-width: 639px) {
     .rp-cookbook-page__price span {
       display: block;
     }
   }
-  /* How a book gets made, in three short numbered lines. */
-  .rp-cookbook-page__steps {
-    display: grid;
-    gap: 1rem;
-    margin: 0;
-    padding: 1.75rem 0 0;
-    border-top: 1px solid var(--cp-line);
-    list-style: none;
-  }
-  .rp-cookbook-page__steps li {
-    display: flex;
-    align-items: flex-start;
-    gap: .75rem;
-  }
-  @media (min-width: 768px) {
-    .rp-cookbook-page__steps {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1.5rem;
-    }
-  }
-
   /* The homepage's cookbook panel (HolidayCookbookBanner): the import box's
      own `.panel`, in cream, so it reads as a permanent part of the page. */
   /* The homepage's cookbook panel (HolidayCookbookBanner): big enough to

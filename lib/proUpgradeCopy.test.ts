@@ -1,10 +1,9 @@
 import { describe, expect, test } from "vitest";
+import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/planBenefits";
 import {
-  BASIC_BENEFITS,
   IMAGE_IMPORT_LIMIT_TRIGGER,
   IMPORT_LIMIT_TRIGGER,
   MULTI_RECIPE_FOUND_TRIGGER,
-  PRO_BENEFITS,
   REMOVE_BRANDING_TRIGGER,
   proUpgradeCopy,
 } from "@/lib/proUpgradeCopy";

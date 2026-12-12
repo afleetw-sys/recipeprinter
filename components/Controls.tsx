@@ -72,6 +72,36 @@ export function Checkbox({
   );
 }
 
+/** An on/off switch: a pill with a knob, for a setting with two states. */
+export function Switch({
+  checked,
+  onChange,
+  label,
+  disabled,
+  className,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  /** What it turns on, for screen readers when the words beside it don't say. */
+  label: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      className={classes("control-switch", className)}
+      onClick={() => onChange(!checked)}
+    >
+      <span className="control-switch__knob" aria-hidden />
+    </button>
+  );
+}
+
 export function CheckboxGroup({
   label,
   children,

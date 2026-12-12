@@ -63,6 +63,13 @@ export interface VisitorPrices {
   annualTotal: string;
   /** The free plan's price, "$0" or "£0". */
   free: string;
+  /** Studio (lib/studioProduct.ts): monthly, the annual plan as a monthly
+      figure, and what the annual plan charges once a year. */
+  studioMonthly: string;
+  studioAnnualPerMonth: string;
+  studioAnnualTotal: string;
+  /** What Studio's annual saves over twelve monthly payments. */
+  studioAnnualSavingsPercent: number;
 }
 
 /**
@@ -83,5 +90,9 @@ export function useVisitorPrices(): VisitorPrices {
     annualPerMonth: formatPrice(Math.round(sheet.amounts.pro_annual / 12), sheet.currency, country),
     annualTotal: formatPrice(sheet.amounts.pro_annual, sheet.currency, country),
     free: formatPrice(0, sheet.currency, country).replace(/[.,]00$/, ""),
+    studioMonthly: formatPrice(sheet.amounts.studio_monthly, sheet.currency, country),
+    studioAnnualPerMonth: formatPrice(Math.round(sheet.amounts.studio_annual / 12), sheet.currency, country),
+    studioAnnualTotal: formatPrice(sheet.amounts.studio_annual, sheet.currency, country),
+    studioAnnualSavingsPercent: proAnnualSavingsPercent(sheet.amounts.studio_monthly, sheet.amounts.studio_annual),
   };
 }

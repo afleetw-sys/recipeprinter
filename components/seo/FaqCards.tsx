@@ -6,7 +6,7 @@ import { ChevronDownIcon, ExternalIcon, ICON_SIZE } from "@/components/icons";
 /**
  * A page's questions, drawn one way everywhere they appear.
  *
- * Up to FAQ_EXPAND_AFTER questions sit open as numbered cards: a handful of
+ * Up to FAQ_EXPAND_AFTER questions sit open as cards: a handful of
  * answers laid out flat is quick to read. Past that the same cards become
  * native <details>, as /faq always was, because eight or nine open answers is
  * a wall and eight or nine questions is a list you can run your eye down.
@@ -83,17 +83,10 @@ export function FaqCards({
   if (!expandable) {
     return (
       <dl className="grid gap-cp-4 sm:grid-cols-2">
-        {items.map((item, index) => (
+        {items.map((item) => (
           <div key={item.question} className="rounded-2xl border border-line bg-card p-cp-5">
-            <dt className="flex items-start gap-cp-3 text-cp-body-lg font-extrabold leading-snug tracking-[-0.02em]">
-              <span
-                className="grid h-8 w-8 flex-none place-items-center rounded-full border border-[var(--cp-accent-warm)] bg-card text-cp-small font-black text-[var(--cp-ink)]"
-                aria-hidden
-              >
-                {index + 1}
-              </span>
-              <span className="pt-1">{item.question}</span>
-            </dt>
+            {/* No numbers: questions aren't steps (Amelia, 2026-12-10). */}
+            <dt className="text-cp-body-lg font-extrabold leading-snug tracking-[-0.02em]">{item.question}</dt>
             <dd className="mt-cp-3 border-t border-line pt-cp-3 text-ink-soft text-cp-body leading-relaxed">
               <AnswerBody item={item} />
             </dd>

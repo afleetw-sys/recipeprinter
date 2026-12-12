@@ -14,6 +14,7 @@ import { PrintCardSize, QueueItem, Recipe, RecipePrintTemplate, Section } from "
 import { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { RailDragController } from "@/lib/useRailDrag";
 import { DeckSpread, NavItem, PageSheet } from "@/lib/usePrintSheets";
+import { useStudioFieldGate } from "@/components/print/StudioFieldGate";
 import { useAddDialogStore, useAddTargetStore, useBookSettingsStore, useBookSortStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface RailPaneProps {
@@ -79,6 +80,8 @@ export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailW
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { addTarget, aimAdd } = useAddTargetStore();
   const { railSortMode, applyRailSort } = useBookSortStore();
+  // Sorting rearranges the book, which in a cookbook is Studio's.
+  const askStudio = useStudioFieldGate();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { railShake } = useDeckFocusStore();
   const { setShowAddRecipeDialog, setAddDialogFrom, addMenuOpen, setAddMenuOpen, addMenuRef } = useAddDialogStore();
@@ -185,7 +188,7 @@ export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailW
         moveRecipesToSection={moveRecipesToSection}
         removeRecipesFromChapter={removeRecipesFromChapter}
         railSortMode={railSortMode}
-        applyRailSort={applyRailSort}
+        applyRailSort={(mode) => (!cookbookMode || askStudio("chapters")) && applyRailSort(mode)}
         addMenuOpen={addMenuOpen}
         setAddMenuOpen={setAddMenuOpen}
         addMenuRef={addMenuRef}

@@ -41,11 +41,13 @@ export interface ExportActionsDeps {
   printBlocked: boolean;
   sheets: PageSheet[];
   cookbookAccessReady: () => Promise<boolean>;
+  /** Studio in the browser: a refused download is the webhook catching up. */
+  browserHasStudio: boolean;
   cookbookProjectId: string;
   cookPilotUser: User | null;
 }
 
-export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser }: ExportActionsDeps) {
+export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, browserHasStudio }: ExportActionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardDownloadBusy, setCardDownloadBusy } = usePrintOutputStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -161,6 +163,7 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
         (progress) => dispatchExport({ type: "progress", progress }),
         photoFinish,
         singleFile,
+        { accountDownloadsEveryBook: browserHasStudio },
       );
       // A real, cook-initiated download the instant the interior is ready —
       // not bundled with a cover that doesn't exist yet. Lulu (and every other
@@ -199,7 +202,7 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
     const presetId = pages.preset;
     dispatchExport({ type: "cover_started", presetId });
     try {
-      const cover = await prepareCookbookCover(pages, coverSheet, (progress) => dispatchExport({ type: "progress", progress }));
+      const cover = await prepareCookbookCover(pages, coverSheet, (progress) => dispatchExport({ type: "progress", progress }), { accountDownloadsEveryBook: browserHasStudio });
       if (!cover) throw new CookbookPdfError("This format doesn't require a separate cover.", { stage: "no_cover" });
       downloadPreparedFile(cover);
       dispatchExport({ type: "cover_downloaded", presetId, files: [pages.file, cover] });
@@ -226,7 +229,10 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
    * downloading it.
    */
   function currentExportProject(meta: ProjectMeta = projectMeta.meta): PrintProject | null {
-    if (!items?.length) return null;
+    // A book with no recipes yet still downloads: its cover and front pages
+    // are the book so far (Amelia, 2026-12-11). This used to return nothing,
+    // and Download did nothing at all.
+    if (!items) return null;
     /**
      * Two fields the SAVE carries and a render must not, dropped here by name
      * rather than by having been forgotten — which is what they were before

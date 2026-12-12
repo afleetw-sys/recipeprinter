@@ -1,5 +1,9 @@
 "use client";
 
+import { STUDIO_LIVE } from "@/lib/studioProduct";
+import type { PlanId } from "@/lib/access/plans";
+import { TOPBAR_IN_BOOK_TRIGGER } from "@/lib/upgradeOffer";
+
 /**
  * The print page's header controls (the `header` feature,
  * docs/print-architecture.md; roadmap Initiative 1, A-3): the save control on
@@ -27,11 +31,13 @@ export interface HeaderControlsDeps {
   openMakeCookbook: () => void;
   editHistory: { undo: () => boolean; redo: () => boolean; canUndo: boolean; canRedo: boolean; };
   onPaidPlan: boolean;
+  /** The plan the account is on (lib/access/plans.ts `planOf`). */
+  currentPlan: PlanId;
   saleLive: boolean;
   openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, onPaidPlan, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, onPaidPlan, currentPlan, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cookPilotLoginReason } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -187,7 +193,16 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    * actually locked.
    */
   function renderProUpgradeButton(size: "header" | "compact" = "compact") {
-    if (cookbookMode || onPaidPlan) return null;
+    // With Studio live (Amelia, 2026-12-10) the button is a plain "Upgrade"
+    // into a dialog that offers the plans that fit (lib/upgradeOffer.ts):
+    // Pro and Studio for a free account, on cards or in a book (a book now
+    // has something to unlock); Studio for a Pro member making a book; and
+    // nothing for a Studio member.
+    if (STUDIO_LIVE) {
+      if (currentPlan === "studio" || (currentPlan === "pro" && !cookbookMode)) return null;
+    } else if (cookbookMode || onPaidPlan) return null;
+    const topbarTrigger = STUDIO_LIVE && cookbookMode ? TOPBAR_IN_BOOK_TRIGGER : "topbar_button";
+    const label = saleLive ? "Claim offer" : STUDIO_LIVE ? "Upgrade" : "Upgrade to Pro";
     // The crown alone on a phone, the size of the buttons beside it: the bar
     // has undo, redo, the "⋯" and the account to fit as well.
     if (size === "compact") {
@@ -195,9 +210,9 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
         <button
           type="button"
           className="icon-button rp-history-button rp-history-button--compact rp-upgrade-icon"
-          aria-label={saleLive ? "Claim offer" : "Upgrade to Pro"}
-          title={saleLive ? "Claim offer" : "Upgrade to Pro"}
-          onClick={() => openProUpgradeDialog("topbar_button")}
+          aria-label={label}
+          title={label}
+          onClick={() => openProUpgradeDialog(topbarTrigger)}
         >
           <CrownIcon size={ICON_SIZE.md} />
         </button>
@@ -207,10 +222,10 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
       <button
         type="button"
         className={`btn btn-premium btn-${size}`}
-        onClick={() => openProUpgradeDialog("topbar_button")}
+        onClick={() => openProUpgradeDialog(topbarTrigger)}
       >
         <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
-        <span>{saleLive ? "Claim offer" : "Upgrade to Pro"}</span>
+        <span>{label}</span>
       </button>
     );
   }

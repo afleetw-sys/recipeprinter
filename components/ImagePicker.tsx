@@ -11,6 +11,7 @@ import { partitionImageFiles } from "@/lib/imageImport";
 import { storePickedPhotoFile } from "@/lib/photoStorage";
 import { useDeckMobile } from "@/lib/useDeckScroller";
 import { softPhotoMessage, useMeasuredPrintResolution } from "@/lib/printResolution";
+import { StudioCrown } from "@/components/print/StudioFieldGate";
 
 /** Same breakpoint the print workspace already switches its own chrome on
     (the rail-vs-filmstrip deck, the config panel's drawer) — reused here
@@ -468,6 +469,8 @@ export function ImagePicker({
               onClick={() => onPlacementChange?.(option.id)}
             >
               <span className="image-picker__placement-label">{option.label}</span>
+              {/* A full-page photo is a book layout: Studio's. */}
+              {option.id === "full" && <StudioCrown tool="layout" tooltip="Full-page photos are part of Studio" />}
             </button>
           ))}
         </div>

@@ -1,0 +1,379 @@
+{
+ "aliases": [],
+ "custom_paywall_impressions": [],
+ "custom_paywall_impressions_capped": false,
+ "events": [
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e04-pm-to-sm",
+    "country_code": "US",
+    "currency": "USD",
+    "discount_amount": null,
+    "discount_identifier": null,
+    "discount_percentage": null,
+    "entitlement_ids": [
+     "pro",
+     "studio"
+    ],
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796923552103,
+    "expiration_at_ms": 1802107736483,
+    "is_family_share": false,
+    "metadata": null,
+    "offer_code": null,
+    "period_type": "NORMAL",
+    "presented_offering_context": {
+     "trace_id": "56373404-b0d1-4bf1-89d8-67c126989bab"
+    },
+    "presented_offering_id": "plans_2027",
+    "price": 9.99,
+    "price_in_purchased_currency": 9.99,
+    "product_display_name": "RecipePrinter Studio Monthly",
+    "product_id": "studio_monthly",
+    "purchased_at_ms": 1796923436483,
+    "renewal_number": 5,
+    "store": "RC_BILLING",
+    "takehome_percentage": 0.9409409409409409,
+    "transaction_id": "txRcbf5c7658ba5b1faa5b752327342f61c1d..1796923436"
+   },
+   "type": "PURCHASES_SUBSCRIPTION_EXTENDED",
+   "uuid": "30e72450-f5b3-4f2f-a123-df6d27ca9b5a"
+  },
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e04-pm-to-sm",
+    "country_code": "US",
+    "currency": "USD",
+    "discount_amount": null,
+    "discount_identifier": null,
+    "discount_percentage": null,
+    "entitlement_ids": [
+     "pro",
+     "studio"
+    ],
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796923446623,
+    "expiration_at_ms": 1796923736483,
+    "is_family_share": false,
+    "is_trial_conversion": false,
+    "metadata": null,
+    "offer_code": null,
+    "period_type": "NORMAL",
+    "presented_offering_context": {
+     "trace_id": "56373404-b0d1-4bf1-89d8-67c126989bab"
+    },
+    "presented_offering_id": "plans_2027",
+    "price": 9.99,
+    "price_in_purchased_currency": 9.99,
+    "product_display_name": "RecipePrinter Studio Monthly",
+    "product_id": "studio_monthly",
+    "purchased_at_ms": 1796923436483,
+    "renewal_number": 5,
+    "store": "RC_BILLING",
+    "takehome_percentage": 0.9409409409409409,
+    "transaction_id": "txRcbf5c7658ba5b1faa5b752327342f61c1d..1796923436"
+   },
+   "type": "PURCHASES_RENEWAL",
+   "uuid": "dfc1d072-f23f-4cfb-a2a1-d90d9156fe4c"
+  },
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e04-pm-to-sm",
+    "country_code": "US",
+    "currency": "USD",
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796923444507,
+    "invoice_id": "rcbin17fc96768d404a32b512eb6ffa60b82b",
+    "is_family_share": false,
+    "offer_code": null,
+    "price_in_purchased_currency": 9.99,
+    "product_display_name": "RecipePrinter Studio Monthly",
+    "product_id": "studio_monthly",
+    "purchased_at_ms": 1796923444485,
+    "store": "RC_BILLING",
+    "takehome_percentage": null
+   },
+   "type": "PURCHASES_INVOICE_ISSUANCE",
+   "uuid": "1d046210-270f-4bc6-89f3-77326e18c4b1"
+  },
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e04-pm-to-sm",
+    "country_code": "US",
+    "currency": "USD",
+    "discount_amount": null,
+    "discount_identifier": null,
+    "discount_percentage": null,
+    "entitlement_ids": [
+     "pro",
+     "studio"
+    ],
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796923137115,
+    "expiration_at_ms": 1796923436483,
+    "is_family_share": false,
+    "is_trial_conversion": false,
+    "metadata": null,
+    "offer_code": null,
+    "period_type": "NORMAL",
+    "presented_offering_context": {
+     "trace_id": "56373404-b0d1-4bf1-89d8-67c126989bab"
+    },
+    "presented_offering_id": "plans_2027",
+    "price": 9.99,
+    "price_in_purchased_currency": 9.99,
+    "product_display_name": "RecipePrinter Studio Monthly",
+    "product_id": "studio_monthly",
+    "purchased_at_ms": 1796923136483,
+    "renewal_number": 4,
+    "store": "RC_BILLING",
+    "takehome_percentage": 0.9409409409409409,
+    "transaction_id": "txRcbf5c7658ba5b1faa5b752327342f61c1d..1796923136"
+   },
+   "type": "PURCHASES_RENEWAL",
+   "uuid": "81c2ca48-3171-4910-be93-528c70f59c56"
+  },
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e04-pm-to-sm",
+    "country_code": "US",
+    "currency": "USD",
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796923135165,
+    "invoice_id": "rcbin8f3c53c1b7ef426cb62533d673d0d87b",
+    "is_family_share": false,
+    "offer_code": null,
+    "price_in_purchased_currency": 9.99,
+    "product_display_name": "RecipePrinter Studio Monthly",
+    "product_id": "studio_monthly",
+    "purchased_at_ms": 1796923135151,
+    "store": "RC_BILLING",
+    "takehome_percentage": null
+   },
+   "type": "PURCHASES_INVOICE_ISSUANCE",
+   "uuid": "01299935-54b3-4e6d-86cd-ce447e0057be"
+  },
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e04-pm-to-sm",
+    "country_code": "US",
+    "currency": "USD",
+    "discount_amount": null,
+    "discount_identifier": null,
+    "discount_percentage": null,
+    "entitlement_ids": [
+     "pro",
+     "studio"
+    ],
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796922825637,
+    "expiration_at_ms": 1796923136483,
+    "is_family_share": false,
+    "is_trial_conversion": false,
+    "metadata": null,
+    "offer_code": null,
+    "period_type": "NORMAL",
+    "presented_offering_context": {
+     "trace_id": "56373404-b0d1-4bf1-89d8-67c126989bab"
+    },
+    "presented_offering_id": "plans_2027",
+    "price": 9.99,
+    "price_in_purchased_currency": 9.99,
+    "product_display_name": "RecipePrinter Studio Monthly",
+    "product_id": "studio_monthly",
+    "purchased_at_ms": 1796922836483,
+    "renewal_number": 3,
+    "store": "RC_BILLING",
+    "takehome_percentage": 0.9409409409409409,
+    "transaction_id": "txRcbf5c7658ba5b1faa5b752327342f61c1d..1796922836"
+   },
+   "type": "PURCHASES_RENEWAL",
+   "uuid": "9523e479-3a1d-4a75-8ee2-d8fec727e174"
+  },
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e04-pm-to-sm",
+    "country_code": "US",
+    "currency": "USD",
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796922823677,
+    "invoice_id": "rcbin04ac4cc16ff54ec4abca0436dba12b66",
+    "is_family_share": false,
+    "offer_code": null,
+    "price_in_purchased_currency": 9.99,
+    "product_display_name": "RecipePrinter Studio Monthly",
+    "product_id": "studio_monthly",
+    "purchased_at_ms": 1796922823666,
+    "store": "RC_BILLING",
+    "takehome_percentage": null
+   },
+   "type": "PURCHASES_INVOICE_ISSUANCE",
+   "uuid": "8b948493-46a1-4a8e-8f1d-01bb393f8fb2"
+  },
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e04-pm-to-sm",
+    "country_code": "US",
+    "currency": "USD",
+    "discount_amount": null,
+    "discount_identifier": null,
+    "discount_percentage": null,
+    "entitlement_ids": [
+     "pro",
+     "studio"
+    ],
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796922537740,
+    "expiration_at_ms": 1796922836483,
+    "is_family_share": false,
+    "is_trial_conversion": false,
+    "metadata": null,
+    "offer_code": null,
+    "period_type": "NORMAL",
+    "presented_offering_context": {
+     "trace_id": "56373404-b0d1-4bf1-89d8-67c126989bab"
+    },
+    "presented_offering_id": "plans_2027",
+    "price": 9.99,
+    "price_in_purchased_currency": 9.99,
+    "product_display_name": "RecipePrinter Studio Monthly",
+    "product_id": "studio_monthly",
+    "purchased_at_ms": 1796922536483,
+    "renewal_number": 2,
+    "store": "RC_BILLING",
+    "takehome_percentage": 0.9409409409409409,
+    "transaction_id": "txRcbf5c7658ba5b1faa5b752327342f61c1d..1796922536"
+   },
+   "type": "PURCHASES_RENEWAL",
+   "uuid": "129229f5-ac1f-41c3-b460-e7f1d789c758"
+  },
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e04-pm-to-sm",
+    "country_code": "US",
+    "currency": "USD",
+    "discount_amount": null,
+    "discount_identifier": null,
+    "discount_percentage": null,
+    "entitlement_ids": [
+     "pro"
+    ],
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796922537719,
+    "expiration_at_ms": 1796922536483,
+    "is_family_share": false,
+    "metadata": null,
+    "new_product_id": "studio_monthly",
+    "offer_code": null,
+    "presented_offering_context": {
+     "trace_id": "56373404-b0d1-4bf1-89d8-67c126989bab"
+    },
+    "presented_offering_id": "plans_2027",
+    "price": 1.15,
+    "price_in_purchased_currency": 1.15,
+    "product_display_name": "RecipePrinter Pro Monthly",
+    "product_id": "pro_monthly",
+    "purchased_at_ms": 1796922468052,
+    "renewal_number": null,
+    "store": "RC_BILLING",
+    "takehome_percentage": 0.6173913043478261,
+    "transaction_id": "txRcbf5c7658ba5b1faa5b752327342f61c1d"
+   },
+   "type": "PURCHASES_PRODUCT_CHANGE",
+   "uuid": "00e5b5f5-21ec-45c6-b52e-70be10ed6386"
+  },
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e04-pm-to-sm",
+    "country_code": "US",
+    "currency": "USD",
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796922537704,
+    "invoice_id": "rcbin19223a1425c7447c814aa6539e7ddca8",
+    "is_family_share": false,
+    "offer_code": null,
+    "price_in_purchased_currency": 9.99,
+    "product_display_name": "RecipePrinter Studio Monthly",
+    "product_id": "studio_monthly",
+    "purchased_at_ms": 1796922534549,
+    "store": "RC_BILLING",
+    "takehome_percentage": null
+   },
+   "type": "PURCHASES_INVOICE_ISSUANCE",
+   "uuid": "7d5996e7-2638-4f35-94ae-97edaaf27dc2"
+  },
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e04-pm-to-sm",
+    "country_code": null,
+    "currency": "USD",
+    "discount_amount": null,
+    "discount_identifier": null,
+    "discount_percentage": null,
+    "entitlement_ids": [
+     "pro"
+    ],
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796922468269,
+    "expiration_at_ms": 1796922768052,
+    "is_family_share": false,
+    "metadata": {},
+    "offer_code": null,
+    "period_type": "NORMAL",
+    "presented_offering_context": {
+     "trace_id": "56373404-b0d1-4bf1-89d8-67c126989bab"
+    },
+    "presented_offering_id": "plans_2027",
+    "price": 4.99,
+    "price_in_purchased_currency": 4.99,
+    "product_display_name": "RecipePrinter Pro Monthly",
+    "product_id": "pro_monthly",
+    "purchased_at_ms": 1796922468052,
+    "renewal_number": 1,
+    "store": "RC_BILLING",
+    "takehome_percentage": 0.9118236472945892,
+    "transaction_id": "txRcbf5c7658ba5b1faa5b752327342f61c1d"
+   },
+   "type": "PURCHASES_INITIAL_PURCHASE",
+   "uuid": "8c6cf5bc-e074-4bcc-8855-a285d3566f12"
+  },
+  {
+   "body": {
+    "app_id": "app163db7f8fc",
+    "app_user_id": "sbx-e04-pm-to-sm",
+    "country_code": null,
+    "currency": "USD",
+    "environment": "SANDBOX",
+    "event_timestamp_ms": 1796922468234,
+    "invoice_id": "rcbin218c520c2dac486a8a26f62493002019",
+    "is_family_share": false,
+    "offer_code": null,
+    "price_in_purchased_currency": 4.99,
+    "product_display_name": "RecipePrinter Pro Monthly",
+    "product_id": "pro_monthly",
+    "purchased_at_ms": 1796922468189,
+    "store": "RC_BILLING",
+    "takehome_percentage": null
+   },
+   "type": "PURCHASES_INVOICE_ISSUANCE",
+   "uuid": "d11bb064-d34d-4ed0-8c3b-67359926cf26"
+  }
+ ],
+ "has_untracked_events": false,
+ "subscriber": {
+  "app_user_id": "sbx-e04-pm-to-sm",
+  "first_seen": 1796922449957,
+  "last_seen": 1796922475630
+ }
+}

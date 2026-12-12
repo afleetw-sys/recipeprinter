@@ -5,6 +5,7 @@
  * `handlePrintRef` and queued-print effects ran, so they keep their order.
  * `handlePrintRef` is the latest `handlePrint`, for the auto-print effect.
  */
+import { STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 import { MutableRefObject, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { printDocumentTitle } from "@/lib/printDocumentTitle";
 import { currentBrowserApp, printIsNative } from "@/lib/browserApp";
@@ -32,6 +33,14 @@ export interface PrintActionsDeps {
   printLayoutReady: boolean;
   recipeCount: number;
   cookbookLocked: boolean;
+  /** Studio is on sale and this book's Download has no gift credit or
+      partner unlock to spend: Download sells Studio, never one book
+      (decisions D3, D7). */
+  downloadSellsStudio?: boolean;
+  /** A book started before Studio launched and not bought (lib/access/plans
+      downloadOffer): Download opens Studio's dialog, which also offers this
+      one book once at its original price (`buyBookAndDownload`). */
+  bookOrStudio?: boolean;
   cookbookProjectId: string;
   proLocked: boolean;
   purchaseCookbookAndContinue: (onUnlocked: (freshPurchase: boolean) => void) => Promise<void>;
@@ -42,7 +51,7 @@ export interface PrintActionsDeps {
   activePreset: CookbookPreset;
 }
 
-export function usePrintActions({ arrivedByHandoff, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset }: PrintActionsDeps) {
+export function usePrintActions({ arrivedByHandoff, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio = false, bookOrStudio = false, cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset }: PrintActionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setCookbookJustPurchased, cookbookJustPurchased, setShowCookbookPrintDialog } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -131,30 +140,14 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, cookbookMode, 
       cookbookLocked: cookbookLocked && !isCookbookProjectUnlocked(cookbookProjectId),
       proLocked,
     });
+    if (gate === "unlock-cookbook" && (downloadSellsStudio || bookOrStudio)) {
+      // A completed Studio purchase re-runs this (useProCheckout resumes
+      // Download), and Studio clears the lock.
+      openProUpgradeDialog(STUDIO_TRIGGERS.download);
+      return;
+    }
     if (gate === "unlock-cookbook") {
-      // No interstitial paywall dialog — a click on Export goes straight to
-      // checkout, which states the price and collects the email itself (same
-      // shape as the Pro branch below). A completed purchase re-runs
-      // handlePrint, which now clears the gate and exports. Signed out, the
-      // hook asks for sign-in instead of opening checkout.
-      void purchaseCookbookAndContinue((freshPurchase) => {
-        // Bought before it has any recipes: there's nothing to print yet, so
-        // say what comes next instead of opening an empty export.
-        if (recipeCount === 0) {
-          if (freshPurchase && cookPilotUser) void handleSaveProject();
-          setToastTone("info");
-          setToastMessage("Your cookbook is paid for. Add recipes, then print it.");
-          return;
-        }
-        if (freshPurchase) setCookbookJustPurchased(true);
-        // Buying a book is asking us to keep it.
-        //
-        // Saving is otherwise something a cook asks for by pressing Save, and
-        // that is right for a book they are still deciding about — but nobody
-        // pays $19.99 for a copy that lives in one browser.
-        if (freshPurchase && cookPilotUser) void handleSaveProject();
-        void handlePrint();
-      });
+      buyBookAndDownload();
       return;
     }
     if (gate === "unlock-pro") {
@@ -219,5 +212,27 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, cookbookMode, 
     }
   }, [printPending, printLayoutReady, proBusy, cookbookPurchaseBusy]);
 
-  return { handlePrint, handlePrintRef, pressPrint, warmPrint };
+  /**
+   * Buy this one book, then download it. Also the "buy just this cookbook"
+   * choice in Studio's dialog for a book started before Studio.
+   */
+  function buyBookAndDownload() {
+    // No interstitial paywall dialog — a click on Export goes straight to
+    // checkout, which states the price and collects the email itself (same
+    // shape as the Pro branch below). A completed purchase re-runs
+    // handlePrint, which now clears the gate and exports. Signed out, the
+    // hook asks for sign-in instead of opening checkout.
+    void purchaseCookbookAndContinue((freshPurchase) => {
+      if (freshPurchase) setCookbookJustPurchased(true);
+      // Buying a book is asking us to keep it.
+      //
+      // Saving is otherwise something a cook asks for by pressing Save, and
+      // that is right for a book they are still deciding about — but nobody
+      // pays $19.99 for a copy that lives in one browser.
+      if (freshPurchase && cookPilotUser) void handleSaveProject();
+      void handlePrint();
+    });
+  }
+
+  return { handlePrint, handlePrintRef, pressPrint, warmPrint, buyBookAndDownload };
 }

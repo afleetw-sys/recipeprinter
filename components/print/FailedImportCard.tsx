@@ -1,5 +1,6 @@
 "use client";
 
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { CrownIcon, ICON_SIZE, PlusIcon, TrashIcon } from "@/components/icons";
 import type { QueueItem } from "@/types/recipe";
 
@@ -9,11 +10,19 @@ import type { QueueItem } from "@/types/recipe";
     name — see `item.error` below. */
 const GENERIC_MESSAGE = "We couldn't import that recipe. Check the source and try again.";
 
+/** A link that never started because the import meter couldn't be reached:
+    nothing was wrong with the link, so the one action is the same link again,
+    in the same place (`tryAnotherImportWay` in app/print/features/add). */
+export function retriesSameLink(item: Pick<QueueItem, "errorCode" | "originalUrl">): item is { errorCode: "meter_unavailable"; originalUrl: string } {
+  return item.errorCode === "meter_unavailable" && Boolean(item.originalUrl);
+}
+
 /**
  * A terminal import failure that keeps the page slot visible until the cook
  * either chooses another source or removes it. Re-running the same input is
- * deliberately not offered: a parse failure is normally deterministic, while
- * the Add recipes dialog already contains every useful recovery path.
+ * offered only when the input was never tried (`retriesSameLink`): a parse
+ * failure is normally deterministic, while the Add recipes dialog already
+ * contains every useful recovery path.
  */
 export function FailedImportCard({
   item,
@@ -45,7 +54,7 @@ export function FailedImportCard({
         {onUpgrade && (
           <button type="button" className="btn btn-primary btn-compact" onClick={onUpgrade}>
             <CrownIcon size={ICON_SIZE.md} />
-            Upgrade to Pro
+            {STUDIO_LIVE ? "Upgrade" : "Upgrade to Pro"}
           </button>
         )}
         <button
@@ -53,8 +62,14 @@ export function FailedImportCard({
           className={`btn ${onUpgrade ? "btn-secondary" : "btn-primary"} btn-compact`}
           onClick={onTryAnotherWay}
         >
-          <PlusIcon size={ICON_SIZE.md} />
-          Try another way
+          {retriesSameLink(item) ? (
+            "Try again"
+          ) : (
+            <>
+              <PlusIcon size={ICON_SIZE.md} />
+              Try another way
+            </>
+          )}
         </button>
         <button
           type="button"

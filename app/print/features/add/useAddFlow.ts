@@ -14,12 +14,14 @@ import { addRecipeTarget, replacementTarget } from "@/lib/addRecipeTarget";
 import { proStatusKnown, useRunWhenKnown } from "@/lib/proStatusGate";
 import { IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
 import { importsSpent } from "@/lib/importMeter";
+import { openSavedRecipesNext } from "@/lib/recipeAppsSource";
 import { addTargetFrom, chapterEndTarget } from "@/lib/book/landing";
 import { track } from "@/lib/analytics";
 import { Section } from "@/types/recipe";
 import { Access } from "@/lib/access/plans";
 import { User } from "firebase/auth";
 import { CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
+import { retriesSameLink } from "@/components/print/FailedImportCard";
 import { Dispatch, SetStateAction } from "react";
 import { useAddDialogStore, useAddTargetStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
@@ -134,15 +136,16 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
         ? tryAnotherImportWay(intent.id)
         : swapRecipe(),
   );
-  function openAddRecipeBelow(navItem: NavItem | null = activeNavItem) {
+  function openAddRecipeBelow(navItem: NavItem | null = activeNavItem, reusing = false) {
     if (!proKnown) {
       whenProKnown({ kind: "add", navItem });
       return;
     }
     // Out of free imports: the paywall, not a form to fill in and be refused
     // from. Checked first, so the dialog names the limit they actually hit
-    // rather than "print multiple recipes".
-    if (importPaywallIfSpent()) return;
+    // rather than "print multiple recipes". Not for a recipe they already
+    // have (`openYourRecipes`), which is a copy, never an import.
+    if (!reusing && importPaywallIfSpent()) return;
     if (multiRecipeAddLocked) {
       track("pro_feature_encountered", { feature: "batch_print", source: "add_more_recipes" });
       // Pro or a cookbook (Amelia, 2026-12-07): a cook who wants more than
@@ -160,6 +163,18 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
       return;
     }
     openAddRecipeDialogAt(navItem);
+  }
+  /**
+   * The import limit's way on (Amelia, 2026-12-11): the Add dialog open on
+   * Your recipes, past the import paywall. A recipe added from there is a
+   * copy of one they imported before and uses no import; the dialog's other
+   * tabs still meet the limit if they're used. Every other gate (one card on
+   * Free, a free book's size) still applies.
+   */
+  function openYourRecipes() {
+    openSavedRecipesNext();
+    projectMeta.setLastImportSource("apps");
+    openAddRecipeBelow(activeNavItem, true);
   }
   /** The checkout every add on a full free preview goes through first: this
       Add button and Organize's chapter Add buttons. */
@@ -222,7 +237,8 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     setShowAddRecipeDialog(true);
   }
   /**
-   * A failed parse has no useful same-input retry. Clear its terminal
+   * A failed parse has no useful same-input retry (except a link that never
+   * started, `retriesSameLink`, which goes again in place). Clear its terminal
    * placeholder and reopen the shared source picker so the cook can choose a
    * link, recipe app, image, or pasted text without meeting a second recovery
    * UI. This bypasses the normal "add another" gate only for the failed slot
@@ -246,8 +262,14 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     setSwapDialogOpen(false);
     // Read before the remove, while the failed item still has a place.
     const target = replacementTarget(id, sections);
+    const failed = queue.items.find((item) => item.id === id);
     queue.remove(id);
     aimAdd(addTargetFrom(target));
+    // Never started (the meter was out of reach): the same link again, here.
+    if (failed && retriesSameLink(failed)) {
+      queue.addUrl(failed.originalUrl);
+      return;
+    }
     setShowAddRecipeDialog(true);
   }
   // ── Rail multi-select (cookbook) ─────────────────────────────────────────
@@ -274,5 +296,5 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     track("cookbook_section_created_from_selection", { count: ids.length });
   }
 
-  return { swapRecipe, openAddRecipeBelow, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget };
+  return { swapRecipe, openAddRecipeBelow, openYourRecipes, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget };
 }

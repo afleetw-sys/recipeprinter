@@ -22,7 +22,7 @@ export const maxDuration = 120;
 const LIMIT = 12;
 const WINDOW_MS = 10 * 60 * 1000;
 const OUTPUTS = ["pdf", "png", "jpg"] as const;
-const KINDS: readonly GiftKind[] = ["cookbook", "pro_year"];
+const KINDS: readonly GiftKind[] = ["cookbook", "pro_year", "studio_2mo"];
 
 function origin(request: Request): string {
   const host = new URL(request.url).host;

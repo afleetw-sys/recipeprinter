@@ -13,7 +13,10 @@ import {
   takeProUpgradeIntent,
 } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
-import { loadRecipePrinterCustomerInfo } from "@/lib/recipePrinterPurchases";
+import { loadRecipePrinterCustomerInfo, ownershipFromCustomerInfo } from "@/lib/recipePrinterPurchases";
+import { planOf } from "@/lib/access/plans";
+import { STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
+import { isGeneralUpgradeTrigger, upgradeOfferFor, type PaidPlan } from "@/lib/upgradeOffer";
 import { useProPurchase } from "@/lib/useProPurchase";
 import { useStartCookbook } from "@/components/seo/CookbookStartButton";
 
@@ -48,8 +51,12 @@ export function useStandaloneProUpgrade(
   /** A plan chosen before this page loaded, still waiting on its sign-in:
       the dialog opens on the sign-in step for it (lib/proUpgradeIntent). */
   signInFor?: ProBillingCycle,
+  /** The plan `signInFor` was chosen on. */
+  signInPlan?: PaidPlan,
 ): {
-  openProUpgrade: () => void;
+  /** Opens the dialog, on a plan and period when the page already chose
+      them (/pricing's Get Pro / Get Studio). */
+  openProUpgrade: (choice?: { plan: PaidPlan; cycle: ProBillingCycle }) => void;
   /** Render this once, anywhere in the tree. */
   proUpgradeDialog: ReactNode;
   /** Something the cook should be told — a cancelled or failed checkout. */
@@ -70,6 +77,7 @@ export function useStandaloneProUpgrade(
       the previous account's answer (or before there is one). */
   const [customerInfoUid, setCustomerInfoUid] = useState<string | null>(null);
   const [pendingCycle, setPendingCycle] = useState<ProBillingCycle | null>(null);
+  const [pendingPlan, setPendingPlan] = useState<PaidPlan>("pro");
   const [proMessage, setProMessage] = useState<string | null>(null);
   const [proJustActivated, setProJustActivated] = useState(false);
 
@@ -113,7 +121,9 @@ export function useStandaloneProUpgrade(
   useEffect(() => {
     if (!uid) return;
     const intent = takeProUpgradeIntent();
-    if (intent) setPendingCycle(intent.cycle);
+    if (!intent) return;
+    setPendingPlan(intent.plan ?? "pro");
+    setPendingCycle(intent.cycle);
   }, [uid]);
 
   // Checkout, once there is an account AND its entitlement has been read. Runs
@@ -123,27 +133,54 @@ export function useStandaloneProUpgrade(
     if (!pendingCycle || !uid || customerInfoUid !== uid) return;
     setPendingCycle(null);
     void purchaseProAndContinue(pendingCycle, (outcome) => {
+      // A paying Pro member who chose Studio changes plan in Settings: this
+      // page has no portal of its own to open from the click.
+      if (outcome === "switch-plan") {
+        setProMessage("You're on Pro. Switch to Studio from Settings, and you're refunded for the Pro time you haven't used.");
+        setOpen(false);
+        return;
+      }
       setOpen(false);
       if (outcome === "purchased" || outcome === "already-active") setProJustActivated(true);
-    });
+    }, { plan: pendingPlan });
     // `purchaseProAndContinue` is rebuilt every render; the values it reads are
     // this effect's own dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingCycle, uid, customerInfoUid]);
 
-  const openProUpgrade = useCallback(() => {
+  // Which plans this door offers (lib/upgradeOffer.ts), for the plan the
+  // account is on once that's known; a visitor is on Free.
+  const current = customerInfoUid === uid ? planOf(ownershipFromCustomerInfo(customerInfo)) : "free";
+  const [choice, setChoice] = useState<{ plan: PaidPlan; cycle: ProBillingCycle } | null>(null);
+  const openProUpgrade = useCallback((picked?: { plan: PaidPlan; cycle: ProBillingCycle }) => {
     setProMessage(null);
+    // Nothing this door could sell them (a Pro member pressing Get Pro on
+    // /pricing, a Studio member either button): say so, rather than a button
+    // that does nothing.
+    const sells =
+      upgradeOfferFor(trigger, current) ?? ((picked?.plan ?? signInPlan) === "studio" ? upgradeOfferFor(STUDIO_TRIGGERS.general, current) : null);
+    if (!sells && current !== "free") {
+      setProMessage(current === "studio" ? "Studio is already on your account, with everything in Pro." : "Pro is already on your account.");
+      return;
+    }
+    setChoice(picked ?? null);
     // Coming back to finish a sign-in is not another look at the paywall.
     if (!signInFor) track("paywall_viewed", { trigger });
     setOpen(true);
-  }, [trigger, signInFor]);
-
-  const proUpgradeDialog = open ? (
+  }, [trigger, signInFor, signInPlan, current]);
+  // Studio chosen on a page whose own door offers a Pro member nothing:
+  // Studio's general door, which offers them the switch.
+  const doorOffer =
+    upgradeOfferFor(trigger, current) ?? ((choice?.plan ?? signInPlan) === "studio" ? upgradeOfferFor(STUDIO_TRIGGERS.general, current) : null);
+  // Opened on the plan the page chose, when this door sells it.
+  const offer = doorOffer && choice && doorOffer.plans.includes(choice.plan) ? { ...doorOffer, start: choice.plan } : doorOffer;
+  const proUpgradeDialog = open && offer ? (
     <ProUpgradeDialog
       busy={proBusy}
       cookPilotUser={user}
-      {...copy}
+      {...(offer.start === "studio" && offer.layout !== "choice" ? studioUpgradeCopy(STUDIO_TRIGGERS.general) : copy)}
       signInFor={signInFor}
+      signInPlan={signInPlan}
       onClose={() => {
         // Closing after picking a plan but before finishing sign-in must drop
         // the stored intent, or signing in later for something unrelated
@@ -152,12 +189,17 @@ export function useStandaloneProUpgrade(
         setPendingCycle(null);
         setOpen(false);
       }}
-      onSignInRequired={(cycle) => rememberProUpgradeIntent(trigger, cycle)}
-      onChoose={(cycle) => {
+      offer={offer}
+      initialCycle={choice?.cycle}
+      general={isGeneralUpgradeTrigger(trigger)}
+      onSignInRequired={(cycle, plan) => rememberProUpgradeIntent(trigger, cycle, plan)}
+      onChoose={(cycle, plan) => {
         // Signed out, this is the dialog reporting a successful sign-in before
         // the account has reached this hook. The intent is already stored and
         // the effect above spends it when it does.
-        if (uid) setPendingCycle(cycle);
+        if (!uid) return;
+        setPendingPlan(plan);
+        setPendingCycle(cycle);
       }}
       onMakeCookbook={
         onPrint

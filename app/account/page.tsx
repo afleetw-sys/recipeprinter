@@ -1,5 +1,7 @@
 "use client";
 
+import { STUDIO_LIVE } from "@/lib/studioProduct";
+
 import { useEffect, useState } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -7,6 +9,7 @@ import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAu
 import { AccountPersonalDetails } from "@/components/AccountPersonalDetails";
 import { AccountProStatus } from "@/components/AccountProStatus";
 import { FreePlanCards } from "@/components/FreePlanCards";
+import { FreePlanSummary, PlanHeading } from "@/components/AccountPlanCard";
 import { AccountIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 
 /**
@@ -92,8 +95,17 @@ export default function AccountPage() {
               asks for sign-in and stops there: the account that signs in may
               already have Pro, and its own Plan section says which. */}
           <section id="plan" className="mb-cp-6 scroll-mt-24 sm:mb-cp-7">
-            <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plan</h2>
-            <FreePlanCards onUpgrade={() => setLogin("upgrade")} />
+            {STUDIO_LIVE ? (
+              <>
+                <PlanHeading level={2} />
+                <FreePlanSummary onUpgrade={() => setLogin("upgrade")} />
+              </>
+            ) : (
+              <>
+                <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plan</h2>
+                <FreePlanCards onUpgrade={() => setLogin("upgrade")} />
+              </>
+            )}
           </section>
           </>
         )}
@@ -108,7 +120,9 @@ export default function AccountPage() {
             login === "upgrade"
               ? {
                   title: "Sign in to upgrade",
-                  body: "Pro is kept with your account, so it's there on this device or another one.",
+                  body: STUDIO_LIVE
+                    ? "Your plan is kept with your account, so it's there on this device or another one."
+                    : "Pro is kept with your account, so it's there on this device or another one.",
                 }
               : undefined
           }

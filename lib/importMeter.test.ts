@@ -3,8 +3,11 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { flushQueueWrites, useQueue } from "@/lib/queue";
 import {
+  meterGateFor,
+  meterReachableHere,
   IMPORT_METER_CALLABLE,
-  IMPORT_METER_TIMEOUT_MS,
+  IMPORT_METER_RESERVE_PATIENCE_MS,
+  METER_GRACE_PER_DAY,
   clearImportsUnlimited,
   countsAsImport,
   importRefused,
@@ -55,7 +58,8 @@ vi.mock("@/lib/freeImports", async (importOriginal) => ({
 }));
 // The meter is only ever asked from the real site; these tests stand there.
 const onProductionHost = vi.hoisted(() => ({ value: true }));
-vi.mock("@/lib/appEnvironment", () => ({ isProductionRuntime: () => onProductionHost.value }));
+const builtFor = vi.hoisted(() => ({ value: "production" as "production" | "staging" | "development" }));
+vi.mock("@/lib/appEnvironment", () => ({ isProductionRuntime: () => onProductionHost.value, appEnvironment: () => builtFor.value }));
 vi.mock("@/lib/analytics", () => ({ track, truncateReason: (e: unknown) => String(e) }));
 vi.mock("@/lib/failedImportCapture", () => ({
   captureFailedImportImages: vi.fn(() => null),
@@ -114,6 +118,7 @@ afterEach(() => {
   window.localStorage.clear();
   resetImportUsageForTest();
   onProductionHost.value = true;
+  builtFor.value = "production";
 });
 
 describe("who the meter sees", () => {
@@ -184,9 +189,16 @@ describe("every import settles once", () => {
   });
 });
 
-describe("a missing or slow meter imports normally", () => {
-  test.each(METHODS)("$method: reserve rejects (the callable doesn't exist)", async ({ start, parser }) => {
+/** The day's grace already taken by this browser (lib/importMeter `meterGrace`). */
+function graceUsedToday(count: number) {
+  const rows = Array.from({ length: count }, (_, index) => ({ id: `earlier-${index}`, method: "url", at: Date.now() - 1000 }));
+  window.localStorage.setItem("recipeprinter:import-grace:v1", JSON.stringify(rows));
+}
+
+describe("a missing or slow meter", () => {
+  test.each(METHODS)("$method: reserve rejects, and the import goes ahead on the day's grace", async ({ start, parser }) => {
     callCookPilotParser.mockRejectedValue(Object.assign(new Error("not-found"), { code: "functions/not-found" }));
+    graceUsedToday(METER_GRACE_PER_DAY - 1);
     const { result } = setup();
     act(() => start(result.current));
     await vi.waitFor(() => expect(result.current.items[0]?.status).toBe("ready"));
@@ -195,9 +207,11 @@ describe("a missing or slow meter imports normally", () => {
       "import_meter_unavailable",
       expect.objectContaining({ op: "reserve", reason: "error" }),
     );
+    expect(track).toHaveBeenCalledWith("import_meter_grace", { granted: true, usedToday: METER_GRACE_PER_DAY });
   });
 
-  test.each(METHODS)("$method: reserve takes longer than 5 seconds", async ({ start, parser }) => {
+  test.each(METHODS)("$method: reserve takes longer than its patience, with the day's grace used", async ({ start, parser }) => {
+    graceUsedToday(METER_GRACE_PER_DAY);
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     let asked: () => void = () => {};
     const reserveAsked = new Promise<void>((resolve) => (asked = resolve));
@@ -212,11 +226,14 @@ describe("a missing or slow meter imports normally", () => {
     // is real work off the fake clock, and a reserve that only goes out after
     // the 5 seconds are up lands in a later test's call list.
     await reserveAsked;
-    await vi.advanceTimersByTimeAsync(IMPORT_METER_TIMEOUT_MS - 1);
+    await vi.advanceTimersByTimeAsync(IMPORT_METER_RESERVE_PATIENCE_MS - 1);
     expect(parser).not.toHaveBeenCalled();
+    expect(result.current.items[0]?.status).toBe("parsing");
 
     await vi.advanceTimersByTimeAsync(1);
-    await vi.waitFor(() => expect(parser).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(result.current.items[0]?.errorCode).toBe("meter_unavailable"));
+    expect(parser).not.toHaveBeenCalled();
+    expect(track).toHaveBeenCalledWith("import_meter_grace", { granted: false, usedToday: METER_GRACE_PER_DAY });
     expect(track).toHaveBeenCalledWith(
       "import_meter_unavailable",
       expect.objectContaining({ op: "reserve", reason: "timeout" }),
@@ -241,7 +258,7 @@ describe("a meter call that never answers", () => {
     const unavailable = () => track.mock.calls.filter(([name]) => name === "import_meter_unavailable");
 
     const first = reserveImport({ importId: "a", method: "url" });
-    await vi.advanceTimersByTimeAsync(IMPORT_METER_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(IMPORT_METER_RESERVE_PATIENCE_MS);
     expect(await first).toMatchObject({ status: "unavailable", reason: "timeout" });
     settleImport("a", "success");
 
@@ -253,7 +270,7 @@ describe("a meter call that never answers", () => {
       expect(await next).toMatchObject({ status: "unavailable", reason: "timeout" });
       settleImport(importId, "failure");
     }
-    await vi.advanceTimersByTimeAsync(IMPORT_METER_TIMEOUT_MS * 2);
+    await vi.advanceTimersByTimeAsync(IMPORT_METER_RESERVE_PATIENCE_MS * 2);
     expect(unavailable()).toEqual([["import_meter_unavailable", { op: "reserve", reason: "timeout", stage: "call" }]]);
 
     // Once it does answer (a cold start, just slow), the meter is asked again.
@@ -307,7 +324,9 @@ describe("out of free imports", () => {
     expect(rememberedImportUsage()).toBeNull();
   });
 
-  // Rule E1: what a meter we can't reach means depends on its last answer.
+  // A meter we can't reach: a browser whose last answer was "none left" gets
+  // the limit; anyone else goes ahead on the day's grace (lib/importMeter
+  // `meterGrace`), until it's used, then gets a card to try again.
   test.each([
     { name: "last answer was none left", last: { used: 10 }, refused: true },
     { name: "last answer had imports left", last: { used: 9 }, refused: false },
@@ -326,7 +345,7 @@ describe("out of free imports", () => {
       await vi.waitFor(() => expect(onImportLimitReached).toHaveBeenCalled());
       expect(parseText).not.toHaveBeenCalled();
     } else {
-      await vi.waitFor(() => expect(parseText).toHaveBeenCalledTimes(1));
+      await vi.waitFor(() => expect(result.current.items[0]?.status).toBe("ready"));
       expect(onImportLimitReached).not.toHaveBeenCalled();
     }
   });
@@ -365,7 +384,7 @@ describe("a link or text already counted in the 30 days", () => {
       again: { kind: "text", text: " borscht 2 beets\n\nsimmer. " },
       other: { kind: "text", text: "Stew\n1 onion" },
     },
-  ] as const)("$method: still imports after the last free one is used", async ({ parser, start, again, other }) => {
+  ] as const)("$method: the same link again is let through after the last free one is used", async ({ parser, start, again, other }) => {
     const atLimit = { mode: "enforce", allowed: true, used: 10, limit: 10, nextFreeAt: Date.UTC(2099, 0, 1) };
     callCookPilotParser.mockImplementation(async (_name: string, data: { op: string }) =>
       data.op === "reserve" ? { ...atLimit, used: 9 } : { ok: true, ...atLimit },
@@ -382,10 +401,13 @@ describe("a link or text already counted in the 30 days", () => {
     stop();
 
     act(() => result.current.remove(result.current.items[0].id));
+    // With the meter out of reach, a repeat still goes ahead: it counts for
+    // nothing, so it takes none of the day's grace.
     callCookPilotParser.mockRejectedValue(new Error("offline"));
     act(() => start(result.current));
     await vi.waitFor(() => expect(parser).toHaveBeenCalledTimes(2));
     expect(onImportLimitReached).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalledWith("import_meter_grace", expect.anything());
   });
 });
 
@@ -456,8 +478,9 @@ describe("a page that hands imports off to /print", () => {
 });
 
 describe("anywhere but the real site", () => {
-  // localhost, a LAN address, a Vercel preview: all reach the production
-  // backend, so testing there must never use or record a real allowance.
+  // localhost or a LAN address with a production build: it reaches the
+  // production backend, so testing there must never use or record a real
+  // allowance.
   test.each(METHODS)("$method: imports without asking the meter", async ({ start, parser }) => {
     onProductionHost.value = false;
     const { result } = setup();
@@ -467,6 +490,21 @@ describe("anywhere but the real site", () => {
     await refreshImportUsage();
     expect(meterOps()).toEqual([]);
   });
+});
+
+test("off the real site, only a staging build counts imports, against the staging backend", () => {
+  // Staging never counted a free import (2026-12-10), so the allowance
+  // couldn't be tried there. A staging build only reaches the staging
+  // backend; a development or production build off recipeprinter.com reaches
+  // production, whose real allowances testing must never touch.
+  onProductionHost.value = false;
+  const reachable = Object.fromEntries(
+    (["staging", "development", "production"] as const).map((env) => {
+      builtFor.value = env;
+      return [env, meterReachableHere()];
+    }),
+  );
+  expect(reachable).toEqual({ staging: true, development: false, production: false });
 });
 
 describe("after buying Pro", () => {
@@ -559,5 +597,22 @@ describe("recipe-app picks count; copies of your own recipes don't", () => {
     expect(countsAsImport({ kind: "url" })).toBe(true);
     expect(countsAsImport({ kind: "text" })).toBe(true);
     expect(countsAsImport({ kind: "empty" })).toBe(false);
+  });
+});
+
+describe("which imports the meter counts, before and after Studio", () => {
+  test("before Studio a book is never metered; once live the 10 count everywhere but a bought book or a plan", () => {
+    const gate = (over: Partial<Parameters<typeof meterGateFor>[0]>) =>
+      meterGateFor({ method: "url", cookbookMode: false, clientPro: false, deployed: true, ...over });
+    for (const studioLive of [false, true]) {
+      expect(gate({ studioLive }), `cards, live=${studioLive}`).toBe("reserve");
+      expect(gate({ studioLive, clientPro: true }), `plan, live=${studioLive}`).toBe("skip");
+      expect(gate({ studioLive, cookbookMode: true, bookBought: true }), `bought book, live=${studioLive}`).toBe("skip");
+      expect(gate({ studioLive, method: "pdf" as never }), `unmetered method, live=${studioLive}`).toBe("skip");
+    }
+    expect(gate({ studioLive: false, cookbookMode: true })).toBe("skip");
+    expect(gate({ studioLive: false, override: true })).toBe("skip");
+    expect(gate({ studioLive: true, cookbookMode: true })).toBe("reserve");
+    expect(gate({ studioLive: true, override: true })).toBe("reserve");
   });
 });

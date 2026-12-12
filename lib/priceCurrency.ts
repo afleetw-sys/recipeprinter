@@ -25,7 +25,13 @@ export type PriceCurrency =
   | "USD" | "CAD" | "GBP" | "EUR" | "AUD" | "NZD" | "CNY"
   | "JPY" | "HKD" | "SGD" | "PLN" | "CHF" | "BRL";
 
-export type PricedProduct = "pro_monthly" | "pro_annual" | "cookbook" | "cookbook_pro_first";
+export type PricedProduct =
+  | "pro_monthly"
+  | "pro_annual"
+  | "cookbook"
+  | "cookbook_pro_first"
+  | "studio_monthly"
+  | "studio_annual";
 
 /**
  * Prices in hundredths of the currency's main unit, in whatever `currency`
@@ -50,33 +56,47 @@ export function localCurrenciesLive(): boolean {
 
 // Main units, laid out as the RevenueCat dashboard shows them so the two can
 // be checked against each other line by line:
-//                      monthly, annual, cookbook, Pro's first cookbook
-const DASHBOARD_PRICES: Record<PriceCurrency, [number, number, number, number]> = {
-  USD: [4.99, 39.99, 19.99, 15.99],
-  CAD: [7.49, 59.99, 29.99, 23.99],
-  GBP: [3.99, 31.99, 14.99, 11.99],
-  EUR: [4.49, 35.99, 17.49, 13.99],
-  AUD: [7.49, 59.99, 29.99, 23.99],
-  NZD: [9.49, 74.99, 36.99, 29.49],
-  CNY: [34.99, 279.99, 139.99, 111.99],
-  JPY: [850, 6600, 3300, 2640],
-  HKD: [39.99, 329.99, 164.99, 131.99],
-  SGD: [6.69, 53.99, 26.99, 21.59],
-  PLN: [20.49, 164.99, 81.99, 65.59],
-  CHF: [4.39, 34.99, 17.49, 13.99],
-  BRL: [25.99, 209.99, 104.99, 83.99],
+//                      monthly, annual, cookbook, Pro's first cookbook, Studio monthly, Studio annual
+//
+// Studio is twice Pro in every currency, rounded to that currency's usual
+// ending, so a gift's value matches across plans everywhere (cross-plan gifts,
+// decision D6). Its local prices are PROPOSED and await Amelia's approval;
+// they go into the production RevenueCat dashboard with her go-ahead, and
+// these numbers change to whatever she approves there.
+const DASHBOARD_PRICES: Record<PriceCurrency, [number, number, number, number, number, number]> = {
+  USD: [4.99, 39.99, 19.99, 15.99, 9.99, 79.99],
+  CAD: [7.49, 59.99, 29.99, 23.99, 14.99, 119.99],
+  GBP: [3.99, 31.99, 14.99, 11.99, 7.99, 63.99],
+  EUR: [4.49, 35.99, 17.49, 13.99, 8.99, 71.99],
+  AUD: [7.49, 59.99, 29.99, 23.99, 14.99, 119.99],
+  NZD: [9.49, 74.99, 36.99, 29.49, 18.99, 149.99],
+  CNY: [34.99, 279.99, 139.99, 111.99, 69.99, 559.99],
+  JPY: [850, 6600, 3300, 2640, 1700, 13200],
+  HKD: [39.99, 329.99, 164.99, 131.99, 79.99, 659.99],
+  SGD: [6.69, 53.99, 26.99, 21.59, 13.39, 107.99],
+  PLN: [20.49, 164.99, 81.99, 65.59, 40.99, 329.99],
+  CHF: [4.39, 34.99, 17.49, 13.99, 8.79, 69.99],
+  BRL: [25.99, 209.99, 104.99, 83.99, 51.99, 419.99],
 };
 
 function amountsFor(currency: PriceCurrency): Record<PricedProduct, number> {
-  const [monthly, annual, cookbook, cookbookProFirst] = DASHBOARD_PRICES[currency].map((price) =>
-    Math.round(price * 100),
+  const [monthly, annual, cookbook, cookbookProFirst, studioMonthly, studioAnnual] = DASHBOARD_PRICES[currency].map(
+    (price) => Math.round(price * 100),
   );
   return {
     pro_monthly: monthly,
     pro_annual: annual,
     cookbook,
     cookbook_pro_first: cookbookProFirst,
+    studio_monthly: studioMonthly,
+    studio_annual: studioAnnual,
   };
+}
+
+/** The built-in table's amounts for a currency RevenueCat answered in, when
+    the table has it. */
+export function tableAmountsFor(currency: string): Record<PricedProduct, number> | null {
+  return currency in DASHBOARD_PRICES ? amountsFor(currency as PriceCurrency) : null;
 }
 
 const USD_AMOUNTS = amountsFor("USD");

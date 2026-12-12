@@ -75,6 +75,27 @@ export function imageLimitMessage(
 }
 
 /**
+ * Pro and Studio's photo fair use (CookPilot `photoFairUseReachedError`,
+ * decision D14): after 200 photo imports in 30 days, up to `daily` a day.
+ * Null for any other error.
+ */
+export function imageFairUseDetails(err: unknown): { daily: number; resetsAtMs: number | null } | null {
+  const details = (err as { details?: unknown } | null)?.details as Record<string, unknown> | undefined;
+  if (!details || details.reason !== "image_fair_use_limit") return null;
+  const daily = finiteOrNull(details.limit);
+  return daily === null ? null : { daily, resetsAtMs: finiteOrNull(details.resetsAtMs) };
+}
+
+/** What a paying cook reads at photo fair use: why, and when it comes back. */
+export function imageFairUseMessage({ daily, resetsAtMs }: { daily: number; resetsAtMs: number | null }): string {
+  const when =
+    resetsAtMs === null
+      ? "tomorrow"
+      : new Date(resetsAtMs).toLocaleString(undefined, { weekday: "long", hour: "numeric", minute: "2-digit" });
+  return `You've imported a lot of photos this month, so photo imports continue at up to ${daily} a day. You can import more ${resetsAtMs === null ? when : `on ${when}`}, or paste the recipe text instead.`;
+}
+
+/**
  * What a cook filling a cookbook reads if CookPilot ever refuses a photo for
  * the hour. A book is never held to the hourly limit (Amelia, 2026-11-29), so
  * this names no limit and offers no Pro: only CookPilot's abuse ceiling, or a

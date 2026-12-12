@@ -80,13 +80,11 @@ export function CommunityGallery({
 
   return (
     <section
-      // No rule above the heading: the space is the separator. This is the
-      // ONLY thing setting the distance between the front door and the
-      // photographs, since the front door reserves no height of its own. Less
-      // than it was (5rem/10rem) once the cookbook panel came to close the
-      // front door: that much air under a second panel read as a gap, and
-      // half of it (3rem/5rem) ran the two together.
-      className="pt-[4rem] sm:pt-[7rem] flex flex-col gap-cp-3"
+      // No padding of its own: it follows the homepage's use-case cards as one
+      // section, and the page's gap between the two is the only space
+      // (Amelia, 2026-12-11). It used to carry 4rem/7rem to stand apart from
+      // the front door, which read as a hole once the cards sat in between.
+      className="flex flex-col gap-cp-3"
       aria-labelledby="rp-gallery-heading"
     >
       <Header>{heading}</Header>

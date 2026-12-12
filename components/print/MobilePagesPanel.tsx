@@ -21,6 +21,8 @@ import { useNearViewport } from "@/lib/useNearViewport";
 import { PhotoPreviewContext } from "@/lib/photoPreview";
 import type { NavItem, PageSheet } from "@/lib/usePrintSheets";
 import type { CookbookPresetId, Section } from "@/types/recipe";
+import { useStudioFieldGate } from "@/components/print/StudioFieldGate";
+import { BookDesignerIntro } from "@/components/print/BookDesigner";
 
 /** Puts the page count back in the top bar once the sheet has gone. */
 function clearPagesLift() {
@@ -191,6 +193,12 @@ export function MobilePagesPanel({
   // Organize is a mode, off each time the view opens (Amelia, 2026-11-29).
   // Recipe cards have no chapters to organize, so theirs is only the list.
   const [organizeOn, setOrganizeOn] = useState(false);
+  // Pages a customer can't design yet, as faint thumbnails.
+  // Rearranging a book is Studio's (Amelia, 2026-12-11): a held tile asks
+  // before it lifts, and refused, the Studio dialog opens and nothing moves.
+  const askStudio = useStudioFieldGate();
+  const askStudioRef = useRef(askStudio);
+  askStudioRef.current = askStudio;
   const organizing = cookbookMode && organizeOn;
   // The page as the deck draws it (app/print/page.tsx `previewDims`): a
   // cookbook's is its format's sheet, not the letter card, which is a
@@ -431,7 +439,9 @@ export function MobilePagesPanel({
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") requestClose();
+      // Not an Escape a dialog over the panel already took (the example
+      // cookbook, from the Design your cookbook section).
+      if (event.key === "Escape" && !event.defaultPrevented) requestClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -546,6 +556,10 @@ export function MobilePagesPanel({
       state.source.addEventListener("touchend", onEnd as EventListener, { passive: false });
       state.source.addEventListener("touchcancel", onCancel);
       state.timer = window.setTimeout(() => {
+        if (cookbookMode && !askStudioRef.current("chapters")) {
+          finish(false);
+          return;
+        }
         state.live = true;
         tile.classList.add("is-dragging");
         setDragging(state.id);
@@ -1057,6 +1071,7 @@ export function MobilePagesPanel({
         </p>
       )}
       <div ref={setScroller} className="recipe-pages-view__scroll">
+        {cookbookMode && !organizing && !openGroup && <BookDesignerIntro className="book-designer--pages" />}
         {openGroup ? (
           <div className="recipe-pages-view__chapter-view">
             <div className="recipe-pages-view__chapter-bar">
@@ -1154,7 +1169,9 @@ export function MobilePagesPanel({
           {!organizing && (
             <button type="button" className="recipe-pages-view__fab-button" onClick={() => setOrganizeOn(true)}>
               <GripIcon size={ICON_SIZE.md} />
-              Organize
+              {/* No crown: Organize opens for everyone, and a change in it
+                  is what asks for Studio (Amelia, 2026-12-11). */}
+              <span className="inline-flex items-center gap-1">Organize</span>
             </button>
           )}
           {addMenuOpen && (

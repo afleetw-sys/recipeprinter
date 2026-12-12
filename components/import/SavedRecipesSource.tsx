@@ -9,13 +9,14 @@ import {
   toggleSelection,
   toggleSingleSelection,
 } from "@/lib/importSelection";
-import { buildLibraryRows, copiesOfLibraryRows, type LibraryRow } from "@/lib/recipeLibrary";
+import { buildLibraryRows, copiesOfLibraryRows, normalizeSourceUrl, type LibraryRecipeDoc, type LibraryRow } from "@/lib/recipeLibrary";
 import {
   RecipeSourceList,
   type LibraryCommitRef,
   type LibraryCommitResult,
 } from "@/components/import/RecipeSourceList";
 import { BookIcon } from "@/components/icons";
+import { useLocalHistory } from "@/lib/localRecipeHistory";
 
 /**
  * The RecipePrinter tile under Recipe apps: the recipes already in the cook's
@@ -30,7 +31,8 @@ import { BookIcon } from "@/components/icons";
  * there is no context and the picks go the way CookPilot's do.
  */
 export interface SavedRecipesSourceConfig {
-  uid: string;
+  /** Null signed out, when the list is this browser's own imports. */
+  uid: string | null;
   /** The project being added to, left out of the list. */
   currentProjectId: string;
   /** Adds the copies. Free accounts may pick several here: they are
@@ -72,7 +74,8 @@ export function SavedRecipesSource({
   singleSelect = false,
   onLockedTap,
 }: {
-  uid: string;
+  /** Null signed out: the list is this browser's own imports. */
+  uid: string | null;
   /** The project being added to, left out of the list, when there is one. */
   currentProjectId?: string | null;
   /** Adds the copies. */
@@ -86,6 +89,12 @@ export function SavedRecipesSource({
   onLockedTap?: () => void;
 }) {
   const [projects, setProjects] = useState<PrintProject[] | null>(null);
+  // The recipes kept from their imports (lib/recipeLibrary), including ones
+  // whose project was never saved or was deleted: everything Your recipes
+  // lists, so a recipe they imported is always theirs to add again.
+  const [kept, setKept] = useState<Array<LibraryRecipeDoc & { id: string }>>([]);
+  // Signed out (or not yet moved into the account): this browser's imports.
+  const localHistory = useLocalHistory();
   const [error, setError] = useState<string | null>(null);
   const [queryText, setQueryText] = useState("");
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
@@ -93,9 +102,19 @@ export function SavedRecipesSource({
 
   useEffect(() => {
     let live = true;
+    if (!uid) {
+      setProjects([]);
+      return;
+    }
     void (async () => {
       try {
         const { loadPrintProjectSummaries } = await import("@/lib/printProjects");
+        const { loadLibraryRecipes } = await import("@/lib/recipeLibrary");
+        // Refused (rules without the recipes match) or failed, the saved
+        // projects still list.
+        void loadLibraryRecipes(uid)
+          .then((docs) => live && setKept(docs))
+          .catch(() => undefined);
         const summaries = await loadPrintProjectSummaries(uid);
         const ids = summaries.filter((summary) => summary.id !== currentProjectId).map((summary) => summary.id);
         const loaded = await loadProjects(uid, ids);
@@ -111,9 +130,31 @@ export function SavedRecipesSource({
 
   // One row per recipe, however many projects or copies it is in, by the same
   // rule as Your recipes on /projects (lib/recipeLibrary).
+  const inThisProject = useMemo(
+    () =>
+      new Set(
+        currentProjectId
+          ? items.flatMap((item) => {
+              const url = normalizeSourceUrl(item.originalUrl ?? item.source);
+              return url ? [url] : [];
+            })
+          : [],
+      ),
+    [items, currentProjectId],
+  );
   const rows = useMemo<Row[]>(
     () =>
-      buildLibraryRows([], projects ?? []).map((row) => ({
+      buildLibraryRows(
+        [...kept, ...localHistory.filter((entry) => !kept.some((own) => own.id === entry.id))],
+        projects ?? [],
+      )
+        // Not the ones already in the project being added to: it's left out
+        // of the projects, and its recipes are also kept as imports.
+        .filter((row) => {
+          const url = normalizeSourceUrl(row.item.originalUrl ?? row.item.source);
+          return !url || !inThisProject.has(url);
+        })
+        .map((row) => ({
         id: row.key,
         queueId: row.key,
         title: row.title,
@@ -121,7 +162,7 @@ export function SavedRecipesSource({
         searchText: row.searchText,
         row,
       })),
-    [projects],
+    [projects, kept, localHistory, inThisProject],
   );
 
   // A recipe already linked into this project is in, and can't be added twice.
@@ -203,7 +244,9 @@ export function SavedRecipesSource({
       error={error}
       emptyState={
         <p className="text-cp-caption text-ink-soft">
-          Recipes in your other saved cookbooks and recipe cards show up here.
+          {uid
+            ? "Recipes in your other saved cookbooks and recipe cards show up here."
+            : "Recipes you import on this browser show up here."}
         </p>
       }
       fallbackIcon={BookIcon}

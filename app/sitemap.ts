@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { absoluteUrl, LEGAL_LINKS, NAV_LINKS } from "@/lib/seo";
 import { SEO_LANDING_PAGES } from "@/lib/seoLandingPages";
+import { SIMPLER_PLANS_PATH, STUDIO_LIVE } from "@/lib/marketingFacts";
 
 // Honest per-page last-modified dates (YYYY-MM-DD). Search engines treat
 // <lastmod> as a recrawl hint, so it has to be truthful: bump a page's date
@@ -45,6 +46,8 @@ const staticRoutes: {
   // Buying a gift is a real search ("RecipePrinter gift card"), and the page
   // was in no nav list, so it was in no sitemap (2026-12-02).
   { path: "/gift", priority: 0.7, changeFrequency: "monthly" },
+  // The pricing change's own page exists only once Studio is live.
+  ...(STUDIO_LIVE ? [{ path: SIMPLER_PLANS_PATH, priority: 0.5, changeFrequency: "yearly" as const }] : []),
   // Indexable, but low priority and rarely changing: a policy page should be
   // findable when someone searches for it and should never outrank the product.
   ...LEGAL_LINKS.map((link) => ({

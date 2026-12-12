@@ -32,7 +32,7 @@
     "og:card": "node scripts/build-og-card.mjs"
   },
   "dependencies": {
-    "@revenuecat/purchases-js": "^1.46.0",
+    "@revenuecat/purchases-js": "1.81.0",
     "fflate": "^0.8.3",
     "firebase": "^12.15.0",
     "heic2any": "^0.0.4",

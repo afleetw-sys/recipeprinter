@@ -24,7 +24,15 @@ const CODE_SHAPE = /^[A-Za-z0-9_-]{3,40}$/;
  * `cookbook_pro_bf`) a prefilled code would only open checkout on an error.
  * The code field is still there on those for anyone who wants to try one.
  */
-const PREFILL_PRODUCT_IDS = new Set(["cookbook", "cookbook_bf"]);
+const PREFILL_PRODUCT_IDS = new Set([
+  "cookbook",
+  "cookbook_bf",
+  // Once Studio is on sale, advertised codes are percentage codes scoped to
+  // Studio, for customers who've never bought (decision D5), so a link's code
+  // opens Studio checkout already applied.
+  "studio_monthly",
+  "studio_annual",
+]);
 
 export function prefillsDiscountCode(productId: string): boolean {
   return PREFILL_PRODUCT_IDS.has(productId);

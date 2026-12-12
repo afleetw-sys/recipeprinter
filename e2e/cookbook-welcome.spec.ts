@@ -35,7 +35,7 @@ test("a new signed-out cookbook offers Save at every width", async ({ page }) =>
   ]) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    const tab = page.getByRole("tab", { name: /Cookbook/ });
+    const tab = page.getByRole("tab", { name: /cookbook/i });
     await expect(async () => {
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true", { timeout: 1_000 });

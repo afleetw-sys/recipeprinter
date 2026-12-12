@@ -7,6 +7,9 @@
  * reason, the sale banner's Claim Pro, and a plan chosen signed out. Moved out
  * of the page unchanged; its one effect only registers a window listener.
  */
+import { isStudioTrigger, STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
+import { isGeneralUpgradeTrigger, upgradeOfferFor, type UpgradeOffer } from "@/lib/upgradeOffer";
+import type { PlanId } from "@/lib/access/plans";
 import { useEffect, useRef, useState } from "react";
 import { rememberProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
@@ -36,9 +39,13 @@ export interface ProUpgradeDeps {
   photoScale: 1 | 1.1 | 0.9;
   artScale: ArtScale;
   pickTemplate: (template: RecipePrintTemplate) => void;
+  /** The plan the account is on (lib/access/plans.ts `planOf`). */
+  currentPlan: PlanId;
+  /** Working on a cookbook: a choice of plans opens on Studio. */
+  inCookbook?: boolean;
 }
 
-export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, artScale, pickTemplate }: ProUpgradeDeps) {
+export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, artScale, pickTemplate, currentPlan, inCookbook = false }: ProUpgradeDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { recipeChoice } = useRecipeChoiceStore();
   const { setProSignInCycle } = usePageDialogsStore();
@@ -71,9 +78,16 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
   /** The failed photo import whose card opened the hourly-limit paywall, for
       its "Try another way" free way (`ProFreeWay` "another_way"). */
   const imageLimitFailedIdRef = useRef<string | null>(null);
+  // Which plans this opening offers, for the plan the account is on
+  // (lib/upgradeOffer.ts). With nothing to offer (a Studio member) the
+  // dialog never opens; Pro alone is only a fallback for the type.
+  const upgradeOffer: UpgradeOffer =
+    upgradeOfferFor(proUpgradeTrigger, currentPlan, undefined, inCookbook) ?? { plans: ["pro"], start: "pro", layout: "single" };
+  const upgradePlan = upgradeOffer.start;
+  const upgradeGeneral = isGeneralUpgradeTrigger(proUpgradeTrigger);
   /** The dialog's words, given what the page knows about which free ways
       (lib/proUpgradeCopy `ProFreeWay`) it can take right now. */
-  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay">) => proUpgradeCopy(
+  const proUpgradeDialogCopyFor = (freeWays: Pick<ProLockDetail, "swappable" | "soloable" | "anotherWay" | "reusable" | "exampleBook">) => upgradePlan === "studio" && upgradeOffer.layout !== "choice" ? studioUpgradeCopy(isStudioTrigger(proUpgradeTrigger) ? proUpgradeTrigger : STUDIO_TRIGGERS.general) : proUpgradeCopy(
     proUpgradeLockReasons,
     proUpgradeTrigger,
     // Read when the dialog renders: the refusal that opened it has just
@@ -118,6 +132,9 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
    * this function no longer branches on sign-in state at all.
    */
   function openProUpgradeDialog(trigger: string) {
+    // Nothing to sell (a Studio member, or a Pro member at a Pro feature):
+    // no dialog at all (Amelia, 2026-12-10).
+    if (!upgradeOfferFor(trigger, currentPlan)) return;
     setProUpgradeTrigger(trigger);
     setProSignInCycle(undefined);
     track("paywall_viewed", { trigger, ...printPaywallReason(trigger) });
@@ -143,8 +160,8 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
    * succeeds (see `onAuthenticated` inside the dialog, and the intent-
    * spending effect below for the case where sign-in reloads the page).
    */
-  function handleProSignInRequired(cycle: ProBillingCycle) {
-    rememberProUpgradeIntent(proUpgradeTrigger, cycle);
+  function handleProSignInRequired(cycle: ProBillingCycle, plan?: "pro" | "studio") {
+    rememberProUpgradeIntent(proUpgradeTrigger, cycle, plan);
   }
 
   /** The dialog's "go back to free" link: puts back the Pro choices that
@@ -157,5 +174,5 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     });
   }
 
-  return { revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, openImageLimitPaywall, imageLimitFailedIdRef, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopyFor, handleProSignInRequired };
+  return { upgradePlan, upgradeOffer, upgradeGeneral, revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, openImageLimitPaywall, imageLimitFailedIdRef, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopyFor, handleProSignInRequired };
 }

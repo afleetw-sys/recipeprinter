@@ -16,10 +16,14 @@ import { useProPurchase } from "./useProPurchase";
  */
 
 // `vi.mock` is hoisted above the imports, so the spy has to be too.
-const { purchaseRecipePrinterPro } = vi.hoisted(() => ({ purchaseRecipePrinterPro: vi.fn() }));
+const { purchaseRecipePrinterPro, purchaseRecipePrinterStudio } = vi.hoisted(() => ({
+  purchaseRecipePrinterPro: vi.fn(),
+  purchaseRecipePrinterStudio: vi.fn(),
+}));
 vi.mock("@/lib/recipePrinterPurchases", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/recipePrinterPurchases")>()),
   purchaseRecipePrinterPro,
+  purchaseRecipePrinterStudio,
 }));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn(), truncateReason: (e: unknown) => String(e) }));
 
@@ -45,6 +49,7 @@ function setup(proActive: boolean) {
 
 afterEach(() => {
   purchaseRecipePrinterPro.mockReset();
+  purchaseRecipePrinterStudio.mockReset();
 });
 
 describe("useProPurchase", () => {
@@ -152,5 +157,72 @@ describe("useProPurchase as a signed-in account", () => {
     await act(() => alreadyPro.result.current.purchaseProAndContinue("monthly", onSettledAgain));
     expect(purchaseRecipePrinterPro).not.toHaveBeenCalled();
     expect(onSettledAgain).toHaveBeenCalledWith("already-active");
+  });
+});
+
+/**
+ * Studio (lib/studioProduct.ts). Checkout lets a customer hold two
+ * subscriptions at once (sandbox experiment 2, 2026-12-10), so the hook is the
+ * guard: a paying Pro member is sent to change plan in the portal (D16), and
+ * only someone without a paid plan reaches Studio checkout.
+ */
+describe("useProPurchase, Studio", () => {
+  type Held = { id: "pro" | "studio"; store?: string };
+  function holding(...held: Held[]): CustomerInfo {
+    const entitlements = Object.fromEntries(
+      held.map(({ id, store = "rc_billing" }) => [
+        id,
+        { identifier: id, isActive: true, willRenew: true, productIdentifier: `${id}_monthly`, expirationDate: null, store },
+      ]),
+    );
+    return { entitlements: { active: entitlements, all: entitlements } } as unknown as CustomerInfo;
+  }
+  function setupWith(info: CustomerInfo) {
+    return renderHook(() =>
+      useProPurchase({
+        customerInfo: info,
+        setCustomerInfo: vi.fn(),
+        markCustomerInfoVerified: vi.fn(),
+        cookPilotUser: { uid: "user-1", email: null } as never,
+        showToast: vi.fn(),
+        clearToast: vi.fn(),
+        onFreshPurchase: vi.fn(),
+      }),
+    );
+  }
+
+  test.each([
+    ["a paying Pro member", holding({ id: "pro" }), "switch-plan"],
+    ["a Studio member", holding({ id: "studio" }), "already-active"],
+    ["a Studio member who also kept Pro", holding({ id: "pro" }, { id: "studio" }), "already-active"],
+  ] as const)("never opens Studio checkout for %s", async (_who, info, outcome) => {
+    const { result } = setupWith(info);
+    const onSettled = vi.fn();
+    await act(() => result.current.purchaseProAndContinue("monthly", onSettled, { plan: "studio" }));
+    expect(purchaseRecipePrinterStudio).not.toHaveBeenCalled();
+    expect(purchaseRecipePrinterPro).not.toHaveBeenCalled();
+    expect(onSettled).toHaveBeenCalledWith(outcome);
+  });
+
+  test.each([
+    ["someone with no plan", holding()],
+    // A promotional Pro has no subscription to change, so Studio is bought.
+    ["someone with promotional Pro", holding({ id: "pro", store: "promotional" })],
+  ] as const)("checks out Studio for %s", async (_who, info) => {
+    purchaseRecipePrinterStudio.mockResolvedValue({ customerInfo: holding({ id: "studio" }), cancelled: false });
+    const { result } = setupWith(info);
+    const onSettled = vi.fn();
+    await act(() => result.current.purchaseProAndContinue("annual", onSettled, { plan: "studio" }));
+    expect(purchaseRecipePrinterStudio).toHaveBeenCalledWith(expect.objectContaining({ userId: "user-1", cycle: "annual" }));
+    expect(purchaseRecipePrinterPro).not.toHaveBeenCalled();
+    expect(onSettled).toHaveBeenCalledWith("purchased");
+  });
+
+  test("a Studio member choosing Pro is already covered: Studio includes Pro", async () => {
+    const { result } = setupWith(holding({ id: "studio" }));
+    const onSettled = vi.fn();
+    await act(() => result.current.purchaseProAndContinue("monthly", onSettled));
+    expect(purchaseRecipePrinterPro).not.toHaveBeenCalled();
+    expect(onSettled).toHaveBeenCalledWith("already-active");
   });
 });

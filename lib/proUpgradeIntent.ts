@@ -42,6 +42,9 @@ export interface ProUpgradeIntent {
       (`purchase_started`, etc.) can be understood in the same context. */
   trigger: string;
   cycle: ProBillingCycle;
+  /** The plan chosen with it (lib/upgradeOffer.ts). Missing on an intent
+      stored before Studio, which was always Pro's. */
+  plan?: "pro" | "studio";
 }
 
 interface StoredProUpgradeIntent extends ProUpgradeIntent {
@@ -54,10 +57,11 @@ interface StoredProUpgradeIntent extends ProUpgradeIntent {
 
 /** Records the plan a signed-out cook chose, waiting on the sign-in that
  *  will let checkout for it actually start. */
-export function rememberProUpgradeIntent(trigger: string, cycle: ProBillingCycle): void {
+export function rememberProUpgradeIntent(trigger: string, cycle: ProBillingCycle, plan?: "pro" | "studio"): void {
   localStore.setJson(PRO_UPGRADE_INTENT_KEY, {
     trigger,
     cycle,
+    ...(plan ? { plan } : {}),
     at: Date.now(),
     returnTo: currentPagePath(),
   } satisfies StoredProUpgradeIntent);
@@ -88,7 +92,9 @@ export function proUpgradeIntentReturnPath(now = Date.now()): string | null {
 export function peekProUpgradeIntent(now = Date.now()): ProUpgradeIntent | null {
   const intent = localStore.getJson<StoredProUpgradeIntent>(PRO_UPGRADE_INTENT_KEY);
   if (!intent || !Number.isFinite(intent.at) || now - intent.at > PRO_UPGRADE_INTENT_TTL_MS) return null;
-  return { trigger: intent.trigger, cycle: intent.cycle };
+  return intent.plan === "pro" || intent.plan === "studio"
+    ? { trigger: intent.trigger, cycle: intent.cycle, plan: intent.plan }
+    : { trigger: intent.trigger, cycle: intent.cycle };
 }
 
 /** The plan to resume checkout with, spending the intent if present.
@@ -99,7 +105,10 @@ export function takeProUpgradeIntent(now = Date.now()): ProUpgradeIntent | null 
   if (!intent) return null;
   forgetProUpgradeIntent();
   const expired = !Number.isFinite(intent.at) || now - intent.at > PRO_UPGRADE_INTENT_TTL_MS;
-  return expired ? null : { trigger: intent.trigger, cycle: intent.cycle };
+  if (expired) return null;
+  return intent.plan === "pro" || intent.plan === "studio"
+    ? { trigger: intent.trigger, cycle: intent.cycle, plan: intent.plan }
+    : { trigger: intent.trigger, cycle: intent.cycle };
 }
 
 /**

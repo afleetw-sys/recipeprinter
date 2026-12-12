@@ -142,6 +142,50 @@ export const UndoIcon = (p: IconProps) => (
   </Base>
 );
 
+/** Start over: a circle that turns back to its start. Same construction
+    as Lucide's rotate-ccw (ISC). The homepage's cookbook demo uses it. */
+export const ReplayIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
+  </Base>
+);
+
+/** Pause and play, for the homepage's cookbook demo. Same construction as
+    Lucide's pause and play (ISC). */
+export const PauseIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="6" y="4" width="4" height="16" rx="1" />
+    <rect x="14" y="4" width="4" height="16" rx="1" />
+  </Base>
+);
+
+export const PlayIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M6 3l14 9-14 9V3z" />
+  </Base>
+);
+
+/** Full screen and back, for the homepage's cookbook demo. Same construction
+    as Lucide's maximize and minimize (ISC). */
+export const ExpandIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+    <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+    <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+    <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+  </Base>
+);
+
+export const ShrinkIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+    <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+    <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+    <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+  </Base>
+);
+
 export const ArrowRightIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 12h14" />
@@ -508,6 +552,32 @@ export const AlertIcon = (p: IconProps) => (
     <path d="M10.3 4.3a2 2 0 013.4 0l7 11.9A2 2 0 0119 19.2H5a2 2 0 01-1.7-3L10.3 4.3z" />
     <path d="M12 9.5v4" />
     <path d="M12 16.3v.6" />
+  </Base>
+);
+
+/** A wall calendar: a week planned ahead. */
+export const CalendarIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+    <path d="M3.5 10h17" />
+    <path d="M8 3v4" />
+    <path d="M16 3v4" />
+  </Base>
+);
+
+/** A heart: the people a recipe is for. */
+export const HeartIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" />
+  </Base>
+);
+
+/** A four-pointed sparkle: something of your own invention. */
+export const SparkleIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9-1.9 5.6-1.9-5.6-5.6-1.9 5.6-1.9z" />
+    <path d="M18.5 16v4" />
+    <path d="M16.5 18h4" />
   </Base>
 );
 

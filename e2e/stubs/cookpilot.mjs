@@ -60,6 +60,15 @@ createServer((req, res) => {
     });
     return;
   }
+  // The import meter, answered as switched off so imports go through. Imports
+  // never fail open (rule E1), so without this every import here would stop
+  // at "couldn't check your free imports". Specs that test the meter mock it
+  // in the page, before a call gets this far.
+  if (req.method === "POST" && /\/recipePrinterImportMeter$/.test(req.url ?? "")) {
+    req.resume();
+    req.on("end", () => send(res, 200, { result: { mode: "off", allowed: true, reason: "off" } }));
+    return;
+  }
   if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" });
   if (req.headers["x-recipeprinter-parser-secret"] !== SECRET) return send(res, 401, { error: "Unauthorized" });
   req.resume();

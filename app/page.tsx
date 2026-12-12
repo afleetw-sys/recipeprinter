@@ -1,7 +1,7 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PrinterWorkspace } from "@/components/PrinterWorkspace";
-import { HomeGallery, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
+import { HomeGallery, HomeHeadline, HomeKindProvider, HomeKindTabs, HomeSubhead, HomeUseCases } from "@/components/HomeKind";
 import { homeJsonLd } from "@/lib/seo";
 
 // The homepage is a focused utility: understand what RecipePrinter does and
@@ -61,19 +61,7 @@ export default function Home() {
                 headline long enough to wrap does it on the same edges the card
                 below ends on. */}
             <h1 className="text-cp-hero font-extrabold tracking-[-0.04em] leading-[1.05]">
-              Print the recipes{" "}
-              {/* Clay type. docs/color-roles.md gives everything
-                  non-interactive that should catch the eye to clay, and this
-                  is a phrase to look at rather than a thing to click.
-                  Clay on this background is 3.44:1, which is under the 4.5:1
-                  body text answers to and over the 3:1 that LARGE text does.
-                  This headline is 800 weight at 44px on a desktop and 28px on
-                  a phone, both well past the 18.66px bold that counts as
-                  large, so it holds here and nowhere smaller. The
-                  design-system audit bans clay as a word outright because that
-                  is the right default; this one line is allowlisted there, by
-                  its exact text, with the same reasoning. */}
-              <span className="text-[var(--cp-accent-warm)]">worth making again.</span>
+              <HomeHeadline />
             </h1>
             {/* Its own measure, narrower than the headline's: centred text is
                 read by finding the start of each line, and the full 860px
@@ -97,7 +85,10 @@ export default function Home() {
         {/* Below the tool, never above it: what other people printed is an
             argument for staying, not the reason a visitor came. Renders
             nothing at all until there are photographs to show. */}
-        <div className="max-w-content mx-auto pb-cp-7">
+        {/* What people make with it, then photographs of what they made:
+            both below the tool, both following the tab. */}
+        <div className="max-w-content mx-auto flex flex-col gap-cp-7 pt-cp-7 pb-cp-7">
+          <HomeUseCases />
           <HomeGallery />
         </div>
         </HomeKindProvider>

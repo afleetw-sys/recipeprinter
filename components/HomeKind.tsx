@@ -2,8 +2,10 @@
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { CommunityGallery } from "@/components/CommunityGallery";
+import { OverviewGrid } from "@/components/seo/OverviewGrid";
+import { HOME_USE_CASES } from "@/lib/homeUseCases";
 import { COMMUNITY_PHOTOS, COOKBOOK_PHOTOS } from "@/lib/communityGallery";
-import { preloadCookbookHero } from "@/lib/cookbookHero";
+import { preloadCookbookDemo } from "@/lib/cookbookDemo";
 
 /** Which kind of project the front door is about to start. Recipe cards is
     the default and asks for nothing; Cookbook is the one-project, $19.99,
@@ -39,13 +41,54 @@ export function useHomeKind() {
   return shared ?? { kind, setKind };
 }
 
+/** The hero's headline, following the tab. Server-rendered as the recipe
+    cards line, which is what search engines and a first paint get.
+    Clay type. docs/color-roles.md gives everything non-interactive that
+    should catch the eye to clay, and this is a phrase to look at rather than
+    a thing to click. Clay on this background is 3.44:1, under the 4.5:1 body
+    text answers to and over the 3:1 that LARGE text does. The headline is
+    800 weight at 44px on a desktop and 28px on a phone, both well past the
+    18.66px bold that counts as large, so it holds here and nowhere smaller.
+    The design-system audit bans clay as a word outright because that is the
+    right default; these two lines are allowlisted there, by their exact
+    text, with the same reasoning. */
+export function HomeHeadline() {
+  const { kind } = useHomeKind();
+  return kind === "cookbook" ? (
+    <>
+      Make a cookbook{" "}
+      <span className="text-[var(--cp-accent-warm)]">worth keeping.</span>
+    </>
+  ) : (
+    <>
+      Print the recipes{" "}
+      <span className="text-[var(--cp-accent-warm)]">worth making again.</span>
+    </>
+  );
+}
+
 /** The hero's second line. Server-rendered as the recipe-cards sentence, which
     is what search engines and a first paint get. */
 export function HomeSubhead() {
   const { kind } = useHomeKind();
   return kind === "cookbook"
-    ? <>Make a printed cookbook from the recipes your family cooks.</>
+    ? <>Turn recipes from websites, social media, photos and recipe apps into a personalized cookbook.</>
     : <>Turn web and social recipe links into printable recipe cards for your kitchen.</>;
+}
+
+/** Three ideas for whichever thing the tab makes, as the guide pages' icon
+    cards (lib/homeUseCases.ts). */
+export function HomeUseCases() {
+  const { kind } = useHomeKind();
+  const { heading, items } = HOME_USE_CASES[kind];
+  return (
+    <section aria-labelledby="home-use-cases" className="flex flex-col gap-cp-5">
+      <h2 id="home-use-cases" className="text-cp-section-sm font-extrabold tracking-[-0.03em]">
+        {heading}
+      </h2>
+      <OverviewGrid key={kind} items={items} />
+    </section>
+  );
 }
 
 /** The photo strip under the front door, showing whichever thing the tab makes. */
@@ -72,7 +115,7 @@ export function HomeGallery() {
  * picking between two states. It is measured off the active button's own box,
  * since the two labels aren't the same width. Same technique as
  * `SegmentedControl`'s thumb (components/Controls.tsx); not reused directly
- * because these tabs carry their own padding, dimming and "New" badge.
+ * because these tabs carry their own padding and dimming.
  */
 export function HomeKindTabs() {
   const { kind, setKind } = useHomeKind();
@@ -108,10 +151,11 @@ export function HomeKindTabs() {
     };
   }, [kind]);
 
-  // The Cookbook tab's photo, fetched while the page sits idle so the tab
-  // opens with it already there. One photo of about 50KB, and skipped for
-  // anyone who has asked their browser to save data. Hovering, focusing or
-  // pressing the tab starts it sooner if idle hasn't come yet.
+  // The Cookbook tab demo's first frame, fetched while the page sits idle so
+  // the tab opens with it already there. One poster of 30 to 75KB, never the
+  // video, and skipped for anyone who has asked their browser to save data.
+  // Hovering, focusing or pressing the tab starts it sooner if idle hasn't
+  // come yet.
   useEffect(() => {
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     if (connection?.saveData) return;
@@ -119,8 +163,8 @@ export function HomeKindTabs() {
     let timer: number | undefined;
     const schedule = () => {
       // Safari has no requestIdleCallback.
-      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(preloadCookbookHero, { timeout: 3000 });
-      else timer = window.setTimeout(preloadCookbookHero, 1000);
+      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(preloadCookbookDemo, { timeout: 3000 });
+      else timer = window.setTimeout(preloadCookbookDemo, 1000);
     };
     if (document.readyState === "complete") schedule();
     else window.addEventListener("load", schedule, { once: true });
@@ -151,11 +195,10 @@ export function HomeKindTabs() {
         />
       )}
       <button type="button" role="tab" aria-selected={kind === "cards"} onClick={() => setKind("cards")} className={tabClass(kind === "cards")}>
-        Recipe cards
+        Print recipes
       </button>
-      <button type="button" role="tab" aria-selected={kind === "cookbook"} onClick={() => setKind("cookbook")} onPointerEnter={preloadCookbookHero} onPointerDown={preloadCookbookHero} onFocus={preloadCookbookHero} className={tabClass(kind === "cookbook")}>
-        Cookbook
-        <span className="rp-new-badge">New</span>
+      <button type="button" role="tab" aria-selected={kind === "cookbook"} onClick={() => setKind("cookbook")} onPointerEnter={preloadCookbookDemo} onPointerDown={preloadCookbookDemo} onFocus={preloadCookbookDemo} className={tabClass(kind === "cookbook")}>
+        Make a cookbook
       </button>
     </div>
   );

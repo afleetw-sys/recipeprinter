@@ -3,6 +3,8 @@
 import { PAPRIKA_EXPORT_GROUPS } from "@/lib/paprikaExportSteps";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
+import { useLocalHistory } from "@/lib/localRecipeHistory";
+import { rememberedRecipeAppsSource, rememberRecipeAppsSource, type RecipeAppsSourceId } from "@/lib/recipeAppsSource";
 import { LogoMark } from "@/components/Logo";
 import { CookPilotImportSource, prewarmCookPilotImport } from "@/components/CookPilotRecipePicker";
 import { SavedRecipesSource, useSavedRecipesSource } from "@/components/import/SavedRecipesSource";
@@ -64,7 +66,7 @@ export { prewarmCookPilotImport };
  * produce are namespaced by source so they can never collide.
  */
 
-type SourceId = "cookpilot" | "paprika" | "saved";
+type SourceId = RecipeAppsSourceId;
 
 /** A page about one app's export opens straight on that app's file instead of
     the list of apps (see `primarySource`). Paprika is the only one so far. */
@@ -151,10 +153,8 @@ async function filesInFolder(folder: FileSystemDirectoryEntry): Promise<PaprikaE
 }
 
 // Which source was last open, so returning to this tab picks up where the cook
-// left off instead of making them re-enter it every time. Module-scoped for the
-// same reason the libraries themselves are: the panel unmounts on every tab
-// change.
-let lastOpenSource: SourceId | null = null;
+// left off instead of making them re-enter it every time. Kept outside the
+// panel, which unmounts on every tab change (lib/recipeAppsSource).
 
 /** A field error with, when there is one, the button that does what it says
     to do next. */
@@ -492,10 +492,10 @@ export function RecipeAppsPanel({
   // elsewhere; it reopens the Paprika file only if one is still loaded.
   const [source, setSource] = useState<SourceId | null>(() =>
     primarySource
-      ? lastOpenSource === "paprika" && cachedPaprikaLibrary()
+      ? rememberedRecipeAppsSource() === "paprika" && cachedPaprikaLibrary()
         ? "paprika"
         : null
-      : lastOpenSource,
+      : rememberedRecipeAppsSource(),
   );
   // Paprika holds ONE library at a time, so there is nothing to choose between
   // on this screen: the button opens the system file dialog and the next
@@ -513,17 +513,21 @@ export function RecipeAppsPanel({
   const [helpOpen, setHelpOpen] = useState(false);
 
   // Skips the first run: the count arrives as 0 on mount, and reacting to that
-  // would throw away the source `lastOpenSource` had just restored.
+  // would throw away the source it had just restored.
   const seenReselects = useRef(reselects);
   useEffect(() => {
     if (seenReselects.current === reselects) return;
     seenReselects.current = reselects;
     setSource(null);
-    lastOpenSource = null;
+    rememberRecipeAppsSource(null);
   }, [reselects]);
   // Bumped when the open Paprika file changes, so the row below re-reads it.
   const [libraryNonce, setLibraryNonce] = useState(0);
   const { user, ready } = useCookPilotAuth();
+  // Signed out, the recipes this browser imported (lib/localRecipeHistory)
+  // are Your recipes until they sign in (Amelia, 2026-12-11).
+  const localHistory = useLocalHistory();
+  const yourRecipes = ready && (Boolean(user) || localHistory.length > 0);
   // /print hands in its own handler, tied to the print job it would resume. On
   // every other page "upgrade to Pro" opens the same dialog right here, rather
   // than sending the cook off to /account to find it.
@@ -539,7 +543,7 @@ export function RecipeAppsPanel({
   const effectiveSingleSelect = singleSelect ?? (selfCheckedSingleRecipeOnly && !proJustActivated);
 
   function open(next: SourceId | null) {
-    lastOpenSource = next;
+    rememberRecipeAppsSource(next);
     setSource(next);
   }
 
@@ -736,7 +740,7 @@ export function RecipeAppsPanel({
     open("paprika");
   }
 
-  if (source === "saved" && ready && user) {
+  if (source === "saved" && yourRecipes) {
     return (
       <div className="flex flex-col gap-cp-4">
         <button
@@ -748,7 +752,7 @@ export function RecipeAppsPanel({
           {primarySource ? "Back" : "Recipe apps"}
         </button>
         <SavedRecipesSource
-          uid={user.uid}
+          uid={user?.uid ?? null}
           currentProjectId={savedRecipes?.currentProjectId}
           onAdd={savedRecipes?.onAdd ?? onAddRecipes}
           items={items}
@@ -847,7 +851,7 @@ export function RecipeAppsPanel({
         />
         {/* The cook's own recipes stay a press away when signed in, but
             quietly: the export is what this page is for. */}
-        {ready && user && (
+        {yourRecipes && (
           <button type="button" className="btn-ghost btn-compact self-start" onClick={() => open("saved")}>
             <LogoMark size={16} rounded={4} />
             Your RecipePrinter recipes
@@ -906,10 +910,10 @@ export function RecipeAppsPanel({
         {/* The cook's own recipes, from their other RecipePrinter projects:
             one more app to bring recipes from. Whenever they're signed in, on
             every page (Amelia, 2026-11-22). */}
-        {ready && user && (
+        {yourRecipes && (
           <IntegrationCard
             name="RecipePrinter"
-            description="From your cookbooks and recipe cards."
+            description={user ? "From your cookbooks and recipe cards." : "Recipes you've imported on this browser."}
             icon={<LogoMark size={26} rounded={7} />}
             action="Choose recipes"
             onOpen={() => open("saved")}

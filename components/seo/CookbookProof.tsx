@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PriceText } from "@/components/PriceText";
 import { CustomerQuote } from "@/components/seo/CustomerQuote";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
+import { STUDIO_LIVE } from "@/lib/marketingFacts";
 import { FEATURE_IMAGES, LANDING_IMAGE_QUALITY } from "@/lib/seoAssets";
 
 /**
@@ -63,10 +64,15 @@ export function CookbookProof({
       ),
     },
     {
-      title: "Pay once, print anywhere.",
+      // Not "Download once": with Studio you download whenever you like,
+      // and once read as a one-time step you had to get right (Amelia,
+      // 2026-12-11).
+      title: STUDIO_LIVE ? "Print it anywhere." : "Pay once, print anywhere.",
       text: (
         <PriceText>
-          {`${COOKBOOK_PRICE_FALLBACK} gets you the cookbook as a PDF you keep. Print it at home or take it to a print shop or an online book printer as many times as you want, and just pay them for the printing.`}
+          {STUDIO_LIVE
+            ? "Studio gets you a print-ready PDF of your cookbook. Print it at home, or take it to a print shop or an online book printer, as many times as you like, and just pay them for the printing."
+            : `${COOKBOOK_PRICE_FALLBACK} gets you the cookbook as a PDF you keep. Print it at home or take it to a print shop or an online book printer as many times as you want, and just pay them for the printing.`}
         </PriceText>
       ),
     },
@@ -75,11 +81,20 @@ export function CookbookProof({
       // cookbook, edited as long as you like, and a new cookbook is its own
       // purchase (Amelia, 2026-11-18). "Download the new copy" read like a
       // second book for free.
-      title: "Yours to keep editing.",
+      // With Studio, editing comes with the subscription, so "yours to
+      // keep editing" sold nothing (Amelia, 2026-12-11): the pages built for
+      // you are the reason instead.
+      title: STUDIO_LIVE ? "The book pages are made for you." : "Yours to keep editing.",
       text: (
         <>
-          Add next year&rsquo;s recipes to the same cookbook and download it again at no extra cost. Each new
-          cookbook is its own purchase.
+          {STUDIO_LIVE ? (
+            <>Pick a theme and the cover, table of contents, chapters and page numbers are made for you, ready to change however you like.</>
+          ) : (
+            <>
+              Add next year&rsquo;s recipes to the same cookbook and download it again at no extra cost. Each new
+              cookbook is its own purchase.
+            </>
+          )}
         </>
       ),
     },

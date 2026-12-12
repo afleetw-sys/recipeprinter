@@ -364,6 +364,9 @@ export type ImportFailureCode =
   | "decode_failed"
   | "too_large"
   | "backend_unavailable"
+  // The import meter couldn't be reached, so a new import wasn't started:
+  // it never fails open (Amelia, 2026-12-11). Trying again asks it again.
+  | "meter_unavailable"
   // CookPilot refused the call and this browser can't get an App Check token
   // (reCAPTCHA failing on its connection). Not our outage, not the input.
   | "security_check"

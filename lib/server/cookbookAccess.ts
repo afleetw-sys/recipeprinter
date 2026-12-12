@@ -133,9 +133,10 @@ export async function hasCookbookUnlock(
 /**
  * Whether this account may download this cookbook (lib/access/plans.ts): the
  * book's own unlock first, so a bought book never depends on anything else
- * being readable, then the account's plans, looked up only when a plan could
- * grant a download at all. Either lookup throwing is "couldn't ask", never
- * "no".
+ * being readable, then the account's plans (Studio downloads every book,
+ * whether or not Studio is on sale, so a rollback never takes it away). An
+ * unlock that couldn't be read still lets a Studio member through; otherwise
+ * a lookup throwing is "couldn't ask", never "no".
  */
 export async function mayDownloadCookbook({
   bookUnlocked,
@@ -144,10 +145,18 @@ export async function mayDownloadCookbook({
   bookUnlocked: () => Promise<boolean>;
   entitlementIds: () => Promise<readonly string[]>;
 }): Promise<boolean> {
-  if (await bookUnlocked()) return true;
-  if (!somePlanIncludes("book_download")) return false;
-  const owned = ownershipFromEntitlementIds(await entitlementIds());
-  return canUse(owned, { kind: "book_download" }, { kind: "book", bought: false });
+  let unlockError: unknown = null;
+  try {
+    if (await bookUnlocked()) return true;
+  } catch (error) {
+    unlockError = error;
+  }
+  if (somePlanIncludes("book_download")) {
+    const owned = ownershipFromEntitlementIds(await entitlementIds());
+    if (canUse(owned, { kind: "book_download" }, { kind: "book", bought: false })) return true;
+  }
+  if (unlockError !== null) throw unlockError;
+  return false;
 }
 
 /** The book id inside a render request, if the payload carries a usable one. */

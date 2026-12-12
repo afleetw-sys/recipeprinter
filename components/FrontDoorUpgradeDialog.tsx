@@ -5,6 +5,7 @@ import { markImportsUnlimited, rememberedImportUsage } from "@/lib/importMeter";
 import { IMPORT_LIMIT_TRIGGER, proUpgradeCopy } from "@/lib/proUpgradeCopy";
 import { useStandaloneProUpgrade } from "@/lib/useStandaloneProUpgrade";
 import type { ProBillingCycle } from "@/lib/proProduct";
+import type { PaidPlan } from "@/lib/upgradeOffer";
 
 /**
  * The Pro upgrade dialog on pages with no editor (the homepage, the SEO
@@ -22,12 +23,15 @@ export function FrontDoorUpgradeDialog({
   trigger,
   spent = false,
   signInFor,
+  signInPlan,
 }: {
   openSignal: number;
   trigger: string;
   spent?: boolean;
   /** Reopened to finish a sign-in for this plan (`FrontDoorUpgradeHost`). */
   signInFor?: ProBillingCycle;
+  /** The plan that sign-in was for. */
+  signInPlan?: PaidPlan;
 }) {
   // Which wording this opening uses is decided when it opens and then left
   // alone. `spent` changes underneath an open dialog (a purchase clears the
@@ -41,6 +45,7 @@ export function FrontDoorUpgradeDialog({
     spentAtOpen ? IMPORT_LIMIT_TRIGGER : triggerAtOpen,
     spentAtOpen ? proUpgradeCopy([], IMPORT_LIMIT_TRIGGER, rememberedImportUsage()) : undefined,
     signInFor,
+    signInPlan,
   );
 
   // Opens once per press, and only then. This used to list `openProUpgrade`

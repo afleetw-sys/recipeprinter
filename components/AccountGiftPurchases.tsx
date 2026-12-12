@@ -1,5 +1,7 @@
 "use client";
 
+import { STUDIO_LIVE } from "@/lib/studioProduct";
+import { giftTitle } from "@/lib/giftProduct";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
@@ -87,7 +89,7 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
             <p className="mt-cp-4 text-cp-body font-bold text-ink">Know someone who loves to cook?</p>
             {/* They make the book; the gift is what lets them (Amelia, 2026-12-02). */}
             <p className="mt-cp-1 max-w-[28rem] text-cp-small text-ink-soft">
-              Gift a cookbook they can make or a year of Pro. You get a gift card to print or text right away.
+              {STUDIO_LIVE ? "Give them cookbooks of their own or a year of recipe cards, paid once with nothing to renew." : "Gift a cookbook they can make or a year of Pro."} You get a gift card to print or text right away.
             </p>
             <Link href="/gift" className="btn btn-secondary btn-compact mt-cp-4">
               Gift RecipePrinter
@@ -102,7 +104,7 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
               >
                 <span className="min-w-0">
                   <span className="block truncate text-cp-small font-bold text-ink">
-                    {gift.kind === "cookbook" ? "A cookbook" : "A year of Pro"}
+                    {giftTitle(gift.kind)}
                     {gift.toName ? ` for ${gift.toName}` : ""}
                   </span>
                   <span className="block text-cp-caption text-ink-soft">{STATUS[gift.status]}</span>
@@ -140,7 +142,7 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
             compact
             heading={
               <h2 id="purchased-gift-title" className="text-cp-dialog-title font-bold tracking-tight">
-                {showing.kind === "cookbook" ? "A cookbook" : "A year of Pro"}
+                {giftTitle(showing.kind)}
                 {showing.toName ? ` for ${showing.toName}` : ""}
               </h2>
             }

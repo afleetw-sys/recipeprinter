@@ -12,6 +12,8 @@ import { CheckIcon, ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import { PREVIEW_RULE, PRO_PREVIEW_RULE } from "@/components/CookbookWelcomeDialog";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
+import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
 
 /** A printed cookbook's cover (Amelia, 2026-11-22): the thing being made,
     not an open page. The book sits in the middle of the photo, which is what
@@ -131,6 +133,10 @@ export function MakeCookbookDialog({
             with what a free book holds under it in the same box. */}
         {partner ? (
           <PartnerCookbookPrice className="cookbook-tour__price !mt-0" />
+        ) : STUDIO_LIVE ? (
+          <div className="cookbook-tour__price !mt-0">
+            <StudioCookbookPrice />
+          </div>
         ) : (
         <div className="cookbook-tour__price !mt-0">
           {/* The Pro first-book price alone, no struck-through regular price

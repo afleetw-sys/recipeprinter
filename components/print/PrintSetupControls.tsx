@@ -7,6 +7,7 @@ import type { PrintCardSize } from "@/components/RecipeCardPrint";
 import { BOOK_PHOTO_OPTIONS, PHOTO_STYLE_OPTIONS, PhotoStylePreview, type PhotoChoice } from "@/components/print/photoStyle";
 import { PhotoStyleTip, type PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import type { Access } from "@/lib/access/plans";
+import { StudioCrown } from "@/components/print/StudioFieldGate";
 
 interface PrintSetupControlsProps {
   cookbookMode: boolean;
@@ -164,6 +165,13 @@ export function PrintSetupControls({
                   />
                   <PhotoStylePreview id={option.id} />
                   <span className="recipe-photo-style__tile-label">{option.short}</span>
+                  {(option.id === "full" || option.id === "above") && (
+                    <StudioCrown
+                      tool="layout"
+                      variant="overlay"
+                      tooltip={option.id === "full" ? "Full-page photos are part of Studio" : "Photos above the recipe are part of Studio"}
+                    />
+                  )}
                 </SelectTile>
               ))}
             </div>

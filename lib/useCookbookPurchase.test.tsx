@@ -35,7 +35,7 @@ vi.mock("@/lib/cookbookUnlocks", async (importOriginal) => ({
 }));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn(), truncateReason: (e: unknown) => String(e) }));
 
-function setup(cookPilotUser: User | null, isPartner: boolean | null = false) {
+function setup(cookPilotUser: User | null, isPartner: boolean | null = false, ownsStudio = false) {
   const onSignInRequired = vi.fn();
   const hook = renderHook(() =>
     useCookbookPurchase({
@@ -44,6 +44,7 @@ function setup(cookPilotUser: User | null, isPartner: boolean | null = false) {
       projectId: "book-1",
       offer: FULL_PRICE_COOKBOOK_OFFER,
       isPartner,
+      ownsStudio,
       showToast: vi.fn(),
       clearToast: vi.fn(),
       onFreshPurchase: vi.fn(),
@@ -135,5 +136,18 @@ describe("useCookbookPurchase", () => {
       expect(partner.result.current.cookbookAccessStatus).toBe("unlocked");
       partner.unmount();
     }
+  });
+
+  test("Studio downloads a book it never bought, without recording an unlock, and only while it lasts", async () => {
+    const studio = setup({ uid: "studio-1", email: null } as User, false, true);
+    await waitFor(() => expect(studio.result.current.cookbookAccessStatus).toBe("locked"));
+    expect(studio.result.current.cookbookLocked).toBe(false);
+    await expect(studio.result.current.cookbookAccessReady()).resolves.toBe(true);
+    expect(unlockPartnerCookbooks).not.toHaveBeenCalled();
+    expect(purchaseRecipePrinterCookbook).not.toHaveBeenCalled();
+    studio.unmount();
+    const ended = setup({ uid: "studio-1", email: null } as User, false, false);
+    await waitFor(() => expect(ended.result.current.cookbookLocked).toBe(true));
+    ended.unmount();
   });
 });

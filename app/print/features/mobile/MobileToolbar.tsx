@@ -5,6 +5,7 @@
  * its tools, and Print under them.
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
+import { ProBadge } from "@/components/ProBadge";
 import type { JSX } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { PAGE_SETTINGS_TAB_ENABLED } from "@/app/print/features/config";
@@ -44,10 +45,16 @@ export interface MobileToolbarProps {
   printBlocked: boolean;
   printSpinner: boolean;
   cookbookLocked: boolean;
+  /** Download sells Studio (usePrintActions `downloadSellsStudio`): the
+      button says Download with a Studio tag, not "Buy & download". */
+  downloadSellsStudio?: boolean;
+  /** A book started before Studio: Download offers it once or Studio,
+      so the button just says Download (lib/access/plans downloadOffer). */
+  bookOrStudio?: boolean;
   handleDownloadCards: (output: ExportOutput) => Promise<void>;
 }
 
-export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, handleDownloadCards }: MobileToolbarProps) {
+export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, downloadSellsStudio = false, bookOrStudio = false, handleDownloadCards }: MobileToolbarProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardDownloadBusy } = usePrintOutputStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -210,7 +217,11 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
         ) : (
           <PrintIcon size={ICON_SIZE.md} />
         )}
-        {cookbookLocked ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
+        {cookbookLocked && downloadSellsStudio ? (
+          <>
+            Download <ProBadge variant="inline" plan="studio" tooltip="Downloading a cookbook is part of Studio" />
+          </>
+        ) : cookbookLocked && !bookOrStudio ? (hasGiftCredit ? "Unlock & download" : "Buy & download") : cookbookMode ? "Download" : "Print"}
       </button>
       )}
       {!cookbookMode && (
