@@ -1,6 +1,42 @@
 "use client";
 
+import { announceProChanged } from "@/lib/proWelcome";
 import { authenticatedProManagementUrl } from "@/lib/recipePrinterPurchases";
+
+/** How long after opening the portal a return to this page still reads the plan again. */
+const WATCH_MS = 30 * 60_000;
+/** Reads after each return: RevenueCat hears of a change from Stripe some
+ *  seconds after the portal shows it done, so the first read can be early. */
+const FOLLOW_UP_READS_MS = [4_000, 12_000, 30_000];
+
+let watchUntilMs = 0;
+let followUps: number[] = [];
+let listening = false;
+
+function onReturn() {
+  if (document.visibilityState !== "visible") return;
+  if (Date.now() > watchUntilMs) {
+    document.removeEventListener("visibilitychange", onReturn);
+    listening = false;
+    return;
+  }
+  followUps.forEach((timer) => window.clearTimeout(timer));
+  announceProChanged();
+  followUps = FOLLOW_UP_READS_MS.map((delay) => window.setTimeout(announceProChanged, delay));
+}
+
+/**
+ * The plan is changed in the portal's own tab, where this page can't see it.
+ * Every page holding a plan already reads it again on `announceProChanged`, so
+ * a return to this tab announces one (and a few more while RevenueCat catches
+ * up): Pro to Studio, a cancel or a new period shows without a reload.
+ */
+function watchForPlanChange() {
+  watchUntilMs = Date.now() + WATCH_MS;
+  if (listening) return;
+  listening = true;
+  document.addEventListener("visibilitychange", onReturn);
+}
 
 /**
  * Opens RevenueCat's customer portal for this account's subscription, where a
@@ -37,6 +73,7 @@ export async function openPlanPortal({
   if (tab) {
     tab.opener = null;
     tab.location.href = url;
+    watchForPlanChange();
   } else {
     window.location.href = url;
   }
