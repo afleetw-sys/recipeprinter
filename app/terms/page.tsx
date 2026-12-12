@@ -319,8 +319,10 @@ export default function TermsPage() {
               <li>
                 <strong>RecipePrinter Pro.</strong> Pro applies to your whole
                 account and includes every print theme, 4×6 card printing,
-                prints without RecipePrinter branding, and the other recipe-card
-                tools for as long as the subscription is active.
+                prints without RecipePrinter branding, unlimited imports, and the
+                other recipe-card tools for as long as the subscription is
+                active. Photo imports on Pro and Studio are subject to fair use:
+                after 200 in any 30 days, up to 30 a day until those 30 days end.
               </li>
               <li>
                 <strong>RecipePrinter Studio.</strong> Studio applies to your
@@ -344,8 +346,8 @@ export default function TermsPage() {
               </li>
               <li>
                 <strong>Gifts.</strong> You can buy Gift a Cookbook, which gives
-                two months of RecipePrinter Studio, or Gift a Year of
-                RecipePrinter, which gives twelve months of RecipePrinter Pro. A
+                two months of RecipePrinter Studio, or Gift a Year of Pro, which
+                gives twelve months of RecipePrinter Pro. A
                 gift is a one-time purchase that does not renew. You receive a
                 gift card with a code, and you deliver it yourself: we do not
                 contact the person you are giving it to. They redeem the code on

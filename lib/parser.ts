@@ -19,7 +19,7 @@ import { BLOCKED_REMEDY, joinedLinksMessage, searchPageMessage, unwrapRedirectUr
 import { errorParts } from "@/lib/friendlyErrors";
 import { anonymousOwnerId } from "@/lib/anonymousOwner";
 import type { ImportFailureCode } from "@/lib/analytics";
-import { BOOK_PHOTOS_PAUSED_MESSAGE, imageLimitDetails, imageLimitMessage } from "@/lib/imageImportQuota";
+import { BOOK_PHOTOS_PAUSED_MESSAGE, imageFairUseDetails, imageFairUseMessage, imageLimitDetails, imageLimitMessage } from "@/lib/imageImportQuota";
 import { noteImportTiming, routeTimingFrom } from "@/lib/importTiming";
 import type { BotWallVendor, ParseResponse, Recipe } from "@/types/recipe";
 
@@ -315,6 +315,9 @@ function classifyError(
   // Per-caller hourly quota reached (e.g. "Image parsing limit of N per hour").
   // Fundamentally different from a bad input: waiting fixes it, and telling the
   // cook to re-shoot a perfectly good photo is actively wrong.
+  // Pro and Studio's photo fair use: a daily pace, not a bad input or Pro.
+  const fairUse = code.includes("resource-exhausted") ? imageFairUseDetails(err) : null;
+  if (fairUse) return new ImportError(imageFairUseMessage(fairUse), "rate_limited");
   if (code.includes("resource-exhausted") && /limit|per hour/i.test(message)) {
     // The photo-import limit says how many the hour allowed and when it
     // resets, so the cook hears exactly that instead of "a little while".
@@ -700,7 +703,7 @@ export async function parseImages(
     // deploy that ignored `forCookbook` showed a cook filling a book "You've
     // already done 10 image imports this hour"; this holds whatever the
     // backend does.
-    if (forCookbook && friendly.code === "rate_limited") {
+    if (forCookbook && friendly.code === "rate_limited" && !imageFairUseDetails(err)) {
       throw new ImportError(BOOK_PHOTOS_PAUSED_MESSAGE, "rate_limited", friendly.meta, { offersPro: false });
     }
     // The hourly photo limit is the one failure Pro gets past. Outside a book
