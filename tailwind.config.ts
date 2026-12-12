@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 import layouts from "./lib/breakpoints.json";
 
 // RecipePrinter mirrors CookPilot's real design system so the two read as siblings.
@@ -31,16 +32,6 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      // The app's layouts (lib/breakpoints.ts), as variants: `compact:` is the
-      // phone layout, `expanded:` the desktop one, `touch:` any touch screen.
-      // Use them for anything that follows the layout, such as a dialog that
-      // becomes a sheet. `sm:` and `lg:` stay for content that reflows with
-      // the width. Added after the defaults, so they win a tie with `sm:`.
-      screens: {
-        compact: { raw: layouts.compact },
-        expanded: { raw: layouts.expanded },
-        touch: { raw: layouts.touch },
-      },
       colors: {
         // Brand + neutrals, each reading its token (see :root in globals.css).
         ink: {
@@ -159,7 +150,19 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // The app's layouts (lib/breakpoints.ts), as variants: `compact:` is the
+    // phone layout, `expanded:` the desktop one, `touch:` any touch screen.
+    // Use them for anything that follows the layout, such as a dialog that
+    // becomes a sheet; `sm:` and `lg:` stay for content that reflows with the
+    // width. Variants, not `screens`: a screen written as a raw query makes
+    // Tailwind drop every `max-*` and `min-*` variant in the app.
+    plugin(({ addVariant }) => {
+      addVariant("compact", `@media ${layouts.compact}`);
+      addVariant("expanded", `@media ${layouts.expanded}`);
+      addVariant("touch", `@media ${layouts.touch}`);
+    }),
+  ],
 };
 
 export default config;
