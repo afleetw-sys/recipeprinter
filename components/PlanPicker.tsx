@@ -132,18 +132,22 @@ function OnePlan({ plan, price: { amount, note, was } }: { plan: PaidPlan; price
 }
 
 /**
- * Monthly, a switch, Yearly, and what yearly saves (Amelia, 2026-12-10,
- * after a pricing page she liked): one control for both plans. The words
- * either side pick their period too.
+ * Monthly, a switch, Yearly (Amelia, 2026-12-10, after a pricing page she
+ * liked): one control for both plans. The words either side pick their
+ * period too. `showSavings` adds what yearly saves; only the pricing and
+ * account pages ask for it. The upgrade dialog doesn't (Amelia,
+ * 2026-12-12): its prices already show the saving.
  */
 export function BillingToggle({
   cycle,
   onCycle,
   disabled = false,
+  showSavings = false,
 }: {
   cycle: ProBillingCycle;
   onCycle: (cycle: ProBillingCycle) => void;
   disabled?: boolean;
+  showSavings?: boolean;
 }) {
   const { annualSavingsPercent, studioAnnualSavingsPercent } = useVisitorPrices();
   const low = Math.min(annualSavingsPercent, studioAnnualSavingsPercent);
@@ -163,7 +167,7 @@ export function BillingToggle({
       <button type="button" className="billing-toggle__label" aria-hidden tabIndex={-1} data-on={cycle === "annual" || undefined} onClick={() => pick("annual")}>
         Yearly
       </button>
-      {high > 0 && <span className="billing-toggle__save" data-on={cycle === "annual" || undefined}>{low === high ? `Save ${high}%` : `Save up to ${high}%`}</span>}
+      {showSavings && high > 0 && <span className="billing-toggle__save" data-on={cycle === "annual" || undefined}>{low === high ? `Save ${high}%` : `Save up to ${high}%`}</span>}
     </div>
   );
 }
