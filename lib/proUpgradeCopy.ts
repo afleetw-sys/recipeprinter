@@ -448,7 +448,7 @@ export function proUpgradeCopy(
   // moment, and it isn't what was clicked.
   if (trigger === REMOVE_BRANDING_TRIGGER) {
     return {
-      title: "Upgrade to print without our branding",
+      title: 'Remove "Printed with RecipePrinter" from your prints',
       benefits: [NO_BRANDING_BENEFIT, ...PRO_BENEFITS.filter((b) => b !== NO_BRANDING_BENEFIT)],
       ...splitBenefits([], NO_BRANDING_BENEFIT),
       ctaLabel: "Get Pro and continue",

@@ -50,7 +50,7 @@ export const PRO_BENEFIT_BY_REASON: Record<ProLockReason, string> = {
 export const COOKBOOK_DISCOUNT_BENEFIT = "20% off your first cookbook";
 // Not "no watermark": the free line is a quiet footer, not a watermark, and
 // the wording shouldn't talk the free tier down.
-export const NO_BRANDING_BENEFIT = "No RecipePrinter branding on your prints";
+export const NO_BRANDING_BENEFIT = 'No "Printed with RecipePrinter" on your prints';
 /** Links and text are unlimited on Pro; photos stay paced by the hour. */
 export const UNLIMITED_IMPORTS_BENEFIT = "Unlimited imports";
 
