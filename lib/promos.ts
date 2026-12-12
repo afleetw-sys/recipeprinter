@@ -30,7 +30,9 @@ export type Promo = {
 export const PROMOS: Promo[] = [
   {
     id: "from-paprika-2026",
-    enabled: true,
+    // Dropped with Studio (Amelia, 2026-12-11): the code is deactivated in
+    // RevenueCat when Studio goes live, so the banner goes with this release.
+    enabled: false,
     slugs: ["paprika-to-cookbook", "print-paprika-recipes"],
     text: "Coming from Paprika? Use code FROMPAPRIKA for 25% off your cookbook through Dec 13.",
     linkPhrase: "FROMPAPRIKA",
