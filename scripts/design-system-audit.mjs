@@ -428,6 +428,34 @@ for (const target of cssTargets) {
   }
 }
 
+/**
+ * The layout queries (lib/breakpoints.json), spelled out by hand in the CSS.
+ *
+ * CSS can't import a variable into `@media`, so the phone and desktop blocks
+ * of print.css and globals.css each repeat one of these queries. They have to
+ * stay exact copies: a block whose query drifted would lay out one device with
+ * half of each layout. Any `@media` that mentions the device-size test must
+ * equal one of the named queries, with or without `screen and` on each part.
+ */
+{
+  const named = JSON.parse(fs.readFileSync(path.join(root, "lib/breakpoints.json"), "utf8"));
+  const normalise = (query) =>
+    query
+      .split(",")
+      .map((part) => part.trim().replace(/^screen and /, "").replace(/\s+/g, " "))
+      .join(", ");
+  const known = new Set(Object.values(named).map(normalise));
+  for (const file of ["app/globals.css", "app/print/print.css"]) {
+    const lines = scannableLines(file, fs.readFileSync(path.join(root, file), "utf8"));
+    lines.forEach((line, index) => {
+      const query = line.match(/@media\s+([^{]*device-(?:width|height)[^{]*)\{/)?.[1];
+      if (query && !known.has(normalise(query))) {
+        report(path.join(root, file), index + 1, "this layout query is not one of lib/breakpoints.json's: copy it exactly");
+      }
+    });
+  }
+}
+
 if (failures.length) {
   console.error("Design-system audit failed:\n");
   console.error(failures.map((failure) => `  ${failure}`).join("\n"));

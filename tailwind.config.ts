@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import layouts from "./lib/breakpoints.json";
 
 // RecipePrinter mirrors CookPilot's real design system so the two read as siblings.
 // Source of truth: the :root tokens in app/globals.css.
@@ -30,6 +31,16 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      // The app's layouts (lib/breakpoints.ts), as variants: `compact:` is the
+      // phone layout, `expanded:` the desktop one, `touch:` any touch screen.
+      // Use them for anything that follows the layout, such as a dialog that
+      // becomes a sheet. `sm:` and `lg:` stay for content that reflows with
+      // the width. Added after the defaults, so they win a tie with `sm:`.
+      screens: {
+        compact: { raw: layouts.compact },
+        expanded: { raw: layouts.expanded },
+        touch: { raw: layouts.touch },
+      },
       colors: {
         // Brand + neutrals, each reading its token (see :root in globals.css).
         ink: {
