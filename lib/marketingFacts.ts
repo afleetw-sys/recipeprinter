@@ -37,9 +37,14 @@ export const STUDIO_MONTHLY_PRICE = STUDIO_PRICE_FALLBACKS.monthly;
 export const STUDIO_ANNUAL_PRICE = STUDIO_PRICE_FALLBACKS.annual;
 /** "$9.99 a month or $79.99 a year" */
 export const STUDIO_PRICE_SENTENCE = `${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year`;
-/** What Studio adds over Pro, for "Studio adds …". */
+/** What Studio adds over Pro, for "Studio adds …". Recipes first: other
+    cookbook makers charge more for a bigger book, and Studio doesn't. */
 export const STUDIO_INCLUDES_PHRASE =
-  "unlimited cookbook downloads, custom covers and chapters, and flexible cookbook layouts";
+  "unlimited recipes and downloads in every cookbook, custom covers and chapters, and flexible cookbook layouts";
+/** Studio's price doesn't grow with the book. Said once per cookbook page,
+    where the cost is (lib/seoLandingPages.ts). The printer's price still
+    does, which each of those pages says beside it. */
+export const STUDIO_ANY_SIZE_SENTENCE = "It's the same price however many recipes your book holds.";
 /** "Gift a Cookbook" keeps the old book price after launch: two months of Studio. */
 export const GIFT_COOKBOOK_PRICE = COOKBOOK_PRICE_FALLBACK;
 /** The address and title of the page that explains the change. */
