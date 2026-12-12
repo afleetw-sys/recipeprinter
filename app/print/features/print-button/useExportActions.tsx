@@ -229,7 +229,10 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
    * downloading it.
    */
   function currentExportProject(meta: ProjectMeta = projectMeta.meta): PrintProject | null {
-    if (!items?.length) return null;
+    // A book with no recipes yet still downloads: its cover and front pages
+    // are the book so far (Amelia, 2026-12-11). This used to return nothing,
+    // and Download did nothing at all.
+    if (!items) return null;
     /**
      * Two fields the SAVE carries and a render must not, dropped here by name
      * rather than by having been forgotten — which is what they were before

@@ -223,14 +223,6 @@ export function usePrintActions({ arrivedByHandoff, printBlocked, cookbookMode, 
     // handlePrint, which now clears the gate and exports. Signed out, the
     // hook asks for sign-in instead of opening checkout.
     void purchaseCookbookAndContinue((freshPurchase) => {
-      // Bought before it has any recipes: there's nothing to print yet, so
-      // say what comes next instead of opening an empty export.
-      if (recipeCount === 0) {
-        if (freshPurchase && cookPilotUser) void handleSaveProject();
-        setToastTone("info");
-        setToastMessage("Your cookbook is paid for. Add recipes, then print it.");
-        return;
-      }
       if (freshPurchase) setCookbookJustPurchased(true);
       // Buying a book is asking us to keep it.
       //
