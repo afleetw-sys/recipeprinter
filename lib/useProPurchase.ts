@@ -8,6 +8,7 @@ import { track, truncateReason } from "@/lib/analytics";
 import { friendlyPurchaseSetupError } from "@/lib/friendlyErrors";
 import {
   currentAccountUser,
+  AlreadySubscribedError,
   hasPaidProSubscription,
   hasProEntitlement,
   hasStudioEntitlement,
@@ -185,6 +186,11 @@ export function useProPurchase({
       announceProWelcome();
       onSettled("purchased");
     } catch (error) {
+      // Checkout's own fresh read found the plan already paid for.
+      if (error instanceof AlreadySubscribedError) {
+        onSettled(error.outcome);
+        return;
+      }
       // See the same catch in usePremiumTemplatePurchase/useCookbookPurchase:
       // a charge that clears upstream and then throws here would otherwise
       // leave no event at all.

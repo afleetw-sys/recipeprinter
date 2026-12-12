@@ -944,13 +944,47 @@ export async function purchaseRecipePrinterPro({
 }): Promise<{ customerInfo: CustomerInfo; cancelled: boolean }> {
   loadStripeEarly();
   const purchases = await getPurchases(userId);
-  const [rcPackage] = await Promise.all([packageForPro(purchases, userId, cycle), purchases.preload()]);
+  const [rcPackage] = await Promise.all([
+    packageForPro(purchases, userId, cycle),
+    purchases.preload(),
+    refuseSecondSubscription(purchases, "pro"),
+  ]);
   return checkout(purchases, rcPackage, email, {
     product: "recipeprinter",
     offer: "pro",
     cycle,
     ...(cycle === "monthly" && isBlackFridayLive() ? { discount: "black_friday" } : {}),
   });
+}
+
+/**
+ * Checkout was about to sell a plan this account already pays for, or Studio
+ * to a paying Pro member (who changes plan in the portal instead).
+ * `useProPurchase` turns it into "already-active" or "switch-plan".
+ */
+export class AlreadySubscribedError extends Error {
+  constructor(readonly outcome: "already-active" | "switch-plan") {
+    super(outcome === "switch-plan" ? "Change to Studio from your Pro plan." : "This plan is already on your account.");
+    this.name = "AlreadySubscribedError";
+  }
+}
+
+/**
+ * The last word before a subscription checkout opens, read fresh here rather
+ * than trusted from the page: a page whose own read of the account failed holds
+ * nothing, and would otherwise sell a second subscription on top of the first.
+ */
+async function refuseSecondSubscription(
+  purchases: Awaited<ReturnType<typeof getPurchases>>,
+  plan: "pro" | "studio",
+): Promise<void> {
+  const info = await purchases.getCustomerInfo();
+  // Only a paid plan: a promotional grant (a gift, a partner) has nothing
+  // behind it to charge twice, and its holder may subscribe ahead of its end.
+  const studio = info.entitlements.active[RECIPEPRINTER_STUDIO_ENTITLEMENT_ID];
+  const paidStudio = hasStudioEntitlement(info) && studio?.store !== "promotional";
+  if (paidStudio || (plan === "pro" && hasPaidProSubscription(info))) throw new AlreadySubscribedError("already-active");
+  if (plan === "studio" && hasPaidProSubscription(info)) throw new AlreadySubscribedError("switch-plan");
 }
 
 /**
@@ -976,6 +1010,7 @@ export async function purchaseRecipePrinterStudio({
   const [offering] = await Promise.all([
     offeringFor(purchases, userId, RECIPEPRINTER_STUDIO_OFFERING_ID),
     purchases.preload(),
+    refuseSecondSubscription(purchases, "studio"),
   ]);
   const rcPackage = findPackage(offering, studioPackageId(cycle), studioProductId(cycle));
   if (!rcPackage) throw new Error("Studio isn't ready to buy yet.");
