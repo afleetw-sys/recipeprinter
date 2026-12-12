@@ -5,11 +5,32 @@ import { navigateAfterOverlayHistory } from "@/lib/useBackDismiss";
 import { Dialog } from "@/components/Dialog";
 import { CrownIcon, ICON_SIZE, XIcon } from "@/components/icons";
 
+const WELCOME = {
+  pro: {
+    title: "You're on Pro",
+    body: "Every theme, every card size, and printing several recipes at once are yours now.",
+  },
+  studio: {
+    title: "You're on Studio",
+    body: "Everything in Pro, plus cookbooks you can design, download and print.",
+  },
+} as const;
+
 /**
- * "You're on Pro": shown once, right after a Pro purchase, or after redeeming a
- * gifted year, when it sends them home to start (Amelia, 2026-12-02).
+ * "You're on Pro" or "You're on Studio": shown once, right after a purchase,
+ * or after redeeming a gift, when it sends them home to start (Amelia,
+ * 2026-12-02). It names the plan bought (Amelia, 2026-12-11).
  */
-export function ProWelcomeDialog({ onClose, gift = false }: { onClose: () => void; gift?: boolean }) {
+export function ProWelcomeDialog({
+  onClose,
+  gift = false,
+  plan = "pro",
+}: {
+  onClose: () => void;
+  gift?: boolean;
+  plan?: "pro" | "studio";
+}) {
+  const words = WELCOME[plan];
   const router = useRouter();
   return (
     <Dialog
@@ -25,11 +46,11 @@ export function ProWelcomeDialog({ onClose, gift = false }: { onClose: () => voi
       <div className="flex items-center gap-2 pr-8">
         <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
         <h2 id="pro-welcome-title" className="text-cp-dialog-title font-extrabold tracking-tight">
-          You&apos;re on Pro
+          {words.title}
         </h2>
       </div>
       <p className="text-cp-body text-ink-soft">
-        Every theme, every card size, and printing several recipes at once are yours now.
+        {words.body}
       </p>
       {gift ? (
         // Home on the far side of the dialog's own history pop, which would

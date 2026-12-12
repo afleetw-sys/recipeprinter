@@ -19,6 +19,7 @@ export function ProWelcomeHost() {
   return (
     <ProWelcomeDialog
       gift={open.gift}
+      plan={open.plan ?? "pro"}
       onClose={() => {
         setOpen(null);
         announceProChanged();

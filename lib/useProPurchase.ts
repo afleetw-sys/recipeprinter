@@ -183,7 +183,7 @@ export function useProPurchase({
       // A link's code is spent once it's been used at checkout.
       if ("discountCode" in result && result.discountCode) forgetDiscountCode();
       onFreshPurchase();
-      announceProWelcome();
+      announceProWelcome({ plan });
       onSettled("purchased");
     } catch (error) {
       // Checkout's own fresh read found the plan already paid for.
