@@ -158,7 +158,7 @@ export function useStandaloneProUpgrade(
     // /pricing, a Studio member either button): say so, rather than a button
     // that does nothing.
     const sells =
-      upgradeOfferFor(trigger, current) ?? (picked?.plan === "studio" ? upgradeOfferFor(STUDIO_TRIGGERS.general, current) : null);
+      upgradeOfferFor(trigger, current) ?? ((picked?.plan ?? signInPlan) === "studio" ? upgradeOfferFor(STUDIO_TRIGGERS.general, current) : null);
     if (!sells && current !== "free") {
       setProMessage(current === "studio" ? "Studio is already on your account, with everything in Pro." : "Pro is already on your account.");
       return;
@@ -167,7 +167,7 @@ export function useStandaloneProUpgrade(
     // Coming back to finish a sign-in is not another look at the paywall.
     if (!signInFor) track("paywall_viewed", { trigger });
     setOpen(true);
-  }, [trigger, signInFor, current]);
+  }, [trigger, signInFor, signInPlan, current]);
   // Studio chosen on a page whose own door offers a Pro member nothing:
   // Studio's general door, which offers them the switch.
   const doorOffer =
