@@ -167,7 +167,14 @@ async function boughtHereRecently(projectId: string | undefined): Promise<boolea
   return cookbookBoughtHereRecently(projectId);
 }
 
-async function renderPdf(request: RenderRequest): Promise<RenderedPdf> {
+/** What the browser already knows about this account's right to download
+    every book: Studio, which the PDF route only sees once the webhook's
+    copy of it lands. */
+export interface CookbookDownloadAccess {
+  accountDownloadsEveryBook?: boolean;
+}
+
+async function renderPdf(request: RenderRequest, access: CookbookDownloadAccess = {}): Promise<RenderedPdf> {
   const idToken = await currentIdToken();
   let response = await postRender(request, idToken);
   let body: ErrorBody = {};
@@ -179,10 +186,15 @@ async function renderPdf(request: RenderRequest): Promise<RenderedPdf> {
     if (refreshed) response = await postRender(request, refreshed);
   }
 
-  // Bought on this device minutes ago and refused: the webhook's unlock hasn't
-  // landed yet. Keep asking for a while rather than telling a cook who just
-  // paid that their book isn't on their account.
-  if (response.status === 403 && idToken && (await boughtHereRecently(request.project.id))) {
+  // Bought on this device minutes ago, or Studio in the browser, and refused:
+  // the webhook's copy hasn't landed yet. Keep asking for a while rather than
+  // telling a cook who just paid that their book isn't on their account, as a
+  // card download does for Pro (lib/cardExport.ts). The server still decides.
+  if (
+    response.status === 403 &&
+    idToken &&
+    (access.accountDownloadsEveryBook || (await boughtHereRecently(request.project.id)))
+  ) {
     for (const delay of JUST_BOUGHT_RETRY_DELAYS_MS) {
       await new Promise((resolve) => setTimeout(resolve, delay));
       response = await postRender(request, (await currentIdToken()) ?? idToken);
@@ -373,6 +385,7 @@ export async function prepareCookbookPages(
   /** Bind the covers into the pages: one file, no separate cover. Only
       meaningful for a preset that would otherwise ship a wrap. */
   coversInline = false,
+  access: CookbookDownloadAccess = {},
 ): Promise<PreparedCookbookPages> {
   onProgress?.("preparing");
   // The renderer is on the server, so every image in the book has to be a URL
@@ -390,7 +403,7 @@ export async function prepareCookbookPages(
     fileName,
     photoFinish,
     ...(inline ? { coversInline: true } : {}),
-  });
+  }, access);
   return {
     project,
     preset,
@@ -404,6 +417,7 @@ export async function prepareCookbookCover(
   pages: PreparedCookbookPages,
   coverSheet?: CoverSheetSpec,
   onProgress?: (progress: CookbookPdfProgress) => void,
+  access: CookbookDownloadAccess = {},
 ): Promise<PreparedPdfFile | null> {
   const resolved = getCookbookPreset(pages.preset);
   if (!COVER_WRAP_ENABLED || !resolved.wrapRequired || pages.coversInline) return null;
@@ -430,7 +444,7 @@ export async function prepareCookbookCover(
     coverSheet,
     sheet: { widthIn: geometry.sheetWidthIn, heightIn: geometry.sheetHeightIn },
     fileName,
-  });
+  }, access);
   return {
     name: fileName,
     downloadUrl: wrap.downloadUrl,
