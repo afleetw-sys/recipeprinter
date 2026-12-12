@@ -5063,6 +5063,13 @@ textarea.recipe-page-fields__input {
     padding-inline: 13px;
   }
 
+  /* Print spans a phone's bar, and stops at --cp-action-max on the phone
+     layout's bigger screens (an 11-inch iPad), centred under the tools. */
+  .recipe-mobile-actions > .recipe-print-split--wide {
+    max-width: var(--cp-action-max);
+    margin-inline: auto;
+  }
+
   /* An off/excluded toggle keeps its plain icon but gets a diagonal strike
      through it, rather than swapping in a separate "disabled" icon asset.
      Bold and full-contrast (not a faint hairline) so "off" reads at a
