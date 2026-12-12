@@ -8,6 +8,7 @@ import { ProBadge } from "@/components/ProBadge";
 import type { JSX } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
+import { ImportsUncountedHere } from "@/components/ImportUsageBadge";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
 import { ICON_SIZE, PrintIcon, DownloadIcon, SpinnerIcon } from "@/components/icons";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
@@ -29,6 +30,8 @@ export interface HeaderPaneProps {
   handlePrint: (options?: { deferred?: boolean; }) => Promise<void>;
   printSpinner: boolean;
   cookbookLocked: boolean;
+  /** Imports here don't count toward the free allowance (`ImportsUncountedHere`). */
+  importsUncounted: boolean;
   /** Download sells Studio (usePrintActions `downloadSellsStudio`): the
       button says Download with a Studio tag, not "Buy & download". */
   downloadSellsStudio?: boolean;
@@ -40,11 +43,11 @@ export interface HeaderPaneProps {
   handleNavigateHome: () => void;
 }
 
-export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome }: HeaderPaneProps) {
+export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome }: HeaderPaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { coolPrint, cardDownloadBusy } = usePrintOutputStore();
   return (
-    <>
+    <ImportsUncountedHere.Provider value={importsUncounted}>
       {/* The header sits in its own wrapper so `.recipe-print-page` stays a
           two-row grid (topbar, then the deck's `1fr` row). Keep it to two
           children. A signed-out cook is asked to make an account when they
@@ -61,7 +64,6 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveCon
             finishes it.
           */
           lead={renderProUpgradeButton("header")}
-          hideUsageBadge={cookbookMode}
           actions={
               <>
                 {/* How this project stands, to the LEFT of the action rather
@@ -170,6 +172,6 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveCon
           onNavigateHome={() => handleNavigateHome()}
         />
       </div>
-    </>
+    </ImportsUncountedHere.Provider>
   );
 }

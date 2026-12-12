@@ -21,6 +21,7 @@ import { BookPageSlot } from "@/components/print/PageRail";
 import { PendingDelete } from "@/lib/book/deletion";
 import { RecipeCardInlineEdit } from "@/lib/recipeCardLayout";
 import { CookbookExampleHost } from "@/components/print/BookDesigner";
+import { ImportsUncountedHere } from "@/components/ImportUsageBadge";
 import { useAddDialogStore, useAddTargetStore, useBookSettingsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface DeckPaneProps {
@@ -146,7 +147,7 @@ export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpg
   const projectMeta = useProjectMetaStore();
   const queue = useQueueStore();
   return (
-    <>
+    <ImportsUncountedHere.Provider value={access.can({ kind: "unlimited_imports" })}>
       {cookbookMode && <CookbookExampleHost />}
       {/* Center: large preview of the selected page */}
       <PrintDeck
@@ -351,6 +352,6 @@ export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpg
         chapterBlankAddLabel={chapterBlankAddRecipeLabel({ cookbookMode, recipeCount, bookCapReached, gift: hasGiftCredit })}
         renderAllPages={renderAllPages || cardDeckDrawn}
       />
-    </>
+    </ImportsUncountedHere.Provider>
   );
 }
