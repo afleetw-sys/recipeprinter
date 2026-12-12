@@ -165,7 +165,13 @@ export function PrintSetupControls({
                   />
                   <PhotoStylePreview id={option.id} />
                   <span className="recipe-photo-style__tile-label">{option.short}</span>
-                  {option.id === "full" && <StudioCrown tool="layout" variant="overlay" tooltip="Full-page photos are part of Studio" />}
+                  {(option.id === "full" || option.id === "above") && (
+                    <StudioCrown
+                      tool="layout"
+                      variant="overlay"
+                      tooltip={option.id === "full" ? "Full-page photos are part of Studio" : "Photos above the recipe are part of Studio"}
+                    />
+                  )}
                 </SelectTile>
               ))}
             </div>

@@ -1376,10 +1376,10 @@ function PrintPage() {
     onRemoveBranding: brandHidden ? undefined : () => openProUpgradeDialog(REMOVE_BRANDING_TRIGGER),
   });
   // Every page's photo controls and the book-wide photo settings (app/print/features/photos).
-  const { recipePhotoShown, setRecipePhotoMode, showNewPhoto, renderPageImagePicker, elementPhotoCrop, setRecipePhotoChoice, photoStyleTip, dismissPhotoStyleTip, setBookShowSourceUrl, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, renderCoverPhotoControl, renderImagePagePhotoControl, bookPhotoStyle, applyBookPhotoStyle, setAllShowPhoto } = usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, photoStyle, bookPhotoAbove, sections, photoDialogSignal, clearPhotoDialogSignal, bookSectionImages, showEmptyFields, activeRecipeId, keepEditingRef, openPhotoDialog, ownPhotosOnly, photoModeFor, setMobileDrawer, setBookSheet, setSidePanelsHidden, coverPhotoCandidates, previewDims, importedBookPhotoOf, updateRecipeAndRevealPhoto, recipeCount, coverForSide, defaultCover, setCoverForSide, allowPageLayout: () => studioGate.ask("layout") });
+  const { websitePhotosAsk, shownChoiceFor, recipePhotoShown, setRecipePhotoMode, showNewPhoto, renderPageImagePicker, elementPhotoCrop, setRecipePhotoChoice, photoStyleTip, dismissPhotoStyleTip, setBookShowSourceUrl, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, renderCoverPhotoControl, renderImagePagePhotoControl, bookPhotoStyle, applyBookPhotoStyle, setAllShowPhoto } = usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, photoStyle, bookPhotoAbove, sections, photoDialogSignal, clearPhotoDialogSignal, bookSectionImages, showEmptyFields, activeRecipeId, keepEditingRef, openPhotoDialog, ownPhotosOnly, photoModeFor, setMobileDrawer, setBookSheet, setSidePanelsHidden, coverPhotoCandidates, previewDims, importedBookPhotoOf, updateRecipeAndRevealPhoto, recipeCount, coverForSide, defaultCover, setCoverForSide, allowPageLayout: () => studioGate.ask("layout") });
   const { requestDeleteNavItem } = usePageDeletion({ setPendingDelete, setRecipePhotoMode, sectionTitleForId, itemIdsForSection, setArtPhoto, setArtCaption });
 
-  const { renderPrintSettingsFields, renderPageSettings } = useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, activeNavItem, coverSideFromNavItem, openPhotoDialog, requestDeleteNavItem, coverForSide, setCoverForSide, renderPageImagePicker, coverPhotoCandidates, elementPhotoCrop, photoDialogSignal, clearPhotoDialogSignal, sections, photoStyle, bookSectionImages, setArtPhoto, setArtCaption, photoModeFor, photoChoiceFor, setRecipePhotoChoice, bookImageOf, fieldSwitches, cookbookMode, moveRecipeToSection, moveRecipeToNewSection });
+  const { renderPrintSettingsFields, renderPageSettings } = useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, activeNavItem, coverSideFromNavItem, openPhotoDialog, requestDeleteNavItem, coverForSide, setCoverForSide, renderPageImagePicker, coverPhotoCandidates, elementPhotoCrop, photoDialogSignal, clearPhotoDialogSignal, sections, photoStyle, bookSectionImages, setArtPhoto, setArtCaption, photoModeFor, photoChoiceFor: shownChoiceFor, setRecipePhotoChoice, bookImageOf, fieldSwitches, cookbookMode, moveRecipeToSection, moveRecipeToNewSection });
   useRailKeyboard({ activeNavItem, requestDeleteNavItem, effectiveRailSelection, clearRailSelection, cookbookMode });
 
 
@@ -1492,7 +1492,7 @@ function PrintPage() {
       </main>
     </>
 
-      <ImportLimitDialogs {...{ recipeChoiceAnchorPresent, recipeChoiceLimit, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }} />
+      {websitePhotosAsk}<ImportLimitDialogs {...{ recipeChoiceAnchorPresent, recipeChoiceLimit, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }} />
       <PrintDialogs
         showDonateDialog={showDonateDialog}
         onCloseDonateDialog={() => setShowDonateDialog(false)}
