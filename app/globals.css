@@ -177,6 +177,14 @@
   --cp-fs-hero-sm: clamp(1.9rem, 1.5rem + 2vw, 2.5rem); /* article page H1 (features/about/faq/how-it-works) */
   --cp-fs-hero: clamp(2rem, 1.1rem + 4vw, 2.75rem); /* app/home page H1 */
   --cp-fs-hero-lg: clamp(2.15rem, 0.9rem + 6vw, 4rem); /* marketing landing page H1 */
+  /* Titles that are a phone's size on a phone and a desktop's on a desktop,
+     growing in step with the screen in between. They stepped at 640px, from
+     22px to 35px (a page title) and from 28px to 53px (a landing H1), so a
+     tablet got a title out of proportion with everything under it. Ends
+     match what phones (375px) and desktops (1024px up) had, so neither
+     changes. */
+  --cp-fs-page-title: clamp(1.4rem, 0.764rem + 2.712vw, 2.5rem); /* Settings, Projects, a section heading kept small on phones */
+  --cp-fs-landing-title: clamp(1.775rem, 0.49rem + 5.485vw, 4rem); /* a landing H1 kept small on phones (compactOnPhone) */
   --cp-fs-wordmark: 1.2rem;
   --cp-fs-wordmark-compact: 1.05rem;
   --cp-fs-wordmark-header: 1.125rem; /* SiteHeader's own size, between the two above */

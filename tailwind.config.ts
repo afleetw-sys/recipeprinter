@@ -99,6 +99,8 @@ const config: Config = {
         "cp-hero-sm": "var(--cp-fs-hero-sm)",
         "cp-hero": "var(--cp-fs-hero)",
         "cp-hero-lg": "var(--cp-fs-hero-lg)",
+        "cp-page-title": "var(--cp-fs-page-title)",
+        "cp-landing-title": "var(--cp-fs-landing-title)",
       },
       borderRadius: {
         // Radius scale (sm 8 / md 12 / lg 16 / xl 20 / 2xl 24, controls 10),
