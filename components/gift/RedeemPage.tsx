@@ -244,7 +244,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
           <>
             <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">
               {preview
-                ? `${preview.gift.fromName ? `${preview.gift.fromName} gave you` : "You've been given"} ${giftTitle(preview.gift.kind).toLowerCase().replace("recipeprinter", "RecipePrinter")}`
+                ? `${preview.gift.fromName ? `${preview.gift.fromName} gave you` : "You've been given"} ${giftTitle(preview.gift.kind).toLowerCase().replace("pro", "Pro")}`
                 : "Redeem a gift"}
             </h1>
             <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
@@ -254,8 +254,8 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
                   : preview.gift.kind === "cookbook"
                   ? "Turn your favorite recipes into a printed cookbook. Start whenever you're ready, and there's nothing to pay."
                   : STUDIO_LIVE
-                    ? "A year of recipe cards in every theme and size, with unlimited recipe imports. There's nothing to pay, and nothing renews."
-                    : "A year of every RecipePrinter theme, 4x6 cards and unlimited recipe imports. There's nothing to pay."
+                    ? "A year of RecipePrinter Pro: recipe cards in every theme and size, with unlimited recipe imports. There's nothing to pay, and nothing renews."
+                    : "A year of every RecipePrinter theme, 4×6 cards and unlimited recipe imports. There's nothing to pay."
                 : "Enter the code from your gift card."}{" "}
               {user ? "It goes on the account you're signed in to." : "You'll sign in or create an account to keep it."}
             </p>
@@ -358,14 +358,14 @@ function Redeemed({ outcome }: { outcome: Outcome }) {
   return (
     <>
       <h1 className="text-cp-h2-lg font-extrabold leading-[1.08] tracking-[-0.04em]">
-        {STUDIO_LIVE ? "Your year of RecipePrinter has started" : "You have a year of Pro"}
+        Your year of Pro has started
       </h1>
       <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
         {outcome.fulfillment === "extension"
           ? `Your renewal moved back a year${until ? `, to ${until}` : ""}.`
           : until
-            ? `Every theme, 4x6 cards and unlimited imports, until ${until}.`
-            : "Every theme, 4x6 cards and unlimited imports. It can take a minute to show on your account."}
+            ? `Every theme, 4×6 cards and unlimited imports, until ${until}.`
+            : "Every theme, 4×6 cards and unlimited imports. It can take a minute to show on your account."}
       </p>
       {/* Straight to making something: the homepage opens on adding a recipe
           (Amelia, 2026-12-01). */}
