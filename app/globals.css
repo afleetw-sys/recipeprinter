@@ -4071,28 +4071,43 @@
       bottom: calc(.5rem + 36px + .375rem);
     }
   }
-  /* Full screen: the whole frame, video, caption and bar together, with
-     the video letterboxed on the page colour. */
+  /* Full screen: the whole frame goes full screen, but the video stops at
+     a size its 1440px recording still looks sharp at, centred on the page
+     colour (Amelia, 2026-12-11: stretched to the screen it looked low
+     quality). The caption and bar sit on the video as they do on the page.
+     --demo-w is the video's width: the cap, or less on a small screen. */
   .rp-cookbook-demo:fullscreen {
+    --demo-w: min(960px, calc(100vw - 4rem), calc((100vh - 4rem) * 1.6));
+    --demo-h: calc(var(--demo-w) / 1.6);
     width: 100vw;
     height: 100vh;
     border: 0;
     border-radius: 0;
-    background: var(--cp-page);
+    background: var(--cp-surface-strong);
   }
   .rp-cookbook-demo:fullscreen .rp-cookbook-demo__video {
-    object-fit: contain;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--demo-w);
+    height: var(--demo-h);
+    transform: translate(-50%, -50%);
+    border: 1px solid var(--cp-line);
+    border-radius: var(--cp-radius-md);
+    background: var(--cp-card);
   }
   .rp-cookbook-demo:fullscreen .rp-cookbook-demo__controls {
-    left: 50%;
-    right: auto;
-    bottom: 1.5rem;
-    width: min(720px, calc(100% - 3rem));
-    transform: translateX(-50%);
+    left: calc(50% - var(--demo-w) / 2 + .75rem);
+    right: calc(50% - var(--demo-w) / 2 + .75rem);
+    bottom: calc(50% - var(--demo-h) / 2 + .75rem);
   }
   .rp-cookbook-demo:fullscreen .rp-cookbook-demo__caption {
-    right: 1.5rem;
-    bottom: calc(1.5rem + 36px + .75rem);
+    right: calc(50% - var(--demo-w) / 2 + .75rem);
+    bottom: calc(50% - var(--demo-h) / 2 + .75rem);
+  }
+  .rp-cookbook-demo:fullscreen:hover .rp-cookbook-demo__caption,
+  .rp-cookbook-demo:fullscreen:focus-within .rp-cookbook-demo__caption {
+    bottom: calc(50% - var(--demo-h) / 2 + .75rem + 36px + .375rem);
   }
   @media (max-width: 767px) {
     .rp-cookbook-demo-figure {
