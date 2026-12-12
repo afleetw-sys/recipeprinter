@@ -124,12 +124,6 @@ export const PLAN_CANCEL_NOTE = {
   annual: "Cancel any time from Settings. Your plan stays on to the end of the year you've paid for.",
 } as const;
 
-/** Pro and Studio's photo fair use, as CookPilot enforces it once
-    `recipePrinterConfig/photoFairUse` is on (functions/src/imageImportLimits.ts:
-    200 in a 30-day period, then up to 30 a day). Change both together. */
-export const PHOTO_FAIR_USE_NOTE =
-  "Pro and Studio imports are unlimited, with fair use for photos: after 200 photo imports in 30 days, up to 30 a day.";
-
 /** Monthly Studio's fine print where Studio is sold alone, at a cookbook
     tool (not its download): the promise in full. Kept out of plan
     comparisons, which use PLAN_CANCEL_NOTE. */
