@@ -48,11 +48,21 @@ import { gzipSync } from "node:zlib";
  * ones, recipe-app picks included (Amelia), so the queue the homepage loads
  * meters Paprika and CookPilot picks (lib/queue.ts addReadyRecipes, about 1 kB).
  * Nothing else grew.
+ *
+ * Studio (2026-12-11), measured against a production build of cf3d6f55 on the same machine:
+ * /print 480 -> 496, /account 268 -> 279, / 231 -> 237, /projects 277 -> 279. The plan model,
+ * Studio's gate and upgrade dialogs, the account page's plan states and the import meter's
+ * grace. The first build was /print 672: useAddFlow imported one function from the lazy Recipe
+ * apps panel, which put the panel, the CookPilot picker and Firestore in the page's first load
+ * (fixed with lib/recipeAppsSource), and the Studio FAQ was a bare top-level call the bundler
+ * couldn't drop from pages that import lib/seo for the footer (marked pure). Budgets are those
+ * measurements plus 1-2 kB of build noise. /account gets its own line so the default stays 270.
  */
 const BUDGETS_KB = {
-  "/print/page": 480,
-  "/projects/page": 278,
-  "/page": 232,
+  "/print/page": 498,
+  "/projects/page": 280,
+  "/page": 238,
+  "/account/page": 280,
 };
 /** Every other route. The largest today is /account at 266. */
 const DEFAULT_BUDGET_KB = 270;

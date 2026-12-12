@@ -640,7 +640,11 @@ function withStudio(faq: FaqItem[]): FaqItem[] {
   return [...changed.slice(0, lastCookbook + 1), ...STUDIO_FAQ_ADDED, ...changed.slice(lastCookbook + 1)];
 }
 
-export const FAQ: FaqItem[] = STUDIO_LIVE ? withStudio(FAQ_BEFORE_STUDIO) : FAQ_BEFORE_STUDIO;
+// Marked pure so a page that imports lib/seo for something else (the footer
+// does, on every page) still drops the FAQ: as a bare call, the bundler kept
+// it and every answer it reaches in the home, account and projects pages
+// (+13 kB each, 2026-12-11).
+export const FAQ: FaqItem[] = STUDIO_LIVE ? /* @__PURE__ */ withStudio(FAQ_BEFORE_STUDIO) : FAQ_BEFORE_STUDIO;
 
 // ── JSON-LD builders ─────────────────────────────────────────────────────────
 // Stable @id anchors so the Organization, WebSite, and WebApplication nodes can

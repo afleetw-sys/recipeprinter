@@ -14,7 +14,7 @@ import { addRecipeTarget, replacementTarget } from "@/lib/addRecipeTarget";
 import { proStatusKnown, useRunWhenKnown } from "@/lib/proStatusGate";
 import { IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
 import { importsSpent } from "@/lib/importMeter";
-import { openSavedRecipesNext } from "@/components/import/RecipeAppsPanel";
+import { openSavedRecipesNext } from "@/lib/recipeAppsSource";
 import { addTargetFrom, chapterEndTarget } from "@/lib/book/landing";
 import { track } from "@/lib/analytics";
 import { Section } from "@/types/recipe";
