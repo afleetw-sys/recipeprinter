@@ -371,7 +371,7 @@ export default function TermsPage() {
                 plans or cancel at any time from Settings, which opens our
                 payment processor&apos;s billing page, where you confirm the
                 change. Moving from Pro to Studio starts Studio at once and
-                credits the Pro time you have not used. Your saved recipes, cards
+                refunds the Pro time you have not used. Your saved recipes, cards
                 and cookbooks stay in your account whichever you choose, and
                 files you downloaded are yours to keep.
               </li>

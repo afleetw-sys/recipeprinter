@@ -3030,7 +3030,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         body:
           `Choose from more than a dozen themes, from clean and modern to a cream-stock keepsake look, plus seasonal themes: ${SEASONAL_THEMES_PHRASE}. The theme carries through the cover, chapter openers, and every recipe page.`,
         afterBody: [
-          "Then make it yours. Change the theme's colors and fonts, turn the paper tint on or off, and pick one text size for the whole book. All of it is included with the cookbook, no Pro needed.",
+          whenStudio(
+            "Then make it yours. Change the theme's colors and fonts, turn the paper tint on or off, and pick one text size for the whole book. All of it is included with the cookbook, no Pro needed.",
+            "Then make it yours. Change the theme's colors and fonts, turn the paper tint on or off, and pick one text size for the whole book. RecipePrinter Studio includes all of it.",
+          ),
           "Add your own cover photo and title, and give each chapter opener its own photo. On a computer, drag any photo to frame it. Switch themes at any point and every page rearranges to fit, with nothing to lay out by hand.",
         ],
       },
