@@ -32,7 +32,7 @@ describe("SEO capture", () => {
       }
       const toggle = screen.queryByRole("group", { name: "Import source" });
       const tabs = toggle ? within(toggle).getAllByRole("button").map((tab) => tab.textContent?.trim()) : [];
-      expect(tabs.sort(), page.slug).toEqual(["Link", "Photo", "Recipe apps", "Text"]);
+      expect(tabs.sort(), page.slug).toEqual(["Apps", "Link", "Photo", "Text"]);
       cleanup();
     }
   });
