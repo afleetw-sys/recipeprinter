@@ -43,6 +43,12 @@ export default defineConfig({
   webServer: (Array.isArray(base.webServer) ? base.webServer : [base.webServer!]).map((server) => ({
     ...server,
     cwd: join(__dirname, "..", ".."),
+    // The app server gets Studio as production has it (live since
+    // 2026-12-12T05:00Z), so upgrade and buy steps show what customers see.
+    // RESPONSIVE_STUDIO=0 for the pre-Studio paths.
+    ...(server.env?.NEXT_PUBLIC_FIREBASE_EMULATORS && process.env.RESPONSIVE_STUDIO !== "0"
+      ? { env: { ...server.env, NEXT_PUBLIC_STUDIO_LIVE: "true", NEXT_PUBLIC_STUDIO_LAUNCHED_AT: "2026-12-12T05:00:00Z" } }
+      : {}),
   })),
   projects: [
     { name: "iphone-se", use: { ...devices["iPhone SE (3rd gen)"] } },

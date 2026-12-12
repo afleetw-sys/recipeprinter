@@ -19,7 +19,7 @@ test("plan cards", async ({ page, request }, info) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.goto(handoff(true), { waitUntil: "domcontentloaded" });
   await page.locator(".recipe-card").filter({ visible: true }).first().waitFor({ timeout: 60_000 });
-  await page.getByRole("button", { name: /Buy & download/ }).filter({ visible: true }).first().click({ timeout: 60_000 });
+  await page.getByRole("button", { name: /^(Buy & download|Download)/ }).filter({ visible: true }).first().click({ timeout: 60_000 });
   const cards = page.locator(".plan-choice__card").first();
   await cards.waitFor({ timeout: 20_000 });
   await page.waitForTimeout(600);
