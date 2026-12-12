@@ -372,8 +372,11 @@ export default function TermsPage() {
                 <strong>Changing plans or canceling.</strong> You can switch
                 plans or cancel at any time from Settings, which opens our
                 payment processor&apos;s billing page, where you confirm the
-                change. Moving from Pro to Studio starts Studio at once and
-                refunds the Pro time you have not used. Your saved recipes, cards
+                change. Moving from Pro to Studio starts Studio at once: you are
+                charged the Studio price that day, and the unused part of your
+                Pro payment is refunded to your payment method. Moving from
+                Studio to Pro takes effect when your current Studio period ends,
+                and Pro is charged from then. Your saved recipes, cards
                 and cookbooks stay in your account whichever you choose, and
                 files you downloaded are yours to keep.
               </li>
@@ -468,7 +471,7 @@ export default function TermsPage() {
         <p>
           Because cookbook features can be unlocked and used immediately, we
           may decline a refund request where the unlocked features or generated
-          file worked as described. Canceling RecipePrinter Pro stops future
+          file worked as described. Canceling {STUDIO_LIVE ? "a subscription" : "RecipePrinter Pro"} stops future
           charges but does not by itself refund a billing period you have
           already paid for.
         </p>
