@@ -1781,6 +1781,8 @@
      It follows the pointer, not the width (lib/breakpoints.ts `touch`), so a
      13-inch iPad on the desktop layout gets it too, and a mouse never does.
      `min()` keeps a control that is already 44px or more exactly as it is.
+     Screen only: a phone printing still reports a coarse pointer, and
+     nothing here may reach a printed page.
 
      A hit area only grows into space nothing else uses: rows of small
      controls space themselves for it on touch screens (search for
@@ -1791,7 +1793,7 @@
      `:where()` keeps this at zero specificity, so a control that positions
      itself (an absolutely placed close button) keeps its own position. The
      print workspace's own controls take the same rule in print.css. */
-  @media (pointer: coarse) {
+  @media screen and (pointer: coarse) {
     :where(.btn, .btn-ghost, .icon-button, .icon-close-btn, .btn-toggle__option, .control-switch) {
       position: relative;
     }
@@ -5142,7 +5144,7 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
 }
 /* The arrow half takes a finger's width on a touch screen, so its tap area
    ("Tap areas") stops short of the header icon beside it. */
-@media (pointer: coarse) {
+@media screen and (pointer: coarse) {
   .recipe-print-split > .btn:last-child:not(:only-child) {
     min-width: 36px;
   }

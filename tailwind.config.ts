@@ -157,10 +157,13 @@ const config: Config = {
     // becomes a sheet; `sm:` and `lg:` stay for content that reflows with the
     // width. Variants, not `screens`: a screen written as a raw query makes
     // Tailwind drop every `max-*` and `min-*` variant in the app.
+    // Screen only, on every part of each query: app layout never reaches a
+    // printed page (a phone printing still reports a coarse pointer).
     plugin(({ addVariant }) => {
-      addVariant("compact", `@media ${layouts.compact}`);
-      addVariant("expanded", `@media ${layouts.expanded}`);
-      addVariant("touch", `@media ${layouts.touch}`);
+      const screen = (query: string) => `@media ${query.split(", ").map((part) => `screen and ${part}`).join(", ")}`;
+      addVariant("compact", screen(layouts.compact));
+      addVariant("expanded", screen(layouts.expanded));
+      addVariant("touch", screen(layouts.touch));
     }),
   ],
 };

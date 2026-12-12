@@ -2878,7 +2878,7 @@
    area (globals.css, "Tap areas") ends before the next begins. At 28px they
    sat 37px apart and a tap between two glyphs could land on either. The
    floating text toolbar keeps its own narrower size. */
-@media (pointer: coarse) {
+@media screen and (pointer: coarse) {
   .recipe-page-toolbar__btn--icon,
   .image-picker__trigger.recipe-page-toolbar__photo {
     width: 36px;
