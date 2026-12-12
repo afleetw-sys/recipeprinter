@@ -17,14 +17,18 @@ import { STUDIO_LIVE } from "@/lib/studioProduct";
  * can only ever give an old book its tools a moment early, never take them
  * from it. Before Studio is live, no read is made: both kinds of book get the
  * same rules then.
+ *
+ * Answers are kept per account and book: a book first read before sign-in
+ * finished (this browser's copy only) is read again for the account. A read
+ * that fails is never kept, and leaves the book pending.
  */
-const createdAtByBook = new Map<string, number | null>();
+const createdAtByBook = new Map<string, number>();
 
 async function readCreatedAt(uid: string | null, projectId: string): Promise<number | null> {
   if (uid) {
-    const { loadPrintProjectHead } = await import("@/lib/printProjects");
-    const head = await loadPrintProjectHead(uid, projectId);
-    if (head) return typeof head.createdAt === "number" ? head.createdAt : 0;
+    const { loadPrintProjectCreatedAt } = await import("@/lib/printProjects");
+    const saved = await loadPrintProjectCreatedAt(uid, projectId);
+    if (saved !== null) return saved;
   }
   const { loadLocalProject } = await import("@/lib/localProjects");
   const local = loadLocalProject(projectId);
@@ -45,10 +49,10 @@ export function useBookPlace({
   bought: boolean;
   studioLive?: boolean;
 }): Place {
-  const key = projectId ?? null;
-  const [createdAt, setCreatedAt] = useState<{ key: string | null; value: number | null | undefined }>(() => ({
+  const key = projectId ? `${uid ?? ""}/${projectId}` : null;
+  const [createdAt, setCreatedAt] = useState<{ key: string | null; value: number | undefined }>(() => ({
     key,
-    value: key && createdAtByBook.has(key) ? createdAtByBook.get(key) : undefined,
+    value: key ? createdAtByBook.get(key) : undefined,
   }));
 
   const needed = studioLive && cookbookMode && !bought && key !== null;
@@ -59,7 +63,7 @@ export function useBookPlace({
       return;
     }
     let alive = true;
-    readCreatedAt(uid ?? null, key)
+    readCreatedAt(uid ?? null, projectId!)
       .then((value) => {
         // No saved copy: a new book, made now.
         const resolved = value === null ? Date.now() : value;
@@ -71,7 +75,7 @@ export function useBookPlace({
     return () => {
       alive = false;
     };
-  }, [needed, key, uid]);
+  }, [needed, key, uid, projectId]);
 
   return useMemo(() => {
     if (!cookbookMode) return ON_CARDS;
