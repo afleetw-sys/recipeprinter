@@ -664,6 +664,21 @@
   font-weight: 850;
   line-height: 1.2;
 }
+/* Name on the left, price on the right (ProUpgradeDialog's before-Studio
+   download cards). */
+.plan-choice__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.plan-choice__head .plan-choice__name {
+  font-size: var(--cp-fs-dialog-title);
+}
+.plan-choice__head .plan-choice__price {
+  margin: 0;
+  white-space: nowrap;
+}
 .plan-choice__per {
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
