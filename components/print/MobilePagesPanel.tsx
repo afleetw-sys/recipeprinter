@@ -21,7 +21,7 @@ import { useNearViewport } from "@/lib/useNearViewport";
 import { PhotoPreviewContext } from "@/lib/photoPreview";
 import type { NavItem, PageSheet } from "@/lib/usePrintSheets";
 import type { CookbookPresetId, Section } from "@/types/recipe";
-import { useMutedThumb, useStudioFieldGate } from "@/components/print/StudioFieldGate";
+import { useStudioFieldGate } from "@/components/print/StudioFieldGate";
 import { BookDesignerIntro } from "@/components/print/BookDesigner";
 
 /** Puts the page count back in the top bar once the sheet has gone. */
@@ -194,7 +194,6 @@ export function MobilePagesPanel({
   // Recipe cards have no chapters to organize, so theirs is only the list.
   const [organizeOn, setOrganizeOn] = useState(false);
   // Pages a customer can't design yet, as faint thumbnails.
-  const mutedThumb = useMutedThumb();
   // Rearranging a book is Studio's (Amelia, 2026-12-11): a held tile asks
   // before it lifts, and refused, the Studio dialog opens and nothing moves.
   const askStudio = useStudioFieldGate();
@@ -970,7 +969,7 @@ export function MobilePagesPanel({
                           onGoToPage(index);
                         }}
                       >
-                        <span className={`recipe-pages-view__frame${mutedThumb(sheet) ? " is-muted" : ""}`} style={{ height: tileH }}>
+                        <span className="recipe-pages-view__frame" style={{ height: tileH }}>
                           <LazyThumb root={scroller} ready={settled}>
                             <ScaledPage
                               sheet={sheet}

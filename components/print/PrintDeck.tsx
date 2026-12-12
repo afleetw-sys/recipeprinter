@@ -67,7 +67,7 @@ import {
 import { useDeckMobile, type useDeckScroller } from "@/lib/useDeckScroller";
 import { isPhotoOpenClick, photoDialogKey, type PhotoPress } from "@/lib/photoOpenGesture";
 import { LineSelectionToolbar } from "@/components/print/LineSelectionToolbar";
-import { TextFieldToolbar } from "@/components/print/TextFieldToolbar"; import { PageStudioCrown, useMutedThumb } from "@/components/print/StudioFieldGate";
+import { TextFieldToolbar } from "@/components/print/TextFieldToolbar"; import { PageStudioCrown } from "@/components/print/StudioFieldGate";
 import { SAMPLE_LINES, lineShown } from "@/lib/bookPageSamples";
 import type { useRecipeInlineEditor } from "@/lib/useRecipeInlineEditor";
 import { PageToolbar, PageToolbarItem } from "@/components/print/PageToolbar";
@@ -474,7 +474,7 @@ export function PrintDeck(props: PrintDeckProps) {
   const [moveMenuAt, setMoveMenuAt] = useState<{ x: number; y: number } | null>(null);
   const [addMenuAt, setAddMenuAt] = useState<{ x: number; y: number } | null>(null);
   // The phone layout, where a page's toolbar names the page (see below).
-  const deckMobile = useDeckMobile(); const mutedPage = useMutedThumb();
+  const deckMobile = useDeckMobile();
   const addMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   // Undo and redo fold into the phone bar's "⋯" when the bar has no room.
   const [{ folded: historyFolded }, topbarRef] = useHistoryFold();
@@ -1736,7 +1736,7 @@ export function PrintDeck(props: PrintDeckProps) {
               {/* The same account control the desktop header carries.
                   "Where is my account" should not have a different answer on
                   a phone, and it had none at all here. */}
-              <AccountControl compact hideUsageBadge={Boolean(projectMeta.meta.cookbookMode)} />
+              <AccountControl compact />
             </div>
           </div>
           {/* Drawn with the rest of the deck (`renderAllPages`), so it is
@@ -2131,7 +2131,7 @@ export function PrintDeck(props: PrintDeckProps) {
                           // Settles into the slot its loading page held, as a
                           // card does (`settlingIds`). The page, not the
                           // spread: the page facing it was already there.
-                          (pageNav?.recipeId && settlingIds?.has(pageNav.recipeId) ? "is-settling" : "") + (mutedPage(pageSheet) ? " is-muted" : "")
+                          (pageNav?.recipeId && settlingIds?.has(pageNav.recipeId) ? "is-settling" : "")
                         }`}
                         onPointerDown={notePhotoPointer}
                         onClick={(event) => {

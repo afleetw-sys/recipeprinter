@@ -1,10 +1,21 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { createContext, useContext, useState, type CSSProperties } from "react";
 import { AccountIcon, ICON_SIZE } from "@/components/icons";
 import { importsNearlyOut } from "@/lib/freeImports";
 import { rememberedImportUsage, usageNow } from "@/lib/importMeter";
 import { useImportUsage } from "@/lib/useImportUsage";
+
+/**
+ * True where imports don't count toward the free allowance, so the ring stays
+ * off the avatar: /print's header and deck provide it from `unlimited_imports`
+ * (lib/access/plans.ts), true on a paid plan or inside a bought book. With
+ * Studio live a book's imports count like a card's, so the ring shows in every
+ * other book (Amelia, 2026-12-11; it had been hidden in all books since
+ * 2026-11-24). A Pro or Studio member is also hidden by `useImportUsage`,
+ * which knows them on pages without this.
+ */
+export const ImportsUncountedHere = createContext(false);
 
 /**
  * The free-import count as a badge on the account avatar: a ring that fills as
@@ -17,8 +28,9 @@ import { useImportUsage } from "@/lib/useImportUsage";
  */
 export function ImportUsageBadge() {
   const { hidden, usage } = useImportUsage();
+  const uncounted = useContext(ImportsUncountedHere);
   const fill = useNewImportFill(usage?.used ?? null);
-  if (hidden || !usage || usage.limit <= 0 || usage.used <= 0) return null;
+  if (hidden || uncounted || !usage || usage.limit <= 0 || usage.used <= 0) return null;
   return (
     <span
       className="rp-usage-badge pointer-events-none absolute -right-1.5 -top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-[var(--rp-header-surface,var(--cp-page))]"
@@ -51,7 +63,8 @@ export function ImportUsageBadge() {
 export function SignedOutAccountGlyph() {
   const { hidden, usage } = useImportUsage();
   const fill = useNewImportFill(usage?.used ?? null);
-  const showRing = !hidden && usage && usage.limit > 0 && usage.used > 0;
+  const uncounted = useContext(ImportsUncountedHere);
+  const showRing = !hidden && !uncounted && usage && usage.limit > 0 && usage.used > 0;
   return (
     <>
       <AccountIcon size={ICON_SIZE.md} className={showRing ? "rp-avatar-person" : undefined} />
