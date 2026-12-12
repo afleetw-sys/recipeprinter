@@ -1102,7 +1102,9 @@ export function proSubscriptionDetails(customerInfo: CustomerInfo | null): ProSu
   const cycle: ProBillingCycle | null =
     product === proProductId("annual") || product === studioProductId("annual")
       ? "annual"
-      : product === proProductId("monthly") || product === studioProductId("monthly")
+      : product === proProductId("monthly") ||
+          product === BLACK_FRIDAY_PRO_MONTHLY_PRODUCT_ID ||
+          product === studioProductId("monthly")
         ? "monthly"
         : null;
   return {
