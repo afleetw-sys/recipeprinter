@@ -295,6 +295,38 @@
      KeyboardInsetWatcher. Fixed-position bottom bars sit above this instead
      of `bottom: 0`, so the keyboard doesn't cover or scroll them away. */
   --rp-keyboard-inset: 0px;
+
+  /* ── Spacing ─────────────────────────────────────────────────────────────
+     The 4px scale Tailwind's `p-cp-*` / `gap-cp-*` utilities use, as
+     variables so CSS reads the same values (it used literals: 8% of paddings
+     and 4% of gaps named a step). The scale itself never changes with the
+     screen; the semantic tokens below it do, where a size has a reason to. */
+  --cp-space-1: 4px;
+  --cp-space-2: 8px;
+  --cp-space-3: 12px;
+  --cp-space-4: 16px;
+  --cp-space-5: 20px;
+  --cp-space-6: 24px;
+  --cp-space-7: 32px;
+
+  /* ── Controls ────────────────────────────────────────────────────────────
+     What a control LOOKS like is one decision; how much of the screen a finger
+     can hit is another. Buttons stay the compact sizes the product chose
+     (.btn's 34px reads as a control, not the loudest thing on screen); on a
+     touch screen every control's tap area grows to --cp-hit-min around it,
+     invisibly (see "Tap areas" under @layer components), so a small control
+     never costs an easy tap. */
+  --cp-control-h: 34px; /* .btn, .btn-ghost */
+  --cp-control-h-header: 32px; /* .btn-header, SiteHeader's bar */
+  --cp-control-h-compact: 30px; /* .btn-compact, the workspace's chrome */
+  --cp-icon-btn: 40px; /* .icon-button, .icon-close-btn */
+  --cp-hit-min: 44px; /* the smallest tap area on a touch screen (WCAG 2.5.5, Apple HIG) */
+
+  /* The widest a full-width action gets. On a phone every primary action
+     spans the screen; on the phone layout's larger screens (an 11-inch iPad is
+     820-834px wide and keeps the phone layout by design) a button that kept
+     spanning read as the loudest thing on the page. */
+  --cp-action-max: 28rem;
 }
 
 /* Saved-project cover thumbnails use persisted cover data without importing
@@ -1552,7 +1584,7 @@
     @apply inline-flex items-center justify-center gap-2 whitespace-nowrap
            rounded font-semibold text-cp-body
            transition-colors duration-150 select-none;
-    min-height: 34px;
+    min-height: var(--cp-control-h);
     padding: 0 14px;
   }
   /* An icon in a button keeps its size. Without this a squeezed button takes
@@ -1642,7 +1674,7 @@
     /* 34px, the family's own height — not 40. A ghost Cancel sits directly
        beside a filled confirm in every dialog footer, and standing 6px taller
        made the pair read as two different kinds of control. */
-    min-height: 34px;
+    min-height: var(--cp-control-h);
     padding: 0 12px;
     background: transparent;
     color: var(--cp-ink-soft);
@@ -1664,7 +1696,7 @@
      the workspace's chrome, sitting in rows beside each other. The curve should
      scale with the box, not stay put while the box shrinks. */
   .btn-compact {
-    min-height: 30px;
+    min-height: var(--cp-control-h-compact);
     padding: 0 11px;
     border-radius: 8px;
     @apply text-cp-small;
@@ -1675,7 +1707,7 @@
      route means the Save button in it needs a size of its own rather than
      picking a side. */
   .btn-header {
-    min-height: 32px;
+    min-height: var(--cp-control-h-header);
     padding: 0 12px;
     border-radius: 9px;
     @apply text-cp-small;
@@ -1722,8 +1754,8 @@
   .icon-close-btn {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: var(--cp-icon-btn);
+    height: var(--cp-icon-btn);
     border: 1px solid var(--cp-line);
     border-radius: var(--cp-radius-control);
     background: var(--cp-card);

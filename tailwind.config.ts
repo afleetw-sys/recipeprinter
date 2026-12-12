@@ -114,14 +114,15 @@ const config: Config = {
         full: "9999px",
       },
       spacing: {
-        // CookPilot --cp-space scale (4 / 8 / 12 / 16 / 20 / 24 / 32)
-        "cp-1": "4px",
-        "cp-2": "8px",
-        "cp-3": "12px",
-        "cp-4": "16px",
-        "cp-5": "20px",
-        "cp-6": "24px",
-        "cp-7": "32px",
+        // CookPilot's 4px scale (4 / 8 / 12 / 16 / 20 / 24 / 32), read from
+        // --cp-space-* (globals.css :root) so CSS and utilities share it.
+        "cp-1": "var(--cp-space-1)",
+        "cp-2": "var(--cp-space-2)",
+        "cp-3": "var(--cp-space-3)",
+        "cp-4": "var(--cp-space-4)",
+        "cp-5": "var(--cp-space-5)",
+        "cp-6": "var(--cp-space-6)",
+        "cp-7": "var(--cp-space-7)",
       },
       maxWidth: {
         panel: "560px",
