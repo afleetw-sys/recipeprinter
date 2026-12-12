@@ -6,7 +6,8 @@ import {
   meterGateFor,
   meterReachableHere,
   IMPORT_METER_CALLABLE,
-  IMPORT_METER_TIMEOUT_MS,
+  IMPORT_METER_RESERVE_PATIENCE_MS,
+  METER_GRACE_PER_DAY,
   clearImportsUnlimited,
   countsAsImport,
   importRefused,
@@ -188,21 +189,29 @@ describe("every import settles once", () => {
   });
 });
 
-describe("a missing or slow meter imports normally", () => {
-  test.each(METHODS)("$method: reserve rejects (the callable doesn't exist)", async ({ start, parser }) => {
+/** The day's grace already taken by this browser (lib/importMeter `meterGrace`). */
+function graceUsedToday(count: number) {
+  const rows = Array.from({ length: count }, (_, index) => ({ id: `earlier-${index}`, method: "url", at: Date.now() - 1000 }));
+  window.localStorage.setItem("recipeprinter:import-grace:v1", JSON.stringify(rows));
+}
+
+describe("a missing or slow meter", () => {
+  test.each(METHODS)("$method: reserve rejects, and the import goes ahead on the day's grace", async ({ start, parser }) => {
     callCookPilotParser.mockRejectedValue(Object.assign(new Error("not-found"), { code: "functions/not-found" }));
+    graceUsedToday(METER_GRACE_PER_DAY - 1);
     const { result } = setup();
     act(() => start(result.current));
-    // Not parsed: a card to try again (rule E1).
-    await vi.waitFor(() => expect(result.current.items[0]?.errorCode).toBe("meter_unavailable"));
-    expect(parser).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(result.current.items[0]?.status).toBe("ready"));
+    expect(parser).toHaveBeenCalledTimes(1);
     expect(track).toHaveBeenCalledWith(
       "import_meter_unavailable",
       expect.objectContaining({ op: "reserve", reason: "error" }),
     );
+    expect(track).toHaveBeenCalledWith("import_meter_grace", { granted: true, usedToday: METER_GRACE_PER_DAY });
   });
 
-  test.each(METHODS)("$method: reserve takes longer than 5 seconds", async ({ start, parser }) => {
+  test.each(METHODS)("$method: reserve takes longer than its patience, with the day's grace used", async ({ start, parser }) => {
+    graceUsedToday(METER_GRACE_PER_DAY);
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     let asked: () => void = () => {};
     const reserveAsked = new Promise<void>((resolve) => (asked = resolve));
@@ -217,12 +226,14 @@ describe("a missing or slow meter imports normally", () => {
     // is real work off the fake clock, and a reserve that only goes out after
     // the 5 seconds are up lands in a later test's call list.
     await reserveAsked;
-    await vi.advanceTimersByTimeAsync(IMPORT_METER_TIMEOUT_MS - 1);
+    await vi.advanceTimersByTimeAsync(IMPORT_METER_RESERVE_PATIENCE_MS - 1);
     expect(parser).not.toHaveBeenCalled();
+    expect(result.current.items[0]?.status).toBe("parsing");
 
     await vi.advanceTimersByTimeAsync(1);
     await vi.waitFor(() => expect(result.current.items[0]?.errorCode).toBe("meter_unavailable"));
     expect(parser).not.toHaveBeenCalled();
+    expect(track).toHaveBeenCalledWith("import_meter_grace", { granted: false, usedToday: METER_GRACE_PER_DAY });
     expect(track).toHaveBeenCalledWith(
       "import_meter_unavailable",
       expect.objectContaining({ op: "reserve", reason: "timeout" }),
@@ -247,7 +258,7 @@ describe("a meter call that never answers", () => {
     const unavailable = () => track.mock.calls.filter(([name]) => name === "import_meter_unavailable");
 
     const first = reserveImport({ importId: "a", method: "url" });
-    await vi.advanceTimersByTimeAsync(IMPORT_METER_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(IMPORT_METER_RESERVE_PATIENCE_MS);
     expect(await first).toMatchObject({ status: "unavailable", reason: "timeout" });
     settleImport("a", "success");
 
@@ -259,7 +270,7 @@ describe("a meter call that never answers", () => {
       expect(await next).toMatchObject({ status: "unavailable", reason: "timeout" });
       settleImport(importId, "failure");
     }
-    await vi.advanceTimersByTimeAsync(IMPORT_METER_TIMEOUT_MS * 2);
+    await vi.advanceTimersByTimeAsync(IMPORT_METER_RESERVE_PATIENCE_MS * 2);
     expect(unavailable()).toEqual([["import_meter_unavailable", { op: "reserve", reason: "timeout", stage: "call" }]]);
 
     // Once it does answer (a cold start, just slow), the meter is asked again.
@@ -313,9 +324,9 @@ describe("out of free imports", () => {
     expect(rememberedImportUsage()).toBeNull();
   });
 
-  // Rule E1: a meter we can't reach never lets a new import through
-  // (Amelia, 2026-12-11; it used to fail open). Its last answer only decides
-  // which way the cook is told: out of imports, or a card to try again.
+  // A meter we can't reach: a browser whose last answer was "none left" gets
+  // the limit; anyone else goes ahead on the day's grace (lib/importMeter
+  // `meterGrace`), until it's used, then gets a card to try again.
   test.each([
     { name: "last answer was none left", last: { used: 10 }, refused: true },
     { name: "last answer had imports left", last: { used: 9 }, refused: false },
@@ -332,12 +343,11 @@ describe("out of free imports", () => {
     act(() => result.current.addText("Borscht\n2 beets\nSimmer."));
     if (refused) {
       await vi.waitFor(() => expect(onImportLimitReached).toHaveBeenCalled());
+      expect(parseText).not.toHaveBeenCalled();
     } else {
-      await vi.waitFor(() => expect(result.current.items[0]?.status).toBe("error"));
-      expect(result.current.items[0]?.errorCode).toBe("meter_unavailable");
+      await vi.waitFor(() => expect(result.current.items[0]?.status).toBe("ready"));
       expect(onImportLimitReached).not.toHaveBeenCalled();
     }
-    expect(parseText).not.toHaveBeenCalled();
   });
 
   test("nothing is refused while the allowance isn't live, whatever the server says", () => {
@@ -391,13 +401,13 @@ describe("a link or text already counted in the 30 days", () => {
     stop();
 
     act(() => result.current.remove(result.current.items[0].id));
-    // With the meter out of reach, not even a repeat is parsed (rule E1):
-    // a card to try again, not the limit dialog.
+    // With the meter out of reach, a repeat still goes ahead: it counts for
+    // nothing, so it takes none of the day's grace.
     callCookPilotParser.mockRejectedValue(new Error("offline"));
     act(() => start(result.current));
-    await vi.waitFor(() => expect(result.current.items[0]?.errorCode).toBe("meter_unavailable"));
-    expect(parser).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(parser).toHaveBeenCalledTimes(2));
     expect(onImportLimitReached).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalledWith("import_meter_grace", expect.anything());
   });
 });
 

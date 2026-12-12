@@ -36,6 +36,26 @@ export const IMPORT_METER_CALLABLE = "recipePrinterImportMeter";
 export const IMPORT_METER_TIMEOUT_MS = 5_000;
 
 /**
+ * How long an import waits for the meter's answer before it counts as out of
+ * reach. Longer than the status and settle calls' 5 seconds: an import that
+ * can't be checked doesn't go ahead any more, and the slow answers that used
+ * to time out came back. PostHog, 30 days to 2026-12-11: cold calls answered
+ * at 5.0-6.0 s, and App Check's token at 8-19 s on Windows Chrome and Edge
+ * (one at 48 s). The deck shows the import under way the whole time.
+ */
+export const IMPORT_METER_RESERVE_PATIENCE_MS = 20_000;
+
+/**
+ * Imports a browser may make in a day while the meter can't be reached
+ * (`meterGrace`). The rest of those 30 days of failures were browsers that
+ * never got an answer at all, every one a real customer who went on to import:
+ * Firefox on Android, a Chromebook on two days a week apart, Safari 18 whose
+ * calls never left (2026-11-12). Three a day keeps them importing, and caps
+ * what a browser that blocks the meter on purpose can get without counting.
+ */
+export const METER_GRACE_PER_DAY = 3;
+
+/**
  * Whether the client calls `recipePrinterImportMeter` at all. It was false
  * until the callable was deployed to CookPilot and checked on 2026-10-10
  * (`scripts/check-import-meter.mjs`), because calling a function that doesn't
@@ -509,7 +529,11 @@ function reportUnavailable(
     if (unanswered) return reason;
     noteUnanswered(work);
   }
-  track("import_meter_unavailable", { op, reason, stage });
+  const code =
+    reason === "error" && err && typeof err === "object" && typeof (err as { code?: unknown }).code === "string"
+      ? (err as { code: string }).code.slice(0, 60)
+      : undefined;
+  track("import_meter_unavailable", { op, reason, stage, ...(code ? { code } : {}) });
   if (reason === "timeout") {
     const late = (ok: boolean) =>
       track("import_meter_late", { op, stage, ok, ms: Date.now() - startedAt });
@@ -699,8 +723,9 @@ export async function reserveImport(input: {
     return parsed;
   })();
   try {
-    const result = await withTimeout(work, IMPORT_METER_TIMEOUT_MS);
+    const result = await withTimeout(work, IMPORT_METER_RESERVE_PATIENCE_MS);
     noteAnswer(result);
+    void reportGraceImports();
     // A refused import never settles.
     if (!result.allowed) pendingDedupeKeys.delete(input.importId);
     const endMs = Date.now();
@@ -723,6 +748,9 @@ export async function reserveImport(input: {
  * import boxes show next.
  */
 export function settleImport(importId: string, outcome: "success" | "failure"): void {
+  // Went ahead on grace: never reserved, so there is nothing to settle now.
+  // A success is reported once the meter answers again (`reportGraceImports`).
+  if (settleGraceImport(importId, outcome)) return;
   const dedupeKey = pendingDedupeKeys.get(importId);
   pendingDedupeKeys.delete(importId);
   if (dedupeKey && outcome === "success") rememberCounted(dedupeKey, Date.now());
@@ -757,7 +785,10 @@ export async function refreshImportUsage(): Promise<void> {
       await withTimeout(getFirebaseAuth().authStateReady(), IMPORT_METER_TIMEOUT_MS);
     }
     const answer = parseAnswer(await withTimeout(callMeter({ op: "status" }), IMPORT_METER_TIMEOUT_MS));
-    if (answer) noteAnswer(answer);
+    if (answer) {
+      noteAnswer(answer);
+      void reportGraceImports();
+    }
   } catch {
     /* Keep what we had. */
   }
@@ -789,12 +820,124 @@ export function importRefused(
 
 /**
  * A meter that couldn't be reached: the import isn't started (Amelia,
- * 2026-12-11; it used to go ahead). Unless `importRefused` already says
- * they're out, the cook gets a card to try again. Recipes they already have
- * are untouched, and reusing one is never an import.
+ * 2026-12-11; it used to go ahead), unless it may go ahead on grace
+ * (`meterGrace`): a link or text this browser already imported in the 30
+ * days, or one of the day's few unchecked imports. `importRefused` is asked
+ * first, so a browser whose last answer was "none left" gets the limit, not
+ * grace. Otherwise the cook gets a card to try again.
  */
-export function meterUnchecked(reservation: Reservation, live: boolean = IMPORT_ALLOWANCE_LIVE): boolean {
-  return live && reservation.status === "unavailable";
+export function meterUnchecked(
+  reservation: Reservation,
+  live: boolean = IMPORT_ALLOWANCE_LIVE,
+  grace?: { importId: string; method: MeteredMethod },
+  nowMs: number = Date.now(),
+): boolean {
+  if (!live || reservation.status !== "unavailable") return false;
+  if (reservation.repeat) return false;
+  return !(grace && meterGrace(grace.importId, grace.method, nowMs));
+}
+
+// ---- Grace: imports made while the meter is out of reach -------------------
+
+const GRACE_STORAGE_KEY = "recipeprinter:import-grace:v1";
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** A success not yet reported is dropped after the allowance's own 30 days. */
+const GRACE_REPORT_WINDOW_MS = 30 * DAY_MS;
+
+interface GraceImport {
+  id: string;
+  method: MeteredMethod;
+  at: number;
+  /** Unset while it runs; a failure is never reported (it isn't counted). */
+  outcome?: "success" | "failure";
+  /** Put on record with the meter (`reportGraceImports`). */
+  reported?: true;
+}
+
+function readGrace(nowMs: number): GraceImport[] {
+  try {
+    const parsed = JSON.parse(localStore.get(GRACE_STORAGE_KEY) ?? "[]") as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (row): row is GraceImport =>
+        !!row &&
+        typeof row.id === "string" &&
+        typeof row.method === "string" &&
+        typeof row.at === "number" &&
+        // Still counting toward today, or a success still to report.
+        (nowMs - row.at < DAY_MS ||
+          (row.outcome === "success" && !row.reported && nowMs - row.at < GRACE_REPORT_WINDOW_MS)),
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeGrace(rows: GraceImport[]): void {
+  if (rows.length === 0) localStore.remove(GRACE_STORAGE_KEY);
+  else localStore.set(GRACE_STORAGE_KEY, JSON.stringify(rows));
+}
+
+/**
+ * Whether this import may go ahead without the meter's answer, and if so
+ * records it: fewer than `METER_GRACE_PER_DAY` taken in the last 24 hours.
+ * The remembered count goes up by one so the import box stays honest and
+ * reaches "none left" on its own.
+ */
+export function meterGrace(importId: string, method: MeteredMethod, nowMs: number = Date.now()): boolean {
+  const rows = readGrace(nowMs);
+  const today = rows.filter((row) => nowMs - row.at < DAY_MS).length;
+  if (today >= METER_GRACE_PER_DAY) {
+    track("import_meter_grace", { granted: false, usedToday: today });
+    return false;
+  }
+  writeGrace([...rows, { id: importId, method, at: nowMs }]);
+  const last = readRemembered();
+  if (last) {
+    const now = usageNow(last, nowMs);
+    remember({ ...last, used: now.used + 1, nextFreeAt: now.nextFreeAt ?? nowMs + 30 * DAY_MS });
+  }
+  track("import_meter_grace", { granted: true, usedToday: today + 1 });
+  return true;
+}
+
+/** Records how a grace import ended. True when `importId` was one. */
+function settleGraceImport(importId: string, outcome: "success" | "failure"): boolean {
+  const nowMs = Date.now();
+  const rows = readGrace(nowMs);
+  const row = rows.find((entry) => entry.id === importId);
+  if (!row) return false;
+  row.outcome = outcome;
+  writeGrace(rows);
+  return true;
+}
+
+let reportingGrace = false;
+
+/**
+ * Puts the successful grace imports on record once the meter answers again,
+ * so they count toward the allowance like any other: a reserve and a success
+ * settle each, one at a time. One that can't be put on record now stays for
+ * the next answer.
+ */
+async function reportGraceImports(): Promise<void> {
+  if (reportingGrace) return;
+  reportingGrace = true;
+  try {
+    for (const row of readGrace(Date.now()).filter((entry) => entry.outcome === "success" && !entry.reported)) {
+      await withTimeout(callMeter({ op: "reserve", importId: row.id, method: row.method }), IMPORT_METER_TIMEOUT_MS);
+      await withTimeout(callMeter({ op: "settle", importId: row.id, outcome: "success" }), IMPORT_METER_TIMEOUT_MS);
+      const rest = readGrace(Date.now());
+      const reported = rest.find((entry) => entry.id === row.id);
+      // Kept while it still counts toward today's grace.
+      if (reported) reported.reported = true;
+      writeGrace(rest);
+    }
+  } catch {
+    /* Still out of reach: the rest wait for the next answer. */
+  } finally {
+    reportingGrace = false;
+  }
 }
 
 /**
