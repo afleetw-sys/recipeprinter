@@ -21,6 +21,7 @@ import { Section } from "@/types/recipe";
 import { Access } from "@/lib/access/plans";
 import { User } from "firebase/auth";
 import { CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
+import { retriesSameLink } from "@/components/print/FailedImportCard";
 import { Dispatch, SetStateAction } from "react";
 import { useAddDialogStore, useAddTargetStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
@@ -236,7 +237,8 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     setShowAddRecipeDialog(true);
   }
   /**
-   * A failed parse has no useful same-input retry. Clear its terminal
+   * A failed parse has no useful same-input retry (except a link that never
+   * started, `retriesSameLink`, which goes again in place). Clear its terminal
    * placeholder and reopen the shared source picker so the cook can choose a
    * link, recipe app, image, or pasted text without meeting a second recovery
    * UI. This bypasses the normal "add another" gate only for the failed slot
@@ -260,8 +262,14 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
     setSwapDialogOpen(false);
     // Read before the remove, while the failed item still has a place.
     const target = replacementTarget(id, sections);
+    const failed = queue.items.find((item) => item.id === id);
     queue.remove(id);
     aimAdd(addTargetFrom(target));
+    // Never started (the meter was out of reach): the same link again, here.
+    if (failed && retriesSameLink(failed)) {
+      queue.addUrl(failed.originalUrl);
+      return;
+    }
     setShowAddRecipeDialog(true);
   }
   // ── Rail multi-select (cookbook) ─────────────────────────────────────────
