@@ -29,9 +29,9 @@ const ipad13 = {
 export default defineConfig({
   ...base,
   testDir: ".",
-  testMatch: /baseline\.spec\.ts$/,
+  testMatch: /(baseline|plans)\.spec\.ts$/,
   outputDir: "out/.playwright",
-  timeout: 240_000,
+  timeout: 480_000,
   fullyParallel: false,
   workers: 2,
   retries: 0,
