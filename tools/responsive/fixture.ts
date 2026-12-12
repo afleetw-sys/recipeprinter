@@ -27,11 +27,11 @@ const recipe = (id: string, title: string) => ({
 const items = [recipe("r1", "Tomato and Basil Pasta"), recipe("r2", "Lemon Drizzle Cake"), recipe("r3", "Chicken Noodle Soup")];
 
 /** A /print hand-off link (lib/printHandoff.ts): the deck travels in the fragment. */
-export function handoff(cookbook: boolean): string {
+export function handoff(cookbook: boolean, settings: Record<string, unknown> | null = null): string {
   const meta = cookbook
     ? { projectId: `rsp-book-${crypto.randomUUID()}`, cookbookMode: true, cookbookWelcomeCompleted: true }
     : { projectId: `rsp-cards-${crypto.randomUUID()}` };
-  const bytes = zlibSync(strToU8(JSON.stringify({ v: 1, items, meta, settings: null })), { level: 9 });
+  const bytes = zlibSync(strToU8(JSON.stringify({ v: 1, items, meta, settings: settings && JSON.stringify(settings) })), { level: 9 });
   const packed = Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return `/print?handoff=1#rp=${packed}`;
 }
