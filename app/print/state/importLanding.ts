@@ -11,6 +11,8 @@
  * reads what the ones before it settled.
  */
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
+import { track } from "@/lib/analytics";
+import { changeRecipeTipHistory } from "@/lib/replaceIntent";
 import { replacementTarget } from "@/lib/addRecipeTarget";
 import { addTargetFrom, NO_ADD_TARGET, planLanding, swapOutcome, type AddTarget, type Swap } from "@/lib/book/landing";
 import type { QueueItem } from "@/types/recipe";
@@ -81,7 +83,7 @@ export function useImportArrival({ sections, navItems, isOursToAwait, itemIdsFor
   itemIdsForSection: (sectionId: string) => string[];
   moveProjectItem: (id: string, sectionId: string, index: number) => void;
   /** After the recipes land: anything the page does with them (a cookbook shows a recipe's own photo). */
-  onArrived: (arrived: QueueItem[]) => void;
+  onArrived: (arrived: QueueItem[], swapped: boolean) => void;
 }) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const landing = useAddTargetStore();
@@ -125,10 +127,11 @@ export function useImportArrival({ sections, navItems, isOursToAwait, itemIdsFor
       removeFromJob([swapping.oldId]);
       queue.remove(swapping.oldId);
       setPendingFocusRecipeId(swappedIn);
+      track("change_recipe_completed", { tipSeen: changeRecipeTipHistory().tipSeen });
     }
     setPendingFocusRecipeId((current) => current ?? plan.focus);
     markSettling(plan.add);
-    onArrived(newlyReady);
+    onArrived(newlyReady, Boolean(swapping && plan.swappedIn));
     // `onArrived` and the deck's pages are read at arrival time only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queue.items, items, itemIdsForSection, isOursToAwait, moveProjectItem, addTarget.index, addTarget.sectionId, sections]);

@@ -23,6 +23,7 @@ import type {
 import type { FeedbackSource, FeedbackType } from "@/lib/feedback";
 import type { MeterStage, MeterStageTimes } from "@/lib/importMeter";
 import type { ImportTiming } from "@/lib/importTiming";
+import type { ReplaceRoute } from "@/lib/replaceIntent";
 
 /**
  * Where an import's time went (audit F1, 2026-11-12): the meter's stages, the
@@ -140,6 +141,8 @@ export type { ImportFailureCode } from "@/types/recipe";
  * borrowed from the real domain types rather than restated as strings, so a
  * new card size or import method can't drift out of sync with what we record.
  */
+export type ChangeRecipeSource = "toolbar" | "tip" | "next_one_dialog" | "add_more_choice";
+
 type EventProps = {
   // ---- Device actions --------------------------------------------------
   /**
@@ -496,9 +499,31 @@ type EventProps = {
    *  (e.g. "theme_picker", "card_size_picker") so the funnel shows which
    *  surface actually drives upgrade interest. */
   pro_feature_encountered: { feature: ProFeature; source: string };
-  /** The rail's "Print a different recipe": set a recipe-cards print aside
-      and start again from one recipe. `recipeCount` is what was set aside. */
-  print_different_recipe_clicked: { recipeCount: number };
+  /** Change recipe pressed: swap a recipe card for a different recipe in the
+      same theme and size. `source` is where: the card's toolbar, the toolbar
+      while the Change recipe tip pointed at it, the "Ready to print your next
+      one?" dialog, or the free way on from Add more. A press, not a swap:
+      `change_recipe_completed` is the swap landing. */
+  print_different_recipe_clicked: { recipeCount: number; source: ChangeRecipeSource };
+  /** Change recipe's new recipe arrived and took the old one's place. The
+      adoption measure for the tip: `tipSeen` is whether this device was shown
+      it first. */
+  change_recipe_completed: { tipSeen: boolean };
+  /** A cook replaced their one recipe by hand rather than with Change recipe
+      (lib/replaceIntent): deleted it and imported another, imported another
+      and deleted it, or imported from home and deleted the old project.
+      Fires whether or not the tip shows, so it is the baseline: do people who
+      were shown the tip stop doing this? */
+  recipe_replaced_by_hand: { route: ReplaceRoute; tipSeen: boolean; usedChangeRecipe: boolean };
+  /** The Change recipe tip pointed at the button. Once per device. */
+  change_recipe_tip_shown: { route: ReplaceRoute; surface: "desktop" | "phone" };
+  /** How it went: Change recipe pressed (`accepted`), closed, Escape, or the
+      recipe it pointed at went away. */
+  change_recipe_tip_answered: {
+    route: ReplaceRoute;
+    accepted: boolean;
+    how: "change_recipe" | "close" | "escape" | "gone";
+  };
   /** "Print as recipe cards" from a cookbook opened a card job of these
    *  recipes. `linked` is false signed out, where they are plain copies. */
   print_as_cards: { recipeCount: number; linked: boolean };

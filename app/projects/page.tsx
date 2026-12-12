@@ -35,6 +35,7 @@ import {
 import { followRenamedRevision } from "@/lib/workingBase";
 import { forgetProjectId } from "@/lib/projectIdentity";
 import { track } from "@/lib/analytics";
+import { changeRecipeTipHistory, recordReplaceEntry } from "@/lib/replaceIntent";
 import { isCookbookProjectUnlocked, loadCookbookProjectUnlocks } from "@/lib/cookbookUnlocks";
 import {
   deleteLocalProject,
@@ -414,8 +415,25 @@ export default function ProjectsPage() {
     router.push("/print");
   }
 
+  /**
+   * A project or recipes deleted here, toward noticing a recipe replaced by
+   * hand: imported from home, then the old one deleted (lib/replaceIntent).
+   * A match earns the Change recipe tip, shown when /print next opens.
+   */
+  function noteDiscarded(projectIds: string[], recipeIds: string[]) {
+    const match = recordReplaceEntry(
+      { kind: "discarded", at: Date.now(), owner: user?.uid ?? null, projectIds, recipeIds },
+      { keepTip: true },
+    );
+    if (match) track("recipe_replaced_by_hand", { route: match.route, ...changeRecipeTipHistory() });
+  }
+
   async function deleteFromLibrary(rows: LibraryRow[]) {
     if (!user) return;
+    noteDiscarded(
+      rows.flatMap((row) => row.projects.map((project) => project.id)),
+      rows.map((row) => row.item.id),
+    );
     try {
       const { deletedIds, hidden } = await removeLibraryRows(user.uid, rows);
       const gone = new Set(deletedIds);
@@ -446,6 +464,7 @@ export default function ProjectsPage() {
     // them again would file straight back into a document that has just been
     // deleted, and the deletion would look like it had not worked.
     forgetProjectId(pendingDelete.id);
+    noteDiscarded([pendingDelete.id], []);
     // A book that only exists on this device has no account document to delete
     // — drop it from the shelf and we're done. No sign-in required to remove
     // something that was never in an account.

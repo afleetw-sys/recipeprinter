@@ -78,6 +78,7 @@ import { BACK_COVER_NAV_ID } from "@/lib/railPending";
 import { coverSideOf } from "@/lib/pageDeletion";
 import { pendingBookPage } from "@/lib/pendingDeckSlot";
 import { keepCaretKeysInField } from "@/lib/caretKeys";
+import { useChangeRecipeTipFor } from "@/app/print/state/stores";
 import type { CoverConfig, QueueItem, Section } from "@/types/recipe";
 
 type CoverSide = "front" | "back" | "dedication";
@@ -574,8 +575,7 @@ export function PrintDeck(props: PrintDeckProps) {
     pendingAddAfterRecipeId,
     renderAllPages,
   } = props;
-
-
+  const changeRecipeTipFor = useChangeRecipeTipFor(); // Change recipe stays out of More while its tip shows
 
   // The deck element itself, for the page counter: the deck can be replaced
   // while the counter stays mounted, so it is handed the live one.
@@ -997,7 +997,7 @@ export function PrintDeck(props: PrintDeckProps) {
           {onChangeRecipe && navItem.kind === "recipe" && (() => {
             const changeRecipe = (
               <button
-                type="button"
+                type="button" data-change-recipe-for={navItem.recipeId}
                 className="recipe-page-toolbar__btn"
                 title="Print a different recipe"
                 onClick={(event) => {
@@ -1012,7 +1012,7 @@ export function PrintDeck(props: PrintDeckProps) {
               <PageToolbarItem
                 menuLabel="Change recipe"
                 menuIcon={<SwapIcon size={ICON_SIZE.sm} />}
-                priority={4}
+                priority={navItem.recipeId === changeRecipeTipFor ? 1000 : 4}
               >
                 {changeRecipe}
               </PageToolbarItem>

@@ -46,7 +46,7 @@ import { cookbookOfferFor } from "@/lib/cookbookProduct";
 import { wasProBeforeBlackFriday } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
 import { getCookbookPreset, presetCardDims } from "@/lib/cookbookPresets";
-import { track } from "@/lib/analytics";
+import { track, type ChangeRecipeSource } from "@/lib/analytics";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { useAccountProfile } from "@/app/print/state/accountProfile";
 import { PrintStoresProvider, useBookSettingsStore, usePendingDeleteStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useToastStore, useBookIdentityStore, useSaveStateStore, useCookbookExportStore, usePrintOutputStore, useAddDialogStore, usePageDialogsStore, useDeckFocusStore } from "@/app/print/state/stores";
@@ -93,7 +93,7 @@ import { useRecipeEdit } from "@/app/print/state/recipeEdit";
 import { CookbookReadyDialogs } from "@/app/print/features/cookbook/CookbookReadyDialogs";
 import { ConfigPane } from "@/app/print/features/config/ConfigPane";
 import { HeaderPane } from "@/app/print/features/header/HeaderPane";
-import { DeckPane, useDeckModel, useDeckNavigation, usePageDeletion } from "@/app/print/features/deck";
+import { DeckPane, useChangeRecipeTip, useDeckModel, useDeckNavigation, usePageDeletion } from "@/app/print/features/deck";
 import { ProjectUnavailable } from "@/app/print/features/gates";
 import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from "@/app/print/features/rail";
 import { AddRecipePane, useAddFlow, useImportGates, useSavedRecipesSource } from "@/app/print/features/add";
@@ -300,6 +300,7 @@ function PrintPage() {
   } = useSaveStateStore();
   const { showToast, showErrorToast, clearToast } = useToastStore();
   const studioGate = useStudioGate(); // Studio's book tools ask here (features/upgrade/studioGate.ts)
+  const changeRecipeTip = useChangeRecipeTip(); // a recipe replaced by hand earns a tip at Change recipe
   const {
     user: cookPilotUser,
     ready: cookPilotAuthReady,
@@ -618,13 +619,12 @@ function PrintPage() {
   }
 
   /**
-   * "Change recipe" (a recipe card's toolbar, and the "Ready to print your
-   * next one?" dialog). Opens the same Add dialog as Add more, and the recipe
-   * the cook brings in takes that recipe's place (the one on screen, unless
-   * the toolbar names one): same deck, same theme and size. See `swapRecipe`.
+   * "Change recipe" (a recipe card's toolbar, and the "Ready to print your next one?" dialog). Opens
+   * the same Add dialog as Add more, and the recipe the cook brings in takes that recipe's place (the
+   * one on screen, unless the toolbar names one): same deck, same theme and size. See `swapRecipe`.
    */
-  function printDifferentRecipe(recipeId?: string) {
-    track("print_different_recipe_clicked", { recipeCount });
+  function printDifferentRecipe(recipeId?: string, source: ChangeRecipeSource = "toolbar") {
+    changeRecipeTip.pressed(source, recipeCount);
     swapRecipe(recipeId);
   }
 
@@ -1086,11 +1086,11 @@ function PrintPage() {
     isOursToAwait,
     itemIdsForSection,
     moveProjectItem,
-    // A cookbook recipe from the cook's own file (a photo they imported from,
-    // their Paprika export) arrives with its photo as its image. Show it, even
-    // in a book whose Photos are set to None, the way adding a photo by hand
-    // does (lib/bookPhotos).
-    onArrived: (arrived) => {
+    // A cookbook recipe from the cook's own file (a photo they imported from, their Paprika export)
+    // arrives with its photo as its image. Show it, even in a book whose Photos are set to None, the
+    // way adding a photo by hand does (lib/bookPhotos).
+    onArrived: (arrived, swapped) => {
+      changeRecipeTip.noteArrived(arrived, swapped);
       if (!cookbookMode) return;
       arrived.forEach((item) => {
         if (arrivesWithOwnPhoto(item) && photoModeFor(item.id) === "none") showNewPhoto(item.id);
@@ -1499,7 +1499,7 @@ function PrintPage() {
         onOpenFeedbackDialog={() => setShowFeedbackDialog(true)}
         onSwapRecipe={() => {
           setShowDonateDialog(false);
-          printDifferentRecipe();
+          printDifferentRecipe(undefined, "next_one_dialog");
         }}
         showDeleteRecipeDialog={pendingDelete !== null}
         deleteItemTitle={deleteDialog.title}
@@ -1508,7 +1508,7 @@ function PrintPage() {
         deleteVerb={deleteDialog.verb}
         sectionRecipeCount={deleteDialog.sectionRecipeCount}
         onCancelDeleteRecipe={cancelDelete}
-        onConfirmDeleteRecipe={confirmDelete}
+        onConfirmDeleteRecipe={() => { changeRecipeTip.noteDelete(pendingDelete); confirmDelete(); }}
         onConfirmDeleteSectionRecipes={confirmDeleteWithSectionRecipes}
       />
       <CookbookWelcomeDialog
