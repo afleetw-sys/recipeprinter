@@ -22,7 +22,8 @@ import { track } from "@/lib/analytics";
 import { collagePhotoElement, ownPageElements, recipePageAddress, sectionPageAddress } from "@/lib/pageLooks";
 import type { PhotoCrop } from "@/components/PhotoCropEditor";
 import type { CoverConfig, QueueItem, Recipe, Section } from "@/types/recipe";
-import { heroCrop, historyAfterReplacing, recipePhotoChoices } from "@/lib/bookPhotos";
+import { hasWebsitePhoto, heroCrop, historyAfterReplacing, recipePhotoChoices } from "@/lib/bookPhotos";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { MobileBookSheet } from "@/components/print/MobileStructureSheet";
 import { useBookSettingsStore, useDeckFocusStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 import { newPhotoWrite } from "@/lib/book/recipeEdit";
@@ -70,6 +71,27 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
   const projectMeta = useProjectMetaStore();
   const { showPhoto, setShowSourceUrl, setShowPhoto } = useBookSettingsStore();
   const queue = useQueueStore();
+  const websitePhotos = Boolean(projectMeta.meta.websitePhotos);
+  // A book recipe whose only photo is a website's, held back while "Use
+  // website photos" is off: nothing shows, so its tiles say None until the
+  // cook picks something for it (Amelia, 2026-12-11).
+  const photoHeldBack = useCallback(
+    (item: QueueItem) => cookbookMode && ownPhotosOnly && !websitePhotos && hasWebsitePhoto(item) && !bookImageOf(item),
+    [cookbookMode, ownPhotosOnly, websitePhotos, bookImageOf],
+  );
+  const shownChoiceFor = useCallback(
+    (recipeId: string): PhotoChoice => {
+      const item = items?.find((candidate) => candidate.id === recipeId);
+      if (item && photoHeldBack(item) && !projectMeta.meta.itemPlacements?.[recipeId]?.pageLayout) return "none";
+      return photoChoiceFor(recipeId);
+    },
+    [items, photoHeldBack, projectMeta.meta.itemPlacements, photoChoiceFor],
+  );
+  // Picking a photo option other than None for a recipe whose photo is held
+  // back asks first whether to use website photos (`websitePhotosAsk`).
+  const [websiteAsk, setWebsiteAsk] = useState<
+    { scope: "book"; choice: PhotoChoice } | { scope: "recipe"; recipeId: string; choice: PhotoChoice } | null
+  >(null);
   // Which tile the book-wide Photos control shows as chosen: the one every
   // recipe uses, or none when they differ (lib/bookPhotoChoice.ts). A cookbook
   // counts every recipe; recipe cards count the cards with a photo, each one's
@@ -79,7 +101,7 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
       bookPhotoChoice<PhotoChoice>(
         (items ?? []).map((item) => ({
           mode: cookbookMode
-            ? photoChoiceFor(item.id)
+            ? shownChoiceFor(item.id)
             : (projectMeta.meta.itemPlacements?.[item.id]?.showPhoto ?? showPhoto)
               ? "card"
               : "none",
@@ -88,7 +110,7 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
         cookbookMode ? (photoStyle === "card" && bookPhotoAbove ? "above" : photoStyle) : showPhoto ? "card" : "none",
         cookbookMode,
       ),
-    [items, cookbookMode, photoChoiceFor, projectMeta.meta.itemPlacements, showPhoto, photoStyle, bookPhotoAbove, bookImageOf],
+    [items, cookbookMode, shownChoiceFor, projectMeta.meta.itemPlacements, showPhoto, photoStyle, bookPhotoAbove, bookImageOf],
   );
   // Someone setting the same photo layout recipe after recipe from each page's
   // toolbar, who may not know the "Every recipe" Photos control exists. See
@@ -137,9 +159,14 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
   // Picking a book-wide Photos option overrides every per-recipe choice: set the
   // default AND clear the individual placement overrides so the whole book snaps
   // to it (custom facing photos / focal points are kept).
-  function applyBookPhotoStyle(choice: PhotoChoice) {
+  function applyBookPhotoStyle(choice: PhotoChoice, websiteAsked = false) {
     const { mode, above } = photoChoiceParts(choice);
-    if (mode === "full" && !allowPageLayout()) return;
+    // Full page and Above the recipe are Studio's page layouts.
+    if ((mode === "full" || above) && !allowPageLayout()) return;
+    if (!websiteAsked && choice !== "none" && items?.some(photoHeldBack)) {
+      setWebsiteAsk({ scope: "book", choice });
+      return;
+    }
     // The tip has no button of its own: picking one of these tiles while it
     // shows is its answer.
     if (photoStyleTip) {
@@ -303,8 +330,14 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
   /** A recipe's own photo choice: its layout, and for an in-page photo,
       whether it goes across the top. That half is kept only where it differs
       from the book's, so a later book-wide choice still moves it. */
-  function setRecipePhotoChoice(recipeId: string, choice: PhotoChoice) {
+  function setRecipePhotoChoice(recipeId: string, choice: PhotoChoice, websiteAsked = false) {
     const { mode, above } = photoChoiceParts(choice);
+    if ((mode === "full" || above) && !allowPageLayout()) return;
+    const item = items?.find((candidate) => candidate.id === recipeId);
+    if (!websiteAsked && choice !== "none" && item && photoHeldBack(item)) {
+      setWebsiteAsk({ scope: "recipe", recipeId, choice });
+      return;
+    }
     setRecipePhotoMode(recipeId, mode);
     if (mode === "card") {
       projectMeta.setItemPlacement(recipeId, { photoAbove: above === bookPhotoAbove ? undefined : above });
@@ -543,7 +576,7 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
         // shows its photo, over the "Include recipe photo" setting.
         placement={
           cookbookMode
-            ? photoChoiceFor(recipeId)
+            ? shownChoiceFor(recipeId)
             : (projectMeta.meta.itemPlacements?.[recipeId]?.showPhoto ?? showPhoto)
               ? "card"
               : "none"
@@ -694,5 +727,47 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
     );
   };
 
-  return { recipePhotoShown, setRecipePhotoMode, showNewPhoto, renderPageImagePicker, elementPhotoCrop, setRecipePhotoChoice, photoStyleTip, dismissPhotoStyleTip, setBookShowSourceUrl, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, renderCoverPhotoControl, renderImagePagePhotoControl, bookPhotoStyle, applyBookPhotoStyle, setAllShowPhoto };
+  // The question itself. For one recipe the other way is adding their own
+  // photo; for the book it's keeping only their own, when some recipe has one.
+  const ownPhotoInBook = Boolean(items?.some((item) => !photoHeldBack(item) && bookImageOf(item)));
+  const websitePhotosAsk = (
+    <ConfirmDialog
+      open={websiteAsk !== null}
+      tone="primary"
+      title="Use website photos?"
+      description={
+        <>
+          Photos on recipe websites belong to whoever took them. Use them only if you have the rights, like in a
+          book just for your family.{" "}
+          <a href="/terms#copyright-in-recipes" target="_blank" rel="noopener noreferrer" className="underline">
+            About photos
+          </a>
+        </>
+      }
+      confirmLabel="Use website photos"
+      autoFocusConfirm
+      cancelLabel={
+        websiteAsk?.scope === "recipe" ? "Add my own photo" : ownPhotoInBook ? "Only my photos" : "Cancel"
+      }
+      onClose={() => setWebsiteAsk(null)}
+      onCancel={() => {
+        const ask = websiteAsk;
+        setWebsiteAsk(null);
+        if (!ask) return;
+        track("website_photos_answered", { scope: ask.scope, used: false });
+        if (ask.scope === "recipe") setRecipePhotoChoice(ask.recipeId, ask.choice, true);
+        else if (ownPhotoInBook) applyBookPhotoStyle(ask.choice, true);
+      }}
+      onConfirm={() => {
+        const ask = websiteAsk;
+        setWebsiteAsk(null);
+        if (!ask) return;
+        track("website_photos_answered", { scope: ask.scope, used: true });
+        projectMeta.setWebsitePhotos(true);
+        if (ask.scope === "recipe") setRecipePhotoChoice(ask.recipeId, ask.choice, true);
+        else applyBookPhotoStyle(ask.choice, true);
+      }}
+    />
+  );
+  return { websitePhotosAsk, shownChoiceFor, recipePhotoShown, setRecipePhotoMode, showNewPhoto, renderPageImagePicker, elementPhotoCrop, setRecipePhotoChoice, photoStyleTip, dismissPhotoStyleTip, setBookShowSourceUrl, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, renderCoverPhotoControl, renderImagePagePhotoControl, bookPhotoStyle, applyBookPhotoStyle, setAllShowPhoto };
 }

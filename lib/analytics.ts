@@ -615,6 +615,9 @@ type EventProps = {
     accepted: boolean;
     chosen?: "none" | "card" | "full";
   };
+  /** Asked "Use website photos?" on picking photos for a book whose website
+   *  photos are held back: `used` whether they said yes. */
+  website_photos_answered: { scope: "book" | "recipe"; used: boolean };
   /** A Pro subscriber opened RevenueCat's billing portal from the account
    *  menu to manage or cancel. Confirms cancellation is actually
    *  discoverable, not just theoretically available. */
