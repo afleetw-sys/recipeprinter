@@ -22,7 +22,13 @@ import type { PageSheet, RecipeSheetSlot } from "@/lib/usePrintSheets";
  * off that second card is the first one's back to the cook, and printing the
  * two side by side is a front and back on one sheet (Amelia, 2026-12-06). It
  * goes on the next sheet instead, and the last half of the sheet before stays
- * empty. For the same reason a job of one recipe is never offered two-up.
+ * empty.
+ *
+ * A job of ONE recipe is the exception that fills both halves: each of its
+ * cards prints twice on its own sheet, so a stack of one card (handouts, a
+ * dozen copies for a party) comes out two to a page and the print dialog's
+ * copies make the rest (Amelia, 2026-12-11). A front and its back still never
+ * share a sheet: the two halves are the same card.
  */
 export interface TwoUpCard {
   slot: RecipeSheetSlot;
@@ -49,7 +55,7 @@ export function twoPerSheetOffered({
   cookbookMode: boolean;
   recipeCount: number;
 }): boolean {
-  return cardSize === "card-6x4" && !cookbookMode && recipeCount >= 2;
+  return cardSize === "card-6x4" && !cookbookMode && recipeCount >= 1;
 }
 
 export function pairCardsOnLetter(sheets: PageSheet[]): TwoUpPage[] {
@@ -58,6 +64,13 @@ export function pairCardsOnLetter(sheets: PageSheet[]): TwoUpPage[] {
     const slot = sheet.slots.find((candidate) => candidate?.kind === "recipe");
     if (!slot || slot.kind !== "recipe") continue;
     cards.push({ slot, needsBack: sheet.backGroupNeeded });
+  }
+  // One recipe: every card twice, on a sheet of its own.
+  if (cards.length > 0 && cards.every((card) => card.slot.recipeId === cards[0].slot.recipeId)) {
+    return cards.map((card, cardIndex) => ({
+      cards: [card, card],
+      hasBack: cardIndex === cards.length - 1 ? Boolean(card.slot.back) : card.needsBack,
+    }));
   }
   const pages: TwoUpPage[] = [];
   let index = 0;

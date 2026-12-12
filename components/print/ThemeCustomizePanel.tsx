@@ -219,8 +219,9 @@ export function ThemeCustomizePanel({
       />
 
       {/* One Size for the whole page: text, photo and art together
-          (Amelia, 2026-12-10), each moved the same number of steps, so a
-          photo or art size fine-tuned below keeps its difference. */}
+          (Amelia, 2026-12-10). Moving it starts over: every size fine-tuned
+          below goes back to Default, and text, photo and art each sit the
+          same number of steps from Normal as Size does. */}
       <StepSizeControl
         label="Size"
         steps={FONT_SCALES}
@@ -228,11 +229,15 @@ export function ThemeCustomizePanel({
         value={fontScale}
         defaultValue={DEFAULT_FONT_SCALE}
         onChange={(next) => {
-          const moved = FONT_SCALES.indexOf(next) - FONT_SCALES.indexOf(fontScale);
-          if (moved === 0) return;
+          if (next === fontScale) return;
+          const fromNormal = FONT_SCALES.indexOf(next) - FONT_SCALES.indexOf(DEFAULT_FONT_SCALE);
           setFontScale(next);
-          setPhotoScale(stepBy(PHOTO_SCALES, photoScale, moved));
-          setArtScale(stepBy(ART_SCALES, artScale, moved));
+          setPhotoScale(stepBy(PHOTO_SCALES, DEFAULT_PHOTO_SCALE, fromNormal));
+          setArtScale(stepBy(ART_SCALES, DEFAULT_ART_SCALE, fromNormal));
+          for (const part of REPEATED_PARTS) {
+            const own = ownPageElements(partSizes, part.address)?.[part.element];
+            if (own?.partScale !== undefined || own?.textSize !== undefined) setPartSize?.(part.address, part.element, undefined);
+          }
         }}
         proMarked={proMarked}
         proTooltip="This size is Pro"
@@ -589,8 +594,8 @@ function FineTuneSizes({
           <>
           <p className="recipe-customize__parts-hint">
             {parts.some((part) => part.ownDefault)
-              ? "Size and Text size still move them all, except the footer."
-              : "Size and Text size still move them all."}
+              ? "Text size still moves them all, except the footer. Changing Size puts them back to Default."
+              : "Text size still moves them all. Changing Size puts them back to Default."}
           </p>
           <div className="recipe-customize__part-rows">
             {parts.map((part) => (

@@ -10,6 +10,8 @@ import type { JSX } from "react";
 import { recipeLinkOn } from "@/lib/recipeLink";
 import { ImagePicker } from "@/components/ImagePicker";
 import { Checkbox } from "@/components/Controls";
+import { PROMO_CREDIT_TEXT } from "@/lib/promoCredit";
+import { isRecipeEntry } from "@/lib/bookPages";
 import { type PhotoChoice } from "@/components/print/photoStyle";
 import { PageSettings, type PageField } from "@/components/print/PageSettings";
 import { BOOK_PAGE_PHOTO_LAYOUTS, CHAPTER_LOOKS, COVER_LOOKS, RECIPE_LOOKS, removeLabelFor } from "./lookOptions";
@@ -62,7 +64,7 @@ export interface ConfigPanelSectionsDeps {
 
 export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, activeNavItem, coverSideFromNavItem, openPhotoDialog, requestDeleteNavItem, coverForSide, setCoverForSide, renderPageImagePicker, coverPhotoCandidates, elementPhotoCrop, photoDialogSignal, clearPhotoDialogSignal, sections, photoStyle, bookSectionImages, setArtPhoto, setArtCaption, photoModeFor, photoChoiceFor, setRecipePhotoChoice, bookImageOf, fieldSwitches, cookbookMode, moveRecipeToSection, moveRecipeToNewSection }: ConfigPanelSectionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, doubleSided, setDoubleSided, showDescription, showSourceUrl } = useBookSettingsStore();
+  const { twoPerSheet, setTwoPerSheet, setShowCutLines, cardSize, showCutLines, doubleSided, setDoubleSided, showDescription, showSourceUrl, promoCreditOffered, promoCreditSetting, setPromoCreditSetting } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
   const { items } = usePrintJobStore();
   const queue = useQueueStore();
@@ -75,7 +77,12 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
         {twoPerSheetOffered && (
           <Checkbox
               label="Print 2 cards per sheet"
-              hint="Uncheck for 4×6 card stock."
+              // One recipe fills both halves with itself (lib/twoUpPages.ts).
+              hint={
+                items?.filter(isRecipeEntry).length === 1
+                  ? "Two of this card on each sheet. Uncheck for 4×6 card stock."
+                  : "Uncheck for 4×6 card stock."
+              }
               checked={twoPerSheet}
               onChange={(event) => {
                 setTwoPerSheet(event.target.checked);
@@ -83,6 +90,14 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
                 // along (and the bleed that comes with them, TwoUpPrintPages).
                 if (event.target.checked) setShowCutLines(true);
               }}
+          />
+        )}
+        {promoCreditOffered && !projectMeta.meta.cookbookMode && (
+          <Checkbox
+              label={`"${PROMO_CREDIT_TEXT}"`}
+              hint="On the back when the card has a link and a back, otherwise the front. Only your account sees this."
+              checked={promoCreditSetting}
+              onChange={(event) => setPromoCreditSetting(event.target.checked)}
           />
         )}
         {cardSize === "card-6x4" && (

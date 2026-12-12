@@ -13,6 +13,10 @@ import {
   subscribeImportRefusal,
   subscribeImportUsage,
 } from "@/lib/importMeter";
+import { peekProUpgradeIntent } from "@/lib/proUpgradeIntent";
+import { claimPendingCodeResume } from "@/lib/emailCodePending";
+import type { ProBillingCycle } from "@/lib/proProduct";
+import type { PaidPlan } from "@/lib/upgradeOffer";
 
 /**
  * The header's Pro control on every page, the same one `/print` carries in its
@@ -29,6 +33,10 @@ interface UpgradeRequest {
   trigger: string;
   /** Out of imports: the dialog uses the allowance's own wording. */
   spent: boolean;
+  /** Back to finish signing in for this plan: open on the sign-in step. */
+  signInFor?: ProBillingCycle;
+  /** The plan that period belongs to (Pro or Studio). */
+  signInPlan?: PaidPlan;
 }
 
 const hosts = new Set<(request: UpgradeRequest) => void>();
@@ -57,6 +65,14 @@ export function FrontDoorUpgradeHost() {
     const open = (next: UpgradeRequest) =>
       setRequest((current) => ({ ...next, signal: (current?.signal ?? 0) + 1 }));
     hosts.add(open);
+    // A plan chosen and a code emailed for it, before this page loaded: the
+    // cook went to their mail app and came back, often to a new tab
+    // (recording 01a261b4, 2026-12-10). Reopen the upgrade on its sign-in
+    // step, which comes back on the code (lib/emailCodePending), so the
+    // checkout for that plan follows the sign-in. The header's plain sign-in
+    // dialog would sign them in and forget the plan.
+    const waiting = peekProUpgradeIntent();
+    if (waiting && claimPendingCodeResume()) open({ trigger: waiting.trigger, spent: false, signInFor: waiting.cycle, signInPlan: waiting.plan });
     const stopRefusals = subscribeImportRefusal(() => open({ trigger: "import_banner", spent: true }));
     return () => {
       hosts.delete(open);
@@ -64,7 +80,15 @@ export function FrontDoorUpgradeHost() {
     };
   }, []);
   if (!request) return null;
-  return <FrontDoorUpgradeDialog openSignal={request.signal} trigger={request.trigger} spent={request.spent} />;
+  return (
+    <FrontDoorUpgradeDialog
+      openSignal={request.signal}
+      trigger={request.trigger}
+      spent={request.spent}
+      signInFor={request.signInFor}
+      signInPlan={request.signInPlan}
+    />
+  );
 }
 
 /**

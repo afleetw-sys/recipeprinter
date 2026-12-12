@@ -48,6 +48,11 @@ export function useStandaloneProUpgrade(
     images?: ProDialogImage[];
     listHeading?: string;
   },
+  /** A plan chosen before this page loaded, still waiting on its sign-in:
+      the dialog opens on the sign-in step for it (lib/proUpgradeIntent). */
+  signInFor?: ProBillingCycle,
+  /** The plan `signInFor` was chosen on. */
+  signInPlan?: PaidPlan,
 ): {
   /** Opens the dialog, on a plan and period when the page already chose
       them (/pricing's Get Pro / Get Studio). */
@@ -147,9 +152,10 @@ export function useStandaloneProUpgrade(
   const openProUpgrade = useCallback((picked?: { plan: PaidPlan; cycle: ProBillingCycle }) => {
     setProMessage(null);
     setChoice(picked ?? null);
-    track("paywall_viewed", { trigger });
+    // Coming back to finish a sign-in is not another look at the paywall.
+    if (!signInFor) track("paywall_viewed", { trigger });
     setOpen(true);
-  }, [trigger]);
+  }, [trigger, signInFor]);
 
   // Which plans this door offers (lib/upgradeOffer.ts), for the plan the
   // account is on once that's known; a visitor is on Free.
@@ -157,7 +163,7 @@ export function useStandaloneProUpgrade(
   // Studio chosen on a page whose own door offers a Pro member nothing:
   // Studio's general door, which offers them the switch.
   const doorOffer =
-    upgradeOfferFor(trigger, current) ?? (choice?.plan === "studio" ? upgradeOfferFor(STUDIO_TRIGGERS.general, current) : null);
+    upgradeOfferFor(trigger, current) ?? ((choice?.plan ?? signInPlan) === "studio" ? upgradeOfferFor(STUDIO_TRIGGERS.general, current) : null);
   // Opened on the plan the page chose, when this door sells it.
   const offer = doorOffer && choice && doorOffer.plans.includes(choice.plan) ? { ...doorOffer, start: choice.plan } : doorOffer;
   const proUpgradeDialog = open && offer ? (
@@ -165,6 +171,8 @@ export function useStandaloneProUpgrade(
       busy={proBusy}
       cookPilotUser={user}
       {...(offer.start === "studio" && offer.layout !== "choice" ? studioUpgradeCopy(STUDIO_TRIGGERS.general) : copy)}
+      signInFor={signInFor}
+      signInPlan={signInPlan}
       onClose={() => {
         // Closing after picking a plan but before finishing sign-in must drop
         // the stored intent, or signing in later for something unrelated

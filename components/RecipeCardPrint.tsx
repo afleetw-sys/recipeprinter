@@ -75,6 +75,7 @@ import {
   type HeaderPart,
 } from "@/lib/recipeFields";
 import { useFieldSwitches } from "@/lib/recipeFieldsContext";
+import { PROMO_CREDIT_TEXT, usePromoCredit } from "@/lib/promoCredit";
 import { listStyle } from "@/lib/recipeLists";
 
 // Layout-budget engine (the character-cost heuristics that decide what fits on
@@ -640,13 +641,17 @@ function placeOpenedCaret(field: HTMLTextAreaElement, pending: { current: CaretR
   field.setSelectionRange(Math.min(range?.start ?? end, end), Math.min(range?.end ?? end, end));
 }
 
-/** Where the section holding line `index` starts: a section is a run of
-    consecutive lines with the same `section` (see `sectionGroups`). */
-function sectionStartIndex(items: readonly { section?: string }[], index: number): number {
-  const title = items[index]?.section?.trim() || undefined;
-  let start = index;
-  while (start > 0 && (items[start - 1]?.section?.trim() || undefined) === title) start--;
-  return start;
+/** A face's lines grouped by section, where a face that picks up in the middle
+    of a section carries on under the heading the face before it printed: its
+    first group has no heading of its own. A section that starts on this face
+    keeps its heading. Printing it again on a card's back read as the heading
+    twice (Amelia, 2026-12-11); a cook who wants it there can type it in. */
+function faceSectionGroups<T extends { section?: string }>(lines: T[], all: readonly T[] | undefined) {
+  const groups = sectionGroups(lines);
+  const first = groups[0];
+  const at = first?.title && all ? all.indexOf(first.items[0]) : -1;
+  if (at <= 0 || (all![at - 1]?.section?.trim() || undefined) !== first.title) return groups;
+  return [{ ...first, title: undefined }, ...groups.slice(1)];
 }
 
 export const RecipeCardFace = memo(function RecipeCardFace({
@@ -731,6 +736,13 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   const quietTheme = useQuietTheme() && Boolean(cookbookMode);
   const edgeOnly = Boolean(cookbookMode) && (continued || quietTheme);
   const source = sourceLabel(recipe);
+  // "Printed from recipeprinter.com" (lib/promoCredit.tsx): on the back of a
+  // card whose link shows and that has a back, so it stays clear of the link;
+  // otherwise on the front, in the footer. Never in a book.
+  const promoCredit = usePromoCredit();
+  const promoOnBack = showSourceUrl && Boolean(source) && hasBackFace;
+  const promoHere = promoCredit && !cookbookMode && !blank && (promoOnBack ? continued : !continued);
+  const promoLine = promoHere ? <span className="recipe-card__promo">{PROMO_CREDIT_TEXT}</span> : null;
   // Cook time and servings the book has switched off (lib/recipeFields.ts)
   // read as missing everywhere on the card, the cookbook facts included.
   const timeOn = fieldShown(fieldSwitches, "time", cookbookMode);
@@ -776,7 +788,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   const ingredientsOnly = hasIngredientsSection && !hasInstructionsSection;
   const methodOnly = hasInstructionsSection && !hasIngredientsSection;
   const stackedLayout = layout === "stacked";
-  const ingredientGroups = sectionGroups(ingredients);
+  const ingredientGroups = faceSectionGroups(ingredients, recipe.ingredients);
   // A back or continued face only continues the steps if some were printed
   // before it. When the whole method moved to this face (it did not fit under
   // the ingredients), it starts here, and "Steps continued" would announce a
@@ -788,7 +800,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       firstStep &&
       !(firstStepHere === firstStep || (firstStepHere.step === firstStep.step && firstStepHere.text === firstStep.text)),
   );
-  const instructionGroups = sectionGroups(instructions);
+  const instructionGroups = faceSectionGroups(instructions, recipe.instructions);
   const lastStep = recipe.instructions?.[recipe.instructions.length - 1];
   const lastStepHere = Boolean(lastStep && instructions[instructions.length - 1] === lastStep);
   const ingredientsWide = ingredientsOnly || stackedLayout;
@@ -1635,12 +1647,6 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     if (!canEdit || !inlineEdit) {
       return <h3 {...headings} className="recipe-card__section-title">{title}</h3>;
     }
-    // A section that carries on from the card's front (or a book's previous
-    // page) has its heading drawn again here, over the first of its lines on
-    // this face. The heading is still the SECTION's, so it names the line the
-    // section starts at: named from a line in its middle, Add below, Body and
-    // clearing it all acted on that line instead (2026-12-10).
-    index = sectionStartIndex(kind === "ingredientSection" ? recipe.ingredients : recipe.instructions, index);
     const target: RecipeCardEditTarget = { kind, index };
     const isEditingThis = sameTarget(inlineEdit.editingTarget, target);
     // Unlike ingredient/step lines (real fields the whole time edit mode is
@@ -2335,7 +2341,10 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       {/* No footer in cookbook mode: the "Printed with RecipePrinter" brand is
           dropped for a bound book (even on free templates), and the source link
           has moved up under the meta line above. */}
-      {!cookbookMode && (
+      {/* A back carrying the promo line gets a footer of that line alone. */}
+      {!cookbookMode && continued && promoLine ? (
+        <footer className="recipe-card__footer">{promoLine}</footer>
+      ) : !cookbookMode && (
         <footer className="recipe-card__footer">
           {inlineEdit?.onRemoveBranding ? (
             // Looks like any other line you can click into; the click opens
@@ -2379,6 +2388,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
               source && <span {...el("source")} className="recipe-card__footer-source">{source}</span>
             )
           )}
+          {promoLine}
         </footer>
       )}
     </article>

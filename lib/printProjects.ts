@@ -500,21 +500,36 @@ function contentSignature(content: unknown): string {
    save is the lost reply, and is already done. Anything else, including a save
    of ours newer than this one, is still a conflict.
 
-   Session-scoped like `lastContentWrites`: a reloaded tab knows none of its old
-   stamps and treats them as anyone else's, which is the cautious answer. */
+   The stamps also outlive a reload, per tab in sessionStorage, because a write
+   the page stopped waiting for can land just before the page reloads (an iPhone
+   tab waking after hours in the background, 2026-12-10). Treating those as
+   anyone else's said "Newer version found" about the cook's own book. A stamp
+   from before the reload counts as older than every save made since, and is
+   only kept when the tab's own stored copy held that save's content (see
+   `workingCopyStored`): the reloaded page writes that stored copy, so it must
+   never be older than the write it goes on top of. */
 
 const ownSaves = new Map<string, Map<string, number>>();
 let ownSaveCount = 0;
 /** Plenty for a session: only stamps since the page last heard back matter. */
 const OWN_SAVES_KEPT = 50;
+type OwnSaveStamps = typeof import("@/lib/ownSaveStamps");
 
-function rememberOwnSave(writeKey: string, saveId: string): number {
+function rememberOwnSave(writeKey: string, saveId: string, stamps: OwnSaveStamps): number {
   const saves = ownSaves.get(writeKey) ?? new Map<string, number>();
   ownSaves.set(writeKey, saves);
   const order = ++ownSaveCount;
   saves.set(saveId, order);
   if (saves.size > OWN_SAVES_KEPT) saves.delete(saves.keys().next().value as string);
+  stamps.keepOwnSaveStamp(writeKey, saveId);
   return order;
+}
+
+/** This tab's order for a save, or 0 for one it made before the page reloaded. */
+function ownSaveOrder(writeKey: string, saveId: string, stamps: OwnSaveStamps): number | undefined {
+  const order = ownSaves.get(writeKey)?.get(saveId);
+  if (order !== undefined) return order;
+  return stamps.hadOwnSaveStamp(writeKey, saveId) ? 0 : undefined;
 }
 
 /** Forgets what this tab knows about a project's stored content, so the next
@@ -528,9 +543,10 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
   if (!project.ownerUid) {
     throw new Error("Saving a project requires being signed in.");
   }
-  const [{ doc, runTransaction }, { getDb }] = await Promise.all([
+  const [{ doc, runTransaction }, { getDb }, stamps] = await Promise.all([
     import("firebase/firestore"),
     import("@/lib/firebase/db"),
+    import("@/lib/ownSaveStamps"),
   ]);
   const db = getDb();
   const ref = doc(db, ...recipePrinterProjectPath(project.ownerUid, project.id));
@@ -539,14 +555,14 @@ export async function savePrintProject(project: PrintProject): Promise<PrintProj
   const partRef = (index: number) => doc(db, ...projectPath, "content", contentPartId(index));
   const writeKey = contentWriteKey(project.ownerUid, project.id);
   const saveId = uid();
-  const saveOrder = rememberOwnSave(writeKey, saveId);
+  const saveOrder = rememberOwnSave(writeKey, saveId, stamps);
   const committed = await runTransaction(db, async (transaction) => {
     const existing = await transaction.get(ref);
     const stored = existing.exists() ? (existing.data() as Partial<PrintProject>) : undefined;
     const remoteRevision = stored ? Number(stored.revision ?? 0) : 0;
     const expectedRevision = Number(project.revision ?? 0);
     // See `ownSaves`: a moved revision is only a conflict when it is not ours.
-    const storedOrder = stored?.saveId ? ownSaves.get(writeKey)?.get(stored.saveId) : undefined;
+    const storedOrder = stored?.saveId ? ownSaveOrder(writeKey, stored.saveId, stamps) : undefined;
     if (stored && remoteRevision !== expectedRevision) {
       if (storedOrder === undefined || storedOrder > saveOrder) {
         throw new PrintProjectConflictError();

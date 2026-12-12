@@ -3,6 +3,7 @@
 import { isBookPage } from "@/lib/bookPages";
 import type { BookPageContent } from "@/types/recipe";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePromoCredit } from "@/lib/promoCredit";
 import {
   assembleSpreads,
   getRecipeFaces,
@@ -122,6 +123,9 @@ function faceKey(
   // (`.recipe-print-page--pro` in print.css), so it is a taller canvas for
   // the same recipe and must not reuse a face measured with the line.
   brandHidden: boolean,
+  // The promo line (lib/promoCredit.tsx) holds footer room on the faces it
+  // prints on.
+  promoCredit: boolean,
   // The cook's text size: bigger type is a taller recipe on the same card.
   fontScale: FontScale,
   // The cook's photo size: a bigger header photo leaves the recipe less room.
@@ -133,7 +137,7 @@ function faceKey(
   // byline or notes at the foot make a different page.
   fieldsKey: string,
 ): string {
-  return `${id}::${size}::${template}::${hasPhoto ? 1 : 0}::${sourceUrlOn ? 1 : 0}::${cookbookMode ? 1 : 0}::${pageFormat}::${descriptionOn ? 1 : 0}::${brandHidden ? 1 : 0}::${fontScale}::${photoScale}::${stylesKey}::${fieldsKey}`;
+  return `${id}::${size}::${template}::${hasPhoto ? 1 : 0}::${sourceUrlOn ? 1 : 0}::${cookbookMode ? 1 : 0}::${pageFormat}::${descriptionOn ? 1 : 0}::${brandHidden ? 1 : 0}::${promoCredit ? 1 : 0}::${fontScale}::${photoScale}::${stylesKey}::${fieldsKey}`;
 }
 
 // Ceiling on retained measurements, evicted oldest-first. Entries are cheap —
@@ -592,6 +596,9 @@ export function usePrintSheets({
   textFont = null,
   preset,
 }: UsePrintSheetsOptions) {
+  // "Printed from recipeprinter.com" holds footer room on the faces it prints
+  // on, so it is part of each face's measurement key (lib/promoCredit.tsx).
+  const promoCredit = usePromoCredit();
   // Everything below reads `recipe.image` as "the photo this book shows", so
   // a book of the cook's own photos swaps it here, once, for the photo they
   // added (or none).
@@ -685,7 +692,7 @@ export function usePrintSheets({
 
   const measuredFacesFor = useCallback(
     (id: string, recipe: Recipe, hasPhoto: boolean, size: PrintCardSize): RecipeFace[] | null => {
-      const key = faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey);
+      const key = faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor(id), switchesKey);
       const entry = measuredFaces[key];
       // Recipe CONTENT is the one discriminator a string key can't carry: an
       // inline edit keeps the same id, so a measurement of the pre-edit recipe
@@ -695,7 +702,7 @@ export function usePrintSheets({
       // browser (lib/persistedFaces.ts).
       return persistedFaces(key, recipe);
     },
-    [measuredFaces, linkOnFor, template, cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor, switchesKey],
+    [measuredFaces, linkOnFor, template, cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor, switchesKey],
   );
 
   // Resolves each recipe's per-page layout: an explicit placement, else the
@@ -1521,7 +1528,7 @@ export function usePrintSheets({
         .slice(0, MEASURE_WINDOW_SIZE)
         .map(({ id, recipe, hasPhoto, size }) => (
           <ElementPageProvider
-            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey)}
+            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor(id), switchesKey)}
             page={recipePageAddress(id)}
             looks={pageLooks}
           >
@@ -1535,7 +1542,7 @@ export function usePrintSheets({
             // never filled, and a project opened from the account page sat
             // loading until a hard refresh. Using `faceKey` itself means the
             // two can no longer drift.
-            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey)}
+            key={faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor(id), switchesKey)}
             recipe={recipe}
             size={size}
             template={template}
@@ -1551,7 +1558,7 @@ export function usePrintSheets({
             floorScale={recipeFloorScale(fontScale, recipeTextSizes(pageLooks, id, fontScale))}
             photoScale={photoScale}
             onSettled={(pages) => {
-              const key = faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, fontScale, photoScale, stylesKeyFor(id), switchesKey);
+              const key = faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor(id), switchesKey);
               persistFaces(key, recipe, pages);
               setMeasuredFaces((current) => withMeasuredFace(current, key, { recipe, pages }));
             }}

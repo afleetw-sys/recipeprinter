@@ -49,6 +49,9 @@ export interface PendingSave {
   /** This is the one extra try a write gets after missing `SAVE_TIMEOUT_MS`.
       A retry that misses it too is reported as a failure. */
   retriedAfterTimeout?: boolean;
+  /** This is the one retry after the account refused a save, made with fresh
+      credentials (`refreshCredentials` in lib/printSaveWrite). */
+  retriedAfterRefusal?: boolean;
 }
 
 /**
