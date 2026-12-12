@@ -22,7 +22,11 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-function makeRefs(overrides: Partial<{ [K in keyof SaveWriteRefs]: SaveWriteRefs[K]["current"] }> = {}): SaveWriteRefs {
+/** The write's refs, plus the identity it reads and reports to
+    (`attachedId`, `noteSaved`), kept here as two plain refs. */
+type TestRefs = SaveWriteRefs & { projectRevision: { current: number }; savedProjectId: { current: string | null } };
+
+function makeRefs(overrides: Partial<{ [K in keyof TestRefs]: TestRefs[K]["current"] }> = {}): TestRefs {
   return {
     saveInFlight: { current: overrides.saveInFlight ?? false },
     saveGeneration: { current: overrides.saveGeneration ?? 0 },
@@ -63,7 +67,7 @@ function makePending(overrides: Partial<PendingSave> = {}, ownerUid: string | nu
 
 interface Harness {
   ctx: SaveWriteContext;
-  refs: SaveWriteRefs;
+  refs: TestRefs;
   statuses: string[];
   toasts: string[];
   setSavedProjectId: ReturnType<typeof vi.fn>;
@@ -75,7 +79,7 @@ interface Harness {
 }
 
 function makeHarness(
-  refs: SaveWriteRefs = makeRefs(),
+  refs: TestRefs = makeRefs(),
   extra: Partial<SaveWriteContext> = {},
 ): Harness {
   const statuses: string[] = [];
@@ -103,7 +107,12 @@ function makeHarness(
     isConflictError: (error: unknown) => error instanceof Error && error.name === "Conflict",
     adoptionFailed: () => false,
     setSaveStatus: (status: string) => statuses.push(status),
-    setSavedProjectId,
+    attachedId: () => refs.savedProjectId.current,
+    noteSaved: (id: string, revision: number, ownerUid: string) => {
+      refs.projectRevision.current = revision;
+      refs.savedProjectId.current = id;
+      setSavedProjectId(id, ownerUid);
+    },
     showToast: (message: string) => toasts.push(message),
     adoptUploadedPhotos,
     metaProjectId: () => "proj-1",

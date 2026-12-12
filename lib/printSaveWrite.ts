@@ -64,8 +64,6 @@ export interface SaveWriteRefs {
   saveInFlight: SaveRef<boolean>;
   saveGeneration: SaveRef<number>;
   queuedSave: SaveRef<PendingSave | null>;
-  projectRevision: SaveRef<number>;
-  savedProjectId: SaveRef<string | null>;
   lastSavedCookbookMode: SaveRef<boolean>;
   lastSavedFingerprint: SaveRef<string | null>;
   quietFirstSave: SaveRef<boolean>;
@@ -81,9 +79,11 @@ export interface SaveWriteContext {
   /** Whether the last adoption attempt recorded itself as failed. */
   adoptionFailed: () => boolean;
   setSaveStatus: (status: AccountSaveStatus) => void;
-  /** A save landed as document `id` in `ownerUid`'s account (the refs are
-      already written). */
-  setSavedProjectId: (id: string, ownerUid: string) => void;
+  /** The account document this working copy is, read when the write starts
+      (`lib/book/identity.ts`). Null for a draft: the write adopts instead. */
+  attachedId: () => string | null;
+  /** A save landed as document `id` at `revision` in `ownerUid`'s account. */
+  noteSaved: (id: string, revision: number, ownerUid: string) => void;
   /** A confirmation, not a failure: must put the toast back to its informational
       tone, or it would show red right after an error toast. */
   showToast: (message: string) => void;
@@ -236,8 +236,8 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     // Read before this write can set it — this is the one signal for
     // "is this THE first save" (see the toast below), and by the next
     // line it's already gone true for good.
-    const isFirstSave = !refs.savedProjectId.current;
-    const saved = refs.savedProjectId.current
+    const isFirstSave = !ctx.attachedId();
+    const saved = !isFirstSave
       ? await ctx.saveProject(project)
       : await ctx.adoptProject(ownerUid, project, {
           overwriteExisting: pending.overwriteApproved,
@@ -247,10 +247,8 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     // overtook it, and adopting it here would send the next save into a
     // conflict over a document nothing is actually fighting for.
     if (!current() || !sameBook()) return;
-    refs.projectRevision.current = Number(saved.revision ?? 0);
-    refs.savedProjectId.current = saved.id;
+    ctx.noteSaved(saved.id, Number(saved.revision ?? 0), ownerUid);
     rememberWorkingBase(saved.id, Number(saved.revision ?? 0));
-    ctx.setSavedProjectId(saved.id, ownerUid);
     // This write just made THIS mode the last-agreed one — see
     // `lastSavedCookbookModeRef`'s own comment.
     refs.lastSavedCookbookMode.current = Boolean(project.settings.cookbookMode);

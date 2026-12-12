@@ -30,7 +30,7 @@ export interface AutosaveDeps {
 export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, cookPilotUser, savedToProfile, cookbookBuilding, keptOnItsOwnRef }: AutosaveDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const identity = useBookIdentityStore();
-  const { savedProjectIdRef, projectAttachChecked } = useBookIdentityStore();
+  const { projectAttachChecked } = identity;
   const { lastSavedFingerprintRef, projectLoading, saveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, setSaveStatus, flushOnHideRef } = useSaveStateStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { items, jobIds } = usePrintJobStore();
@@ -71,10 +71,10 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
   // the autosave effect on purpose: that effect's first pass after a load turns
   // LOADED_BASELINE into a real fingerprint, and the load itself is no edit.
   useEffect(() => {
-    if (!savedProjectIdRef.current) return;
+    if (!identity.attachedId()) return;
     if (lastSavedFingerprintRef.current === LOADED_BASELINE || lastSavedFingerprintRef.current === null) return;
     markWorkingCopyEdited();
-    // savedProjectIdRef/lastSavedFingerprintRef are read as of this change.
+    // The attachment and lastSavedFingerprintRef are read as of this change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, projectMeta.meta, cardSize, template, doubleSided, showPhoto, showSourceUrl, showCutLines, showDescription]);
   useEffect(() => {
@@ -161,7 +161,7 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
     const baseline = lastSavedFingerprintRef.current;
     if (baseline === null || baseline === LOADED_BASELINE) return;
     if (saveStatus === "conflict" || saveStatus === "saving") return;
-    const projectId = savedProjectIdRef.current;
+    const projectId = identity.attachedId();
     if (!projectId) return;
     // A cookbook is saved empty, so emptying one never takes it away.
     if (cookbookMode) return;
@@ -169,7 +169,7 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
     const uid = cookPilotUser.uid;
     const timer = window.setTimeout(() => {
       if (saveInFlightRef.current || queuedSaveRef.current) return;
-      if (savedProjectIdRef.current !== projectId) return;
+      if (identity.attachedId() !== projectId) return;
       identity.detach(uid, projectId);
       forgetWorkingBase();
       lastSavedFingerprintRef.current = null;

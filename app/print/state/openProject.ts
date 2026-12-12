@@ -45,7 +45,7 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setProjectLoading, lastSavedFingerprintRef, lastAttemptedFingerprintRef, lastSavedCookbookModeRef, setSaveStatus, setProjectAccess, projectLoading, saveInFlightRef, quietFirstSaveRef } = useSaveStateStore();
   const identity = useBookIdentityStore();
-  const { projectRevisionRef, savedProjectIdRef, savedProjectId, everKeptProjectId, projectAttachChecked } = useBookIdentityStore();
+  const { savedProjectId, everKeptProjectId, projectAttachChecked } = identity;
   // Read from the print page's stores (app/print/state/stores.tsx).
   const projectMeta = useProjectMetaStore();
   const queue = useQueueStore();
@@ -158,7 +158,7 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
           // leave no baseline, so the autosave sees these edits for what they
           // are and writes them up. See lib/unsavedLocalCopy.
           identity.attach(cookPilotUser!.uid, account.id, Number(account.revision ?? 0), "recovered", Number(account.updatedAt) || null);
-          rememberWorkingBase(account.id, projectRevisionRef.current);
+          rememberWorkingBase(account.id, identity.revision());
           markWorkingCopyEdited();
           lastSavedFingerprintRef.current = null;
           lastAttemptedFingerprintRef.current = null;
@@ -166,7 +166,7 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
         }
         if (source === "account") {
           identity.attach(cookPilotUser!.uid, project.id, Number(project.revision ?? 0), "opened", Number(project.updatedAt) || null);
-          rememberWorkingBase(project.id, projectRevisionRef.current);
+          rememberWorkingBase(project.id, identity.revision());
           lastSavedFingerprintRef.current = LOADED_BASELINE;
           // Whatever this document loaded as IS the last thing it was saved
           // as — the same value just used to set `cookbookMode` above, so a
@@ -263,7 +263,7 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
   // A working copy keeps its project id in session/local storage, but only the
   // ?project= loader above knows that id already has a saved document behind it.
   // Arriving on /print without the param — the workspace's Print button, a
-  // reload, a return visit — therefore left `savedProjectIdRef` null on a book
+  // reload, a return visit — therefore left the identity a draft on a book
   // that was already saved, and the next autosave took the adoption path. So
   // reattach to the existing document before any save can run.
   useEffect(() => {
@@ -280,7 +280,7 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
     // signed-in test, so leaving it unset here costs nothing and makes signing
     // in wait for its own answer.
     if (!cookPilotUser) return;
-    if (savedProjectIdRef.current) {
+    if (identity.attachedId()) {
       identity.markChecked(cookPilotUser.uid);
       return;
     }

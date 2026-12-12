@@ -8,11 +8,11 @@
  * fallback chain, and overwritten books, saves into the wrong account and
  * duplicate projects all came from those places disagreeing.
  *
- * This is the model, as events. It runs in shadow first (A-1, step 1):
- * `app/print/state/bookSession.ts` applies each event to the page's existing
- * fields exactly as before and to this model, and reports any event the model
- * calls impossible (`book_identity_anomaly`). The switch, where saves read
- * this model, ships only after that report has stayed quiet.
+ * This is the model, as events, and the one place the page keeps it:
+ * `app/print/state/bookSession.ts` applies each event here, and saves,
+ * autosave and the page read their answers from it. It ran in shadow first
+ * (A-1, step 1), beside the page's old fields, reporting any event it calls
+ * impossible (`book_identity_anomaly`); that report still runs.
  *
  * Pure: no React, Firebase or browser APIs (scripts/print-architecture-check.mjs).
  */
@@ -82,8 +82,9 @@ export interface Transition {
 
 /**
  * The next identity after an event, and whether the event was one the model
- * says can't happen. In shadow the state still follows the event, the way the
- * page's fields do, so one anomaly doesn't make every later comparison wrong.
+ * says can't happen. The state still follows the event, the way the page's
+ * fields did in shadow, so an anomaly is reported and nothing a cook sees
+ * changes because of it.
  */
 export function transition(state: BookIdentity, event: IdentityEvent): Transition {
   if (event.type === "account_changed") {
@@ -123,6 +124,6 @@ function opensAnotherBook(how: AttachedHow): boolean {
 
 /** The document a save of this working copy writes to: its own when
     attached, else the working copy's id, which a first save adopts. */
-export function saveTarget(state: BookIdentity, workingId: string): string {
+export function saveTarget(state: Pick<BookIdentity, "attachedId">, workingId: string): string {
   return state.attachedId ?? workingId;
 }

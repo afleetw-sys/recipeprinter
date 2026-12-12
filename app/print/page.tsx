@@ -296,7 +296,6 @@ function PrintPage() {
     saveInFlightRef,
     queuedSaveRef,
     adoptionOverwriteApprovedRef,
-    projectIdRef,
   } = useSaveStateStore();
   const { showToast, showErrorToast, clearToast } = useToastStore();
   const studioGate = useStudioGate(); // Studio's book tools ask here (features/upgrade/studioGate.ts)
@@ -401,7 +400,7 @@ function PrintPage() {
   // screen offers and rides along on analytics. `activePreset` falls back to the
   // default for books that haven't exported yet.
   const activePreset = getCookbookPreset(projectMeta.meta.cookbookPreset);
-  const cookbookProjectId = projectMeta.meta.projectId ?? projectIdRef.current;
+  const cookbookProjectId = identity.workingId(projectMeta.meta.projectId);
   // A cookbook export, from choosing a format to its last file: its progress,
   // what has downloaded, the cover waiting on the printer's spine, and how it
   // failed (app/print/state/output.ts).
@@ -660,8 +659,8 @@ function PrintPage() {
    * (see `handleSaveProject`).
    *
    * This used to fire the save straight off the uid changing, and it is
-   * declared above the reattach effect, so it ran while `savedProjectIdRef` was
-   * still null on a book the account had saved all along. That sends the save
+   * declared above the reattach effect, so it ran while the identity was
+   * still a draft on a book the account had saved all along. That sends the save
    * down the adoption path, which replaces the destination document rather than
    * writing against its revision: the one moment in the product where somebody
    * is signing in specifically to keep their work was also the one that wrote
@@ -691,7 +690,7 @@ function PrintPage() {
     cookbook: cookbookMode,
     save: () => void handleSaveProject(),
   });
-  const { currentLayoutSettings, handleSaveProject, handleRetrySave, cancelSaveAfterLogin } = useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookProjectId, accountProjectId, cookbookMode, sections, saveFollowUp });
+  const { currentLayoutSettings, handleSaveProject, handleRetrySave, cancelSaveAfterLogin } = useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookProjectId, cookbookMode, sections, saveFollowUp });
 
   // A Pro plan chosen before a phone's sign-in redirect resumes checkout.
   // The trigger is passed explicitly rather than read from state:
