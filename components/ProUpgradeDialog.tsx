@@ -26,6 +26,7 @@ import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib
 import { BOOK_OR_STUDIO_CARDS, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, billingNote, STUDIO_ADDS_HEADING, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
+import { PlanCard, PlanCardList } from "@/components/PlanCard";
 import { BillingToggle, PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
 import {
   BLACK_FRIDAY_PRO_MONTHLY_MONTHS,
@@ -529,34 +530,40 @@ export function ProUpgradeDialog({
         </div>
         {/* Side by side from 640px, like Pro and Studio's cards. */}
         <div className="plan-choice">
-        <section className="plan-choice__card gap-cp-3" aria-labelledby="book-once-name">
-          <div className="plan-choice__head">
-            <h3 id="book-once-name" className="plan-choice__name">{once.name}</h3>
-            <p className="plan-choice__price">{bookOnce.price}</p>
-          </div>
-          <p className="text-cp-small text-ink-soft">{once.body}</p>
-          <button
-            type="button"
-            data-free-way="buy_book"
-            className="btn btn-secondary w-full sm:mt-auto"
-            disabled={busy || !freeWay || !onFreeWay}
-            onClick={() => freeWay && onFreeWay?.(freeWay)}
+          <PlanCard
+            id="book-once-name"
+            name={once.name}
+            price={bookOnce.price}
+            per={null}
+            action={
+              <button
+                type="button"
+                data-free-way="buy_book"
+                className="btn btn-secondary w-full"
+                disabled={busy || !freeWay || !onFreeWay}
+                onClick={() => freeWay && onFreeWay?.(freeWay)}
+              >
+                {once.cta}
+              </button>
+            }
           >
-            {once.cta}
-          </button>
-        </section>
-        <section className="plan-choice__card gap-cp-3" aria-labelledby="studio-plan-name">
-          <div className="plan-choice__head">
-            <h3 id="studio-plan-name" className="plan-choice__name">{PLAN_NAME.studio}</h3>
-            <p className="plan-choice__price">
-              {visitorPrices.studioMonthly} <span className="plan-choice__per">/month</span>
-            </p>
-          </div>
-          {benefitList(studioCard.benefits)}
-          <button type="button" className="btn btn-primary w-full sm:mt-auto" disabled={busy} onClick={() => handleContinue("monthly", "studio")}>
-            {ctaLabel}
-          </button>
-        </section>
+            {/* What it gets you, where Studio's list is, so the two tops match. */}
+            <hr className="plan-choice__rule" />
+            <p className="plan-choice__tagline">{once.body}</p>
+          </PlanCard>
+          <PlanCard
+            id="studio-plan-name"
+            name={PLAN_NAME.studio}
+            price={visitorPrices.studioMonthly}
+            billing={billingNote("monthly", visitorPrices.studioAnnualTotal)}
+            action={
+              <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={() => handleContinue("monthly", "studio")}>
+                {ctaLabel}
+              </button>
+            }
+          >
+            <PlanCardList items={studioCard.benefits} />
+          </PlanCard>
         </div>
         {/* Under both cards, as under Pro and Studio's (PlanChoiceCards), so
             the two buttons line up. */}
@@ -718,29 +725,21 @@ export function ProUpgradeDialog({
               {(() => {
                 const { amount, note, onSale } = planPrice("studio");
                 return (
-                  <section className="plan-choice__card plan-choice__card--summary" aria-labelledby="studio-plan-name">
-                    <h3 id="studio-plan-name" className="plan-choice__name">{PLAN_NAME.studio}</h3>
-                    <p className="plan-choice__price">
-                      {onSale && (
-                        <>
-                          <s className="pro-plan-option__was">
-                            <span className="sr-only">Was </span>
-                            {monthlyAmount}
-                          </s>{" "}
-                          <span className="sr-only">now </span>
-                        </>
-                      )}
-                      {amount} <span className="plan-choice__per">/ month</span>
-                    </p>
-                    <p className="plan-choice__billing">{note}</p>
-                    <hr className="plan-choice__rule" />
-                    {benefitList(STUDIO_ADDS)}
+                  <PlanCard
+                    id="studio-plan-name"
+                    className="plan-choice__card--summary"
+                    name={PLAN_NAME.studio}
+                    price={amount}
+                    was={onSale ? monthlyAmount : undefined}
+                    billing={note}
+                  >
+                    <PlanCardList items={STUDIO_ADDS} />
                     <hr className="plan-choice__rule" />
                     <div className="text-cp-small">
                       <p className="font-bold text-ink">{STUDIO_PRO_PART.heading}</p>
                       <p className="text-ink-soft">{STUDIO_PRO_PART.summary}</p>
                     </div>
-                  </section>
+                  </PlanCard>
                 );
               })()}
             </div>

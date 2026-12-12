@@ -664,21 +664,6 @@
   font-weight: 850;
   line-height: 1.2;
 }
-/* Name on the left, price on the right (ProUpgradeDialog's before-Studio
-   download cards). */
-.plan-choice__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.plan-choice__head .plan-choice__name {
-  font-size: var(--cp-fs-dialog-title);
-}
-.plan-choice__head .plan-choice__price {
-  margin: 0;
-  white-space: nowrap;
-}
 .plan-choice__per {
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
@@ -688,6 +673,46 @@
   margin: 2px 0 16px;
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-label);
+}
+/* components/PlanCard: on a phone the price sits beside the name; from
+   640px it goes under the tagline. In a .plan-choice row the cards share
+   four rows (name, price, button, list), so they line up across cards. */
+.plan-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.plan-card__pricing {
+  flex-shrink: 0;
+  text-align: right;
+}
+.plan-card__pricing .plan-choice__price {
+  margin-top: 0;
+}
+.plan-card__pricing .plan-choice__billing {
+  margin: 2px 0 0;
+}
+@media (min-width: 640px) {
+  .plan-card__top {
+    display: contents;
+  }
+  .plan-card__pricing {
+    text-align: left;
+  }
+  .plan-card__pricing .plan-choice__price {
+    margin-top: 14px;
+  }
+  .plan-card__action {
+    margin-top: 16px;
+  }
+  .plan-choice > .plan-choice__card {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
 }
 /* The one plan of a Studio-only dialog (ProUpgradeDialog): the price, its
    billing, then rules between what Studio adds and the Pro it includes. No
