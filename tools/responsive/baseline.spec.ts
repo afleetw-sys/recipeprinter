@@ -212,6 +212,12 @@ test("signed in", async ({ page, request }, info) => {
   await signIn(page, email);
   await record(page, p, "in-print-cards", () => openPrint(page, false));
   await record(page, p, "in-print-book", () => openPrint(page, true));
+  // Signed in, the cookbook's buy step is the plan cards (one book, or Studio).
+  await record(page, p, "in-print-book-buy", async () => {
+    await clickFirst(page, [/Buy & download/, /Buy now/]);
+    await page.locator(".plan-choice, .plan-choice__card").first().waitFor({ timeout: 15_000 }).catch(() => {});
+  });
+  await page.keyboard.press("Escape");
   await page.waitForTimeout(4000); // autosave
   await record(page, p, "in-projects", async () => {
     await go(page, "/projects");
