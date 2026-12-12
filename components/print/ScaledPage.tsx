@@ -904,6 +904,9 @@ function ScaledPageBody({
                         side="back"
                         showHeader={false}
                         layout={slot.back.layout}
+                        // Draws no link (no header here): says where the
+                        // promo line goes (lib/promoCredit.tsx).
+                        showSourceUrl={slot.showSourceUrl}
                         contentScale={slot.back.contentScale}
                         titleFit={slot.back.titleFit}
                         hasBackFace={slot.hasBack}

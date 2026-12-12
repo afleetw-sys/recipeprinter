@@ -174,6 +174,7 @@ function BackFace({ card, template }: { card: TwoUpCard; template: RecipePrintTe
       side="back"
       showHeader={false}
       layout={back.layout}
+      showSourceUrl={card.slot.showSourceUrl}
       contentScale={back.contentScale}
       titleFit={back.titleFit}
       hasBackFace={card.slot.hasBack}

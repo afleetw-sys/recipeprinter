@@ -504,6 +504,23 @@ const UPLOAD_CONCURRENCY = 5;
  */
 const sharedUploadsByAccount = new Map<string, Map<string, Promise<string | undefined>>>();
 
+/** Told each time one of this page's photo uploads finishes, either way. */
+const uploadListeners = new Set<() => void>();
+
+/**
+ * Calls `onUpload` each time a photo upload settles, until the returned stop
+ * is called. The save path uses it to tell a slow save that is still uploading
+ * from one that is stuck (`watchPhotoUploads` in lib/printSaveWrite).
+ */
+export function watchPhotoUploads(onUpload: () => void): () => void {
+  uploadListeners.add(onUpload);
+  return () => void uploadListeners.delete(onUpload);
+}
+
+function notifyUploadSettled(): void {
+  uploadListeners.forEach((listener) => listener());
+}
+
 function sharedUploads(): Map<string, Promise<string | undefined>> {
   let uid = "";
   try {
@@ -638,8 +655,12 @@ export async function materializeProjectPhotos(
       void pending.then(
         (next) => {
           if (!next || isLocalImage(next)) uploads.delete(url);
+          notifyUploadSettled();
         },
-        () => uploads.delete(url),
+        () => {
+          uploads.delete(url);
+          notifyUploadSettled();
+        },
       );
     }
     return pending;

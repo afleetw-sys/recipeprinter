@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PrintProject, QueueItem, Section } from "@/types/recipe";
 
@@ -95,6 +96,7 @@ function cards(revision: number, cookTime = "25 min"): PrintProject {
 const storedRevision = () => Number(store.get(PARENT)?.revision);
 
 beforeEach(() => {
+  window.sessionStorage.clear();
   store.clear();
   writes.length = 0;
   network.loseNextReply = false;
@@ -144,6 +146,40 @@ describe("a save recognises its own landed writes", () => {
 
     await expect(savePrintProject(cards(1, "30 min"))).rejects.toBeInstanceOf(PrintProjectConflictError);
     expect(JSON.stringify(store.get(`${PARENT}/content/main`))).toContain("35 min");
+  });
+
+  it("still knows its own landed write after the page reloads, but only one its stored copy holds", async () => {
+    // Reported 2026-12-10 (iPhone, 154-recipe Paprika book): a save the page
+    // had stopped waiting for landed when the tab woke, the page reloaded, and
+    // the next save said "Newer version found" about the tab's own write.
+    await savePrintProject(cards(0));
+    // Lands at revision 2; the page never records it.
+    await savePrintProject(cards(1, "30 min"));
+
+    vi.resetModules();
+    const afterReload = await import("@/lib/printProjects");
+    const saved = await afterReload.savePrintProject(cards(1, "35 min"));
+    expect(saved.revision).toBe(3);
+    expect(JSON.stringify(store.get(`${PARENT}/content/main`))).toContain("35 min");
+
+    // Another tab's write is still a conflict after a reload.
+    store.set(PARENT, { ...store.get(PARENT), revision: 4, saveId: "another-tab" });
+    await expect(afterReload.savePrintProject(cards(3, "40 min"))).rejects.toBeInstanceOf(
+      afterReload.PrintProjectConflictError,
+    );
+
+    // A save made while the tab could not store its own copy is not claimed
+    // after a reload: the stored copy may be older than what that save wrote.
+    store.set(PARENT, { ...store.get(PARENT), revision: 4, saveId: "x" });
+    const { noteWorkingCopyStored } = await import("@/lib/workingBase");
+    noteWorkingCopyStored("queue", false);
+    await afterReload.savePrintProject(cards(4, "45 min"));
+
+    vi.resetModules();
+    const secondReload = await import("@/lib/printProjects");
+    await expect(secondReload.savePrintProject(cards(4, "50 min"))).rejects.toBeInstanceOf(
+      secondReload.PrintProjectConflictError,
+    );
   });
 
   it("still refuses a revision another tab wrote", async () => {
