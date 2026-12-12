@@ -2873,6 +2873,29 @@
   cursor: pointer;
 }
 
+/* On a touch screen each glyph gets 36px of width (the glyph and the bar's
+   height are unchanged), so neighbours sit 45px apart and each one's 44px tap
+   area (globals.css, "Tap areas") ends before the next begins. At 28px they
+   sat 37px apart and a tap between two glyphs could land on either. The
+   floating text toolbar keeps its own narrower size. */
+@media (pointer: coarse) {
+  .recipe-page-toolbar__btn--icon,
+  .image-picker__trigger.recipe-page-toolbar__photo {
+    width: 36px;
+  }
+
+  /* The workspace's own controls get the shared tap area (globals.css, "Tap
+     areas"): 44px to tap, whatever size they're drawn. */
+  :where(.recipe-page-toolbar__btn, .recipe-page-toolbar__photo, .recipe-mobile-toolbar__btn) {
+    position: relative;
+  }
+  :where(.recipe-page-toolbar__btn, .recipe-page-toolbar__photo, .recipe-mobile-toolbar__btn)::after {
+    content: "";
+    position: absolute;
+    inset: var(--cp-hit-inset);
+  }
+}
+
 .image-picker__trigger.recipe-page-toolbar__photo > span:not(.pro-badge) {
   display: none;
 }
@@ -14872,8 +14895,12 @@ img[data-photo-zoom] {
   .recipe-page-toolbar__btn {
     min-height: 36px;
   }
-  .recipe-page-toolbar__btn--icon {
-    width: 36px;
+  /* Width: every touch screen's, under the photo trigger's rule. */
+
+  /* The rail's compact buttons (Add recipes, Organize), one finger tall like
+     the toolbar above, so stacked 10px apart their tap areas don't meet. */
+  .recipe-page-rail .btn-compact {
+    min-height: 36px;
   }
 
   /* The floating text toolbar: a touch above the page toolbar's 26. */

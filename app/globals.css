@@ -321,6 +321,10 @@
   --cp-control-h-compact: 30px; /* .btn-compact, the workspace's chrome */
   --cp-icon-btn: 40px; /* .icon-button, .icon-close-btn */
   --cp-hit-min: 44px; /* the smallest tap area on a touch screen (WCAG 2.5.5, Apple HIG) */
+  /* A tap area's ::after `inset`: grows a smaller box to --cp-hit-min on
+     each axis and leaves a bigger one alone. Resolved where it is used, so
+     the 100% is that control's own width and height. */
+  --cp-hit-inset: min(0px, (100% - var(--cp-hit-min)) / 2);
 
   /* The widest a full-width action gets. On a phone every primary action
      spans the screen; on the phone layout's larger screens (an 11-inch iPad is
@@ -1717,6 +1721,38 @@
   @media screen and (pointer: coarse) and (min-width: 820px) and (min-device-width: 1000px) and (min-device-height: 1000px) {
     .btn-header {
       min-height: 40px;
+    }
+  }
+
+  /* ── Tap areas ────────────────────────────────────────────────────────────
+     On a touch screen every control can be tapped anywhere within
+     --cp-hit-min (44px) of its centre, without being drawn any bigger: an
+     invisible ::after grows the hit area around the control and nothing
+     else. What a control LOOKS like stays the product's choice (.btn's 34px,
+     the page toolbar's 28px glyph boxes); how easy it is to hit stops
+     depending on it.
+
+     It follows the pointer, not the width (lib/breakpoints.ts `touch`), so a
+     13-inch iPad on the desktop layout gets it too, and a mouse never does.
+     `min()` keeps a control that is already 44px or more exactly as it is.
+
+     A hit area only grows into space nothing else uses: rows of small
+     controls space themselves for it on touch screens (search for
+     --cp-hit-min). e2e/touch-targets.spec.ts taps 21px from every control's
+     centre on phone, 11- and 13-inch iPad layouts, and fails on a miss or on
+     landing on the neighbour.
+
+     `:where()` keeps this at zero specificity, so a control that positions
+     itself (an absolutely placed close button) keeps its own position. The
+     print workspace's own controls take the same rule in print.css. */
+  @media (pointer: coarse) {
+    :where(.btn, .btn-ghost, .icon-button, .icon-close-btn, .btn-toggle__option, .control-switch) {
+      position: relative;
+    }
+    :where(.btn, .btn-ghost, .icon-button, .icon-close-btn, .btn-toggle__option, .control-switch)::after {
+      content: "";
+      position: absolute;
+      inset: var(--cp-hit-inset);
     }
   }
 
@@ -5057,6 +5093,13 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
   padding-inline: 7px;
+}
+/* The arrow half takes a finger's width on a touch screen, so its tap area
+   ("Tap areas") stops short of the header icon beside it. */
+@media (pointer: coarse) {
+  .recipe-print-split > .btn:last-child:not(:only-child) {
+    min-width: 36px;
+  }
 }
 /* Outlined halves (a chapter's Add new) already draw their own border, so the
    header hairline above would show as a gap between two borders. They share
