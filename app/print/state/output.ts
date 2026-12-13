@@ -18,6 +18,7 @@ import { track } from "@/lib/analytics";
 import type { CookbookPdfProgress, PreparedCookbookPages, PreparedPdfFile } from "@/lib/cookbookPdfExport";
 import { pauseFirestoreForPrint, resumeFirestoreAfterPrint } from "@/lib/firebase/printPause";
 import { runPrintAttempt, type PrintAttempt, type PrintAttemptSummary } from "@/lib/printAttempt";
+import { watchPrintLoadState } from "@/lib/printLoadState";
 import type { BrowserApp } from "@/lib/browserApp";
 import type { CookbookPresetId, PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 
@@ -174,6 +175,7 @@ export function usePrintOutputState() {
     // pointer press; a keyboard press or a deferred print closes it here.
     pauseFirestoreForPrint();
     let done = false;
+    const loadState = watchPrintLoadState();
     const attempt = runPrintAttempt({
       print: () => window.print(),
       onSpinnerOff: (summary) => {
@@ -188,7 +190,7 @@ export function usePrintOutputState() {
           resumeFirestoreAfterPrint();
         }
         const handedToSafari = handOff(summary);
-        track("print_attempt", { ...report, ...summary, handedToSafari });
+        track("print_attempt", { ...report, ...summary, ...loadState(), handedToSafari });
       },
     });
     if (!done) printAttemptRef.current = attempt;

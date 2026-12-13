@@ -9766,11 +9766,17 @@ textarea.recipe-card__toc-title {
 }
 
 /* A cookbook recipe's photo across the top of its page (Above recipe,
-   `photoAbove`): the full width of the text and a little over a third of the
-   page's height, with the title under it. Beats every theme's beside-the-title
+   `photoAbove`), with the title under it. Beats every theme's beside-the-title
    size (those are `.recipe-template--x .recipe-card__photo`), keeps each
-   theme's own frame, and drops any tilt, which reads as a mistake this wide. */
+   theme's own frame, and drops any tilt, which reads as a mistake this wide.
+
+   The photo size (`--recipe-photo-scale`) resizes the whole picture, keeping
+   its shape and its left edge on the text's: Large is the full width of the
+   text and a little over a third of the page's height, Normal 85% of that,
+   Small 70%. Until 2026-12-12 it was always the full width and the size only
+   cropped it taller or shorter, so it could not get bigger or smaller. */
 .recipe-card__header--photo-above {
+  --photo-above-share: calc(0.85 + (var(--recipe-photo-scale, 1) - 1) * 1.5);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -9778,8 +9784,9 @@ textarea.recipe-card__toc-title {
 }
 
 .recipe-card .recipe-card__header--photo-above .recipe-card__photo {
-  width: 100%;
-  height: calc(var(--recipe-card-min-height) * 0.38 * var(--recipe-photo-scale, 1));
+  align-self: flex-start;
+  width: calc(100% * var(--photo-above-share));
+  height: calc(var(--recipe-card-min-height) * 0.38 * var(--photo-above-share));
   margin: 0;
   transform: none;
 }
@@ -13688,6 +13695,17 @@ img[data-photo-zoom] {
 .recipe-print-preview--letter .recipe-template--poster .recipe-card__header--with-photo .recipe-card__photo {
   width: calc(1.3in * var(--recipe-photo-scale, 1) + 32 * var(--poster-u));
   height: calc(1.3in * var(--recipe-photo-scale, 1) + 32 * var(--poster-u));
+}
+
+/* With the photo above the recipe, the photo hangs from the top instead and
+   the tab goes under it, still out to the card's left edge. It tucks 24 units
+   under the photo's foot, the photo over it, and its top padding grows by the
+   same 24 so the band still shows its 32 units above the title. Pulled up by
+   the card's top padding as it is without a photo, it slid right under the
+   picture and the photo sat on the title's letters (2026-12-12). */
+.recipe-template--poster .recipe-card__header--photo-above .recipe-card__headline {
+  margin-top: calc((var(--recipe-card-gap) * 0.75 + 24 * var(--poster-u)) * -1);
+  padding-top: calc(56 * var(--poster-u));
 }
 
 /* Below the tab, before the recipe. */

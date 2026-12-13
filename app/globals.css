@@ -463,9 +463,11 @@
   position: relative;
   z-index: 1;
   width: min(820px, calc(100vw - 48px));
-  /* Its tallest step (the price) needs about 320px; 400 gives it room
-     without the empty band 540 left (Amelia, 2026-11-17). */
-  height: min(400px, calc(100dvh - 48px));
+  /* As tall as the step it shows, so each step hugs its words and steps
+     differ in height (Amelia, 2026-12-12). It was a fixed 400px, with every
+     step held at the last step's size, which left the short steps floating
+     in an empty band. */
+  max-height: calc(100dvh - 48px);
   overflow: hidden;
   border-radius: var(--cp-radius-dialog);
   background: var(--cp-card);
@@ -475,7 +477,7 @@
   position: relative;
   display: grid;
   grid-template-columns: 44% minmax(0, 1fr);
-  height: 100%;
+  max-height: calc(100dvh - 48px);
   /* Vertical scrolling stays the browser's; sideways is a swipe. */
   touch-action: pan-y;
 }
@@ -483,6 +485,9 @@
 /* Every step's picture is drawn, stacked; the current one fades in. */
 .cookbook-tour__pictures {
   position: relative;
+  /* The pictures are stacked out of the flow, so the words set the height;
+     this keeps a short step's picture from going thin. */
+  min-height: 300px;
   overflow: hidden;
   background: var(--cp-surface-muted);
 }
@@ -509,8 +514,10 @@
 .cookbook-tour__copy {
   display: grid;
   grid-template-rows: auto 1fr auto;
+  align-content: start;
   min-height: 0;
-  padding: 20px 24px 24px 28px;
+  overflow-y: auto;
+  padding: 28px 36px 36px 40px;
 }
 .cookbook-tour__top {
   display: flex;
@@ -530,22 +537,10 @@
   display: none;
 }
 
-/* The step's words and, stacked under them out of sight, the last step's:
-   the box is always the longest step's size and every step starts at its
-   top, so the words, the picture and the buttons never move. */
-.cookbook-tour__wordbox {
-  display: grid;
-  align-self: center;
-}
-.cookbook-tour__wordbox > * {
-  grid-area: 1 / 1;
-}
 .cookbook-tour__words {
+  align-self: center;
+  padding: var(--cp-space-3) 0 var(--cp-space-7);
   animation: cookbook-tour-in 320ms ease both;
-}
-.cookbook-tour__words--sizer {
-  visibility: hidden;
-  animation: none;
 }
 @keyframes cookbook-tour-in {
   from {
@@ -730,6 +725,46 @@
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-label);
 }
+/* components/PlanCard: on a phone the price sits beside the name; from
+   640px it goes under the tagline. In a .plan-choice row the cards share
+   four rows (name, price, button, list), so they line up across cards. */
+.plan-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--cp-space-3);
+  margin-bottom: 16px;
+}
+.plan-card__pricing {
+  flex-shrink: 0;
+  text-align: right;
+}
+.plan-card__pricing .plan-choice__price {
+  margin-top: 0;
+}
+.plan-card__pricing .plan-choice__billing {
+  margin: 2px 0 0;
+}
+@media (min-width: 640px) {
+  .plan-card__top {
+    display: contents;
+  }
+  .plan-card__pricing {
+    text-align: left;
+  }
+  .plan-card__pricing .plan-choice__price {
+    margin-top: 14px;
+  }
+  .plan-card__action {
+    margin-top: 16px;
+  }
+  .plan-choice > .plan-choice__card {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
 /* The one plan of a Studio-only dialog (ProUpgradeDialog): the price, its
    billing, then rules between what Studio adds and the Pro it includes. No
    button inside: the dialog's own sits under the card. */
@@ -909,6 +944,9 @@
   .cookbook-tour__stage {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 180px auto;
+  }
+  .cookbook-tour__pictures {
+    min-height: 0;
   }
   .cookbook-tour__copy {
     padding: 16px 24px max(24px, env(safe-area-inset-bottom));

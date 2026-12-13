@@ -17,7 +17,7 @@ export function BuyBookOnce({ price, busy, onBuy }: { price: string; busy: boole
         disabled={busy}
         title="You started this cookbook before Studio, so you can buy it once and keep it"
       >
-        Buy once for {price}
+        Buy
       </button>
     </>
   );

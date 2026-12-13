@@ -2,6 +2,7 @@ import type { PostHog } from "posthog-js";
 import { isProductionRuntime } from "@/lib/appEnvironment";
 import { currentBrowserApp, type BrowserApp } from "@/lib/browserApp";
 import type { PrintAttemptEnd } from "@/lib/printAttempt";
+import type { PrintLoadState } from "@/lib/printLoadState";
 import { sessionStore } from "@/lib/storage";
 import {
   type Attribution,
@@ -476,7 +477,7 @@ type EventProps = {
     spinnerMs: number;
     error?: string;
     handedToSafari: boolean;
-  };
+  } & PrintLoadState;
   /** Which card designs people actually reach for. */
   template_selected: { template: RecipePrintTemplate; premium: boolean };
 

@@ -72,7 +72,7 @@ const MODES: {
   icon: ComponentType<{ size?: number; className?: string }>;
 }[] = [
   { id: "url", label: "Link", hint: "Import a recipe from a link", icon: LinkIcon },
-  { id: "apps", label: "Recipe apps", hint: "Import recipes from a recipe app", icon: AppsIcon },
+  { id: "apps", label: "Apps", hint: "Import recipes from a recipe app", icon: AppsIcon },
   { id: "image", label: "Photo", hint: "Read a recipe from a photo, screenshot or PDF", icon: ImageIcon },
   // "Text", not "Paste Text": every other option in this row names the thing
   // you have, and one verb among three nouns read as the odd one out.

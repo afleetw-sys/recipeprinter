@@ -83,3 +83,45 @@ describe("Settings and the free-import count", () => {
     expect(importsKnownUnlimited()).toBe(true);
   });
 });
+
+/**
+ * A partner's (or early buyer's) plan is a promotional grant that RevenueCat
+ * dates centuries out. Settings read "Included until Oct 15, 2226" after
+ * Studio's redesign (2026-12-12); before it, a plan that ends more than a
+ * year away showed no end date at all, and it still shouldn't.
+ */
+describe("a plan granted for years shows no end date", () => {
+  const YEAR = 365 * 24 * 60 * 60 * 1000;
+  function granted(plan: "pro" | "studio", expiresInMs: number | null): CustomerInfo {
+    const expirationDate = expiresInMs === null ? null : new Date(Date.now() + expiresInMs);
+    const entitlement = (identifier: string) => ({
+      identifier,
+      isActive: true,
+      willRenew: false,
+      productIdentifier: `rc_promo_${identifier}_lifetime`,
+      expirationDate,
+    });
+    const held = plan === "studio" ? { pro: entitlement("pro"), studio: entitlement("studio") } : { pro: entitlement("pro") };
+    return {
+      entitlements: { all: held, active: held },
+      managementURL: null,
+      subscriptionsByProductIdentifier: {},
+    } as unknown as CustomerInfo;
+  }
+
+  it.each([
+    { plan: "pro" as const, expiresInMs: 200 * YEAR, ends: "in 200 years" },
+    { plan: "studio" as const, expiresInMs: 200 * YEAR, ends: "in 200 years" },
+    { plan: "pro" as const, expiresInMs: 2 * YEAR, ends: "in 2 years" },
+    { plan: "studio" as const, expiresInMs: null, ends: "never" },
+  ])("$plan, ending $ends", async ({ plan, expiresInMs }) => {
+    vi.stubEnv("NEXT_PUBLIC_STUDIO_LIVE", "true");
+    vi.resetModules();
+    const { AccountProStatus: LiveStatus } = await import("@/components/AccountProStatus");
+    live.result = granted(plan, expiresInMs);
+    const { container, findByText } = render(<LiveStatus user={user} />);
+    await findByText(plan === "studio" ? "Studio" : "Pro", { selector: "p" });
+    expect(container.textContent).not.toMatch(/Included until|Lifetime access|Ends |Renews /);
+    vi.unstubAllEnvs();
+  });
+});
