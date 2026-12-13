@@ -79,19 +79,20 @@ Verification on `61503ba7` + `abc7e076` + `8ad67dd8`:
   - Desktop at 1024 and 1440 is identical, except account text that differs between emulator accounts.
   - Phone and tablet differences appear only where intended: the toolbar row, the capped Print, the 13" rail button height, and title sizes on phones wider than 375px and on tablets.
 
-## Committed but not verified
+## Verified 2026-12-12 (on `4c47c576` + the print-check fixes)
 
-- `4c47c576` scoped the touch rules and variants to `screen`. It's CSS-only and type-checked, but neither the e2e specs nor `npm run verify` have run since. **Run them first.**
-- **Print-untouched check** (uncommitted when started; committed with this handoff, never run end to end):
-  - `tools/responsive/print.spec.ts` records each deck (full-page cards, 4×6, a cookbook) under print media on desktop-1440 and pixel-7: card boxes, card count, printed height, PDF page count and MediaBoxes, and a screenshot.
-  - `tools/responsive/print-compare.mjs` diffs before and after, and `tools/responsive/print-untouched.sh [base-ref]` runs both sides (production in a temporary worktree), about 15 minutes.
-  - **Unproven:** the MediaBox regex may find nothing if Chromium puts page objects in compressed object streams, and the 4×6 deck may fall back to letter when signed out. Check the JSON before trusting a green result.
-  - This check is the only evidence planned for "print untouched". Nothing has measured printed output on this branch yet.
+- `npm run verify`: types, lint, design-system audit and print-architecture check pass; 2040 of 2041 unit tests pass. The one failure is `lib/seoLandingPageMetadata.test.ts` › `../app/print/page.tsx`, a 5s timeout while importing the `/print` page under full-suite load (1.2s alone). Production `41ee6f52` fails it identically on the same machine, so it isn't this branch; it's a load flake in a production test, left untouched here.
+- iphone project `touch-targets`, `page-toolbar`, `mobile-bar`: 15 passed, 4 skipped (as before `4c47c576`).
+- **Print untouched: 6 decks identical** (cards-letter, cards-4x6, cookbook × desktop-1440, pixel-7): printed card boxes, card counts, printed height, PDF page count and MediaBoxes, and print-media screenshots.
+  - The 4×6 deck does *not* fall back when signed out: its cards are 552×360px (5.75×3.75in). `proOnly` gates the action, not the rendering.
+  - PDF pages are read by regex (Chromium writes page objects uncompressed; pdfjs-dist needs Node 22 for `Promise.withResolvers`). The compare now fails if the pages read differ from the page tree's `/Count`, if none are read, or if a deck prints no cards.
+  - Every deck's PDF is 3 Letter pages (612×792), including 4×6 and the cookbook: `page.pdf()` of the print-media DOM, not what the real Print press produces after its snapshot. It proves the CSS doesn't reach print media; it isn't a check of the customer's printed sheet.
+  - Fixed in the tooling: the default base is now the merge-base with production (`41ee6f52`), not production's tip, which carries unrelated later changes (PRs 535, 536). Decks open from `about:blank`, not `/`: the homepage's arrival navigation aborted the hand-off load and `goto` hung to the test timeout.
 
 ## Outstanding, in recommended order
 
 Phase 1 (safe, no review needed unless noted):
-1. Run `npm run verify`, the three iphone specs, and `tools/responsive/print-untouched.sh`. Fix the print check if it reads no PDF pages. It must pass before anything below.
+1. ~~Run verify, the iphone specs and the print check~~ Done 2026-12-12, see "Verified". Rerun `tools/responsive/print-untouched.sh` after every later step.
 2. **Shared sheet shell.** Replace the six repeated `panel panel--modal mobile-sheet-panel …` strings (`ProUpgradeDialog.tsx` ×3, `CookPilotAuth.tsx`, `ProWelcomeDialog.tsx`, `print/AddMoreChoiceDialog.tsx`, `print/MakeCookbookDialog.tsx`) with one class and size modifiers. Add a pinned footer for the main action (Phase 2 option "sheets B"; Amelia hasn't yet approved the look).
 3. **Spacing literals → tokens, with an audit ratchet.** Count the literal px paddings and gaps in `globals.css`/`print.css` and fail if the count rises. Migrate in small commits with a zero baseline diff. Don't touch anything under print or card rendering.
 4. The `.billing-toggle` labels on `/account` are 23px tall, but the shared tap area now covers the switch itself. Re-check with the touch test on `/account` signed in.
@@ -129,7 +130,7 @@ Need Amelia's input:
   - The plan-card container query and the fluid title tokens never render in print.
   - `--cp-space-*` values equal the old literals, so printed cards that use `cp-*` utilities are unchanged in value.
   - The server-rendered cookbook PDF (headless Chrome, fine pointer) only sees desktop rules.
-  - All of this is unproven until the print-untouched check passes.
+  - The print-untouched check passed on 2026-12-12 (see "Verified" for what it does and doesn't cover).
 - **The e2e server runs with `NEXT_PUBLIC_STUDIO_LIVE` unset.** `tools/responsive/playwright.config.ts` turns Studio on (production's launch time); `RESPONSIVE_STUDIO=0` turns it off. The 8-device baseline in `out/` was taken with Studio **off**, so its upgrade and pricing states are pre-Studio. Only the plan-card captures (`out/*/plans`) had Studio on.
 - **Not run on real devices.** CLAUDE.md asks for iOS Simulator and Android emulator presses on `/print` for Print changes. The CSS doesn't change what Print does, but its size and position changed on tablets.
 - **Not run:** the desktop Chromium and WebKit e2e projects (no mouse-side change was intended).
@@ -138,7 +139,7 @@ Need Amelia's input:
 ## Other branches
 
 - `claude/legacy-cookbook-dialog` (worktree `rp-legacy-dialog`, `9e39fc05`) edits `ProUpgradeDialog.tsx` and `globals.css`:
-  - Its new block reuses the 760px sheet string with `sm:p-cp-7`, which this branch changed to `sm:p-[var(--cp-dialog-pad-wide)]`, so expect a conflict on that line.
+  - Its new block reuses the 760px sheet string with `sm:p-cp-7`, which this branch changed to `sm:p-[var(--cp-dialog-pad-wide)]`, so expect a conflict on that line. **It merged to production as PR 535**, so this branch now conflicts with production there.
   - Its `.plan-choice__head .plan-choice__name { font-size: var(--cp-fs-dialog-title) }` makes plan names title-sized, which is the main reason Amelia's example felt oversized. Suggest a card-title size.
   - Its cards get the compact density automatically, since they're `.plan-choice`.
 - `claude/studio-pricing` (`rp-pricing`) is copy-only and doesn't conflict. Its `node_modules` is the one `rp-responsive` symlinks to (`node_modules -> ../rp-pricing/node_modules`). If that worktree is removed, run `npm ci` in `rp-responsive`.

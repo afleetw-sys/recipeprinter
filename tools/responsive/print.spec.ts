@@ -40,11 +40,17 @@ async function printed(page: Page) {
   });
 }
 
-/** Page count and each page's MediaBox, read from the PDF's own objects. */
+/**
+ * Page count and each page's MediaBox, read from the PDF's own objects.
+ * Chromium writes page objects uncompressed (checked 2026-12-12); `count` is
+ * the page tree's own /Count, so print-compare.mjs fails if the two disagree
+ * or nothing was read, rather than passing on two empty lists.
+ */
 function pdfPages(pdf: Buffer) {
   const text = pdf.toString("latin1");
   const boxes = [...text.matchAll(/\/Type\s*\/Page\b[^s][\s\S]*?\/MediaBox\s*\[([^\]]+)\]/g)].map((m) => m[1].trim().split(/\s+/).map(Number));
-  return { pages: boxes.length, mediaBoxes: boxes };
+  const counts = [...text.matchAll(/\/Type\s*\/Pages\b[\s\S]*?\/Count\s+(\d+)/g)].map((m) => Number(m[1]));
+  return { pages: boxes.length, count: counts.length ? Math.max(...counts) : null, mediaBoxes: boxes };
 }
 
 test("print output", async ({ page, browserName }, info) => {
@@ -53,8 +59,14 @@ test("print output", async ({ page, browserName }, info) => {
   mkdirSync(dir, { recursive: true });
   for (const [name, link] of DECKS) {
     await page.emulateMedia({ media: "screen" });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await page.goto(link(), { waitUntil: "domcontentloaded" });
+    // From a blank page, never "/": the homepage's own on-arrival navigation
+    // cut the hand-off load short, and goto then hung until the test timed out.
+    await page.goto("about:blank");
+    const url = link();
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 }).catch(async () => {
+      await page.goto("about:blank");
+      await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
+    });
     await page.locator(".recipe-card").filter({ visible: true }).first().waitFor({ timeout: 60_000 });
     await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
     await page.evaluate(() => document.fonts.ready);

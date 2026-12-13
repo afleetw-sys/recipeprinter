@@ -53,6 +53,10 @@ for (const device of readdirSync(root(before)).filter((d) => statSync(join(root(
       if (JSON.stringify(c.box) !== JSON.stringify(y.cards[i].box)) fail(`${name}: card ${i + 1} box ${c.box} vs ${y.cards[i].box}`);
     });
     if (x.docHeight !== y.docHeight) fail(`${name}: printed height ${x.docHeight} vs ${y.docHeight}`);
+    for (const [side, r] of [["before", x], ["after", y]]) {
+      if (r.pdf && (!r.pdf.pages || r.pdf.pages !== r.pdf.count)) fail(`${name}: ${side} PDF read ${r.pdf.pages} pages, its page tree says ${r.pdf.count}`);
+      if (!r.cards.length) fail(`${name}: ${side} printed no cards`);
+    }
     if (x.pdf || y.pdf) {
       if (x.pdf?.pages !== y.pdf?.pages) fail(`${name}: PDF ${x.pdf?.pages} pages vs ${y.pdf?.pages}`);
       if (JSON.stringify(x.pdf?.mediaBoxes) !== JSON.stringify(y.pdf?.mediaBoxes)) fail(`${name}: PDF page sizes differ`);
