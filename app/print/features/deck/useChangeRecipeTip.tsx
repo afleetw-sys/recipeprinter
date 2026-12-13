@@ -14,9 +14,8 @@ import { track } from "@/lib/analytics";
 import type { PendingDelete } from "@/lib/book/deletion";
 import type { QueueItem } from "@/types/recipe";
 import { isDeckMobile } from "@/lib/useDeckScroller";
+import { withReplaceIntent } from "@/lib/withReplaceIntent";
 
-/** Loaded when needed: none of it is in /print's first load (scripts/bundle-budget.mjs). */
-const replaceIntent = () => import("@/lib/replaceIntent");
 import {
   useAddDialogStore,
   useAddTargetStore,
@@ -46,7 +45,7 @@ export function useChangeRecipeTip() {
     const projectId = meta.projectId;
     if (cookbookMode || !projectId) return;
     const entry = { kind, at: Date.now(), owner: user?.uid ?? null, projectId, recipeId, before, after };
-    void replaceIntent().then((intent) => {
+    withReplaceIntent((intent) => {
       const match = intent.recordReplaceEntry(entry);
       if (!match) return;
       track("recipe_replaced_by_hand", { route: match.route, ...intent.changeRecipeTipHistory() });
@@ -58,7 +57,7 @@ export function useChangeRecipeTip() {
   // shown here, where Change recipe is. Only for the account that earned it.
   useEffect(() => {
     if (!authReady || cookbookMode || items === null) return;
-    void replaceIntent().then((intent) => {
+    withReplaceIntent((intent) => {
       const route = intent.takePendingChangeRecipeTip(user?.uid ?? null);
       if (route && intent.changeRecipeTipEligible()) setEarned(route);
     });
@@ -73,7 +72,7 @@ export function useChangeRecipeTip() {
     if (deck.length !== 1 || deck[0]!.status !== "ready" || !deck[0]!.recipe) return;
     setEarned(null);
     const recipeId = deck[0]!.id;
-    void replaceIntent().then((intent) => {
+    withReplaceIntent((intent) => {
       if (!intent.changeRecipeTipEligible()) return;
       intent.markChangeRecipeTipSeen();
       setShowing({ route: earned, recipeId });
