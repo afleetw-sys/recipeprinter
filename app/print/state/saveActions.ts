@@ -19,7 +19,7 @@ import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
 import { PROJECT_SIZE_WARNING_BYTES } from "@/lib/projectCapacity";
 import { hasSomethingToSave } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
-import { useBookIdentityStore, useBookSettingsStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useSaveStateStore, useToastStore } from "./stores";
+import { useBookIdentityStore, useBookSettingsStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useSaveStateStore } from "./stores";
 
 export interface SaveActionsDeps {
   fontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;
@@ -38,12 +38,11 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
   // Read from the print page's stores (app/print/state/stores.tsx).
   const identity = useBookIdentityStore();
   const { savedProjectIdRef, projectRevisionRef, projectAttachChecked, setLastSavedAt, savedProjectId } = useBookIdentityStore();
-  const { setSaveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, adoptionOverwriteApprovedRef, saveGenerationRef, lastSavedCookbookModeRef, lastSavedFingerprintRef, quietFirstSaveRef, saveStatus } = useSaveStateStore();
+  const { setSaveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, adoptionOverwriteApprovedRef, saveGenerationRef, lastSavedCookbookModeRef, lastSavedFingerprintRef, saveStatus } = useSaveStateStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardSize, template, doubleSided, showPhoto, showSourceUrl, showDescription, showCutLines, themeLooks } = useBookSettingsStore();
   const { items } = usePrintJobStore();
   const projectMeta = useProjectMetaStore();
-  const { showToast } = useToastStore();
   const queue = useQueueStore();
   /** What this page has set up on screen, as the layout half of a project's
       settings. The device shelf reads its stored equivalent instead — see
@@ -205,7 +204,6 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
         savedProjectId: savedProjectIdRef,
         lastSavedCookbookMode: lastSavedCookbookModeRef,
         lastSavedFingerprint: lastSavedFingerprintRef,
-        quietFirstSave: quietFirstSaveRef,
       },
       materializePhotos: materializeProjectPhotos,
       watchPhotoUploads,
@@ -219,7 +217,6 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
         if (status === "saved") setLastSavedAt(Date.now());
       },
       setSavedProjectId: identity.noteSaved,
-      showToast,
       adoptUploadedPhotos: (uploaded) => queue.adoptUploadedPhotos(uploaded),
       adoptUploadedMetaPhotos: (uploaded) => projectMeta.adoptUploadedPhotoUrls(uploaded),
       // Read live: a write that lands late must compare against the book the

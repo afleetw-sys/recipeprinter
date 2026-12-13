@@ -68,7 +68,6 @@ export interface SaveWriteRefs {
   savedProjectId: SaveRef<string | null>;
   lastSavedCookbookMode: SaveRef<boolean>;
   lastSavedFingerprint: SaveRef<string | null>;
-  quietFirstSave: SaveRef<boolean>;
 }
 
 export interface SaveWriteContext {
@@ -84,9 +83,6 @@ export interface SaveWriteContext {
   /** A save landed as document `id` in `ownerUid`'s account (the refs are
       already written). */
   setSavedProjectId: (id: string, ownerUid: string) => void;
-  /** A confirmation, not a failure: must put the toast back to its informational
-      tone, or it would show red right after an error toast. */
-  showToast: (message: string) => void;
   adoptUploadedPhotos: (uploaded: MaterializedPhotos["uploadedRecipeImages"]) => void;
   /** Swaps uploaded local URLs for their Storage URLs in project meta (cover,
       chapters, placements), so the next save has nothing left to upload. */
@@ -110,9 +106,6 @@ export interface SaveWriteContext {
       book nears the limit (`project_size_warning`). Telemetry only. */
   reportProjectSize?: (size: { bytes: number; recipeCount: number }) => void;
 }
-
-/** Said once, at the first save of a card job that nobody pressed Save for. */
-export const FIRST_SAVE_TOAST = "Saved to Projects. This project will keep saving automatically.";
 
 /**
  * Writes one assembled document, and is the only place that says a save is
@@ -233,10 +226,6 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     // The photos are in; from here on only the write itself is timed.
     stopWatchingUploads?.();
     const project: PrintProject = { ...pending.project, ...photos };
-    // Read before this write can set it — this is the one signal for
-    // "is this THE first save" (see the toast below), and by the next
-    // line it's already gone true for good.
-    const isFirstSave = !refs.savedProjectId.current;
     const saved = refs.savedProjectId.current
       ? await ctx.saveProject(project)
       : await ctx.adoptProject(ownerUid, project, {
@@ -285,15 +274,8 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
       pending.layout,
     );
     ctx.setSaveStatus("saved");
-    // Said once, at the one moment it's true. A card job becomes a project
-    // when its second recipe arrives, with nobody pressing anything, so this
-    // is the only place a cook learns it happened and that it will keep
-    // going. After it the header carries a quiet "Saved" (see
-    // `renderSaveControl`); it is not announced again.
-    if (isFirstSave && !refs.quietFirstSave.current) {
-      ctx.showToast(FIRST_SAVE_TOAST);
-    }
-    refs.quietFirstSave.current = false;
+    // No toast, even the first time (Amelia, 2026-12-12): people expect work
+    // to keep itself, and the header's "Saved" cloud already says it did.
   } catch (error) {
     console.warn("RecipePrinter: could not save project", error);
     if (!current() || !sameBook()) return;
