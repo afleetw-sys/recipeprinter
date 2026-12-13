@@ -43,6 +43,10 @@ export default defineConfig({
   webServer: (Array.isArray(base.webServer) ? base.webServer : [base.webServer!]).map((server) => ({
     ...server,
     cwd: join(__dirname, "..", ".."),
+    // A production build, twice per print check: on a busy machine it ran
+    // past the e2e config's 5 minutes (one compile step alone took 13), and
+    // the run failed before measuring anything.
+    timeout: Math.max(server.timeout ?? 0, 1_800_000),
     // The app server gets Studio as production has it (live since
     // 2026-12-12T05:00Z), so upgrade and buy steps show what customers see.
     // RESPONSIVE_STUDIO=0 for the pre-Studio paths.
