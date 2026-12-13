@@ -430,7 +430,7 @@
   z-index: var(--z-dialog);
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--cp-space-6);
 }
 .cookbook-ready__backdrop {
   position: absolute;
@@ -450,7 +450,7 @@
   z-index: var(--z-dialog);
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--cp-space-6);
   color: var(--cp-ink);
 }
 .cookbook-tour__backdrop {
@@ -516,7 +516,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: var(--cp-space-3);
 }
 .cookbook-tour__top-actions {
   display: flex;
@@ -612,12 +612,12 @@
    side by side from sm up, stacked on a phone. */
 .add-more-plans {
   display: grid;
-  gap: 12px;
+  gap: var(--cp-space-3);
 }
 @media (min-width: 640px) {
   .add-more-plans {
     grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    gap: var(--cp-space-4);
   }
 }
 .add-more-plan {
@@ -646,8 +646,8 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
-  padding: 16px;
+  gap: var(--cp-space-1);
+  padding: var(--cp-space-4);
 }
 .add-more-plan__name {
   display: flex;
@@ -680,7 +680,7 @@
    Side by side from 640px up. */
 .plan-choice {
   display: grid;
-  gap: 12px;
+  gap: var(--cp-space-3);
   /* The cards size themselves to the room they get (below), not to the
      screen: the same dialog is a phone sheet, a narrow desktop window and a
      tablet, and a card a phone's width wants a phone's density wherever it
@@ -690,14 +690,14 @@
 @media (min-width: 640px) {
   .plan-choice {
     grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    gap: var(--cp-space-4);
   }
 }
 .plan-choice__card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 20px;
+  padding: var(--cp-space-5);
   border: 1px solid var(--cp-line);
   border-radius: 16px;
   background: var(--cp-card);
@@ -778,7 +778,7 @@
 .plan-choice__list li {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--cp-space-2);
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
   line-height: 1.4;
@@ -863,7 +863,7 @@
 .add-more-plan__list li {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--cp-space-2);
   color: var(--cp-ink);
   font-size: var(--cp-fs-small);
 }
@@ -872,7 +872,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--cp-space-2);
 }
 .cookbook-tour__next,
 .cookbook-tour__back {
@@ -991,7 +991,7 @@
   align-items: start;
   gap: 9px;
   margin-top: 16px;
-  padding: 12px;
+  padding: var(--cp-space-3);
   border: 1px solid var(--cp-line);
   border-radius: 12px;
   background: color-mix(in srgb, var(--cp-page) 72%, var(--cp-card));
@@ -1077,7 +1077,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--cp-space-3);
   flex-wrap: wrap;
 }
 
@@ -1726,7 +1726,7 @@
        beside a filled confirm in every dialog footer, and standing 6px taller
        made the pair read as two different kinds of control. */
     min-height: var(--cp-control-h);
-    padding: 0 12px;
+    padding: 0 var(--cp-space-3);
     background: transparent;
     color: var(--cp-ink-soft);
     /* Transform as well as colour. `.btn:hover` lifts every button 1px; a
@@ -1759,7 +1759,7 @@
      picking a side. */
   .btn-header {
     min-height: var(--cp-control-h-header);
-    padding: 0 12px;
+    padding: 0 var(--cp-space-3);
     border-radius: 9px;
     @apply text-cp-small;
   }
@@ -2094,7 +2094,7 @@
   .status-badge {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--cp-space-1);
     min-height: 26px;
     padding: 4px 9px;
     border: 1px solid var(--cp-line);
@@ -2242,7 +2242,7 @@
   /* A mockup sits whole on its own backdrop colour, with room around it. */
   .pro-dialog-art__image.is-whole {
     object-fit: contain;
-    padding: 8px;
+    padding: var(--cp-space-2);
   }
   /* Plain white dots and arrows over the picture: no pill, disc or shadow
      (Amelia, 2026-11-17). */
@@ -2364,7 +2364,7 @@
     align-items: center;
     align-self: start;
     gap: 6px;
-    padding-right: 24px;
+    padding-right: var(--cp-space-6);
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-small);
     font-weight: 600;
@@ -2408,7 +2408,7 @@
      largest controls; the period is a compact switch under them. */
   /* The reassurance under a plan's actions, set off by a hairline. */
   .plan-fine-print {
-    padding-top: 16px;
+    padding-top: var(--cp-space-4);
     border-top: 1px solid var(--cp-line);
   }
   .plan-pick {
@@ -2434,7 +2434,7 @@
   .plan-pick__row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--cp-space-3);
     width: 100%;
     min-width: 0;
     padding: 14px 16px;
@@ -2640,7 +2640,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: var(--cp-space-2);
     font-size: var(--cp-fs-small);
   }
   .billing-toggle__label {
@@ -2711,7 +2711,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: var(--cp-space-2);
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-caption);
     font-weight: 600;
@@ -2785,7 +2785,7 @@
   .code-field__slots {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--cp-space-2);
   }
   .code-field__slot {
     @apply rounded transition-[border-color,background-color] duration-150;
@@ -2830,7 +2830,7 @@
     min-height: 30px;
     padding-top: 0;
     padding-bottom: 0;
-    padding-left: 12px;
+    padding-left: var(--cp-space-3);
     /* Controls corner at 8px, cards at 12px. This was carrying the card radius
        while sitting in a row of 8px buttons. */
     border-radius: 8px;
@@ -2887,7 +2887,7 @@
     bottom: 0;
     z-index: 1;
     margin-top: -16px;
-    padding: 12px 0 8px;
+    padding: var(--cp-space-3) 0 var(--cp-space-2);
     background: var(--cp-card);
   }
 
@@ -2906,7 +2906,7 @@
        makes one rather than two 215px cells too narrow to hold a title and its
        cooking time without one of them breaking. */
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 8px;
+    gap: var(--cp-space-2);
     align-items: stretch;
   }
 
@@ -2991,7 +2991,7 @@
   .import-recipe-row__meta > span {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--cp-space-1);
     white-space: nowrap;
   }
 
@@ -3094,7 +3094,7 @@
      See docs/color-roles.md for where the two treatments each apply. */
   .btn-toggle {
     display: grid;
-    gap: 8px;
+    gap: var(--cp-space-2);
     padding: 1px;
   }
   .btn-toggle__option {
@@ -3208,7 +3208,7 @@
   .search-field {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--cp-space-2);
     min-width: 0;
     height: 40px;
     padding: 0 4px 0 14px;
@@ -3420,8 +3420,8 @@
   /* The header row while rows are ticked: the count and what to do with them,
      in ordinary type rather than the column labels' caps. */
   .data-table th.data-table__bulk {
-    padding-top: 4px;
-    padding-bottom: 4px;
+    padding-top: var(--cp-space-1);
+    padding-bottom: var(--cp-space-1);
     color: var(--cp-ink);
     font-size: var(--cp-fs-small);
     letter-spacing: normal;
@@ -3433,7 +3433,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 4px 12px;
+    gap: var(--cp-space-1) var(--cp-space-3);
     min-height: 32px;
   }
   .data-table__bulk-count {
@@ -3453,9 +3453,9 @@
       z-index: var(--z-sticky);
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--cp-space-2);
       max-width: calc(100vw - 24px);
-      padding: 8px;
+      padding: var(--cp-space-2);
       border: 1px solid var(--cp-line);
       border-radius: 999px;
       background: var(--cp-card);
@@ -3604,7 +3604,7 @@
   /* Each section after the first starts below a rule. */
   .menu-choice__group {
     margin-top: 4px;
-    padding-top: 4px;
+    padding-top: var(--cp-space-1);
     border-top: 1px solid var(--cp-line);
   }
 
@@ -3722,7 +3722,7 @@
   .paprika-export-steps {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--cp-space-1);
     padding-left: 1.25rem;
     list-style: decimal;
     line-height: 1.45;
@@ -3746,12 +3746,12 @@
   .import-steps__step {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--cp-space-2);
   }
   .import-steps__head {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--cp-space-2);
     color: var(--cp-ink);
     font-size: var(--cp-fs-body);
     font-weight: 700;
@@ -3761,7 +3761,7 @@
   .import-steps__toggle {
     align-self: flex-start;
     margin: -4px -8px;
-    padding: 4px 8px;
+    padding: var(--cp-space-1) var(--cp-space-2);
     border: 0;
     border-radius: 8px;
     background: transparent;
@@ -3863,7 +3863,7 @@
     align-items: flex-start;
     gap: 10px;
     overflow-x: auto;
-    padding: 8px 8px 0 0;
+    padding: var(--cp-space-2) var(--cp-space-2) 0 0;
     margin: -8px -8px 0 0;
   }
   .dropzone-row > .dropzone {
@@ -3973,7 +3973,7 @@
   /* ── Empty state (shared <EmptyState>) ────────────────────────────────── */
   .rp-empty-state {
     @apply flex flex-col items-center text-center rounded-2xl;
-    padding: 32px 20px;
+    padding: var(--cp-space-7) var(--cp-space-5);
     border: 1px dashed var(--cp-line-strong);
   }
   .rp-empty-state__icon {
@@ -3996,7 +3996,7 @@
   /* ── State block (mirrors .cp-state) ──────────────────────────────────── */
   .state {
     @apply flex flex-col gap-cp-1 rounded-lg;
-    padding: 16px;
+    padding: var(--cp-space-4);
     border: 1px solid color-mix(in srgb, var(--cp-accent) 28%, transparent);
     background: var(--cp-accent-soft);
   }
@@ -4148,7 +4148,7 @@
     align-items: center;
     gap: 2px;
     height: 36px;
-    padding: 0 4px;
+    padding: 0 var(--cp-space-1);
     border: 1px solid var(--cp-line);
     border-radius: var(--cp-radius-md);
     background: var(--cp-card);
@@ -4198,7 +4198,7 @@
   }
   .rp-cookbook-demo__time {
     flex: none;
-    padding-right: 4px;
+    padding-right: var(--cp-space-1);
     font-size: var(--cp-fs-caption);
     font-variant-numeric: tabular-nums;
     color: var(--cp-ink-soft);
@@ -4459,13 +4459,13 @@
     }
 
     .rp-import-panel--workspace.rp-import-panel--apps:has(.import-recipe-list) {
-      padding-bottom: 24px;
+      padding-bottom: var(--cp-space-6);
     }
 
     .rp-import-panel--workspace .mode-toggle {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
-      gap: 8px;
+      gap: var(--cp-space-2);
     }
 
     /* Wide empty-state column fits all four options in one row. */
@@ -4796,7 +4796,7 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
 .rp-gift-banner__inner {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: var(--cp-space-5);
   width: 100%;
 }
 .rp-gift-banner__text {
@@ -4881,7 +4881,7 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
     flex: 1;
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: var(--cp-space-3);
   }
   .rp-gift-banner__text {
     line-height: 1.45;
@@ -4896,7 +4896,7 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
   .rp-gift-banner__btn {
     align-self: flex-end;
     min-height: 30px;
-    padding: 0 12px;
+    padding: 0 var(--cp-space-3);
     border-radius: 7px;
   }
   /* In the empty corner beside the button. */
@@ -4927,7 +4927,7 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
   /* The header's own button size (.btn-header), which it sits just above. */
   .rp-gift-banner__btn {
     min-height: 32px;
-    padding: 0 12px;
+    padding: 0 var(--cp-space-3);
     border-radius: 9px;
   }
 }
@@ -4947,7 +4947,7 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
   z-index: var(--z-sticky);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--cp-space-3);
   max-width: calc(100vw - 32px);
   padding: 8px 8px 8px 18px;
   border: 1px solid var(--cp-line);
