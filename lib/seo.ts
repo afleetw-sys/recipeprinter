@@ -537,7 +537,7 @@ const FAQ_BEFORE_STUDIO: FaqItem[] = [
   {
     question: "Is RecipePrinter free?",
     group: "account",
-    answer: `Yes. You get ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, with no account required, and you can edit and print full-page recipes, one at a time, in ${FREE_THEMES_PHRASE}, as often as you like. RecipePrinter Pro and cookbooks are both optional, and separate from each other.`,
+    answer: `Yes. You get ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, with no account required, and you can edit and print full-page recipes, one at a time, in ${FREE_THEMES_PHRASE}, as often as you like. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) and cookbooks (${COOKBOOK_PRICE_FALLBACK} each) are both optional, and separate from each other.`,
   },
 
   // ── About RecipePrinter ──
@@ -574,7 +574,7 @@ const STUDIO_FAQ_CHANGES: Record<string, Omit<FaqItem, "group" | "links"> | null
   },
   "Is RecipePrinter free?": {
     question: "Is RecipePrinter free?",
-    answer: `Yes. You get ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, with no account required, and you can edit and print full-page recipes, one at a time, in ${FREE_THEMES_PHRASE}, as often as you like. You can also start a cookbook and see your recipes as its pages. RecipePrinter Pro and Studio are optional, and Studio includes everything in Pro.`,
+    answer: `Yes. You get ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, with no account required, and you can edit and print full-page recipes, one at a time, in ${FREE_THEMES_PHRASE}, as often as you like. You can also start a cookbook and see your recipes as its pages. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) and Studio (${STUDIO_PRICE_SENTENCE}) are optional, and Studio includes everything in Pro.`,
   },
   "Cookbook or Pro: which do I need?": {
     question: "Pro or Studio: which do I need?",
