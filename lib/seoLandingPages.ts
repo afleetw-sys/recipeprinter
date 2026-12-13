@@ -3101,7 +3101,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does the cookbook maker cost?",
         answer:
-          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Editing is free before and after, and downloading an updated copy costs nothing extra.`, `RecipePrinter Studio is ${STUDIO_PRICE_SENTENCE}, and it's what downloads the PDF. ${STUDIO_ANY_SIZE_SENTENCE} Download updated copies as often as you like while you have it.`),
+          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Editing is free before and after, and downloading an updated copy costs nothing extra.`, `RecipePrinter Studio is ${STUDIO_PRICE_SENTENCE}. It's the full cookbook designer: you design the cover, chapters and page layouts, and download the print-ready PDF as often as you like. ${STUDIO_ANY_SIZE_SENTENCE}`),
       },
       {
         question: whenStudio("Can I edit my cookbook after I buy it?", `Can I keep editing my cookbook?`),
@@ -3368,7 +3368,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: whenStudio("Can I add recipes after I buy?", `Can I keep changing my cookbook?`),
-        answer: whenStudio(`Yes. Once you've bought a cookbook you can add more than the ${FREE_COOKBOOK_RECIPES} recipes in the free preview, make changes, and download the updated PDF at no extra cost.`, `Yes. Add recipes, fix mistakes and rearrange chapters whenever you like; it's always saved. With RecipePrinter Studio you can download the updated PDF as often as you like.`),
+        answer: whenStudio(`Yes. Once you've bought a cookbook you can add more than the ${FREE_COOKBOOK_RECIPES} recipes in the free preview, make changes, and download the updated PDF at no extra cost.`, `Yes. It's always saved, and you can add recipes and fix mistakes whenever you like. Rearranging chapters, changing the design or downloading an updated PDF takes RecipePrinter Studio.`),
       },
       {
         question: "How much does it cost?",
@@ -3497,7 +3497,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does it cost to make the cookbook?",
         answer:
-          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. You can preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes first.`, `RecipePrinter Studio is ${STUDIO_PRICE_SENTENCE}, and it's what downloads your cookbook ready to print. ${STUDIO_ANY_SIZE_SENTENCE} Download it again whenever you make a change, at no extra cost.`),
+          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. You can preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes first.`, `RecipePrinter Studio is ${STUDIO_PRICE_SENTENCE}. That's where you design the book, with its cover, chapters and page layouts, and download it ready to print. ${STUDIO_ANY_SIZE_SENTENCE}`),
       },
       {
         question: whenStudio("Can I keep editing the cookbook after I buy it?", `Can I keep editing the cookbook later?`),
