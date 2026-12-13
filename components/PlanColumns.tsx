@@ -128,7 +128,7 @@ export function PlanColumns({
 
   return (
     <div className="flex flex-col gap-cp-4">
-      <BillingToggle cycle={cycle} onCycle={onCycle} disabled={busy} />
+      <BillingToggle cycle={cycle} onCycle={onCycle} disabled={busy} showSavings />
       <div className={`grid gap-cp-3 ${page ? "lg:grid-cols-3 lg:gap-cp-5" : "md:grid-cols-3"}`}>
         <div className={`${card} bg-card`}>
           {/* Laid out as the paid cards are, $0 where their price is, so the

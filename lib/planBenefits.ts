@@ -86,7 +86,7 @@ export const PRO_BENEFITS_SHORT = [
 export const STUDIO_INCLUDES_PRO_BENEFIT = "Everything in Pro";
 export const STUDIO_DESIGNER_BENEFIT = "Full cookbook designer";
 export const STUDIO_DESIGN_TOOLS_BENEFIT = "Custom covers, chapters and page layouts";
-export const STUDIO_BOOKS_BENEFIT = "Create as many cookbooks as you like";
+export const STUDIO_BOOKS_BENEFIT = "As many cookbooks as you like, each with unlimited recipes";
 export const STUDIO_DOWNLOAD_BENEFIT = "Unlimited print-ready PDF downloads, yours to keep";
 
 /** Studio's canonical list (Amelia, 2026-12-10). */

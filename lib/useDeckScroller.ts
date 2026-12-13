@@ -14,6 +14,7 @@ import { TOUCH_ZOOM_RANGE, pageOverflowsDeck, zoomFromPinch, zoomFromWheel } fro
 /** A recipe card's 100% on a desktop, as a share of the window fit. */
 const CARD_FIT_SHARE = 0.75;
 import type { PrintCardSize } from "@/types/recipe";
+import { COMPACT_QUERY } from "@/lib/breakpoints";
 
 const PREVIEW_SELECTOR = ".recipe-page-scaler";
 /** Mirrors `scroll-padding-top` on `.recipe-page-deck` in app/print/print.css.
@@ -50,13 +51,12 @@ const ZOOM_SETTLE_MS = 140;
  * It was "any touch screen up to 1366px" before, which put the desktop layout
  * out of reach of every iPad, the 13-inch included.
  *
- * print.css and globals.css spell the same query out in their phone blocks;
- * the desktop blocks are its opposite. Change them together.
+ * The query lives in lib/breakpoints.json as `compact`, the app's phone
+ * layout. print.css and globals.css spell it out in their phone blocks and its
+ * opposite (`expanded`) in their desktop blocks; the design-system audit fails
+ * if any copy stops matching.
  */
-export const DECK_MOBILE_QUERY =
-  "(max-width: 820px) and (pointer: fine), (max-width: 820px) and (pointer: none), " +
-  "(pointer: coarse) and (max-width: 819.98px), " +
-  "(pointer: coarse) and (max-device-width: 999px), (pointer: coarse) and (max-device-height: 999px)";
+export const DECK_MOBILE_QUERY = COMPACT_QUERY;
 
 /** Server-safe: false before hydration, where there is no viewport to measure. */
 export function isDeckMobile(): boolean {

@@ -246,16 +246,13 @@ export function AccountProStatus({ user }: { user: User }) {
           <p className="text-cp-small text-ink">
             <span className="font-bold">Renews {endsOn ?? "soon"}</span>
           </p>
-        ) : granted && proDetails.expiresAtMs === null ? (
-          <p className="text-cp-small text-ink">
-            <span className="font-bold">Lifetime access.</span> Nothing renews and you&rsquo;re never charged.
-          </p>
-        ) : granted ? (
+        ) : granted && !proEndsFarOff ? (
+          // Granted for years (a partner's or early buyer's promotional plan,
+          // which RevenueCat dates centuries out) says nothing about ending,
+          // as before Studio: "Included until Oct 15, 2226" read as a bug.
           <p className="text-cp-small text-ink">
             <span className="font-bold">Included until {endsOn}.</span>{" "}
-            {proEndsFarOff
-              ? "Nothing renews and you're never charged."
-              : `It's not a subscription, so nothing renews. Subscribe any time to keep ${planName} after that.`}
+            {`It's not a subscription, so nothing renews. Subscribe any time to keep ${planName} after that.`}
           </p>
         ) : null}
 

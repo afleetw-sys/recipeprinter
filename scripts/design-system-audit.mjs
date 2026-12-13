@@ -115,6 +115,18 @@ const cssTargets = [
   },
 ];
 
+// Spacing written as px in application CSS, counted per file: a ratchet, not
+// a ban. Paddings and gaps that sit on the scale (4, 8, 12, 16, 20, 24, 32)
+// read `var(--cp-space-N)`; off-scale ones (6, 10, 14...) are real design
+// choices that wait for a reviewed change. The count may only go down: a new
+// literal fails here, and moving one to a token fails until its limit is
+// lowered to match, so the gain can't quietly be spent again.
+const spacingLiteralLimits = new Map([
+  ["app/globals.css", 90],
+  ["app/print/print.css", 93],
+]);
+const spacingLiteralCounts = new Map();
+
 // Colours a stylesheet may still write by hand, with the reason. Anything else
 // belongs to a token: the palette is five values and white, and a literal is
 // how a sixth gets in without anyone deciding to add one.
@@ -188,7 +200,19 @@ for (const target of cssTargets) {
         report(file, lineNumber, `use a --cp-* colour token, not ${literal}`);
       }
     }
+    const spacing = line.match(/(?:^|[{;\s])(?:padding(?:-[a-z-]+)?|gap|row-gap|column-gap)\s*:\s*([^;}]*)/)?.[1];
+    if (spacing && /(?<![\w.-])(?:[1-9]\d*(?:\.\d+)?|0?\.\d+)px\b/.test(spacing)) {
+      spacingLiteralCounts.set(target.file, (spacingLiteralCounts.get(target.file) ?? 0) + 1);
+    }
   });
+}
+for (const [file, limit] of spacingLiteralLimits) {
+  const count = spacingLiteralCounts.get(file) ?? 0;
+  if (count > limit) {
+    report(path.join(root, file), 0, `${count} paddings/gaps written in px, over the limit of ${limit}: use var(--cp-space-N) for 4/8/12/16/20/24/32px`);
+  } else if (count < limit) {
+    report(path.join(root, file), 0, `${count} paddings/gaps written in px, under the limit of ${limit}: lower spacingLiteralLimits in scripts/design-system-audit.mjs to ${count}`);
+  }
 }
 
 // ── Every --cp-* / --rp-* / --z-* a stylesheet READS must be one it DEFINES ──
@@ -425,6 +449,34 @@ for (const target of cssTargets) {
         }
       });
     }
+  }
+}
+
+/**
+ * The layout queries (lib/breakpoints.json), spelled out by hand in the CSS.
+ *
+ * CSS can't import a variable into `@media`, so the phone and desktop blocks
+ * of print.css and globals.css each repeat one of these queries. They have to
+ * stay exact copies: a block whose query drifted would lay out one device with
+ * half of each layout. Any `@media` that mentions the device-size test must
+ * equal one of the named queries, with or without `screen and` on each part.
+ */
+{
+  const named = JSON.parse(fs.readFileSync(path.join(root, "lib/breakpoints.json"), "utf8"));
+  const normalise = (query) =>
+    query
+      .split(",")
+      .map((part) => part.trim().replace(/^screen and /, "").replace(/\s+/g, " "))
+      .join(", ");
+  const known = new Set(Object.values(named).map(normalise));
+  for (const file of ["app/globals.css", "app/print/print.css"]) {
+    const lines = scannableLines(file, fs.readFileSync(path.join(root, file), "utf8"));
+    lines.forEach((line, index) => {
+      const query = line.match(/@media\s+([^{]*device-(?:width|height)[^{]*)\{/)?.[1];
+      if (query && !known.has(normalise(query))) {
+        report(path.join(root, file), index + 1, "this layout query is not one of lib/breakpoints.json's: copy it exactly");
+      }
+    });
   }
 }
 

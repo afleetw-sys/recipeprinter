@@ -32,10 +32,10 @@ function paprikaExport() {
   return { name: "Export All Recipes.paprikarecipes", mimeType: "application/octet-stream", buffer: Buffer.from(zipSync(files)) };
 }
 
-/** Opens Recipe apps, reads the export, ticks Select all and adds them: with
+/** Opens Apps, reads the export, ticks Select all and adds them: with
     the picker's own button on the home page, with Add in /print's dialog. */
 async function addEveryPaprikaRecipe(page: Page, finish: "picker" | "done") {
-  await page.getByRole("button", { name: "Recipe apps" }).filter({ visible: true }).first().click();
+  await page.getByRole("button", { name: "Apps", exact: true }).filter({ visible: true }).first().click();
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Open file from Paprika" }).filter({ visible: true }).first().click();
   await (await chooser).setFiles(paprikaExport());

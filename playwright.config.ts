@@ -84,7 +84,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /layout-harness\.spec/ },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /(layout-harness|touch-targets)\.spec/ },
     // Safari, desktop and phone: the engine behind most of the bugs that
     // reached customers (print sizing, one print per tab, iOS editing). The
     // export page is left to Chromium, the only browser that ever opens it:
@@ -103,6 +103,7 @@ export default defineConfig({
       testIgnore: [
         /export\.spec/,
         /layout-harness\.spec/,
+        /touch-targets\.spec/,
         /\/(work-survives|pro|cookbook|import|organize|signin|google-tag-in-html)\.spec\.ts$/,
       ],
     },
@@ -115,7 +116,7 @@ export default defineConfig({
       name: "iphone",
       use: { ...devices["iPhone 15"] },
       testMatch:
-        /\/(mobile-bar|page-toolbar|cookbook-welcome|cookbook|signin|print-button|quiet-print|paste-before-load|try-another-way|print-sizing)\.spec\.ts$/,
+        /\/(mobile-bar|page-toolbar|cookbook-welcome|cookbook|signin|print-button|quiet-print|paste-before-load|try-another-way|print-sizing|touch-targets)\.spec\.ts$/,
     },
     // Firefox, for printing only: it is the one other engine a cook prints
     // from (Edge, Brave, Arc are Chromium; every iPhone browser is WebKit),

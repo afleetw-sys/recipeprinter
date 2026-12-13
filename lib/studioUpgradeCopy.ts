@@ -64,19 +64,34 @@ const STUDIO_IMAGE = {
   height: 2400,
 };
 
+/** The two cards of the before-Studio download dialog (Amelia, 2026-12-12). */
+export const BOOK_OR_STUDIO_CARDS = {
+  once: {
+    name: "One-time purchase",
+    body: "Keep editing and downloading this cookbook, with no subscription.",
+    cta: "Buy cookbook",
+  },
+  studio: {
+    benefits: ["Unlimited cookbooks and PDF downloads", "Full cookbook designer", "All Pro benefits, including unlimited imports"],
+    note: "Cancel anytime. Access continues through your paid period.",
+  },
+} as const;
+
 /**
  * Download on a book started before Studio (lib/access/plans downloadOffer):
- * Studio's dialog, saying up front that this book can still be bought once at
- * its original price, with that as the second button (Amelia, 2026-12-10).
- * `price` is the visitor's localized cookbook price; checkout states the
- * charged one.
+ * two cards side by side in weight, buying this book once at its original
+ * price and Studio monthly, with no picture (Amelia, 2026-12-12; first built
+ * 2026-12-10). `price` is the visitor's localized cookbook price; checkout
+ * states the charged one.
  */
 export function bookOrStudioCopy(price: string): ProUpgradeCopy {
   return {
     ...studioUpgradeCopy(STUDIO_TRIGGERS.download),
     title: "Download your cookbook",
-    body: `You started this cookbook before Studio, so you can buy it once for ${price} and keep editing and downloading it for good, with no subscription. Or choose Studio to make as many cookbooks as you like.`,
+    body: "You started this cookbook before Studio, so your original one-time purchase option is still available.",
     freeWay: { kind: "buy_book", label: `Or buy this cookbook once for ${price}` },
+    images: [],
+    bookOnce: { price },
   };
 }
 

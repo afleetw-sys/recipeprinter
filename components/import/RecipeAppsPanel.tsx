@@ -749,7 +749,7 @@ export function RecipeAppsPanel({
           onClick={() => open(null)}
         >
           <ChevronLeftIcon size={ICON_SIZE.sm} />
-          {primarySource ? "Back" : "Recipe apps"}
+          {primarySource ? "Back" : "Apps"}
         </button>
         <SavedRecipesSource
           uid={user?.uid ?? null}
@@ -778,7 +778,7 @@ export function RecipeAppsPanel({
           onClick={() => open(null)}
         >
           <ChevronLeftIcon size={ICON_SIZE.sm} />
-          {primarySource ? "Back" : "Recipe apps"}
+          {primarySource ? "Back" : "Apps"}
         </button>
 
         {source === "cookpilot" ? (

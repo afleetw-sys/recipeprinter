@@ -91,7 +91,7 @@ function FaqAskDialog({ open, onClose }: { open: boolean; onClose: () => void })
       label="Ask a question"
       dismissOnBackdropClick
       portal
-      className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
+      className="sheet-scrim"
       panelClassName="panel panel--modal w-full sm:max-w-[440px] rounded-b-none sm:rounded-2xl p-cp-5 flex flex-col gap-cp-4 relative"
     >
       <button

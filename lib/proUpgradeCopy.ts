@@ -355,6 +355,10 @@ export interface ProUpgradeCopy {
       Studio's "we'll remind you after you download" (Amelia, 2026-12-11).
       They're already downloading; the reminder itself still runs. */
   atDownload?: boolean;
+  /** A book started before Studio, at its download: the dialog is two cards,
+      buying this book once at `price` and Studio (lib/studioUpgradeCopy
+      bookOrStudioCopy), with no picture. */
+  bookOnce?: { price: string };
 }
 
 export const GENERIC_COPY: ProUpgradeCopy = {
