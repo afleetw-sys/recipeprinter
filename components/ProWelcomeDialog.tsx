@@ -38,7 +38,7 @@ export function ProWelcomeDialog({
       labelledBy="pro-welcome-title"
       portal
       className="no-print sheet-scrim"
-      panelClassName="sheet sm:max-w-[400px] max-h-none overflow-visible sm:p-cp-5"
+      panelClassName="sheet sm:max-w-[400px] sm:p-cp-5"
     >
       <button type="button" className="icon-close-btn absolute right-3 top-3" aria-label="Close" onClick={onClose}>
         <XIcon size={ICON_SIZE.md} />
