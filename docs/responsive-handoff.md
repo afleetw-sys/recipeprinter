@@ -98,7 +98,11 @@ Phase 1 (safe, no review needed unless noted):
    - widths stay per dialog (400, 420, 440, 448, 760, 770, 820): snapping them to two or three sizes is a visible change;
    - `ProWelcomeDialog` keeps `max-h-none overflow-visible`, as before. Without them it would get the sheet's 92dvh scroll; today, content taller than the screen runs off its top. Probably a fix, but not reproduced on a device, so not made;
    - the FAQ ask bar's panel isn't a `.sheet` (no slide-up, no safe-area padding, side borders on a phone). Moving it is a visible change.
-3. **Spacing literals → tokens, with an audit ratchet.** Count the literal px paddings and gaps in `globals.css`/`print.css` and fail if the count rises. Migrate in small commits with a zero baseline diff. Don't touch anything under print or card rendering.
+3. **Spacing literals → tokens, with an audit ratchet.** Done 2026-12-12 (`f943f074`, `bb8aaccd`, and the print.css commit after them):
+   - `scripts/design-system-audit.mjs` counts paddings/gaps written in px in application CSS (the audit's UI ranges, not printed artwork) and fails if a file's count rises, or falls without its limit being lowered. Now globals.css 90 (from 143), print.css 93 (from 160).
+   - Converted: 53 declarations in globals.css, and 67 in print.css's workspace chrome, image picker and add/success dialogs. Only declarations made wholly of scale steps (4/8/12/16/20/24/32px, and 0); mixed ones like `6px 9px 4px` stay literal. Never under `@media print`, a card, `@page`, `.recipe-spread` or `.recipe-page-deck`.
+   - Proof: put each `var(--cp-space-N)` back as its px value and print.css is byte-identical to before; globals.css's compiled stylesheet is identical the same way. The tokens are set once, on an unconditional `:root`, and `/export` (the PDF renderer) loads globals.css through the root layout. Verify, 2041/2041, and the print check pass.
+   - Left: the off-scale values (6, 10, 14px...). Moving those onto the scale is a visible change and needs a review.
 4. The `.billing-toggle` labels on `/account` are 23px tall, but the shared tap area now covers the switch itself. Re-check with the touch test on `/account` signed in.
 
 Phase 2 (proposed; each waits for Amelia's choice in the review artifact):
