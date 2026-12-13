@@ -122,8 +122,8 @@ const cssTargets = [
 // literal fails here, and moving one to a token fails until its limit is
 // lowered to match, so the gain can't quietly be spent again.
 const spacingLiteralLimits = new Map([
-  ["app/globals.css", 90],
-  ["app/print/print.css", 93],
+  ["app/globals.css", 82],
+  ["app/print/print.css", 87],
 ]);
 const spacingLiteralCounts = new Map();
 
@@ -446,6 +446,45 @@ for (const [file, limit] of spacingLiteralLimits) {
         }
         if (/bg-\[var\(--cp-accent\)\]/.test(line) && /text-\[var\(--cp-ink\)\]/.test(line)) {
           report(file, index + 1, "text on a filled --cp-accent must be var(--cp-on-accent)");
+        }
+      });
+    }
+  }
+}
+
+/**
+ * Dialogs: one shell, two sizes (docs/design-system.md, "Dialogs").
+ *
+ * Seven dialogs each set their own width (400 to 820px) and padding, so no two
+ * matched. A `sheet` dialog now picks `sheet--sm` or `sheet--lg` and may not
+ * set a width of its own; a modal panel built from `panel panel--modal` by
+ * hand is allowed only where the list below says why.
+ */
+{
+  const ownModalPanels = new Map([
+    ["components/FeedbackButton.tsx", "full screen on a phone, by design: a long form with a keyboard up"],
+  ]);
+  const ownSheetPanels = new Map([
+    ["components/CookbookWelcomeDialog.tsx", "the cookbook tour's own stepped panel (cookbook-tour__panel)"],
+  ]);
+  for (const directory of ["app", "components"]) {
+    for (const file of walk(path.join(root, directory)).filter((name) => name.endsWith(".tsx"))) {
+      const relative = path.relative(root, file);
+      scannableLines(file, fs.readFileSync(file, "utf8")).forEach((line, index) => {
+        const panel = line.match(/panelClassName=(?:"([^"]*)"|\{`([^`]*)`\})/);
+        const classes = panel ? panel[1] ?? panel[2] : null;
+        if (classes && /(^|\s)sheet(\s|$)/.test(classes)) {
+          if (/(^|\s)sm:max-w-/.test(classes)) {
+            report(file, index + 1, "a sheet takes sheet--sm or sheet--lg, not its own sm:max-w-*");
+          } else if (!/sheet--(sm|lg)/.test(classes)) {
+            report(file, index + 1, "pick a sheet size: sheet--sm (420px) or sheet--lg (800px)");
+          }
+        }
+        if (/panel--modal/.test(line) && !ownModalPanels.has(relative)) {
+          report(file, index + 1, "build a dialog panel from .sheet, not panel--modal (or add this file to ownModalPanels with why)");
+        }
+        if (/mobile-sheet-panel/.test(line) && !ownSheetPanels.has(relative)) {
+          report(file, index + 1, "build a dialog panel from .sheet, not mobile-sheet-panel (or add this file to ownSheetPanels with why)");
         }
       });
     }

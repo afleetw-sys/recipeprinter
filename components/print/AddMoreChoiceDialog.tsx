@@ -107,7 +107,7 @@ export function AddMoreChoiceDialog({
       closeDisabled={locked}
       labelledBy="add-more-choice-title"
       className="sheet-scrim"
-      panelClassName="sheet sm:max-w-[760px] gap-cp-5"
+      panelClassName="sheet sheet--lg gap-cp-5"
       portal
     >
       <button

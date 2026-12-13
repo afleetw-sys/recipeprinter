@@ -1,6 +1,7 @@
 {
   "compact": "(max-width: 820px) and (pointer: fine), (max-width: 820px) and (pointer: none), (pointer: coarse) and (max-width: 819.98px), (pointer: coarse) and (max-device-width: 999px), (pointer: coarse) and (max-device-height: 999px)",
   "expanded": "(min-width: 821px) and (pointer: fine), (min-width: 821px) and (pointer: none), (pointer: coarse) and (min-width: 820px) and (min-device-width: 1000px) and (min-device-height: 1000px)",
+  "expandedNarrow": "(min-width: 821px) and (max-width: 1119.98px) and (pointer: fine), (min-width: 821px) and (max-width: 1119.98px) and (pointer: none), (pointer: coarse) and (min-width: 820px) and (max-width: 1119.98px) and (min-device-width: 1000px) and (min-device-height: 1000px)",
   "expandedTouch": "(pointer: coarse) and (min-width: 820px) and (min-device-width: 1000px) and (min-device-height: 1000px)",
   "touch": "(pointer: coarse)"
 }

@@ -50,9 +50,15 @@ test("the print settings scroll to the panel's edges on desktop", async ({ page 
   await importLink(page);
   await expect(page.locator(".recipe-config-panel__scroll")).toBeVisible();
 
-  // Every desktop width, from the narrowest that keeps the side panel to a wide screen.
+  // Every desktop width, from the narrowest to a wide screen. Under 1120px
+  // the panel slides over the page, so it's opened first.
   for (const width of [821, 1024, 1280, 1600]) {
     await page.setViewportSize({ width, height: 640 });
+    if (width < 1120) {
+      const show = page.getByRole("button", { name: "Show settings" });
+      if (await show.isVisible()) await show.click();
+      await expect(page.locator(".recipe-config-panel")).toBeVisible();
+    }
     await expect
       .poll(() => bands(page), { message: `at ${width}px` })
       .toEqual({ top: 0, bottom: 0, scrolls: true });

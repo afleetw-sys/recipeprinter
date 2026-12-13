@@ -98,7 +98,7 @@ export function MakeCookbookDialog({
       // computer, so the picture has room: what it is at the top, the choice
       // and the button at the bottom, the price centred between.
       className="sheet-scrim"
-      panelClassName="sheet sheet--split sm:max-w-[770px] sm:min-h-[356px]"
+      panelClassName="sheet sheet--split sheet--lg sm:min-h-[356px]"
       portal
     >
       <div className="flex min-w-0 flex-1 flex-col gap-cp-5 p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:overflow-y-auto sm:p-cp-6 sm:justify-between">
@@ -163,7 +163,9 @@ export function MakeCookbookDialog({
         </div>
         )}
 
-        <div className="flex flex-col gap-cp-3">
+        {/* Pinned: on a phone the picture-less column can run past the
+            screen, and this is the only way forward. */}
+        <div className="sheet__footer gap-cp-3">
           <Checkbox
             checked={keepInSync}
             onChange={(event) => setKeepInSync(event.target.checked)}
