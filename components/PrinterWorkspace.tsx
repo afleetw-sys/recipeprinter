@@ -9,7 +9,6 @@ import { useHomeKind, type ImportKind } from "@/components/HomeKind";
 import { useQueue } from "@/lib/queue";
 import { useProjectMeta } from "@/lib/project";
 import { fileProjectLocally } from "@/lib/localProjects";
-import { recordReplaceEntry } from "@/lib/replaceIntent";
 import { accountHoldsWorkingCopy } from "@/lib/workingBase";
 import { purchaseReturnPath } from "@/lib/purchaseAfterSignIn";
 import { stashPendingImport, type PendingImport } from "@/lib/pendingImport";
@@ -167,10 +166,12 @@ export function PrinterWorkspace({
     if (hasPrintable && !filedId && !accountHoldsWorkingCopy(meta.projectId)) return;
     // A one-recipe card project set aside for a new import may be someone
     // replacing it by hand: if they delete it from Projects too, /print offers
-    // Change recipe (lib/replaceIntent).
+    // Change recipe (lib/replaceIntent, loaded only here: a static import
+    // shares it with /print and splits both pages' bundles).
     const filedRecipeIds = items.filter((item) => item.status === "ready" && item.recipe).map((item) => item.id);
     if (filedId && !meta.cookbookMode && !meta.stashedCookbook && filedRecipeIds.length === 1) {
-      recordReplaceEntry({ kind: "set_aside", at: Date.now(), projectId: filedId, recipeIds: filedRecipeIds });
+      const entry = { kind: "set_aside" as const, at: Date.now(), projectId: filedId, recipeIds: filedRecipeIds };
+      void import("@/lib/replaceIntent").then((intent) => intent.recordReplaceEntry(entry));
     }
     leftCookbookRef.current = true;
     clear();

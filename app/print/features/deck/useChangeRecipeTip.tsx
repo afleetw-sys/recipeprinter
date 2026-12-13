@@ -7,20 +7,16 @@
  * then import, import then delete, or a home import followed by deleting the
  * old project on Projects. Cookbooks never match.
  */
-import { useEffect, useState } from "react";
-import { AnchoredTip } from "@/components/AnchoredTip";
+import { useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
 import { track } from "@/lib/analytics";
 import type { PendingDelete } from "@/lib/book/deletion";
 import type { QueueItem } from "@/types/recipe";
-import {
-  changeRecipeTipEligible,
-  changeRecipeTipHistory,
-  markChangeRecipeTipSeen,
-  recordReplaceEntry,
-  takePendingChangeRecipeTip,
-} from "@/lib/replaceIntent";
 import { isDeckMobile } from "@/lib/useDeckScroller";
+
+/** Loaded when needed: none of it is in /print's first load (scripts/bundle-budget.mjs). */
+const replaceIntent = () => import("@/lib/replaceIntent");
 import {
   useAddDialogStore,
   useAddTargetStore,
@@ -49,18 +45,23 @@ export function useChangeRecipeTip() {
   function noteDeckChange(kind: "arrived" | "removed", recipeId: string, before: number, after: number) {
     const projectId = meta.projectId;
     if (cookbookMode || !projectId) return;
-    const match = recordReplaceEntry({ kind, at: Date.now(), owner: user?.uid ?? null, projectId, recipeId, before, after });
-    if (!match) return;
-    track("recipe_replaced_by_hand", { route: match.route, ...changeRecipeTipHistory() });
-    if (changeRecipeTipEligible()) setEarned(match.route);
+    const entry = { kind, at: Date.now(), owner: user?.uid ?? null, projectId, recipeId, before, after };
+    void replaceIntent().then((intent) => {
+      const match = intent.recordReplaceEntry(entry);
+      if (!match) return;
+      track("recipe_replaced_by_hand", { route: match.route, ...intent.changeRecipeTipHistory() });
+      if (intent.changeRecipeTipEligible()) setEarned(match.route);
+    });
   }
 
   // A tip earned on Projects (the old project deleted after a home import),
   // shown here, where Change recipe is. Only for the account that earned it.
   useEffect(() => {
     if (!authReady || cookbookMode || items === null) return;
-    const route = takePendingChangeRecipeTip(user?.uid ?? null);
-    if (route && changeRecipeTipEligible()) setEarned(route);
+    void replaceIntent().then((intent) => {
+      const route = intent.takePendingChangeRecipeTip(user?.uid ?? null);
+      if (route && intent.changeRecipeTipEligible()) setEarned(route);
+    });
   }, [authReady, user, cookbookMode, items === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Shows an earned tip once the deck has settled on its one recipe, with no
@@ -71,10 +72,13 @@ export function useChangeRecipeTip() {
     const deck = items ?? [];
     if (deck.length !== 1 || deck[0]!.status !== "ready" || !deck[0]!.recipe) return;
     setEarned(null);
-    if (!changeRecipeTipEligible()) return;
-    markChangeRecipeTipSeen();
-    setShowing({ route: earned, recipeId: deck[0]!.id });
-    track("change_recipe_tip_shown", { route: earned, surface: isDeckMobile() ? "phone" : "desktop" });
+    const recipeId = deck[0]!.id;
+    void replaceIntent().then((intent) => {
+      if (!intent.changeRecipeTipEligible()) return;
+      intent.markChangeRecipeTipSeen();
+      setShowing({ route: earned, recipeId });
+      track("change_recipe_tip_shown", { route: earned, surface: isDeckMobile() ? "phone" : "desktop" });
+    });
     // `swapRef` is read at the moment; the dialogs and items re-run this.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [earned, showing, cookbookMode, pendingDelete, showAddRecipeDialog, items]);
@@ -104,30 +108,10 @@ export function useChangeRecipeTip() {
   };
 }
 
-/** The tip itself, beside the Change recipe button it points at. */
+const ChangeRecipeTipCard = dynamic(() => import("./ChangeRecipeTipCard").then((m) => m.ChangeRecipeTipCard), { ssr: false });
+
+/** The tip, beside the Change recipe button it points at; its code loads only once it shows. */
 export function ChangeRecipeTip() {
   const { showing, answer } = useChangeRecipeTipStore();
-  const [button, setButton] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    if (!showing) {
-      setButton(null);
-      return;
-    }
-    // The deck renders the button; find it once it has (it never folds into
-    // More while the tip points at it).
-    let frame = 0;
-    const find = () => {
-      const found = document.querySelector<HTMLElement>(`[data-change-recipe-for="${CSS.escape(showing.recipeId)}"]`);
-      if (found) setButton(found);
-      else frame = requestAnimationFrame(find);
-    };
-    find();
-    return () => cancelAnimationFrame(frame);
-  }, [showing]);
-  if (!showing || !button || !button.isConnected) return null;
-  return (
-    <AnchoredTip target={button} id="change-recipe-tip" title="Printing another recipe?" onClose={answer}>
-      Use Change recipe to replace your current recipe in one step.
-    </AnchoredTip>
-  );
+  return showing ? <ChangeRecipeTipCard key={showing.recipeId} recipeId={showing.recipeId} onClose={answer} /> : null;
 }

@@ -16,7 +16,6 @@ import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 import { useAddAfterBookBought } from "@/app/print/state/followUps";
 import { SALE_CLAIM_COOKBOOK_EVENT, SALE_OPEN_BOOK_ATTR } from "@/components/SaleBanner";
 import { track } from "@/lib/analytics";
-import { changeRecipeTipHistory } from "@/lib/replaceIntent";
 import { type BookCapInfo } from "@/lib/queue";
 import type { Recipe } from "@/types/recipe";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
@@ -151,7 +150,7 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
     if (added > 0 && oldId && !swapRef.current && queue.items.some((item) => item.id === oldId)) {
       removeFromJob([oldId]);
       queue.remove(oldId);
-      track("change_recipe_completed", { tipSeen: changeRecipeTipHistory().tipSeen });
+      void import("@/lib/replaceIntent").then((intent) => track("change_recipe_completed", { tipSeen: intent.changeRecipeTipHistory().tipSeen }));
     }
     return added;
   }

@@ -12,7 +12,6 @@
  */
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { track } from "@/lib/analytics";
-import { changeRecipeTipHistory } from "@/lib/replaceIntent";
 import { replacementTarget } from "@/lib/addRecipeTarget";
 import { addTargetFrom, NO_ADD_TARGET, planLanding, swapOutcome, type AddTarget, type Swap } from "@/lib/book/landing";
 import type { QueueItem } from "@/types/recipe";
@@ -127,7 +126,7 @@ export function useImportArrival({ sections, navItems, isOursToAwait, itemIdsFor
       removeFromJob([swapping.oldId]);
       queue.remove(swapping.oldId);
       setPendingFocusRecipeId(swappedIn);
-      track("change_recipe_completed", { tipSeen: changeRecipeTipHistory().tipSeen });
+      void import("@/lib/replaceIntent").then((intent) => track("change_recipe_completed", { tipSeen: intent.changeRecipeTipHistory().tipSeen }));
     }
     setPendingFocusRecipeId((current) => current ?? plan.focus);
     markSettling(plan.add);

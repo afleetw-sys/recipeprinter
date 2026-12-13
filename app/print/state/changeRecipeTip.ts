@@ -9,7 +9,7 @@
  */
 import { useCallback, useContext, useRef, useState, type Context } from "react";
 import { track, type ChangeRecipeSource } from "@/lib/analytics";
-import { noteChangeRecipeUsed, type ReplaceRoute } from "@/lib/replaceIntent";
+import type { ReplaceRoute } from "@/lib/replaceIntent";
 
 export type ChangeRecipeTipAnswer = "change_recipe" | "close" | "escape" | "gone";
 
@@ -39,7 +39,8 @@ export function useChangeRecipeTipState() {
       const fromTip = source === "toolbar" && showingRef.current !== null;
       if (fromTip) answer("change_recipe");
       track("print_different_recipe_clicked", { recipeCount, source: fromTip ? "tip" : source });
-      noteChangeRecipeUsed();
+      // Loaded when needed: none of lib/replaceIntent is in /print's first load.
+      void import("@/lib/replaceIntent").then((intent) => intent.noteChangeRecipeUsed());
     },
     [answer],
   );
