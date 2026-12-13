@@ -93,7 +93,11 @@ Verification on `61503ba7` + `abc7e076` + `8ad67dd8`:
 
 Phase 1 (safe, no review needed unless noted):
 1. ~~Run verify, the iphone specs and the print check~~ Done 2026-12-12, see "Verified". Rerun `tools/responsive/print-untouched.sh` after every later step.
-2. **Shared sheet shell.** Replace the six repeated `panel panel--modal mobile-sheet-panel …` strings (`ProUpgradeDialog.tsx` ×3, `CookPilotAuth.tsx`, `ProWelcomeDialog.tsx`, `print/AddMoreChoiceDialog.tsx`, `print/MakeCookbookDialog.tsx`) with one class and size modifiers. Add a pinned footer for the main action (Phase 2 option "sheets B"; Amelia hasn't yet approved the look).
+2. **Shared sheet shell.** Done 2026-12-12: `.sheet-scrim` (backdrop) and `.sheet` / `.sheet--split` (panel) in `globals.css`. The six dialogs now pass `sheet` plus their own width; the FAQ ask bar shares only the backdrop. Proved identical by compiling `globals.css` before and after and comparing every computed style of each dialog's backdrop and panel, old classes vs new, at 375, 639, 640, 700, 820, 1024 and 1440 wide, with short and tall content and reduced motion: no difference except `gap: normal` → `0px` (the same in flex). Print check, verify and the dialog e2e specs (sign-in, Pro, upgrade, paywall, cookbook welcome; chromium and iphone) pass. Not done, each needs Amelia:
+   - the pinned footer (Phase 2 "sheets B"), not built;
+   - widths stay per dialog (400, 420, 440, 448, 760, 770, 820): snapping them to two or three sizes is a visible change;
+   - `ProWelcomeDialog` keeps `max-h-none overflow-visible`, as before. Without them it would get the sheet's 92dvh scroll; today, content taller than the screen runs off its top. Probably a fix, but not reproduced on a device, so not made;
+   - the FAQ ask bar's panel isn't a `.sheet` (no slide-up, no safe-area padding, side borders on a phone). Moving it is a visible change.
 3. **Spacing literals → tokens, with an audit ratchet.** Count the literal px paddings and gaps in `globals.css`/`print.css` and fail if the count rises. Migrate in small commits with a zero baseline diff. Don't touch anything under print or card rendering.
 4. The `.billing-toggle` labels on `/account` are 23px tall, but the shared tap area now covers the switch itself. Re-check with the touch test on `/account` signed in.
 

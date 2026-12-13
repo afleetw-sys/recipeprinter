@@ -1010,7 +1010,8 @@
    a backdrop element — the Tailwind-styled ones, which had no way to reach
    `--cp-scrim` from a utility class and so kept hand-mixed dims of their own
    (`bg-black/35` on the confirm, `bg-ink/30` on the three form dialogs). */
-.dialog-scrim {
+.dialog-scrim,
+.sheet-scrim {
   background: var(--cp-scrim);
   backdrop-filter: var(--cp-scrim-blur);
 }
@@ -3010,14 +3011,42 @@
      `transform` + `.is-open` — an entrance keyframe that plays once on mount
      is the equivalent for a dialog that doesn't stay in the DOM. */
   @media screen and (max-width: 820px) {
-    .mobile-sheet-panel {
+    .mobile-sheet-panel,
+    .sheet {
       animation: mobile-sheet-in 240ms cubic-bezier(0.4, 0, 0.2, 1);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .mobile-sheet-panel {
+    .mobile-sheet-panel,
+    .sheet {
       animation: none;
     }
+  }
+
+  /* Sheet: the dialog that is a bottom sheet on a phone (below 640px: full
+     width, square bottom corners, no side borders, clear of the home
+     indicator) and a centred card from 640px. `.sheet-scrim` is its
+     backdrop, passed to Dialog as `className`; `.sheet` is the panel.
+     A dialog adds only what is its own: its width (`sm:max-w-*`) and, if its
+     content needs it, a gap or padding. Utilities beat these classes (they
+     come later), so a per-dialog utility always wins.
+       .sheet         words only: padded, one column, scrolls past 92dvh.
+       .sheet--split  a picture beside the words from 640px: no padding of
+                      its own (each side pads itself), a row, and only the
+                      words side scrolls on a computer. */
+  .sheet-scrim {
+    @apply fixed inset-0 z-[var(--z-dialog)] flex items-end justify-center p-0;
+    @apply sm:items-center sm:px-cp-4 sm:py-cp-6;
+  }
+  .sheet {
+    @apply panel panel--modal relative flex w-full flex-col gap-cp-4;
+    @apply max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none border-0;
+    @apply p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))];
+    @apply sm:rounded-2xl sm:border sm:p-cp-6;
+  }
+  .sheet--split {
+    @apply gap-0 p-0;
+    @apply sm:h-auto sm:max-h-[calc(100dvh-48px)] sm:flex-row sm:overflow-hidden sm:p-0;
   }
 
   /* Eyebrow (mirrors .cp-eyebrow) */

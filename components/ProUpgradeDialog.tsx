@@ -421,8 +421,8 @@ export function ProUpgradeDialog({
       <Dialog
         onClose={onClose}
         labelledBy="pro-decline-title"
-        className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
-        panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[440px] max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-cp-6 flex flex-col gap-cp-4 relative"
+        className="sheet-scrim"
+        panelClassName="sheet sm:max-w-[440px]"
         portal
       >
         <button type="button" className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10" aria-label="Close" onClick={onClose}>
@@ -502,8 +502,8 @@ export function ProUpgradeDialog({
         onClose={handleClose}
         closeDisabled={closeDisabled}
         labelledBy="pro-upgrade-title"
-        className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
-        panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[760px] max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-[var(--cp-dialog-pad-wide)] flex flex-col gap-cp-5 relative"
+        className="sheet-scrim"
+        panelClassName="sheet sm:max-w-[760px] gap-cp-5 sm:p-[var(--cp-dialog-pad-wide)]"
         portal
       >
         <button
@@ -562,8 +562,8 @@ export function ProUpgradeDialog({
       onClose={handleClose}
       closeDisabled={closeDisabled}
       labelledBy="pro-upgrade-title"
-      className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
-      panelClassName={`panel panel--modal mobile-sheet-panel w-full ${gift ? "sm:max-w-md" : "sm:max-w-[820px]"} max-h-[92dvh] sm:max-h-[calc(100dvh-48px)] sm:h-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-0 flex flex-col sm:flex-row relative overflow-y-auto sm:overflow-hidden`}
+      className="sheet-scrim"
+      panelClassName={`sheet sheet--split ${gift ? "sm:max-w-md" : "sm:max-w-[820px]"}`}
       portal
     >
       {/* The text starts at the top and its buttons sit at the foot (Amelia,
