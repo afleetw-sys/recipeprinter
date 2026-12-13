@@ -25,6 +25,8 @@ export interface RailPaneProps {
   exitOrganizeMode: () => void;
   enterOrganizeMode: () => void;
   sidePanelsHidden: boolean;
+  /** The settings panel as an overlay, in a narrow desktop window. */
+  settingsOverlay: { overlay: boolean; open: boolean; toggle: () => void };
   setSidePanelsHidden: Dispatch<SetStateAction<boolean>>;
   recipeCount: number;
   railBookHeader: JSX.Element | null;
@@ -76,7 +78,7 @@ export interface RailPaneProps {
   replaceInRecipes: (changes: Array<{ id: string; recipe: Recipe; }>, count: number) => void;
 }
 
-export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailWidth, exitOrganizeMode, enterOrganizeMode, sidePanelsHidden, setSidePanelsHidden, recipeCount, railBookHeader, bookCapReached, hasGiftCredit, buyBookThenAdd, multiRecipeAddLocked, railScrollRef, railDrag, railSelection, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, organizeMode, cookbookView, navItems, navIndexForSheet, railRows, sheets, spreads, sections, sectionForNavItem, sectionAndIndexForItem, sectionTitleForId, itemIdsForSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, activeNavIndex, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, missingBookPages, addBookPage, pendingImportItems, openAddRecipeBelow, addSectionDivider, addBlankPage, makeSectionFromSelection, moveRecipesToSection, removeRecipesFromChapter, linkedNote, cookbookMode, openPrintAsCards, replaceInRecipes }: RailPaneProps) {
+export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailWidth, exitOrganizeMode, enterOrganizeMode, sidePanelsHidden, setSidePanelsHidden, settingsOverlay, recipeCount, railBookHeader, bookCapReached, hasGiftCredit, buyBookThenAdd, multiRecipeAddLocked, railScrollRef, railDrag, railSelection, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, organizeMode, cookbookView, navItems, navIndexForSheet, railRows, sheets, spreads, sections, sectionForNavItem, sectionAndIndexForItem, sectionTitleForId, itemIdsForSection, renameSectionEverywhere, requestDeleteSection, moveSectionInBook, activeNavIndex, focusedSheet, focusSheetInSpread, selectImport, activeImportId, goToPageSlide, missingBookPages, addBookPage, pendingImportItems, openAddRecipeBelow, addSectionDivider, addBlankPage, makeSectionFromSelection, moveRecipesToSection, removeRecipesFromChapter, linkedNote, cookbookMode, openPrintAsCards, replaceInRecipes }: RailPaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { addTarget, aimAdd } = useAddTargetStore();
   const { railSortMode, applyRailSort } = useBookSortStore();
@@ -111,6 +113,21 @@ export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailW
           the way out was. It replaced an arrow on each panel's bottom edge:
           two small controls far from anything you look at, for what is
           nearly always one wish (more room for the page). */}
+      {/* In a narrow desktop window (useSettingsOverlay) the same button, in
+          the same corner, opens and closes the settings over the page: the
+          rail stays, and there's no settings column to hide. */}
+      {settingsOverlay.overlay ? (
+        <button
+          type="button"
+          className={`recipe-panel-toggle no-print ${settingsOverlay.open ? "" : "is-floating"}`}
+          onClick={settingsOverlay.toggle}
+          aria-expanded={settingsOverlay.open}
+          aria-label={settingsOverlay.open ? "Hide settings" : "Show settings"}
+          title={settingsOverlay.open ? "Hide settings" : "Show settings"}
+        >
+          <SidePanelsIcon size={ICON_SIZE.md} />
+        </button>
+      ) : (
       <button
         type="button"
         className={`recipe-panel-toggle no-print ${sidePanelsHidden ? "is-floating" : ""}`}
@@ -121,6 +138,7 @@ export function RailPane({ organizeWide, railWidths, commitRailWidth, resetRailW
       >
         <SidePanelsIcon size={ICON_SIZE.md} />
       </button>
+      )}
       <PageRail
         /* `recipeCount`, not `items?.length`: it already folds in an
            in-flight import (see its own definition above), which

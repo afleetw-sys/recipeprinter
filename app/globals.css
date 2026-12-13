@@ -1027,7 +1027,7 @@
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
   align-items: start;
-  gap: 9px;
+  gap: var(--cp-space-2);
   margin-top: 16px;
   padding: var(--cp-space-3);
   border: 1px solid var(--cp-line);
@@ -2158,7 +2158,7 @@
     display: grid;
     grid-template-columns: 20px 1fr;
     align-items: center;
-    gap: 10px;
+    gap: var(--cp-space-3);
     min-height: 30px;
     color: var(--cp-ink);
     cursor: pointer;
@@ -2349,7 +2349,7 @@
   .pro-plan-options {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    column-gap: 10px;
+    column-gap: var(--cp-space-3);
   }
   /* Name, price and note sit on rows shared by both cards (subgrid), so a
      name that wraps on a phone, Annual's beside its tag, keeps the two
@@ -2452,7 +2452,7 @@
   .plan-pick {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--cp-space-3);
   }
   /* The option is the bordered box; the radio row fills it, and Studio's
      selection is drawn on it. */
@@ -3012,7 +3012,7 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0 10px;
+    gap: 0 var(--cp-space-3);
     margin-top: 2px;
     font-size: var(--cp-fs-caption);
     line-height: 1.4;
@@ -3065,13 +3065,23 @@
      width, square bottom corners, no side borders, clear of the home
      indicator) and a centred card from 640px. `.sheet-scrim` is its
      backdrop, passed to Dialog as `className`; `.sheet` is the panel.
-     A dialog adds only what is its own: its width (`sm:max-w-*`) and, if its
-     content needs it, a gap or padding. Utilities beat these classes (they
-     come later), so a per-dialog utility always wins.
+     A dialog picks one of two sizes rather than its own width; the seven
+     widths it replaced (400 to 820px) were each set by hand. Utilities beat
+     these classes (they come later), so a dialog can still add a gap.
        .sheet         words only: padded, one column, scrolls past 92dvh.
+       .sheet--sm     420px: one decision (sign in, welcome, a short choice).
+       .sheet--lg     800px: plans side by side, or words beside a picture.
+                      Padding grows with the window (--cp-dialog-pad-wide),
+                      so the wider panel isn't a small dialog with margins.
        .sheet--split  a picture beside the words from 640px: no padding of
                       its own (each side pads itself), a row, and only the
-                      words side scrolls on a computer. */
+                      words side scrolls on a computer.
+       .sheet__footer optional: the dialog's buttons, pinned to the bottom
+                      of whatever scrolls while the content above is longer
+                      than the screen. Same look as the library picker's
+                      pinned Add (`.import-source-commit`): the card's own
+                      fill, no line, no shadow. Only for a dialog whose main
+                      action could scroll out of sight. */
   .sheet-scrim {
     @apply fixed inset-0 z-[var(--z-dialog)] flex items-end justify-center p-0;
     @apply sm:items-center sm:px-cp-4 sm:py-cp-6;
@@ -3082,6 +3092,17 @@
     @apply p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))];
     @apply sm:rounded-2xl sm:border sm:p-cp-6;
   }
+  .sheet--sm {
+    @apply sm:max-w-[420px] sm:p-cp-5;
+  }
+  .sheet--lg {
+    @apply sm:max-w-[800px] sm:p-[var(--cp-dialog-pad-wide)];
+  }
+  .sheet__footer {
+    @apply sticky bottom-0 z-[1] flex flex-col gap-cp-2 bg-[var(--cp-card)] pt-cp-3;
+    padding-bottom: max(var(--cp-space-2), env(safe-area-inset-bottom));
+  }
+  /* After the sizes, so a split dialog keeps its own zero padding. */
   .sheet--split {
     @apply gap-0 p-0;
     @apply sm:h-auto sm:max-h-[calc(100dvh-48px)] sm:flex-row sm:overflow-hidden sm:p-0;
@@ -3660,7 +3681,7 @@
   .cp-menu__item {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: var(--cp-space-2);
     width: 100%;
     min-height: 32px;
     padding: 8px 9px;
@@ -3776,7 +3797,7 @@
   .import-steps {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--cp-space-4);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -3899,7 +3920,7 @@
   .dropzone-row {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
+    gap: var(--cp-space-3);
     overflow-x: auto;
     padding: var(--cp-space-2) var(--cp-space-2) 0 0;
     margin: -8px -8px 0 0;

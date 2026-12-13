@@ -1,8 +1,48 @@
 # Responsive design system: handoff
 
 Branch `claude/responsive-foundations`, worktree `rp-responsive`, cut from
-production `41ee6f52` (PR 534, Studio). All commits are local, and nothing is
-pushed or merged. Pushing means a production deploy, and that's Amelia's call.
+production `41ee6f52` (PR 534, Studio), with production merged in since. The
+branch is pushed under its own name and merged into `staging`
+(staging.recipeprinter.com). It is **not** in production: that merge is
+Amelia's call. The rules it leaves behind are in [design-system.md](design-system.md).
+
+## Staging review (2026-12-13)
+
+What to look at on staging, and what's still open.
+
+**Built in the closeout**
+- **Dialog sizes.** Seven hand-set widths (400 to 820px) are now two: `sheet--sm` 420px (sign-in, Pro welcome, "Not upgrading today?", the gift upgrade, the FAQ question) and `sheet--lg` 800px (plans, Add more, the Pro upgrade with its picture, Make a cookbook). Large dialogs' padding grows with the window (20 to 32px). Visible change: Add more gets more padding, and the Pro upgrade is 20px narrower.
+- **Pinned footer** (`sheet__footer`, optional). The Pro upgrade a locked choice raises (for example a 4×6 card at Print) and Make a cookbook. On iPhone SE the benefits scroll under "Get Pro and print", which stays on screen.
+- **FAQ ask bar** is a full sheet now: it slides up on a phone and has no side borders or home-indicator clash.
+- **Settings over the page** (`expandedNarrow`, 821 to 1119px wide, by width only). The page gets the settings column's room; the corner button slides the settings over it; Escape or a press outside closes it. 1120px and wider is unchanged. This covers a 13" iPad upright (1024px) and small laptop windows.
+- **Spacing.** Gaps between separate items moved onto the scale (10px → 12, plus a 7, 9 and 14px); gaps inside a control (an icon and its label) stay as tuned. The audit's px limits dropped to 82 and 87.
+- **Docs and checks.** `docs/design-system.md` (linked from CLAUDE.md). The audit now fails a sheet with its own width or no size, a hand-built modal panel outside two named exceptions, and any layout query not in `lib/breakpoints.json`.
+
+**Density review of upgrade, purchase and onboarding dialogs**
+- Studio plans (the home page's upgrade): well proportioned at every size. Each plan's button sits under its price, above its list, so a phone never hides it.
+- Pro upgrade from a locked choice: right on a computer. On a phone the main action could scroll away: fixed by the pinned footer. The space above its button on a tall phone is deliberate (the list keeps the longer plan's height, so switching plans never moves the dialog).
+- Add more recipes: dense, small type, and on a phone the second plan's button is below the fold. Left as is, per the settled decision on `add-more-plan`; the 800px size and wider padding give it more air on a computer.
+- Sign-in, Pro welcome, FAQ question: one decision each at 420px, well proportioned.
+- Cookbook welcome (onboarding): its own stepped tour panel, recently tuned; an audit exception, not changed.
+
+**Tested** (probes run against a production-like build with Studio live; not committed, per "features get no new tests")
+- Widths 360, 390, 430, 600, 640, 700, 768, 820, 821, 900, 1024, 1119, 1120, 1280 and 1440 on /print (cards and cookbook), /, /pricing and /faq: no sideways overflow; the right layout on each side of 820/821 and 1119/1120; the page never under 380px.
+- The overlay in Chrome, Safari and a 13" iPad by touch: opens, stays open while choosing a theme, closes on a press outside, Escape and the button, covers the deck's zoom control, and gives way to the column at 1280.
+- Dialogs at every width above plus iPhone 15, iPhone SE, Pixel 7 and the 11" iPad: width exactly 420/800 (full width below 640px), inside the screen, no sideways overflow, the pinned button on screen without scrolling.
+- Phone Themes sheet by touch on iPhone 15, SE, Pixel 7 and the 11" iPad: half height, three columns, Customize inside its tile and opening Text size, picking a theme closing the sheet.
+- e2e (chromium, webkit, iphone): config panel scroll, Pro, paywall free way, upgrade title, sign-in, Pro welcome fits, cookbook welcome, confirm dialog, mobile bar, page toolbar, touch targets: 87 passed.
+- `npm run verify`: 2048 unit tests, the design audit and the print architecture budget pass.
+- Print: `tools/responsive/print-untouched.sh`, 6 decks identical to production (cards Letter, cards 4×6, cookbook; desktop and Pixel 7).
+
+**Known limitations**
+- `e2e/mobile-bar.spec.ts` "the bar's Print button spans a phone but stays a button's width on a tablet" fails in the desktop chromium and webkit projects, on this branch's previous commit too. It came from production (`a25d278c`, 2026-12-12) and assumes 834px is the phone layout, which is true only on a touch screen. Not caused by this work; the test needs a touch-only guard.
+- Not tested on real hardware: the simulator and emulator presses of the tablet Print size, and the overlay on a physical 13" iPad. Both were covered in emulation only.
+- The overlay's 1120px switch is a judgement: a rail (180px+), settings (260px+) and a page of about 560px. Easy to move in `lib/breakpoints.json`.
+
+**Decisions for Amelia**
+- Whether the overlay's 1120px switch is right, after trying /print at 1024 and 1200px on staging.
+- Add more recipes on a phone: leave the second plan's button below the fold (current, settled), or give it the same treatment as the upgrade.
+- Merging to production.
 
 This page separates **done** (committed and verified), **committed but
 unverified**, and **proposed** (not built). Don't redo the research behind it,
@@ -105,16 +145,15 @@ Phase 1 (safe, no review needed unless noted):
    - Left: the off-scale values (6, 10, 14px...). Moving those onto the scale is a visible change and needs a review.
 4. ~~`.billing-toggle` labels~~ Checked 2026-12-12, no defect, no change. A probe tapped the toggle on iPhone SE, Pixel 7 and the 11" and 13" iPads (`/pricing`, which renders the same `PlanColumns` → `BillingToggle` that signed-in `/account` does with Studio live). The switch is 28×16 with a 44px tap area (`inset: -14px -8px`); the labels are `aria-hidden` helpers, 20.6px tall, 8px either side. Sweeping each word's box, "Yearly" is never covered by the switch's tap area and "Monthly" only in a 1px column at its trailing edge. Real taps 3px inside each word's inner end pick that word's period on every device. Signed-in `/account` itself can't be rendered in e2e: its Plan section waits on RevenueCat customer info, which isn't available there, and shows Retry. Optional, a design call: a tap just above or below a word (it's 20.6px tall) does nothing, which is harmless but could be padded to 44px.
 
-Phase 2 (proposed; each waits for Amelia's choice in the review artifact):
+Phase 2 (items 1 to 3 built; 4 kept as is):
 1. Theme picker: three columns in a half-height sheet (recommended). **Built 2026-12-13** (`66b74afe`), in print.css's phone block only:
    - columns floor at a third of the drawer (`minmax(min(130px, (100% - 20px) / 3), 1fr)`), so phones get three and the 11" iPad keeps five;
    - the Themes drawer stops at `min(52dvh, 560px)`; other drawers keep 70vh;
    - cells under 105px (iPhone SE, 84px) give Customize the tile's foot without its arrow, by container query.
    - Measured (cell, columns, card visible above the sheet): iPhone 15 168→108px, 2→3, 90→208px; iPhone SE 84px, 3, 167px; Pixel 7 115px, 3, 295px; iPad 11" unchanged.
    - Checked: print check identical; Themes → Customize opens Text size and the chip stays inside its tile (chromium, SE and iPhone 15); touch-targets passes. `mobile-bar.spec.ts` could not be run here: the harness build timed out under load, and run against a plain `next start` its WebKit clicks are taken by `<html>` on the build without this commit too.
-2. Sheets: content height with a pinned footer (recommended; shares work with Phase 1 item 2).
-   Not built: the drawing is in the review artifact, which this session can't read. Of the seven sheets only Make a cookbook ends in one action row a phone could lose below the fold; the rest have per-plan buttons or a list of choices.
-3. 13" iPad upright: the settings panel overlays the page below about 1180px (**interaction change, needs her call**), or the rail narrows to thumbnails (the safer alternative).
+2. Sheets: content height with a pinned footer. **Built 2026-12-13** as the optional `sheet__footer` (see "Staging review").
+3. Settings overlay when space is short. **Built 2026-12-13**, by width (`expandedNarrow`, under 1120px), at Amelia's request, no device rule.
 4. Keep as is (recommended): the two-row phone dock and the page headers. Plan cards are done (compact variant); radio rows and a one-card switch were rejected as hiding the comparison.
 
 ## Decisions
@@ -128,14 +167,11 @@ Settled (don't reopen):
 - The tablet layout is chosen by device size, not rotation; the 11" iPad stays on the phone layout.
 - Keep: the two-row dock, the 2×2 import tiles, the photo-led cookbook welcome, per-plan buttons on plan cards (Amelia, 2026-12-10).
 - The `add-more-plan` cards (Add more recipes) stay as they are. They're already compact, and merging them with `plan-choice` is a later cleanup, not a fix.
-- Defaults kept, as the parent session asked:
+- Approved by Amelia 2026-12-13:
   - pages keep a 16px phone gutter and 20px from 640px, and `/print` keeps its own 12px;
-  - the 11" iPad keeps a centred dialog, with sheets below 640px only.
+  - the 11" iPad keeps the compact editor and a centred dialog, with sheets below 640px only.
 
-Need Amelia's input:
-- Each Phase 2 option (theme grid, sheet footer, 13" panel overlay vs narrow rail).
-- Whether the two defaults above stand.
-- When, or whether, to push the branch. Nothing is pushed.
+Need Amelia's input: see "Decisions for Amelia" in the staging review above.
 
 ## Known issues and risks
 

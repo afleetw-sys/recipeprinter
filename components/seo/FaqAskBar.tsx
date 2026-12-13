@@ -92,7 +92,7 @@ function FaqAskDialog({ open, onClose }: { open: boolean; onClose: () => void })
       dismissOnBackdropClick
       portal
       className="sheet-scrim"
-      panelClassName="panel panel--modal w-full sm:max-w-[440px] rounded-b-none sm:rounded-2xl p-cp-5 flex flex-col gap-cp-4 relative"
+      panelClassName="sheet sheet--sm"
     >
       <button
         type="button"

@@ -1066,7 +1066,7 @@ export function CookPilotLoginDialog({
       label={title}
       portal
       className="sheet-scrim"
-      panelClassName="sheet sm:max-w-[420px] max-h-[88dvh] sm:max-h-none sm:p-cp-5"
+      panelClassName="sheet sheet--sm max-h-[88dvh] sm:max-h-none"
     >
       <button
         type="button"

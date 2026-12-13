@@ -12,6 +12,10 @@ import queries from "./breakpoints.json";
  *   titles that follow the layout use it too.
  * - `expanded`: its exact opposite, the desktop layout, which a 13-inch iPad
  *   gets.
+ * - `expandedNarrow`: the desktop layout in a window under 1120px, by width
+ *   alone. There a rail (180px or more), the page and the settings panel
+ *   (260px or more) don't all fit with room for the page, so /print's settings
+ *   panel stops being a column and slides over the page when opened.
  * - `expandedTouch`: the desktop layout on a touch screen (a 13-inch iPad).
  * - `touch`: any touch screen, whatever its layout. Tap sizes follow this, not
  *   the width: a 13-inch iPad on the desktop layout still needs a finger's room.
@@ -22,5 +26,6 @@ import queries from "./breakpoints.json";
  */
 export const COMPACT_QUERY = queries.compact;
 export const EXPANDED_QUERY = queries.expanded;
+export const EXPANDED_NARROW_QUERY = queries.expandedNarrow;
 export const EXPANDED_TOUCH_QUERY = queries.expandedTouch;
 export const TOUCH_QUERY = queries.touch;
