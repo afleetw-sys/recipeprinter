@@ -5614,9 +5614,38 @@ textarea.recipe-page-fields__input {
      `.recipe-template-option__scaler`) — so at two columns a tablet drew each
      theme half a screen wide, with the card's type blown up past the size it
      prints at. A phone still lands on two, at the same cell width it had. */
+  /* Three to a row on a phone: a cell never needs to be wider than a third of
+     the drawer (less its two 10px gaps), so the 130px floor only decides on
+     wider screens. Three rows of themes fit the half-height sheet below. */
   .recipe-template-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(130px, (100% - 20px) / 3), 1fr));
+  }
+
+  /* Themes is a half-height sheet: the card it restyles stays in view above
+     it, so a tap shows the change without closing the sheet. */
+  .recipe-config-panel[data-mobile-drawer="template"] {
+    max-height: min(52dvh, 560px);
+  }
+
+  /* On the narrowest phones a third of the drawer (84px on an iPhone SE) is
+     narrower than the Customize button, which then ran off its tile. The cell
+     measures itself, and a narrow one gives the button the tile's whole foot,
+     without its arrow. */
+  .recipe-template-cell {
+    container-type: inline-size;
+  }
+  @container (max-width: 104px) {
+    .recipe-template-customize {
+      left: 4px;
+      bottom: 4px;
+      right: 4px;
+      justify-content: center;
+      padding: 2px 4px;
+    }
+    .recipe-template-customize svg {
+      display: none;
+    }
   }
 
   .recipe-mobile-settings-backdrop {
