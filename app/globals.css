@@ -412,9 +412,11 @@
   position: relative;
   z-index: 1;
   width: min(820px, calc(100vw - 48px));
-  /* Its tallest step (the price) needs about 320px; 400 gives it room
-     without the empty band 540 left (Amelia, 2026-11-17). */
-  height: min(400px, calc(100dvh - 48px));
+  /* As tall as the step it shows, so each step hugs its words and steps
+     differ in height (Amelia, 2026-12-12). It was a fixed 400px, with every
+     step held at the last step's size, which left the short steps floating
+     in an empty band. */
+  max-height: calc(100dvh - 48px);
   overflow: hidden;
   border-radius: var(--cp-radius-dialog);
   background: var(--cp-card);
@@ -424,7 +426,7 @@
   position: relative;
   display: grid;
   grid-template-columns: 44% minmax(0, 1fr);
-  height: 100%;
+  max-height: calc(100dvh - 48px);
   /* Vertical scrolling stays the browser's; sideways is a swipe. */
   touch-action: pan-y;
 }
@@ -432,6 +434,9 @@
 /* Every step's picture is drawn, stacked; the current one fades in. */
 .cookbook-tour__pictures {
   position: relative;
+  /* The pictures are stacked out of the flow, so the words set the height;
+     this keeps a short step's picture from going thin. */
+  min-height: 300px;
   overflow: hidden;
   background: var(--cp-surface-muted);
 }
@@ -458,8 +463,10 @@
 .cookbook-tour__copy {
   display: grid;
   grid-template-rows: auto 1fr auto;
+  align-content: start;
   min-height: 0;
-  padding: 20px 24px 24px 28px;
+  overflow-y: auto;
+  padding: 28px 36px 36px 40px;
 }
 .cookbook-tour__top {
   display: flex;
@@ -479,22 +486,10 @@
   display: none;
 }
 
-/* The step's words and, stacked under them out of sight, the last step's:
-   the box is always the longest step's size and every step starts at its
-   top, so the words, the picture and the buttons never move. */
-.cookbook-tour__wordbox {
-  display: grid;
-  align-self: center;
-}
-.cookbook-tour__wordbox > * {
-  grid-area: 1 / 1;
-}
 .cookbook-tour__words {
+  align-self: center;
+  padding: 12px 0 32px;
   animation: cookbook-tour-in 320ms ease both;
-}
-.cookbook-tour__words--sizer {
-  visibility: hidden;
-  animation: none;
 }
 @keyframes cookbook-tour-in {
   from {
@@ -867,6 +862,9 @@
   .cookbook-tour__stage {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 180px auto;
+  }
+  .cookbook-tour__pictures {
+    min-height: 0;
   }
   .cookbook-tour__copy {
     padding: 16px 24px max(24px, env(safe-area-inset-bottom));

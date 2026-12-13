@@ -217,7 +217,7 @@ export function CookbookWelcomeDialog({
   // its label already says why it's lower (Amelia, 2026-11-30).
   const sale = discounted && isSaleDiscount(discount ?? null);
 
-  function renderWords(at: number, sizer: boolean) {
+  function renderWords(at: number) {
     const end = at === LAST;
     const sEnd = end && STUDIO_LIVE && !partner;
     const words = sEnd ? STUDIO_LAST_STEP : TOUR_STEPS[at];
@@ -226,7 +226,7 @@ export function CookbookWelcomeDialog({
             <p className="cookbook-tour__count">
               Step {at + 1} of {TOUR_STEPS.length}
             </p>
-            <h2 id={sizer ? undefined : "cookbook-tour-title"}>{words.title}</h2>
+            <h2 id="cookbook-tour-title">{words.title}</h2>
             <p className="cookbook-tour__body">{words.body}</p>
 
             {end && partner && <PartnerCookbookPrice />}
@@ -310,16 +310,10 @@ export function CookbookWelcomeDialog({
             </div>
           </div>
 
-          {/* Keyed by step so each one's words fade in fresh. Under them, out
-              of sight, the last step's words, the longest: the box is always
-              that size, so nothing moves between steps (Amelia, 2026-12-11). */}
-          <div className="cookbook-tour__wordbox">
-            <div key={step} className="cookbook-tour__words" aria-live="polite">
-              {renderWords(step, false)}
-            </div>
-            <div className="cookbook-tour__words cookbook-tour__words--sizer" aria-hidden>
-              {renderWords(LAST, true)}
-            </div>
+          {/* Keyed by step so each one's words fade in fresh. Each step is
+              its own height (Amelia, 2026-12-12). */}
+          <div key={step} className="cookbook-tour__words" aria-live="polite">
+            {renderWords(step)}
           </div>
 
           <div className="cookbook-tour__actions">
