@@ -16,7 +16,7 @@ import { openCookbookExample } from "@/components/print/BookDesigner";
 import { hasLocalHistory } from "@/lib/localRecipeHistory";
 import { IMPORT_LIMIT_TRIGGER, type ProFreeWay, type ProLockDetail, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
 import { bookOrStudioCopy, STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
-import { usePageDialogsStore, usePrintJobStore } from "@/app/print/state/stores";
+import { useChangeRecipeTipStore, usePageDialogsStore, usePrintJobStore } from "@/app/print/state/stores";
 
 export function useFreeWays({
   changeRecipeRef,
@@ -63,6 +63,7 @@ export function useFreeWays({
   reuseRecipes?: () => void;
 }) {
   const { items } = usePrintJobStore();
+  const changeRecipeTip = useChangeRecipeTipStore();
   const { setCookbookInsteadOpen } = usePageDialogsStore();
 
   function takeFreeWay(way: ProFreeWay, from: string = trigger) {
@@ -79,7 +80,10 @@ export function useFreeWays({
     if (way.kind === "buy_book") buyThisBook?.();
     else if (way.kind === "reuse") reuseRecipes?.();
     else if (way.kind === "example") openCookbookExample();
-    else if (way.kind === "swap") swapRecipe();
+    else if (way.kind === "swap") {
+      changeRecipeTip.pressed("add_more_choice", items?.filter((item) => item.recipe).length ?? 0);
+      swapRecipe();
+    }
     else if (way.kind === "another_way") {
       const failedId = imageLimitFailedIdRef.current;
       if (failedId) tryAnotherImportWay(failedId);

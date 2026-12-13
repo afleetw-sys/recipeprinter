@@ -166,10 +166,6 @@ export function useSaveState(accountProjectId: string | null) {
   const lastSavedCookbookModeRef = useRef<boolean>(false);
   const lastAttemptedFingerprintRef = useRef<string | null>(null);
   const saveInFlightRef = useRef(false);
-  /** The first save of a new cookbook is made on the cook's behalf and the rail
-      already reports it, so it skips the "Saved to Projects" toast a card job's
-      first save gets. */
-  const quietFirstSaveRef = useRef(false);
   /**
    * Which write the page is currently waiting on.
    *
@@ -215,7 +211,6 @@ export function useSaveState(accountProjectId: string | null) {
     lastSavedCookbookModeRef,
     lastAttemptedFingerprintRef,
     saveInFlightRef,
-    quietFirstSaveRef,
     saveGenerationRef,
     queuedSaveRef,
     flushOnHideRef,

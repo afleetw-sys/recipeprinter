@@ -45,6 +45,7 @@ import { useAddDialogState, useDeckFocusState, usePageDialogsState } from "@/app
 import { useRecipeChoiceLifecycle, useRecipeChoiceState } from "@/app/print/state/recipeChoice";
 import { useBookSortLifecycle, useBookSortState } from "@/app/print/state/bookSort";
 import { useAddTarget } from "@/app/print/state/importLanding";
+import { useChangeRecipeTipState, useChangeRecipeTipTarget, type ChangeRecipeTipStore } from "@/app/print/state/changeRecipeTip";
 import { PromoCreditProvider } from "@/lib/promoCredit";
 
 type Queue = ReturnType<typeof useQueue>;
@@ -80,6 +81,7 @@ const DeckFocusContext = createContext<DeckFocus | null>(null);
 const RecipeChoiceContext = createContext<RecipeChoiceStore | null>(null);
 const BookSortContext = createContext<BookSort | null>(null);
 const AddTargetContext = createContext<AddTarget | null>(null);
+const ChangeRecipeTipContext = createContext<ChangeRecipeTipStore | null>(null);
 
 function required<T>(value: T | null, name: string): T {
   if (value === null) throw new Error(`${name} is read outside PrintStoresProvider`);
@@ -102,6 +104,9 @@ export const useDeckFocusStore = () => required(useContext(DeckFocusContext), "D
 export const useRecipeChoiceStore = () => required(useContext(RecipeChoiceContext), "The recipe choice");
 export const useBookSortStore = () => required(useContext(BookSortContext), "The book sort");
 export const useAddTargetStore = () => required(useContext(AddTargetContext), "The Add target");
+export const useChangeRecipeTipStore = () => required(useContext(ChangeRecipeTipContext), "The Change recipe tip");
+/** For the deck, which also renders outside these stores (tests, the harness). */
+export const useChangeRecipeTipFor = () => useChangeRecipeTipTarget(ChangeRecipeTipContext);
 
 /**
  * The same object as last render while every field is the same. The store
@@ -170,6 +175,7 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
   const [recipeChoice, setRecipeChoice] = useRecipeChoiceState();
   const [bookSort, bookSortLifecycle] = useBookSortState(projectMeta, printJob.items);
   const addTarget = useAddTarget();
+  const changeRecipeTip = useChangeRecipeTipState();
   const values = {
     identity: useStableObject(identity),
     saveState: useStableObject(saveState),
@@ -187,6 +193,7 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
     recipeChoice: useStableObject(recipeChoice),
     bookSort: useStableObject(bookSort),
     addTarget: useStableObject(addTarget),
+    changeRecipeTip: useStableObject(changeRecipeTip),
   };
   // One provider per store, nested in this order around the lifecycles and
   // the page. The order doesn't matter (no provider reads another); every
@@ -226,6 +233,7 @@ export function PrintStoresProvider({ children }: { children: ReactNode }) {
     provide(RecipeChoiceContext, values.recipeChoice),
     provide(BookSortContext, values.bookSort),
     provide(AddTargetContext, values.addTarget),
+    provide(ChangeRecipeTipContext, values.changeRecipeTip),
   ];
   return <>{layers.reduceRight<ReactNode>((inner, wrap) => wrap(inner), lifecyclesAndPage)}</>;
 }

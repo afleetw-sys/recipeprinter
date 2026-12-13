@@ -3987,14 +3987,15 @@ textarea.recipe-page-fields__input {
   .recipe-photo-style-spotlight { animation: none; }
 }
 
-/* The tip itself, floating beside the spotlit section and pointing at it.
-   Positioned from script (see `tooltipLayout`); the modifier says which side
-   of the section it sits on, and `--arrow` where along its edge the arrow
-   goes. Floating, so it gets a shadow. Above the scrim: same layer, later in
-   the document. */
-.recipe-photo-style-tooltip {
+/* A contextual tip (components/AnchoredTip.tsx), floating beside a control
+   and pointing at it. Positioned from script (see `placeTip`); the modifier
+   says which side of its target it sits on, and `--arrow` where along its
+   edge the arrow goes. Floating, so it gets a shadow. A popover's layer, so
+   any dialog opened from the page covers it; the photo tip's sits on its own
+   scrim instead: same layer, later in the document. */
+.contextual-tip {
   position: fixed;
-  z-index: var(--z-dialog);
+  z-index: var(--z-menu);
   width: min(260px, calc(100vw - 24px));
   padding: 12px 10px 12px 14px;
   border: 1px solid var(--cp-line);
@@ -4003,7 +4004,10 @@ textarea.recipe-page-fields__input {
   box-shadow: var(--cp-shadow-lg);
   animation: rp-photo-spotlight-in 200ms ease-out;
 }
-.recipe-photo-style-tooltip::after {
+.contextual-tip--over-scrim {
+  z-index: var(--z-dialog);
+}
+.contextual-tip::after {
   content: "";
   position: absolute;
   width: 12px;
@@ -4013,37 +4017,37 @@ textarea.recipe-page-fields__input {
   transform: rotate(45deg);
 }
 /* Each arrow shows only the two borders that face the section. */
-.recipe-photo-style-tooltip--left::after {
+.contextual-tip--left::after {
   top: calc(var(--arrow) - 6px);
   right: -7px;
   border-width: 1px 1px 0 0;
 }
-.recipe-photo-style-tooltip--top::after {
+.contextual-tip--top::after {
   bottom: -7px;
   left: calc(var(--arrow) - 6px);
   border-width: 0 1px 1px 0;
 }
-.recipe-photo-style-tooltip--bottom::after {
+.contextual-tip--bottom::after {
   top: -7px;
   left: calc(var(--arrow) - 6px);
   border-width: 1px 0 0 1px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .recipe-photo-style-tooltip { animation: none; }
+  .contextual-tip { animation: none; }
 }
-.recipe-photo-style-tooltip__head {
+.contextual-tip__head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
 }
-.recipe-photo-style-tooltip__title {
+.contextual-tip__title {
   margin: 2px 0 0;
   font-size: var(--cp-fs-small);
   font-weight: 700;
   color: var(--cp-ink);
 }
-.recipe-photo-style-tooltip__body {
+.contextual-tip__body {
   margin: 2px 24px 0 0;
   font-size: var(--cp-fs-caption);
   color: var(--cp-ink-soft);
