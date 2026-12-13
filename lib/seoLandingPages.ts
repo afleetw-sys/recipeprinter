@@ -914,7 +914,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I print multiple recipes at once for free?",
         answer:
-          `You can print recipes one at a time for free, as often as you like, with ${FREE_IMPORTS_PHRASE}. Printing several together is part of RecipePrinter Pro, which also includes unlimited imports.`,
+          `You can print recipes one at a time for free, as often as you like, with ${FREE_IMPORTS_PHRASE}. Printing several together is part of RecipePrinter Pro (${PRO_PRICE_SENTENCE}), which also includes unlimited imports.`,
       },
       {
         question: "Can I print recipes from different websites, screenshots, and recipe apps together?",
@@ -1962,7 +1962,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Is it free?",
         answer:
-          `Yes, printing full pages is free, and you get ${FREE_IMPORTS_PHRASE}. Pro gives unlimited link and text imports, 4×6 cards and printing several recipes at once.`,
+          `Yes, printing full pages is free, and you get ${FREE_IMPORTS_PHRASE}. Pro (${PRO_PRICE_SENTENCE}) gives unlimited link and text imports, 4×6 cards and printing several recipes at once.`,
       },
     ],
     links: [
@@ -2449,7 +2449,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I make a recipe binder for free?",
         answer:
-          whenStudio(`Yes. Print each recipe as a full page, free and with no account, and file them yourself. The cover, section pages, table of contents, and page numbers come with a binder made as a cookbook, for ${COOKBOOK_PRICE_FALLBACK}.`, `Yes. Print each recipe as a full page, free and with no account, and file them yourself. The cover, section pages, table of contents, and page numbers come with a binder made as a cookbook on RecipePrinter Studio.`),
+          whenStudio(`Yes. Print each recipe as a full page, free and with no account, and file them yourself. The cover, section pages, table of contents, and page numbers come with a binder made as a cookbook, for ${COOKBOOK_PRICE_FALLBACK}.`, `Yes. Print each recipe as a full page, free and with no account, and file them yourself. The cover, section pages, table of contents, and page numbers come with a binder made as a cookbook on RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month.`),
       },
       {
         question: "Can I make a family recipe binder from handwritten cards?",
@@ -3101,7 +3101,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does the cookbook maker cost?",
         answer:
-          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Editing is free before and after, and downloading an updated copy costs nothing extra.`, `Downloading the PDF is RecipePrinter Studio, and you can download updated copies as often as you like while you have it.`),
+          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Editing is free before and after, and downloading an updated copy costs nothing extra.`, `RecipePrinter Studio is ${STUDIO_PRICE_SENTENCE}. It's the full cookbook designer: you design the cover, chapters and page layouts, and download the print-ready PDF as often as you like. ${STUDIO_ANY_SIZE_SENTENCE}`),
       },
       {
         question: whenStudio("Can I edit my cookbook after I buy it?", `Can I keep editing my cookbook?`),
@@ -3368,7 +3368,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: whenStudio("Can I add recipes after I buy?", `Can I keep changing my cookbook?`),
-        answer: whenStudio(`Yes. Once you've bought a cookbook you can add more than the ${FREE_COOKBOOK_RECIPES} recipes in the free preview, make changes, and download the updated PDF at no extra cost.`, `Yes. Add recipes, fix mistakes and rearrange chapters whenever you like; it's always saved. With RecipePrinter Studio you can download the updated PDF as often as you like.`),
+        answer: whenStudio(`Yes. Once you've bought a cookbook you can add more than the ${FREE_COOKBOOK_RECIPES} recipes in the free preview, make changes, and download the updated PDF at no extra cost.`, `Yes. It's always saved, and you can add recipes and fix mistakes whenever you like. Rearranging chapters, changing the design or downloading an updated PDF takes RecipePrinter Studio.`),
       },
       {
         question: "How much does it cost?",
@@ -3497,7 +3497,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does it cost to make the cookbook?",
         answer:
-          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. You can preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes first.`, `Downloading it is RecipePrinter Studio, and you can download it again whenever you make a change.`),
+          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. You can preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes first.`, `RecipePrinter Studio is ${STUDIO_PRICE_SENTENCE}. That's where you design the book, with its cover, chapters and page layouts, and download it ready to print. ${STUDIO_ANY_SIZE_SENTENCE}`),
       },
       {
         question: whenStudio("Can I keep editing the cookbook after I buy it?", `Can I keep editing the cookbook later?`),
