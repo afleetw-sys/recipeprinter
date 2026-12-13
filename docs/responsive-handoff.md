@@ -106,8 +106,14 @@ Phase 1 (safe, no review needed unless noted):
 4. ~~`.billing-toggle` labels~~ Checked 2026-12-12, no defect, no change. A probe tapped the toggle on iPhone SE, Pixel 7 and the 11" and 13" iPads (`/pricing`, which renders the same `PlanColumns` → `BillingToggle` that signed-in `/account` does with Studio live). The switch is 28×16 with a 44px tap area (`inset: -14px -8px`); the labels are `aria-hidden` helpers, 20.6px tall, 8px either side. Sweeping each word's box, "Yearly" is never covered by the switch's tap area and "Monthly" only in a 1px column at its trailing edge. Real taps 3px inside each word's inner end pick that word's period on every device. Signed-in `/account` itself can't be rendered in e2e: its Plan section waits on RevenueCat customer info, which isn't available there, and shows Retry. Optional, a design call: a tap just above or below a word (it's 20.6px tall) does nothing, which is harmless but could be padded to 44px.
 
 Phase 2 (proposed; each waits for Amelia's choice in the review artifact):
-1. Theme picker: three columns in a half-height sheet (recommended).
+1. Theme picker: three columns in a half-height sheet (recommended). **Built 2026-12-13** (`66b74afe`), in print.css's phone block only:
+   - columns floor at a third of the drawer (`minmax(min(130px, (100% - 20px) / 3), 1fr)`), so phones get three and the 11" iPad keeps five;
+   - the Themes drawer stops at `min(52dvh, 560px)`; other drawers keep 70vh;
+   - cells under 105px (iPhone SE, 84px) give Customize the tile's foot without its arrow, by container query.
+   - Measured (cell, columns, card visible above the sheet): iPhone 15 168→108px, 2→3, 90→208px; iPhone SE 84px, 3, 167px; Pixel 7 115px, 3, 295px; iPad 11" unchanged.
+   - Checked: print check identical; Themes → Customize opens Text size and the chip stays inside its tile (chromium, SE and iPhone 15); touch-targets passes. `mobile-bar.spec.ts` could not be run here: the harness build timed out under load, and run against a plain `next start` its WebKit clicks are taken by `<html>` on the build without this commit too.
 2. Sheets: content height with a pinned footer (recommended; shares work with Phase 1 item 2).
+   Not built: the drawing is in the review artifact, which this session can't read. Of the seven sheets only Make a cookbook ends in one action row a phone could lose below the fold; the rest have per-plan buttons or a list of choices.
 3. 13" iPad upright: the settings panel overlays the page below about 1180px (**interaction change, needs her call**), or the rail narrows to thumbnails (the safer alternative).
 4. Keep as is (recommended): the two-row phone dock and the page headers. Plan cards are done (compact variant); radio rows and a one-card switch were rejected as hiding the comparison.
 
