@@ -7,7 +7,7 @@ and from then on. One command gives every number below, read-only:
 node scripts/reliability-report.mjs      # last 7 days vs the 7 before; pass 1 for a day
 ```
 
-It reads PostHog's query API with `POSTHOG_PERSONAL_API_KEY` from `.env.local`. It never loads the
+It reads PostHog's query API with `POSTHOG_PERSONAL_API_KEY` (environment, else the Keychain service `posthog-personal-api-key`). It never loads the
 site and creates no person, so it can't pollute production analytics.
 
 ## Baseline (30 days to 2026-12-07, before the release)
