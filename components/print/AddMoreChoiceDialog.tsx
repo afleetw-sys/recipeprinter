@@ -77,7 +77,7 @@ export function AddMoreChoiceDialog({
   const discount = discounted ? (cookbookDiscount ?? null) : null;
   const cycleSwitch = cycleSwitchFor(cycle, (next) => {
     setCycle(next);
-    track("pro_plan_selected", { cycle: next });
+    track("pro_plan_selected", { cycle: next, plan: "pro" });
   });
   function cycleSwitchFor(value: ProBillingCycle, onChange: (next: ProBillingCycle) => void, label = "Billing plan") {
     return (
@@ -160,7 +160,7 @@ export function AddMoreChoiceDialog({
               disabled={locked}
               aria-busy={proBusy || undefined}
               onClick={() => {
-                track("pro_continue_clicked", { cycle });
+                track("pro_continue_clicked", { cycle, plan: "pro" });
                 onPro(cycle);
               }}
             >

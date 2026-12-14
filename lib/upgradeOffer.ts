@@ -107,3 +107,9 @@ export function headerUpgradeShown(
   if (inBook && place.bought) return false;
   return !(current === "pro" && !inBook);
 }
+
+/** Which plans a paywall shows, as `pro_plan_selected`'s `plan` reports it:
+    one plan, or both side by side (scripts/pricing-report.mjs groups by it). */
+export function plansOnOffer(offer: Pick<UpgradeOffer, "plans" | "start">): PaidPlan | "both" {
+  return offer.plans.length > 1 ? "both" : offer.start;
+}

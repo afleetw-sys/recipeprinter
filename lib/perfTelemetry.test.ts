@@ -71,4 +71,38 @@ describe("perfTelemetry", () => {
     expect(summaries).toHaveLength(2);
     expect(summaries[1]).toMatchObject({ relayouts: 1, slowestRelayoutMs: 500, minutes: 2 });
   });
+
+  // The save failure rate in scripts/reliability-report.mjs is failures out of
+  // these counts, so they have to be per stretch on screen: each summary
+  // counts the saves since the last one and no more, and saves alone (no book
+  // laid out yet) send nothing of their own.
+  it("counts the stretch's account saves and failures into its summary, once", async () => {
+    const { noteBookLayout, noteBookSave } = await freshTelemetry();
+
+    // Earlier tests' pages still listen (a module reset can't remove their
+    // listeners); this book is the 2-recipe cookbook.
+    const ours = () => sent("book_session_performance").filter((s) => s.recipes === 2 && s.cookbook === true);
+    noteBookSave(true);
+    expect(ours()).toHaveLength(0);
+
+    noteBookLayout(false, 2, true);
+    clock = 100;
+    noteBookLayout(true, 2, true);
+    noteBookSave(true);
+    noteBookSave(false);
+    noteBookSave(true);
+    setVisibility("hidden");
+    expect(ours()).toHaveLength(1);
+    expect(ours()[0]).toMatchObject({ saves: 3, saveFailures: 1 });
+
+    // Back on screen: a new stretch starts from nothing.
+    setVisibility("visible");
+    noteBookSave(false);
+    setVisibility("hidden");
+    expect(ours()[1]).toMatchObject({ saves: 0, saveFailures: 1 });
+
+    // Hidden twice in a row sends nothing twice.
+    window.dispatchEvent(new Event("pagehide"));
+    expect(ours()).toHaveLength(2);
+  });
 });
