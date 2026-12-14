@@ -35,10 +35,10 @@ export default function Home() {
 
       <main id="rp-main" className="flex-1 px-cp-6">
         {/* One measure for every section (Amelia, 2026-12-14): the front door,
-            the cookbook offer and the photo cards below are all 1000px wide,
-            the photo cards' width, so their edges line up down the page. The
-            heading and subtitle keep their own narrower measure inside it. */}
-        <div className="mx-auto flex max-w-[1000px] flex-col pt-cp-6 sm:pt-cp-7">
+            the cookbook offer and the photo cards below all share max-w-home,
+            the importer's width, so their edges line up down the page. 1000px
+            was tried and read as too wide. */}
+        <div className="max-w-home mx-auto flex flex-col pt-cp-6 sm:pt-cp-7">
           {/* The front door proper: one thing to read and one thing to do. It
               starts at a fixed offset below the top bar and is otherwise as
               tall as its contents. See `.rp-home-frontdoor` for why it is
@@ -89,7 +89,7 @@ export default function Home() {
             space the cookbook offer has above it at every width (Amelia,
             2026-12-14): the workspace's gap-cp-6 plus the offer's mt-cp-6,
             so 24 + 24px. Change one and change the other. */}
-        <div className="mx-auto mt-cp-6 flex max-w-[1000px] flex-col gap-cp-7 pt-cp-6 pb-cp-7">
+        <div className="max-w-home mx-auto mt-cp-6 flex flex-col gap-cp-7 pt-cp-6 pb-cp-7">
           <HomeHighlights />
         </div>
       </main>
