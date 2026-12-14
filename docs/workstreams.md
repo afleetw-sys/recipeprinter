@@ -119,20 +119,18 @@ by IAM, and no local file holds a production credential.
 
 ### 3. RecipePrinter post-release fixes (releases A and B)
 
-**Scope:** roadmap rows 34 to 37, 40, 41, 44. Branches (pushed 2026-12-14, no PRs yet; worktrees `../rp-postrelease` and
-`../rp-staging-token-keychain`): `claude/production-guard` `05f8ec48`, `claude/upstream-failures`
-`bf334d9e`, `claude/analytics-gaps` `ee5d56f8` (contains `bf334d9e`),
-`claude/stale-build-recovery` `22c8e282`, `claude/staging-token-keychain` `fe6554b1`.
+**Scope:** roadmap rows 34 to 37, 40, 49. **Release A is live** (PR 547, `716b76da`, 2026-12-14
+16:23 UTC): production guard, G1 outage fix, analytics, staging-token doc. **Release B is PR 550**
+(`claude/release-b-2026-12-14`, stale-build recovery, verify green).
 
-**Proceeds without Amelia:** Release A as one deploy: production-guard,
-analytics-gaps, staging-token-keychain, then the 2-hour reports. Release B alone:
-stale-build-recovery, then the reports. Each branch re-verified (`npm run verify`) on top of whatever
-merged before it.
+**Proceeds without Amelia:** release A's 2-hour report (`node scripts/reliability-report.mjs 1`,
+`node scripts/pricing-report.mjs 1`, about 18:25 UTC) and next-day report; if clean, merge PR 550
+(re-verify if production moved), then its reports. The flaky settings-panel e2e (row 49), as a fix.
 
 **Needs Amelia:** Skew Protection (row 38); the customer cancel before 2026-12-19 12:44 ET (row 39).
 
-**Done when:** rows 34 to 37 and 41 are shipped with their reports recorded, and the uncaught
-"reading 'call'" errors fall after the next deploy.
+**Done when:** releases A and B have their reports recorded, the uncaught "reading 'call'" errors
+fall after release B, and row 49 is fixed.
 
 ### 4. Release 5 (PR 501, one owner for book identity)
 
@@ -194,8 +192,9 @@ R2/R3 after parser release 3. **Needs Amelia:** whether to forward the client IP
 
 **Proceeds without Amelia:** re-sync `origin/staging` with production; the backup-restore drill on
 staging; turning the worktree inventory (roadmap) into a list of archive candidates.
-**Needs Amelia:** deleting any worktree or branch; resetting the main checkout once row 46's pieces
-are placed.
+Moving the main checkout onto production (roadmap row 46's steps; everything is already on backup
+branches) once no session has it as its folder.
+**Needs Amelia:** deleting any worktree or branch, including the main checkout's backup branches.
 
 ### 8. Product work in flight
 
