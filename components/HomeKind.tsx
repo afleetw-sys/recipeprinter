@@ -2,10 +2,7 @@
 
 import Image from "next/image";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { CommunityGallery } from "@/components/CommunityGallery";
-import { OverviewGrid } from "@/components/seo/OverviewGrid";
-import { HOME_PRINT_HIGHLIGHTS, HOME_USE_CASES } from "@/lib/homeUseCases";
-import { COOKBOOK_PHOTOS } from "@/lib/communityGallery";
+import { HOME_HIGHLIGHTS } from "@/lib/homeUseCases";
 import { preloadCookbookDemo } from "@/lib/cookbookDemo";
 
 /** Which kind of project the front door is about to start. Recipe cards is
@@ -82,30 +79,15 @@ export function HomeSubhead() {
     );
 }
 
-/** Three ideas for whichever thing the tab makes, as the guide pages' icon
-    cards (lib/homeUseCases.ts). */
-export function HomeUseCases() {
-  const { kind } = useHomeKind();
-  if (kind === "cards") return <HomePrintHighlights />;
-  const { heading, items } = HOME_USE_CASES[kind];
-  return (
-    <section aria-labelledby="home-use-cases" className="flex flex-col gap-cp-5">
-      <h2 id="home-use-cases" className="text-cp-section-sm font-extrabold tracking-[-0.03em]">
-        {heading}
-      </h2>
-      <OverviewGrid key={kind} items={items} />
-    </section>
-  );
-}
-
-/** The Print recipes tab's three photo cards (lib/homeUseCases.ts). No
-    heading: the titles carry it. Each title stays on one line (Amelia,
+/** Three photo cards for whichever thing the tab makes (lib/homeUseCases.ts).
+    No heading: the titles carry it. Each title stays on one line (Amelia,
     2026-12-14): the longest wants about 14 of its own em, so in three
     columns its size follows the row's width (2.2cqi) below 1.4rem. */
-function HomePrintHighlights() {
+export function HomeHighlights() {
+  const { kind } = useHomeKind();
   return (
-    <ul className="mx-auto grid w-full max-w-[1000px] gap-cp-6 [container-type:inline-size] md:grid-cols-3 md:gap-cp-5" aria-label="What RecipePrinter does">
-      {HOME_PRINT_HIGHLIGHTS.map(({ title, body, src, alt }) => (
+    <ul key={kind} className="mx-auto grid w-full max-w-[1000px] gap-cp-6 [container-type:inline-size] md:grid-cols-3 md:gap-cp-5" aria-label="What RecipePrinter does">
+      {HOME_HIGHLIGHTS[kind].map(({ title, body, src, alt }) => (
         <li key={title} className="flex flex-col gap-cp-3">
           <div className="relative aspect-[16/9] md:aspect-[4/3] overflow-hidden rounded-2xl bg-line">
             <Image src={src} alt={alt} fill sizes="(max-width: 767px) 92vw, 320px" className="object-cover" />
@@ -116,20 +98,6 @@ function HomePrintHighlights() {
       ))}
     </ul>
   );
-}
-
-/** The photo strip under the front door. Cookbook tab only: the Print
-    recipes tab shows its photo cards instead (Amelia, 2026-12-14). */
-export function HomeGallery() {
-  const { kind } = useHomeKind();
-  return kind === "cookbook" ? (
-    <CommunityGallery
-      key="cookbook"
-      items={COOKBOOK_PHOTOS}
-      heading="Printed cookbooks"
-      label="Photos of printed cookbooks"
-    />
-  ) : null;
 }
 
 /**
