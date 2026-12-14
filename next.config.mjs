@@ -138,6 +138,12 @@ const nextConfig = {
   // replaced under a new name or not at all, so a long cache can't go stale.
   images: {
     minimumCacheTTL: 60 * 60 * 24 * 31,
+    // Browser tests only (playwright.config.ts sets it): serve the files as
+    // they are. Next 14's own resizer under `next start` hangs every later
+    // request for an image once one browser dropped it mid-resize, so the
+    // page never finishes loading and the test times out (PR 545, 2026-12-14).
+    // Vercel resizes production images itself, so customers never hit it.
+    ...(process.env.E2E_UNOPTIMIZED_IMAGES === "1" ? { unoptimized: true } : {}),
   },
 
   // Two headers that change nothing a browser already does with a correctly
