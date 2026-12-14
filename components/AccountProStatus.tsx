@@ -201,8 +201,6 @@ export function AccountProStatus({ user }: { user: User }) {
   const endsOn = formatDate(proDetails.expiresAtMs);
 
   function paidPlanCard() {
-    // What they pay, never today's price list: the amount large, the period
-    // small beside it.
     const priceAmount =
       paidPrice && proDetails.cycle
         ? formatPaid(paidPrice.amount, paidPrice.currency)
@@ -212,47 +210,79 @@ export function AccountProStatus({ user }: { user: User }) {
           : null;
     const cancelled = subscribed && !proDetails.willRenew && !proEndsFarOff;
     const granted = !subscribed && !proDetails.willRenew;
-    // Laid out like a billing settings card (Amelia, 2026-12-13): plan name
-    // and its status, the price, the date, then the buttons.
+    // When it renews or ends, for whichever way they have it. Granted for
+    // years (a partner's or early buyer's promotional plan, which RevenueCat
+    // dates centuries out) says nothing about ending, as before Studio:
+    // "Included until Oct 15, 2226" read as a bug.
+    const dateFact = cancelled
+      ? { label: "Ends", value: endsOn ?? "End of your paid period" }
+      : proDetails.willRenew
+        ? { label: "Renews", value: endsOn ?? "Soon" }
+        : granted && !proEndsFarOff && endsOn
+          ? { label: "Included until", value: endsOn }
+          : null;
+    // Laid out like a billing settings page (Amelia, 2026-12-13): the plan's
+    // name, then Status, Price and the date in a row, what the plan includes
+    // beside them, and the buttons under the card.
     return (
-      <div className="flex flex-col gap-cp-3 rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
-        <div className="flex flex-col gap-cp-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
-            <p className="text-cp-h2 font-extrabold text-ink">{planName}</p>
-            {cancelled ? (
-              <Badge>Cancelled</Badge>
-            ) : proDetails.willRenew && subscribed ? (
-              <Badge tone="success">Active</Badge>
-            ) : null}
-            {isRealPartner && <Badge>Partner</Badge>}
+      <div className="flex flex-col gap-cp-3">
+        <div className="grid gap-cp-5 rounded-xl border border-line bg-card p-cp-4 sm:grid-cols-2 sm:p-cp-5">
+          <div className="flex flex-col justify-between gap-cp-5">
+            <div>
+              <p className="text-cp-small text-ink-soft">Plan</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
+                <p className="text-cp-section-sm font-extrabold text-ink">{planName}</p>
+                {isRealPartner && <Badge>Partner</Badge>}
+              </div>
+              {isPartner && <p className="mt-1 text-cp-small font-bold text-ink">Free cookbooks are included too.</p>}
+            </div>
+            <div>
+              <dl className="flex flex-wrap gap-x-cp-6 gap-y-cp-3">
+                <div>
+                  <dt className="text-cp-small text-ink-soft">Status</dt>
+                  <dd className="mt-1 flex items-center gap-cp-2 text-cp-body font-bold text-ink">
+                    <span
+                      aria-hidden
+                      className={`h-2 w-2 shrink-0 rounded-full ${cancelled ? "bg-[var(--cp-ink-soft)]" : "bg-[var(--cp-accent)]"}`}
+                    />
+                    {cancelled ? "Cancelled" : "Active"}
+                  </dd>
+                </div>
+                {priceAmount && (
+                  <div>
+                    {/* What they pay, never today's price list. */}
+                    <dt className="text-cp-small text-ink-soft">Price</dt>
+                    <dd className="mt-1 text-cp-body font-bold text-ink">
+                      {priceAmount} <span className="font-semibold text-ink-soft">{proDetails.cycle === "annual" ? "/ year" : "/ month"}</span>
+                    </dd>
+                  </div>
+                )}
+                {dateFact && (
+                  <div>
+                    <dt className="text-cp-small text-ink-soft">{dateFact.label}</dt>
+                    <dd className="mt-1 text-cp-body font-bold text-ink">{dateFact.value}</dd>
+                  </div>
+                )}
+              </dl>
+              {granted && !proEndsFarOff && (
+                <p className="mt-cp-3 text-cp-small text-ink-soft">
+                  {`It's not a subscription, so nothing renews. Subscribe any time to keep ${planName} after that.`}
+                </p>
+              )}
+            </div>
           </div>
-          {isPartner && <p className="text-cp-small font-bold text-ink">Free cookbooks are included too.</p>}
-          {priceAmount && (
-            // The upgrade dialog's price styles, so a price looks the same everywhere.
-            <p className="plan-choice__price !mt-cp-1">
-              {priceAmount} <span className="plan-choice__per">{proDetails.cycle === "annual" ? "/ year" : "/ month"}</span>
-            </p>
-          )}
-          {/* When it renews or ends, for whichever way they have it. */}
-          {cancelled ? (
-            <p className="text-cp-small text-ink-soft">
-              Ends <span className="font-bold text-ink">{endsOn ?? "at the end of your paid period"}</span>.
-              Resubscribe before then to keep {planName}.
-            </p>
-          ) : proDetails.willRenew ? (
-            <p className="text-cp-small text-ink-soft">
-              Renews <span className="font-bold text-ink">{endsOn ?? "soon"}</span>
-            </p>
-          ) : granted && !proEndsFarOff ? (
-            // Granted for years (a partner's or early buyer's promotional plan,
-            // which RevenueCat dates centuries out) says nothing about ending,
-            // as before Studio: "Included until Oct 15, 2226" read as a bug.
-            <p className="text-cp-small text-ink-soft">
-              Included until <span className="font-bold text-ink">{endsOn}</span>.{" "}
-              {`It's not a subscription, so nothing renews. Subscribe any time to keep ${planName} after that.`}
-            </p>
-          ) : null}
+          <div>
+            <p className="text-cp-small text-ink-soft">Included in your plan</p>
+            <ul className="mt-cp-2 flex flex-col gap-cp-1">
+              {(proDetails.plan === "studio" ? STUDIO_BENEFITS : PRO_BENEFITS).map((benefit) => (
+                <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink">
+                  <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
+                  <span className="min-w-0 flex-1">{benefit}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
         {/* The actions for that situation. Changing plan, billing and
@@ -265,21 +295,10 @@ export function AccountProStatus({ user }: { user: User }) {
                   the same portal as Manage, where cancelling is a further
                   step, so a customer pressed it four times thinking it
                   hadn't worked. Manage is the one door to the portal. */}
-              <button
-                type="button"
-                className="btn btn-primary btn-compact"
-                disabled={openingPortal}
-                onClick={() => {
-                  track("manage_subscription_clicked", {});
-                  void openBillingPortal();
-                }}
-              >
-                Manage subscription
-              </button>
-              {proDetails.plan === "pro" ? (
+              {proDetails.plan === "pro" && (
                 <button
                   type="button"
-                  className="btn btn-secondary btn-compact"
+                  className="btn btn-primary btn-compact"
                   disabled={openingPortal || proBusy}
                   onClick={() => {
                     track("paywall_viewed", { trigger: "account_menu" });
@@ -288,7 +307,19 @@ export function AccountProStatus({ user }: { user: User }) {
                 >
                   Upgrade to Studio
                 </button>
-              ) : (
+              )}
+              <button
+                type="button"
+                className={`btn btn-compact ${proDetails.plan === "pro" ? "btn-secondary" : "btn-primary"}`}
+                disabled={openingPortal}
+                onClick={() => {
+                  track("manage_subscription_clicked", {});
+                  void openBillingPortal();
+                }}
+              >
+                Manage subscription
+              </button>
+              {proDetails.plan !== "pro" && (
                 <button
                   type="button"
                   className="btn btn-secondary btn-compact"
