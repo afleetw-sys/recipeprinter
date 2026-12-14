@@ -238,7 +238,10 @@ export function LandingHero({
           {ledeAfter}
         </p>
       )}
-      {actions && <div className="mt-cp-5">{actions}</div>}
+      {/* Full width when centred, so an import box in it can be as wide as
+          its own cap says (the features page's matches the homepage's); a
+          button in it is still centred by the column's text-center. */}
+      {actions && <div className={centered ? "mt-cp-5 w-full" : "mt-cp-5"}>{actions}</div>}
       {note && (
         <p
           className={`mt-cp-5 text-cp-small leading-relaxed text-ink-soft ${

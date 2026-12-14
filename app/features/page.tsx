@@ -73,7 +73,9 @@ export default function FeaturesPage() {
         // the homepage to find it (Round 1, R1-04). This page ranks for
         // "recipe printer", so the printer belongs on its first screen.
         actions={
-          <div className="mx-auto w-full max-w-xl text-left">
+          // The homepage's width (its one column, `max-w-home`), so the
+          // same box is the same size on both pages.
+          <div className="mx-auto w-full max-w-home text-left">
             <SeoCapture />
           </div>
         }
