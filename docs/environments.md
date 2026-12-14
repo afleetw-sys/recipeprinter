@@ -131,16 +131,21 @@ token is refused. Photo download URLs carry their own token and are let through;
 (as photo previews were built until 2026-12-09) is refused, in production only. Firestore isn't
 enforced in either project.
 
-Staging doesn't enforce anything yet, so the drift check reports Storage and Auth until it does.
-Before switching it on:
+Staging enforces Storage and Auth too (checked 2026-12-14). What that means:
 
 - **PR previews can't attest.** The staging reCAPTCHA keys allow `staging.recipeprinter.com` and
   `localhost` only, so on a `*.vercel.app` preview sign-in and photo uploads would be refused. Test
   signed-in flows on `staging.recipeprinter.com` (the `staging` branch), which is where releases are
   tested already.
-- **Automated browsers** can't pass reCAPTCHA. Register a debug token for the staging web app
-  (App Check console, recipeprinter-staging, Manage debug tokens) and put it in that browser's
-  `localStorage` under `rpStagingAppCheckDebugToken`. Only a staging build reads it.
+- **Automated browsers** can't pass reCAPTCHA. They use the staging web app's debug token
+  "automated staging checks", which lives only in the macOS Keychain (service
+  `rp-staging-appcheck-debug-token`), never in a file or a repository. Put it in that browser's
+  `localStorage` under `rpStagingAppCheckDebugToken` without printing it: read it with
+  `security find-generic-password -s rp-staging-appcheck-debug-token -w` and pass it straight to
+  the browser (Playwright `addInitScript`, or a page script on `staging.recipeprinter.com`). Only a
+  staging build reads it. Scripts that call staging directly exchange the same token at App Check's
+  `exchangeDebugToken` and send the result as `X-Firebase-AppCheck`. To revoke it: App Check
+  console, recipeprinter-staging, Manage debug tokens.
 - **Not affected:** CI and `npm run dev` (emulators), `scripts/staging-seed.mts` and other admin
   scripts (the Admin SDK isn't subject to App Check), the production monitor (production only).
 
