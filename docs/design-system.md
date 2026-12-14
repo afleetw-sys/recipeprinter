@@ -118,6 +118,19 @@ asks you to lower the limit.
 overlap. Drawn controls keep their size; the tap area grows around them.
 `e2e/touch-targets.spec.ts` checks it.
 
+## Toolbars
+
+One row, never wrapped and never scrolled sideways. When the controls don't
+fit the room on screen (a phone, a narrow window, browser or pinch zoom), the
+lowest-priority ones move into a More menu at the bar's end, as many as it
+takes, chosen from measured widths so a wide screen never sees More. Controls
+keep their touch size; the bar loses controls, not size.
+
+- Page toolbar: `PageToolbar`, priorities on each `PageToolbarItem`.
+- Text toolbar (the line being edited): `TextBar` in `TextFieldToolbar`,
+  priorities in `PRIORITY`. Text size, then Body/Heading, then title case,
+  bold and italic, the list, Add below, and Delete last.
+
 ## Surfaces
 
 Flat: hairline borders separate things. Shadows only for what floats over

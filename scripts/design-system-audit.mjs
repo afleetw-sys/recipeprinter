@@ -123,7 +123,7 @@ const cssTargets = [
 // lowered to match, so the gain can't quietly be spent again.
 const spacingLiteralLimits = new Map([
   ["app/globals.css", 82],
-  ["app/print/print.css", 87],
+  ["app/print/print.css", 85],
 ]);
 const spacingLiteralCounts = new Map();
 
