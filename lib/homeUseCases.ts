@@ -44,7 +44,7 @@ export const HOME_HIGHLIGHTS: Record<"cards" | "cookbook", HomeHighlight[]> = {
     },
     {
       title: "Your book, printed your way",
-      body: "Download your finished cookbook to print at home or with a printing service of your choice.",
+      body: "Download your cookbook as a PDF and print it wherever you like.",
       src: "/images/binder/spiral-and-binder.jpg",
       alt: "The same family cookbook printed two ways: spiral-bound, and in a ring binder.",
     },
