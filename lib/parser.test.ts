@@ -303,12 +303,14 @@ describe("parseText — CookPilot reads the paste", () => {
     await expect(parseText(PASTE)).rejects.toMatchObject({ code: "rate_limited" });
   });
 
-  it("sends the text with fractions normalized", async () => {
-    await parseText("Shortbread\n1½ cups flour");
+  // A cook who types ½ (or iOS, which turns 1/2 into it) sees ½ on the card,
+  // not 1/2. CookPilot reads every one of these (checked against its parser
+  // 2026-12-14), so the paste goes as typed.
+  it("sends the paste as typed, its fractions included", async () => {
+    const paste = "Shortbread\n1½ cups flour\n½ cup butter\n1⁄2 tsp salt\n2 ¾ tbsp sugar\n⅓ cup milk";
+    await parseText(paste);
 
-    expect(callable).toHaveBeenLastCalledWith(
-      expect.objectContaining({ caption: "Shortbread\n1 1/2 cups flour" }),
-    );
+    expect(callable).toHaveBeenLastCalledWith(expect.objectContaining({ caption: paste, transcript: paste }));
   });
 });
 
