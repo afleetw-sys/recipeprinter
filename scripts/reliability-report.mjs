@@ -78,6 +78,16 @@ const rows = await Promise.all([
 console.log("| | This window | Before | People |\n|---|---|---|---|");
 for (const [label, now, before, people] of rows) console.log(`| ${label} | ${now} | ${before} | ${people} |`);
 
+// Saves landed and failed, from book_session_performance (counted from 2026-12-14;
+// before that only failures were reported, so earlier windows have no rate).
+const [[saved, saveFailed]] = await hogql(`
+  select sum(toInt(properties.saves)), sum(toInt(properties.saveFailures))
+  from events
+  where timestamp > now() - interval ${days} day and event = 'book_session_performance' and properties.saves is not null`);
+if (Number(saved) + Number(saveFailed) > 0) {
+  console.log(`\nAccount save failure rate: ${((100 * Number(saveFailed)) / (Number(saved) + Number(saveFailed))).toFixed(1)}% of ${Number(saved) + Number(saveFailed)} saves.`);
+}
+
 const made = rows[0][1];
 const failed = rows[1][1];
 if (made + failed > 0) console.log(`\nCard download failure rate: ${((100 * failed) / (made + failed)).toFixed(1)}% of ${made + failed} attempts.`);
@@ -103,7 +113,9 @@ if (sizes.length) {
 }
 
 const uncaught = await hogql(`
-  select substring(coalesce(toString(properties.$exception_message), toString(properties.$exception_list), '(no message)'), 1, 120) as message,
+  select substring(coalesce(
+      nullIf(concat(toString(properties.$exception_list[1].type), ': ', toString(properties.$exception_list[1].value)), ': '),
+      toString(properties.$exception_message), '(no message)'), 1, 120) as message,
     count() as n, count(distinct person_id) as people
   from events
   where timestamp > now() - interval ${days} day and event = '$exception' and properties.uncaught is not null
@@ -111,4 +123,22 @@ const uncaught = await hogql(`
 if (uncaught.length) {
   console.log("\n## Top uncaught errors\n\n| Message | Events | People |\n|---|---|---|");
   for (const [message, n, people] of uncaught) console.log(`| ${String(message).replace(/\|/g, "/")} | ${n} | ${people} |`);
+}
+
+// Real-user page speed (PostHog $web_vitals, on from 2026-12-14), 75th
+// percentile, the usual Core Web Vitals cut. Good: LCP under 2.5 s, INP under
+// 200 ms, CLS under 0.1.
+const vitals = await hogql(`
+  select if(properties.$pathname = '/print', '/print', if(properties.$pathname = '/', '/', 'other pages')) as page,
+    if(properties.$os in ('iOS', 'Android'), 'phone', 'computer') as device,
+    count() as n,
+    round(quantile(0.75)(toFloat(properties.$web_vitals_LCP_value))) as lcp,
+    round(quantile(0.75)(toFloat(properties.$web_vitals_INP_value))) as inp,
+    round(quantile(0.75)(toFloat(properties.$web_vitals_CLS_value)), 3) as cls
+  from events
+  where timestamp > now() - interval ${days} day and event = '$web_vitals'
+  group by page, device order by page, device`);
+if (vitals.length) {
+  console.log("\n## Page speed, 75th percentile ($web_vitals)\n\n| Page | Device | Pages | LCP ms | INP ms | CLS |\n|---|---|---|---|---|---|");
+  for (const [page, device, n, lcp, inp, cls] of vitals) console.log(`| ${page} | ${device} | ${n} | ${lcp ?? "-"} | ${inp ?? "-"} | ${cls ?? "-"} |`);
 }
