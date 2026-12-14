@@ -143,11 +143,15 @@ test("the settings panel: a column when there's room, over the page when there i
   const canvas = (await page.locator(".recipe-page-canvas").boundingBox())!;
   await page.mouse.click(canvas.x + 30, canvas.y + canvas.height - 40);
   await expect(panel).toBeHidden();
-  // Escape closes it.
-  await toggle.click();
+  // From the keyboard: the button moves focus into the settings, and Escape
+  // closes them and hands focus back to the button.
+  await toggle.focus();
+  await page.keyboard.press("Enter");
   await expect(panel).toBeVisible();
+  expect(await panel.evaluate((el) => el.contains(document.activeElement)), "focus goes into the settings").toBe(true);
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
+  await expect(toggle).toBeFocused();
 
   // Crossing back to a column shows it; crossing down again starts closed.
   await toggle.click();
