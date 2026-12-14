@@ -5,8 +5,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { getImageProps } from "next/image";
 import { Dialog } from "@/components/Dialog";
 import { PartnerCookbookPrice } from "@/components/PartnerCookbookPrice";
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CrownIcon, ICON_SIZE, XIcon } from "@/components/icons";
-import { STUDIO_ADDS, STUDIO_PRO_PART } from "@/lib/planBenefits";
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import type { CoverConfig } from "@/types/recipe";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { track } from "@/lib/analytics";
@@ -92,17 +91,21 @@ const STUDIO_LAST_STEP: TourStep = {
   body: "Download a print-ready PDF to print at home, at a copy shop, or through Lulu or Blurb.",
 };
 /**
- * The same step for someone who already has Studio (Amelia, 2026-12-14): not
- * a pitch with "Included" where the price was, but what they've unlocked,
- * line by line, so the plan they pay for feels like the reason the book can
- * be this good. The list is Studio's own (lib/planBenefits), the one the
- * upgrade dialog sells, so the two never say different things.
+ * The same step for someone who already has Studio (Amelia, 2026-12-14, her
+ * wording): not a pitch with "Included" where the price was, but that they're
+ * ready, and what the plan they have gives them, line by line.
  */
 const STUDIO_MEMBER_LAST_STEP: TourStep = {
   ...TOUR_STEPS[TOUR_STEPS.length - 1],
-  title: "Your Studio plan unlocks all of it",
-  body: "Design every page, then download a print-ready PDF to print at home, at a copy shop, or through Lulu or Blurb.",
+  title: "You're ready to make your cookbook!",
+  body: "With Studio, you can create as many cookbooks as you like and customize every page.",
 };
+const STUDIO_MEMBER_HAS = [
+  "Unlimited recipe imports",
+  "Full cookbook designer",
+  "Unlimited print-ready PDF downloads",
+] as const;
+const STUDIO_MEMBER_PRINT = "Print at home, at a local print shop, or through Lulu or Blurb.";
 const STUDIO_INCLUDES = "Full cookbook designer, unlimited recipe imports and all Pro benefits.";
 const STUDIO_REMINDER = "When you download your cookbook, we'll remind you that you can switch plans or cancel.";
 
@@ -246,12 +249,8 @@ export function CookbookWelcomeDialog({
             {end && partner && <PartnerCookbookPrice />}
             {member && (
               <div className="cookbook-tour__unlocked">
-                <p className="cookbook-tour__unlocked-heading">
-                  <CrownIcon size={ICON_SIZE.sm} className="text-[var(--cp-premium)]" aria-hidden />
-                  In your Studio plan
-                </p>
                 <ul>
-                  {[...STUDIO_ADDS, `${STUDIO_PRO_PART.heading}: ${STUDIO_PRO_PART.summary}`].map((line) => (
+                  {STUDIO_MEMBER_HAS.map((line) => (
                     <li key={line}>
                       <CheckIcon size={ICON_SIZE.xs} className="mt-[4px] shrink-0" aria-hidden />
                       <span>{line}</span>
@@ -260,6 +259,7 @@ export function CookbookWelcomeDialog({
                 </ul>
               </div>
             )}
+            {member && <p className="cookbook-tour__note">{STUDIO_MEMBER_PRINT}</p>}
             {sEnd && !member && (
               <div className="cookbook-tour__price">
                 <p className="cookbook-tour__amount">

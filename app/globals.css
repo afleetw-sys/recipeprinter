@@ -545,20 +545,11 @@
   border-radius: 12px;
   background: var(--cp-premium-soft);
 }
-.cookbook-tour__unlocked-heading {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-body);
-  font-weight: 800;
-}
 .cookbook-tour__unlocked ul {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin: 10px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
