@@ -20,6 +20,7 @@ import { localProjectPhotoIds } from "@/lib/localProjects";
 import { sessionStore } from "@/lib/storage";
 import { QUEUE_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
 import { noteWorkingCopyStored } from "@/lib/workingBase";
+import { holdWork } from "@/lib/workInProgress";
 import { releaseImportPreview, setImportPreview } from "@/lib/importPreviews";
 import { fitBookRoom } from "@/lib/cookbookFreeSize";
 import { fitProjectCapacity, itemBytes, projectFull, projectItemBytes, recipeBytes } from "@/lib/projectCapacity";
@@ -357,7 +358,19 @@ function hostnameOf(url: string): string {
  * of the module, which is exactly when every stored `parsing` item becomes an
  * orphan.
  */
-const liveParseIds = new Set<string>();
+const importHolds = new Map<string, () => void>();
+/** Each live import also holds lib/workInProgress, so a stale-build reload
+    waits for it rather than leave it "parsing" (lib/staleBuildRecovery). */
+const liveParseIds = {
+  has: (id: string): boolean => importHolds.has(id),
+  add: (id: string): void => {
+    if (!importHolds.has(id)) importHolds.set(id, holdWork("import"));
+  },
+  delete: (id: string): void => {
+    importHolds.get(id)?.();
+    importHolds.delete(id);
+  },
+};
 /** Live too: an import whose recipes are waiting for the cook to choose
     (lib/recipeChoice). That choice outlives a reload (the sign-in redirect on
     the way to Pro), and its placeholder has to outlive it with it, not turn

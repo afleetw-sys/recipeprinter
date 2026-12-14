@@ -1,4 +1,5 @@
 import { getFirebaseAuth, firebaseConfigured } from "./firebase/client";
+import { holdWork } from "@/lib/workInProgress";
 import { encodePreviewJpeg, fileToCoverBlob, normalizePhotoBlob } from "./coverPhoto";
 import { HAS_PREVIEW_SUFFIX, PREVIEW_MAX_DIMENSION, PREVIEW_TOKEN_PARAM, previewPathFor } from "./photoPreview";
 import type {
@@ -70,7 +71,17 @@ async function previewOf(blob: Blob): Promise<Blob | null> {
   }
 }
 
+/** A stale-build reload waits for an upload under way (lib/staleBuildRecovery). */
 async function uploadBlob(blob: Blob): Promise<string> {
+  const release = holdWork("photo-upload");
+  try {
+    return await uploadBlobNow(blob);
+  } finally {
+    release();
+  }
+}
+
+async function uploadBlobNow(blob: Blob): Promise<string> {
   if (!firebaseConfigured()) {
     throw new Error("Photo uploads are temporarily unavailable.");
   }
