@@ -111,3 +111,56 @@ for (const width of [375, 1280]) {
     });
   }
 }
+
+/**
+ * Tab never leaves an open dialog, in either direction. The trap
+ * (lib/useModalFocus.ts) used to wrap only when focus sat on the last
+ * focusable element, usually a button. Safari's Tab skips buttons by default,
+ * so from a dialog's last field Tab went to the page behind it (seen on the
+ * FAQ's "Ask us" sheet, 2026-12-14). Checked on a dialog with fields and on
+ * one with only buttons, in every browser this spec runs in.
+ */
+const DIALOGS: { name: string; open: (page: Page) => Promise<void> }[] = [
+  {
+    name: "a delete dialog",
+    open: async (page) => {
+      await openWith(page, "Shortcake");
+      await page
+        .locator(".recipe-page-toolbar")
+        .filter({ visible: true })
+        .first()
+        .getByRole("button", { name: /^Delete / })
+        .click();
+    },
+  },
+  {
+    name: "the FAQ's question sheet",
+    open: async (page) => {
+      await page.goto("/faq");
+      // From the keyboard: a tapped button takes no focus in WebKit.
+      await page.locator(".faq-ask-bar button").focus();
+      await page.keyboard.press("Enter");
+    },
+  },
+];
+
+test("Tab and Shift+Tab stay inside an open dialog", async ({ context }) => {
+  for (const { name, open } of DIALOGS) {
+    // A tab each: closing a dialog goes back in history (lib/useBackDismiss.ts),
+    // which would race the next dialog's navigation.
+    const page = await context.newPage();
+    await open(page);
+    const dialog = page.locator('[role="dialog"][aria-modal="true"]');
+    await expect(dialog).toBeVisible();
+    for (const key of ["Tab", "Shift+Tab"]) {
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press(key);
+        expect(
+          await dialog.evaluate((el) => el.contains(document.activeElement)),
+          `${key} #${i + 1} stays in ${name}`,
+        ).toBe(true);
+      }
+    }
+    await page.close();
+  }
+});
