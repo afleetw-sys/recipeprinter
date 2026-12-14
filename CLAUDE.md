@@ -211,3 +211,8 @@ Production is the **`recipeprinter-1zf6`** Vercel project (custom domain `recipe
 If a CLI deploy is ever truly necessary, run `vercel link` first and select the existing `recipeprinter-1zf6` project. Never accept a prompt to create a new project.
 
 Vercel deploys production when a PR merges into `claude/wizardly-brahmagupta-w9htl1` (see Releasing).
+
+Work branches (`claude/**`) never build on Vercel (`vercel.json` `git.deploymentEnabled`); only
+production (`claude/wizardly-brahmagupta-w9htl1`) and `staging` do. The account allows 100 builds
+per rolling day, and on 2026-12-14 preview builds of work branches used it up, so staging and
+production builds were refused as "rate limited". Check work on staging, not on a branch preview.
