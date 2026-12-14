@@ -71,30 +71,21 @@ Priority order is the order below.
 `scripts/pricing-report.mjs`, `docs/post-release-evaluation.md`, `docs/reliability-monitoring.md`.
 CookPilot's Cloud Monitoring alerts belong to workstream 5.
 
-**State:** scheduled runs are green but check nothing: `POSTHOG_PERSONAL_API_KEY` isn't a secret, so
-reliability SKIPs; GitHub ran the "hourly" schedule 2 to 3 times a day; the purchase check reads
-RevenueCat's "current" offering, not Studio's. The fix is built on monitor branch
-`claude/monitor-gaps` (`6c5ca47`, `68b3929`, worktree `../rp-monitor-gaps`): missing secrets fail,
-healthchecks.io heartbeats (which also catch a run GitHub skipped), an `alert-test` mode, and the
-purchase check over offerings `pro`, `plans_2027`, `gift_2027`, `gift`, `cookbook`.
+**State (2026-12-14, monitor PR #1 merged):** `daily` (12:00 UTC: export, import, sign-in, purchase
+over offerings `pro`, `plans_2027`, `gift_2027`, `gift`, `cookbook`) and `reliability` (12:40 UTC,
+mode `daily`: every PostHog signal over the last 25 hours). Any missing secret fails the run, and a
+red run is the alert (GitHub emails Amelia). Hourly runs and healthchecks.io heartbeats were built
+and dropped: Amelia's call, sized to the product. A skipped day is covered by the next day's run.
 
-**Needs Amelia (about 10 minutes):**
-1. The PostHog key as a monitor secret. In the main checkout run
-   `grep '^POSTHOG_PERSONAL_API_KEY=' .env.local | cut -d= -f2- | tr -d '"' | gh secret set POSTHOG_PERSONAL_API_KEY --repo afleetw-sys/recipeprinter-monitor`
-2. healthchecks.io: check "daily" (period 1 day, grace 6 h) and check "reliability" (period 1 h,
-   grace 2 h), alerts to your email. Then `gh secret set HEALTHCHECK_PING_URL --repo afleetw-sys/recipeprinter-monitor`
-   and `gh secret set HEALTHCHECK_RELIABILITY_PING_URL --repo afleetw-sys/recipeprinter-monitor`,
-   pasting each check's ping URL when asked.
-3. Confirm the two test emails arrive (step below).
+**Proceeds without Amelia:** when a run goes red, find the cause (`node scripts/reliability-report.mjs 1`)
+and hand it to the workstream that owns it; tune a signal's threshold in `checks/reliability.mjs` when
+`replay 30` shows it is noise, never to silence a real failure.
 
-**Proceeds without Amelia, once those secrets exist:** open `claude/monitor-gaps`'s PR (the branch is pushed);
-`gh workflow run reliability --repo afleetw-sys/recipeprinter-monitor --ref claude/monitor-gaps -f mode=alert-test`;
-`gh workflow run daily --repo afleetw-sys/recipeprinter-monitor --ref claude/monitor-gaps` (its
-purchase job reads the real offerings, read-only); merge after both behave; then confirm the next
-scheduled runs ping healthchecks.io. Release A's analytics (row 36) add the events the reports read.
+**Needs Amelia:** nothing routine. After any change to secrets or notification settings, run
+`gh workflow run reliability --repo afleetw-sys/recipeprinter-monitor -f mode=alert-test` and she
+confirms the email arrives.
 
-**Done when:** a deliberately failed run emails Amelia from both GitHub and healthchecks.io, a skipped
-hourly run raises a healthchecks.io alert, and the purchase check passes against live offerings.
+**Done when:** standing. Every red run has a cause named in a roadmap row within a day.
 
 ### 2. Production credential safeguards (priority 1)
 

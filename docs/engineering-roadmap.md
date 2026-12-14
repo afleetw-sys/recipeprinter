@@ -40,8 +40,8 @@ source of truth for the parser, linked here and not copied.
 
 | # | Action | WS | State |
 |---|---|---|---|
-| 1 | Monitor secrets (PostHog key, two healthchecks.io ping URLs) | 1 | **Needs Amelia** (about 10 minutes, exact commands in WS 1) |
-| 2 | Open `claude/monitor-gaps`'s PR (pushed), run `alert-test` and the daily run from the branch, merge | 1 | Blocked by 1 |
+| 1 | ~~Monitor secrets~~ | 1 | **Done** 2026-12-14: PostHog key set by Amelia; healthchecks.io dropped (her call: hourly runs and a heartbeat service are more than this product needs) |
+| 2 | ~~Monitor PR~~ (monitor #1) | 1 | **Done** 2026-12-14: merged; reliability once a day over every signal; branch runs passed. Amelia confirms the alert-test email arrived |
 | 3 | OpenAI Development key into the local env files; then revoke "Test for custom design" | 2 | **Needs Amelia** |
 | 4 | Approve the IAM deny on production secrets; a session applies and verifies it | 2 | **Needs Amelia** (approval and a temporary role), then Ready |
 | 5 | Main checkout `.env.local` to staging; admin key files revoked or moved | 2 | **Needs Amelia** |
@@ -51,7 +51,7 @@ source of truth for the parser, linked here and not copied.
 | 9 | RP release B, alone: stale-build recovery (PR 550, verify green) | 3 | Merge once release A's 2-hour report is clean, then its own report |
 | 10 | PR 501: rebase after 9, verify, staging rehearsal, ship alone | 4 | Ready after 9. **No calendar wait** (evidence gate met: 0 anomalies in 498 book sessions, row 8) |
 | 11 | ~~CookPilot docs merges~~ #14, #16, #19, #20 | 5 | **Done** 2026-12-14: `main` records parser release 1 and the final spending decisions. #17 and #18 rebase onto it |
-| 12 | Parser release 1: 48-hour check 2026-12-16, 7-day check 2026-12-21, recorded in PARSER_ROADMAP §1.7 | 5 | Ready on those dates |
+| 12 | Parser release 1: 48-hour check 2026-12-16, 7-day check 2026-12-21, recorded in PARSER_ROADMAP §1.7. **Include:** 3 of one person's 43 photo imports since the release (10:00 ET 12-14) failed `backend_unavailable` (none in 101 before it); find the cause in CookPilot's logs | 5 | Ready on those dates (the photo failures sooner) |
 | 13 | Release 2c (pushed, no PR): rebase against #18, full jest, staging, release check; production deploy with the credential rotation | 5, 2 | Ready to staging. Production waits on action 3 and Amelia's restricted production key |
 | 14 | Releases 2a and 3 through staging and production (one at a time; 3 and 2c rebase on each other) | 5 | Ready (approved releases); M6 to M8 need Amelia only if a release changes those paths |
 | 15 | Customer cancel before **2026-12-19 12:44 ET** (row 39) | — | **Needs Amelia** |
@@ -72,7 +72,7 @@ source of truth for the parser, linked here and not copied.
 | **RecipePrinter production** | `716b76da` (release A, PR 547, 16:23 UTC 2026-12-14); docs PR 546 before it. Studio pricing since PR 534 | Release B is PR 550; PR 501 conflicts with production (row 8) |
 | **RecipePrinter staging** | `origin/staging` lacks production's PRs 541, 543, 544 (checked by patch) | Re-sync (row 47) |
 | **CookPilot parser production** | **Release 1, deployed 2026-12-14 15:00 UTC** with Amelia's approval: bundle `870f8dd24656478c` from `main` `bfcec48`, tag `parser-deploy-2026-12-14-870f8dd24656478c`, from the deploy clone `~/Desktop/CookPilot-deploy`; `--production` check PASS. Cloud Run revision `recipeprinterparserecipefromurl-00192-fov` (verified) | `main`'s PARSER_ROADMAP still says pending until PR #16 or #19 merges: both record the deploy |
-| **Monitor** | Green runs that check nothing (no PostHog secret) | WS 1 |
+| **Monitor** | Since 2026-12-14: daily checks (export, import, sign-in, purchase over Studio's offerings) at 12:00 UTC and reliability over every PostHog signal at 12:40 UTC; a missing secret fails; a red run emails Amelia. First real run flagged `import_failed_ours` (the 12-13 outage plus action 12's photo failures) | — |
 | **This Mac** | Production guard hook live. Main checkout `.env.local` holds production values; 4 admin key files on disk | WS 2 |
 | **OpenAI** | Production $50 hard limit; staging $5 with a model allowlist; Development project $10 (no key); auto-reload $5 → $15, $20 cap; alerts to awinger@goodproblem.studio; Cursor and My Test Key revoked. Recorded in CookPilot PR #19 (`OPENAI_SPEND.md`, reconciled 2026-12-14) | WS 2 |
 | **Staging test setup** | T1 and T2 done (row 41) | — |
