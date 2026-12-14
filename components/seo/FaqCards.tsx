@@ -2,23 +2,22 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { PriceText } from "@/components/PriceText";
 import { ChevronDownIcon, ExternalIcon, ICON_SIZE } from "@/components/icons";
+import { FaqOpenTracker } from "@/components/seo/FaqOpenTracker";
 
 /**
  * A page's questions, drawn one way everywhere they appear.
  *
- * Up to FAQ_EXPAND_AFTER questions sit open as cards: a handful of
- * answers laid out flat is quick to read. Past that the same cards become
- * native <details>, as /faq always was, because eight or nine open answers is
- * a wall and eight or nine questions is a list you can run your eye down.
- * <details> needs no client component, and the answers stay in the DOM whether
- * or not anyone opens one, so a crawler and a screen reader still read them.
+ * Always native <details>, however few questions there are (Amelia,
+ * 2026-12-14): each one opened is logged (`FaqOpenTracker`), which is how we
+ * learn which questions people actually have. They used to sit open as flat
+ * cards up to five, and an open answer tells us nothing. The answers stay in
+ * the DOM whether or not anyone opens one, so a crawler and a screen reader
+ * still read them.
  *
  * The caller is responsible for the FAQPage JSON-LD. Keeping the schema at the
  * page rather than in here means the answers a crawler is given are the answers
  * the page actually renders, chosen in one place.
  */
-export const FAQ_EXPAND_AFTER = 5;
-
 export type FaqCardItem = {
   question: string;
   answer: ReactNode;
@@ -71,31 +70,7 @@ function AnswerBody({ item }: { item: FaqCardItem }) {
   );
 }
 
-export function FaqCards({
-  items,
-  expandable = items.length > FAQ_EXPAND_AFTER,
-}: {
-  items: FaqCardItem[];
-  /** Defaults to the length rule above. /faq passes `true`: its groups are
-      short, but they sit on one page that is nothing but questions. */
-  expandable?: boolean;
-}) {
-  if (!expandable) {
-    return (
-      <dl className="grid gap-cp-4 sm:grid-cols-2">
-        {items.map((item) => (
-          <div key={item.question} className="rounded-2xl border border-line bg-card p-cp-5">
-            {/* No numbers: questions aren't steps (Amelia, 2026-12-10). */}
-            <dt className="text-cp-body-lg font-extrabold leading-snug tracking-[-0.02em]">{item.question}</dt>
-            <dd className="mt-cp-3 border-t border-line pt-cp-3 text-ink-soft text-cp-body leading-relaxed">
-              <AnswerBody item={item} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-    );
-  }
-
+export function FaqCards({ items }: { items: FaqCardItem[] }) {
   return (
     // Not a <dl>. A definition list cannot have a <details> sitting between its
     // <dt> and <dd>, and the question/answer pairing a crawler needs is carried
@@ -103,10 +78,11 @@ export function FaqCards({
     //
     // `items-start` so a card sizes to its own content: without it, opening one
     // stretches its neighbour to match and leaves a hole under the shorter answer.
-    <div className="grid items-start gap-cp-4 sm:grid-cols-2">
+    <FaqOpenTracker className="grid items-start gap-cp-4 sm:grid-cols-2">
       {items.map((item) => (
         <details
           key={item.question}
+          data-question={item.question}
           // One `name` across the page makes these an exclusive accordion: the
           // browser closes whichever was open when another is opened, with no
           // state to hold and no JavaScript to ship. A browser that does not
@@ -130,6 +106,6 @@ export function FaqCards({
           </div>
         </details>
       ))}
-    </div>
+    </FaqOpenTracker>
   );
 }
