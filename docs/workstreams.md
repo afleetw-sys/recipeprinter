@@ -78,7 +78,7 @@ purchase check over offerings `pro`, `plans_2027`, `gift_2027`, `gift`, `cookboo
    pasting each check's ping URL when asked.
 3. Confirm the two test emails arrive (step below).
 
-**Proceeds without Amelia, once those secrets exist:** push `claude/monitor-gaps` and open its PR;
+**Proceeds without Amelia, once those secrets exist:** open `claude/monitor-gaps`'s PR (the branch is pushed);
 `gh workflow run reliability --repo afleetw-sys/recipeprinter-monitor --ref claude/monitor-gaps -f mode=alert-test`;
 `gh workflow run daily --repo afleetw-sys/recipeprinter-monitor --ref claude/monitor-gaps` (its
 purchase job reads the real offerings, read-only); merge after both behave; then confirm the next
@@ -119,7 +119,7 @@ by IAM, and no local file holds a production credential.
 
 ### 3. RecipePrinter post-release fixes (releases A and B)
 
-**Scope:** roadmap rows 34 to 37, 40, 41, 44. Branches (local, worktree `../rp-postrelease` and
+**Scope:** roadmap rows 34 to 37, 40, 41, 44. Branches (pushed 2026-12-14, no PRs yet; worktrees `../rp-postrelease` and
 `../rp-staging-token-keychain`): `claude/production-guard` `05f8ec48`, `claude/upstream-failures`
 `bf334d9e`, `claude/analytics-gaps` `ee5d56f8` (contains `bf334d9e`),
 `claude/stale-build-recovery` `22c8e282`, `claude/staging-token-keychain` `fe6554b1`.
@@ -162,12 +162,12 @@ reports.
 
 **State (2026-12-14):** release 1 is in production (bundle `870f8dd2`, 15:00 UTC). Open PRs: #16
 (phase 1 handoff, records the deploy), #19 (spend docs; includes #16 and is reconciled with the live
-settings), #17 (2a security), #18 (3, draft), #20 (staging live tier). Release 2c is local commit
-`614e992` on `claude/ai-cost-protection` in the main CookPilot checkout, unpushed.
+settings), #17 (2a security), #18 (3, draft), #20 (staging live tier). Release 2c is `614e992` on
+`claude/ai-cost-protection`, pushed 2026-12-14, no PR yet.
 
 **Proceeds without Amelia:** merging #16, then #19, then #20 (docs and tooling; #17, #18 and #20
 rebase onto the roadmap afterwards); the 48-hour check of release 1 (2026-12-16, RecipePrinter
-PostHog, read-only) and the 7-day check (2026-12-21), recorded in §1.7; finishing 2c (push, rebase
+PostHog, read-only) and the 7-day check (2026-12-21), recorded in §1.7; finishing 2c (open its PR, rebase
 against #18, full jest, staging, release check) and 2a and 3 through staging. Production deploys of
 2a, 2c and 3 once their gates pass (approved releases). 2c and 3 touch the same files, so one merges,
 then the other rebases.
