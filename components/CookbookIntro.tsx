@@ -32,15 +32,17 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
         aria-labelledby="rp-cookbook-start-heading"
         className="mt-cp-4 grid w-full items-center justify-center gap-cp-6 sm:grid-cols-[auto_minmax(0,26rem)] sm:gap-cp-7"
       >
-        {/* No panel round it (Amelia, 2026-12-14): the book is cut out, on a
-            transparent background, and stands on the page itself. Contained,
-            never cropped, so the whole cover always shows. */}
-        <div className="relative mx-auto aspect-[934/1116] h-[240px] sm:h-[300px]">
+        {/* No panel round it (Amelia, 2026-12-14): a cut-out on a transparent
+            background that stands on the page itself, in the dialog art's
+            style: the cover is the hero, a recipe card lands on its corner and
+            a pill says where it went, so "we lay it out for you" reads without
+            words. Contained, never cropped. */}
+        <div className="relative mx-auto aspect-[1180/1100] h-[280px] sm:h-[360px]">
           <Image
-            src="/images/cookbook-apt-305-cover-cutout.webp"
-            alt="The front cover of a hardcover cookbook titled Apt 305 Recipes, from Sarah, with a photo of three friends."
+            src="/images/cookbook-empty-state-added.webp"
+            alt="A cookbook titled Apt 305 Recipes, with a Pumpkin Bread recipe from TikTok being added to its Baking chapter."
             fill
-            sizes="(max-width: 639px) 240px, 300px"
+            sizes="(max-width: 639px) 300px, 390px"
             className="object-contain"
           />
         </div>

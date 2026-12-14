@@ -74,7 +74,7 @@ export function HomeSubhead() {
     : (
       <>
         Automatically import recipes from anywhere and have them ready to print in seconds.
-        <span className="block mt-cp-2 text-cp-body">Free printing • No account required</span>
+        <span className="block mt-cp-2 text-cp-small text-ink-soft/70">Free printing • No account required</span>
       </>
     );
 }
