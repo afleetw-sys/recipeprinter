@@ -1,7 +1,7 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PrinterWorkspace } from "@/components/PrinterWorkspace";
-import { HomeHeadline, HomeHighlights, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
+import { HomeHeadline, HomeHighlights, HomeKindHeaderTabs, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
 import { homeJsonLd } from "@/lib/seo";
 
 // The homepage is a focused utility: understand what RecipePrinter does and
@@ -27,12 +27,13 @@ export default function Home() {
       {/* The same bar as /print, less Print: Upgrade beside the wordmark (on
           a phone, on the right with the account, where /print's mobile bar
           has it). */}
-      <SiteHeader sticky chrome="page" />
+      {/* The tab under the hero changes the whole page, not just the box
+          under it: the subhead and the photo strip follow it too, and the
+          header carries a small copy of the tabs once they scroll away. */}
+      <HomeKindProvider>
+      <SiteHeader sticky chrome="page" center={<HomeKindHeaderTabs />} />
 
       <main id="rp-main" className="flex-1 px-cp-6">
-        {/* The tab under the hero changes the whole page, not just the box
-            under it: the subhead and the photo strip follow it too. */}
-        <HomeKindProvider>
         {/* Two measures, on purpose. The front door is a narrow centred column
             because it is one thing to read and one thing to do; the kitchen
             strip below runs to the full page width because it is a band of
@@ -91,8 +92,8 @@ export default function Home() {
         <div className="max-w-content mx-auto mt-cp-6 flex flex-col gap-cp-7 pt-cp-6 pb-cp-7">
           <HomeHighlights />
         </div>
-        </HomeKindProvider>
       </main>
+      </HomeKindProvider>
 
       <SiteFooter isHome />
     </div>

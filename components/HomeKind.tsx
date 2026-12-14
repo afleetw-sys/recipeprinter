@@ -111,7 +111,7 @@ export function HomeHighlights() {
  * `SegmentedControl`'s thumb (components/Controls.tsx); not reused directly
  * because these tabs carry their own padding and dimming.
  */
-export function HomeKindTabs() {
+export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
   const { kind, setKind } = useHomeKind();
   const tabListRef = useRef<HTMLDivElement | null>(null);
   const [tabFill, setTabFill] = useState<{ left: number; width: number } | null>(null);
@@ -170,30 +170,71 @@ export function HomeKindTabs() {
   }, []);
 
   const tabClass = (selected: boolean) =>
-    `relative z-10 flex items-center gap-1 px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg font-bold text-ink transition-opacity duration-200 ease-out ${
-      selected ? "opacity-100" : "opacity-45 hover:opacity-70"
-    }`;
+    `relative z-10 flex items-center gap-1 whitespace-nowrap font-bold text-ink transition-opacity duration-200 ease-out ${
+      compact ? "px-cp-1 py-cp-1 text-cp-small max-[359px]:text-cp-caption sm:text-cp-body" : "px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg"
+    } ${selected ? "opacity-100" : "opacity-45 hover:opacity-70"}`;
+
+  // In the header (compact), a tab also takes you back up to the hero: the
+  // whole page changes with it, and what changes first is up there.
+  const choose = (next: ImportKind) => {
+    setKind(next);
+    if (compact) window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <div
       ref={tabListRef}
-      className="relative isolate mx-auto flex w-fit gap-cp-4"
+      className={`relative isolate mx-auto flex w-fit ${compact ? "gap-cp-3 max-[359px]:gap-cp-2" : "gap-cp-4"}`}
       role="tablist"
       aria-label="What you're printing"
+      data-home-kind-tabs={compact ? undefined : ""}
     >
       {tabFill && (
         <span
           aria-hidden
-          className="absolute bottom-0 left-0 z-0 h-[3px] bg-[var(--cp-accent)] transition-[transform,width] duration-200 ease-out"
+          className={`absolute bottom-0 left-0 z-0 bg-[var(--cp-accent)] transition-[transform,width] duration-200 ease-out ${compact ? "h-[2px]" : "h-[3px]"}`}
           style={{ transform: `translateX(${tabFill.left}px)`, width: `${tabFill.width}px` }}
         />
       )}
-      <button type="button" role="tab" aria-selected={kind === "cards"} onClick={() => setKind("cards")} className={tabClass(kind === "cards")}>
-        Print recipes
+      <button type="button" role="tab" aria-selected={kind === "cards"} onClick={() => choose("cards")} className={tabClass(kind === "cards")}>
+        {compact ? (<>Print<span className="hidden sm:inline">&nbsp;recipes</span></>) : "Print recipes"}
       </button>
-      <button type="button" role="tab" aria-selected={kind === "cookbook"} onClick={() => setKind("cookbook")} onPointerEnter={preloadCookbookDemo} onPointerDown={preloadCookbookDemo} onFocus={preloadCookbookDemo} className={tabClass(kind === "cookbook")}>
-        Make a cookbook
+      <button type="button" role="tab" aria-selected={kind === "cookbook"} onClick={() => choose("cookbook")} onPointerEnter={preloadCookbookDemo} onPointerDown={preloadCookbookDemo} onFocus={preloadCookbookDemo} className={tabClass(kind === "cookbook")}>
+        {compact ? "Cookbook" : "Make a cookbook"}
       </button>
+    </div>
+  );
+}
+
+/**
+ * The same two tabs, small, in the middle of the sticky header once the hero's
+ * tabs have scrolled up under it (Amelia, 2026-12-14), so the choice stays in
+ * reach further down the page. "Cookbook" rather than "Make a cookbook", and
+ * "Print" rather than "Print recipes" on a phone, so the pair fits between the
+ * logo and the Upgrade crown. Hidden (and out of the
+ * tab order) while the hero's own tabs are on screen, so there is only ever
+ * one pair to see.
+ */
+export function HomeKindHeaderTabs() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const tabs = document.querySelector("[data-home-kind-tabs]");
+    const header = document.querySelector<HTMLElement>(".rp-site-header");
+    if (!tabs) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setShown(!entry.isIntersecting && entry.boundingClientRect.top < (header?.offsetHeight ?? 0)),
+      { rootMargin: `-${header?.offsetHeight ?? 0}px 0px 0px 0px` },
+    );
+    observer.observe(tabs);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div
+      className={`transition-opacity duration-200 ease-out ${shown ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      aria-hidden={!shown || undefined}
+      inert={!shown || undefined}
+    >
+      <HomeKindTabs compact />
     </div>
   );
 }
