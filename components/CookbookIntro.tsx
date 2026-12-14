@@ -35,19 +35,18 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
         // read as one front door (Amelia, 2026-12-14).
         className="panel -mx-3 grid w-full items-center justify-center gap-cp-6 border-transparent p-3 py-cp-6 sm:grid-cols-[auto_minmax(0,26rem)] sm:gap-cp-7 lg:mx-0 lg:p-cp-6"
       >
-        {/* A flat drawing of a real cover (Apt 305 Recipes: its frame, type and
-            photo of three friends) with a recipe card landing on its corner and
+        {/* The Apt 305 Recipes cover with a recipe card landing beside it and
             a tag saying where it went, so "we lay it out for you" reads without
-            words (Amelia, 2026-12-14). All of it flat, like the app's own
-            cards and chips: a photographed book beside drawn UI looked mixed,
-            and glossy shadows, a tilt and a dark pill read as generated art.
-            The card is ghosted (dashed edge, faded photo, a soft line for its
-            source) so the picture reads as an empty state. Cut out, so it
-            stands on the panel's own white. Contained, never cropped. */}
+            words (Amelia, 2026-12-14). The card and tag are flat, like the
+            app's own cards and chips (glossy shadows, a tilt and a dark pill
+            read as generated art), and the card is ghosted (dashed edge, faded
+            photo, a soft line for its source) so the picture reads as an empty
+            state. A flat drawing of the book was tried and not kept. Cut out,
+            so it stands on the panel's own white. Contained, never cropped. */}
         <div className="relative mx-auto aspect-[1200/930] h-[220px] sm:h-[288px]">
           <Image
-            src="/images/cookbook-empty-state-drawn.webp"
-            alt="A drawing of a cookbook titled Apt 305 Recipes, with a faint Pumpkin Bread recipe card being added to its Baking chapter."
+            src="/images/cookbook-empty-state-centred.webp"
+            alt="A cookbook titled Apt 305 Recipes, with a faint Pumpkin Bread recipe card being added to its Baking chapter."
             fill
             sizes="(max-width: 639px) 290px, 375px"
             className="object-contain"
