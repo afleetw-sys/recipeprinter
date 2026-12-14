@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { isChunkLoadError } from "@/lib/printErrorRecovery";
 import { installStaleBuildRecovery } from "@/lib/staleBuildRecovery";
+import { holdWork } from "@/lib/workInProgress";
+import { setWorkingCopyPartStored } from "@/lib/workingCopyStored";
 
 /**
  * A tab open across a deploy runs the old build's webpack runtime, which asks
@@ -14,9 +16,12 @@ import { installStaleBuildRecovery } from "@/lib/staleBuildRecovery";
  *
  * The rule: recognised in every browser's wording, but only when the webpack
  * runtime threw it (the same words from our own code are a bug, not a stale
- * build); and the reload that fixes it waits until the cook isn't typing in a
- * field, so the edit in hand reaches the tab's saved copy first. Once, never
- * in a loop.
+ * build); and the reload that fixes it waits until nothing in hand would be
+ * lost: no field being typed in, no dialog open, no import, save or photo
+ * upload under way, and the tab's copy stored. The reload's own pagehide then
+ * writes the book (cookbook order, theme, cover, recipes) to the tab's copy,
+ * which the reloaded page opens from (openProject, unsaved_edits_recovered).
+ * Once, never in a loop.
  */
 const RUNTIME_STACK = "at r (https://www.recipeprinter.com/_next/static/chunks/webpack-8f1c2a.js:1:1442)";
 const STALE_MESSAGES = [
@@ -83,7 +88,7 @@ test("a stale build's missing module is recognised in every browser and reloads 
     expect(reload).toHaveBeenCalledTimes(1);
   }
 
-  // Not editing: at once. A hidden tab: at once too, nobody is looking.
+  // Nothing in hand: at once, visible or hidden.
   for (const state of ["visible", "hidden"] as const) {
     sessionStorage.clear();
     reload.mockClear();
@@ -93,6 +98,65 @@ test("a stale build's missing module is recognised in every browser and reloads 
     reject(staleError(STALE_MESSAGES[0]));
     expect(reload, state).toHaveBeenCalledTimes(1);
   }
+
+  // Work a reload would lose waits, in a hidden tab too (a hidden tab's import
+  // still runs), and the reload follows once it settles.
+  const inHand: Array<[string, () => () => void]> = [
+    ["an import", () => holdWork("import")],
+    ["a save to the account", () => holdWork("save")],
+    ["a photo upload", () => holdWork("photo-upload")],
+    [
+      "an open dialog (a cover or theme draft not yet applied)",
+      () => {
+        document.body.insertAdjacentHTML("beforeend", '<div role="dialog" aria-modal="true"><button>Done</button></div>');
+        return () => {
+          document.querySelector('[role="dialog"]')?.remove();
+          // Closing a dialog moves focus out of it.
+          document.dispatchEvent(new FocusEvent("focusout"));
+        };
+      },
+    ],
+    [
+      "a tab copy that didn't store",
+      () => {
+        setWorkingCopyPartStored("meta", false);
+        return () => {
+          setWorkingCopyPartStored("meta", true);
+          document.dispatchEvent(new FocusEvent("focusout"));
+        };
+      },
+    ],
+  ];
+  for (const [what, begin] of inHand) {
+    for (const state of ["visible", "hidden"] as const) {
+      sessionStorage.clear();
+      reload.mockClear();
+      uninstall();
+      uninstall = installStaleBuildRecovery();
+      visibility = state;
+      const release = begin();
+      reject(staleError(STALE_MESSAGES[0]));
+      document.dispatchEvent(new Event("visibilitychange"));
+      vi.advanceTimersByTime(5_000);
+      expect(reload, `${what} (${state}): waits`).not.toHaveBeenCalled();
+      release();
+      vi.advanceTimersByTime(500);
+      expect(reload, `${what} (${state}): reloads once it settles`).toHaveBeenCalledTimes(1);
+    }
+  }
+
+  // A field being typed in waits in a hidden tab too: its text isn't in the
+  // tab's copy until it commits.
+  sessionStorage.clear();
+  reload.mockClear();
+  uninstall();
+  uninstall = installStaleBuildRecovery();
+  visibility = "hidden";
+  document.querySelector("input")!.focus();
+  reject(staleError(STALE_MESSAGES[0]));
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(reload, "hidden, mid-edit").not.toHaveBeenCalled();
+  document.querySelector("input")!.blur();
 
   // Any other rejection leaves the page alone.
   sessionStorage.clear();
