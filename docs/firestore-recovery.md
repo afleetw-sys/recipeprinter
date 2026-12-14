@@ -36,7 +36,7 @@ gcloud firestore backups list --project=cookpilot-bbecb --format="table(name.bas
   browser's storage.
 - **Rules, indexes and functions**: these live in git, not in the database. Redeploy from the
   repositories.
-- **Staging** (`recipeprinter-staging`) has no PITR or backups; it holds seeded test data only.
+- **Staging** (`recipeprinter-staging`) has no PITR or backups on `(default)`; it holds seeded test data only.
 - **Older than the windows:** a deletion noticed after 7 days can only come from a daily backup (14
   days). After 14 days nothing is left.
 
@@ -141,11 +141,32 @@ restored. For a minute or two reads fail with "undergoing a restore", then some 
 while others are still missing. Don't trust a clone until every document you need reads back, and
 compare counts before writing anything back.
 
-Backup restore: a daily backup schedule is set on `restore-drill` (kept 7 days). Once its first
-backup exists, restore it into a new database as above and read the books back. That proves the
-backup path too (checklist item 3).
+## Backup-restore drill, 2026-12-14 (synthetic data, staging project)
 
-The drill databases hold no customer data and cost a fraction of a cent. Delete both when the
-backup drill is done:
-`gcloud firestore databases delete --database=restore-drill --project=recipeprinter-staging` (and
-`restore-drill-restored`).
+The daily-backup path, on the same synthetic `restore-drill` database. Staging project only.
+
+1. Before: the live `restore-drill` read back whole (`book-1` "Synthetic Lemon Cake", `book-2`
+   "Synthetic Tomato Soup"). Five daily backups existed (12-10 to 12-14, about 18:00 UTC each).
+2. Restored the newest, `bced4bc5-19aa-4c62-912d-6ae3fd713f88` (snapshot 2026-12-14 18:38:13 UTC),
+   into a new database:
+   ```bash
+   gcloud firestore databases restore \
+     --source-backup=projects/recipeprinter-staging/locations/nam5/backups/bced4bc5-19aa-4c62-912d-6ae3fd713f88 \
+     --destination-database=restore-drill-from-backup --project=recipeprinter-staging
+   ```
+   The command returns at once with the operation `PROCESSING` (no `--async` flag exists or is needed).
+   Follow it with `gcloud firestore operations list --database=restore-drill-from-backup`.
+3. Timings: started 21:41:46 UTC; operation `SUCCESSFUL` at 21:49:55 (8 minutes); until then every read
+   failed. At 21:50:26 both books' `content/main` read back while their parent documents still
+   answered 400; by 21:50:35 every document read back. **About 9 minutes in all**, as for the clone.
+4. Result: both books whole in the restored database, the parents at `revision` 4, the state the
+   12-10 write-back left, so the backup held the database as of its snapshot.
+5. Deleted `restore-drill-from-backup` and `restore-drill` (and `restore-drill-restored` was already
+   gone). The five backups of `restore-drill` expire on their own within 7 days.
+
+**Learned:** the same as the clone, and sharper: a restore reports `SUCCESSFUL` before it is readable,
+and child documents can answer before their parents. Check every document you need, parents
+included, before trusting a restored database.
+
+Not done here: listing production's backups (the drill stayed out of `cookpilot-bbecb`). The
+read-only commands under "What is protected" show them.

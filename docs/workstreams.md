@@ -204,11 +204,10 @@ Moving the main checkout onto production (roadmap row 46's steps; everything is 
 branches) once no session has it as its folder.
 **Needs Amelia:** deleting any worktree or branch, including the main checkout's backup branches.
 
-**Found 2026-12-14 (WS 4):** `npm run seed:staging` fails at its "nearly full" book: the 2,000-recipe
-`content/main` is 2.4 MB, past Firestore's 1 MB document limit, so the seed stops after writing that
-book's parent. The parser-release account now holds `seed-cookbook-full` with no content, and no
-legacy-inline or stashed-cookbook books. Fix the seed (split content as the app does, or size the
-book to the guard's real stored limit) and re-run it.
+**Done 2026-12-14:** `npm run seed:staging` writes a book past one document the way the app saves it
+(`content/part-0` … `part-3`, parent at `contentVersion: 3`), then reads every book back. Re-run
+against staging: all six seed books whole in the parser-release account, the nearly full one at
+2,024 recipes. The backup-restore drill passed on staging (roadmap row 3, firestore-recovery.md).
 
 ### 8. Product work in flight
 

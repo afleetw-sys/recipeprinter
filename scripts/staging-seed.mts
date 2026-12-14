@@ -10,13 +10,18 @@
  *
  * Staging only: it refuses any Firebase project but `recipeprinter-staging`,
  * before connecting. It creates no sign-in accounts; the books go to an account
- * that already exists in staging, named by --uid. Credentials: a service-account
- * key, or your gcloud application-default login, in GOOGLE_APPLICATION_CREDENTIALS.
+ * that already exists in staging, named by --uid (the parser-release account,
+ * roadmap row 41). Credentials: a service-account key, or your gcloud
+ * application-default login, in GOOGLE_APPLICATION_CREDENTIALS
+ * (~/.config/gcloud/application_default_credentials.json).
  *
  * Documents are built with the app's own helpers (`assemblePrintProject`,
- * `slimIngredients`, the parent/content split), so they are the shape a real save
- * writes. Re-running replaces the seeded books (fixed ids) and touches nothing
- * else in the account.
+ * `slimIngredients`, the parent/content split, and `splitContent` for a book
+ * past one document), so they are the shape a real save writes: the nearly full
+ * book is about 2.4 MB of recipes and goes in parts, as production stores it.
+ * Re-running replaces the seeded books (fixed ids) and touches nothing else in
+ * the account. After writing, every book is read back the way the app opens it
+ * and the run fails if any is short.
  */
 import { loadFirebaseAdmin } from "./firebaseAdminFromNpx.mjs";
 import { ENVIRONMENTS } from "@/lib/environmentGuard.mjs";
@@ -24,6 +29,7 @@ import { __splitForTest as splitProject, assemblePrintProject, slimIngredients }
 import { stripUndefined } from "@/lib/firebase/stripUndefined";
 import { firestoreValueSize } from "@/lib/projectSize";
 import { PROJECT_CAPACITY_BYTES } from "@/lib/projectCapacity";
+import { chooseContentForm, contentPartId, splitContent } from "@/lib/projectContentParts";
 import { recipePrinterProjectPath } from "@/lib/firebase/recipePrinterPaths";
 import type { PrintProject, PrintProjectSettings, QueueItem, Section } from "@/types/recipe";
 
@@ -45,6 +51,12 @@ if (!OWNER) {
   console.error("Name the staging account the books belong to: --uid <uid>. Nothing was changed.");
   process.exit(1);
 }
+
+type Write = { label: string; path: string[]; data: Record<string, unknown> };
+const writes: Write[] = [];
+const projectPath = (id: string) => recipePrinterProjectPath(OWNER, id) as unknown as string[];
+/** How many recipes each seeded book holds, for the read-back after writing. */
+const expected = new Map<string, number>();
 
 const DISHES = ["Lemon Chicken", "Banana Bread", "Tomato Soup", "Apple Pie", "Beef Stew"];
 
@@ -107,10 +119,33 @@ function project(id: string, title: string, sections: Section[], settings: Print
   ) as PrintProject;
 }
 
-/** Today's saved form: the listed parent and `content/main`, as `savePrintProject` writes them. */
+/**
+ * Today's saved form, as `savePrintProject` writes a new book: the listed parent
+ * and `content/main`, or, past `SPLIT_ABOVE_BYTES`, `content/part-0` … `part-N`
+ * with the parent naming them (contentVersion 3; lib/projectContentParts).
+ */
 function savedForm(p: PrintProject) {
-  const { parent, content } = splitProject({ ...p, contentVersion: 2 } as PrintProject);
-  return { parent: stripUndefined({ ...parent, contentVersion: 2 }), content: stripUndefined(content) };
+  const { parent, content } = splitProject(p);
+  const stripped = stripUndefined(content);
+  const saveId = String(p.saveId);
+  if (chooseContentForm({ bytes: firestoreValueSize(stripped), storedVersion: undefined }) === "main") {
+    return { parent: stripUndefined({ ...parent, contentVersion: 2 }), content: stripped, docs: [{ id: "main", data: stripped as unknown as Record<string, unknown> }] };
+  }
+  const parts = splitContent(stripped, saveId);
+  return {
+    parent: stripUndefined({ ...parent, contentVersion: 3, contentParts: parts.length, contentWriteId: saveId }),
+    content: stripped,
+    docs: parts.map((part) => ({ id: contentPartId(part.index), data: stripUndefined(part) as unknown as Record<string, unknown> })),
+  };
+}
+
+/** Each content document a saved book writes, as seed writes. */
+function contentWrites(id: string, docs: Array<{ id: string; data: Record<string, unknown> }>): Write[] {
+  return docs.map((doc) => ({
+    label: docs.length > 1 ? `  its recipes, ${doc.id}` : "  its recipes",
+    path: [...projectPath(id), "content", doc.id],
+    data: doc.data,
+  }));
 }
 
 /** The most recipes that stay under the capacity guard, so adding a few more is refused. */
@@ -118,7 +153,7 @@ function nearlyFull(prefix: string): QueueItem[] {
   const bytes = (count: number) =>
     firestoreValueSize(savedForm(project(prefix, "", chapters(recipes(count, prefix), prefix), COOKBOOK)).content);
   let low = 1;
-  let high = 2000;
+  let high = 5000;
   while (low < high) {
     const mid = Math.ceil((low + high) / 2);
     if (bytes(mid) < PROJECT_CAPACITY_BYTES * 0.98) low = mid;
@@ -127,22 +162,22 @@ function nearlyFull(prefix: string): QueueItem[] {
   return recipes(low, prefix);
 }
 
-type Write = { label: string; path: string[]; data: Record<string, unknown> };
-const writes: Write[] = [];
-const projectPath = (id: string) => recipePrinterProjectPath(OWNER, id) as unknown as string[];
 
 for (const size of [12, 175, 400]) {
   const id = `seed-cookbook-${size}`;
-  const { parent, content } = savedForm(project(id, `Seed: ${size} recipes`, chapters(recipes(size, id), id), COOKBOOK));
-  writes.push({ label: `${size}-recipe cookbook`, path: projectPath(id), data: parent });
-  writes.push({ label: `  its recipes`, path: [...projectPath(id), "content", "main"], data: content as unknown as Record<string, unknown> });
+  const { parent, docs } = savedForm(project(id, `Seed: ${size} recipes`, chapters(recipes(size, id), id), COOKBOOK));
+  writes.push({ label: `${size}-recipe cookbook`, path: projectPath(id), data: parent }, ...contentWrites(id, docs));
+  expected.set(id, size);
 }
 {
   const id = "seed-cookbook-full";
   const items = nearlyFull(id);
-  const { parent, content } = savedForm(project(id, `Seed: nearly full (${items.length} recipes)`, chapters(items, id), COOKBOOK));
-  writes.push({ label: `nearly full cookbook, ${items.length} recipes (98% of the capacity guard by stored size)`, path: projectPath(id), data: parent });
-  writes.push({ label: "  its recipes", path: [...projectPath(id), "content", "main"], data: content as unknown as Record<string, unknown> });
+  const { parent, docs } = savedForm(project(id, `Seed: nearly full (${items.length} recipes)`, chapters(items, id), COOKBOOK));
+  writes.push(
+    { label: `nearly full cookbook, ${items.length} recipes (98% of the capacity guard by stored size, split into ${docs.length} parts)`, path: projectPath(id), data: parent },
+    ...contentWrites(id, docs),
+  );
+  expected.set(id, items.length);
 }
 {
   // Before the split (A-6): recipes inline on the parent, no contentVersion, no content/main.
@@ -150,6 +185,7 @@ for (const size of [12, 175, 400]) {
   const p = project(id, "Seed: legacy inline book", chapters(recipes(12, id), id, 3), COOKBOOK);
   const { contentVersion: _version, ...inline } = p as PrintProject & { contentVersion?: number };
   writes.push({ label: "legacy inline book (written before the content split)", path: projectPath(id), data: inline as unknown as Record<string, unknown> });
+  expected.set(id, 12);
 }
 {
   // A card job holding the cookbook it was switched away from (StashedCookbook).
@@ -161,9 +197,9 @@ for (const size of [12, 175, 400]) {
       sections: [{ id: `${id}-book-s1`, title: "Stashed chapter", itemIds: stashed.map((item) => item.id) }],
     } as never,
   });
-  const { parent, content } = savedForm(p);
-  writes.push({ label: "card job with a stashed cookbook", path: projectPath(id), data: parent });
-  writes.push({ label: "  its recipes and stash", path: [...projectPath(id), "content", "main"], data: content as unknown as Record<string, unknown> });
+  const { parent, docs } = savedForm(p);
+  writes.push({ label: "card job with a stashed cookbook", path: projectPath(id), data: parent }, ...contentWrites(id, docs));
+  expected.set(id, 4);
 }
 
 console.log(`Staging seed: project ${PROJECT}, account ${OWNER}, ${APPLY ? "WRITING" : "dry run, nothing is written"}`);
@@ -186,3 +222,27 @@ for (const id of ids) {
 }
 for (const write of writes) await db.doc(write.path.join("/")).set(write.data);
 console.log(`Wrote ${writes.length} documents.`);
+
+// Read every book back the way the app opens it: the parent, then content/main
+// or the parts it names (or its inline sections, before the split).
+const countItems = (data: Record<string, unknown> | undefined) =>
+  ((data?.sections as Section[] | undefined) ?? []).reduce((total, section) => total + (section.items?.length ?? 0), 0);
+let incomplete = 0;
+for (const [id, want] of expected) {
+  const ref = db.doc(projectPath(id).join("/"));
+  const parent = (await ref.get()).data();
+  let got = 0;
+  if (!parent) got = -1;
+  else if (parent.contentVersion === 3) {
+    for (let index = 0; index < Number(parent.contentParts ?? 0); index += 1) {
+      got += countItems((await ref.collection("content").doc(contentPartId(index)).get()).data());
+    }
+  } else if (parent.contentVersion === 2) got = countItems((await ref.collection("content").doc("main").get()).data());
+  else got = countItems(parent);
+  if (got !== want) incomplete += 1;
+  console.log(`  ${got === want ? "ok" : "INCOMPLETE"}  ${id}: ${got < 0 ? "missing" : `${got} of ${want} recipes`}`);
+}
+if (incomplete) {
+  console.error(`${incomplete} seeded book(s) did not read back whole.`);
+  process.exit(1);
+}
