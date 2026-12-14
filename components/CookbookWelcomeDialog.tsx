@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { getImageProps } from "next/image";
 import { Dialog } from "@/components/Dialog";
 import { PartnerCookbookPrice } from "@/components/PartnerCookbookPrice";
-import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CrownIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { STUDIO_ADDS, STUDIO_PRO_PART } from "@/lib/planBenefits";
 import type { CoverConfig } from "@/types/recipe";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { track } from "@/lib/analytics";
@@ -89,6 +90,18 @@ const STUDIO_LAST_STEP: TourStep = {
   ...TOUR_STEPS[TOUR_STEPS.length - 1],
   title: "Create your cookbook with Studio",
   body: "Download a print-ready PDF to print at home, at a copy shop, or through Lulu or Blurb.",
+};
+/**
+ * The same step for someone who already has Studio (Amelia, 2026-12-14): not
+ * a pitch with "Included" where the price was, but what they've unlocked,
+ * line by line, so the plan they pay for feels like the reason the book can
+ * be this good. The list is Studio's own (lib/planBenefits), the one the
+ * upgrade dialog sells, so the two never say different things.
+ */
+const STUDIO_MEMBER_LAST_STEP: TourStep = {
+  ...TOUR_STEPS[TOUR_STEPS.length - 1],
+  title: "Your Studio plan unlocks all of it",
+  body: "Design every page, then download a print-ready PDF to print at home, at a copy shop, or through Lulu or Blurb.",
 };
 const STUDIO_INCLUDES = "Full cookbook designer, unlimited recipe imports and all Pro benefits.";
 const STUDIO_REMINDER = "When you download your cookbook, we'll remind you that you can switch plans or cancel.";
@@ -220,7 +233,8 @@ export function CookbookWelcomeDialog({
   function renderWords(at: number) {
     const end = at === LAST;
     const sEnd = end && STUDIO_LIVE && !partner;
-    const words = sEnd ? STUDIO_LAST_STEP : TOUR_STEPS[at];
+    const member = sEnd && studioMode === "included";
+    const words = member ? STUDIO_MEMBER_LAST_STEP : sEnd ? STUDIO_LAST_STEP : TOUR_STEPS[at];
     return (
       <>
             <p className="cookbook-tour__count">
@@ -230,15 +244,27 @@ export function CookbookWelcomeDialog({
             <p className="cookbook-tour__body">{words.body}</p>
 
             {end && partner && <PartnerCookbookPrice />}
-            {sEnd && (
+            {member && (
+              <div className="cookbook-tour__unlocked">
+                <p className="cookbook-tour__unlocked-heading">
+                  <CrownIcon size={ICON_SIZE.sm} className="text-[var(--cp-premium)]" aria-hidden />
+                  In your Studio plan
+                </p>
+                <ul>
+                  {[...STUDIO_ADDS, `${STUDIO_PRO_PART.heading}: ${STUDIO_PRO_PART.summary}`].map((line) => (
+                    <li key={line}>
+                      <CheckIcon size={ICON_SIZE.xs} className="mt-[4px] shrink-0" aria-hidden />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {sEnd && !member && (
               <div className="cookbook-tour__price">
-                {studioMode === "included" ? (
-                  <p className="cookbook-tour__amount">Included in your plan</p>
-                ) : (
-                  <p className="cookbook-tour__amount">
-                    {studioMonthly} <span className="cookbook-tour__per">/ month</span>
-                  </p>
-                )}
+                <p className="cookbook-tour__amount">
+                  {studioMonthly} <span className="cookbook-tour__per">/ month</span>
+                </p>
                 <p>{STUDIO_INCLUDES}</p>
                 {studioMode === "grandfathered" && <p>Or buy this cookbook once for {local(price)}.</p>}
               </div>

@@ -536,6 +536,39 @@
   font-weight: 850;
   line-height: 1.2;
 }
+/* Step 4 for a Studio member (CookbookWelcomeDialog): what the plan they
+   have unlocks, on the premium tint the upgrade dialog gives Studio. */
+.cookbook-tour__unlocked {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--cp-premium-edge);
+  border-radius: 12px;
+  background: var(--cp-premium-soft);
+}
+.cookbook-tour__unlocked-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 800;
+}
+.cookbook-tour__unlocked ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cookbook-tour__unlocked li {
+  display: flex;
+  gap: 8px;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  line-height: 1.4;
+}
 .cookbook-tour__note {
   margin: 10px 0 0;
   color: var(--cp-ink-soft);
@@ -651,8 +684,15 @@
 .plan-choice__card--featured .plan-choice__rule {
   border-color: var(--cp-premium-edge);
 }
+/* Readable, not a badge: the micro size every other tag uses was about
+   10px, too small to read for anyone zoomed or with low vision. Dark ink on
+   the gold is over 7:1. */
 .plan-choice__card--featured .pro-plan-save-tag {
+  padding: 2px 8px;
   background: var(--cp-premium-bright);
+  font-size: var(--cp-fs-caption);
+  font-weight: 700;
+  white-space: nowrap;
 }
 .plan-choice__name {
   margin: 0;
@@ -2381,7 +2421,11 @@
     background: var(--cp-premium-soft);
   }
   .plan-pick__option--featured .pro-plan-save-tag {
+    padding: 2px 8px;
     background: var(--cp-premium-bright);
+    font-size: var(--cp-fs-caption);
+    font-weight: 700;
+    white-space: nowrap;
   }
   .plan-pick__row {
     display: flex;
