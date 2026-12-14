@@ -200,3 +200,37 @@ test("a phone shows text size only under Customize theme, for cards and cookbook
     await page.keyboard.press("Escape");
   }
 });
+
+/**
+ * Print (or Buy & download) spans a phone's bar, but stops at a readable width
+ * on the phone layout's bigger screens. An 11-inch iPad keeps the phone layout
+ * (834px wide), and there the button ran 800px edge to edge under a row of
+ * tools half that width, the loudest thing on the screen. Checked from the
+ * narrowest phone to the widest screen the phone layout runs at, which
+ * depends on the pointer.
+ */
+test("the bar's Print button spans a phone but stays a button's width on a tablet", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await importLink(page);
+  const action = page.locator(".recipe-mobile-actions .recipe-print-split--wide");
+  await expect(action).toBeVisible();
+
+  // The widest phone layout: 834px is an 11" iPad, a touch screen. With a
+  // mouse, the phone layout stops at 820px and 834px is the desktop layout,
+  // which has no bar (lib/breakpoints.json).
+  const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+  for (const width of [320, 390, 600, touch ? 834 : 820]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await expect
+      .poll(async () => {
+        const box = (await action.boundingBox())!;
+        const max = await page.evaluate(() => 28 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+        return {
+          // Up to the cap, the bar's full width less its 16px insets.
+          width: Math.round(box.width) === Math.round(Math.min(width - 32, max)),
+          centred: Math.abs(box.x + box.width / 2 - width / 2) <= 1,
+        };
+      }, { message: `${width}px` })
+      .toEqual({ width: true, centred: true });
+  }
+});

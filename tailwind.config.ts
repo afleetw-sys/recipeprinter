@@ -1,4 +1,6 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
+import layouts from "./lib/breakpoints.json";
 
 // RecipePrinter mirrors CookPilot's real design system so the two read as siblings.
 // Source of truth: the :root tokens in app/globals.css.
@@ -88,6 +90,8 @@ const config: Config = {
         "cp-hero-sm": "var(--cp-fs-hero-sm)",
         "cp-hero": "var(--cp-fs-hero)",
         "cp-hero-lg": "var(--cp-fs-hero-lg)",
+        "cp-page-title": "var(--cp-fs-page-title)",
+        "cp-landing-title": "var(--cp-fs-landing-title)",
       },
       borderRadius: {
         // Radius scale (sm 8 / md 12 / lg 16 / xl 20 / 2xl 24, controls 10),
@@ -103,14 +107,15 @@ const config: Config = {
         full: "9999px",
       },
       spacing: {
-        // CookPilot --cp-space scale (4 / 8 / 12 / 16 / 20 / 24 / 32)
-        "cp-1": "4px",
-        "cp-2": "8px",
-        "cp-3": "12px",
-        "cp-4": "16px",
-        "cp-5": "20px",
-        "cp-6": "24px",
-        "cp-7": "32px",
+        // CookPilot's 4px scale (4 / 8 / 12 / 16 / 20 / 24 / 32), read from
+        // --cp-space-* (globals.css :root) so CSS and utilities share it.
+        "cp-1": "var(--cp-space-1)",
+        "cp-2": "var(--cp-space-2)",
+        "cp-3": "var(--cp-space-3)",
+        "cp-4": "var(--cp-space-4)",
+        "cp-5": "var(--cp-space-5)",
+        "cp-6": "var(--cp-space-6)",
+        "cp-7": "var(--cp-space-7)",
       },
       maxWidth: {
         panel: "560px",
@@ -145,7 +150,22 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // The app's layouts (lib/breakpoints.ts), as variants: `compact:` is the
+    // phone layout, `expanded:` the desktop one, `touch:` any touch screen.
+    // Use them for anything that follows the layout, such as a dialog that
+    // becomes a sheet; `sm:` and `lg:` stay for content that reflows with the
+    // width. Variants, not `screens`: a screen written as a raw query makes
+    // Tailwind drop every `max-*` and `min-*` variant in the app.
+    // Screen only, on every part of each query: app layout never reaches a
+    // printed page (a phone printing still reports a coarse pointer).
+    plugin(({ addVariant }) => {
+      const screen = (query: string) => `@media ${query.split(", ").map((part) => `screen and ${part}`).join(", ")}`;
+      addVariant("compact", screen(layouts.compact));
+      addVariant("expanded", screen(layouts.expanded));
+      addVariant("touch", screen(layouts.touch));
+    }),
+  ],
 };
 
 export default config;

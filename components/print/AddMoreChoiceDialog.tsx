@@ -106,8 +106,8 @@ export function AddMoreChoiceDialog({
       onClose={locked ? () => {} : onClose}
       closeDisabled={locked}
       labelledBy="add-more-choice-title"
-      className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
-      panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[760px] max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-cp-6 flex flex-col gap-cp-5 relative"
+      className="sheet-scrim"
+      panelClassName="sheet sheet--lg gap-cp-5"
       portal
     >
       <button

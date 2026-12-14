@@ -427,8 +427,8 @@ export function ProUpgradeDialog({
       <Dialog
         onClose={onClose}
         labelledBy="pro-decline-title"
-        className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
-        panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[440px] max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-cp-6 flex flex-col gap-cp-4 relative"
+        className="sheet-scrim"
+        panelClassName="sheet sheet--sm"
         portal
       >
         <button type="button" className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10" aria-label="Close" onClick={onClose}>
@@ -509,8 +509,8 @@ export function ProUpgradeDialog({
         onClose={handleClose}
         closeDisabled={closeDisabled}
         labelledBy="pro-upgrade-title"
-        className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
-        panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[760px] max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-cp-7 flex flex-col gap-cp-4 relative"
+        className="sheet-scrim"
+        panelClassName="sheet sheet--lg"
         portal
       >
         <button
@@ -581,8 +581,8 @@ export function ProUpgradeDialog({
         onClose={handleClose}
         closeDisabled={closeDisabled}
         labelledBy="pro-upgrade-title"
-        className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
-        panelClassName="panel panel--modal mobile-sheet-panel w-full sm:max-w-[760px] max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-cp-7 flex flex-col gap-cp-5 relative"
+        className="sheet-scrim"
+        panelClassName="sheet sheet--lg gap-cp-5"
         portal
       >
         <button
@@ -641,8 +641,8 @@ export function ProUpgradeDialog({
       onClose={handleClose}
       closeDisabled={closeDisabled}
       labelledBy="pro-upgrade-title"
-      className="fixed inset-0 z-[var(--z-dialog)] flex items-end sm:items-center justify-center dialog-scrim p-0 sm:px-cp-4 sm:py-cp-6"
-      panelClassName={`panel panel--modal mobile-sheet-panel w-full ${gift ? "sm:max-w-md" : "sm:max-w-[820px]"} max-h-[92dvh] sm:max-h-[calc(100dvh-48px)] sm:h-auto rounded-t-2xl rounded-b-none sm:rounded-2xl border-0 sm:border p-0 flex flex-col sm:flex-row relative overflow-y-auto sm:overflow-hidden`}
+      className="sheet-scrim"
+      panelClassName={`sheet sheet--split ${gift ? "sheet--sm" : "sheet--lg"}`}
       portal
     >
       {/* The text starts at the top and its buttons sit at the foot (Amelia,
@@ -720,7 +720,8 @@ export function ProUpgradeDialog({
               Pro it includes (Amelia, 2026-12-11). The button stays outside
               it, below. */}
           {studioOnly ? (
-            <div className="flex flex-col gap-cp-3">
+            // Sized like the plan cards it stands in for (globals.css, "Compact density").
+            <div className="flex flex-col gap-cp-3 [container:plan-choice_/_inline-size]">
               <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
               {(() => {
                 const { amount, note, onSale } = planPrice("studio");
@@ -832,8 +833,9 @@ export function ProUpgradeDialog({
           {/* The two choices together (Amelia, 2026-12-10): the plan's button
               and, close under it, the free way as a quieter text button.
               Pinned to the dialog's foot on a computer, the plan above
-              starting at the top. */}
-          <div className="flex flex-col gap-cp-2 sm:mt-auto">
+              starting at the top, and to the screen's foot on a phone, where
+              the plans and their lists run past it. */}
+          <div className="sheet__footer sm:mt-auto">
           <button
             type="button"
             className="btn btn-primary w-full"

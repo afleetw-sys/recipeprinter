@@ -179,9 +179,9 @@
   top: 86px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--cp-space-2);
   max-height: calc(100dvh - 110px);
-  padding: 16px 16px 16px 4px;
+  padding: var(--cp-space-4) var(--cp-space-4) var(--cp-space-4) var(--cp-space-1);
   overflow-y: auto;
   /* Otherwise transparent, which is invisible in normal scroll (the sticky
      `.recipe-organize-bar` above covers its own former padding with its own
@@ -210,7 +210,7 @@
 .recipe-page-rail__organize {
   flex: 1 1 auto;
   min-width: 0;
-  gap: 4px;
+  gap: var(--cp-space-1);
 }
 
 /* The organizer is a whole page, so its controls are the page header's size:
@@ -264,7 +264,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--cp-space-4);
   width: 100%;
   max-width: none;
   flex: 0 0 auto;
@@ -297,7 +297,7 @@
      Only below this floor does it move down. */
   flex: 1 1 0;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--cp-space-1);
   min-width: 200px;
 }
 .recipe-organize-bar__titles {
@@ -321,7 +321,7 @@
 .recipe-organize-bar__actions {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--cp-space-2);
   /* Stays right-aligned when a narrow organizer wraps it under the title. */
   margin-left: auto;
 }
@@ -331,7 +331,7 @@
   display: flex;
   flex: 1 0 100%;
   align-items: center;
-  gap: 8px;
+  gap: var(--cp-space-2);
   margin-top: 10px;
 }
 
@@ -396,7 +396,7 @@
   flex: 1 0 100%;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--cp-space-2);
 }
 .recipe-organize-bar__replace-field {
   /* Under Find, at Find's width. */
@@ -404,7 +404,7 @@
   min-width: 0;
 }
 .recipe-organize-bar__replace-scope {
-  gap: 4px;
+  gap: var(--cp-space-1);
   white-space: nowrap;
 }
 .recipe-organize-bar__replace-run {
@@ -427,7 +427,7 @@
 .recipe-print-shell--organizing .recipe-page-rail__item--replacing {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--cp-space-3);
 }
 .recipe-print-shell--organizing .recipe-page-rail__item--found .recipe-page-rail__item-main,
 .recipe-print-shell--organizing .recipe-page-rail__item--replacing .recipe-page-rail__item-main {
@@ -435,7 +435,7 @@
   min-width: 0;
   height: auto;
   min-height: 56px;
-  padding-block: 8px;
+  padding-block: var(--cp-space-2);
 }
 .recipe-page-rail__replace-check {
   flex: 0 0 auto;
@@ -517,9 +517,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--cp-space-2);
   margin-top: 4px;
-  padding-top: 4px;
+  padding-top: var(--cp-space-1);
   border-top: 1px solid var(--cp-line);
 }
 /* The filter menu's own heading line, sharing it with Clear: no rule above,
@@ -528,7 +528,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--cp-space-2);
 }
 .recipe-organize-bar__filter-clear {
   padding: 2px 9px;
@@ -561,8 +561,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 16px 12px 12px;
+  gap: var(--cp-space-3);
+  padding: var(--cp-space-4) var(--cp-space-3) var(--cp-space-3);
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
   text-align: center;
@@ -575,7 +575,7 @@
   align-items: center;
   gap: 6px;
   margin: 24px 4px;
-  padding: 8px 16px;
+  padding: var(--cp-space-2) var(--cp-space-4);
   text-align: center;
 }
 
@@ -596,7 +596,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: var(--cp-space-2);
   margin-top: 8px;
 }
 
@@ -633,7 +633,7 @@
   max-width: none;
   max-height: none;
   overflow: visible;
-  padding: 4px 4px 0;
+  padding: var(--cp-space-1) var(--cp-space-1) 0;
 }
 /* Its height is what the screen has below the heading (AddLineMenu sets it
    on open); 60vh until then. */
@@ -644,7 +644,7 @@
   max-height: 60vh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-bottom: 4px;
+  padding-bottom: var(--cp-space-1);
 }
 .add-line-menu__name {
   flex: 1;
@@ -655,7 +655,7 @@
 }
 .add-line-menu .cp-menu__item {
   min-height: 0;
-  padding: 4px 8px;
+  padding: var(--cp-space-1) var(--cp-space-2);
   border-radius: 6px;
 }
 /* Rules the photo page off from the lines, edge to edge across the menu
@@ -814,12 +814,12 @@
     /* At most five: a card is never narrower than 240px, nor than a fifth
        of the row (less the gaps), so a very wide screen stops at five. */
     grid-template-columns: repeat(auto-fill, minmax(max(min(240px, 100%), calc((100% - 4 * 10px) / 5)), 1fr));
-    gap: 10px;
+    gap: var(--cp-space-3);
     margin-top: 16px;
     /* Room around the cards inside the frame, so a chapter reads as a box
        holding recipes rather than recipes with a line drawn tight round them
        (Amelia, 2026-11-04). */
-    padding: 16px 20px 20px;
+    padding: var(--cp-space-4) var(--cp-space-5) var(--cp-space-5);
     border: 1px solid color-mix(in srgb, var(--cp-line) 70%, transparent);
     border-radius: 12px;
     background: var(--cp-card);
@@ -851,7 +851,7 @@
   /* Each recipe: a card of page number and title, outlined in the hairline
      everything here separates on (no shadow: it is not floating). */
   .recipe-print-shell--organizing .recipe-page-rail__item {
-    padding: 0 12px;
+    padding: 0 var(--cp-space-3);
     border: 1px solid var(--cp-line);
     border-radius: 10px;
     background: var(--cp-card);
@@ -872,7 +872,7 @@
   }
   .recipe-print-shell--organizing .recipe-page-rail__item-main {
     grid-template-columns: 26px 36px 1fr;
-    column-gap: 10px;
+    column-gap: var(--cp-space-3);
     min-height: 0;
     height: 56px;
   }
@@ -1028,7 +1028,7 @@
     font-weight: 800;
   }
   .recipe-print-shell--organizing .recipe-page-rail__section-header--ungrouped {
-    padding: 8px 0 4px;
+    padding: var(--cp-space-2) 0 var(--cp-space-1);
   }
 
   .recipe-print-shell--organizing .recipe-page-rail__section-title-input {
@@ -1043,7 +1043,7 @@
   .recipe-print-shell--organizing .recipe-page-rail__head {
     position: static;
     margin: 0;
-    padding: 4px 0 0;
+    padding: var(--cp-space-1) 0 0;
     border-top: 0;
     background: transparent;
   }
@@ -1057,7 +1057,7 @@
   }
 
   .recipe-print-shell--organizing .recipe-page-rail__add-row {
-    gap: 8px;
+    gap: var(--cp-space-2);
   }
 
 }
@@ -1124,7 +1124,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   row-gap: 6px;
-  padding: 8px;
+  padding: var(--cp-space-2);
   border: 1px solid var(--cp-line);
   border-radius: 12px;
   background: var(--cp-card);
@@ -1187,8 +1187,8 @@
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr);
   align-items: center;
-  column-gap: 8px;
-  row-gap: 8px;
+  column-gap: var(--cp-space-2);
+  row-gap: var(--cp-space-2);
   width: 100%;
   text-align: left;
 }
@@ -1353,7 +1353,7 @@
   opacity: 0.96;
 }
 .rail-drag-preview.recipe-page-rail__section-group {
-  padding: 8px;
+  padding: var(--cp-space-2);
   background: var(--cp-card);
 }
 /* How many recipes the drag is actually carrying, when a multi-select is on the
@@ -1506,7 +1506,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--cp-space-3);
 }
 
 /* Nesting line for a section's recipes — it runs down the LEFT of the recipe
@@ -1524,7 +1524,7 @@
 
 .recipe-page-rail__row--section-child {
   position: relative;
-  padding-left: 12px;
+  padding-left: var(--cp-space-3);
 }
 
 .recipe-page-rail__row--section-child::before {
@@ -1564,7 +1564,7 @@
   /* Add and Organize are two different jobs — one puts recipes in, the other
      rearranges what is already there — so they should read as two things. At
      6px they looked like one control split in half. */
-  gap: 10px;
+  gap: var(--cp-space-3);
   /* No bottom margin: the rail's own 8px gap already separates this from the
      first thumbnail, and stacking a margin on top of the header's bottom
      padding put 28px between "Add recipes" and the first recipe — far more
@@ -1576,14 +1576,14 @@
      RAIL's, not a card: this is the top of the rail, not something sitting on
      it, and a white block behind Add recipes cut a lighter rectangle out of
      the column it belongs to. */
-  padding: 16px 16px 8px 4px;
+  padding: var(--cp-space-4) var(--cp-space-4) var(--cp-space-2) var(--cp-space-1);
   background: var(--cp-chrome-ground);
 }
 
 .recipe-page-rail__head-actions {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--cp-space-2);
 }
 
 /* A cookbook's recipe count, above Add recipes. Whether it's saved is in the
@@ -2069,9 +2069,9 @@
   .recipe-deck-page-count__button {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--cp-space-1);
     min-height: 38px;
-    padding: 0 8px;
+    padding: 0 var(--cp-space-2);
     border: 0;
     border-radius: 10px;
     background: transparent;
@@ -2104,7 +2104,7 @@
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    padding: 8px 16px;
+    padding: var(--cp-space-2) var(--cp-space-4);
     border-radius: 999px;
     background: var(--cp-ink);
     color: var(--cp-card);
@@ -2186,8 +2186,8 @@
     top: 0;
     align-items: flex-start;
     box-sizing: border-box;
-    padding-left: 8px;
-    padding-right: 8px;
+    padding-left: var(--cp-space-2);
+    padding-right: var(--cp-space-2);
   }
   .recipe-page-canvas__controls > .recipe-page-toolbar {
     margin-top: 12px;
@@ -2266,7 +2266,7 @@
   /* 28px buttons in 4px of padding: 36 tall, where this was 44. It floats over
      the page it acts on, so every pixel of it is a pixel of the card it is
      covering. */
-  padding: 4px;
+  padding: var(--cp-space-1);
   border: 0;
   border-radius: 14px;
   background: var(--cp-card);
@@ -2378,7 +2378,7 @@
      TextFieldToolbar. */
   z-index: 7;
   visibility: hidden;
-  padding: 4px;
+  padding: var(--cp-space-1);
   border-radius: 13px;
   /* It follows a caret, so it must never be the thing that scrolls, and never
      wraps the way a bar sized to a page does. */
@@ -2388,7 +2388,7 @@
 
 .recipe-text-toolbar .recipe-page-toolbar__group {
   gap: 2px;
-  padding: 0 4px;
+  padding: 0 var(--cp-space-1);
 }
 
 /* Docked just above a phone's keyboard (useFloatingBarPlacement's
@@ -2400,7 +2400,7 @@
   max-width: calc(100vw - 16px);
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 4px;
+  padding: var(--cp-space-1);
   border-radius: 14px;
 }
 .recipe-text-toolbar[data-docked]::-webkit-scrollbar {
@@ -2409,7 +2409,7 @@
 .recipe-text-toolbar[data-docked] .recipe-page-toolbar__group {
   flex: none;
   gap: 2px;
-  padding: 0 4px;
+  padding: 0 var(--cp-space-1);
 }
 .recipe-text-toolbar[data-docked] .recipe-page-toolbar__btn {
   min-height: 40px;
@@ -2424,7 +2424,7 @@
   display: inline-flex;
 }
 .recipe-text-toolbar__add-below .recipe-page-toolbar__btn {
-  gap: 4px;
+  gap: var(--cp-space-1);
   padding: 0 10px;
   white-space: nowrap;
 }
@@ -2485,7 +2485,7 @@
 .recipe-text-toolbar__size-control {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--cp-space-1);
 }
 /* In Customize theme's rows the crown goes before the dropdown, so the
    dropdowns stay lined up at the panel's edge and a crowned row says which
@@ -2535,7 +2535,7 @@
 }
 .recipe-customize__parts-body {
   margin-top: 4px;
-  padding-left: 12px;
+  padding-left: var(--cp-space-3);
   border-left: 1px solid var(--cp-line);
 }
 .recipe-customize__parts-hint {
@@ -2551,7 +2551,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--cp-space-2);
 }
 .recipe-customize__part-label {
   color: var(--cp-ink);
@@ -2566,7 +2566,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--cp-space-2);
 }
 .recipe-customize__font-label {
   color: var(--cp-ink);
@@ -2694,7 +2694,7 @@
    slightly tighter padding and the label size. */
 .recipe-text-toolbar .recipe-page-toolbar__btn:not(.recipe-page-toolbar__btn--icon) {
   gap: 5px;
-  padding: 0 8px;
+  padding: 0 var(--cp-space-2);
   font-size: var(--cp-fs-label);
 }
 
@@ -2705,7 +2705,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 0 4px;
+  padding: 0 var(--cp-space-1);
 }
 
 /* Not a button group but a said-thing, so it takes the bar's hairline and
@@ -2743,7 +2743,7 @@
      overflowed rather than reflowed. */
   flex: 1 1 auto;
   min-width: 0;
-  padding-inline: 8px;
+  padding-inline: var(--cp-space-2);
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
   font-weight: 600;
@@ -2871,6 +2871,29 @@
   background: transparent;
   color: var(--cp-ink-soft);
   cursor: pointer;
+}
+
+/* On a touch screen each glyph gets 36px of width (the glyph and the bar's
+   height are unchanged), so neighbours sit 45px apart and each one's 44px tap
+   area (globals.css, "Tap areas") ends before the next begins. At 28px they
+   sat 37px apart and a tap between two glyphs could land on either. The
+   floating text toolbar keeps its own narrower size. */
+@media screen and (pointer: coarse) {
+  .recipe-page-toolbar__btn--icon,
+  .image-picker__trigger.recipe-page-toolbar__photo {
+    width: 36px;
+  }
+
+  /* The workspace's own controls get the shared tap area (globals.css, "Tap
+     areas"): 44px to tap, whatever size they're drawn. */
+  :where(.recipe-page-toolbar__btn, .recipe-page-toolbar__photo, .recipe-mobile-toolbar__btn) {
+    position: relative;
+  }
+  :where(.recipe-page-toolbar__btn, .recipe-page-toolbar__photo, .recipe-mobile-toolbar__btn)::after {
+    content: "";
+    position: absolute;
+    inset: var(--cp-hit-inset);
+  }
 }
 
 .image-picker__trigger.recipe-page-toolbar__photo > span:not(.pro-badge) {
@@ -3401,6 +3424,62 @@
     background: var(--cp-card);
   }
 
+}
+
+/* ── Settings over the page ──────────────────────────────────────────────────
+   A desktop window under 1120px (`expandedNarrow`, lib/breakpoints.ts) can't
+   hold the rail, a comfortable page and the settings side by side: the page
+   was squeezed to its 380px floor. There the settings column takes no width
+   and the panel slides over the page's right side when the corner button
+   opens it (useSettingsOverlay). It floats, so it gets a shadow. Width alone
+   decides; no device is named. */
+@media screen and (min-width: 821px) and (max-width: 1119.98px) and (pointer: fine), screen and (min-width: 821px) and (max-width: 1119.98px) and (pointer: none), screen and (pointer: coarse) and (min-width: 820px) and (max-width: 1119.98px) and (min-device-width: 1000px) and (min-device-height: 1000px) {
+  .recipe-print-page .recipe-print-shell {
+    --panel-w: 0px;
+  }
+
+  /* The deck's own floating pieces (the zoom control is z 6) stack inside it,
+     under the panel, instead of rising through it. */
+  .recipe-print-shell > .recipe-page-canvas {
+    isolation: isolate;
+  }
+
+  .recipe-print-shell > .recipe-config-panel {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    width: min(340px, calc(100% - 48px));
+    height: auto;
+    box-shadow: var(--cp-shadow-lg);
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(100%);
+    transition:
+      transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
+      visibility 0s linear 220ms;
+  }
+
+  .recipe-print-shell--settings-open > .recipe-config-panel {
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+    transition:
+      transform 220ms cubic-bezier(0.4, 0, 0.2, 1),
+      visibility 0s;
+  }
+
+  /* Nothing to resize: the overlay has one width. */
+  .recipe-rail-resizer--right {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .recipe-print-shell > .recipe-config-panel {
+      transition: none;
+    }
+  }
 }
 
 .recipe-config-panel__header {
@@ -5044,6 +5123,13 @@ textarea.recipe-page-fields__input {
     padding-inline: 13px;
   }
 
+  /* Print spans a phone's bar, and stops at --cp-action-max on the phone
+     layout's bigger screens (an 11-inch iPad), centred under the tools. */
+  .recipe-mobile-actions > .recipe-print-split--wide {
+    max-width: var(--cp-action-max);
+    margin-inline: auto;
+  }
+
   /* An off/excluded toggle keeps its plain icon but gets a diagonal strike
      through it, rather than swapping in a separate "disabled" icon asset.
      Bold and full-contrast (not a faint hairline) so "off" reads at a
@@ -5588,9 +5674,38 @@ textarea.recipe-page-fields__input {
      `.recipe-template-option__scaler`) — so at two columns a tablet drew each
      theme half a screen wide, with the card's type blown up past the size it
      prints at. A phone still lands on two, at the same cell width it had. */
+  /* Three to a row on a phone: a cell never needs to be wider than a third of
+     the drawer (less its two 10px gaps), so the 130px floor only decides on
+     wider screens. Three rows of themes fit the half-height sheet below. */
   .recipe-template-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(130px, (100% - 20px) / 3), 1fr));
+  }
+
+  /* Themes is a half-height sheet: the card it restyles stays in view above
+     it while you look through the themes. Picking one closes the sheet. */
+  .recipe-config-panel[data-mobile-drawer="template"] {
+    max-height: min(52dvh, 560px);
+  }
+
+  /* On the narrowest phones a third of the drawer (84px on an iPhone SE) is
+     narrower than the Customize button, which then ran off its tile. The cell
+     measures itself, and a narrow one gives the button the tile's whole foot,
+     without its arrow. */
+  .recipe-template-cell {
+    container-type: inline-size;
+  }
+  @container (max-width: 104px) {
+    .recipe-template-customize {
+      left: 4px;
+      bottom: 4px;
+      right: 4px;
+      justify-content: center;
+      padding: 2px 4px;
+    }
+    .recipe-template-customize svg {
+      display: none;
+    }
   }
 
   .recipe-mobile-settings-backdrop {
@@ -8289,7 +8404,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   z-index: 200;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--cp-space-6);
 }
 .image-picker__backdrop {
   position: absolute;
@@ -8320,7 +8435,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
      full height) refuses to shrink below the grid's natural size, and the
      scrollbar this element exists for never appears. */
   min-height: 0;
-  padding: 24px;
+  padding: var(--cp-space-6);
 }
 /* Drag and drop. The veil covers the viewport, not just the panel, because the
    picker accepts a drop anywhere while it is open: releasing a photo beside the
@@ -8331,7 +8446,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   z-index: 3;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--cp-space-6);
   /* The cursor must keep reaching the elements underneath, or crossing the veil
      itself would fire another dragenter/dragleave pair and flicker it. */
   pointer-events: none;
@@ -8359,7 +8474,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--cp-space-5);
 }
 .image-picker__heading h2,
 .image-picker__existing h3,
@@ -8465,7 +8580,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--cp-space-3);
   margin-bottom: 12px;
 }
 .image-picker__existing-head h3 {
@@ -8562,7 +8677,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 .image-picker__current-row {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--cp-space-4);
 }
 .image-picker__current {
   position: relative;
@@ -8586,7 +8701,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  gap: var(--cp-space-2);
 }
 .image-picker__replace {
   cursor: pointer;
@@ -8635,7 +8750,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--cp-space-3);
 }
 .photo-crop__frame {
   position: relative;
@@ -8740,9 +8855,9 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--cp-space-3);
   flex: none;
-  padding: 16px 24px;
+  padding: var(--cp-space-4) var(--cp-space-6);
   /* Separates it from the scrolled content now that it's a fixed strip below
      `.image-picker__scroll` rather than the last thing in the same flow. */
   border-top: 1px solid var(--cp-line);
@@ -8773,7 +8888,7 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 @media (max-width: 520px) {
   .image-picker {
     align-items: end;
-    padding: 12px;
+    padding: var(--cp-space-3);
   }
   .image-picker__panel {
     border-radius: 24px 24px 14px 14px;
@@ -11631,7 +11746,7 @@ img[data-photo-zoom] {
   z-index: var(--z-dialog);
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--cp-space-6);
 }
 
 .print-success-dialog__backdrop {
@@ -11835,7 +11950,7 @@ img[data-photo-zoom] {
   z-index: var(--z-dialog);
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--cp-space-6);
 }
 
 .recipe-add-dialog__backdrop {
@@ -11889,7 +12004,7 @@ img[data-photo-zoom] {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 4px;
+  padding: var(--cp-space-1);
   border: 0;
   border-radius: 14px;
   background: var(--cp-card);
@@ -11925,7 +12040,7 @@ img[data-photo-zoom] {
 
 .cp-zoom__value {
   min-width: 52px;
-  padding: 0 4px;
+  padding: 0 var(--cp-space-1);
   font-variant-numeric: tabular-nums;
   color: var(--cp-ink);
 }
@@ -12024,7 +12139,7 @@ img[data-photo-zoom] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--cp-space-3);
   padding: 18px 56px 14px 20px;
   border-bottom: 1px solid var(--cp-line);
 }
@@ -12045,7 +12160,7 @@ img[data-photo-zoom] {
 .recipe-add-dialog__body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 20px;
+  padding: var(--cp-space-5);
   overflow-y: auto;
 }
 /* The library pickers end in a button pinned to the bottom of this scroller
@@ -12134,7 +12249,7 @@ img[data-photo-zoom] {
   }
 
   .recipe-add-dialog__body {
-    padding: 20px 24px;
+    padding: var(--cp-space-5) var(--cp-space-6);
   }
 
   .recipe-add-dialog__footer {
@@ -14894,8 +15009,12 @@ img[data-photo-zoom] {
   .recipe-page-toolbar__btn {
     min-height: 36px;
   }
-  .recipe-page-toolbar__btn--icon {
-    width: 36px;
+  /* Width: every touch screen's, under the photo trigger's rule. */
+
+  /* The rail's compact buttons (Add recipes, Organize), one finger tall like
+     the toolbar above, so stacked 10px apart their tap areas don't meet. */
+  .recipe-page-rail .btn-compact {
+    min-height: 36px;
   }
 
   /* The floating text toolbar: a touch above the page toolbar's 26. */

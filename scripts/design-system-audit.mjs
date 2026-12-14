@@ -115,6 +115,18 @@ const cssTargets = [
   },
 ];
 
+// Spacing written as px in application CSS, counted per file: a ratchet, not
+// a ban. Paddings and gaps that sit on the scale (4, 8, 12, 16, 20, 24, 32)
+// read `var(--cp-space-N)`; off-scale ones (6, 10, 14...) are real design
+// choices that wait for a reviewed change. The count may only go down: a new
+// literal fails here, and moving one to a token fails until its limit is
+// lowered to match, so the gain can't quietly be spent again.
+const spacingLiteralLimits = new Map([
+  ["app/globals.css", 82],
+  ["app/print/print.css", 87],
+]);
+const spacingLiteralCounts = new Map();
+
 // Colours a stylesheet may still write by hand, with the reason. Anything else
 // belongs to a token: the palette is five values and white, and a literal is
 // how a sixth gets in without anyone deciding to add one.
@@ -188,7 +200,19 @@ for (const target of cssTargets) {
         report(file, lineNumber, `use a --cp-* colour token, not ${literal}`);
       }
     }
+    const spacing = line.match(/(?:^|[{;\s])(?:padding(?:-[a-z-]+)?|gap|row-gap|column-gap)\s*:\s*([^;}]*)/)?.[1];
+    if (spacing && /(?<![\w.-])(?:[1-9]\d*(?:\.\d+)?|0?\.\d+)px\b/.test(spacing)) {
+      spacingLiteralCounts.set(target.file, (spacingLiteralCounts.get(target.file) ?? 0) + 1);
+    }
   });
+}
+for (const [file, limit] of spacingLiteralLimits) {
+  const count = spacingLiteralCounts.get(file) ?? 0;
+  if (count > limit) {
+    report(path.join(root, file), 0, `${count} paddings/gaps written in px, over the limit of ${limit}: use var(--cp-space-N) for 4/8/12/16/20/24/32px`);
+  } else if (count < limit) {
+    report(path.join(root, file), 0, `${count} paddings/gaps written in px, under the limit of ${limit}: lower spacingLiteralLimits in scripts/design-system-audit.mjs to ${count}`);
+  }
 }
 
 // ── Every --cp-* / --rp-* / --z-* a stylesheet READS must be one it DEFINES ──
@@ -425,6 +449,104 @@ for (const target of cssTargets) {
         }
       });
     }
+  }
+}
+
+/**
+ * Dialogs: one shell, two sizes (docs/design-system.md, "Dialogs").
+ *
+ * Seven dialogs each set their own width (400 to 820px) and padding, so no two
+ * matched. A `sheet` dialog now picks `sheet--sm` or `sheet--lg` and may not
+ * set a width of its own; a modal panel built from `panel panel--modal` by
+ * hand is allowed only where the list below says why.
+ */
+{
+  const ownModalPanels = new Map([
+    ["components/FeedbackButton.tsx", "full screen on a phone, by design: a long form with a keyboard up"],
+  ]);
+  const ownSheetPanels = new Map([
+    ["components/CookbookWelcomeDialog.tsx", "the cookbook tour's own stepped panel (cookbook-tour__panel)"],
+  ]);
+  // Dialogs from before the sheet, each a centred card of its own making (most
+  // repeat "relative w-full max-w-md rounded-2xl border ... shadow-cp-lg").
+  // Frozen: a file may keep the number it has and may only go down. A new
+  // dialog is a sheet. Moving these onto it changes how they open on a phone,
+  // so each is a design call, not a cleanup (docs/design-system.md).
+  const preSheetPanels = new Map([
+    ["components/AccountGiftPurchases.tsx", 1],
+    ["components/AddRecipeDialog.tsx", 1],
+    ["components/ConfirmDialog.tsx", 1],
+    ["components/CookbookReadyDialog.tsx", 1],
+    ["components/CookbookWelcomeDialog.tsx", 1],
+    ["components/FeedbackButton.tsx", 1],
+    ["components/FoundRecipesDialog.tsx", 1],
+    ["components/ImagePicker.tsx", 1],
+    ["components/PrintDialogs.tsx", 1],
+    ["components/RenameProjectDialog.tsx", 1],
+    ["components/StudioDoneReminder.tsx", 1],
+    ["components/gift/GiftPage.tsx", 3],
+    ["components/import/RecipeAppsPanel.tsx", 1],
+    ["components/print/BookCapDialog.tsx", 1],
+    ["components/print/BookDesigner.tsx", 1],
+    ["components/print/PrintAsCardsDialog.tsx", 1],
+  ]);
+  const nonSheetPanels = new Map();
+  for (const directory of ["app", "components"]) {
+    for (const file of walk(path.join(root, directory)).filter((name) => name.endsWith(".tsx"))) {
+      const relative = path.relative(root, file);
+      scannableLines(file, fs.readFileSync(file, "utf8")).forEach((line, index) => {
+        const panel = line.match(/panelClassName=(?:"([^"]*)"|\{`([^`]*)`\})/);
+        const classes = panel ? panel[1] ?? panel[2] : null;
+        if (classes && /(^|\s)sheet(\s|$)/.test(classes)) {
+          if (/(^|\s)sm:max-w-/.test(classes)) {
+            report(file, index + 1, "a sheet takes sheet--sm or sheet--lg, not its own sm:max-w-*");
+          } else if (!/sheet--(sm|lg)/.test(classes)) {
+            report(file, index + 1, "pick a sheet size: sheet--sm (420px) or sheet--lg (800px)");
+          }
+        }
+        if (/panelClassName=/.test(line) && !/["`{\s]sheet(["`}\s]|$)/.test(line)) {
+          const count = (nonSheetPanels.get(relative) ?? 0) + 1;
+          nonSheetPanels.set(relative, count);
+          if (count > (preSheetPanels.get(relative) ?? 0)) {
+            report(file, index + 1, "a new dialog panel is a sheet: panelClassName=\"sheet sheet--sm\" or \"sheet sheet--lg\" (docs/design-system.md)");
+          }
+        }
+        if (/panel--modal/.test(line) && !ownModalPanels.has(relative)) {
+          report(file, index + 1, "build a dialog panel from .sheet, not panel--modal (or add this file to ownModalPanels with why)");
+        }
+        if (/mobile-sheet-panel/.test(line) && !ownSheetPanels.has(relative)) {
+          report(file, index + 1, "build a dialog panel from .sheet, not mobile-sheet-panel (or add this file to ownSheetPanels with why)");
+        }
+      });
+    }
+  }
+}
+
+/**
+ * The layout queries (lib/breakpoints.json), spelled out by hand in the CSS.
+ *
+ * CSS can't import a variable into `@media`, so the phone and desktop blocks
+ * of print.css and globals.css each repeat one of these queries. They have to
+ * stay exact copies: a block whose query drifted would lay out one device with
+ * half of each layout. Any `@media` that mentions the device-size test must
+ * equal one of the named queries, with or without `screen and` on each part.
+ */
+{
+  const named = JSON.parse(fs.readFileSync(path.join(root, "lib/breakpoints.json"), "utf8"));
+  const normalise = (query) =>
+    query
+      .split(",")
+      .map((part) => part.trim().replace(/^screen and /, "").replace(/\s+/g, " "))
+      .join(", ");
+  const known = new Set(Object.values(named).map(normalise));
+  for (const file of ["app/globals.css", "app/print/print.css"]) {
+    const lines = scannableLines(file, fs.readFileSync(path.join(root, file), "utf8"));
+    lines.forEach((line, index) => {
+      const query = line.match(/@media\s+([^{]*device-(?:width|height)[^{]*)\{/)?.[1];
+      if (query && !known.has(normalise(query))) {
+        report(path.join(root, file), index + 1, "this layout query is not one of lib/breakpoints.json's: copy it exactly");
+      }
+    });
   }
 }
 
