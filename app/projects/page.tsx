@@ -55,7 +55,14 @@ const VIEW_KEY = "recipeprinter:library-view:v1";
 /** Why a new project didn't start: the open one couldn't be set aside yet. */
 const OPEN_PROJECT_STILL_SAVING = "Your open project is still saving. Try again in a moment.";
 
+/** The Recipes view is hidden until it has a cleaner design (Amelia,
+    2026-12-13): no switch, and the page is always Projects. Recipes are still
+    kept (lib/queue.ts, keepProjectRecipes), and a project search still finds
+    them by recipe name. Set true to bring the switch back. */
+const RECIPES_VIEW_SHOWN = false;
+
 function storedView(): LibraryView {
+  if (!RECIPES_VIEW_SHOWN) return "projects";
   try {
     // A link can ask for a view (Settings' "See your cookbooks in Projects"
     // sends ?view=projects); otherwise the last one chosen on this device.
@@ -568,8 +575,9 @@ export default function ProjectsPage() {
               </Badge>
             )}
           </div>
-          {/* Recipes is the account's own list, so it's there once signed in. */}
-          {user && (
+          {/* Recipes is the account's own list, so it's there once signed in
+              (while RECIPES_VIEW_SHOWN). */}
+          {user && RECIPES_VIEW_SHOWN && (
             <SegmentedControl<LibraryView>
               // Switching swaps the whole page, so the highlight just moves.
               animate={false}
