@@ -346,12 +346,8 @@ export function AccountProStatus({ user }: { user: User }) {
             </>
           ) : null}
         </div>
-        {proDetails.willRenew && subscribed && (
-          <p className="text-cp-small text-ink-soft">
-            {openingPortal
-              ? "Opening your billing page…"
-              : `If you cancel, you keep ${planName} until ${endsOn ?? "the end of the period you've paid for"}, and your books and cards stay saved.`}
-          </p>
+        {proDetails.willRenew && subscribed && openingPortal && (
+          <p className="text-cp-small text-ink-soft">Opening your billing page…</p>
         )}
       </div>
     );
