@@ -17,7 +17,7 @@ node scripts/pricing-report.mjs 7        # paywall → plan → Continue → pai
 ```
 
 Both compare the window with the one before it. Pass `1` for a day, `28` for four weeks. They read
-`POSTHOG_PERSONAL_API_KEY` from `.env.local` (run them from the main checkout).
+`POSTHOG_PERSONAL_API_KEY` from the Keychain (service `posthog-personal-api-key`), so they run from any checkout.
 
 Beyond PostHog, one look at each of:
 

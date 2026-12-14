@@ -1,13 +1,36 @@
 /**
  * Read-only PostHog HogQL for the report scripts (reliability-report,
- * pricing-report). Reads POSTHOG_PERSONAL_API_KEY from the environment or
- * .env.local. Only SELECTs: it never writes, never loads the site, and
- * creates no person, so it can't touch production analytics.
+ * pricing-report). Reads POSTHOG_PERSONAL_API_KEY from the environment, else
+ * from the macOS Keychain (service `posthog-personal-api-key`), else from
+ * .env.local for an older checkout. Local `.env.local` files hold no production
+ * values (docs/environments.md), so the Keychain is where this read-only key
+ * lives. Only SELECTs: it never writes, never loads the site, and creates no
+ * person, so it can't touch production analytics.
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
+export const KEYCHAIN_SERVICE = "posthog-personal-api-key";
+
+function fromKeychain() {
+  if (process.platform !== "darwin") return null;
+  try {
+    const key = execFileSync("security", ["find-generic-password", "-s", KEYCHAIN_SERVICE, "-w"], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+    return key || null;
+  } catch {
+    return null;
+  }
+}
+
 function apiKey() {
-  if (process.env.POSTHOG_PERSONAL_API_KEY) return process.env.POSTHOG_PERSONAL_API_KEY.trim();
+  // Set, even to nothing, is the answer: an empty value means "no key", so a
+  // test (or anyone) can turn the Keychain and .env.local off.
+  if (process.env.POSTHOG_PERSONAL_API_KEY !== undefined) return process.env.POSTHOG_PERSONAL_API_KEY.trim() || null;
+  const stored = fromKeychain();
+  if (stored) return stored;
   if (!existsSync(".env.local")) return null;
   const line = readFileSync(".env.local", "utf8")
     .split("\n")
@@ -22,7 +45,7 @@ function apiKey() {
  */
 export async function hogql(query) {
   const key = apiKey();
-  if (!key) throw new Error("POSTHOG_PERSONAL_API_KEY isn't set (environment or .env.local).");
+  if (!key) throw new Error(`POSTHOG_PERSONAL_API_KEY isn't set (environment, Keychain service "${KEYCHAIN_SERVICE}", or .env.local).`);
   const response = await fetch("https://us.posthog.com/api/projects/@current/query/", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
