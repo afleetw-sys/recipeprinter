@@ -39,8 +39,8 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
             beside the words both crop to background, never the book. */}
         <div className="relative aspect-[4/3] sm:aspect-auto sm:min-h-[300px]">
           <Image
-            src="/images/cookbook-apt-305.webp"
-            alt="A hardcover cookbook titled Apt 305 Recipes, from Sarah, with a photo of three friends on the cover."
+            src="/images/cookbook-apt-305-front.webp"
+            alt="The front cover of a hardcover cookbook titled Apt 305 Recipes, from Sarah, with a photo of three friends."
             fill
             sizes="(max-width: 639px) 100vw, 360px"
             className="object-cover"
