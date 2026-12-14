@@ -46,7 +46,9 @@ numbers; change them there.
 | Daily, 12:40 UTC | `too_large` save (1+ a week); `timeout`/`other` saves (5+ people a day); uncaught errors (5+ people a day); crash screens (3+ a day); `working_draft_backup_failed` or `working_copy_unstored` (3+ people a week each); `project_capacity_reached` (1+ a week); `print_attempt` ending `cap` or `threw`, Google app left out (4+ people a day); `import_meter_unavailable` (5+ a day); imports failing on our side, `backend_unavailable`/`timeout`/`unknown` (4+ a day); all import failures over 40% of 20+ started |
 
 A signal only raises when one of its events arrived since the last run, so one old event never
-keeps it red. It needs the `POSTHOG_PERSONAL_API_KEY` repository secret; until then it skips.
+keeps it red. It needs the `POSTHOG_PERSONAL_API_KEY` repository secret; without it the run fails (it
+skipped, green, until 2026-12-14). A healthchecks.io heartbeat after each run says when one goes
+missing. After a release, `docs/post-release-evaluation.md` says what to read when.
 Internal sessions (`?internal`) are left out.
 
 ## Check-ins after shipping

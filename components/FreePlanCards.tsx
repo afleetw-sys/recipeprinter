@@ -61,7 +61,7 @@ export function FreePlanCards({
         cycle={billingCycle}
         onCycle={(cycle) => {
           setBillingCycle(cycle);
-          track("pro_plan_selected", { cycle });
+          track("pro_plan_selected", { cycle, plan: "both" });
         }}
         onChoose={(plan, cycle) => onUpgrade(cycle, plan)}
         busy={busy}
@@ -87,7 +87,7 @@ export function FreePlanCards({
             value={billingCycle}
             onChange={(cycle) => {
               setBillingCycle(cycle);
-              track("pro_plan_selected", { cycle });
+              track("pro_plan_selected", { cycle, plan: "both" });
             }}
             options={CYCLE_OPTIONS(DEFAULT_PRO_CYCLE)}
           />
@@ -137,7 +137,7 @@ export function FreePlanCards({
               value={billingCycle}
               onChange={(cycle) => {
                 setBillingCycle(cycle);
-                track("pro_plan_selected", { cycle });
+                track("pro_plan_selected", { cycle, plan: "pro" });
               }}
               // The default plan first (Amelia, 2026-11-16).
               options={

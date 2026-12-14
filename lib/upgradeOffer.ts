@@ -85,3 +85,9 @@ export function upgradeOfferFor(
 export function isGeneralUpgradeTrigger(trigger: string): boolean {
   return GENERAL_TRIGGERS.has(trigger);
 }
+
+/** Which plans a paywall shows, as `pro_plan_selected`'s `plan` reports it:
+    one plan, or both side by side (scripts/pricing-report.mjs groups by it). */
+export function plansOnOffer(offer: Pick<UpgradeOffer, "plans" | "start">): PaidPlan | "both" {
+  return offer.plans.length > 1 ? "both" : offer.start;
+}
