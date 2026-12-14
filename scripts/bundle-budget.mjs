@@ -62,9 +62,14 @@ import { gzipSync } from "node:zlib";
  * against a production build of a96e3f25 on the same machine: /print 498.7 -> 499.1,
  * /projects 280.3 -> 280.6, / 237.0 -> 237.3. Production was already at 498.7 on /print, which
  * rounds over 498, so the old line had no noise left. Budgets are those plus 1 kB.
+ *
+ * /print raised 500 -> 502 on 2026-12-14 for the phone text bar (PR 549): it fits one row on any
+ * screen, zoom included, and moves what doesn't fit into a More menu by priority, which is the
+ * whole growth (499.1 -> 501.0, measured on a production build of the PR merged with production).
+ * The menu itself is about 70 lines, too little to be worth loading on its own. Plus 1 kB.
  */
 const BUDGETS_KB = {
-  "/print/page": 500,
+  "/print/page": 502,
   "/projects/page": 282,
   "/page": 238,
   "/account/page": 280,
