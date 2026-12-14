@@ -270,6 +270,9 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
       queue.addUrl(failed.originalUrl);
       return;
     }
+    // The failure said where the recipe can come in from instead (a screenshot
+    // of the video, the caption pasted): the dialog opens there.
+    if (failed?.tryInstead) projectMeta.setLastImportSource(failed.tryInstead);
     setShowAddRecipeDialog(true);
   }
   // ── Rail multi-select (cookbook) ─────────────────────────────────────────

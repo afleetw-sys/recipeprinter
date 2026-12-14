@@ -188,9 +188,25 @@ callOpenAI` after 2c ships (destructive); the PARSER_ROADMAP §4.1 owner tracker
 `lib/importFailureReason.ts`, the R1 to R6 adoption prompts (CookPilot
 `RECIPEPRINTER_SESSION_PROMPTS.md`), roadmap row 42.
 
-**Proceeds without Amelia:** G9 (the debug inbox floods during an AI outage), with a test; R1 events;
-R2/R3 after parser release 3. **Needs Amelia:** whether to forward the client IP to CookPilot
-(row 42); whether to turn `METER_TICKETS` on.
+**State (2026-12-14, 22:00 UTC):**
+- **Parser release 3 adoption (R7): PR 562**, branch `claude/release3-adoption-b5c7ae`.
+  - A partial import lands and says once what's missing and where the rest may be. `completeness` is
+    never stored. `recipe_imported` carries `completeness`, `completenessMissing` and `completenessHint`.
+  - `recipe-in-video` and `recipe-in-photos` failures offer "Import a screenshot"; `login-required`,
+    `recipe-by-message` and `recipe-in-comments` offer "Paste the recipe".
+  - `ai-unavailable` shows our generic our-side sentence. The reason stays on `recipe_import_failed`
+    (`cookPilotReason`, bucket `backend_unavailable`).
+  - Checks: verify green. On staging (`83ce5390`, functions with release 3), the route passes
+    `completeness` through and the stored copy has none. The partial and failure UI was checked
+    locally with canned answers.
+  - Merges after release 5's 2-hour report (about 22:57 UTC), then gets its own 2-hour report.
+- **G9: PR 564 (draft)**, branch `claude/g9-outage-debug-inbox`. `ai-unavailable` and `ai-busy`
+  failures stay out of the debug inbox; test `lib/outageDebugInbox.test.ts`, written first. Merges
+  once release 2c is on staging.
+
+**Proceeds without Amelia:** the above; R1 events; R2/R3 (release 3 is what makes `final` honest).
+**Needs Amelia:** whether to forward the client IP to CookPilot (row 42); whether to turn
+`METER_TICKETS` on.
 
 ### 7. Environments, staging and the repository
 

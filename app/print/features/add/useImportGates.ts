@@ -210,6 +210,9 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
     // Most of a batch lands off screen (the page shows one recipe, and the
     // rail is hidden on a phone), so the count is news: rule 4 in useToast.
     onBatchAdded: (count) => showToast(`Imported ${count} recipes`),
+    // Rule 3 in useToast: the next step (find the rest) depends on it. Once,
+    // as it lands; the card itself never says it again.
+    onPartialImport: (note) => showToast(note),
     onProjectFull: (info) => showErrorToast(projectFullMessage({ ...info, cookbook: cookbookMode, signedIn: Boolean(cookPilotUser) })),
     importContext: cookbookMode
       ? { context: "cookbook", ...(cookbookProjectId ? { cookbookId: cookbookProjectId } : {}) }
