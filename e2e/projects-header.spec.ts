@@ -11,7 +11,9 @@ import { returningUser, signIn } from "./account";
  * title's and the switch's own widths whether they fit on one line, and check
  * the page does exactly that.
  */
-test("the Recipes / Projects switch sits beside the title when it fits, below it when it doesn't", async ({
+// Skipped while the switch is hidden (RECIPES_VIEW_SHOWN in app/projects/page.tsx,
+// Amelia 2026-12-13). Turn it back on with the switch.
+test.skip("the Recipes / Projects switch sits beside the title when it fits, below it when it doesn't", async ({
   page,
   request,
 }) => {
