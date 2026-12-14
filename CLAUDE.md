@@ -171,8 +171,9 @@ baseline that later measurements compare against.
 ## Releasing
 
 - **Every change ships as a PR against `claude/wizardly-brahmagupta-w9htl1`** (production's branch),
-  from a fresh branch in its own worktree. Its preview is staging. Never commit straight to that
-  branch, and never push it.
+  from a fresh branch in its own worktree. Work branches get no Vercel preview (see Deployment);
+  check the change on staging by merging it into `staging`. Never commit straight to that branch,
+  and never push it.
 - **Merging is a production deploy, under Amelia's standing approval rules**
   ([docs/workstreams.md](docs/workstreams.md), 2026-12-14). Fixes, docs, tooling and work she has
   already approved merge without asking once `npm run verify` and CI are green and any staging check
@@ -211,3 +212,8 @@ Production is the **`recipeprinter-1zf6`** Vercel project (custom domain `recipe
 If a CLI deploy is ever truly necessary, run `vercel link` first and select the existing `recipeprinter-1zf6` project. Never accept a prompt to create a new project.
 
 Vercel deploys production when a PR merges into `claude/wizardly-brahmagupta-w9htl1` (see Releasing).
+
+Work branches (`claude/**`) never build on Vercel (`vercel.json` `git.deploymentEnabled`); only
+production (`claude/wizardly-brahmagupta-w9htl1`) and `staging` do. The account allows 100 builds
+per rolling day, and on 2026-12-14 preview builds of work branches used it up, so staging and
+production builds were refused as "rate limited". Check work on staging, not on a branch preview.

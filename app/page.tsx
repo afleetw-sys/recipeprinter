@@ -1,7 +1,7 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PrinterWorkspace } from "@/components/PrinterWorkspace";
-import { HomeGallery, HomeHeadline, HomeKindProvider, HomeKindTabs, HomeSubhead, HomeUseCases } from "@/components/HomeKind";
+import { HomeHeadline, HomeHighlights, HomeKindHeaderTabs, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
 import { homeJsonLd } from "@/lib/seo";
 
 // The homepage is a focused utility: understand what RecipePrinter does and
@@ -27,18 +27,17 @@ export default function Home() {
       {/* The same bar as /print, less Print: Upgrade beside the wordmark (on
           a phone, on the right with the account, where /print's mobile bar
           has it). */}
-      <SiteHeader sticky chrome="page" />
+      {/* The tab under the hero changes the whole page, not just the box
+          under it: the subhead and the photo strip follow it too, and the
+          header carries a small copy of the tabs once they scroll away. */}
+      <HomeKindProvider>
+      <SiteHeader sticky chrome="page" center={<HomeKindHeaderTabs />} />
 
       <main id="rp-main" className="flex-1 px-cp-6">
-        {/* The tab under the hero changes the whole page, not just the box
-            under it: the subhead and the photo strip follow it too. */}
-        <HomeKindProvider>
-        {/* Two measures, on purpose. The front door is a narrow centred column
-            because it is one thing to read and one thing to do; the kitchen
-            strip below runs to the full page width because it is a band of
-            photographs, and the change of width is what says the two are
-            different kinds of thing. The footer takes the wider one, so the
-            page ends on the measure it ended the content with. */}
+        {/* One measure for every section (Amelia, 2026-12-14): the front door,
+            the cookbook offer and the photo cards below all share max-w-home,
+            the importer's width, so their edges line up down the page. 1000px
+            was tried and read as too wide. */}
         <div className="max-w-home mx-auto flex flex-col pt-cp-6 sm:pt-cp-7">
           {/* The front door proper: one thing to read and one thing to do. It
               starts at a fixed offset below the top bar and is otherwise as
@@ -66,11 +65,11 @@ export default function Home() {
             {/* Its own measure, narrower than the headline's: centred text is
                 read by finding the start of each line, and the full 860px
                 column is a long way to track back across.
-                38rem, not 34: the sentence wants 562px to sit on one line and
-                34rem gave it 544, so it wrapped and left "kitchen." alone on a
-                line of its own. The cap is here to keep a LONGER subhead
+                46rem: the sentence wants about 640px at 16px and 700px at the
+                desktop's larger body size, and 38rem left "seconds." alone on
+                a line of its own. The cap is here to keep a LONGER subhead
                 readable, not to break this one. */}
-            <p className="mt-cp-3 mx-auto max-w-[38rem] text-ink-soft text-cp-body-lg leading-relaxed">
+            <p className="mt-cp-3 mx-auto max-w-[46rem] text-ink-soft text-cp-body-lg leading-relaxed">
               <HomeSubhead />
             </p>
           </div>
@@ -82,20 +81,17 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Below the tool, never above it: what other people printed is an
-            argument for staying, not the reason a visitor came. Renders
-            nothing at all until there are photographs to show. */}
-        {/* What people make with it, then photographs of what they made:
-            both below the tool, both following the tab. Above them, the same
+        {/* Three photo cards for the tab's thing, below the tool, never above
+            it: an argument for staying, not the reason a visitor came. Above
+            them, the same
             space the cookbook offer has above it at every width (Amelia,
-            2026-12-14): the workspace's gap-cp-6 plus the offer's mt-cp-3,
-            so 24 + 12px. Change one and change the other. */}
-        <div className="max-w-content mx-auto mt-cp-3 flex flex-col gap-cp-7 pt-cp-6 pb-cp-7">
-          <HomeUseCases />
-          <HomeGallery />
+            2026-12-14): the workspace's gap-cp-6 plus the offer's mt-cp-6,
+            so 24 + 24px. Change one and change the other. */}
+        <div className="max-w-home mx-auto mt-cp-6 flex flex-col gap-cp-7 pt-cp-6 pb-cp-7">
+          <HomeHighlights />
         </div>
-        </HomeKindProvider>
       </main>
+      </HomeKindProvider>
 
       <SiteFooter isHome />
     </div>

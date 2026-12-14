@@ -36,7 +36,11 @@ import {
  * it only exists on the Cookbook tab, so the Recipe cards tab never
  * downloads it.
  */
-export function CookbookDemo() {
+export function CookbookDemo({ autoPlay = false }: {
+  /** Start playing on mount: set where the demo opens on request (the
+      homepage's "See how it works" dialog), so it doesn't ask twice. */
+  autoPlay?: boolean;
+} = {}) {
   const demo = COOKBOOK_DEMO;
   const frameRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -137,6 +141,12 @@ export function CookbookDemo() {
     // player, without the captions.
     else video.webkitEnterFullscreen?.();
   }
+
+  // Once, on mount. Muted, so no browser blocks it.
+  useEffect(() => {
+    if (autoPlay) play();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const caption = running && beat !== "done" ? COOKBOOK_DEMO_TITLES[beat] : null;
 

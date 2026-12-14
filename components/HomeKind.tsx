@@ -1,10 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { CommunityGallery } from "@/components/CommunityGallery";
-import { OverviewGrid } from "@/components/seo/OverviewGrid";
-import { HOME_USE_CASES } from "@/lib/homeUseCases";
-import { COMMUNITY_PHOTOS, COOKBOOK_PHOTOS } from "@/lib/communityGallery";
+import { HOME_HIGHLIGHTS } from "@/lib/homeUseCases";
 import { preloadCookbookDemo } from "@/lib/cookbookDemo";
 
 /** Which kind of project the front door is about to start. Recipe cards is
@@ -72,37 +70,33 @@ export function HomeHeadline() {
 export function HomeSubhead() {
   const { kind } = useHomeKind();
   return kind === "cookbook"
-    ? <>Turn recipes from websites, social media, photos and recipe apps into a personalized cookbook.</>
-    : <>Turn web and social recipe links into printable recipe cards for your kitchen.</>;
+    ? <>Automatically turn recipes from anywhere into a cookbook you can personalize, print and share.</>
+    : (
+      <>
+        Automatically import recipes from anywhere and have them ready to print in seconds.
+        <span className="block mt-cp-2 text-cp-small text-ink-soft/70">Free printing • No account required</span>
+      </>
+    );
 }
 
-/** Three ideas for whichever thing the tab makes, as the guide pages' icon
-    cards (lib/homeUseCases.ts). */
-export function HomeUseCases() {
+/** Three photo cards for whichever thing the tab makes (lib/homeUseCases.ts).
+    No heading: the titles carry it. Each title stays on one line (Amelia,
+    2026-12-14): the longest wants about 14 of its own em, so in three
+    columns its size follows the row's width (2.2cqi) below 1.1rem. */
+export function HomeHighlights() {
   const { kind } = useHomeKind();
-  const { heading, items } = HOME_USE_CASES[kind];
   return (
-    <section aria-labelledby="home-use-cases" className="flex flex-col gap-cp-5">
-      <h2 id="home-use-cases" className="text-cp-section-sm font-extrabold tracking-[-0.03em]">
-        {heading}
-      </h2>
-      <OverviewGrid key={kind} items={items} />
-    </section>
-  );
-}
-
-/** The photo strip under the front door, showing whichever thing the tab makes. */
-export function HomeGallery() {
-  const { kind } = useHomeKind();
-  return kind === "cookbook" ? (
-    <CommunityGallery
-      key="cookbook"
-      items={COOKBOOK_PHOTOS}
-      heading="Printed cookbooks"
-      label="Photos of printed cookbooks"
-    />
-  ) : (
-    <CommunityGallery key="cards" items={COMMUNITY_PHOTOS} />
+    <ul key={kind} className="-mx-3 grid gap-cp-6 [container-type:inline-size] md:grid-cols-3 md:gap-cp-5 lg:mx-0" aria-label="What RecipePrinter does">
+      {HOME_HIGHLIGHTS[kind].map(({ title, body, src, alt }) => (
+        <li key={title} className="flex flex-col gap-cp-2">
+          <div className="relative aspect-[16/9] md:aspect-[4/3] overflow-hidden rounded-2xl bg-line">
+            <Image src={src} alt={alt} fill sizes="(max-width: 767px) 92vw, 320px" className="object-cover" />
+          </div>
+          <h3 className="mt-cp-2 whitespace-nowrap text-[min(1.1rem,7cqi)] font-extrabold leading-tight tracking-[-0.02em] md:text-[min(1.1rem,2.2cqi)]">{title}</h3>
+          <p className="text-cp-body leading-relaxed text-ink-soft">{body}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -117,7 +111,7 @@ export function HomeGallery() {
  * `SegmentedControl`'s thumb (components/Controls.tsx); not reused directly
  * because these tabs carry their own padding and dimming.
  */
-export function HomeKindTabs() {
+export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
   const { kind, setKind } = useHomeKind();
   const tabListRef = useRef<HTMLDivElement | null>(null);
   const [tabFill, setTabFill] = useState<{ left: number; width: number } | null>(null);
@@ -176,30 +170,112 @@ export function HomeKindTabs() {
   }, []);
 
   const tabClass = (selected: boolean) =>
-    `relative z-10 flex items-center gap-1 px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg font-bold text-ink transition-opacity duration-200 ease-out ${
-      selected ? "opacity-100" : "opacity-45 hover:opacity-70"
-    }`;
+    `relative z-10 flex items-center gap-1 whitespace-nowrap font-bold text-ink transition-opacity duration-200 ease-out ${
+      compact ? "px-cp-1 py-cp-1 text-cp-body" : "px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg"
+    } ${selected ? "opacity-100" : "opacity-45 hover:opacity-70"}`;
+
+  // In the header (compact), a tab also takes you back up to the hero: the
+  // whole page changes with it, and what changes first is up there.
+  const choose = (next: ImportKind) => {
+    setKind(next);
+    if (compact) window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <div
       ref={tabListRef}
-      className="relative isolate mx-auto flex w-fit gap-cp-4"
+      className={`relative isolate mx-auto flex w-fit ${compact ? "gap-cp-3" : "gap-cp-4"}`}
       role="tablist"
       aria-label="What you're printing"
+      data-home-kind-tabs={compact ? undefined : ""}
     >
       {tabFill && (
         <span
           aria-hidden
-          className="absolute bottom-0 left-0 z-0 h-[3px] bg-[var(--cp-accent)] transition-[transform,width] duration-200 ease-out"
+          className={`absolute bottom-0 left-0 z-0 bg-[var(--cp-accent)] transition-[transform,width] duration-200 ease-out ${compact ? "h-[2px]" : "h-[3px]"}`}
           style={{ transform: `translateX(${tabFill.left}px)`, width: `${tabFill.width}px` }}
         />
       )}
-      <button type="button" role="tab" aria-selected={kind === "cards"} onClick={() => setKind("cards")} className={tabClass(kind === "cards")}>
+      <button type="button" role="tab" aria-selected={kind === "cards"} onClick={() => choose("cards")} className={tabClass(kind === "cards")}>
         Print recipes
       </button>
-      <button type="button" role="tab" aria-selected={kind === "cookbook"} onClick={() => setKind("cookbook")} onPointerEnter={preloadCookbookDemo} onPointerDown={preloadCookbookDemo} onFocus={preloadCookbookDemo} className={tabClass(kind === "cookbook")}>
+      <button type="button" role="tab" aria-selected={kind === "cookbook"} onClick={() => choose("cookbook")} onPointerEnter={preloadCookbookDemo} onPointerDown={preloadCookbookDemo} onFocus={preloadCookbookDemo} className={tabClass(kind === "cookbook")}>
         Make a cookbook
       </button>
     </div>
   );
 }
+
+/**
+ * The same two tabs, small, in the middle of the sticky header once the hero's
+ * tabs have scrolled up under it (Amelia, 2026-12-14), so the choice stays in
+ * reach further down the page. Desktop only (lg and up): a phone's bar has no
+ * room beside the logo and the Upgrade crown, and Amelia wanted it on desktop
+ * alone. Same labels as the hero's tabs. Hidden (and out of the
+ * tab order) while the hero's own tabs are on screen, so there is only ever
+ * one pair to see.
+ */
+export function HomeKindHeaderTabs() {
+  const [shown, setShown] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  // Tied to the scroll, not a fade on a timer (Amelia, 2026-12-14): there is
+  // only ever one pair of tabs to see. When the hero's tabs reach the header,
+  // they hand over to this copy in exactly the same spot and size, which then
+  // rides up with the scroll, shrinking to its own size, until it lands in the
+  // middle of the header and sticks there. Reduced motion gets the swap alone.
+  useEffect(() => {
+    const tabs = document.querySelector<HTMLElement>("[data-home-kind-tabs]");
+    const header = document.querySelector<HTMLElement>(".rp-site-header");
+    const wrap = wrapRef.current;
+    if (!tabs || !header || !wrap) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (!desktop.matches) {
+        tabs.style.opacity = "";
+        return;
+      }
+      const rect = tabs.getBoundingClientRect();
+      const headerHeight = header.offsetHeight;
+      const handedOver = rect.top < headerHeight;
+      // How far the hero's tabs' middle is below the header's middle: the
+      // copy sits that far down, so it starts where they are and ends centred.
+      const below = Math.max(0, rect.top + rect.height / 2 - headerHeight / 2);
+      const travel = (headerHeight + rect.height) / 2;
+      const progress = handedOver ? 1 - Math.min(1, below / travel) : 0;
+      tabs.style.opacity = handedOver ? "0" : "";
+      wrap.style.opacity = handedOver ? "1" : "0";
+      // The hero's tabs are bigger; start at their size so the hand-over
+      // doesn't jump, measured rather than assumed (fonts, zoom).
+      const copyWidth = (wrap.firstElementChild as HTMLElement | null)?.offsetWidth || tabs.offsetWidth;
+      const start = tabs.offsetWidth / copyWidth;
+      wrap.style.transform = handedOver && !still.matches ? `translateY(${below}px) scale(${start - (start - 1) * progress})` : "";
+      setShown(handedOver);
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) window.cancelAnimationFrame(frame);
+      tabs.style.opacity = "";
+    };
+  }, []);
+  return (
+    <div
+      ref={wrapRef}
+      className={`hidden origin-center opacity-0 will-change-transform lg:block ${shown ? "" : "pointer-events-none"}`}
+      aria-hidden={!shown || undefined}
+      inert={!shown || undefined}
+    >
+      <HomeKindTabs compact />
+    </div>
+  );
+}
+

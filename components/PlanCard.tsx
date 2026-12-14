@@ -27,7 +27,7 @@ export function PlanCard({
   /** The heading's id, which labels the card. */
   id: string;
   name: string;
-  /** A small badge beside the name ("Best for cookbooks"). */
+  /** A small badge beside the name ("Recommended"). */
   tag?: string;
   /** What the plan is for, under its name. */
   tagline?: string;

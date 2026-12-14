@@ -632,6 +632,12 @@ export function ProUpgradeDialog({
           }}
           onChoose={(chosen, cycle) => handleContinue(cycle, chosen)}
         />
+        {/* Free beside Pro and Studio, and every feature, is on /pricing. A
+            new tab, so whatever opened the dialog (a deck on /print) is still
+            there to come back to. */}
+        <a href="/pricing" target="_blank" rel="noopener" className="btn btn-ghost btn-compact -mt-cp-3 self-center">
+          Compare plans
+        </a>
       </Dialog>
     );
   }

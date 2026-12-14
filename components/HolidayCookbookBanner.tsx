@@ -45,7 +45,7 @@ export function HolidayCookbookBanner({
   return (
     <section
       aria-labelledby="rp-holiday-cookbook-heading"
-      className="rp-cookbook-offer relative -mx-3 mt-cp-3 overflow-hidden lg:mx-0"
+      className="rp-cookbook-offer relative -mx-3 mt-cp-6 overflow-hidden lg:mx-0"
       onPointerDownCapture={onWarm}
       onFocusCapture={onWarm}
     >
