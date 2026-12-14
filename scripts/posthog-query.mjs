@@ -15,26 +15,34 @@ function apiKey() {
   return line ? line.slice(line.indexOf("=") + 1).trim().replace(/^"|"$/g, "") : null;
 }
 
-const key = apiKey();
-if (!key) {
-  console.error("POSTHOG_PERSONAL_API_KEY isn't set (environment or .env.local).");
-  process.exit(1);
-}
-
+/**
+ * Rows for a HogQL query. Throws, never returns an empty result, when the key
+ * is missing or PostHog doesn't answer with rows, so a report can't print an
+ * empty table that reads as "nothing went wrong".
+ */
 export async function hogql(query) {
+  const key = apiKey();
+  if (!key) throw new Error("POSTHOG_PERSONAL_API_KEY isn't set (environment or .env.local).");
   const response = await fetch("https://us.posthog.com/api/projects/@current/query/", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({ query: { kind: "HogQLQuery", query } }),
   });
   const body = await response.json().catch(() => null);
-  if (!response.ok || !body?.results) throw new Error(`PostHog said ${response.status}: ${JSON.stringify(body).slice(0, 300)}`);
+  if (!response.ok || !Array.isArray(body?.results)) throw new Error(`PostHog said ${response.status}: ${JSON.stringify(body).slice(0, 300)}`);
   return body.results;
 }
 
 /** Days from the command line (1 to 90, default 7). */
-export function daysArg() {
-  return Math.max(1, Math.min(90, Number(process.argv[2]) || 7));
+export function daysArg(arg = process.argv[2]) {
+  return Math.max(1, Math.min(90, Math.floor(Number(arg)) || 7));
+}
+
+/** "4.2% of 120 saves", or null when there was nothing to fail. */
+export function failureRate(failed, succeeded, noun) {
+  const total = Number(failed ?? 0) + Number(succeeded ?? 0);
+  if (!(total > 0)) return null;
+  return `${((100 * Number(failed ?? 0)) / total).toFixed(1)}% of ${total} ${noun}`;
 }
 
 /** A markdown table, `|` in values made safe. */

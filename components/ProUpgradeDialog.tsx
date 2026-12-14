@@ -24,7 +24,7 @@ import {
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { DEFAULT_STUDIO_CYCLE, STUDIO_LIVE, STUDIO_MONTHLY_PROMISE } from "@/lib/studioProduct";
 import { BOOK_OR_STUDIO_CARDS, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, billingNote, STUDIO_ADDS_HEADING, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
-import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
+import { plansOnOffer, type PaidPlan, type UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
 import { PlanCard, PlanCardList } from "@/components/PlanCard";
 import { BillingToggle, PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
@@ -628,7 +628,7 @@ export function ProUpgradeDialog({
           busy={busy}
           onCycle={(cycle) => {
             setCycles({ pro: cycle, studio: cycle });
-            track("pro_plan_selected", { cycle, plan: offer.plans.length > 1 ? "both" : offer.start });
+            track("pro_plan_selected", { cycle, plan: plansOnOffer(offer) });
           }}
           onChoose={(chosen, cycle) => handleContinue(cycle, chosen)}
         />

@@ -11,7 +11,7 @@
  * side of a release is scripts/pricing-report.mjs
  * (docs/post-release-evaluation.md says when to run which).
  */
-import { daysArg, hogql } from "./posthog-query.mjs";
+import { daysArg, failureRate, hogql } from "./posthog-query.mjs";
 
 const days = daysArg();
 
@@ -58,13 +58,13 @@ const [[saved, saveFailed]] = await hogql(`
   select sum(toInt(properties.saves)), sum(toInt(properties.saveFailures))
   from events
   where timestamp > now() - interval ${days} day and event = 'book_session_performance' and properties.saves is not null`);
-if (Number(saved) + Number(saveFailed) > 0) {
-  console.log(`\nAccount save failure rate: ${((100 * Number(saveFailed)) / (Number(saved) + Number(saveFailed))).toFixed(1)}% of ${Number(saved) + Number(saveFailed)} saves.`);
-}
+const saveRate = failureRate(saveFailed, saved, "saves");
+if (saveRate) console.log(`\nAccount save failure rate: ${saveRate}.`);
 
 const made = rows[0][1];
 const failed = rows[1][1];
-if (made + failed > 0) console.log(`\nCard download failure rate: ${((100 * failed) / (made + failed)).toFixed(1)}% of ${made + failed} attempts.`);
+const downloadRate = failureRate(failed, made, "attempts");
+if (downloadRate) console.log(`\nCard download failure rate: ${downloadRate}.`);
 
 for (const [title, event, property] of [
   ["Card download failures by reason", "card_download_failed", "reason"],
