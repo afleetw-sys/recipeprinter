@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { useCallback, useEffect, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import { EXPANDED_NARROW_QUERY } from "@/lib/breakpoints";
 
 /**
@@ -34,6 +34,30 @@ export function useSettingsOverlay(
     return () => mql.removeEventListener("change", update);
   }, []);
 
+  // Opened from the corner button: focus goes into the settings, as Tab would
+  // otherwise go back into the rail. Closed with focus inside: back to the
+  // button, not lost on a hidden control.
+  const focusOnOpen = useRef(false);
+  useEffect(() => {
+    if (!overlay || !open) return;
+    if (focusOnOpen.current) {
+      focusOnOpen.current = false;
+      const candidates = panelRef.current?.querySelectorAll<HTMLElement>(
+        "button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex='-1'])",
+      );
+      for (const candidate of candidates ?? []) {
+        candidate.focus({ preventScroll: true });
+        if (document.activeElement === candidate) break;
+      }
+    }
+    const panel = panelRef.current;
+    return () => {
+      if (panel?.contains(document.activeElement)) {
+        document.querySelector<HTMLElement>(".recipe-panel-toggle")?.focus({ preventScroll: true });
+      }
+    };
+  }, [overlay, open, panelRef]);
+
   useEffect(() => {
     if (!overlay || !open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -55,7 +79,12 @@ export function useSettingsOverlay(
     };
   }, [overlay, open, panelRef]);
 
-  const toggle = useCallback(() => setOpen((value) => !value), []);
+  const toggle = useCallback(() => {
+    setOpen((value) => {
+      focusOnOpen.current = !value;
+      return !value;
+    });
+  }, []);
   // What reveals the side panels (the photo-style tip) opens the overlay too,
   // since in that range there's no column to un-hide.
   const setSidePanelsHidden: Dispatch<SetStateAction<boolean>> = useCallback(
