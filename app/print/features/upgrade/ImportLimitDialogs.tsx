@@ -18,6 +18,8 @@ import { useQueueStore, useRecipeChoiceStore } from "@/app/print/state/stores";
 export interface ImportLimitDialogsProps {
   recipeChoiceAnchorPresent: boolean;
   recipeChoiceLimit: number | null;
+  /** Each recipe added from it counts as a free import (useImportGates). */
+  recipeChoiceCounts: boolean;
   showProUpgradeDialog: boolean;
   cookbookMode: boolean;
   cookbookPrice: string;
@@ -33,7 +35,7 @@ export interface ImportLimitDialogsProps {
   setAddAfterBookBought: (recipes: QueueItem[] | null) => void;
 }
 
-export function ImportLimitDialogs({ recipeChoiceAnchorPresent, recipeChoiceLimit, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }: ImportLimitDialogsProps) {
+export function ImportLimitDialogs({ recipeChoiceAnchorPresent, recipeChoiceLimit, recipeChoiceCounts, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }: ImportLimitDialogsProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { recipeChoice, holdRecipeChoice } = useRecipeChoiceStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -47,13 +49,13 @@ export function ImportLimitDialogs({ recipeChoiceAnchorPresent, recipeChoiceLimi
       {recipeChoice &&
         queue.hydrated &&
         recipeChoiceAnchorPresent &&
-        recipeChoiceLimit !== null &&
-        needsChoice(recipeChoice.recipes.length, recipeChoiceLimit) &&
+        needsChoice(recipeChoice.recipes.length, recipeChoiceLimit, recipeChoiceCounts) &&
         !showProUpgradeDialog && (
           <FoundRecipesDialog
             key={recipeChoice.itemId}
             choice={recipeChoice}
             limit={recipeChoiceLimit}
+            counts={recipeChoiceCounts}
             cookbook={cookbookMode}
             bookPrice={cookbookPrice}
             bookWasPrice={isSaleDiscount(cookbookOffer.discount) ? cookbookFullPrice : null}

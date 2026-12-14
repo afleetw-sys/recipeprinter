@@ -752,6 +752,8 @@ type EventProps = {
     page?: string;
     to?: string;
   };
+  /** A question opened in a page's FAQ (components/seo/FaqOpenTracker). */
+  faq_question_opened: { question: string; page: string };
   gift_banner_shown: Record<string, never>;
   gift_banner_dismissed: Record<string, never>;
   /** A gift's link was opened (/gift/<code>), before any sign-in. */

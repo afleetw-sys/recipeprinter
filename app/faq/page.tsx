@@ -60,10 +60,7 @@ function guidePagesFor(slugs: string[] | undefined) {
 
 function Answers({ items }: { items: FaqItem[] }) {
   return (
-    // Expandable at any length: each group here is short, but the page is
-    // nothing but questions, and sixteen answers laid out flat was a wall.
     <FaqCards
-      expandable
       items={items.map(({ question, answer, guides }) => {
         const guidePages = guidePagesFor(guides);
         return {

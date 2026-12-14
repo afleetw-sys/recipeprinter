@@ -47,9 +47,10 @@ function summaryOf(recipe: Recipe, index: number): ImportSummary {
 
 /**
  * Which of the recipes one import found to add, when the account can't take
- * them all: one on the free plan, the free preview's room in an unbought
- * cookbook (lib/recipeChoice). A roundup link, or any photo or paste the
- * parser reads as several.
+ * them all (one on the free plan, the free preview's room in an unbought
+ * cookbook, the free imports left), or when each one would count as a free
+ * import, even in a book with room for them all (lib/recipeChoice). A roundup
+ * link, or any photo or paste the parser reads as several.
  *
  * It starts with what fits already ticked, so the common case is one press,
  * and it offers the way to all of them beside the Add button: Pro, or buying
@@ -63,6 +64,7 @@ function summaryOf(recipe: Recipe, index: number): ImportSummary {
 export function FoundRecipesDialog({
   choice,
   limit,
+  counts = false,
   cookbook,
   bookPrice,
   bookWasPrice,
@@ -74,8 +76,11 @@ export function FoundRecipesDialog({
 }: {
   choice: RecipeChoice;
   /** The most that can be added: 1 on the free plan, the preview's room in
-      an unbought cookbook. Always fewer than were found. */
-  limit: number;
+      an unbought cookbook, the free imports left. Null for no cap, which
+      only happens when `counts` is why it asks. */
+  limit: number | null;
+  /** Each recipe added counts as one free import. */
+  counts?: boolean;
   cookbook: boolean;
   /** The cookbook's price as shown at checkout, e.g. "$15.99". */
   bookPrice?: string;
@@ -93,7 +98,7 @@ export function FoundRecipesDialog({
   const { label: local } = useVisitorPrices();
   const summaries = useMemo(() => choice.recipes.map(summaryOf), [choice.recipes]);
   const count = choice.recipes.length;
-  const fits = Math.min(limit, count);
+  const fits = limit === null ? count : Math.min(limit, count);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(
     () => new Set(summaries.slice(0, fits).map((summary) => summary.queueId)),
   );
@@ -110,7 +115,10 @@ export function FoundRecipesDialog({
   // the start already fill it, and saying so before anything is tried reads
   // as a warning about nothing.
   const [triedPastLimit, setTriedPastLimit] = useState(false);
-  const full = !singleSelect && triedPastLimit && selectedIds.size >= limit;
+  const full = !singleSelect && triedPastLimit && limit !== null && selectedIds.size >= limit;
+  // What stops the ticking: the free imports left, or the preview's room.
+  const importsBind =
+    counts && choice.importsLeft !== undefined && limit === Math.max(1, choice.importsLeft);
 
   function toggle(summary: ImportSummary) {
     setSelectedIds((current) => {
@@ -121,7 +129,7 @@ export function FoundRecipesDialog({
       }
       // One at a time: picking another swaps it in.
       if (singleSelect) return new Set([summary.queueId]);
-      if (next.size >= limit) {
+      if (limit !== null && next.size >= limit) {
         setTriedPastLimit(true);
         return current;
       }
@@ -165,16 +173,30 @@ export function FoundRecipesDialog({
   const explanation = (
     <div className="flex flex-col gap-cp-1 text-cp-body leading-relaxed text-ink-soft">
       <p>
-        {cookbook
-          ? `Your free preview has room for ${singleSelect ? "one more recipe" : `${limit} more recipes`}. Pick ${
-              singleSelect ? "the one" : "the ones"
-            } you want.`
-          : "The free plan adds one recipe at a time. Pick the one you want."}
+        {!cookbook
+          ? "The free plan adds one recipe at a time. Pick the one you want."
+          : limit !== null && limit < count && !importsBind
+            ? `Your free preview has room for ${singleSelect ? "one more recipe" : `${limit} more recipes`}. Pick ${
+                singleSelect ? "the one" : "the ones"
+              } you want.`
+            : singleSelect
+              ? "Pick the one you want."
+              : "Pick the ones you want."}
       </p>
-      {choice.metered && <p className="text-cp-caption">It only counts toward your free imports once you add it.</p>}
+      {counts && cookbook ? (
+        <p className="text-cp-caption">
+          {`Each recipe you add counts as one of your free imports${
+            choice.importsLeft !== undefined
+              ? `, and you have ${choice.importsLeft} left`
+              : ""
+          }.`}
+        </p>
+      ) : (
+        choice.metered && <p className="text-cp-caption">It only counts toward your free imports once you add it.</p>
+      )}
       {full && (
         <p className="text-cp-caption font-bold text-ink" role="status">
-          {"That's all the room your free preview has."}
+          {importsBind ? "That's all the free imports you have left." : "That's all the room your free preview has."}
         </p>
       )}
     </div>

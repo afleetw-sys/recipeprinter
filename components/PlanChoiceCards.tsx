@@ -19,8 +19,9 @@ const PLAN_NAME: Record<PaidPlan, string> = { pro: "Pro", studio: "Studio" };
  * "choice": the header's Upgrade, Settings, a limit both plans lift).
  *
  * One Monthly / Yearly switch, centred above both cards since it sets both
- * prices (Amelia, 2026-12-10). The two cards look alike: neither is greyed
- * out or outlined harder than the other.
+ * prices (Amelia, 2026-12-10). The two cards look alike, neither greyed out,
+ * except inside a cookbook, where Studio's card is set apart on the premium
+ * tint (Amelia, 2026-12-14): it's the plan for what they're making.
  */
 export function PlanChoiceCards({
   plans,
@@ -60,6 +61,7 @@ export function PlanChoiceCards({
           <PlanCard
             key={plan}
             id={`plan-choice-${plan}`}
+            className={inBook && plan === "studio" ? "plan-choice__card--featured" : undefined}
             name={PLAN_NAME[plan]}
             tag={inBook && plan === "studio" ? STUDIO_BOOK_TAG : undefined}
             tagline={inBook && plan === "pro" ? PRO_TAGLINE_IN_BOOK : PLAN_TAGLINE[plan]}

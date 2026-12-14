@@ -70,3 +70,17 @@ export function projectListTitle(project: Pick<PrintProjectSummary, "title" | "k
 export function projectDeletable(project: Pick<PrintProjectSummary, "kind">, purchased: boolean): boolean {
   return project.kind === "printProject" || !purchased;
 }
+
+/**
+ * The purchase badge on a cookbook in Your projects: "Purchased" for a bought
+ * book, "Not purchased" for one that isn't. Never "Not purchased" for a Studio
+ * member (Amelia, 2026-12-14): Studio holds every book, so an unbought one is
+ * simply theirs and gets no badge. A book bought before Studio still says so.
+ */
+export function cookbookPurchaseBadge(input: {
+  purchased: boolean;
+  ownsStudio: boolean;
+}): "purchased" | "not_purchased" | null {
+  if (input.purchased) return "purchased";
+  return input.ownsStudio ? null : "not_purchased";
+}

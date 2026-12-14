@@ -819,6 +819,32 @@ export function importRefused(
 }
 
 /**
+ * Whether this import's recipes count toward the free imports: it reserved,
+ * and the answer carried a count (not Pro, not off). A meter out of reach
+ * counts too, so the cook still chooses how many to add. With several recipes
+ * found, each one added is an import of its own (lib/recipeChoice).
+ */
+export function reservationCounts(reservation: Reservation): boolean {
+  if (reservation.status === "skipped") return false;
+  if (reservation.status === "unavailable") return true;
+  return reservation.result.mode !== "off" && Boolean(reservation.result.usage);
+}
+
+/**
+ * How many recipes this import may add on the free imports left, its own
+ * first one included, or null when nothing caps it (measuring, or no answer).
+ * The server's count is from before this import was put on record, and a
+ * repeat of something already counted is free.
+ */
+export function importsLeftFor(reservation: Reservation): number | null {
+  if (reservation.status !== "reserved") return null;
+  const { result } = reservation;
+  if (result.mode !== "enforce" || !result.usage) return null;
+  const left = Math.max(0, result.usage.limit - result.usage.used);
+  return result.reason === "duplicate" ? left + 1 : Math.max(1, left);
+}
+
+/**
  * A meter that couldn't be reached: the import isn't started (Amelia,
  * 2026-12-11; it used to go ahead), unless it may go ahead on grace
  * (`meterGrace`): a link or text this browser already imported in the 30
