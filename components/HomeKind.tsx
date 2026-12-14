@@ -86,7 +86,7 @@ export function HomeSubhead() {
 export function HomeHighlights() {
   const { kind } = useHomeKind();
   return (
-    <ul key={kind} className="mx-auto grid w-full max-w-[1000px] gap-cp-6 [container-type:inline-size] md:grid-cols-3 md:gap-cp-5" aria-label="What RecipePrinter does">
+    <ul key={kind} className="-mx-3 grid gap-cp-6 [container-type:inline-size] md:grid-cols-3 md:gap-cp-5 lg:mx-0" aria-label="What RecipePrinter does">
       {HOME_HIGHLIGHTS[kind].map(({ title, body, src, alt }) => (
         <li key={title} className="flex flex-col gap-cp-2">
           <div className="relative aspect-[16/9] md:aspect-[4/3] overflow-hidden rounded-2xl bg-line">
