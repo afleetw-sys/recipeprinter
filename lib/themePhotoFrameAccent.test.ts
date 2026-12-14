@@ -8,7 +8,9 @@ import { THEME_PALETTES } from "@/lib/themeAccent";
  * A photo frame drawn in one of its theme's colours follows the colour the
  * cook picks. Bistro's frame was its blue, which the pick leaves alone, so
  * changing Bistro's colour recoloured the title and labels but left the
- * frame round the photo as it was (Amelia, 2026-12-14). Checked for every
+ * frame round the photo as it was, and Diner's sky-blue mat the same
+ * (Amelia, 2026-12-14). A frame in a theme colour of its own is drawn in
+ * `--recipe-photo-frame`, so this sees it. Checked for every
  * theme that offers a colour: each colour variable its photo frame is drawn
  * in must be one the theme's colour pick sets.
  */
@@ -28,7 +30,7 @@ function rulesMatching(test: (selector: string) => boolean): Rule[] {
 describe("a theme's photo frame and the cook's colour", () => {
   it("every theme colour a photo frame is drawn in is one the colour pick sets", () => {
     const themes = Object.keys(THEME_PALETTES);
-    expect(themes).toContain("bistro");
+    expect(themes).toEqual(expect.arrayContaining(["bistro", "diner"]));
     for (const theme of themes) {
       const frameVars = new Set<string>();
       for (const rule of rulesMatching((s) => s.trim() === `.recipe-template--${theme} .recipe-card__photo`)) {

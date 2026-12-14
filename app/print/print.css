@@ -1467,6 +1467,10 @@
 }
 .recipe-accent-custom .recipe-template--diner:not(.recipe-template-option__thumb *) {
   --recipe-step-bg: color-mix(in srgb, var(--rpa) 26%, var(--recipe-bg)) !important;
+  /* The mat round the photo takes the picked colour too, as pale as the sky
+     blue it replaces so the dashed outline and the photo still lead
+     (Amelia, 2026-12-14). */
+  --recipe-photo-frame: color-mix(in srgb, var(--rpa) 45%, #fff) !important;
 }
 
 /* A whole target outlined, not a place between two: a folded chapter's bar. */
@@ -13602,6 +13606,8 @@ img[data-photo-zoom] {
   --recipe-radius: 0;
   --recipe-title-font: var(--font-caprasimo), Georgia, serif;
   --diner-u: calc(var(--recipe-card-width) / 1500);
+  /* The photo's mat; a picked colour replaces it (see "The cook's accent"). */
+  --recipe-photo-frame: #a5daea;
   font-family: var(--font-dm-sans), system-ui, sans-serif;
 }
 
@@ -13622,7 +13628,7 @@ img[data-photo-zoom] {
   /* Padding and border, both sides: see `--recipe-photo-scale`. */
   --recipe-photo-mat: calc(36 * var(--diner-u));
   padding: calc(18 * var(--diner-u));
-  background: #a5daea;
+  background: var(--recipe-photo-frame);
   border-radius: calc(30 * var(--diner-u));
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
