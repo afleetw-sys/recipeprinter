@@ -30,16 +30,16 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
     <div className="flex animate-fade-up flex-col items-center gap-cp-4">
       <section
         aria-labelledby="rp-cookbook-start-heading"
-        className="panel -mx-3 grid w-full overflow-hidden p-0 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:mx-0"
+        className="panel -mx-3 grid w-full overflow-hidden p-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:mx-0"
       >
         {/* A product picture, not a lifestyle photo (Amelia, 2026-12-14): a
-            cookbook on its own on a plain background. The picture is portrait
-            with the book in its middle, so the box is square on a phone and
-            at least 360px tall beside the words from sm up: any shorter and
-            the crop clips the book's corners. */}
-        <div className="relative aspect-square sm:aspect-auto sm:min-h-[360px]">
+            cookbook on its own on a plain background, small (Amelia,
+            2026-12-14): the picture has wide margins of its own background
+            round the book, so a 4:3 box on a phone and a third of the panel
+            beside the words both crop to background, never the book. */}
+        <div className="relative aspect-[4/3] sm:aspect-auto sm:min-h-[300px]">
           <Image
-            src="/images/cookbook-apt-305-cover.webp"
+            src="/images/cookbook-apt-305.webp"
             alt="A hardcover cookbook titled Apt 305 Recipes, from Sarah, with a photo of three friends on the cover."
             fill
             sizes="(max-width: 639px) 100vw, 360px"
