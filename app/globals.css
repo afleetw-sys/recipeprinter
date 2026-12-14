@@ -4152,26 +4152,6 @@
     min-width: 0;
   }
 
-  /* The Cookbook tab (CookbookIntro): the demo and a centred start button,
-     in the same panel as the recipe-cards tab's import form. */
-  .rp-cookbook-page {
-    display: flex;
-    flex-direction: column;
-    gap: 2.5rem;
-  }
-  .rp-cookbook-page__go {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: .75rem;
-    text-align: center;
-  }
-  /* An ordinary primary button, a touch taller: it is the only action on the
-     page, and placement is what makes it obvious, not size. */
-  .rp-cookbook-page__start {
-    min-height: 44px;
-    padding: 0 22px;
-  }
   /* The cookbook designer (CookbookDemo), on its own blue panel, resting on
      a finished spread until someone asks to see it (Amelia, 2026-12-11).
      Small enough that the start button and its price line sit on the first
@@ -4185,6 +4165,11 @@
     border-radius: var(--cp-radius-card);
     background: color-mix(in srgb, var(--cp-accent) 13%, var(--cp-card));
     text-align: left;
+  }
+  /* In the homepage's "See how it works" dialog (CookbookIntro), as wide
+     as the dialog lets it be. */
+  .sheet .rp-cookbook-demo-figure {
+    max-width: none;
   }
   .rp-cookbook-demo {
     position: relative;
