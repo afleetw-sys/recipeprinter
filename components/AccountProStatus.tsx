@@ -223,162 +223,147 @@ export function AccountProStatus({ user }: { user: User }) {
           : null;
     // Laid out like a billing settings page (Amelia, 2026-12-13): the plan's
     // name, then Status, Price and the date in a row, what the plan includes
-    // beside them, and the buttons under the card.
+    // beside them, and the buttons under that row. Only upgrade paths and
+    // Manage subscription: Studio is never offered Switch to Pro.
     return (
-      <div className="flex flex-col gap-cp-3">
-        <div className="grid gap-cp-5 rounded-xl border border-line bg-card p-cp-4 sm:grid-cols-2 sm:p-cp-5">
-          <div className="flex flex-col justify-between gap-cp-5">
-            <div>
-              <p className="text-cp-small text-ink-soft">Plan</p>
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
-                <p className="text-cp-section-sm font-extrabold text-ink">{planName}</p>
-                {isRealPartner && <Badge>Partner</Badge>}
-              </div>
-              {isPartner && <p className="mt-1 text-cp-small font-bold text-ink">Free cookbooks are included too.</p>}
+      <div className="grid gap-cp-5 rounded-xl border border-line bg-card p-cp-4 sm:grid-cols-2 sm:p-cp-5">
+        <div className="flex flex-col justify-between gap-cp-5">
+          <div>
+            <p className="text-cp-small text-ink-soft">Plan</p>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
+              <p className="text-cp-section-sm font-extrabold text-ink">{planName}</p>
+              {isRealPartner && <Badge>Partner</Badge>}
             </div>
-            <div>
-              <dl className="flex flex-wrap gap-x-cp-6 gap-y-cp-3">
-                <div>
-                  <dt className="text-cp-small text-ink-soft">Status</dt>
-                  <dd className="mt-1 flex items-center gap-cp-2 text-cp-body font-bold text-ink">
-                    <span
-                      aria-hidden
-                      className={`h-2 w-2 shrink-0 rounded-full ${cancelled ? "bg-[var(--cp-ink-soft)]" : "bg-[var(--cp-accent)]"}`}
-                    />
-                    {cancelled ? "Cancelled" : "Active"}
-                  </dd>
-                </div>
-                {priceAmount && (
-                  <div>
-                    {/* What they pay, never today's price list. */}
-                    <dt className="text-cp-small text-ink-soft">Price</dt>
-                    <dd className="mt-1 text-cp-body font-bold text-ink">
-                      {priceAmount} <span className="font-semibold text-ink-soft">{proDetails.cycle === "annual" ? "/ year" : "/ month"}</span>
-                    </dd>
-                  </div>
-                )}
-                {dateFact && (
-                  <div>
-                    <dt className="text-cp-small text-ink-soft">{dateFact.label}</dt>
-                    <dd className="mt-1 text-cp-body font-bold text-ink">{dateFact.value}</dd>
-                  </div>
-                )}
-              </dl>
-              {granted && !proEndsFarOff && (
-                <p className="mt-cp-3 text-cp-small text-ink-soft">
-                  {`It's not a subscription, so nothing renews. Subscribe any time to keep ${planName} after that.`}
-                </p>
-              )}
-            </div>
+            {isPartner && <p className="mt-1 text-cp-small font-bold text-ink">Free cookbooks are included too.</p>}
           </div>
           <div>
-            <p className="text-cp-small text-ink-soft">Included in your plan</p>
-            <ul className="mt-cp-2 flex flex-col gap-cp-1">
-              {(proDetails.plan === "studio" ? STUDIO_BENEFITS : PRO_BENEFITS).map((benefit) => (
-                <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink">
-                  <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
-                  <span className="min-w-0 flex-1">{benefit}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-
-        {/* The actions for that situation. Changing plan, billing and
-            cancelling all happen in the billing portal (Manage subscription),
-            where the change is confirmed; an upgrade is the upgrade dialog. */}
-        <div className="flex flex-wrap gap-cp-2">
-          {proDetails.willRenew && subscribed ? (
-            <>
-              {/* No Cancel subscription button (Amelia, 2026-12-13): it opened
-                  the same portal as Manage, where cancelling is a further
-                  step, so a customer pressed it four times thinking it
-                  hadn't worked. Manage is the one door to the portal. */}
-              {proDetails.plan === "pro" && (
+            <dl className="flex flex-wrap gap-x-cp-6 gap-y-cp-3">
+              <div>
+                <dt className="text-cp-small text-ink-soft">Status</dt>
+                <dd className="mt-1 flex items-center gap-cp-2 text-cp-body font-bold text-ink">
+                  <span
+                    aria-hidden
+                    className={`h-2 w-2 shrink-0 rounded-full ${cancelled ? "bg-[var(--cp-ink-soft)]" : "bg-[var(--cp-accent)]"}`}
+                  />
+                  {cancelled ? "Cancelled" : "Active"}
+                </dd>
+              </div>
+              {priceAmount && (
+                <div>
+                  {/* What they pay, never today's price list. */}
+                  <dt className="text-cp-small text-ink-soft">Price</dt>
+                  <dd className="mt-1 text-cp-body font-bold text-ink">
+                    {priceAmount} <span className="font-semibold text-ink-soft">{proDetails.cycle === "annual" ? "/ year" : "/ month"}</span>
+                  </dd>
+                </div>
+              )}
+              {dateFact && (
+                <div>
+                  <dt className="text-cp-small text-ink-soft">{dateFact.label}</dt>
+                  <dd className="mt-1 text-cp-body font-bold text-ink">{dateFact.value}</dd>
+                </div>
+              )}
+            </dl>
+            {granted && !proEndsFarOff && (
+              <p className="mt-cp-3 text-cp-small text-ink-soft">
+                {`It's not a subscription, so nothing renews. Subscribe any time to keep ${planName} after that.`}
+              </p>
+            )}
+            {/* The actions for that situation. Changing plan, billing and
+                cancelling all happen in the billing portal (Manage subscription),
+                where the change is confirmed; an upgrade is the upgrade dialog. */}
+            <div className="mt-cp-4 flex flex-wrap gap-cp-2">
+              {proDetails.willRenew && subscribed ? (
+                <>
+                  {/* No Cancel subscription button (Amelia, 2026-12-13): it opened
+                      the same portal as Manage, where cancelling is a further
+                      step, so a customer pressed it four times thinking it
+                      hadn't worked. Manage is the one door to the portal. */}
+                  {proDetails.plan === "pro" && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-compact"
+                      disabled={openingPortal || proBusy}
+                      onClick={() => {
+                        track("paywall_viewed", { trigger: "account_menu" });
+                        setDialog("upgrade");
+                      }}
+                    >
+                      Upgrade to Studio
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={`btn btn-compact ${proDetails.plan === "pro" ? "btn-secondary" : "btn-primary"}`}
+                    disabled={openingPortal}
+                    onClick={() => {
+                      track("manage_subscription_clicked", {});
+                      void openBillingPortal();
+                    }}
+                  >
+                    Manage subscription
+                  </button>
+                </>
+              ) : cancelled ? (
                 <button
                   type="button"
                   className="btn btn-primary btn-compact"
                   disabled={openingPortal || proBusy}
                   onClick={() => {
-                    track("paywall_viewed", { trigger: "account_menu" });
-                    setDialog("upgrade");
-                  }}
-                >
-                  Upgrade to Studio
-                </button>
-              )}
-              <button
-                type="button"
-                className={`btn btn-compact ${proDetails.plan === "pro" ? "btn-secondary" : "btn-primary"}`}
-                disabled={openingPortal}
-                onClick={() => {
-                  track("manage_subscription_clicked", {});
-                  void openBillingPortal();
-                }}
-              >
-                Manage subscription
-              </button>
-              {proDetails.plan !== "pro" && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact"
-                  disabled={openingPortal}
-                  onClick={() => {
-                    track("manage_subscription_clicked", { intent: "change_plan" });
-                    void openBillingPortal();
-                  }}
-                >
-                  Switch to Pro
-                </button>
-              )}
-            </>
-          ) : cancelled ? (
-            <button
-              type="button"
-              className="btn btn-primary btn-compact"
-              disabled={openingPortal || proBusy}
-              onClick={() => {
-                track("resubscribe_clicked", {});
-                void openBillingPortal(() => setDialog("resubscribe"));
-              }}
-            >
-              {openingPortal || proBusy ? "Opening…" : "Resubscribe"}
-            </button>
-          ) : granted ? (
-            <>
-              {!proEndsFarOff && (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-compact"
-                  disabled={proBusy}
-                  onClick={() => {
                     track("resubscribe_clicked", {});
-                    setDialog("resubscribe");
+                    void openBillingPortal(() => setDialog("resubscribe"));
                   }}
                 >
-                  Subscribe to {planName}
+                  {openingPortal || proBusy ? "Opening…" : "Resubscribe"}
                 </button>
-              )}
-              {proDetails.plan === "pro" && (
-                <button
-                  type="button"
-                  className={`btn btn-compact ${proEndsFarOff ? "btn-primary" : "btn-secondary"}`}
-                  disabled={proBusy}
-                  onClick={() => {
-                    track("paywall_viewed", { trigger: "account_menu" });
-                    setDialog("upgrade");
-                  }}
-                >
-                  Upgrade to Studio
-                </button>
-              )}
-            </>
-          ) : null}
+              ) : granted ? (
+                <>
+                  {!proEndsFarOff && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-compact"
+                      disabled={proBusy}
+                      onClick={() => {
+                        track("resubscribe_clicked", {});
+                        setDialog("resubscribe");
+                      }}
+                    >
+                      Subscribe to {planName}
+                    </button>
+                  )}
+                  {proDetails.plan === "pro" && (
+                    <button
+                      type="button"
+                      className={`btn btn-compact ${proEndsFarOff ? "btn-primary" : "btn-secondary"}`}
+                      disabled={proBusy}
+                      onClick={() => {
+                        track("paywall_viewed", { trigger: "account_menu" });
+                        setDialog("upgrade");
+                      }}
+                    >
+                      Upgrade to Studio
+                    </button>
+                  )}
+                </>
+              ) : null}
+            </div>
+            {proDetails.willRenew && subscribed && openingPortal && (
+              <p className="mt-cp-2 text-cp-small text-ink-soft">Opening your billing page…</p>
+            )}
+          </div>
         </div>
-        {proDetails.willRenew && subscribed && openingPortal && (
-          <p className="text-cp-small text-ink-soft">Opening your billing page…</p>
-        )}
+        <div>
+          <p className="text-cp-small text-ink-soft">Included in your plan</p>
+          <ul className="mt-cp-2 flex flex-col gap-cp-1">
+            {(proDetails.plan === "studio" ? STUDIO_BENEFITS : PRO_BENEFITS).map((benefit) => (
+              <li key={benefit} className="flex items-start gap-cp-2 text-cp-caption text-ink-soft">
+                <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0" />
+                <span className="min-w-0 flex-1">{benefit}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     );
   }
