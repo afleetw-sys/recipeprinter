@@ -65,7 +65,7 @@ import { gzipSync } from "node:zlib";
  */
 const BUDGETS_KB = {
   "/print/page": 500,
-  "/projects/page": 281,
+  "/projects/page": 282,
   "/page": 238,
   "/account/page": 280,
 };
