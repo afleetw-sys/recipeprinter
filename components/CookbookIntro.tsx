@@ -56,10 +56,10 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
         <div className="flex flex-col items-center gap-cp-4 text-center sm:items-start sm:text-left">
           <div>
             <h2 id="rp-cookbook-start-heading" className="text-cp-dialog-title font-extrabold tracking-[-0.02em] text-ink">
-              Start with your favorites
+              You bring the recipes, we&rsquo;ll build the book.
             </h2>
             <p className="mt-cp-2 text-cp-body-lg leading-relaxed text-ink-soft">
-              Add your recipes and we&rsquo;ll automatically lay out your cookbook. Preview it for free.
+              Preview your cookbook for free, complete with a cover, table of contents and formatted recipe pages.
             </p>
           </div>
           <div className="flex flex-col items-center gap-cp-2 sm:items-start">
