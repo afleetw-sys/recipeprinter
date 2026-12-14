@@ -33,13 +33,14 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
         className="panel -mx-3 grid w-full overflow-hidden p-0 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:mx-0"
       >
         {/* A product picture, not a lifestyle photo (Amelia, 2026-12-14): a
-            real RecipePrinter cookbook on its own on a plain background. A
-            short strip on a phone, the full left column beside the words from
-            sm up. */}
-        <div className="relative aspect-[3/2] sm:aspect-auto sm:min-h-[300px]">
+            cookbook on its own on a plain background. The picture is portrait
+            with the book in its middle, so the box is square on a phone and
+            at least 360px tall beside the words from sm up: any shorter and
+            the crop clips the book's corners. */}
+        <div className="relative aspect-square sm:aspect-auto sm:min-h-[360px]">
           <Image
-            src="/images/cookbook-cover-wide.jpg"
-            alt="A printed spiral-bound RecipePrinter cookbook titled Our Family Cookbook, its cover a grid of home-cooked dishes."
+            src="/images/cookbook-apt-305-cover.webp"
+            alt="A hardcover cookbook titled Apt 305 Recipes, from Sarah, with a photo of three friends on the cover."
             fill
             sizes="(max-width: 639px) 100vw, 360px"
             className="object-cover"
