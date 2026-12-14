@@ -641,6 +641,19 @@
   border-radius: 16px;
   background: var(--cp-card);
 }
+/* Studio's card inside a cookbook (Amelia, 2026-12-14): the plan for what
+   they're making, on the premium tint so it's seen first. The rule between
+   its price and its list takes the same warm edge. */
+.plan-choice__card--featured {
+  border-color: var(--cp-premium-edge);
+  background: var(--cp-premium-soft);
+}
+.plan-choice__card--featured .plan-choice__rule {
+  border-color: var(--cp-premium-edge);
+}
+.plan-choice__card--featured .pro-plan-save-tag {
+  background: var(--cp-premium-bright);
+}
 .plan-choice__name {
   margin: 0;
   color: var(--cp-ink);
@@ -2351,6 +2364,24 @@
   .plan-pick__option.is-picked {
     border-color: var(--cp-selected-border);
     background: var(--cp-selected-fill);
+  }
+  /* Studio inside a cookbook (Amelia, 2026-12-14): the plan made for what
+     they're doing, set apart on the premium tint so it's seen first. Picked,
+     it keeps the tint and takes the selected border, so "picked" still reads
+     the same as on every other plan row. */
+  .plan-pick__option--featured {
+    border-color: var(--cp-premium-edge);
+    background: var(--cp-premium-soft);
+  }
+  .plan-pick__option--featured:hover {
+    border-color: var(--cp-premium);
+  }
+  .plan-pick__option--featured.is-picked {
+    border-color: var(--cp-selected-border);
+    background: var(--cp-premium-soft);
+  }
+  .plan-pick__option--featured .pro-plan-save-tag {
+    background: var(--cp-premium-bright);
   }
   .plan-pick__row {
     display: flex;

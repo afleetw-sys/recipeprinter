@@ -62,8 +62,13 @@ export function PlanPicker({
         {plans.map((plan) => {
           const { amount, note, was } = priceFor(plan);
           const picked = plan === selected;
+          // Inside a book, Studio is the plan for it: set apart, picked or not.
+          const featured = inBook && plan === "studio";
           return (
-            <div key={plan} className={`plan-pick__option${picked ? " is-picked" : ""}`}>
+            <div
+              key={plan}
+              className={`plan-pick__option${featured ? " plan-pick__option--featured" : ""}${picked ? " is-picked" : ""}`}
+            >
               <button
                 type="button"
                 role="radio"
