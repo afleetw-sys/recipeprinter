@@ -30,23 +30,21 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
     <div className="flex animate-fade-up flex-col items-center gap-cp-4">
       <section
         aria-labelledby="rp-cookbook-start-heading"
-        className="panel -mx-3 grid w-full overflow-hidden p-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:mx-0"
+        className="mt-cp-4 grid w-full items-center justify-center gap-cp-6 sm:grid-cols-[auto_minmax(0,26rem)] sm:gap-cp-7"
       >
-        {/* A product picture, not a lifestyle photo (Amelia, 2026-12-14): a
-            cookbook on its own on a plain background, small (Amelia,
-            2026-12-14): the picture has wide margins of its own background
-            round the book, so a 4:3 box on a phone and a third of the panel
-            beside the words both crop to background, never the book. */}
-        <div className="relative aspect-[4/3] sm:aspect-auto sm:min-h-[300px]">
+        {/* No panel round it (Amelia, 2026-12-14): the book is cut out, on a
+            transparent background, and stands on the page itself. Contained,
+            never cropped, so the whole cover always shows. */}
+        <div className="relative mx-auto aspect-[934/1116] h-[240px] sm:h-[300px]">
           <Image
-            src="/images/cookbook-apt-305-front.webp"
+            src="/images/cookbook-apt-305-cover-cutout.webp"
             alt="The front cover of a hardcover cookbook titled Apt 305 Recipes, from Sarah, with a photo of three friends."
             fill
-            sizes="(max-width: 639px) 100vw, 360px"
-            className="object-cover"
+            sizes="(max-width: 639px) 240px, 300px"
+            className="object-contain"
           />
         </div>
-        <div className="flex flex-col items-start justify-center gap-cp-4 p-cp-5 sm:p-cp-7">
+        <div className="flex flex-col items-center gap-cp-4 text-center sm:items-start sm:text-left">
           <div>
             <h2 id="rp-cookbook-start-heading" className="text-cp-dialog-title font-extrabold tracking-[-0.02em] text-ink">
               Start with your favorites
@@ -55,7 +53,7 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
               Add your recipes and we&rsquo;ll automatically lay out your cookbook. Preview it for free.
             </p>
           </div>
-          <div className="flex flex-col items-start gap-cp-2">
+          <div className="flex flex-col items-center gap-cp-2 sm:items-start">
             <button
               type="button"
               className="btn btn-primary"
@@ -96,8 +94,8 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
           </Dialog>
         )}
       </section>
-      {/* Under the panel, not in it (Amelia, 2026-12-14): the panel is what
-          to do; this is what it costs. */}
+      {/* Under the empty state, not beside its buttons (Amelia, 2026-12-14):
+          the empty state is what to do; this is what it costs. */}
       <p className="rp-cookbook-page__price text-center text-cp-small text-ink-soft">
         {STUDIO_LIVE ? <StudioCookbookPrice variant="line" /> : (<>
         <b className="font-semibold text-ink">
