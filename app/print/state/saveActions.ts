@@ -19,6 +19,7 @@ import { type PendingSave } from "@/lib/printSave";
 import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
 import { PROJECT_SIZE_WARNING_BYTES } from "@/lib/projectCapacity";
 import { hasSomethingToSave } from "@/lib/printAutosave";
+import { saveTarget } from "@/lib/book/identity";
 import { User } from "firebase/auth";
 import { useBookIdentityStore, useBookSettingsStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useSaveStateStore } from "./stores";
 
@@ -27,18 +28,17 @@ export interface SaveActionsDeps {
   photoScale: 1 | 1.1 | 0.9;
   cookPilotUser: User | null;
   cookbookProjectId: string;
-  accountProjectId: string | null;
   cookbookMode: boolean;
   sections: Section[];
   saveFollowUp: { armThroughSignIn: (projectId: string) => void; armUntilAttached: () => void; cancel: () => void; };
 }
 
-export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookProjectId, accountProjectId, cookbookMode, sections, saveFollowUp }: SaveActionsDeps) {
+export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookProjectId, cookbookMode, sections, saveFollowUp }: SaveActionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setCookPilotLoginReason, setShowCookPilotLogin } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const identity = useBookIdentityStore();
-  const { savedProjectIdRef, projectRevisionRef, projectAttachChecked, setLastSavedAt, savedProjectId } = useBookIdentityStore();
+  const { projectAttachChecked, setLastSavedAt, savedProjectId } = identity;
   const { setSaveStatus, lastAttemptedFingerprintRef, saveInFlightRef, queuedSaveRef, adoptionOverwriteApprovedRef, saveGenerationRef, lastSavedCookbookModeRef, lastSavedFingerprintRef, saveStatus } = useSaveStateStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardSize, template, doubleSided, showPhoto, showSourceUrl, showDescription, showCutLines, themeLooks } = useBookSettingsStore();
@@ -64,7 +64,7 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
   }
   function currentProject(idOverride?: string): PrintProject | null {
     if (!cookPilotUser || !items) return null;
-    const projectId = idOverride ?? savedProjectIdRef.current ?? cookbookProjectId ?? accountProjectId;
+    const projectId = idOverride ?? identity.saveTargetFor(cookbookProjectId);
     // A cookbook is kept even before its first recipe (lib/printAutosave).
     if (!hasSomethingToSave({ itemCount: items.length, cookbook: cookbookMode })) return null;
     // Cover, front matter, kind and the book's own settings all come from the
@@ -95,7 +95,7 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       ownerUid: cookPilotUser.uid,
       title: defaultTitle,
       sections,
-      revision: projectRevisionRef.current,
+      revision: identity.revision(),
     });
   }
   /**
@@ -201,8 +201,6 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
         saveInFlight: saveInFlightRef,
         saveGeneration: saveGenerationRef,
         queuedSave: queuedSaveRef,
-        projectRevision: projectRevisionRef,
-        savedProjectId: savedProjectIdRef,
         lastSavedCookbookMode: lastSavedCookbookModeRef,
         lastSavedFingerprint: lastSavedFingerprintRef,
       },
@@ -220,7 +218,8 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
           noteBookSave(true);
         }
       },
-      setSavedProjectId: identity.noteSaved,
+      attachedId: identity.attachedId,
+      noteSaved: identity.noteSaved,
       adoptUploadedPhotos: (uploaded) => queue.adoptUploadedPhotos(uploaded),
       adoptUploadedMetaPhotos: (uploaded) => projectMeta.adoptUploadedPhotoUrls(uploaded),
       // Read live: a write that lands late must compare against the book the
@@ -249,9 +248,10 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
    * the one prompt the app shows about losing work answered neither way.
    *
    * The working copy's own id is the destination adoption was writing to, which
-   * makes it the document under discussion.
+   * makes it the document under discussion: the save target
+   * (`lib/book/identity.ts`), as last rendered.
    */
-  const conflictProjectId = savedProjectId ?? cookbookProjectId;
+  const conflictProjectId = saveTarget({ attachedId: savedProjectId }, cookbookProjectId);
   /**
    * Conflict recovery. Two tabs on one project, or a toggle in one while the
    * other saves, and the second write finds a revision it didn't expect.
@@ -273,7 +273,7 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       // whose result is discarded a line later.
       const remote = await loadPrintProjectHead(cookPilotUser.uid, conflictProjectId);
       identity.rereadRevision(cookPilotUser.uid, Number(remote?.revision ?? 0));
-      rememberWorkingBase(conflictProjectId, projectRevisionRef.current);
+      rememberWorkingBase(conflictProjectId, identity.revision());
       lastAttemptedFingerprintRef.current = null;
       // A conflict raised by ADOPTION leaves no save identity to advance — not
       // having one is what sent the save down that path — so the retry goes
