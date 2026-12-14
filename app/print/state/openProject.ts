@@ -14,7 +14,7 @@ import { isBookPage } from "@/lib/bookPages";
 import { savedProjectOpensAsCookbook, metaFromProject, loadPrintProject, loadPrintProjectHead } from "@/lib/printProjects";
 import { loadLocalProject, workingCopyAsProject } from "@/lib/localProjects";
 import { newerLocalCopy, refusedLocalCopy } from "@/lib/unsavedLocalCopy";
-import { markWorkingCopyEdited, rememberWorkingBase, unsavedEditsBase } from "@/lib/workingBase";
+import { markWorkingCopyEdited, reattachRevision, rememberWorkingBase } from "@/lib/workingBase";
 import { importsKnownUnlimited } from "@/lib/importMeter";
 import { captureImportStartsFresh } from "@/lib/recipePrinterPurchases";
 import { track } from "@/lib/analytics";
@@ -302,17 +302,20 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
         // marked unsaved and are written against the version they were made
         // from: if the account has moved on since, that is the conflict prompt,
         // not an overwrite.
-        const unsavedFrom = unsavedEditsBase(head.id);
-        if (unsavedFrom !== null) {
-          identity.attach(account, head.id, unsavedFrom, "reattached_unsaved", head.updatedAt ?? null);
+        const { revision, unsaved } = reattachRevision(head.id, head.revision);
+        if (unsaved) {
+          identity.attach(account, head.id, revision, "reattached_unsaved", head.updatedAt ?? null);
           // Null, not LOADED_BASELINE: the live document differs from what the
           // account holds, so the autosave writes it.
           lastSavedFingerprintRef.current = null;
           lastSavedCookbookModeRef.current = cookbookMode;
           return;
         }
-        identity.attach(account, head.id, head.revision, "reattached", head.updatedAt ?? null);
-        rememberWorkingBase(head.id, head.revision);
+        // At the revision this copy was last saved as, which is older than the
+        // account's when another tab has saved since: then its next save asks
+        // ("Newer version found") instead of writing over that one.
+        identity.attach(account, head.id, revision, "reattached", head.updatedAt ?? null);
+        rememberWorkingBase(head.id, revision);
         // The other reattach path (the `?project=` loader above) sets these
         // same three right after finding its match; this one didn't, which
         // is the whole bug report — a refresh restored the ID (autosave
