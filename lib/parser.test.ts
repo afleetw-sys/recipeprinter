@@ -771,3 +771,58 @@ describe("a refusal because this browser couldn't pass App Check", () => {
     }
   });
 });
+
+// 2026-12-13 22:48 ET: the OpenAI credits ran out. Every import that needed the
+// AI failed upstream, and cooks were told to try fewer photos or that there was
+// no recipe, though nothing they sent was wrong. A billing or availability
+// failure upstream is our outage, on every import path and in every wording it
+// has arrived in: the provider's own quota sentence, and CookPilot's
+// ai-unavailable answer (PR 18).
+describe("an upstream billing or AI availability failure", () => {
+  const imports: Array<[string, () => Promise<unknown>]> = [
+    ["a link", () => parseUrlAll("example-blog.org/stew")],
+    ["pasted text", () => parseText("Ingredients\n2 cups flour\nInstructions\nBake it.")],
+    ["photos", () => parseImages(["data:image/jpeg;base64,AAAA"])],
+    ["a PDF", () => parseImages(["data:image/jpeg;base64,AAAA"], { fromPdf: true })],
+  ];
+  const outages: Array<[string, Error]> = [
+    [
+      "OpenAI out of credit, as resource-exhausted",
+      Object.assign(new Error("429 You exceeded your current quota, please check your plan and billing details."), {
+        code: "functions/resource-exhausted",
+      }),
+    ],
+    [
+      "OpenAI out of credit, as internal",
+      Object.assign(new Error("Error: 429 insufficient_quota"), { code: "functions/internal" }),
+    ],
+    [
+      "OpenAI billing limit",
+      Object.assign(new Error("Billing hard limit has been reached"), { code: "functions/unavailable" }),
+    ],
+    [
+      "CookPilot ai-unavailable",
+      Object.assign(new Error("Our recipe reader isn't responding right now, so we couldn't finish reading this."), {
+        code: "functions/unavailable",
+        details: { reason: "ai-unavailable", category: "backend_unavailable", final: false },
+      }),
+    ],
+  ];
+
+  it("is reported as our outage, never as the cook's input", async () => {
+    for (const [path, run] of imports) {
+      for (const [what, raw] of outages) {
+        // A link goes to the route first; with the route unreachable the
+        // callable is the one that answers.
+        vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+        callable.mockReset();
+        callable.mockRejectedValue(raw);
+
+        const failure = (await run().catch((err: unknown) => err)) as ImportError;
+
+        expect(failure, `${path}: ${what}`).toBeInstanceOf(ImportError);
+        expect(failure.code, `${path}: ${what}`).toBe("backend_unavailable");
+      }
+    }
+  });
+});
