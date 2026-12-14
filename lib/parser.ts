@@ -238,13 +238,15 @@ function tookTooLong(meta?: ImportErrorMeta): ImportError {
 
 /**
  * The SDK's answer when its fetch never got a response: status 0, which it
- * reports as code `internal` with the lowercase message "internal". A phone
- * losing signal mid-upload lands here. A function that actually crashed
- * answers {status: "INTERNAL"} and arrives UPPERCASE, so it is not this.
+ * reports as code `internal` with the lowercase message "internal [0]" (the
+ * SDK appends the HTTP status; older versions sent the bare word). A phone
+ * losing signal mid-upload, or Safari suspending the tab while the cook picks
+ * the next photo, lands here. A function that actually crashed answers
+ * {status: "INTERNAL"} and arrives UPPERCASE ("INTERNAL [500]"), so it is not this.
  */
 function isDroppedConnection(err: unknown): boolean {
   const { code, message } = errorParts(err);
-  return code.includes("internal") && message === "internal";
+  return code.includes("internal") && /^internal(?: \[0\])?$/.test(message);
 }
 
 /**
@@ -284,6 +286,10 @@ function friendlyError(
   return new ImportError(friendly.message, friendly.code, { ...friendly.meta, errorDetail });
 }
 
+/** An AI provider's own billing or quota refusal, in the wordings it has used. */
+const UPSTREAM_BILLING =
+  /exceeded your current quota|insufficient_quota|billing (hard )?limit|credit balance|out of credits?/i;
+
 /** Our side failed, so there's nothing for the cook to change but the moment. */
 const UNAVAILABLE_COPY = "Something went wrong on our end. Try again in a minute.";
 
@@ -317,7 +323,13 @@ function classifyError(
   // cook to re-shoot a perfectly good photo is actively wrong.
   // Pro and Studio's photo fair use: a daily pace, not a bad input or Pro.
   const fairUse = code.includes("resource-exhausted") ? imageFairUseDetails(err) : null;
-  if (fairUse) return new ImportError(imageFairUseMessage(fairUse), "rate_limited");
+  // Tagged so the failure event says it was fair use, not the hourly limit.
+  if (fairUse) return new ImportError(imageFairUseMessage(fairUse), "rate_limited", { cookPilotReason: "image_fair_use_limit" });
+  // Our AI provider out of credit or over its own limit (2026-12-13). It has
+  // arrived as resource-exhausted, internal and unavailable, so it is matched
+  // by wording before any code: as resource-exhausted it read as "try fewer
+  // photos", as unavailable it could read as no recipe. Waiting is the fix.
+  if (UPSTREAM_BILLING.test(message)) return new ImportError(unavailableCopy, "backend_unavailable");
   if (code.includes("resource-exhausted") && /limit|per hour/i.test(message)) {
     // The photo-import limit says how many the hour allowed and when it
     // resets, so the cook hears exactly that instead of "a little while".
@@ -725,9 +737,11 @@ export async function parseImages(
  * a third of the recipe missing.
  *
  * These characters arrive constantly — iOS autocorrect turns `1/2` into
- * `\u00bd` as you type, and most recipe sites publish them. Rewriting them before
- * the text is sent is lossless (\u00bd and 1/2 are the same quantity) and does not
- * need CookPilot to ship anything.
+ * `\u00bd` as you type, and most recipe sites publish them.
+ *
+ * Only the Paprika import uses this now, for lines it reads itself. Pasted
+ * text goes to CookPilot as typed (`parseText`): CookPilot reads the glyphs,
+ * and rewriting them changed the cook's ½ into 1/2 on their card.
  *
  * `1\u00bd` becomes `1 1/2`, not `11/2`: a digit immediately before the glyph is
  * a whole number, and running them together would silently multiply the
@@ -811,7 +825,10 @@ export function titleOnlyPaste(rawText: string): string | null {
 }
 
 export async function parseText(rawText: string, opts?: { importId?: string }): Promise<Recipe> {
-  const text = normalizeFractions(rawText);
+  // As typed. This used to go through `normalizeFractions` first, so a cook
+  // who typed ½ got 1/2 back on their card. CookPilot reads ½, 1½ and 1⁄2 now
+  // and keeps them as written (checked 2026-12-14).
+  const text = rawText;
   const readPastedText = (words: string) => readPastedTextOnce(words, opts?.importId);
   try {
     const data = await readPastedText(text);

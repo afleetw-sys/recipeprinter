@@ -1,8 +1,8 @@
 "use client";
 
 import { STUDIO_LIVE } from "@/lib/studioProduct";
-import type { PlanId } from "@/lib/access/plans";
-import { TOPBAR_IN_BOOK_TRIGGER } from "@/lib/upgradeOffer";
+import type { PlanId, Place } from "@/lib/access/plans";
+import { headerUpgradeShown, TOPBAR_IN_BOOK_TRIGGER } from "@/lib/upgradeOffer";
 
 /**
  * The print page's header controls (the `header` feature,
@@ -14,7 +14,7 @@ import { SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
 import { projectDisplayTitle } from "@/lib/project";
 import { track } from "@/lib/analytics";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
-import { PrintMoreMenu } from "@/components/print/PrintMoreMenu";
+import { type FoldedSave, PrintMoreMenu } from "@/components/print/PrintMoreMenu";
 import { SaveCloudButton } from "@/components/print/SaveCloudButton";
 import { User } from "firebase/auth";
 import { useBookIdentityStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useSaveStateStore } from "@/app/print/state/stores";
@@ -33,11 +33,13 @@ export interface HeaderControlsDeps {
   onPaidPlan: boolean;
   /** The plan the account is on (lib/access/plans.ts `planOf`). */
   currentPlan: PlanId;
+  /** Cards, or this book and whether it's bought (lib/access/plans.ts). */
+  place: Place;
   saleLive: boolean;
   openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, onPaidPlan, currentPlan, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, onPaidPlan, currentPlan, place, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cookPilotLoginReason } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -126,13 +128,17 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
         // The name it goes by in Projects. Renaming sets the project's own
         // name and leaves a cookbook's cover alone; autosave carries it to the
         // account like any other edit.
-        name={projectDisplayTitle(projectMeta.meta, items?.find((item) => item.recipe)?.recipe?.title)}
-        onRename={(name) => {
-          projectMeta.setProjectTitle(name);
-          track("project_renamed", { from: "project", kind: cookbookMode ? "cookbook" : "printProject" });
-        }}
+        name={projectName()}
+        onRename={renameProject}
       />
     );
+  }
+  function projectName() {
+    return projectDisplayTitle(projectMeta.meta, items?.find((item) => item.recipe)?.recipe?.title);
+  }
+  function renameProject(name: string) {
+    projectMeta.setProjectTitle(name);
+    track("project_renamed", { from: "project", kind: cookbookMode ? "cookbook" : "printProject" });
   }
   /** Whole-job actions the "⋯" holds besides folded undo and redo. */
   const printAsCardsOffered = cookbookMode && recipeCount > 0;
@@ -141,11 +147,12 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    * cards, and on a phone, undo and redo when they don't fit. Only drawn when
    * it has one of those to hold; saving is the cloud beside it.
    */
-  function renderMoreMenu(size: "header" | "compact", historyFolded = false) {
-    if (!historyFolded && !printAsCardsOffered && !makeCookbookOffered) return null;
+  function renderMoreMenu(size: "header" | "compact", historyFolded = false, save?: FoldedSave) {
+    if (!save && !historyFolded && !printAsCardsOffered && !makeCookbookOffered) return null;
     return (
       <PrintMoreMenu
         size={size}
+        save={save}
         printAsCards={printAsCardsOffered ? () => openPrintAsCards() : undefined}
         makeCookbook={makeCookbookOffered ? openMakeCookbook : undefined}
         history={
@@ -161,8 +168,27 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
       />
     );
   }
-  /** The phone bar: the same save cloud as the desktop header, then the "⋯". */
+  /**
+   * The phone bar: the same save cloud as the desktop header, then the "⋯".
+   * When the Upgrade crown is in the bar too, a saved (or saving) project's
+   * cloud folds into the "⋯" instead (Amelia, 2026-12-14): the bar has no
+   * room for both. Save and a failed save stay out, since they need pressing.
+   */
   function renderPhoneSaveControl(historyFolded: boolean) {
+    const failed = Boolean(saveStatus && SAVE_FAILURES.has(saveStatus));
+    const saving = saveStatus === "saving";
+    if (headerUpgradeShown(currentPlan, place, onPaidPlan) && !failed && (saving || savedToProfile)) {
+      return (
+        <>
+          {renderMoreMenu("compact", historyFolded, {
+            saving,
+            savedAt: lastSavedAt,
+            name: projectName(),
+            onRename: renameProject,
+          })}
+        </>
+      );
+    }
     return (
       <>
         {renderSaveControl("compact")}
@@ -185,7 +211,7 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    * is actually active; the point is to be found, not to nag someone who
    * already bought it.
    *
-   * Also hidden in cookbook mode. Pro and cookbook are two separate
+   * Before Studio, also hidden in cookbook mode. Pro and cookbook are two separate
    * purchases — `computeProLocks` already waives every theme, card-size and
    * multi-recipe gate the moment `cookbookMode` is true, so there is nothing
    * left in here for Pro to unlock. A cook who owns neither would otherwise
@@ -198,9 +224,8 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
     // Pro and Studio for a free account, on cards or in a book (a book now
     // has something to unlock); Studio for a Pro member making a book; and
     // nothing for a Studio member.
-    if (STUDIO_LIVE) {
-      if (currentPlan === "studio" || (currentPlan === "pro" && !cookbookMode)) return null;
-    } else if (cookbookMode || onPaidPlan) return null;
+    // Never inside a book they've bought: see `headerUpgradeShown`.
+    if (!headerUpgradeShown(currentPlan, place, onPaidPlan)) return null;
     const topbarTrigger = STUDIO_LIVE && cookbookMode ? TOPBAR_IN_BOOK_TRIGGER : "topbar_button";
     const label = saleLive ? "Claim offer" : STUDIO_LIVE ? "Upgrade" : "Upgrade to Pro";
     // The crown alone on a phone, the size of the buttons beside it: the bar

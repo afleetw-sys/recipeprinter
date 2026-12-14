@@ -28,6 +28,7 @@ export function useFloatingBarPlacement({
   observe,
   active,
   dockAboveKeyboard = false,
+  keyless = false,
 }: {
   barRef: RefObject<HTMLElement | null>;
   /** The rect the bar hangs off, read fresh on every placement. */
@@ -46,6 +47,12 @@ export function useFloatingBarPlacement({
       (a hardware keyboard, or none yet). Never with a mouse or trackpad: a
       pinch-zoomed Mac shrinks the visual viewport like a keyboard does. */
   dockAboveKeyboard?: boolean;
+  /** What the bar is for takes no keyboard (words with no field of their
+      own, like a book's contents, focused only so the bar can size them).
+      Docked, it waited for a keyboard that never comes, so a phone never
+      showed it (Amelia, 2026-12-14). It sits at the foot of the screen
+      instead, above the phone's own bottom bar. */
+  keyless?: boolean;
 }) {
   const place = useCallback(() => {
     const bar = barRef.current;
@@ -62,10 +69,15 @@ export function useFloatingBarPlacement({
       !phone && window.matchMedia("(pointer: coarse)").matches && readKeyboard().open;
     if (dockAboveKeyboard && (phone || touchKeyboard)) {
       bar.setAttribute("data-docked", "");
-      if (!touchKeyboard && !readKeyboard().open) {
+      const keyboardUp = touchKeyboard || readKeyboard().open;
+      if (!keyboardUp && !keyless) {
         bar.style.visibility = "hidden";
         return;
       }
+      // With no keyboard, the floor is the phone's bottom bar, if it is up.
+      const bottomBar = keyboardUp ? null : document.querySelector(".recipe-mobile-actions")?.getBoundingClientRect();
+      const floor =
+        bottomBar && bottomBar.height > 0 ? Math.min(viewHeight, bottomBar.top - viewTop) : viewHeight;
       // The bottom of what is visible is the top of the keyboard, whichever
       // way the browser makes room for it (lib/keyboard.ts).
       //
@@ -81,7 +93,7 @@ export function useFloatingBarPlacement({
       const pageLeft = viewport?.pageLeft ?? window.scrollX + viewLeft;
       bar.style.position = "absolute";
       bar.style.left = `${pageLeft + Math.max(MARGIN, (viewWidth - docked.width) / 2)}px`;
-      bar.style.top = `${pageTop + viewHeight - docked.height - MARGIN}px`;
+      bar.style.top = `${pageTop + floor - docked.height - MARGIN}px`;
       bar.style.visibility = "visible";
       return;
     }
@@ -123,7 +135,7 @@ export function useFloatingBarPlacement({
       Math.min(top, viewTop + viewHeight - self.height - MARGIN),
     )}px`;
     bar.style.visibility = "visible";
-  }, [barRef, getAnchorRect, dockAboveKeyboard]);
+  }, [barRef, getAnchorRect, dockAboveKeyboard, keyless]);
 
   // Before paint, so the bar is never seen at the top-left corner it renders at.
   useLayoutEffect(place);

@@ -587,6 +587,29 @@
   font-weight: 850;
   line-height: 1.2;
 }
+/* Step 4 for a Studio member (CookbookWelcomeDialog): what the plan they
+   have includes, on the same light gray as the price box it replaces. */
+.cookbook-tour__unlocked {
+  margin-top: 18px;
+  padding: var(--cp-space-3) var(--cp-space-4);
+  border-radius: 12px;
+  background: var(--cp-surface-muted);
+}
+.cookbook-tour__unlocked ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cp-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cookbook-tour__unlocked li {
+  display: flex;
+  gap: var(--cp-space-2);
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  line-height: 1.4;
+}
 .cookbook-tour__note {
   margin: 10px 0 0;
   color: var(--cp-ink-soft);
@@ -696,6 +719,26 @@
   border: 1px solid var(--cp-line);
   border-radius: 16px;
   background: var(--cp-card);
+}
+/* Studio's card inside a cookbook (Amelia, 2026-12-14): the plan for what
+   they're making, on the premium tint so it's seen first. The rule between
+   its price and its list takes the same warm edge. */
+.plan-choice__card--featured {
+  border-color: var(--cp-premium-edge);
+  background: var(--cp-premium-soft);
+}
+.plan-choice__card--featured .plan-choice__rule {
+  border-color: var(--cp-premium-edge);
+}
+/* Readable, not a badge: the micro size every other tag uses was about
+   10px, too small to read for anyone zoomed or with low vision. Dark ink on
+   the gold is over 7:1. */
+.plan-choice__card--featured .pro-plan-save-tag {
+  padding: calc(var(--cp-space-1) / 2) var(--cp-space-2);
+  background: var(--cp-premium-bright);
+  font-size: var(--cp-fs-caption);
+  font-weight: 700;
+  white-space: nowrap;
 }
 .plan-choice__name {
   margin: 0;
@@ -2468,6 +2511,28 @@
   .plan-pick__option.is-picked {
     border-color: var(--cp-selected-border);
     background: var(--cp-selected-fill);
+  }
+  /* Studio inside a cookbook (Amelia, 2026-12-14): the plan made for what
+     they're doing, set apart on the premium tint so it's seen first. Picked,
+     it keeps the tint and takes the selected border, so "picked" still reads
+     the same as on every other plan row. */
+  .plan-pick__option--featured {
+    border-color: var(--cp-premium-edge);
+    background: var(--cp-premium-soft);
+  }
+  .plan-pick__option--featured:hover {
+    border-color: var(--cp-premium);
+  }
+  .plan-pick__option--featured.is-picked {
+    border-color: var(--cp-selected-border);
+    background: var(--cp-premium-soft);
+  }
+  .plan-pick__option--featured .pro-plan-save-tag {
+    padding: calc(var(--cp-space-1) / 2) var(--cp-space-2);
+    background: var(--cp-premium-bright);
+    font-size: var(--cp-fs-caption);
+    font-weight: 700;
+    white-space: nowrap;
   }
   .plan-pick__row {
     display: flex;

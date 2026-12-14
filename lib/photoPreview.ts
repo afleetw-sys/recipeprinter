@@ -100,18 +100,6 @@ function previewOf(url: string | undefined | null, olderPhotos: boolean): string
 }
 
 /**
- * Every stored object that goes when the photo at `url` is deleted: the photo
- * and its preview, if it may have one. An older photo's preview is included
- * whether or not this build asks for it (the switch above): the backfill may
- * have made one, and left behind it would still open with the deleted photo's
- * token. Deleting a preview that was never made is a harmless not-found.
- */
-export function photoObjectsToDelete(url: string): string[] {
-  const preview = previewOf(url, true);
-  return preview ? [url, preview] : [url];
-}
-
-/**
  * Where a photo is being drawn, when it isn't a page the cook sees at full
  * size: `"preview"` inside a miniature (PageRail's and MobilePagesPanel's
  * thumbnails), `"measure"` inside the hidden copies that measure a recipe's

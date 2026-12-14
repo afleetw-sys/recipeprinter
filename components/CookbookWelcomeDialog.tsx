@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { getImageProps } from "next/image";
 import { Dialog } from "@/components/Dialog";
 import { PartnerCookbookPrice } from "@/components/PartnerCookbookPrice";
-import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import type { CoverConfig } from "@/types/recipe";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { track } from "@/lib/analytics";
@@ -90,6 +90,22 @@ const STUDIO_LAST_STEP: TourStep = {
   title: "Create your cookbook with Studio",
   body: "Download a print-ready PDF to print at home, at a copy shop, or through Lulu or Blurb.",
 };
+/**
+ * The same step for someone who already has Studio (Amelia, 2026-12-14, her
+ * wording): not a pitch with "Included" where the price was, but that they're
+ * ready, and what the plan they have gives them, line by line.
+ */
+const STUDIO_MEMBER_LAST_STEP: TourStep = {
+  ...TOUR_STEPS[TOUR_STEPS.length - 1],
+  title: "You're ready to make your cookbook!",
+  body: "With Studio, you can create as many cookbooks as you like and customize every page.",
+};
+const STUDIO_MEMBER_HAS = [
+  "Unlimited recipe imports",
+  "Full cookbook designer",
+  "Unlimited print-ready PDF downloads",
+] as const;
+const STUDIO_MEMBER_PRINT = "Print at home, at a local print shop, or through Lulu or Blurb.";
 const STUDIO_INCLUDES = "Full cookbook designer, unlimited recipe imports and all Pro benefits.";
 const STUDIO_REMINDER = "When you download your cookbook, we'll remind you that you can switch plans or cancel.";
 
@@ -220,7 +236,8 @@ export function CookbookWelcomeDialog({
   function renderWords(at: number) {
     const end = at === LAST;
     const sEnd = end && STUDIO_LIVE && !partner;
-    const words = sEnd ? STUDIO_LAST_STEP : TOUR_STEPS[at];
+    const member = sEnd && studioMode === "included";
+    const words = member ? STUDIO_MEMBER_LAST_STEP : sEnd ? STUDIO_LAST_STEP : TOUR_STEPS[at];
     return (
       <>
             <p className="cookbook-tour__count">
@@ -230,15 +247,24 @@ export function CookbookWelcomeDialog({
             <p className="cookbook-tour__body">{words.body}</p>
 
             {end && partner && <PartnerCookbookPrice />}
-            {sEnd && (
+            {member && (
+              <div className="cookbook-tour__unlocked">
+                <ul>
+                  {STUDIO_MEMBER_HAS.map((line) => (
+                    <li key={line}>
+                      <CheckIcon size={ICON_SIZE.xs} className="mt-[4px] shrink-0" aria-hidden />
+                      <span>{line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {member && <p className="cookbook-tour__note">{STUDIO_MEMBER_PRINT}</p>}
+            {sEnd && !member && (
               <div className="cookbook-tour__price">
-                {studioMode === "included" ? (
-                  <p className="cookbook-tour__amount">Included in your plan</p>
-                ) : (
-                  <p className="cookbook-tour__amount">
-                    {studioMonthly} <span className="cookbook-tour__per">/ month</span>
-                  </p>
-                )}
+                <p className="cookbook-tour__amount">
+                  {studioMonthly} <span className="cookbook-tour__per">/ month</span>
+                </p>
                 <p>{STUDIO_INCLUDES}</p>
                 {studioMode === "grandfathered" && <p>Or buy this cookbook once for {local(price)}.</p>}
               </div>
@@ -319,18 +345,20 @@ export function CookbookWelcomeDialog({
           <div className="cookbook-tour__actions">
             {pitch ? (
               <>
+                {/* Looking around is the way on, Studio the offer beside it
+                    (Amelia, 2026-12-14). */}
+                <button type="button" className="btn btn-primary cookbook-tour__start" onClick={onLookAround}>
+                  Look around first
+                </button>
                 <button
                   type="button"
-                  className="btn btn-primary cookbook-tour__start"
+                  className="btn btn-secondary"
                   onClick={() => {
                     track("cookbook_onboarding_get_studio", { hasRecipes });
                     onGetStudio?.();
                   }}
                 >
                   Get Studio
-                </button>
-                <button type="button" className="btn btn-ghost" onClick={onLookAround}>
-                  Look around first
                 </button>
               </>
             ) : atEnd ? (

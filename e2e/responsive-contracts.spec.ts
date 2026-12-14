@@ -157,6 +157,9 @@ test("the settings panel: a column when there's room, over the page when there i
   await toggle.click();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(panel).toBeVisible();
+  // A column again, not the still-open overlay: "visible" is true of both, and
+  // CI's WebKit can take longer than the next resize to report the crossing.
+  await expect.poll(() => panel.evaluate((el) => getComputedStyle(el).position)).toBe("static");
   await page.setViewportSize({ width: 1000, height: 800 });
   await expect(panel).toBeHidden();
   // The phone layout has no corner button.

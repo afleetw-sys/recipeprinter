@@ -160,6 +160,9 @@ export default defineConfig({
         RECIPEPRINTER_PARSER_SECRET: PARSER_SECRET,
         // Lets this build serve /print/harness, which 404s in production.
         LAYOUT_HARNESS: "1",
+        // See next.config.mjs: Next's resizer hangs an image for good after
+        // one browser drops it, and every page showing it then never loads.
+        E2E_UNOPTIMIZED_IMAGES: "1",
       },
       // Never reused: a server started some other way would carry the real
       // settings from .env.local, and an import test would bill the real parser.

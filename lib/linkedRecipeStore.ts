@@ -297,12 +297,3 @@ export async function leaveLinkedRecipes(uid: string, projectId: string): Promis
   await reconcileLinkedRecipes(uid, projectId, []);
 }
 
-/** Every photo a linked recipe record holds, so deleting a project never
-    deletes a photo another project is about to take from its record. */
-export async function linkedRecipePhotoUrls(uid: string): Promise<string[]> {
-  const { fs, db } = await firestore();
-  const snap = await fs.getDocsFromServer(fs.collection(db, ...recipePrinterLinkedRecipesPath(uid)));
-  return snap.docs
-    .map((docSnap) => asRecord(docSnap.data())?.recipe.image)
-    .filter((url): url is string => Boolean(url));
-}

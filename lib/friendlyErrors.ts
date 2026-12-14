@@ -11,8 +11,18 @@ import { normalizeHost } from "@/lib/url";
 export function errorParts(error: unknown): { code: string; message: string } {
   return {
     code: (error as { code?: string })?.code ?? "",
-    message: error instanceof Error ? error.message : String(error || ""),
+    message: withoutHttpStatus(error instanceof Error ? error.message : String(error || "")),
   };
+}
+
+/**
+ * The Firebase Functions SDK ends every error it builds from a backend answer
+ * with the HTTP status ("…paste one recipe at a time. [400]"). CookPilot writes
+ * those sentences for the cook, and a status code means nothing to them, so it
+ * comes off wherever a message is read. The `code` still says what happened.
+ */
+function withoutHttpStatus(message: string): string {
+  return message.replace(/\s*\[\d{3}\]$/, "");
 }
 
 /**

@@ -32,7 +32,9 @@ import {
   meterUnchecked,
   isRecipeAppPick,
   meterGateFor,
+  importsLeftFor,
   rememberedImportUsage,
+  reservationCounts,
   type ImportUsage,
   meterImportedFields,
   meterMsOf,
@@ -499,6 +501,36 @@ function extraItemsFor(base: QueueItem | undefined, fallbackSource: string, reci
     recipe,
     addedAt: Date.now(),
   }));
+}
+
+/**
+ * Puts the second recipe on of one import on record as imports of their own:
+ * a roundup that adds four uses four free imports, not one (Amelia,
+ * 2026-12-14). The first is the import's own reservation. One at a time, so
+ * the server counts them in order, and none past a refusal. Each is keyed on
+ * the import's link or paste plus the recipe, so adding the same recipe from
+ * the same page again later is a repeat, as it is for a single-recipe link.
+ * Fire and forget, like `settleImport`: the recipes are already on the page.
+ */
+function countExtraImports(
+  importId: string,
+  method: MeteredMethod,
+  dedupeInput: string | undefined,
+  extras: Recipe[],
+): void {
+  if (extras.length === 0) return;
+  void (async () => {
+    for (const [index, recipe] of extras.entries()) {
+      const extraId = `${importId}-r${index + 2}`;
+      const reservation = await reserveImport({
+        importId: extraId,
+        method,
+        ...(dedupeInput ? { dedupeInput: `${dedupeInput}\n${recipe.title || index + 2}` } : {}),
+      });
+      if (reservation.status !== "reserved" || !reservation.result.allowed) return;
+      settleImport(extraId, "success");
+    }
+  })();
 }
 
 /** Options every parser-backed `add*` takes. */
@@ -1030,9 +1062,14 @@ export function useQueueState() {
         // closing the picker counts nothing (lib/recipeChoice,
         // `addChosenRecipes`). Pro, a bought book, or a book with room for them
         // all take everything, unasked.
-        const limit = choiceLimit({ singleRecipeOnly: singleRecipeOnlyRef.current, bookRoom: bookRoom() });
+        // Each recipe added counts as one free import, so a counted import
+        // asks even when everything fits, and never offers more than the
+        // free imports left.
+        const counts = metered && reservationCounts(reservation);
+        const importsLeft = counts ? importsLeftFor(reservation) : null;
+        const limit = choiceLimit({ singleRecipeOnly: singleRecipeOnlyRef.current, bookRoom: bookRoom(), importsLeft });
         const ask = onRecipesFoundRef.current;
-        if (needsChoice(recipes.length, limit) && ask) {
+        if (needsChoice(recipes.length, limit, counts) && ask) {
           if (singleRecipeOnlyRef.current) {
             track("pro_feature_encountered", {
               feature: "batch_print",
@@ -1052,6 +1089,9 @@ export function useQueueState() {
             source: origin.source === "image" || origin.source === "text" ? origin.source : "url",
             recipes,
             metered,
+            ...(counts ? { counts } : {}),
+            ...(importsLeft !== null ? { importsLeft } : {}),
+            ...(opts?.dedupeInput ? { dedupeInput: opts.dedupeInput } : {}),
           });
           return;
         }
@@ -1081,6 +1121,7 @@ export function useQueueState() {
           const base = itemsRef.current.find((it) => it.id === id);
           extras = extraItemsFor(base, origin.hostname ?? "", rest);
           commit([...itemsRef.current, ...extras]);
+          if (counts) countExtraImports(id, origin.source as MeteredMethod, opts?.dedupeInput, rest);
           if (kept.length === recipes.length) onBatchAddedRef.current?.(kept.length);
         }
         // After the extras are in, so a cookbook's `bookRecipes` counts them.
@@ -1601,7 +1642,21 @@ export function useQueueState() {
       const eventFields = choiceEventFields.get(choice.itemId) ?? {};
       choiceEventFields.delete(choice.itemId);
       const base = itemsRef.current.find((it) => it.id === choice.itemId);
-      const limit = choiceLimit({ singleRecipeOnly: singleRecipeOnlyRef.current, bookRoom: bookRoom() });
+      // Still counted only while the meter would still count it: Pro, or the
+      // book, bought from the picker takes them all uncounted.
+      const counts =
+        choice.counts === true &&
+        meterGateFor({
+          method: choice.source,
+          cookbookMode: cookbookModeRef.current,
+          clientPro: clientProRef.current,
+          bookBought: bookBoughtRef.current,
+        }) === "reserve";
+      const limit = choiceLimit({
+        singleRecipeOnly: singleRecipeOnlyRef.current,
+        bookRoom: bookRoom(),
+        importsLeft: counts ? choice.importsLeft ?? null : null,
+      });
       const allowed = !base ? [] : limit === null ? chosen : chosen.slice(0, limit);
       // The project may have filled while the picker was open.
       const landing = allowed.slice(0, fitProjectCapacity(usedBytes(choice.itemId), allowed, recipeBytes));
@@ -1618,6 +1673,7 @@ export function useQueueState() {
       const chosenItems = extraItemsFor(base, base.source, landing);
       commit(itemsRef.current.flatMap((it) => (it.id === choice.itemId ? chosenItems : [it])));
       if (choice.metered) settleImport(choice.itemId, "success");
+      if (counts) countExtraImports(choice.itemId, choice.source, choice.dedupeInput, landing.slice(1));
       // After the recipes are in, so a cookbook's `bookRecipes` counts them.
       const fields = {
         source: base.method,

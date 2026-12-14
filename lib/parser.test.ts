@@ -303,12 +303,14 @@ describe("parseText — CookPilot reads the paste", () => {
     await expect(parseText(PASTE)).rejects.toMatchObject({ code: "rate_limited" });
   });
 
-  it("sends the text with fractions normalized", async () => {
-    await parseText("Shortbread\n1½ cups flour");
+  // A cook who types ½ (or iOS, which turns 1/2 into it) sees ½ on the card,
+  // not 1/2. CookPilot reads every one of these (checked against its parser
+  // 2026-12-14), so the paste goes as typed.
+  it("sends the paste as typed, its fractions included", async () => {
+    const paste = "Shortbread\n1½ cups flour\n½ cup butter\n1⁄2 tsp salt\n2 ¾ tbsp sugar\n⅓ cup milk";
+    await parseText(paste);
 
-    expect(callable).toHaveBeenLastCalledWith(
-      expect.objectContaining({ caption: "Shortbread\n1 1/2 cups flour" }),
-    );
+    expect(callable).toHaveBeenLastCalledWith(expect.objectContaining({ caption: paste, transcript: paste }));
   });
 });
 
@@ -516,6 +518,42 @@ describe("pasted text and photos — a failure CookPilot explained", () => {
   });
 });
 
+// The Firebase Functions SDK ends every error it builds from a backend answer
+// with the HTTP status: "…paste one recipe at a time. [400]" reached a cook on
+// 2026-12-13. CookPilot's sentence is shown as written, so the status is taken
+// off it, on every import path and whatever the status.
+describe("a failure CookPilot explained never shows the HTTP status", () => {
+  const imports: Array<[string, () => Promise<unknown>]> = [
+    ["a link", () => parseUrlAll("example-blog.org/stew")],
+    ["pasted text", () => parseText("Ingredients\n2 cups flour\nInstructions\nBake it.")],
+    ["photos", () => parseImages(["data:image/jpeg;base64,AAAA"])],
+    ["a PDF", () => parseImages(["data:image/jpeg;base64,AAAA"], { fromPdf: true })],
+  ];
+  const explained: Array<[code: string, status: number, reason: string, message: string]> = [
+    ["invalid-argument", 400, "text-too-long", "That's more text than we can read at once."],
+    ["permission-denied", 403, "site-refused", "That website wouldn't let us read this page."],
+    ["not-found", 404, "recipe-in-comments", "We read this post, but it says the recipe is in the comments."],
+    ["resource-exhausted", 429, "output-too-long", "That was more than we can read in one go."],
+    ["unavailable", 503, "site-refused", "That website wouldn't let us read this page."],
+    ["deadline-exceeded", 504, "timed-out", "That page took too long to load."],
+  ];
+
+  it.each(imports)("%s", async (_, run) => {
+    for (const [code, status, reason, message] of explained) {
+      vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+      callable.mockReset();
+      callable.mockRejectedValue(
+        Object.assign(new Error(`${message} [${status}]`), { code: `functions/${code}`, details: { reason } }),
+      );
+
+      const failure = (await run().catch((err: unknown) => err)) as ImportError;
+
+      expect(failure, `${reason} ${status}`).toBeInstanceOf(ImportError);
+      expect(failure.message, `${reason} ${status}`).not.toMatch(/\[\d{3}\]/);
+    }
+  });
+});
+
 describe("normalizeFractions", () => {
   // The exact paste that lost three of its nine ingredients in production.
   it("rewrites the glyphs that were being discarded", () => {
@@ -628,6 +666,22 @@ describe("parseImages at the hourly photo limit", () => {
     );
   });
 
+  // Pro and Studio's monthly fair use is a different limit with the same
+  // code. scripts/pricing-report.mjs counts it by this reason on the failure
+  // event, so it must not read as the hourly limit.
+  it("tags photo fair use apart from the hourly limit", async () => {
+    callable.mockRejectedValue(
+      limitError({ reason: "image_fair_use_limit", limit: 20, resetsAtMs: RESETS_AT }, 20),
+    );
+    const fairUse = (await parseImages(["data:image/jpeg;base64,AAAA"]).catch((err: unknown) => err)) as ImportError;
+    expect(fairUse.code).toBe("rate_limited");
+    expect(fairUse.meta?.cookPilotReason).toBe("image_fair_use_limit");
+
+    callable.mockRejectedValue(limitError({ reason: "image_hourly_limit", limit: 5, resetsAtMs: RESETS_AT, pro: false }));
+    const hourly = (await parseImages(["data:image/jpeg;base64,AAAA"]).catch((err: unknown) => err)) as ImportError;
+    expect(hourly.meta?.cookPilotReason).not.toBe("image_fair_use_limit");
+  });
+
   it("does not pitch Pro to a Pro account", async () => {
     callable.mockRejectedValue(
       limitError({ reason: "image_hourly_limit", limit: 30, resetsAtMs: RESETS_AT, pro: true }, 30),
@@ -683,6 +737,14 @@ describe("parseImages when the failure isn't the photos' fault", () => {
   const cases: Array<[string, Error, string]> = [
     ["the connection dropped", Object.assign(new Error("internal"), { code: "functions/internal" }), "network"],
     ["the function crashed", Object.assign(new Error("INTERNAL"), { code: "functions/internal" }), "backend_unavailable"],
+    // The SDK's real wording since it began appending the HTTP status
+    // (`${description} [${httpStatus}]`, @firebase/functions 0.14): a dropped
+    // connection is "internal [0]". Until 2026-12-14 only the bare word was
+    // recognised, so a phone that lost the answer to a photo import was told
+    // "Something went wrong on our end", got no second try, and counted as our
+    // outage (three on 2026-12-14, all of which CookPilot had read fine).
+    ["the connection dropped, as the SDK words it", Object.assign(new Error("internal [0]"), { code: "functions/internal" }), "network"],
+    ["the function crashed, as the SDK words it", Object.assign(new Error("INTERNAL [500]"), { code: "functions/internal" }), "backend_unavailable"],
     [
       "App Check refused us",
       Object.assign(new Error("Unauthenticated"), { code: "functions/unauthenticated" }),
@@ -700,7 +762,8 @@ describe("parseImages when the failure isn't the photos' fault", () => {
     expect(failure).toBeInstanceOf(ImportError);
     expect(failure.code).toBe(category);
     expect(failure.message).not.toMatch(/visible|in focus|link/i);
-    expect(failure.meta?.errorDetail).toContain(raw.message);
+    // The status the SDK appends is left out of the detail (PR 553).
+    expect(failure.meta?.errorDetail).toContain(raw.message.replace(/ \[\d+\]$/, ""));
   });
 });
 
@@ -768,6 +831,61 @@ describe("a refusal because this browser couldn't pass App Check", () => {
       expect(failure).toBeInstanceOf(ImportError);
       expect(failure.code).toBe(expected);
       expect(failure.meta?.errorDetail).toContain("Unauthenticated");
+    }
+  });
+});
+
+// 2026-12-13 22:48 ET: the OpenAI credits ran out. Every import that needed the
+// AI failed upstream, and cooks were told to try fewer photos or that there was
+// no recipe, though nothing they sent was wrong. A billing or availability
+// failure upstream is our outage, on every import path and in every wording it
+// has arrived in: the provider's own quota sentence, and CookPilot's
+// ai-unavailable answer (PR 18).
+describe("an upstream billing or AI availability failure", () => {
+  const imports: Array<[string, () => Promise<unknown>]> = [
+    ["a link", () => parseUrlAll("example-blog.org/stew")],
+    ["pasted text", () => parseText("Ingredients\n2 cups flour\nInstructions\nBake it.")],
+    ["photos", () => parseImages(["data:image/jpeg;base64,AAAA"])],
+    ["a PDF", () => parseImages(["data:image/jpeg;base64,AAAA"], { fromPdf: true })],
+  ];
+  const outages: Array<[string, Error]> = [
+    [
+      "OpenAI out of credit, as resource-exhausted",
+      Object.assign(new Error("429 You exceeded your current quota, please check your plan and billing details."), {
+        code: "functions/resource-exhausted",
+      }),
+    ],
+    [
+      "OpenAI out of credit, as internal",
+      Object.assign(new Error("Error: 429 insufficient_quota"), { code: "functions/internal" }),
+    ],
+    [
+      "OpenAI billing limit",
+      Object.assign(new Error("Billing hard limit has been reached"), { code: "functions/unavailable" }),
+    ],
+    [
+      "CookPilot ai-unavailable",
+      Object.assign(new Error("Our recipe reader isn't responding right now, so we couldn't finish reading this."), {
+        code: "functions/unavailable",
+        details: { reason: "ai-unavailable", category: "backend_unavailable", final: false },
+      }),
+    ],
+  ];
+
+  it("is reported as our outage, never as the cook's input", async () => {
+    for (const [path, run] of imports) {
+      for (const [what, raw] of outages) {
+        // A link goes to the route first; with the route unreachable the
+        // callable is the one that answers.
+        vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+        callable.mockReset();
+        callable.mockRejectedValue(raw);
+
+        const failure = (await run().catch((err: unknown) => err)) as ImportError;
+
+        expect(failure, `${path}: ${what}`).toBeInstanceOf(ImportError);
+        expect(failure.code, `${path}: ${what}`).toBe("backend_unavailable");
+      }
     }
   });
 });

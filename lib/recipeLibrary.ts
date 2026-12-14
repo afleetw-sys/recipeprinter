@@ -396,13 +396,6 @@ export async function keepRecipesOfDeletedProject(
   await keepProjectRecipes([await project.catch(() => null)], { uid });
 }
 
-/** The photos kept copies use: a deleted project's photo that one of them
-    shows is still in use. */
-export async function libraryPhotoUrls(uid: string): Promise<string[]> {
-  const docs = await loadLibraryRecipes(uid);
-  return docs.flatMap((entry) => (entry.recipe ? JSON.stringify(entry.recipe).match(/https:\/\/[^"\\\s]+/g) ?? [] : []));
-}
-
 export async function loadLibraryRecipes(uid: string): Promise<Array<LibraryRecipeDoc & { id: string }>> {
   const [{ collection, getDocsFromServer, limit, orderBy, query }, { getDb }] = await Promise.all([
     import("firebase/firestore"),
