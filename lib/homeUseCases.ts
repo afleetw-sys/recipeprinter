@@ -27,8 +27,8 @@ export const HOME_USE_CASES: Record<"cards" | "cookbook", { heading: string; ite
         icon: UsersIcon,
       },
       {
-        title: "Fill your recipe box",
-        body: "Keep your favorites in a recipe box or binder, tuck a few into a gift or use them however you like.",
+        title: "Keep them however you like",
+        body: "Keep your favorites in a recipe box or binder, or tuck a few into a gift for someone who loves to cook.",
         icon: SparkleIcon,
       },
     ],
