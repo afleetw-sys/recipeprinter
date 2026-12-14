@@ -362,3 +362,47 @@ test("pressing a page's toolbar keeps the deck on that page, at any window heigh
     expect(await deck.evaluate((el) => el.scrollTop), at).toBe(before);
   }
 });
+
+/**
+ * A phone's tap on the contents brings up the text bar and its Size, as a
+ * click does on a desktop. The entries have no field to type in, only a
+ * tabindex so the bar can find them, and a tap on a phone never focused
+ * them: the cook could not change the contents' text size at all. Tapped the
+ * way a cook does, twice over (the first can be the one that picks the page).
+ * The book is opened from session storage, so nothing is imported.
+ */
+test("tapping a book's contents on a phone opens the text bar with its Size", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "a phone's tap");
+  const recipe = (id: string, title: string) => ({
+    id,
+    method: "manual",
+    source: "test",
+    status: "ready",
+    title,
+    addedAt: 0,
+    recipe: { title, ingredients: [{ raw: "1 cup flour" }], instructions: [{ step: 1, text: "Mix and bake." }] },
+  });
+  const items = [recipe("r1", "Pancakes"), recipe("r2", "Waffles")];
+  await page.goto("/robots.txt");
+  await page.evaluate((seed) => {
+    sessionStorage.clear();
+    sessionStorage.setItem("recipeprinter:queue:v1", JSON.stringify(seed));
+    sessionStorage.setItem(
+      "recipeprinter:print-job:current:v1",
+      JSON.stringify({ ids: seed.map((item: { id: string }) => item.id) }),
+    );
+    sessionStorage.setItem(
+      "recipeprinter:project-meta:v1",
+      JSON.stringify({ cookbookMode: true, tableOfContents: true, ownPhotosOnly: true, photoStyle: "none", sections: [] }),
+    );
+  }, items);
+  await page.goto("/print");
+  const entries = page.getByRole("list", { name: "Contents entries" }).filter({ visible: true }).first();
+  await expect(entries).toBeVisible();
+  const sizeControl = page.getByRole("toolbar", { name: "Text formatting" }).getByRole("button", { name: /text size/i });
+  await expect(async () => {
+    await entries.scrollIntoViewIfNeeded();
+    await entries.tap();
+    await expect(sizeControl).toBeVisible({ timeout: 1_500 });
+  }).toPass({ timeout: 15_000 });
+});

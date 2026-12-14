@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { BulletListIcon, CheckIcon, ChevronDownIcon, ICON_SIZE, NumberListIcon, PlusIcon, TrashIcon } from "@/components/icons";
+import { BulletListIcon, CheckIcon, ChevronDownIcon, ICON_SIZE, MoreVerticalIcon, NumberListIcon, PlusIcon, TrashIcon } from "@/components/icons";
+import { BoldGlyph, ItalicGlyph } from "@/components/RecipeCardPrint";
 import { TextStyleControl } from "@/components/print/TextStyleControl";
 import { textBarScale } from "@/lib/deckZoom";
 import { readLineSelection } from "@/lib/lineSelection";
@@ -213,6 +214,9 @@ export function TextFieldToolbar({
     observe: field,
     active: Boolean(field),
     dockAboveKeyboard: true,
+    keyless: Boolean(
+      field && !field.isContentEditable && !(field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement),
+    ),
   });
 
   if (!field || spansLines) return null;
@@ -233,7 +237,6 @@ export function TextFieldToolbar({
   }
   const sizeGroup =
     elementSize && elementNode && elementPage && elementName ? (
-      <div className="recipe-page-toolbar__group" role="group" aria-label="Text size">
         <SizeDropdown
           partLabel={ELEMENT_LABELS[elementName]}
           // Looked up on every draw, not handed over once: typing in the size
@@ -255,7 +258,6 @@ export function TextFieldToolbar({
           proMarked={elementSize.proMarked}
           onChange={(size) => elementSize.onChange(elementPage, elementName, size)}
         />
-      </div>
     ) : null;
 
   // On a phone, wherever the bar offers a size it offers a trash can too:
@@ -270,7 +272,6 @@ export function TextFieldToolbar({
     field.isConnected &&
     (field.isContentEditable || field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) &&
     inlineEdit?.editingTarget?.kind !== "title" ? (
-      <div className="recipe-page-toolbar__group" role="group" aria-label="Delete">
         <button
           type="button"
           className="recipe-page-toolbar__btn recipe-page-toolbar__btn--icon"
@@ -283,43 +284,43 @@ export function TextFieldToolbar({
         >
           <TrashIcon size={ICON_SIZE.sm} />
         </button>
-      </div>
     ) : null;
 
   // A chapter's description is a plain textarea with no formatting to offer, so
   // the bar it gets holds the one thing that is specific to it.
   if (field.classList.contains("recipe-card__chapter-intro")) {
     if (!introReset && !sizeGroup) return null;
-    return createPortal(
-      <div
-        ref={barRef}
-        className="recipe-page-toolbar recipe-text-toolbar no-print"
-        style={{ "--rp-text-bar-scale": textBarScale(zoom) } as CSSProperties}
-        role="toolbar"
-        aria-label="Chapter description"
-        onMouseDown={keepFieldFocus}
-      >
-        {introReset && (
-        <div className="recipe-page-toolbar__group">
-          <button
-            type="button"
-            className="recipe-page-toolbar__btn"
-            title={introReset.derived}
-            // On mousedown with the default prevented, like every control on
-            // this bar: a click would blur the field first and close it.
-            onMouseDown={(event) => {
-              event.preventDefault();
-              introReset.onReset();
-            }}
-          >
-            Use recipe names
-          </button>
-        </div>
-        )}
-        {sizeGroup}
-        {deleteGroup}
-      </div>,
-      document.body,
+    return (
+      <TextBar
+        barRef={barRef}
+        label="Chapter description"
+        zoom={zoom}
+        items={[
+          introReset && {
+            key: "intro-reset",
+            label: "Chapter description",
+            priority: PRIORITY.introReset,
+            node: (
+              <button
+                type="button"
+                className="recipe-page-toolbar__btn"
+                title={introReset.derived}
+                // On mousedown with the default prevented, like every control on
+                // this bar: a click would blur the field first and close it.
+                onMouseDown={(event) => {
+                  event.preventDefault();
+                  introReset.onReset();
+                }}
+              >
+                Use recipe names
+              </button>
+            ),
+            menu: [{ label: "Use recipe names" }],
+          },
+          sizeItem(sizeGroup),
+          deleteItem(deleteGroup),
+        ]}
+      />
     );
   }
 
@@ -390,14 +391,12 @@ export function TextFieldToolbar({
   })();
   const listGroup =
     inlineEdit && list ? (
-      <div className="recipe-page-toolbar__group" role="group" aria-label="List">
         <ListControl
           key={list}
           style={inlineEdit.lists?.[list] ?? null}
           fallback={list === "steps" ? "number" : "bullet"}
           onPick={(style) => inlineEdit.onSetList(list, style, readFocusedRichField() ?? undefined)}
         />
-      </div>
     ) : null;
 
   // A new row under whatever line is being typed in: an ingredient or step,
@@ -435,84 +434,417 @@ export function TextFieldToolbar({
     }
   })();
 
+  return (
+    <TextBar
+      barRef={barRef}
+      label="Text formatting"
+      zoom={zoom}
+      items={[
+        lineKind &&
+          inlineEdit && {
+            key: "line-type",
+            label: "Line type",
+            priority: PRIORITY.lineType,
+            node: (
+              <LineKindSelect
+                isHeading={isHeading}
+                onPick={(kind) => inlineEdit.onSetLineKind(lineKind, kind, readFocusedRichField() ?? undefined)}
+              />
+            ),
+            menu: [{ label: "Line type", detail: isHeading ? "Heading" : "Body" }],
+          },
+        // The size beside the line's kind (Body / Heading): both say what the
+        // text is set as, so they sit together, ahead of bold and italic.
+        sizeItem(sizeGroup),
+        isTitle &&
+          inlineEdit && {
+            key: "title-case",
+            label: "Title case",
+            priority: PRIORITY.titleCase,
+            node: (
+              <>
+                {/* Rewrites the text rather than styling it: Title Case can't be
+                    drawn from capitals (CSS `capitalize` raises "and" and "of" too),
+                    and a rewrite prints the way it reads here and saves like any
+                    other edit to the title. */}
+                <button
+                  type="button"
+                  className={`recipe-page-toolbar__btn recipe-page-toolbar__btn--icon ${
+                    isAllCaps(inlineEdit.value) ? "is-active" : ""
+                  }`}
+                  aria-label="All caps"
+                  aria-pressed={isAllCaps(inlineEdit.value)}
+                  title="All caps"
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    inlineEdit.onValueChange(toAllCaps(inlineEdit.value));
+                  }}
+                >
+                  <span className="recipe-card__line-kind-glyph" aria-hidden>AA</span>
+                </button>
+                <button
+                  type="button"
+                  className={`recipe-page-toolbar__btn recipe-page-toolbar__btn--icon ${
+                    isTitleCase(inlineEdit.value) ? "is-active" : ""
+                  }`}
+                  aria-label="Title case"
+                  aria-pressed={isTitleCase(inlineEdit.value)}
+                  title="Title case"
+                  onMouseDown={(event) => {
+                    event.preventDefault();
+                    inlineEdit.onValueChange(toTitleCase(inlineEdit.value));
+                  }}
+                >
+                  <span className="recipe-card__line-kind-glyph" aria-hidden>Aa</span>
+                </button>
+              </>
+            ),
+            menu: [
+              { icon: <span className="recipe-card__line-kind-glyph" aria-hidden>AA</span> },
+              { icon: <span className="recipe-card__line-kind-glyph" aria-hidden>Aa</span>, button: 1 },
+            ],
+          },
+        styleGroup && {
+          key: "style",
+          label: "Text style",
+          priority: PRIORITY.style,
+          node: styleGroup,
+          menu: [
+            { label: "Bold", icon: <BoldGlyph /> },
+            { label: "Italic", icon: <ItalicGlyph />, button: 1 },
+          ],
+        },
+        listGroup && {
+          key: "list",
+          label: "List",
+          priority: PRIORITY.list,
+          node: listGroup,
+          // The list's own name, as its button says it now ("Bulleted list").
+          menu: [{}, { label: "List style", button: 1 }],
+        },
+        addBelow && {
+          key: "add-below",
+          label: "Add below",
+          priority: PRIORITY.addBelow,
+          className: "recipe-text-toolbar__add-below",
+          node: (
+            <button
+              type="button"
+              className="recipe-page-toolbar__btn"
+              onMouseDown={(event) => {
+                event.preventDefault();
+                addBelow();
+              }}
+            >
+              <PlusIcon size={ICON_SIZE.sm} />
+              Add below
+            </button>
+          ),
+          menu: [{ label: "Add below", icon: <PlusIcon size={ICON_SIZE.sm} /> }],
+        },
+        deleteItem(deleteGroup),
+      ]}
+    />
+  );
+}
+
+/**
+ * Which controls stay on the bar longest when it runs out of room: the
+ * higher, the longer. The lowest goes into More first.
+ *
+ * What the text IS (its size, and body or heading) comes first: it is what
+ * the bar is opened for most, the contents' and captions' only reason to have
+ * a bar at all, and the controls that open lists of their own. Then how the
+ * words look (title case, bold, italic), then the list's markers, then the
+ * actions that change the recipe rather than the line's look (Add below,
+ * Delete), which still work the same from More.
+ */
+const PRIORITY = {
+  size: 8,
+  lineType: 7,
+  introReset: 6,
+  titleCase: 5,
+  style: 4,
+  list: 3,
+  addBelow: 2,
+  delete: 1,
+} as const;
+
+function sizeItem(node: ReactNode): TextBarItem | null {
+  if (!node) return null;
+  return {
+    key: "size",
+    label: "Text size",
+    priority: PRIORITY.size,
+    node,
+    menu: [{ label: "Text size", detailFrom: ".recipe-text-toolbar__size-value" }],
+  };
+}
+
+function deleteItem(node: ReactNode): TextBarItem | null {
+  if (!node) return null;
+  return {
+    key: "delete",
+    label: "Delete",
+    priority: PRIORITY.delete,
+    node,
+    menu: [{ label: "Delete", icon: <TrashIcon size={ICON_SIZE.sm} />, danger: true }],
+  };
+}
+
+/** A row in the bar's More menu. Pressing it presses one of its group's own
+    buttons (`button`, 0 by default), so it does exactly what that button
+    does on the bar, and a list that button opens opens beside More. */
+interface TextBarRow {
+  /** Defaults to the button's own name, so a row whose button renames
+      itself ("Bulleted list", "Numbered list") says what it says now. */
+  label?: string;
+  icon?: ReactNode;
+  /** A value shown after the label: given, or read from the group. */
+  detail?: string;
+  detailFrom?: string;
+  button?: number;
+  danger?: boolean;
+}
+
+interface TextBarItem {
+  key: string;
+  /** The group's name for screen readers. */
+  label: string;
+  priority: number;
+  className?: string;
+  node: ReactNode;
+  menu: TextBarRow[];
+}
+
+/**
+ * The text bar's frame: one row of groups that never scrolls sideways and
+ * never runs off the screen. When its groups don't all fit, the
+ * lowest-priority ones (PRIORITY) go into a More menu at the end of the bar,
+ * as many as it takes, the way the page toolbar's do (PageToolbar). The room
+ * is what is on screen (the visual viewport, so a pinch-zoomed phone counts
+ * the part it is showing), at the bar's own scale, so the bar keeps fitting
+ * as the window narrows, the page is zoomed or the browser is.
+ *
+ * A group in More stays mounted, parked invisibly where the More button is
+ * (print.css, `[data-overflowed]`): the size and line-type lists open from
+ * their own button's rect, so opened from the menu they open beside More.
+ */
+function TextBar({
+  barRef,
+  label,
+  zoom,
+  items: maybeItems,
+}: {
+  barRef: RefObject<HTMLDivElement | null>;
+  label: string;
+  zoom: number;
+  items: Array<TextBarItem | null | false | undefined | 0 | "">;
+}) {
+  const items = maybeItems.filter((item): item is TextBarItem => Boolean(item));
+  const moreGroupRef = useRef<HTMLDivElement | null>(null);
+  const moreRef = useRef<HTMLButtonElement | null>(null);
+  const [collapsedCount, setCollapsedCount] = useState(0);
+  const [menuAt, setMenuAt] = useState<MenuAnchor | null>(null);
+  // Ties go to the one further along the bar.
+  const collapseOrder = items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => a.item.priority - b.item.priority || b.index - a.index)
+    .map(({ item }) => item.key);
+  const collapsed = new Set(collapseOrder.slice(0, collapsedCount));
+  const shape = items.map((item) => item.key).join(" ");
+
+  const measure = () => {
+    const bar = barRef.current;
+    if (!bar) return;
+    // The bar's own scale (`textBarScale`, none when docked): widths are
+    // read unscaled, so the room is too.
+    const scale = bar.offsetWidth > 0 ? bar.getBoundingClientRect().width / bar.offsetWidth || 1 : 1;
+    const viewWidth = Math.min(window.innerWidth, window.visualViewport?.width ?? Infinity);
+    const room = (viewWidth - 2 * BAR_MARGIN) / scale;
+    bar.setAttribute("data-measuring", "");
+    const style = getComputedStyle(bar);
+    const available = room - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const widths = new Map<string, number>();
+    let total = 0;
+    for (const group of Array.from(bar.querySelectorAll<HTMLElement>(":scope > [data-text-bar-item]"))) {
+      const width = group.offsetWidth;
+      widths.set(group.dataset.textBarItem ?? "", width);
+      total += width;
+    }
+    const moreWidth = moreGroupRef.current?.offsetWidth ?? 0;
+    bar.removeAttribute("data-measuring");
+    let count = 0;
+    if (total > available + 0.5) {
+      let need = total + moreWidth;
+      while (count < collapseOrder.length && need > available + 0.5) {
+        need -= widths.get(collapseOrder[count]) ?? 0;
+        count += 1;
+      }
+    }
+    setCollapsedCount(count);
+  };
+  const measureRef = useRef(measure);
+  measureRef.current = measure;
+  // Every render: what is on the bar changes with the line being edited. It
+  // settles at once, the second pass measuring the same widths.
+  useLayoutEffect(() => measureRef.current());
+  useEffect(() => {
+    const remeasure = () => measureRef.current();
+    window.addEventListener("resize", remeasure);
+    window.visualViewport?.addEventListener("resize", remeasure);
+    return () => {
+      window.removeEventListener("resize", remeasure);
+      window.visualViewport?.removeEventListener("resize", remeasure);
+    };
+  }, []);
+  // A different set of controls is a different bar: its menu closes.
+  useEffect(() => setMenuAt(null), [shape]);
+
+  const press = (key: string, row: TextBarRow) => {
+    setMenuAt(null);
+    const button = barRef.current
+      ?.querySelector(`:scope > [data-text-bar-item="${CSS.escape(key)}"]`)
+      ?.querySelectorAll<HTMLButtonElement>("button")[row.button ?? 0];
+    button?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, view: window }));
+  };
+
+  const menuItems = items.filter((item) => collapsed.has(item.key));
+
   return createPortal(
     <div
       ref={barRef}
       className="recipe-page-toolbar recipe-text-toolbar no-print"
       style={{ "--rp-text-bar-scale": textBarScale(zoom) } as CSSProperties}
       role="toolbar"
-      aria-label="Text formatting"
+      aria-label={label}
       // The buttons each do this for themselves; the bar's own padding needs it
       // too, or a press that lands between two of them commits the edit.
       onMouseDown={keepFieldFocus}
     >
-      {lineKind && inlineEdit && (
-        <div className="recipe-page-toolbar__group" role="group" aria-label="Line type">
-          <LineKindSelect
-            isHeading={isHeading}
-            onPick={(kind) => inlineEdit.onSetLineKind(lineKind, kind, readFocusedRichField() ?? undefined)}
-          />
+      {items.map((item) => (
+        <div
+          key={item.key}
+          className={`recipe-page-toolbar__group ${item.className ?? ""}`}
+          role="group"
+          aria-label={item.label}
+          data-text-bar-item={item.key}
+          data-overflowed={collapsed.has(item.key) ? "" : undefined}
+          aria-hidden={collapsed.has(item.key) ? true : undefined}
+        >
+          {item.node}
         </div>
+      ))}
+      {/* Always rendered so its width is known before it is needed; shown only
+          when something is in it. */}
+      <div ref={moreGroupRef} className="recipe-page-toolbar__group recipe-page-toolbar__more" hidden={menuItems.length === 0}>
+        <button
+          ref={moreRef}
+          type="button"
+          className={`recipe-page-toolbar__btn recipe-page-toolbar__btn--icon ${menuAt ? "is-active" : ""}`}
+          aria-haspopup="menu"
+          aria-expanded={menuAt ? true : undefined}
+          aria-label="More"
+          title="More"
+          onMouseDown={(event) => {
+            event.preventDefault();
+            if (menuAt) {
+              setMenuAt(null);
+              return;
+            }
+            const rect = event.currentTarget.getBoundingClientRect();
+            setMenuAt({ x: rect.right, y: rect.bottom + 4, above: rect.top - 4 });
+          }}
+        >
+          <MoreVerticalIcon size={ICON_SIZE.md} />
+        </button>
+      </div>
+      {menuAt && menuItems.length > 0 && (
+        <TextBarMenu
+          anchor={menuAt}
+          triggerRef={moreRef}
+          barRef={barRef}
+          items={menuItems}
+          onPress={press}
+          onClose={() => setMenuAt(null)}
+        />
       )}
-      {/* The size beside the line's kind (Body / Heading): both say what the
-          text is set as, so they sit together, ahead of bold and italic. */}
-      {sizeGroup}
-      {isTitle && inlineEdit && (
-        <div className="recipe-page-toolbar__group" role="group" aria-label="Title case">
-          {/* Rewrites the text rather than styling it: Title Case can't be
-              drawn from capitals (CSS `capitalize` raises "and" and "of" too),
-              and a rewrite prints the way it reads here and saves like any
-              other edit to the title. */}
-          <button
-            type="button"
-            className={`recipe-page-toolbar__btn recipe-page-toolbar__btn--icon ${
-              isAllCaps(inlineEdit.value) ? "is-active" : ""
-            }`}
-            aria-label="All caps"
-            aria-pressed={isAllCaps(inlineEdit.value)}
-            title="All caps"
-            onMouseDown={(event) => {
-              event.preventDefault();
-              inlineEdit.onValueChange(toAllCaps(inlineEdit.value));
-            }}
-          >
-            <span className="recipe-card__line-kind-glyph" aria-hidden>AA</span>
-          </button>
-          <button
-            type="button"
-            className={`recipe-page-toolbar__btn recipe-page-toolbar__btn--icon ${
-              isTitleCase(inlineEdit.value) ? "is-active" : ""
-            }`}
-            aria-label="Title case"
-            aria-pressed={isTitleCase(inlineEdit.value)}
-            title="Title case"
-            onMouseDown={(event) => {
-              event.preventDefault();
-              inlineEdit.onValueChange(toTitleCase(inlineEdit.value));
-            }}
-          >
-            <span className="recipe-card__line-kind-glyph" aria-hidden>Aa</span>
-          </button>
-        </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** The space kept between the bar and the screen's edges (useFloatingBarPlacement's MARGIN). */
+const BAR_MARGIN = 8;
+
+function TextBarMenu({
+  anchor,
+  triggerRef,
+  barRef,
+  items,
+  onPress,
+  onClose,
+}: {
+  anchor: MenuAnchor;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  barRef: RefObject<HTMLDivElement | null>;
+  items: TextBarItem[];
+  onPress: (key: string, row: TextBarRow) => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  // Right-aligned under More (over it, above a phone's keyboard), on screen.
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    node.style.left = `${Math.max(8, Math.min(anchor.x - rect.width, window.innerWidth - rect.width - 8))}px`;
+    node.style.top = `${menuTop(anchor, rect.height)}px`;
+  }, [anchor]);
+  useMenuDismiss([ref, triggerRef], onClose);
+  // The rows read their parked buttons as they are now: a toggle's state, a
+  // button's current name, the size it shows.
+  const groupOf = (key: string) =>
+    barRef.current?.querySelector<HTMLElement>(`:scope > [data-text-bar-item="${CSS.escape(key)}"]`) ?? null;
+  return createPortal(
+    <div
+      ref={ref}
+      className="cp-menu rail-tile-menu add-line-menu text-bar-more-menu no-print"
+      role="menu"
+      aria-label="More"
+      style={{ top: anchor.y, left: anchor.x }}
+      onMouseDown={(event) => event.preventDefault()}
+    >
+      {items.flatMap((item) =>
+        item.menu.map((row, index) => {
+          const group = groupOf(item.key);
+          const button = group?.querySelectorAll<HTMLButtonElement>("button")[row.button ?? 0];
+          const pressed = button?.getAttribute("aria-pressed");
+          const detail = row.detail ?? (row.detailFrom ? group?.querySelector(row.detailFrom)?.textContent : undefined);
+          const text = row.label ?? button?.getAttribute("aria-label") ?? button?.textContent ?? "";
+          return (
+            <button
+              key={`${item.key}-${index}`}
+              type="button"
+              role={pressed != null ? "menuitemcheckbox" : "menuitem"}
+              aria-checked={pressed != null ? pressed === "true" : undefined}
+              className={`cp-menu__item text-bar-more-menu__item ${row.danger ? "cp-menu__item--danger" : ""} ${
+                pressed === "true" ? "is-active" : ""
+              }`}
+              onMouseDown={(event) => {
+                event.preventDefault();
+                onPress(item.key, row);
+              }}
+            >
+              <span className="text-bar-more-menu__icon" aria-hidden>
+                {row.icon}
+              </span>
+              <span>{text}</span>
+              {detail && <span className="text-bar-more-menu__detail">{detail}</span>}
+            </button>
+          );
+        }),
       )}
-      {styleGroup}
-      {listGroup}
-      {addBelow && (
-        <div className="recipe-page-toolbar__group recipe-text-toolbar__add-below">
-          <button
-            type="button"
-            className="recipe-page-toolbar__btn"
-            onMouseDown={(event) => {
-              event.preventDefault();
-              addBelow();
-            }}
-          >
-            <PlusIcon size={ICON_SIZE.sm} />
-            Add below
-          </button>
-        </div>
-      )}
-      {deleteGroup}
     </div>,
     document.body,
   );

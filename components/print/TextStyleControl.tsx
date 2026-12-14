@@ -14,6 +14,9 @@ import { applyStyleToFocusedField } from "@/lib/richTextField";
  * re-render the deck on every character and undo the whole point of making the
  * field uncontrolled. Here the only thing that re-renders is two buttons.
  *
+ * Two buttons, without a group of their own: the text bar puts them in one
+ * (TextFieldToolbar), which it can move into its More menu.
+ *
  * Rendered only for a rich field. A section heading is a plain textarea, where
  * neither command has anything to act on, so the bar leaves the pair out
  * entirely rather than showing two buttons that can never be pressed — see
@@ -60,7 +63,7 @@ export function TextStyleControl() {
   };
 
   return (
-    <div className="recipe-page-toolbar__group" role="group" aria-label="Text style">
+    <>
       <button
         type="button"
         className={`recipe-page-toolbar__btn recipe-page-toolbar__btn--icon ${
@@ -85,6 +88,6 @@ export function TextStyleControl() {
       >
         <ItalicGlyph />
       </button>
-    </div>
+    </>
   );
 }

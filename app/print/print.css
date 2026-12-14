@@ -1449,6 +1449,11 @@
 .recipe-accent-custom .recipe-template--bistro:not(.recipe-template-option__thumb *) {
   --recipe-accent: var(--rpa) !important;
   --recipe-step-bg: color-mix(in srgb, var(--rpa) 14%, var(--recipe-bg)) !important;
+  /* The frame round the photo is the colour picked, not the checks' blue:
+     a picked colour that stopped at the photo read as not applied
+     (Amelia, 2026-12-14). */
+  --recipe-photo-frame: var(--rpa) !important;
+  --recipe-photo-frame-shadow: color-mix(in srgb, var(--rpa-dark) 22%, transparent) !important;
 }
 .recipe-accent-custom .recipe-template--pantry:not(.recipe-template-option__thumb *) {
   --recipe-accent: var(--rpa) !important;
@@ -2394,17 +2399,25 @@
 /* Docked just above a phone's keyboard (useFloatingBarPlacement's
    `dockAboveKeyboard`), where it is pressed with a thumb, not a pointer: no
    zoom scaling, as it isn't over the page any more, and buttons a finger can
-   hit. Scrolls sideways rather than running off a narrow screen. */
+   hit. Never scrolls sideways: what doesn't fit on a narrow screen goes into
+   the bar's More menu (TextFieldToolbar's `TextBar`). It scrolled, and a
+   phone showed "Body" cut off at the left and Delete at the right with no
+   sign there was more (Amelia, 2026-12-14). */
 .recipe-text-toolbar[data-docked] {
   transform: none;
   max-width: calc(100vw - 16px);
-  overflow-x: auto;
-  scrollbar-width: none;
   padding: var(--cp-space-1);
   border-radius: 14px;
 }
-.recipe-text-toolbar[data-docked]::-webkit-scrollbar {
-  display: none;
+/* The text bar is placed fixed (or absolute, docked, set inline), never the
+   page toolbar's `relative` for parking a group in More. */
+.recipe-text-toolbar.recipe-text-toolbar:has(> [data-overflowed]) {
+  position: fixed;
+}
+/* Measured at its natural width, every group on one row (TextBar). */
+.recipe-text-toolbar.recipe-text-toolbar[data-measuring] {
+  width: max-content;
+  max-width: none;
 }
 .recipe-text-toolbar[data-docked] .recipe-page-toolbar__group {
   flex: none;
@@ -2667,6 +2680,26 @@
 }
 .line-kind-menu.line-kind-menu {
   min-width: 7.5em;
+}
+
+/* The text bar's More menu: each control that didn't fit, as a row. The
+   icon column keeps the words lined up whether a row has a glyph or not; a
+   value (the size in points, Body or Heading) sits at the row's end. */
+.text-bar-more-menu.text-bar-more-menu {
+  min-width: 11em;
+}
+.text-bar-more-menu__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.25em;
+}
+.text-bar-more-menu__detail {
+  margin-left: auto;
+  padding-left: var(--cp-space-3);
+  color: var(--cp-ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 /* A list's button and its arrow (ListControl): one control in two
@@ -6658,6 +6691,10 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   --recipe-footer: #767f8b;
   --recipe-radius: 4px;
   --recipe-title-font: var(--font-manrope), system-ui, sans-serif;
+  /* The photo's frame and its offset shadow; a picked colour replaces both
+     (see "The cook's accent"). */
+  --recipe-photo-frame: var(--recipe-accent-2);
+  --recipe-photo-frame-shadow: rgba(20, 67, 105, 0.2);
 }
 
 .recipe-template--pantry {
@@ -9951,10 +9988,10 @@ textarea.recipe-card__toc-title {
   --recipe-photo-mat: 12px;
   padding: 4px;
   background: #fff;
-  border: 2px solid var(--recipe-accent-2);
+  border: 2px solid var(--recipe-photo-frame);
   border-radius: 4px;
   transform: rotate(-2.2deg);
-  box-shadow: 3px 3px 0 rgba(20, 67, 105, 0.2);
+  box-shadow: 3px 3px 0 var(--recipe-photo-frame-shadow);
 }
 .recipe-template--bistro .recipe-card__photo-img {
   border-radius: 2px;
