@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRightIcon, ICON_SIZE, PlayIcon, XIcon } from "@/components/icons";
+import { ArrowRightIcon, CheckIcon, ICON_SIZE, PlayIcon, XIcon } from "@/components/icons";
 import { PREVIEW_RULE } from "@/components/CookbookWelcomeDialog";
 import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
@@ -11,6 +11,12 @@ import { SalePrice } from "@/components/SalePrice";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { CookbookDemo } from "@/components/CookbookDemo";
 import { Dialog } from "@/components/Dialog";
+
+const COOKBOOK_CHECKS = [
+  "Free to preview",
+  "Cover and table of contents built for you",
+  "Print at home or at a print shop",
+] as const;
 
 /**
  * The homepage's Cookbook tab: under the centred headline and subhead, the
@@ -69,8 +75,18 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
           </Dialog>
         )}
       </section>
-      {/* Under the panel, not in it (Amelia, 2026-12-14): the panel is what
-          to do; this is what it costs. */}
+      {/* What a cookbook gets you, as checks (Amelia, 2026-12-14). Only what
+          a book really does: the preview is free on every plan, the cover and
+          contents are laid out automatically, and the PDF prints anywhere. */}
+      <ul className="flex flex-col items-start gap-cp-2 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-cp-5" aria-label="What you get">
+        {COOKBOOK_CHECKS.map((item) => (
+          <li key={item} className="flex items-center gap-cp-2 text-cp-body text-ink-soft">
+            <CheckIcon size={ICON_SIZE.sm} className="shrink-0 text-ink" />
+            {item}
+          </li>
+        ))}
+      </ul>
+      {/* Last, and small: what it costs. */}
       <p className="rp-cookbook-page__price text-center text-cp-small text-ink-soft">
         {STUDIO_LIVE ? <StudioCookbookPrice variant="line" /> : (<>
         <b className="font-semibold text-ink">
