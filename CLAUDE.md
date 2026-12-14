@@ -164,14 +164,20 @@ baseline that later measurements compare against.
 - **Every change ships as a PR against `claude/wizardly-brahmagupta-w9htl1`** (production's branch),
   from a fresh branch in its own worktree. Its preview is staging. Never commit straight to that
   branch, and never push it.
-- **Merging is a production deploy and Amelia's call**, PR by PR. Once she says to ship, do the
-  whole ship without asking again. Never `gh pr merge --auto`: auto-merge would merge before e2e
-  finishes.
+- **Merging is a production deploy, under Amelia's standing approval rules**
+  ([docs/workstreams.md](docs/workstreams.md), 2026-12-14). Fixes, docs, tooling and work she has
+  already approved merge without asking once `npm run verify` and CI are green and any staging check
+  the change needs is done; then the 2-hour report. A new feature or design direction, pricing,
+  credentials, configuration, deleting anything, and customer emails still need her. Never
+  `gh pr merge --auto`: auto-merge would merge before e2e finishes.
+- **Which work is whose:** [docs/workstreams.md](docs/workstreams.md). Pick one workstream, claim it
+  through its branch and roadmap row, and record where it stands before stopping. No workstream
+  depends on a particular conversation.
 - **One production release at a time.** Check `gh pr list` and any session running a release
   queue before merging. Wait for the deploy to go live, then check the change in the live
   JavaScript with curl (never a browser on production) before the next merge.
-- **After a release:** `node scripts/reliability-report.mjs 1` the next day, with
-  `POSTHOG_PERSONAL_API_KEY` in the environment. PostHog alerts from `recipeprinter-monitor` page
+- **After a release:** `node scripts/reliability-report.mjs 1` about 2 hours after and the next
+  day, with `POSTHOG_PERSONAL_API_KEY` in the environment. PostHog alerts from `recipeprinter-monitor` page
   urgent failures once its secret is set. Risky changes (saves, purchases, stored data) get a staging
   rehearsal first.
 - **Recovery:** production Firestore has 7-day point-in-time recovery, daily backups kept 14 days
