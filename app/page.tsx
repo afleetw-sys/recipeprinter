@@ -66,11 +66,11 @@ export default function Home() {
             {/* Its own measure, narrower than the headline's: centred text is
                 read by finding the start of each line, and the full 860px
                 column is a long way to track back across.
-                38rem, not 34: the sentence wants 562px to sit on one line and
-                34rem gave it 544, so it wrapped and left "kitchen." alone on a
-                line of its own. The cap is here to keep a LONGER subhead
+                46rem: the sentence wants about 640px at 16px and 700px at the
+                desktop's larger body size, and 38rem left "seconds." alone on
+                a line of its own. The cap is here to keep a LONGER subhead
                 readable, not to break this one. */}
-            <p className="mt-cp-3 mx-auto max-w-[38rem] text-ink-soft text-cp-body-lg leading-relaxed">
+            <p className="mt-cp-3 mx-auto max-w-[46rem] text-ink-soft text-cp-body-lg leading-relaxed">
               <HomeSubhead />
             </p>
           </div>
