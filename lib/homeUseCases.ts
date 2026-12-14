@@ -13,8 +13,8 @@ export const HOME_HIGHLIGHTS: Record<"cards" | "cookbook", HomeHighlight[]> = {
     {
       title: "Less scrolling, more cooking",
       body: "Print tonight's dinner or a whole week's worth of recipes in seconds.",
-      src: "/images/printed-cards/buffalo-chicken.jpeg",
-      alt: "A printed Buffalo Chicken Bake recipe card on a yellow table between a garlic powder tin and a jar of onion powder.",
+      src: "/images/printed-cards/caprese-salad.jpeg",
+      alt: "A printed Caprese Pasta Salad recipe card on a wooden counter beside a mixing bowl and wooden salad servers.",
     },
     {
       title: "Recipes that feel like yours",
