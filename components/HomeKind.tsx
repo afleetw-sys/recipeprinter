@@ -171,7 +171,7 @@ export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
 
   const tabClass = (selected: boolean) =>
     `relative z-10 flex items-center gap-1 whitespace-nowrap font-bold text-ink transition-opacity duration-200 ease-out ${
-      compact ? "px-cp-1 py-cp-1 text-cp-small max-[359px]:text-cp-caption sm:text-cp-body" : "px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg"
+      compact ? "px-cp-1 py-cp-1 text-cp-body" : "px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg"
     } ${selected ? "opacity-100" : "opacity-45 hover:opacity-70"}`;
 
   // In the header (compact), a tab also takes you back up to the hero: the
@@ -184,7 +184,7 @@ export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
   return (
     <div
       ref={tabListRef}
-      className={`relative isolate mx-auto flex w-fit ${compact ? "gap-cp-3 max-[359px]:gap-cp-2" : "gap-cp-4"}`}
+      className={`relative isolate mx-auto flex w-fit ${compact ? "gap-cp-3" : "gap-cp-4"}`}
       role="tablist"
       aria-label="What you're printing"
       data-home-kind-tabs={compact ? undefined : ""}
@@ -197,7 +197,7 @@ export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
         />
       )}
       <button type="button" role="tab" aria-selected={kind === "cards"} onClick={() => choose("cards")} className={tabClass(kind === "cards")}>
-        {compact ? (<>Print<span className="hidden sm:inline">&nbsp;recipes</span></>) : "Print recipes"}
+        Print recipes
       </button>
       <button type="button" role="tab" aria-selected={kind === "cookbook"} onClick={() => choose("cookbook")} onPointerEnter={preloadCookbookDemo} onPointerDown={preloadCookbookDemo} onFocus={preloadCookbookDemo} className={tabClass(kind === "cookbook")}>
         {compact ? "Cookbook" : "Make a cookbook"}
@@ -209,9 +209,9 @@ export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
 /**
  * The same two tabs, small, in the middle of the sticky header once the hero's
  * tabs have scrolled up under it (Amelia, 2026-12-14), so the choice stays in
- * reach further down the page. "Cookbook" rather than "Make a cookbook", and
- * "Print" rather than "Print recipes" on a phone, so the pair fits between the
- * logo and the Upgrade crown. Hidden (and out of the
+ * reach further down the page. Desktop only (lg and up): a phone's bar has no
+ * room beside the logo and the Upgrade crown, and Amelia wanted it on desktop
+ * alone. "Cookbook" rather than "Make a cookbook" to keep the pair short. Hidden (and out of the
  * tab order) while the hero's own tabs are on screen, so there is only ever
  * one pair to see.
  */
@@ -230,7 +230,7 @@ export function HomeKindHeaderTabs() {
   }, []);
   return (
     <div
-      className={`transition-opacity duration-200 ease-out ${shown ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      className={`hidden transition-opacity duration-200 ease-out lg:block ${shown ? "opacity-100" : "pointer-events-none opacity-0"}`}
       aria-hidden={!shown || undefined}
       inert={!shown || undefined}
     >
