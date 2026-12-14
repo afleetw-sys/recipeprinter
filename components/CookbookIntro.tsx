@@ -43,12 +43,12 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
             ghosted (dashed edge, faded photo, a soft line for its source) so
             the picture reads as an empty state, a place for your recipes.
             Cut out, so it stands on the panel's own white. Contained. */}
-        <div className="relative mx-auto aspect-[1180/1100] h-[260px] sm:h-[340px]">
+        <div className="relative mx-auto aspect-[1200/930] h-[220px] sm:h-[288px]">
           <Image
-            src="/images/cookbook-empty-state-ghost.webp"
+            src="/images/cookbook-empty-state-centred.webp"
             alt="A cookbook titled Apt 305 Recipes, with a faint Pumpkin Bread recipe card being added to its Baking chapter."
             fill
-            sizes="(max-width: 639px) 280px, 370px"
+            sizes="(max-width: 639px) 290px, 375px"
             className="object-contain"
           />
         </div>
