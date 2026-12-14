@@ -82,18 +82,18 @@ export function HomeSubhead() {
 /** Three photo cards for whichever thing the tab makes (lib/homeUseCases.ts).
     No heading: the titles carry it. Each title stays on one line (Amelia,
     2026-12-14): the longest wants about 14 of its own em, so in three
-    columns its size follows the row's width (2.2cqi) below 1.4rem. */
+    columns its size follows the row's width (2.2cqi) below 1.1rem. */
 export function HomeHighlights() {
   const { kind } = useHomeKind();
   return (
     <ul key={kind} className="mx-auto grid w-full max-w-[1000px] gap-cp-6 [container-type:inline-size] md:grid-cols-3 md:gap-cp-5" aria-label="What RecipePrinter does">
       {HOME_HIGHLIGHTS[kind].map(({ title, body, src, alt }) => (
-        <li key={title} className="flex flex-col gap-cp-3">
+        <li key={title} className="flex flex-col gap-cp-2">
           <div className="relative aspect-[16/9] md:aspect-[4/3] overflow-hidden rounded-2xl bg-line">
             <Image src={src} alt={alt} fill sizes="(max-width: 767px) 92vw, 320px" className="object-cover" />
           </div>
-          <h3 className="mt-cp-1 whitespace-nowrap text-[min(1.4rem,7cqi)] font-extrabold leading-tight tracking-[-0.02em] md:text-[min(1.4rem,2.2cqi)]">{title}</h3>
-          <p className="text-cp-body-lg leading-relaxed text-ink-soft">{body}</p>
+          <h3 className="mt-cp-2 whitespace-nowrap text-[min(1.1rem,7cqi)] font-extrabold leading-tight tracking-[-0.02em] md:text-[min(1.1rem,2.2cqi)]">{title}</h3>
+          <p className="text-cp-body leading-relaxed text-ink-soft">{body}</p>
         </li>
       ))}
     </ul>

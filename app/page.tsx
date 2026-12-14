@@ -86,9 +86,9 @@ export default function Home() {
             it: an argument for staying, not the reason a visitor came. Above
             them, the same
             space the cookbook offer has above it at every width (Amelia,
-            2026-12-14): the workspace's gap-cp-6 plus the offer's mt-cp-3,
-            so 24 + 12px. Change one and change the other. */}
-        <div className="max-w-content mx-auto mt-cp-3 flex flex-col gap-cp-7 pt-cp-6 pb-cp-7">
+            2026-12-14): the workspace's gap-cp-6 plus the offer's mt-cp-6,
+            so 24 + 24px. Change one and change the other. */}
+        <div className="max-w-content mx-auto mt-cp-6 flex flex-col gap-cp-7 pt-cp-6 pb-cp-7">
           <HomeHighlights />
         </div>
         </HomeKindProvider>
