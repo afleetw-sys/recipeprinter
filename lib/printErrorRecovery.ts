@@ -49,8 +49,25 @@ export function isChunkLoadError(error: Error): boolean {
     error.name === "ChunkLoadError" ||
     /ChunkLoadError|Loading chunk [^ ]+ failed|Failed to fetch dynamically imported module/i.test(
       error.message,
-    )
+    ) ||
+    isStaleModuleError(error)
   );
+}
+
+/** `undefined.call`, in Chrome's, Safari's and Firefox's words. */
+const MISSING_MODULE_CALL = /reading 'call'|evaluating '[^']*\.call'|property "call", .* is undefined/;
+/** Next's webpack runtime, the only place a missing module throws that. */
+const WEBPACK_RUNTIME = /\/_next\/static\/chunks\/webpack-[^/\s]*\.js|__webpack_require__/;
+
+/**
+ * The old build's webpack runtime asking for a module the new build doesn't
+ * have (a tab open across a deploy). Since Next 15 this, not "Loading chunk
+ * failed", is how a stale build usually breaks. Only when the runtime threw it:
+ * the same words from our own code are a bug, not a stale build. Retrying the
+ * import can't help; only a reload fetches the current build.
+ */
+export function isStaleModuleError(error: Error): boolean {
+  return MISSING_MODULE_CALL.test(error.message) && WEBPACK_RUNTIME.test(error.stack ?? "");
 }
 
 /** Whether a chunk-error reload may happen now (one hasn't just been tried). Reads only. */

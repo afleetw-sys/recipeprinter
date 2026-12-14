@@ -6,6 +6,7 @@ import { capturePageleave, capturePageview, initAnalytics, track } from "@/lib/a
 import { reportMetaPageView } from "@/lib/adTags";
 import { screenshotShortcutFrom } from "@/lib/screenshotShortcut";
 import { rememberDiscountCodeFromUrl } from "@/lib/discountCode";
+import { installStaleBuildRecovery } from "@/lib/staleBuildRecovery";
 
 // useSearchParams opts the subtree into client-side rendering, so it has to
 // sit behind its own Suspense boundary or every route using this layout is
@@ -18,6 +19,10 @@ function PageviewTracker() {
   useEffect(() => {
     initAnalytics();
   }, []);
+
+  // A tab open across a deploy: reload onto the new build at the first safe
+  // moment (lib/staleBuildRecovery). Runs whether or not analytics loads.
+  useEffect(() => installStaleBuildRecovery(), []);
 
   useEffect(() => {
     function handleScreenshotShortcut(event: KeyboardEvent) {

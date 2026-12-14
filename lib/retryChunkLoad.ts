@@ -1,4 +1,4 @@
-import { isChunkLoadError } from "@/lib/printErrorRecovery";
+import { isChunkLoadError, isStaleModuleError } from "@/lib/printErrorRecovery";
 
 /** Waits between tries. Short, then longer: a dropped connection that's coming
  *  back (a laptop waking, a train out of a tunnel) usually takes a few seconds. */
@@ -40,6 +40,8 @@ export async function retryChunkLoad<T>(load: () => Promise<T>): Promise<T> {
     } catch (error) {
       const delay = RETRY_DELAYS_MS[attempt];
       if (delay === undefined || !(error instanceof Error) || !isChunkLoadError(error)) throw error;
+      // A module the old build can't find stays missing; the error page's reload fixes it.
+      if (isStaleModuleError(error)) throw error;
       await waitForOnline();
       await wait(delay);
     }
