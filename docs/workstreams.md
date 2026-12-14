@@ -65,7 +65,7 @@ workstream 5) with:
 Each brief: scope, where its work is, what can proceed now, what is blocked, and what needs Amelia.
 Priority order is the order below.
 
-### 1. Monitoring and alerts (priority 1)
+### 1. Monitoring and alerts (complete 2026-12-14)
 
 **Scope:** the `afleetw-sys/recipeprinter-monitor` repository, `scripts/reliability-report.mjs`,
 `scripts/pricing-report.mjs`, `docs/post-release-evaluation.md`, `docs/reliability-monitoring.md`.
@@ -85,10 +85,12 @@ and hand it to the workstream that owns it; tune a signal's threshold in `checks
 `gh workflow run reliability --repo afleetw-sys/recipeprinter-monitor -f mode=alert-test` and she
 confirms the email arrives.
 
-**Done when:** standing. Every red run has a cause named in a roadmap row within a day.
+**Done (2026-12-14).** Monitoring is not an ongoing engineering project (Amelia, 2026-12-14): no new
+alerts, checks or monitoring changes. Revisit only when the current setup demonstrably fails to catch
+a meaningful problem. What stays routine: a red run's cause goes to the workstream that owns it.
 
 Event alerts that don't wait for the daily run are listed in roadmap row 51 (CookPilot's Google Cloud
-alerts, and the proposed site uptime check and PostHog hourly alerts).
+alerts). The one further alert considered there is deferred, not open work.
 
 ### 2. Production credential safeguards (priority 1)
 
