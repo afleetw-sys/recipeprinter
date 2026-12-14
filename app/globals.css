@@ -477,6 +477,8 @@
   position: relative;
   display: grid;
   grid-template-columns: 44% minmax(0, 1fr);
+  /* For the picture column's floor below: cqw is this stage's width. */
+  container-type: inline-size;
   max-height: calc(100dvh - 48px);
   /* Vertical scrolling stays the browser's; sideways is a swipe. */
   touch-action: pan-y;
@@ -485,11 +487,16 @@
 /* Every step's picture is drawn, stacked; the current one fades in. */
 .cookbook-tour__pictures {
   position: relative;
-  /* The pictures are stacked out of the flow, so the words set the height;
-     this keeps a short step's picture from going thin. */
-  min-height: 300px;
+  /* The pictures are stacked out of the flow, so the words set the height.
+     Never shorter than the pictures are drawn (1440×1600, in a column 44% of
+     the stage wide): a 300px floor showed them in a wide, short box that cut
+     a quarter off their top and bottom (Amelia, 2026-12-14). */
+  min-height: calc(44cqw * 1600 / 1440);
   overflow: hidden;
-  background: var(--cp-surface-muted);
+  /* The pictures' own flat edge colour (226 232 244), mixed from tokens to
+     within 3 of it, so a step whose words run taller than the picture shows
+     it whole on a band that reads as part of it. */
+  background: color-mix(in srgb, var(--cp-accent) 16%, var(--cp-card));
 }
 .cookbook-tour__picture {
   position: absolute;
@@ -508,7 +515,9 @@
 .cookbook-tour__img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* Whole, never cropped: the column is at least the picture's shape, and any
+     extra height is the picture's own background colour. */
+  object-fit: contain;
 }
 
 .cookbook-tour__copy {
@@ -990,6 +999,10 @@
   }
   .cookbook-tour__pictures {
     min-height: 0;
+  }
+  /* The phone's band is drawn for its own 180px slot and fills it. */
+  .cookbook-tour__img {
+    object-fit: cover;
   }
   .cookbook-tour__copy {
     padding: 16px 24px max(24px, env(safe-area-inset-bottom));
