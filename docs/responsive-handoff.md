@@ -6,47 +6,45 @@ branch is pushed under its own name and merged into `staging`
 (staging.recipeprinter.com). It is **not** in production: that merge is
 Amelia's call. The rules it leaves behind are in [design-system.md](design-system.md).
 
-## Staging review (2026-12-13)
+## Release readiness (2026-12-13)
 
-What to look at on staging, and what's still open.
+**Verdict: ready to ship**, pending Amelia's go-ahead and the device checks
+below. No release blockers are open.
 
-**Built in the closeout**
-- **Dialog sizes.** Seven hand-set widths (400 to 820px) are now two: `sheet--sm` 420px (sign-in, Pro welcome, "Not upgrading today?", the gift upgrade, the FAQ question) and `sheet--lg` 800px (plans, Add more, the Pro upgrade with its picture, Make a cookbook). Large dialogs' padding grows with the window (20 to 32px). Visible change: Add more gets more padding, and the Pro upgrade is 20px narrower.
-- **Pinned footer** (`sheet__footer`, optional). The Pro upgrade a locked choice raises (for example a 4×6 card at Print) and Make a cookbook. On iPhone SE the benefits scroll under "Get Pro and print", which stays on screen.
-- **FAQ ask bar** is a full sheet now: it slides up on a phone and has no side borders or home-indicator clash.
-- **Settings over the page** (`expandedNarrow`, 821 to 1119px wide, by width only). The page gets the settings column's room; the corner button slides the settings over it; Escape or a press outside closes it. 1120px and wider is unchanged. This covers a 13" iPad upright (1024px) and small laptop windows.
-- **Spacing.** Gaps between separate items moved onto the scale (10px → 12, plus a 7, 9 and 14px); gaps inside a control (an icon and its label) stay as tuned. The audit's px limits dropped to 82 and 87.
-- **Docs and checks.** `docs/design-system.md` (linked from CLAUDE.md). The audit now fails a sheet with its own width or no size, a hand-built modal panel outside two named exceptions, and any layout query not in `lib/breakpoints.json`.
+**Objectives against what's built**
+| Audit finding / objective | State |
+|---|---|
+| Three notions of "phone" | Done: one source, `lib/breakpoints.json`, audit-enforced |
+| No spacing tokens | Done: `--cp-space-*`; literal px ratcheted (82 / 87 left, gaps inside controls and print artwork by design) |
+| Small touch targets | Done: 44px tap areas on touch, `touch-targets.spec` |
+| Title jumps at 640px | Done: fluid titles |
+| Full-width actions on the 11" iPad | Done: Print capped at 448px, `mobile-bar.spec` |
+| 13" iPad upright: page ~220px | Done: settings over the page under 1120px, by width |
+| Themes sheet 69% of an iPhone SE | Done: half height, three across |
+| Repeated dialog strings, seven widths | Done for the sheet dialogs (two sizes, footer). **Deferred:** ~15 older centred-card dialogs, frozen in the audit |
+| Density of upgrade/purchase/onboarding dialogs | Done for the upgrade (pinned action) and sizes. **Kept by decision:** Add more's cards, the cookbook tour |
+| Mobile toolbar, page headers | Kept as is (decision) |
+| Print separate from the app | Held: print check identical on 6 decks |
 
-**Density review of upgrade, purchase and onboarding dialogs**
-- Studio plans (the home page's upgrade): well proportioned at every size. Each plan's button sits under its price, above its list, so a phone never hides it.
-- Pro upgrade from a locked choice: right on a computer. On a phone the main action could scroll away: fixed by the pinned footer. The space above its button on a tall phone is deliberate (the list keeps the longer plan's height, so switching plans never moves the dialog).
-- Add more recipes: dense, small type, and on a phone the second plan's button is below the fold. Left as is, per the settled decision on `add-more-plan`; the 800px size and wider padding give it more air on a computer.
-- Sign-in, Pro welcome, FAQ question: one decision each at 420px, well proportioned.
-- Cookbook welcome (onboarding): its own stepped tour panel, recently tuned; an audit exception, not changed.
+**Release blockers:** none. Resolved in this review:
+- `mobile-bar.spec` failure: the test was wrong, not the app (834px with a mouse is the desktop layout); it now checks 820px with a mouse.
+- The settings overlay lost keyboard focus (found on staging); fixed.
 
-**Tested** (probes run against a production-like build with Studio live; not committed, per "features get no new tests")
-- Widths 360, 390, 430, 600, 640, 700, 768, 820, 821, 900, 1024, 1119, 1120, 1280 and 1440 on /print (cards and cookbook), /, /pricing and /faq: no sideways overflow; the right layout on each side of 820/821 and 1119/1120; the page never under 380px.
-- The overlay in Chrome, Safari and a 13" iPad by touch: opens, stays open while choosing a theme, closes on a press outside, Escape and the button, covers the deck's zoom control, and gives way to the column at 1280.
-- Dialogs at every width above plus iPhone 15, iPhone SE, Pixel 7 and the 11" iPad: width exactly 420/800 (full width below 640px), inside the screen, no sideways overflow, the pinned button on screen without scrolling.
-- Phone Themes sheet by touch on iPhone 15, SE, Pixel 7 and the 11" iPad: half height, three columns, Customize inside its tile and opening Text size, picking a theme closing the sheet.
-- e2e (chromium, webkit, iphone): config panel scroll, Pro, paywall free way, upgrade title, sign-in, Pro welcome fits, cookbook welcome, confirm dialog, mobile bar, page toolbar, touch targets: 87 passed.
-- `npm run verify`: 2048 unit tests, the design audit and the print architecture budget pass.
-- Print: `tools/responsive/print-untouched.sh`, 6 decks identical to production (cards Letter, cards 4×6, cookbook; desktop and Pixel 7).
+**Regression protection:** `e2e/responsive-contracts.spec.ts` (dialog sizes and pinned action, Tab trap and focus return, the settings panel across 820/1120 including focus, no sideways scroll 360 to 1440, the phone Themes sheet), each seen failing with its contract broken; plus `touch-targets`, `mobile-bar`, `pro-welcome-fits`, `config-panel-scroll`; the audit (layouts, dialogs, spacing, type); the print check.
 
-**Known limitations**
-- `e2e/mobile-bar.spec.ts` "the bar's Print button spans a phone but stays a button's width on a tablet" fails in the desktop chromium and webkit projects, on this branch's previous commit too. It came from production (`a25d278c`, 2026-12-12) and assumes 834px is the phone layout, which is true only on a touch screen. Not caused by this work; the test needs a touch-only guard.
-- Not tested on real hardware: the simulator and emulator presses of the tablet Print size, and the overlay on a physical 13" iPad. Both were covered in emulation only.
-- The overlay's 1120px switch is a judgement: a rail (180px+), settings (260px+) and a page of about 560px. Easy to move in `lib/breakpoints.json`.
+**Checked for this release** (on `9c091cbe` and staging `828bb2e5`): `npm run verify` (2053 unit tests, audit, print budget); the full e2e suite on chromium, webkit, iphone and firefox, 263 passed, none failed or flaky; print untouched; staging by hand at 390, 1024 and 1280 (text import, editing, themes, Customize, a Pro choice's upgrade, its free way, Print, reload, Add more, cookbook start up to Studio sign-in, the overlay by mouse and keyboard); orientation (iPhone sideways with a sheet open, 13" iPad turned both ways).
 
-**Decisions for Amelia**
-- Whether the overlay's 1120px switch is right, after trying /print at 1024 and 1200px on staging.
-- Add more recipes on a phone: leave the second plan's button below the fold (current, settled), or give it the same treatment as the upgrade.
-- Merging to production.
+**Acceptable limitations (not blockers)**
+- Safari keyboard: Tab can leave any dialog from its last field (Safari skips buttons by default; `lib/useModalFocus.ts` wraps only from the last button). In production today, every dialog; a separate fix.
+- The ~15 older centred-card dialogs aren't on the sheet; frozen so no new ones appear.
+- Staging test accounts are turned off, so signed-in steps were covered by the e2e suite on emulators, not on staging.
+- In the overlay, focus order runs rail, page, settings; the corner button now jumps into the settings.
 
-This page separates **done** (committed and verified), **committed but
-unverified**, and **proposed** (not built). Don't redo the research behind it,
-and don't reopen the decisions marked settled.
+**Design decisions in this release:** overlay switch at 1120px (by width only); 16/20px gutters; the 11" iPad keeps the compact editor and centred dialogs; picking a theme closes the phone sheet; Add more's cards and the cookbook tour unchanged.
+
+**Optional later:** move the older dialogs onto the sheet one at a time; Add more's second button above the fold on a phone; the Safari Tab trap.
+
+**Ship:** the branch already contains production, so a PR from `claude/responsive-foundations` into `claude/wizardly-brahmagupta-w9htl1` carries only this work (39 files). Wait for verify and e2e on the PR, then merge without `--auto`. Rollback: revert the merge commit.
 
 ## Where things are
 
