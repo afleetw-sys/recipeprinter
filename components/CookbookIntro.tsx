@@ -35,15 +35,18 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
         // read as one front door (Amelia, 2026-12-14).
         className="panel -mx-3 grid w-full items-center justify-center gap-cp-6 border-transparent p-3 py-cp-6 sm:grid-cols-[auto_minmax(0,26rem)] sm:gap-cp-7 lg:mx-0 lg:p-cp-6"
       >
-        {/* The cover alone, cut out so it stands on the panel's own white
-            (Amelia, 2026-12-14). A recipe card and pill on its corner read
-            as generated art and came off. Contained, never cropped. */}
-        <div className="relative mx-auto aspect-[934/1116] h-[240px] sm:h-[300px]">
+        {/* The cover with a recipe card landing on its corner and a pill
+            saying where it went, so "we lay it out for you" reads without
+            words (Amelia, 2026-12-14). Drawn flat, like the app's own cards
+            and chips: no tilt, hairline border, almost no shadow. Glossy
+            shadows, a tilt and a dark pill read as generated art. Cut out,
+            so it stands on the panel's own white. Contained, never cropped. */}
+        <div className="relative mx-auto aspect-[1180/1100] h-[260px] sm:h-[340px]">
           <Image
-            src="/images/cookbook-apt-305-cover-cutout.webp"
-            alt="The front cover of a hardcover cookbook titled Apt 305 Recipes, from Sarah, with a photo of three friends."
+            src="/images/cookbook-empty-state-flat.webp"
+            alt="A cookbook titled Apt 305 Recipes, with a Pumpkin Bread recipe from TikTok being added to its Baking chapter."
             fill
-            sizes="(max-width: 639px) 240px, 300px"
+            sizes="(max-width: 639px) 280px, 370px"
             className="object-contain"
           />
         </div>
