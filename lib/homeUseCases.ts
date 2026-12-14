@@ -2,8 +2,8 @@
  * Three photo cards under the homepage's front door, one set per tab (Amelia,
  * 2026-12-14), in place of the "How people use RecipePrinter" icon cards and
  * the "Fresh off the printer" / "Printed cookbooks" photo strips. What each
- * tab gets you, each shown in a real photo of something we printed (never a
- * mockup or a generated picture). Cropped to fill, so a photo's subject should
+ * tab gets you, each shown in a real photo of something we printed or in our
+ * own product picture (the themes grid). Cropped to fill, so a photo's subject should
  * sit near its middle.
  */
 export type HomeHighlight = { title: string; body: string; src: string; alt: string };
@@ -19,8 +19,8 @@ export const HOME_HIGHLIGHTS: Record<"cards" | "cookbook", HomeHighlight[]> = {
     {
       title: "Recipes that feel like yours",
       body: "Choose from different designs, sizes and layouts to suit your kitchen.",
-      src: "/images/handwritten/oatmeal-card-and-page-hero.jpg",
-      alt: "A printed 4x6 oatmeal cookie recipe card lying on a full-page print of the same recipe in a different design.",
+      src: "/images/themes-grid-flat.jpg",
+      alt: "The same Teriyaki Salmon Bowls recipe card in a grid of RecipePrinter's different designs.",
     },
     {
       title: "All your favorites in one book",
