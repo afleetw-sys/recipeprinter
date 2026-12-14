@@ -200,7 +200,7 @@ export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
         Print recipes
       </button>
       <button type="button" role="tab" aria-selected={kind === "cookbook"} onClick={() => choose("cookbook")} onPointerEnter={preloadCookbookDemo} onPointerDown={preloadCookbookDemo} onFocus={preloadCookbookDemo} className={tabClass(kind === "cookbook")}>
-        {compact ? "Cookbook" : "Make a cookbook"}
+        Make a cookbook
       </button>
     </div>
   );
@@ -211,7 +211,7 @@ export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
  * tabs have scrolled up under it (Amelia, 2026-12-14), so the choice stays in
  * reach further down the page. Desktop only (lg and up): a phone's bar has no
  * room beside the logo and the Upgrade crown, and Amelia wanted it on desktop
- * alone. "Cookbook" rather than "Make a cookbook" to keep the pair short. Hidden (and out of the
+ * alone. Same labels as the hero's tabs. Hidden (and out of the
  * tab order) while the hero's own tabs are on screen, so there is only ever
  * one pair to see.
  */
