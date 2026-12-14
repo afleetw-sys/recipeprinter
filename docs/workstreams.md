@@ -87,6 +87,9 @@ confirms the email arrives.
 
 **Done when:** standing. Every red run has a cause named in a roadmap row within a day.
 
+Event alerts that don't wait for the daily run are listed in roadmap row 51 (CookPilot's Google Cloud
+alerts, and the proposed site uptime check and PostHog hourly alerts).
+
 ### 2. Production credential safeguards (priority 1)
 
 **Scope:** both repositories and this Mac. Plan and runbook: CookPilot `OPENAI_SPEND.md` §5; roadmap
