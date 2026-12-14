@@ -591,21 +591,21 @@
    have includes, on the same light gray as the price box it replaces. */
 .cookbook-tour__unlocked {
   margin-top: 18px;
-  padding: 14px 16px;
+  padding: var(--cp-space-3) var(--cp-space-4);
   border-radius: 12px;
   background: var(--cp-surface-muted);
 }
 .cookbook-tour__unlocked ul {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--cp-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .cookbook-tour__unlocked li {
   display: flex;
-  gap: 8px;
+  gap: var(--cp-space-2);
   color: var(--cp-ink);
   font-size: var(--cp-fs-small);
   line-height: 1.4;
@@ -734,7 +734,7 @@
    10px, too small to read for anyone zoomed or with low vision. Dark ink on
    the gold is over 7:1. */
 .plan-choice__card--featured .pro-plan-save-tag {
-  padding: 2px 8px;
+  padding: calc(var(--cp-space-1) / 2) var(--cp-space-2);
   background: var(--cp-premium-bright);
   font-size: var(--cp-fs-caption);
   font-weight: 700;
@@ -2528,7 +2528,7 @@
     background: var(--cp-premium-soft);
   }
   .plan-pick__option--featured .pro-plan-save-tag {
-    padding: 2px 8px;
+    padding: calc(var(--cp-space-1) / 2) var(--cp-space-2);
     background: var(--cp-premium-bright);
     font-size: var(--cp-fs-caption);
     font-weight: 700;
