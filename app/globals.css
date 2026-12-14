@@ -477,6 +477,8 @@
   position: relative;
   display: grid;
   grid-template-columns: 44% minmax(0, 1fr);
+  /* For the picture column's floor below: cqw is this stage's width. */
+  container-type: inline-size;
   max-height: calc(100dvh - 48px);
   /* Vertical scrolling stays the browser's; sideways is a swipe. */
   touch-action: pan-y;
@@ -485,11 +487,16 @@
 /* Every step's picture is drawn, stacked; the current one fades in. */
 .cookbook-tour__pictures {
   position: relative;
-  /* The pictures are stacked out of the flow, so the words set the height;
-     this keeps a short step's picture from going thin. */
-  min-height: 300px;
+  /* The pictures are stacked out of the flow, so the words set the height.
+     Never shorter than the pictures are drawn (1440×1600, in a column 44% of
+     the stage wide): a 300px floor showed them in a wide, short box that cut
+     a quarter off their top and bottom (Amelia, 2026-12-14). */
+  min-height: calc(44cqw * 1600 / 1440);
   overflow: hidden;
-  background: var(--cp-surface-muted);
+  /* The pictures' own flat edge colour (226 232 244), mixed from tokens to
+     within 3 of it, so a step whose words run taller than the picture shows
+     it whole on a band that reads as part of it. */
+  background: color-mix(in srgb, var(--cp-accent) 16%, var(--cp-card));
 }
 .cookbook-tour__picture {
   position: absolute;
@@ -508,7 +515,9 @@
 .cookbook-tour__img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* Whole, never cropped: the column is at least the picture's shape, and any
+     extra height is the picture's own background colour. */
+  object-fit: contain;
 }
 
 .cookbook-tour__copy {
@@ -720,24 +729,19 @@
   border-radius: 16px;
   background: var(--cp-card);
 }
-/* Studio's card inside a cookbook (Amelia, 2026-12-14): the plan for what
-   they're making, on the premium tint so it's seen first. The rule between
-   its price and its list takes the same warm edge. */
+/* Studio's card inside a cookbook: the one we'd suggest for what they're
+   making, set apart in the brand's blue, quietly: a blue edge and a soft
+   blue "Recommended" pill on the white card. The gold tint and gold badge
+   it had were off-brand and jarring (Amelia, 2026-12-14). */
 .plan-choice__card--featured {
-  border-color: var(--cp-premium-edge);
-  background: var(--cp-premium-soft);
-}
-.plan-choice__card--featured .plan-choice__rule {
-  border-color: var(--cp-premium-edge);
+  border-color: color-mix(in srgb, var(--cp-accent) 75%, var(--cp-line));
 }
 /* Readable, not a badge: the micro size every other tag uses was about
-   10px, too small to read for anyone zoomed or with low vision. Dark ink on
-   the gold is over 7:1. */
+   10px, too small to read for anyone zoomed or with low vision. */
 .plan-choice__card--featured .pro-plan-save-tag {
   padding: calc(var(--cp-space-1) / 2) var(--cp-space-2);
-  background: var(--cp-premium-bright);
   font-size: var(--cp-fs-caption);
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .plan-choice__name {
@@ -990,6 +994,10 @@
   }
   .cookbook-tour__pictures {
     min-height: 0;
+  }
+  /* The phone's band is drawn for its own 180px slot and fills it. */
+  .cookbook-tour__img {
+    object-fit: cover;
   }
   .cookbook-tour__copy {
     padding: 16px 24px max(24px, env(safe-area-inset-bottom));
@@ -2515,26 +2523,14 @@
     border-color: var(--cp-selected-border);
     background: var(--cp-selected-fill);
   }
-  /* Studio inside a cookbook (Amelia, 2026-12-14): the plan made for what
-     they're doing, set apart on the premium tint so it's seen first. Picked,
-     it keeps the tint and takes the selected border, so "picked" still reads
-     the same as on every other plan row. */
-  .plan-pick__option--featured {
-    border-color: var(--cp-premium-edge);
-    background: var(--cp-premium-soft);
-  }
-  .plan-pick__option--featured:hover {
-    border-color: var(--cp-premium);
-  }
-  .plan-pick__option--featured.is-picked {
-    border-color: var(--cp-selected-border);
-    background: var(--cp-premium-soft);
-  }
+  /* Studio inside a cookbook: the one we'd suggest, marked by its soft blue
+     "Recommended" pill rather than a gold fill (Amelia, 2026-12-14: the gold
+     was off-brand and jarring). Picked or not, it is drawn like every other
+     plan row, so "picked" reads the same everywhere. */
   .plan-pick__option--featured .pro-plan-save-tag {
     padding: calc(var(--cp-space-1) / 2) var(--cp-space-2);
-    background: var(--cp-premium-bright);
     font-size: var(--cp-fs-caption);
-    font-weight: 700;
+    font-weight: 600;
     white-space: nowrap;
   }
   .plan-pick__row {

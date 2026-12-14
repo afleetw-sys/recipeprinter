@@ -4,7 +4,7 @@ import { BillingToggle } from "@/components/PlanPicker";
 import { PlanCard, PlanCardList } from "@/components/PlanCard";
 import { PRO_PRICE_FALLBACKS, type ProBillingCycle } from "@/lib/proProduct";
 import { PLAN_ADDS_HEADING, PRO_BENEFITS, STUDIO_ADDS } from "@/lib/planBenefits";
-import { PLAN_CANCEL_NOTE, PLAN_TAGLINE, billingNote, PRO_TAGLINE_IN_BOOK, STUDIO_BOOK_TAG } from "@/lib/studioUpgradeCopy";
+import { PLAN_CANCEL_NOTE, PLAN_TAGLINE, billingNote, STUDIO_BOOK_TAG } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 
@@ -20,8 +20,9 @@ const PLAN_NAME: Record<PaidPlan, string> = { pro: "Pro", studio: "Studio" };
  *
  * One Monthly / Yearly switch, centred above both cards since it sets both
  * prices (Amelia, 2026-12-10). The two cards look alike, neither greyed out,
- * except inside a cookbook, where Studio's card is set apart on the premium
- * tint (Amelia, 2026-12-14): it's the plan for what they're making.
+ * except inside a cookbook, where Studio's card is marked "Recommended" with
+ * a quiet blue edge (Amelia, 2026-12-14): the one we'd suggest for what
+ * they're making, without the gold that was off-brand and jarring.
  */
 export function PlanChoiceCards({
   plans,
@@ -64,7 +65,7 @@ export function PlanChoiceCards({
             className={inBook && plan === "studio" ? "plan-choice__card--featured" : undefined}
             name={PLAN_NAME[plan]}
             tag={inBook && plan === "studio" ? STUDIO_BOOK_TAG : undefined}
-            tagline={inBook && plan === "pro" ? PRO_TAGLINE_IN_BOOK : PLAN_TAGLINE[plan]}
+            tagline={PLAN_TAGLINE[plan]}
             price={priceOf(plan)}
             billing={billingNote(cycle, yearlyOf(plan))}
             action={

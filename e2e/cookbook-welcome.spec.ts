@@ -55,3 +55,41 @@ test("a new signed-out cookbook offers Save at every width", async ({ page }) =>
   }
   expect(missing).toEqual([]);
 });
+
+/**
+ * The welcome's pictures are drawn for the computer's tall panel (1440×1600).
+ * When each step's height followed its words alone, a short step showed its
+ * picture in a wide, short box with object-fit: cover and cut a quarter off
+ * its top and bottom, so every picture looked squashed. On a computer every
+ * step shows the whole picture: how much of it is visible, whatever the box's
+ * shape and the fit, must be all of it.
+ */
+test("the new-cookbook welcome shows every picture whole", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the computer's tall picture panel; the phone's band is its own layout");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/cookbook-maker");
+  await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
+  await expect(page).toHaveURL(/\/print$/);
+  const tour = page.locator(".cookbook-tour");
+  await expect(tour).toBeVisible();
+
+  const cut: string[] = [];
+  for (let step = 1; ; step++) {
+    // Measured once the step's words have settled.
+    await page.waitForTimeout(400);
+    const shown = await page.locator(".cookbook-tour__picture.is-active img").evaluate((img: HTMLImageElement) => {
+      const box = img.getBoundingClientRect();
+      const boxRatio = box.width / box.height;
+      const drawn = img.naturalWidth / img.naturalHeight;
+      const fit = getComputedStyle(img).objectFit;
+      // The share of the picture on screen: cover crops the longer way,
+      // contain and fill keep all of it.
+      return fit === "cover" ? Math.min(boxRatio / drawn, drawn / boxRatio) : fit === "none" ? 0 : fit === "fill" ? Math.min(boxRatio / drawn, drawn / boxRatio) : 1;
+    });
+    if (shown < 0.97) cut.push(`step ${step}: ${Math.round(shown * 100)}% shown`);
+    const next = tour.getByRole("button", { name: /^Next/ });
+    if (!(await next.isVisible())) break;
+    await next.click();
+  }
+  expect(cut).toEqual([]);
+});
