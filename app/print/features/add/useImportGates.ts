@@ -133,12 +133,21 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
   // How many recipes one import can add right now, or null for all of them
   // (lib/recipeChoice). Counted the way the queue counts, over finished
   // recipes only: the import being chosen from is still a placeholder.
+  // Pro for sure, or remembered as Pro while the purchase SDK is still
+  // loading: a Pro member's first import after a reload must not be metered
+  // (or refused) in the second before their entitlement arrives.
+  const clientPro = importsUnlimited || (customerInfoStatus !== "ok" && importsKnownUnlimited());
+  // Each recipe it adds counts as a free import, until Pro or the book is
+  // bought from the picker (lib/recipeChoice). Then they all go in uncounted.
+  const recipeChoiceCounts =
+    recipeChoice?.counts === true && !clientPro && !(cookbookMode && openBookBought);
   const recipeChoiceLimit = choiceLimit({
     singleRecipeOnly,
     bookRoom:
       bookRoom === null
         ? null
         : Math.max(0, FREE_COOKBOOK_RECIPES - queue.items.filter((item) => item.status === "ready").length),
+    importsLeft: recipeChoiceCounts ? recipeChoice?.importsLeft ?? null : null,
   });
   /**
    * Lands a choice. A Change recipe import whose swap this page no longer
@@ -169,7 +178,7 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
       holdRecipeChoice(null);
       return;
     }
-    if (needsChoice(recipeChoice.recipes.length, recipeChoiceLimit)) return;
+    if (needsChoice(recipeChoice.recipes.length, recipeChoiceLimit, recipeChoiceCounts)) return;
     const added = addChosen(recipeChoice, recipeChoice.recipes);
     holdRecipeChoice(null);
     // Added by itself, after a purchase and maybe a reload: news (rule 4 in
@@ -177,7 +186,7 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
     if (added > 1) showToast(`We added all ${added} recipes.`);
     // The queue's add methods are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recipeChoice, recipeChoiceAnchorPresent, recipeChoiceLimit, queue.hydrated]);
+  }, [recipeChoice, recipeChoiceAnchorPresent, recipeChoiceLimit, recipeChoiceCounts, queue.hydrated]);
   // Called every render (not from an effect — see `configureImportGates`'s
   // own doc comment): cheap, and keeps the gate correct within the very
   // render that first resolves entitlement rather than one render behind.
@@ -186,12 +195,7 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
     cookbookMode,
     bookBought: cookbookMode && openBookBought,
     ...(cookbookMode && openBookBought ? { bookId: cookbookProjectId } : {}),
-    // Pro for sure, or remembered as Pro while the purchase SDK is still
-    // loading: a Pro member's first import after a reload must not be metered
-    // (or refused) in the second before their entitlement arrives.
-    clientPro:
-      importsUnlimited ||
-      (customerInfoStatus !== "ok" && importsKnownUnlimited()),
+    clientPro,
     onMultiRecipeBlocked: handleMultiRecipeBlocked,
     // Change recipe's import keeps which recipe it replaces with it.
     onRecipesFound: (choice) =>
@@ -212,5 +216,5 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
       : { context: "recipe_cards" },
   });
 
-  return { buyCookbookAndStay, proBookMember, bookRoom, bookCapReached, recipeChoiceAnchorPresent, recipeChoiceLimit, addChosen, bookCapDialog, setBookCapDialog, setAddAfterBookBought };
+  return { buyCookbookAndStay, proBookMember, bookRoom, bookCapReached, recipeChoiceAnchorPresent, recipeChoiceLimit, recipeChoiceCounts, addChosen, bookCapDialog, setBookCapDialog, setAddAfterBookBought };
 }

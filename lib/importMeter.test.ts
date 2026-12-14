@@ -177,13 +177,15 @@ describe("every import settles once", () => {
     expect(track).toHaveBeenCalledWith("recipe_import_failed", expect.anything());
   });
 
-  test("a roundup that blooms into three recipes settles one success", async () => {
+  test("a roundup that blooms into three recipes counts as three imports", async () => {
     parseUrlAll.mockResolvedValue([recipe("One"), recipe("Two"), recipe("Three")]);
     const { result } = setup();
     act(() => result.current.addUrl("https://example.com/roundup"));
     await vi.waitFor(() => expect(result.current.items.filter((it) => it.status === "ready")).toHaveLength(3));
-    await vi.waitFor(() => expect(meterOps()).toHaveLength(2));
+    await vi.waitFor(() => expect(meterOps()).toHaveLength(6));
     expect(meterOps().filter((call) => call.op === "settle")).toEqual([
+      expect.objectContaining({ outcome: "success" }),
+      expect.objectContaining({ outcome: "success" }),
       expect.objectContaining({ outcome: "success" }),
     ]);
   });
