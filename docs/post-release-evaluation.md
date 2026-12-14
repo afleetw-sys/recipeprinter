@@ -1,0 +1,110 @@
+# Post-release evaluation
+
+The same questions, from the same scripts, after every release, so each one is read against the
+last. First used for the reliability release (2026-12-09/10) and Studio pricing (2026-12-12).
+
+Everything here is read-only: the scripts only SELECT from PostHog, never load the site and create
+no person. Nobody changes pricing on a first read (see "Pricing decisions" below).
+
+## The commands
+
+```bash
+node scripts/reliability-report.mjs 7    # saves, downloads, prints, crashes, uncaught errors, page speed
+```
+
+```bash
+node scripts/pricing-report.mjs 7        # paywall → plan → Continue → paid; RevenueCat sales, renewals, losses
+```
+
+Both compare the window with the one before it. Pass `1` for a day, `28` for four weeks. They read
+`POSTHOG_PERSONAL_API_KEY` from `.env.local` (run them from the main checkout).
+
+Beyond PostHog, one look at each of:
+
+- **The monitor's last week of runs** (`gh run list -R afleetw-sys/recipeprinter-monitor`): any red
+  run, and that both workflows actually ran. Its healthchecks.io dashboard says whether a run went
+  missing.
+- **CookPilot's errors for the window** (Cloud Logging, project `cookpilot-bbecb`, severity ≥ ERROR):
+  OpenAI `429` or "no credits", ScraperAPI failures, cold-start `503`s. Hourly pairs of `400` on
+  `parserecipefromimages` and `401` on the URL parser are the warm-up pings; ignore them.
+
+## When
+
+| When after the deploy | Read | Looking for |
+|---|---|---|
+| 2 hours | `reliability-report 1` | New events arriving at all; no new uncaught error; no `permission` save failures |
+| Day 1 and day 3 | Both reports, `1` and `3` | Anything past an "Act when" in `docs/reliability-monitoring.md`; triage new uncaught errors |
+| Day 7 | Both, `7`, plus the monitor and CookPilot logs | The written evaluation (template below) |
+| Day 28, and the first renewal date | `pricing-report 28` | Renewals and cancellations for a pricing release; the 7-day read can't see them |
+
+Sundays, the Growth Lead's digest carries one reliability line and one pricing line from the same
+two scripts.
+
+## The written evaluation
+
+One short section per release, added under "Past evaluations" below. Each finding is labelled:
+
+- **Confirmed**: the numbers are large enough, and the cause is seen (in an event, a log or code).
+- **Early signal**: a direction, too few people to rule out chance or the season.
+- **Too little data**: say what would settle it and when that data arrives.
+
+Then answer, in this order: what works, what got worse, anything unexpected, what needs attention
+now, what to keep watching and when to read again. Compare against the baseline in
+`docs/reliability-monitoring.md` and against the same weekday span last year where PostHog has it.
+Account for traffic: a rate (failures per attempt, Continue per paywall person) not a count.
+
+## Pricing decisions
+
+No price, plan or offer changes on a first evaluation. Studio's first week had 46 people at a
+paywall and 4 who paid: any rate from that is noise. A pricing change needs, at minimum:
+
+- 30+ people who pressed Continue under the current plans, and
+- one renewal cycle seen (the first monthly renewals fall 30 days after launch, 2027-01-11 onward).
+
+Until then the pricing report is collected, not acted on.
+
+## Deploying with less disruption
+
+What the 2026-12-14 evaluation found: 19 production deploys on 2026-12-10 alone. Every deploy
+leaves open tabs on the old build, and the first click that loads code after it used to fail
+("reading 'call'", "Loading chunk failed"): 8 such errors reached 7 people from 2026-12-10 to 12-13.
+
+In order of value:
+
+1. **Vercel Skew Protection on** (Amelia: Vercel → recipeprinter-1zf6 → Settings → Advanced → Skew
+   Protection, maximum age 1 day or more). Vercel then serves an open tab the scripts of the build
+   it loaded, so deploys stop breaking open tabs at all. Production asset URLs carry no `?dpl=`
+   today, which means it is off.
+2. **The stale-build reload** (`lib/staleBuildRecovery.ts`): if a tab still breaks, it reloads onto
+   the new build once, and only when nothing in hand would be lost: no field being typed in, no
+   dialog open, no import, save or photo upload under way (`lib/workInProgress.ts`), and the tab's
+   copy stored. The reloaded page opens from that copy. Covers what Skew Protection's maximum age
+   doesn't.
+3. **Group merges into releases.** Merging several PRs within a few minutes, then pausing, gives one
+   deploy where there were several. Nothing about this slows a fix: an urgent fix still ships alone.
+   Per release, not per PR, is also what the 2-hour check above assumes.
+4. **Keep risky releases apart.** One release per risk (as with A-1 and pricing) so a regression has
+   one cause and one revert.
+
+## Past evaluations
+
+### 2026-12-14: reliability release and Studio pricing
+
+Full report in the session of that date. In short: saves, downloads and prints held or improved;
+no regression traced to either release. Gaps found and closed: the reliability alerts had silently
+skipped since 2026-12-10 (no PostHog key in the monitor) and now fail instead; the purchase check
+covered only RevenueCat's "current" offering and now checks every plan on sale; plan choice,
+plan switching, photo fair use, successful saves and page speed had no events. One customer's
+cancel never completed (Settings' old Cancel button, since replaced). Photo imports failed for an
+hour on 2026-12-13 when OpenAI credits ran out. They were used up by Claude sessions replaying
+social links and AI evaluations against production (docs/production-guard.md; CookPilot
+`Documentation/OPENAI_SPEND.md`). Some of those failures read as "no recipe" or "try fewer photos"
+and are now reported as our outage.
+
+**Unresolved:** the `URIError: URI malformed` errors seen around the print hand-off
+(`/print?handoff=1#rp=…`). Our hand-off decoder (`lib/printHandoff.ts`) doesn't call `decodeURI`
+and catches its own failures, so what throws, and where the malformed address comes from, is not
+known. Nothing ties it to an ad tag or other third-party script, so that is not assumed and no fix
+has shipped. Next step: when it recurs, read the event's stack, `$current_url` and referrer.
+
+Next read: day 7 of Studio, 2026-12-19; then 2027-01-11 for the first renewals.

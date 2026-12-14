@@ -7,39 +7,13 @@
  *   node scripts/reliability-report.mjs          # the last 7 days against the 7 before
  *   node scripts/reliability-report.mjs 1        # the last day against the day before
  *
- * Reads PostHog through its query API with POSTHOG_PERSONAL_API_KEY (from the
- * environment or .env.local). Only SELECTs: it never writes, never loads the
- * site, and creates no person, so it can't touch production analytics.
+ * Reads PostHog read-only through scripts/posthog-query.mjs. The pricing
+ * side of a release is scripts/pricing-report.mjs
+ * (docs/post-release-evaluation.md says when to run which).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { daysArg, failureRate, hogql } from "./posthog-query.mjs";
 
-const days = Math.max(1, Math.min(90, Number(process.argv[2]) || 7));
-
-function apiKey() {
-  if (process.env.POSTHOG_PERSONAL_API_KEY) return process.env.POSTHOG_PERSONAL_API_KEY.trim();
-  if (!existsSync(".env.local")) return null;
-  const line = readFileSync(".env.local", "utf8")
-    .split("\n")
-    .find((entry) => entry.startsWith("POSTHOG_PERSONAL_API_KEY="));
-  return line ? line.slice(line.indexOf("=") + 1).trim().replace(/^"|"$/g, "") : null;
-}
-
-const key = apiKey();
-if (!key) {
-  console.error("POSTHOG_PERSONAL_API_KEY isn't set (environment or .env.local).");
-  process.exit(1);
-}
-
-async function hogql(query) {
-  const response = await fetch("https://us.posthog.com/api/projects/@current/query/", {
-    method: "POST",
-    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({ query: { kind: "HogQLQuery", query } }),
-  });
-  const body = await response.json().catch(() => null);
-  if (!response.ok || !body?.results) throw new Error(`PostHog said ${response.status}: ${JSON.stringify(body).slice(0, 300)}`);
-  return body.results;
-}
+const days = daysArg();
 
 /** Rows of [label, this window, previous window, people this window]. */
 async function counts(label, where) {
@@ -78,9 +52,19 @@ const rows = await Promise.all([
 console.log("| | This window | Before | People |\n|---|---|---|---|");
 for (const [label, now, before, people] of rows) console.log(`| ${label} | ${now} | ${before} | ${people} |`);
 
+// Saves landed and failed, from book_session_performance (counted from 2026-12-14;
+// before that only failures were reported, so earlier windows have no rate).
+const [[saved, saveFailed]] = await hogql(`
+  select sum(toInt(properties.saves)), sum(toInt(properties.saveFailures))
+  from events
+  where timestamp > now() - interval ${days} day and event = 'book_session_performance' and properties.saves is not null`);
+const saveRate = failureRate(saveFailed, saved, "saves");
+if (saveRate) console.log(`\nAccount save failure rate: ${saveRate}.`);
+
 const made = rows[0][1];
 const failed = rows[1][1];
-if (made + failed > 0) console.log(`\nCard download failure rate: ${((100 * failed) / (made + failed)).toFixed(1)}% of ${made + failed} attempts.`);
+const downloadRate = failureRate(failed, made, "attempts");
+if (downloadRate) console.log(`\nCard download failure rate: ${downloadRate}.`);
 
 for (const [title, event, property] of [
   ["Card download failures by reason", "card_download_failed", "reason"],
@@ -103,7 +87,9 @@ if (sizes.length) {
 }
 
 const uncaught = await hogql(`
-  select substring(coalesce(toString(properties.$exception_message), toString(properties.$exception_list), '(no message)'), 1, 120) as message,
+  select substring(coalesce(
+      nullIf(concat(toString(properties.$exception_list[1].type), ': ', toString(properties.$exception_list[1].value)), ': '),
+      toString(properties.$exception_message), '(no message)'), 1, 120) as message,
     count() as n, count(distinct person_id) as people
   from events
   where timestamp > now() - interval ${days} day and event = '$exception' and properties.uncaught is not null
@@ -111,4 +97,22 @@ const uncaught = await hogql(`
 if (uncaught.length) {
   console.log("\n## Top uncaught errors\n\n| Message | Events | People |\n|---|---|---|");
   for (const [message, n, people] of uncaught) console.log(`| ${String(message).replace(/\|/g, "/")} | ${n} | ${people} |`);
+}
+
+// Real-user page speed (PostHog $web_vitals, on from 2026-12-14), 75th
+// percentile, the usual Core Web Vitals cut. Good: LCP under 2.5 s, INP under
+// 200 ms, CLS under 0.1.
+const vitals = await hogql(`
+  select if(properties.$pathname = '/print', '/print', if(properties.$pathname = '/', '/', 'other pages')) as page,
+    if(properties.$os in ('iOS', 'Android'), 'phone', 'computer') as device,
+    count() as n,
+    round(quantile(0.75)(toFloat(properties.$web_vitals_LCP_value))) as lcp,
+    round(quantile(0.75)(toFloat(properties.$web_vitals_INP_value))) as inp,
+    round(quantile(0.75)(toFloat(properties.$web_vitals_CLS_value)), 3) as cls
+  from events
+  where timestamp > now() - interval ${days} day and event = '$web_vitals'
+  group by page, device order by page, device`);
+if (vitals.length) {
+  console.log("\n## Page speed, 75th percentile ($web_vitals)\n\n| Page | Device | Pages | LCP ms | INP ms | CLS |\n|---|---|---|---|---|---|");
+  for (const [page, device, n, lcp, inp, cls] of vitals) console.log(`| ${page} | ${device} | ${n} | ${lcp ?? "-"} | ${inp ?? "-"} | ${cls ?? "-"} |`);
 }

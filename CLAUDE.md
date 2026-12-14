@@ -6,6 +6,15 @@ UI follows [docs/design-system.md](docs/design-system.md): layouts, dialogs, spa
 A change to what's free, a price, a button, an import source or a cookbook format also changes the
 marketing pages: run [docs/marketing-accuracy.md](docs/marketing-accuracy.md) in the same PR.
 
+## Sessions stay off production
+
+Imports, AI calls, evaluations and tests run against staging (`recipeprinter-staging`,
+staging.recipeprinter.com). A hook refuses production secrets and production import endpoints in
+every session, and asks Amelia before a sanctioned production command or a visit to
+recipeprinter.com ([docs/production-guard.md](docs/production-guard.md)). If it refuses you, use
+staging or ask Amelia to run the production step herself. Never route around it. On 2026-12-13 a
+session's production replays ran the OpenAI credits out and broke customers' imports.
+
 ## The parser lives in CookPilot
 
 There is one recipe parser and it is not in this repo. `app/api/parse/route.ts` asks CookPilot for

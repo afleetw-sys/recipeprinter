@@ -284,6 +284,10 @@ function friendlyError(
   return new ImportError(friendly.message, friendly.code, { ...friendly.meta, errorDetail });
 }
 
+/** An AI provider's own billing or quota refusal, in the wordings it has used. */
+const UPSTREAM_BILLING =
+  /exceeded your current quota|insufficient_quota|billing (hard )?limit|credit balance|out of credits?/i;
+
 /** Our side failed, so there's nothing for the cook to change but the moment. */
 const UNAVAILABLE_COPY = "Something went wrong on our end. Try again in a minute.";
 
@@ -317,7 +321,13 @@ function classifyError(
   // cook to re-shoot a perfectly good photo is actively wrong.
   // Pro and Studio's photo fair use: a daily pace, not a bad input or Pro.
   const fairUse = code.includes("resource-exhausted") ? imageFairUseDetails(err) : null;
-  if (fairUse) return new ImportError(imageFairUseMessage(fairUse), "rate_limited");
+  // Tagged so the failure event says it was fair use, not the hourly limit.
+  if (fairUse) return new ImportError(imageFairUseMessage(fairUse), "rate_limited", { cookPilotReason: "image_fair_use_limit" });
+  // Our AI provider out of credit or over its own limit (2026-12-13). It has
+  // arrived as resource-exhausted, internal and unavailable, so it is matched
+  // by wording before any code: as resource-exhausted it read as "try fewer
+  // photos", as unavailable it could read as no recipe. Waiting is the fix.
+  if (UPSTREAM_BILLING.test(message)) return new ImportError(unavailableCopy, "backend_unavailable");
   if (code.includes("resource-exhausted") && /limit|per hour/i.test(message)) {
     // The photo-import limit says how many the hour allowed and when it
     // resets, so the cook hears exactly that instead of "a little while".
