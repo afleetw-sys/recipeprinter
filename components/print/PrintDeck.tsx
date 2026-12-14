@@ -1724,8 +1724,7 @@ export function PrintDeck(props: PrintDeckProps) {
                   behind a second trigger. */}
               {/* Print is NOT here any more. It moved to the bottom bar, where the
                   thumb is and where the tools it finishes already live. */}
-              {/* The save state, in its "⋯" menu (`renderPhoneSaveControl`
-                  in app/print/page.tsx), beside the account control. */}
+              {/* Save cloud and "⋯" (`renderPhoneSaveControl`, useHeaderControls). */}
               {saveControl({ historyFolded })}
               {/* Same order as the desktop header: Save, then the Pro
                   upsell, a crown alone here — see `renderProUpgradeButton`

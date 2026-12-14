@@ -21,7 +21,7 @@
  *   feature has nothing to sell them.
  * - A Studio member is offered nothing: every door stays shut.
  */
-import type { PlanId } from "@/lib/access/plans";
+import type { PlanId, Place } from "@/lib/access/plans";
 import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { isStudioTrigger } from "@/lib/studioUpgradeCopy";
 
@@ -84,4 +84,26 @@ export function upgradeOfferFor(
     follow the plan selected rather than the feature. */
 export function isGeneralUpgradeTrigger(trigger: string): boolean {
   return GENERAL_TRIGGERS.has(trigger);
+}
+
+/**
+ * Whether the header's Upgrade (the crown on a phone) shows.
+ *
+ * Hidden once there is nothing left to sell where the customer is: a Studio
+ * member anywhere, a Pro member on cards, and anyone inside a book they have
+ * bought (Amelia, 2026-12-14). A bought book already includes everything used
+ * inside it (lib/access/plans.ts), so an Upgrade there only offers what they
+ * just paid for. Before Studio, any book or any paid plan hides it.
+ */
+export function headerUpgradeShown(
+  current: PlanId,
+  place: Place,
+  onPaidPlan: boolean,
+  studioLive: boolean = STUDIO_LIVE,
+): boolean {
+  const inBook = place.kind === "book";
+  if (!studioLive) return !inBook && !onPaidPlan;
+  if (current === "studio") return false;
+  if (inBook && place.bought) return false;
+  return !(current === "pro" && !inBook);
 }
