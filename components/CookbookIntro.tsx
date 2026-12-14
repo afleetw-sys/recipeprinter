@@ -39,12 +39,14 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
             saying where it went, so "we lay it out for you" reads without
             words (Amelia, 2026-12-14). Drawn flat, like the app's own cards
             and chips: no tilt, hairline border, almost no shadow. Glossy
-            shadows, a tilt and a dark pill read as generated art. Cut out,
-            so it stands on the panel's own white. Contained, never cropped. */}
+            shadows, a tilt and a dark pill read as generated art. The card is
+            ghosted (dashed edge, faded photo, a soft line for its source) so
+            the picture reads as an empty state, a place for your recipes.
+            Cut out, so it stands on the panel's own white. Contained. */}
         <div className="relative mx-auto aspect-[1180/1100] h-[260px] sm:h-[340px]">
           <Image
-            src="/images/cookbook-empty-state-flat.webp"
-            alt="A cookbook titled Apt 305 Recipes, with a Pumpkin Bread recipe from TikTok being added to its Baking chapter."
+            src="/images/cookbook-empty-state-ghost.webp"
+            alt="A cookbook titled Apt 305 Recipes, with a faint Pumpkin Bread recipe card being added to its Baking chapter."
             fill
             sizes="(max-width: 639px) 280px, 370px"
             className="object-contain"
