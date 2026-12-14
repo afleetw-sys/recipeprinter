@@ -737,6 +737,14 @@ describe("parseImages when the failure isn't the photos' fault", () => {
   const cases: Array<[string, Error, string]> = [
     ["the connection dropped", Object.assign(new Error("internal"), { code: "functions/internal" }), "network"],
     ["the function crashed", Object.assign(new Error("INTERNAL"), { code: "functions/internal" }), "backend_unavailable"],
+    // The SDK's real wording since it began appending the HTTP status
+    // (`${description} [${httpStatus}]`, @firebase/functions 0.14): a dropped
+    // connection is "internal [0]". Until 2026-12-14 only the bare word was
+    // recognised, so a phone that lost the answer to a photo import was told
+    // "Something went wrong on our end", got no second try, and counted as our
+    // outage (three on 2026-12-14, all of which CookPilot had read fine).
+    ["the connection dropped, as the SDK words it", Object.assign(new Error("internal [0]"), { code: "functions/internal" }), "network"],
+    ["the function crashed, as the SDK words it", Object.assign(new Error("INTERNAL [500]"), { code: "functions/internal" }), "backend_unavailable"],
     [
       "App Check refused us",
       Object.assign(new Error("Unauthenticated"), { code: "functions/unauthenticated" }),
@@ -754,7 +762,8 @@ describe("parseImages when the failure isn't the photos' fault", () => {
     expect(failure).toBeInstanceOf(ImportError);
     expect(failure.code).toBe(category);
     expect(failure.message).not.toMatch(/visible|in focus|link/i);
-    expect(failure.meta?.errorDetail).toContain(raw.message);
+    // The status the SDK appends is left out of the detail (PR 553).
+    expect(failure.meta?.errorDetail).toContain(raw.message.replace(/ \[\d+\]$/, ""));
   });
 });
 

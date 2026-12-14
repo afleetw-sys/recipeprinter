@@ -238,13 +238,15 @@ function tookTooLong(meta?: ImportErrorMeta): ImportError {
 
 /**
  * The SDK's answer when its fetch never got a response: status 0, which it
- * reports as code `internal` with the lowercase message "internal". A phone
- * losing signal mid-upload lands here. A function that actually crashed
- * answers {status: "INTERNAL"} and arrives UPPERCASE, so it is not this.
+ * reports as code `internal` with the lowercase message "internal [0]" (the
+ * SDK appends the HTTP status; older versions sent the bare word). A phone
+ * losing signal mid-upload, or Safari suspending the tab while the cook picks
+ * the next photo, lands here. A function that actually crashed answers
+ * {status: "INTERNAL"} and arrives UPPERCASE ("INTERNAL [500]"), so it is not this.
  */
 function isDroppedConnection(err: unknown): boolean {
   const { code, message } = errorParts(err);
-  return code.includes("internal") && message === "internal";
+  return code.includes("internal") && /^internal(?: \[0\])?$/.test(message);
 }
 
 /**
