@@ -124,7 +124,7 @@ by IAM, and no local file holds a production credential.
 `bf334d9e`, `claude/analytics-gaps` `ee5d56f8` (contains `bf334d9e`),
 `claude/stale-build-recovery` `22c8e282`, `claude/staging-token-keychain` `fe6554b1`.
 
-**Proceeds without Amelia:** PR 545 (green). Release A as one deploy: production-guard,
+**Proceeds without Amelia:** Release A as one deploy: production-guard,
 analytics-gaps, staging-token-keychain, then the 2-hour reports. Release B alone:
 stale-build-recovery, then the reports. Each branch re-verified (`npm run verify`) on top of whatever
 merged before it.
