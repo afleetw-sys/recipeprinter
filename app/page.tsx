@@ -1,7 +1,7 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PrinterWorkspace } from "@/components/PrinterWorkspace";
-import { HomeHeadline, HomeHeroText, HomeHighlights, HomeKindHeaderTabs, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
+import { HomeHeadline, HomeHighlights, HomeKindHeaderTabs, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
 import { homeJsonLd } from "@/lib/seo";
 
 // The homepage is a focused utility: understand what RecipePrinter does and
@@ -56,24 +56,22 @@ export default function Home() {
             <div className="mb-cp-5">
               <HomeKindTabs />
             </div>
-            <HomeHeroText>
-              {/* No max-width of its own: the column above is the measure, so a
-                  headline long enough to wrap does it on the same edges the card
-                  below ends on. */}
-              <h1 className="text-cp-hero font-extrabold tracking-[-0.04em] leading-[1.05]">
-                <HomeHeadline />
-              </h1>
-              {/* Its own measure, narrower than the headline's: centred text is
-                  read by finding the start of each line, and the full 860px
-                  column is a long way to track back across.
-                  46rem: the sentence wants about 640px at 16px and 700px at the
-                  desktop's larger body size, and 38rem left "seconds." alone on
-                  a line of its own. The cap is here to keep a LONGER subhead
-                  readable, not to break this one. */}
-              <p className="mt-cp-3 mx-auto max-w-[46rem] text-ink-soft text-cp-body-lg leading-relaxed">
-                <HomeSubhead />
-              </p>
-            </HomeHeroText>
+            {/* No max-width of its own: the column above is the measure, so a
+                headline long enough to wrap does it on the same edges the card
+                below ends on. */}
+            <h1 className="text-cp-hero font-extrabold tracking-[-0.04em] leading-[1.05]">
+              <HomeHeadline />
+            </h1>
+            {/* Its own measure, narrower than the headline's: centred text is
+                read by finding the start of each line, and the full 860px
+                column is a long way to track back across.
+                46rem: the sentence wants about 640px at 16px and 700px at the
+                desktop's larger body size, and 38rem left "seconds." alone on
+                a line of its own. The cap is here to keep a LONGER subhead
+                readable, not to break this one. */}
+            <p className="mt-cp-3 mx-auto max-w-[46rem] text-ink-soft text-cp-body-lg leading-relaxed">
+              <HomeSubhead />
+            </p>
           </div>
 
           {/* The tool itself (interactive, client). It no longer finishes
