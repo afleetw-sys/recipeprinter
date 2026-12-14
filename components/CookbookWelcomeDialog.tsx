@@ -319,18 +319,20 @@ export function CookbookWelcomeDialog({
           <div className="cookbook-tour__actions">
             {pitch ? (
               <>
+                {/* Looking around is the way on, Studio the offer beside it
+                    (Amelia, 2026-12-14). */}
+                <button type="button" className="btn btn-primary cookbook-tour__start" onClick={onLookAround}>
+                  Look around first
+                </button>
                 <button
                   type="button"
-                  className="btn btn-primary cookbook-tour__start"
+                  className="btn btn-secondary"
                   onClick={() => {
                     track("cookbook_onboarding_get_studio", { hasRecipes });
                     onGetStudio?.();
                   }}
                 >
                   Get Studio
-                </button>
-                <button type="button" className="btn btn-ghost" onClick={onLookAround}>
-                  Look around first
                 </button>
               </>
             ) : atEnd ? (

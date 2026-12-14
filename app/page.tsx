@@ -86,8 +86,11 @@ export default function Home() {
             argument for staying, not the reason a visitor came. Renders
             nothing at all until there are photographs to show. */}
         {/* What people make with it, then photographs of what they made:
-            both below the tool, both following the tab. */}
-        <div className="max-w-content mx-auto flex flex-col gap-cp-7 pt-cp-7 pb-cp-7">
+            both below the tool, both following the tab. Above them, the same
+            space the cookbook offer has above it at every width (Amelia,
+            2026-12-14): the workspace's gap-cp-6 plus the offer's mt-cp-3,
+            so 24 + 12px. Change one and change the other. */}
+        <div className="max-w-content mx-auto mt-cp-3 flex flex-col gap-cp-7 pt-cp-6 pb-cp-7">
           <HomeUseCases />
           <HomeGallery />
         </div>
