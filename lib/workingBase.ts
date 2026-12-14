@@ -160,6 +160,26 @@ export function unsavedEditsBase(projectId: string | undefined): number | null {
 }
 
 /**
+ * The revision a working copy of `projectId` is attached at when the page
+ * finds its document again without a `?project=` link (a reload, the Print
+ * button, a return visit), and whether it holds edits the account hasn't
+ * received. The account holds `accountRevision` now.
+ *
+ * Always the revision the copy was last in step with, never a newer one it
+ * never saw. With one book in two tabs, the other tab can save while this one
+ * sits unedited; attaching this tab's old copy at the account's revision
+ * called it up to date, and its next save wrote over the other tab's
+ * (2026-12-14). At its own revision that save is refused, and the cook is
+ * asked ("Newer version found"), as when the tab hadn't been reloaded.
+ */
+export function reattachRevision(projectId: string, accountRevision: number): { revision: number; unsaved: boolean } {
+  const base = sessionStore.getJson<WorkingBase>(WORKING_BASE_KEY);
+  if (!isWorkingBase(base) || base.projectId !== projectId) return { revision: accountRevision, unsaved: false };
+  if (base.unsaved) return { revision: base.revision, unsaved: true };
+  return { revision: base.revision > 0 && base.revision < accountRevision ? base.revision : accountRevision, unsaved: false };
+}
+
+/**
  * Whether the account already holds this tab's working copy of `projectId`
  * exactly as it stands: it was loaded or saved there and hasn't changed since.
  * Setting such a copy aside loses nothing, so it needs no shelf copy first.
