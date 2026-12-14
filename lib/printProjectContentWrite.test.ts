@@ -18,6 +18,8 @@ const store = vi.hoisted(() => new Map<string, Record<string, unknown>>());
 const slow = vi.hoisted(() => ({ on: false }));
 const never = () => new Promise<never>(() => {});
 const writes = vi.hoisted(() => [] as string[]);
+/** Every Storage object deleted. */
+const deletedObjects = vi.hoisted(() => [] as string[]);
 
 vi.mock("firebase/firestore", () => ({
   doc: (_db: unknown, ...segments: string[]) => segments.join("/"),
@@ -48,6 +50,7 @@ vi.mock("firebase/firestore", () => ({
   collection: (_db: unknown, ...segments: string[]) => segments.join("/"),
   query: (ref: string) => ref,
   orderBy: () => null,
+  limit: () => null,
   getDocsFromServer: () => (slow.on ? never() : Promise.resolve({ docs: [] })),
 }));
 
@@ -56,7 +59,11 @@ vi.mock("@/lib/firebase/db", () => ({ getDb: () => ({}), restartFirestoreNetwork
 vi.mock("firebase/storage", () => ({
   ref: (_storage: unknown, path: string) => path,
   listAll: () => (slow.on ? never() : Promise.resolve({ items: [], prefixes: [] })),
-  deleteObject: () => (slow.on ? never() : Promise.resolve()),
+  deleteObject: (path: string) => {
+    if (slow.on) return never();
+    deletedObjects.push(path);
+    return Promise.resolve();
+  },
 }));
 
 vi.mock("@/lib/firebase/storage", () => ({ getFirebaseStorage: () => ({}) }));
@@ -210,5 +217,44 @@ describe("deletePrintProject", () => {
     expect(done).toBe("deleted");
     expect(store.has(PARENT)).toBe(false);
     expect(store.has(CONTENT)).toBe(false);
+  });
+
+  // 2026-12-12: deleting a book deleted the account photos no other SAVED book
+  // used. A copy of the book still open on another device was invisible to
+  // that check, and two days later it saved as a new book whose chapter photos
+  // were gone: "Photo unavailable" on every device without them cached. What
+  // another device holds can't be known from here, so a deleted book's photos
+  // stay, wherever in the book they were.
+  it("deletes none of the book's photos", async () => {
+    const own = (name: string) =>
+      `https://firebasestorage.googleapis.com/v0/b/x/o/${encodeURIComponent(
+        `recipeprinter/photos/users/user-1/${name}.jpg`,
+      )}?alt=media&token=t`;
+    const withPhoto = item("r1", "Mix it.");
+    (withPhoto.recipe as { image?: string }).image = own("recipe");
+    await savePrintProject(
+      book({
+        cover: { imageUrl: own("cover") } as PrintProject["cover"],
+        sections: [
+          {
+            id: "s1",
+            title: "Drinks",
+            items: [withPhoto],
+            cardPhotoUrl: own("chapter"),
+            cardGridImages: [own("chapter-grid")],
+            artPhotoUrl: own("chapter-art"),
+            artGridImages: [own("chapter-art-grid")],
+          },
+        ],
+      }),
+    );
+    deletedObjects.length = 0;
+
+    await deletePrintProject("user-1", "book-1");
+    // The photo tidy-up runs after the delete returns.
+    for (let tick = 0; tick < 20; tick += 1) await new Promise((resolve) => setTimeout(resolve, 5));
+
+    expect(store.has(PARENT)).toBe(false);
+    expect(deletedObjects).toEqual([]);
   });
 });
