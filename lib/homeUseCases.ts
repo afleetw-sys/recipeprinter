@@ -32,7 +32,7 @@ export const HOME_HIGHLIGHTS: Record<"cards" | "cookbook", HomeHighlight[]> = {
   cookbook: [
     {
       title: "Skip the retyping",
-      body: "Automatically import handwritten recipes, online favorites, screenshots and recipes from other apps.",
+      body: "Import handwritten recipes, online favorites, screenshots and recipes from other apps.",
       src: "/images/handwritten/oatmeal-card-and-page-hero.jpg",
       alt: "A handwritten oatmeal cookie recipe card lying on the printed cookbook page it became.",
     },
