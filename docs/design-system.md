@@ -48,7 +48,7 @@ Tailwind's own `sm:` (640px) and `lg:` (1024px) are for content that reflows
 ## Dialogs
 
 Every modal goes through `components/Dialog.tsx` (focus trap, Escape, Back,
-scroll lock). Its look is the shared sheet in globals.css:
+scroll lock). A new dialog's look is the shared sheet in globals.css:
 
 - `className="sheet-scrim"` for the backdrop.
 - `panelClassName="sheet sheet--sm"` or `"sheet sheet--lg"` for the panel:
@@ -66,8 +66,16 @@ scroll lock). Its look is the shared sheet in globals.css:
   whatever scrolls, in the card's own fill, with no line and no shadow, like the
   library picker's pinned Add. Used by the Pro upgrade and Make a cookbook.
 
-**Checked:** a `sheet` panel must name `sheet--sm` or `sheet--lg` and may not set
-its own `sm:max-w-*`. A panel built from `panel--modal` or `mobile-sheet-panel`
+**Not on the sheet yet:** about fifteen older dialogs (confirmations, rename,
+the gift pages, the image picker, the add-recipe and found-recipes lists, the
+book designer) are centred cards of their own making, mostly a repeated
+`max-w-md` card. They stay centred on a phone, which is fine for a short
+confirmation. Don't copy them. Moving one onto the sheet changes how it opens
+on a phone, so it's a design decision per dialog, not a cleanup.
+
+**Checked:** a new dialog panel must be a `sheet`; the older ones are frozen in
+the audit (`preSheetPanels`), a count per file that can only go down. A `sheet`
+panel must name `sheet--sm` or `sheet--lg` and may not set its own `sm:max-w-*`. A panel built from `panel--modal` or `mobile-sheet-panel`
 by hand fails, except the two listed in the audit with their reasons: the
 feedback form (full screen on a phone) and the cookbook tour (its own stepped
 panel).
