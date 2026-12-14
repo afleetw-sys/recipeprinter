@@ -38,6 +38,18 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
     // The extra bottom margin is room before the photo cards (Amelia,
     // 2026-12-14); Print recipes gets its own from the holiday banner.
     <div className="-mt-cp-2 mb-cp-7 flex animate-fade-up flex-col items-center gap-cp-5">
+      {/* What a cookbook gets you, as checks (Amelia, 2026-12-14). Only what
+          a book really does: the preview is free on every plan, the cover and
+          contents are laid out automatically, and the PDF prints anywhere.
+          A vertical list, left-aligned as one centred block. */}
+      <ul className="flex flex-col items-start gap-cp-2" aria-label="What you get">
+        {COOKBOOK_CHECKS.map((item) => (
+          <li key={item} className="flex items-center gap-cp-2 text-cp-body text-ink-soft">
+            <CheckIcon size={ICON_SIZE.sm} className="shrink-0 text-ink" />
+            {item}
+          </li>
+        ))}
+      </ul>
       <section aria-label="Start a cookbook" className="flex flex-wrap items-center justify-center gap-cp-2">
         <button
           type="button"
@@ -49,7 +61,7 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
           Start a cookbook
           <ArrowRightIcon size={ICON_SIZE.md} />
         </button>
-        <button type="button" className="btn btn-ghost" onClick={() => setDemoOpen(true)}>
+        <button type="button" className="btn btn-secondary" onClick={() => setDemoOpen(true)}>
           <PlayIcon size={ICON_SIZE.sm} />
           See how it works
         </button>
@@ -77,18 +89,6 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
           </Dialog>
         )}
       </section>
-      {/* What a cookbook gets you, as checks (Amelia, 2026-12-14). Only what
-          a book really does: the preview is free on every plan, the cover and
-          contents are laid out automatically, and the PDF prints anywhere.
-          A vertical list, left-aligned as one centred block. */}
-      <ul className="flex flex-col items-start gap-cp-2" aria-label="What you get">
-        {COOKBOOK_CHECKS.map((item) => (
-          <li key={item} className="flex items-center gap-cp-2 text-cp-body text-ink-soft">
-            <CheckIcon size={ICON_SIZE.sm} className="shrink-0 text-ink" />
-            {item}
-          </li>
-        ))}
-      </ul>
       {/* Last, and small: what it costs. */}
       <p className="rp-cookbook-page__price text-center text-cp-small text-ink-soft">
         {STUDIO_LIVE ? <StudioCookbookPrice variant="line" /> : (<>
