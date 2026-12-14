@@ -25,7 +25,7 @@ export const HOME_HIGHLIGHTS: Record<"cards" | "cookbook", HomeHighlight[]> = {
     {
       title: "All your favorites in one book",
       body: "Create your own cookbook without having to retype a single recipe.",
-      src: "/images/printed-cards/cookbook-hero-wide.jpg",
+      src: "/images/printed-cards/cookbook-hero.jpg",
       alt: "A printed spiral-bound cookbook open to a Greek Chicken Souvlaki recipe, with a photo of the dish on the facing page.",
     },
   ],
