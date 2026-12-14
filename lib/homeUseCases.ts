@@ -39,12 +39,12 @@ export const HOME_HIGHLIGHTS: Record<"cards" | "cookbook", HomeHighlight[]> = {
     {
       title: "Make every page your own",
       body: "Personalize your cookbook with your own cover, chapters, designs and layouts.",
-      src: "/images/printed-cards/cookbook-hero.jpg",
-      alt: "A printed spiral-bound cookbook open to a Greek Chicken Souvlaki recipe, with a photo of the dish on the facing page.",
+      src: "/images/printed-cards/binder-dedication.jpg",
+      alt: "A printed cookbook in a ring binder, open to its dedication page: For the ones who taught us to cook, and who made every table feel like home.",
     },
     {
       title: "Your book, printed your way",
-      body: "Download your finished cookbook to print at home or with a printing service of your choice.",
+      body: "Download your cookbook as a PDF and print it wherever you like.",
       src: "/images/binder/spiral-and-binder.jpg",
       alt: "The same family cookbook printed two ways: spiral-bound, and in a ring binder.",
     },

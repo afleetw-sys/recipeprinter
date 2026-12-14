@@ -137,24 +137,29 @@ live: the settings-panel e2e fix (PR 552) and the dropped-connection fix (PR 554
 
 ### 4. Release 5 (PR 501, one owner for book identity)
 
-**Scope:** roadmap row 8; `claude/release-5-identity-switch`, worktree
-`recipeprinter/.claude/worktrees/release-5-identity-e66145`.
+**Scope:** roadmap row 8; `claude/release-5-identity-switch` (PR 501).
 
-**Why it waited, and why the date no longer matters:** PR 509 put a shadow of the new identity model
-beside the old save path in production, reporting `book_identity_anomaly` whenever the two disagree.
-The switch was to wait until that report had stayed quiet for a week (to 2026-12-16 22:19 ET). That
-was an evidence gate, not a release slot, and Amelia approved releasing once it held (2026-12-10). On
-2026-12-14 the evidence is: **0 anomalies in 498 book sessions from 89 people** since PR 509 went live
-(PostHog, read-only). The remaining gate is the work itself, not the calendar:
+**State (2026-12-14 19:10 UTC): every gate but the release slot holds.** The switch was to wait for a
+week of a quiet shadow report (`book_identity_anomaly`, PR 509); that was an evidence gate, not a
+release slot, and Amelia approved releasing once it held (2026-12-10).
 
-1. rebase onto production after release B (it conflicts today in `app/print/state/saveActions.ts`,
-   `lib/printSaveWrite.ts` and its test);
-2. `npm run verify` and CI green;
-3. a staging rehearsal on seeded multi-device books (switching books, a conflict, reload);
-4. anomalies still 0.
+1. **Rebased** onto production `92cafa36`: PR 501 head is now `1da6ec3a` (was `97b3fc7d`). The
+   conflicts with PR 525 and later save fixes kept production's behaviour (no first-save toast, no
+   `quietFirstSave`); the write reads `attachedId()` and reports `noteSaved(id, revision, ownerUid)`.
+   Every production test kept.
+2. **`npm run verify` green** (262 files, 2,069 tests); CI on PR 501.
+3. **Staging rehearsal passed** on `staging` `6defe4cb` (production + 501): one account, two tabs on
+   one cookbook. A stale tab's save raised "Newer version found"; overwrite (Cancel) landed on the same
+   book, and the other tab's load-that-version (OK) took it; reload reattached to the same book; switching
+   to another book and back saved only to the book in front. Revisions 3 to 9 on one document, the
+   other book untouched, no duplicate books, no console errors. Done in Amelia's staging account in
+   Chrome on a new test cookbook, not on the seeded books: the parser-release account's password is in
+   the Keychain, and staging's Vercel protection blocks a script browser.
+4. **Anomalies still 0:** none since PR 509 went live, none in the last day (PostHog, read-only).
 
-**Proceeds without Amelia** once those hold (previously approved). Ship alone; 2-hour and next-day
-reports.
+**Next:** merge PR 501 alone once release B's 2-hour report (about 20:45 UTC) is clean, then its
+2-hour and next-day reports (`node scripts/reliability-report.mjs 1`, plus `book_identity_anomaly`).
+**Proceeds without Amelia** (approved 2026-12-10).
 
 ### 5. Parser (CookPilot)
 
@@ -198,6 +203,12 @@ staging; turning the worktree inventory (roadmap) into a list of archive candida
 Moving the main checkout onto production (roadmap row 46's steps; everything is already on backup
 branches) once no session has it as its folder.
 **Needs Amelia:** deleting any worktree or branch, including the main checkout's backup branches.
+
+**Found 2026-12-14 (WS 4):** `npm run seed:staging` fails at its "nearly full" book: the 2,000-recipe
+`content/main` is 2.4 MB, past Firestore's 1 MB document limit, so the seed stops after writing that
+book's parent. The parser-release account now holds `seed-cookbook-full` with no content, and no
+legacy-inline or stashed-cookbook books. Fix the seed (split content as the app does, or size the
+book to the guard's real stored limit) and re-run it.
 
 ### 8. Product work in flight
 

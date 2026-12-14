@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "claude/**": false,
+      "claude/wizardly-brahmagupta-w9htl1": true,
+      "staging": true
+    }
+  }
+}
