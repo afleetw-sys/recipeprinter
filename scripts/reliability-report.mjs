@@ -7,39 +7,13 @@
  *   node scripts/reliability-report.mjs          # the last 7 days against the 7 before
  *   node scripts/reliability-report.mjs 1        # the last day against the day before
  *
- * Reads PostHog through its query API with POSTHOG_PERSONAL_API_KEY (from the
- * environment or .env.local). Only SELECTs: it never writes, never loads the
- * site, and creates no person, so it can't touch production analytics.
+ * Reads PostHog read-only through scripts/posthog-query.mjs. The pricing
+ * side of a release is scripts/pricing-report.mjs
+ * (docs/post-release-evaluation.md says when to run which).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { daysArg, hogql } from "./posthog-query.mjs";
 
-const days = Math.max(1, Math.min(90, Number(process.argv[2]) || 7));
-
-function apiKey() {
-  if (process.env.POSTHOG_PERSONAL_API_KEY) return process.env.POSTHOG_PERSONAL_API_KEY.trim();
-  if (!existsSync(".env.local")) return null;
-  const line = readFileSync(".env.local", "utf8")
-    .split("\n")
-    .find((entry) => entry.startsWith("POSTHOG_PERSONAL_API_KEY="));
-  return line ? line.slice(line.indexOf("=") + 1).trim().replace(/^"|"$/g, "") : null;
-}
-
-const key = apiKey();
-if (!key) {
-  console.error("POSTHOG_PERSONAL_API_KEY isn't set (environment or .env.local).");
-  process.exit(1);
-}
-
-async function hogql(query) {
-  const response = await fetch("https://us.posthog.com/api/projects/@current/query/", {
-    method: "POST",
-    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    body: JSON.stringify({ query: { kind: "HogQLQuery", query } }),
-  });
-  const body = await response.json().catch(() => null);
-  if (!response.ok || !body?.results) throw new Error(`PostHog said ${response.status}: ${JSON.stringify(body).slice(0, 300)}`);
-  return body.results;
-}
+const days = daysArg();
 
 /** Rows of [label, this window, previous window, people this window]. */
 async function counts(label, where) {
