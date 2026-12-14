@@ -145,12 +145,12 @@ export const PLAN_CANCEL_NOTE = {
 export const STUDIO_MONTHLY_DIALOG_NOTE =
   "Subscribe for as long as you need. After you download your cookbook, we'll remind you that you can switch to Pro or cancel.";
 
-/** What each plan is for, under its name on a plan card. */
-/** Pro's line beside Studio inside a book: what it's for, and what it isn't. */
-export const PRO_TAGLINE_IN_BOOK = "Recipe cards only. Cookbooks need Studio.";
+/** Studio's mark inside a book: the one we'd suggest, not the only way
+    (Amelia, 2026-12-14). Pro keeps its everyday line beside it; telling a
+    cook what Pro can't do read as pushy. */
+export const STUDIO_BOOK_TAG = "Recommended";
 
-/** Studio's mark inside a book, where it's the plan that makes the book. */
-export const STUDIO_BOOK_TAG = "Best for cookbooks";
+/** What each plan is for, under its name on a plan card. */
 
 export const PLAN_TAGLINE = {
   pro: "For everyday recipe printing",
