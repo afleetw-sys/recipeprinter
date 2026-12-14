@@ -509,6 +509,11 @@ function tryInsteadOf(err: unknown): Pick<QueueItem, "tryInstead"> {
   return tab ? { tryInstead: tab } : {};
 }
 
+/** CookPilot's reasons for an import its AI couldn't do: the provider didn't
+    answer (`ai-unavailable`, release 3) or the spend budget held it back
+    (`ai-busy`, release 2c). Ours, never the input's. */
+const AI_OUTAGE_REASONS = new Set(["ai-unavailable", "ai-busy"]);
+
 /** The other recipes one import found, as items of their own beside `base`,
     mirroring its link so retry and dedupe still key off the same source. */
 function extraItemsFor(base: QueueItem | undefined, fallbackSource: string, recipes: Recipe[]): QueueItem[] {
@@ -1239,8 +1244,13 @@ export function useQueueState() {
           category === "search_page" ||
           category === "joined_links" ||
           category === "meter_unavailable";
+        // Our AI was down or held back (G9): nothing about the input to
+        // reproduce, and an outage wrote a row (and photo bytes) per import.
+        // The event below still counts every one.
+        const ourAIOutage =
+          err instanceof ImportError && AI_OUTAGE_REASONS.has(err.meta?.cookPilotReason ?? "");
         let debugPath: string | null = null;
-        if (!answeredFromTheUrl) {
+        if (!answeredFromTheUrl && !ourAIOutage) {
           // Best-effort: stash the failed input and link the event to it.
           // Capture never throws (see module).
           const captureMeta = { source: origin.source, category, reason };
