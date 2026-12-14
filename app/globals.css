@@ -2043,9 +2043,12 @@
     .rp-site-header .icon-button:hover:not(:disabled) {
       border-color: transparent;
     }
+    /* 18px, the nav icon size (ICON_SIZE.lg), not /print's 20: at 20 the
+       person read as oversized beside the logo (Amelia, 2026-12-14). The
+       38px target stays. */
     .rp-site-header .icon-button svg {
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
     }
   }
 
