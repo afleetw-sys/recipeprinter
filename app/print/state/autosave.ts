@@ -176,7 +176,7 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
       lastAttemptedFingerprintRef.current = null;
       keptOnItsOwnRef.current = null;
       setSaveStatus(null);
-      deletePrintProject(uid, projectId, { keepAssets: true }).catch((error) => {
+      deletePrintProject(uid, projectId).catch((error) => {
         console.warn("RecipePrinter: could not remove an emptied project", error);
       });
     }, 1500);
