@@ -414,7 +414,7 @@ describe("what gets kept, and when", () => {
     expect(document.querySelector("button[aria-label='Sign in to save to Projects']")).not.toBeNull();
   });
 
-  it("keeps a signed-in two-recipe job on its own, exactly once, and says so", async () => {
+  it("keeps a signed-in two-recipe job on its own, exactly once, without a toast", async () => {
     seedRecipes(2);
     signIn();
     await renderPrintPage();
@@ -423,7 +423,7 @@ describe("what gets kept, and when", () => {
     expect(io.adoptAnonymousProject).toHaveBeenCalledTimes(1);
     expect(io.adoptAnonymousProject.mock.calls[0][0]).toBe("alice");
     expect(io.savePrintProject).not.toHaveBeenCalled();
-    expect(toastText()).toBe("Saved to Projects. This project will keep saving automatically.");
+    expect(toastText()).toBeNull();
     expect(saveControlText()).toContain("Saved");
   });
 

@@ -38,7 +38,7 @@ export function cookbookPitchFeature({
       cookbook maker" sentence. */
   link?: { phrase: string; href: string };
 }): FeatureRow {
-  const resolvedHeading = heading ?? "Make a cookbook from your favorites";
+  const resolvedHeading = heading ?? "Gather your favorites into a cookbook";
   const at = body && link ? body.indexOf(link.phrase) : -1;
   if (body && link && at >= 0) {
     return {

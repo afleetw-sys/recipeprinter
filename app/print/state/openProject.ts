@@ -43,7 +43,7 @@ export interface OpenProjectDeps {
 
 export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject }: OpenProjectDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { setProjectLoading, lastSavedFingerprintRef, lastAttemptedFingerprintRef, lastSavedCookbookModeRef, setSaveStatus, setProjectAccess, projectLoading, saveInFlightRef, quietFirstSaveRef } = useSaveStateStore();
+  const { setProjectLoading, lastSavedFingerprintRef, lastAttemptedFingerprintRef, lastSavedCookbookModeRef, setSaveStatus, setProjectAccess, projectLoading, saveInFlightRef } = useSaveStateStore();
   const identity = useBookIdentityStore();
   const { projectRevisionRef, savedProjectIdRef, savedProjectId, everKeptProjectId, projectAttachChecked } = useBookIdentityStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -585,7 +585,6 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
     // A save is already carrying this job (a sign-in intent replayed just
     // before this ran). It reports itself, and a failure has its own retry.
     if (saveInFlightRef.current) return;
-    quietFirstSaveRef.current = cookbookMode;
     void handleSaveProject();
     // handleSaveProject reads the latest render state, like the autosave below.
     // eslint-disable-next-line react-hooks/exhaustive-deps

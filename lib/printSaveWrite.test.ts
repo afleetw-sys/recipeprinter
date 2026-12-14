@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { printProjectFingerprint, SAVE_TIMEOUT_MS, type PendingSave } from "@/lib/printSave";
 import {
-  FIRST_SAVE_TOAST,
   writeProject,
   type SaveWriteContext,
   type SaveWriteRefs,
@@ -31,7 +30,6 @@ function makeRefs(overrides: Partial<{ [K in keyof SaveWriteRefs]: SaveWriteRefs
     savedProjectId: { current: overrides.savedProjectId ?? null },
     lastSavedCookbookMode: { current: overrides.lastSavedCookbookMode ?? false },
     lastSavedFingerprint: { current: overrides.lastSavedFingerprint ?? null },
-    quietFirstSave: { current: overrides.quietFirstSave ?? false },
   };
 }
 
@@ -65,7 +63,6 @@ interface Harness {
   ctx: SaveWriteContext;
   refs: SaveWriteRefs;
   statuses: string[];
-  toasts: string[];
   setSavedProjectId: ReturnType<typeof vi.fn>;
   setMetaProjectId: ReturnType<typeof vi.fn>;
   adoptUploadedPhotos: ReturnType<typeof vi.fn>;
@@ -79,7 +76,6 @@ function makeHarness(
   extra: Partial<SaveWriteContext> = {},
 ): Harness {
   const statuses: string[] = [];
-  const toasts: string[] = [];
   const setSavedProjectId = vi.fn();
   const setMetaProjectId = vi.fn();
   const adoptUploadedPhotos = vi.fn();
@@ -104,13 +100,12 @@ function makeHarness(
     adoptionFailed: () => false,
     setSaveStatus: (status: string) => statuses.push(status),
     setSavedProjectId,
-    showToast: (message: string) => toasts.push(message),
     adoptUploadedPhotos,
     metaProjectId: () => "proj-1",
     setMetaProjectId,
     ...extra,
   } as unknown as SaveWriteContext;
-  return { ctx, refs, statuses, toasts, setSavedProjectId, setMetaProjectId, adoptUploadedPhotos, adoptUploadedMetaPhotos, saveProject, adoptProject };
+  return { ctx, refs, statuses, setSavedProjectId, setMetaProjectId, adoptUploadedPhotos, adoptUploadedMetaPhotos, saveProject, adoptProject };
 }
 
 beforeEach(() => {
@@ -124,26 +119,24 @@ afterEach(() => {
 });
 
 describe("a write that lands", () => {
-  it("adopts on the first save, then reports saved and says so once", async () => {
+  it("adopts on the first save, then reports saved", async () => {
     const h = makeHarness();
     await writeProject(makePending(), h.ctx);
 
     expect(h.adoptProject).toHaveBeenCalledTimes(1);
     expect(h.saveProject).not.toHaveBeenCalled();
     expect(h.statuses).toEqual(["saving", "saved"]);
-    expect(h.toasts).toEqual([FIRST_SAVE_TOAST]);
     expect(h.refs.savedProjectId.current).toBe("proj-1");
     expect(h.setSavedProjectId).toHaveBeenCalledWith("proj-1", "user-1");
     expect(h.refs.projectRevision.current).toBe(1);
   });
 
-  it("writes against the known document once it has an identity, without the toast", async () => {
+  it("writes against the known document once it has an identity", async () => {
     const h = makeHarness(makeRefs({ savedProjectId: "proj-1", projectRevision: 6 }));
     await writeProject(makePending(), h.ctx);
 
     expect(h.saveProject).toHaveBeenCalledTimes(1);
     expect(h.adoptProject).not.toHaveBeenCalled();
-    expect(h.toasts).toEqual([]);
     expect(h.refs.projectRevision.current).toBe(7);
   });
 
@@ -151,13 +144,6 @@ describe("a write that lands", () => {
     const h = makeHarness();
     await writeProject(makePending({ overwriteApproved: true }), h.ctx);
     expect(h.adoptProject).toHaveBeenCalledWith("user-1", expect.anything(), { overwriteExisting: true });
-  });
-
-  it("stays quiet on the first save of a cookbook, and clears the flag either way", async () => {
-    const h = makeHarness(makeRefs({ quietFirstSave: true }));
-    await writeProject(makePending(), h.ctx);
-    expect(h.toasts).toEqual([]);
-    expect(h.refs.quietFirstSave.current).toBe(false);
   });
 
   it("records which mode was saved, so autosave knows what was agreed to", async () => {
@@ -380,7 +366,6 @@ describe("giving up and being overtaken", () => {
     expect(first.statuses).toEqual(["saving"]);
     expect(refs.projectRevision.current).toBe(revisionAfterSecond);
     expect(first.setSavedProjectId).not.toHaveBeenCalled();
-    expect(first.toasts).toEqual([]);
   });
 });
 
