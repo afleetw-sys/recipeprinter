@@ -217,20 +217,60 @@ export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
  */
 export function HomeKindHeaderTabs() {
   const [shown, setShown] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  // Tied to the scroll, not a fade on a timer (Amelia, 2026-12-14): there is
+  // only ever one pair of tabs to see. When the hero's tabs reach the header,
+  // they hand over to this copy in exactly the same spot and size, which then
+  // rides up with the scroll, shrinking to its own size, until it lands in the
+  // middle of the header and sticks there. Reduced motion gets the swap alone.
   useEffect(() => {
-    const tabs = document.querySelector("[data-home-kind-tabs]");
+    const tabs = document.querySelector<HTMLElement>("[data-home-kind-tabs]");
     const header = document.querySelector<HTMLElement>(".rp-site-header");
-    if (!tabs) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setShown(!entry.isIntersecting && entry.boundingClientRect.top < (header?.offsetHeight ?? 0)),
-      { rootMargin: `-${header?.offsetHeight ?? 0}px 0px 0px 0px` },
-    );
-    observer.observe(tabs);
-    return () => observer.disconnect();
+    const wrap = wrapRef.current;
+    if (!tabs || !header || !wrap) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (!desktop.matches) {
+        tabs.style.opacity = "";
+        return;
+      }
+      const rect = tabs.getBoundingClientRect();
+      const headerHeight = header.offsetHeight;
+      const handedOver = rect.top < headerHeight;
+      // How far the hero's tabs' middle is below the header's middle: the
+      // copy sits that far down, so it starts where they are and ends centred.
+      const below = Math.max(0, rect.top + rect.height / 2 - headerHeight / 2);
+      const travel = (headerHeight + rect.height) / 2;
+      const progress = handedOver ? 1 - Math.min(1, below / travel) : 0;
+      tabs.style.opacity = handedOver ? "0" : "";
+      wrap.style.opacity = handedOver ? "1" : "0";
+      // The hero's tabs are bigger; start at their size so the hand-over
+      // doesn't jump, measured rather than assumed (fonts, zoom).
+      const copyWidth = (wrap.firstElementChild as HTMLElement | null)?.offsetWidth || tabs.offsetWidth;
+      const start = tabs.offsetWidth / copyWidth;
+      wrap.style.transform = handedOver && !still.matches ? `translateY(${below}px) scale(${start - (start - 1) * progress})` : "";
+      setShown(handedOver);
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) window.cancelAnimationFrame(frame);
+      tabs.style.opacity = "";
+    };
   }, []);
   return (
     <div
-      className={`hidden transition-opacity duration-200 ease-out lg:block ${shown ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      ref={wrapRef}
+      className={`hidden origin-center opacity-0 will-change-transform lg:block ${shown ? "" : "pointer-events-none"}`}
       aria-hidden={!shown || undefined}
       inert={!shown || undefined}
     >
@@ -238,3 +278,4 @@ export function HomeKindHeaderTabs() {
     </div>
   );
 }
+
