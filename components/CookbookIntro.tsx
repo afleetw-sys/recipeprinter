@@ -10,14 +10,18 @@ import { useCookbookOffer } from "@/components/HolidayCookbookBanner";
 import { cookbookPriceLabel, isSaleDiscount } from "@/lib/cookbookProduct";
 import { SalePrice } from "@/components/SalePrice";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
+import { HomeHeadline, HomeSubhead } from "@/components/HomeKind";
 import { CookbookDemo } from "@/components/CookbookDemo";
 import { Dialog } from "@/components/Dialog";
 
 /**
- * The homepage's Cookbook tab: the door into a new book, laid out as an empty
- * state (Amelia, 2026-12-14): a printed book on the left, and on the right
- * what to do first, the one button that does it, and "See how it works",
- * which opens the cookbook designer demo (CookbookDemo) in a dialog.
+ * The homepage's Cookbook tab: the door into a new book, laid out as one
+ * two-column hero (Amelia, 2026-12-14). On the left the page's own headline
+ * and subhead (the centred ones over the importer step aside on this tab,
+ * HomeHeroText), the one button that starts a book, "See how it works"
+ * (the cookbook designer demo, CookbookDemo, in a dialog) and what's free;
+ * on the right the book, on the importer's white surface. Stacked on a phone,
+ * words first.
  *
  * It opens an empty book and the recipes go in from inside it: a book is a
  * cover, chapters and a contents page that recipes go into over time.
@@ -27,41 +31,21 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
   const offer = useCookbookOffer();
   const [demoOpen, setDemoOpen] = useState(false);
   return (
-    <div className="flex animate-fade-up flex-col items-center gap-cp-4">
+    <div className="flex animate-fade-up flex-col items-center gap-cp-6">
       <section
         aria-labelledby="rp-cookbook-start-heading"
-        // The Print recipes importer's own surface (ImportPanel): the same
-        // fill, padding and outward margin, and no outline, so the two tabs
-        // read as one front door (Amelia, 2026-12-14).
-        className="panel -mx-3 grid w-full items-center justify-center gap-cp-6 border-transparent p-3 py-cp-6 sm:grid-cols-[auto_minmax(0,26rem)] sm:gap-cp-7 lg:mx-0 lg:p-cp-6"
+        className="grid w-full items-center gap-cp-6 md:grid-cols-2 md:gap-cp-7"
       >
-        {/* The Apt 305 Recipes cover with a recipe card landing beside it and
-            a tag saying where it went, so "we lay it out for you" reads without
-            words (Amelia, 2026-12-14). The card and tag are flat, like the
-            app's own cards and chips (glossy shadows, a tilt and a dark pill
-            read as generated art), and the card is ghosted (dashed edge, faded
-            photo, a soft line for its source) so the picture reads as an empty
-            state. A flat drawing of the book was tried and not kept. Cut out,
-            so it stands on the panel's own white. Contained, never cropped. */}
-        <div className="relative mx-auto aspect-[1200/930] h-[220px] sm:h-[288px]">
-          <Image
-            src="/images/cookbook-empty-state-centred.webp"
-            alt="A cookbook titled Apt 305 Recipes, with a faint Pumpkin Bread recipe card being added to its Baking chapter."
-            fill
-            sizes="(max-width: 639px) 290px, 375px"
-            className="object-contain"
-          />
-        </div>
-        <div className="flex flex-col items-center gap-cp-4 text-center sm:items-start sm:text-left">
+        <div className="flex flex-col items-center gap-cp-5 text-center md:items-start md:text-left">
           <div>
-            <h2 id="rp-cookbook-start-heading" className="text-cp-dialog-title font-extrabold tracking-[-0.02em] text-ink">
-              You bring the recipes, we&rsquo;ll build the book.
-            </h2>
-            <p className="mt-cp-2 text-cp-body-lg leading-relaxed text-ink-soft">
-              Preview your cookbook for free, complete with a cover, table of contents and formatted recipe pages.
+            <h1 id="rp-cookbook-start-heading" className="text-cp-hero font-extrabold leading-[1.05] tracking-[-0.04em]">
+              <HomeHeadline kind="cookbook" />
+            </h1>
+            <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
+              <HomeSubhead kind="cookbook" />
             </p>
           </div>
-          <div className="flex flex-col items-center gap-cp-2 sm:items-start">
+          <div className="flex flex-wrap items-center justify-center gap-cp-2 md:justify-start">
             <button
               type="button"
               className="btn btn-primary"
@@ -76,6 +60,26 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
               <PlayIcon size={ICON_SIZE.sm} />
               See how it works
             </button>
+          </div>
+          <p className="text-cp-small text-ink-soft">
+            Preview your cookbook for free, complete with a cover, table of contents and formatted recipe pages.
+          </p>
+        </div>
+        {/* The Apt 305 Recipes cover with a ghosted recipe card landing beside
+            it and a tag saying where it went, so "we lay it out for you" reads
+            without words. On the Print recipes importer's own surface (the
+            same fill and no outline), so the two tabs read as one front door.
+            Contained, never cropped. */}
+        <div className="panel -mx-3 flex items-center justify-center border-transparent p-cp-6 md:mx-0">
+          <div className="relative aspect-[1200/930] w-full max-w-[400px]">
+            <Image
+              src="/images/cookbook-empty-state-centred.webp"
+              alt="A cookbook titled Apt 305 Recipes, with a faint Pumpkin Bread recipe card being added to its Baking chapter."
+              fill
+              sizes="(max-width: 767px) 90vw, 400px"
+              className="object-contain"
+              priority
+            />
           </div>
         </div>
         {demoOpen && (

@@ -50,8 +50,9 @@ export function useHomeKind() {
     The design-system audit bans clay as a word outright because that is the
     right default; these two lines are allowlisted there, by their exact
     text, with the same reasoning. */
-export function HomeHeadline() {
-  const { kind } = useHomeKind();
+export function HomeHeadline({ kind: fixed }: { kind?: ImportKind } = {}) {
+  const { kind: chosen } = useHomeKind();
+  const kind = fixed ?? chosen;
   return kind === "cookbook" ? (
     <>
       Make a cookbook{" "}
@@ -67,8 +68,9 @@ export function HomeHeadline() {
 
 /** The hero's second line. Server-rendered as the recipe-cards sentence, which
     is what search engines and a first paint get. */
-export function HomeSubhead() {
-  const { kind } = useHomeKind();
+export function HomeSubhead({ kind: fixed }: { kind?: ImportKind } = {}) {
+  const { kind: chosen } = useHomeKind();
+  const kind = fixed ?? chosen;
   return kind === "cookbook"
     ? <>Automatically turn recipes from anywhere into a cookbook you can personalize, print and share.</>
     : (
@@ -77,6 +79,14 @@ export function HomeSubhead() {
         <span className="block mt-cp-2 text-cp-small text-ink-soft/70">Free printing • No account required</span>
       </>
     );
+}
+
+/** The centred headline and subhead over the importer. The Cookbook tab has
+    none: there the headline and subhead open its own two-column hero, beside
+    the book (CookbookIntro; Amelia, 2026-12-14). */
+export function HomeHeroText({ children }: { children: ReactNode }) {
+  const { kind } = useHomeKind();
+  return kind === "cookbook" ? null : <>{children}</>;
 }
 
 /** Three photo cards for whichever thing the tab makes (lib/homeUseCases.ts).

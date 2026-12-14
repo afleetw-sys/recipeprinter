@@ -1,7 +1,7 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PrinterWorkspace } from "@/components/PrinterWorkspace";
-import { HomeHeadline, HomeHighlights, HomeKindHeaderTabs, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
+import { HomeHeadline, HomeHeroText, HomeHighlights, HomeKindHeaderTabs, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
 import { homeJsonLd } from "@/lib/seo";
 
 // The homepage is a focused utility: understand what RecipePrinter does and
@@ -35,10 +35,10 @@ export default function Home() {
 
       <main id="rp-main" className="flex-1 px-cp-6">
         {/* One measure for every section (Amelia, 2026-12-14): the front door,
-            the cookbook offer and the photo cards below are all 1000px wide,
-            the photo cards' width, so their edges line up down the page. The
-            heading and subtitle keep their own narrower measure inside it. */}
-        <div className="mx-auto flex max-w-[1000px] flex-col pt-cp-6 sm:pt-cp-7">
+            the cookbook offer and the photo cards below all share max-w-home,
+            the importer's width, so their edges line up down the page. 1000px
+            was tried and read as too wide. */}
+        <div className="max-w-home mx-auto flex flex-col pt-cp-6 sm:pt-cp-7">
           {/* The front door proper: one thing to read and one thing to do. It
               starts at a fixed offset below the top bar and is otherwise as
               tall as its contents. See `.rp-home-frontdoor` for why it is
@@ -56,22 +56,24 @@ export default function Home() {
             <div className="mb-cp-5">
               <HomeKindTabs />
             </div>
-            {/* No max-width of its own: the column above is the measure, so a
-                headline long enough to wrap does it on the same edges the card
-                below ends on. */}
-            <h1 className="text-cp-hero font-extrabold tracking-[-0.04em] leading-[1.05]">
-              <HomeHeadline />
-            </h1>
-            {/* Its own measure, narrower than the headline's: centred text is
-                read by finding the start of each line, and the full 860px
-                column is a long way to track back across.
-                46rem: the sentence wants about 640px at 16px and 700px at the
-                desktop's larger body size, and 38rem left "seconds." alone on
-                a line of its own. The cap is here to keep a LONGER subhead
-                readable, not to break this one. */}
-            <p className="mt-cp-3 mx-auto max-w-[46rem] text-ink-soft text-cp-body-lg leading-relaxed">
-              <HomeSubhead />
-            </p>
+            <HomeHeroText>
+              {/* No max-width of its own: the column above is the measure, so a
+                  headline long enough to wrap does it on the same edges the card
+                  below ends on. */}
+              <h1 className="text-cp-hero font-extrabold tracking-[-0.04em] leading-[1.05]">
+                <HomeHeadline />
+              </h1>
+              {/* Its own measure, narrower than the headline's: centred text is
+                  read by finding the start of each line, and the full 860px
+                  column is a long way to track back across.
+                  46rem: the sentence wants about 640px at 16px and 700px at the
+                  desktop's larger body size, and 38rem left "seconds." alone on
+                  a line of its own. The cap is here to keep a LONGER subhead
+                  readable, not to break this one. */}
+              <p className="mt-cp-3 mx-auto max-w-[46rem] text-ink-soft text-cp-body-lg leading-relaxed">
+                <HomeSubhead />
+              </p>
+            </HomeHeroText>
           </div>
 
           {/* The tool itself (interactive, client). It no longer finishes
@@ -87,7 +89,7 @@ export default function Home() {
             space the cookbook offer has above it at every width (Amelia,
             2026-12-14): the workspace's gap-cp-6 plus the offer's mt-cp-6,
             so 24 + 24px. Change one and change the other. */}
-        <div className="mx-auto mt-cp-6 flex max-w-[1000px] flex-col gap-cp-7 pt-cp-6 pb-cp-7">
+        <div className="max-w-home mx-auto mt-cp-6 flex flex-col gap-cp-7 pt-cp-6 pb-cp-7">
           <HomeHighlights />
         </div>
       </main>
