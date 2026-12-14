@@ -81,10 +81,17 @@ targets the old `pageturner-951b4` default.
   `.env.local.example`). Use it for Google sign-in, sandbox purchases and real imports.
 - **`.env.local` holds no production values.** A plain `next dev` with production values refuses to
   start: replace its Firebase, RevenueCat and CookPilot lines with staging's, or delete them and use
-  `npm run dev`. **Exception, as of 2026-12-10:** the main checkout's `.env.local` still holds
-  production values. Switching it is Amelia's call (closeout checklist row 31). Until then, never build
-  or run the app from it. Read-only scripts that need a production key (the PostHog key behind
-  `scripts/reliability-report.mjs`) take it from the environment instead.
+  `npm run dev`. Since 2026-12-14 that includes the main checkout (Amelia's decision, closeout row 31):
+  every `.env.local` on the Mac holds only the development OpenAI key, and `.env.staging.local` holds
+  staging's values (`vercel env pull .env.staging.local --environment=preview`; Vercel's Preview
+  environment *is* staging). Production values live only in Vercel and Secret Manager; to look one up,
+  use the Vercel dashboard, never a local file.
+- **Local keys live in the Keychain, not in files:** `openai-development` (the capped Development
+  OpenAI key, also written into `.env.local` as `OPENAI_API_KEY`), `posthog-personal-api-key` (the
+  read-only PostHog key behind `scripts/reliability-report.mjs` and `pricing-report.mjs`, read by
+  `scripts/posthog-query.mjs`), `rp-staging-appcheck-debug-token`. Store one from the clipboard with
+  `security add-generic-password -U -a "$USER" -s <service> -w "$(pbpaste)"`: the interactive prompt
+  silently cuts input at 128 characters.
 - **Previews are staging.** Every PR's preview, and `staging.recipeprinter.com`, read and write staging
   data only. Test a release there before merging.
 - **Production is only for customers.** Nothing tests there. The daily monitor
