@@ -13,8 +13,8 @@ import { CookbookDemo } from "@/components/CookbookDemo";
 import { Dialog } from "@/components/Dialog";
 
 const COOKBOOK_CHECKS = [
-  "Free to preview",
-  "Cover and table of contents built for you",
+  "Preview your cookbook for free",
+  "Cover, contents and recipe pages laid out for you",
   "Print at home or at a print shop",
 ] as const;
 
@@ -44,8 +44,8 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
           A vertical list, left-aligned as one centred block. */}
       <ul className="flex flex-col items-start gap-cp-2" aria-label="What you get">
         {COOKBOOK_CHECKS.map((item) => (
-          <li key={item} className="flex items-center gap-cp-2 text-cp-body text-ink-soft">
-            <CheckIcon size={ICON_SIZE.sm} className="shrink-0 text-ink" />
+          <li key={item} className="flex items-center gap-cp-3 text-cp-body-lg text-ink">
+            <CheckIcon size={ICON_SIZE.sm} className="shrink-0 text-ink-soft" />
             {item}
           </li>
         ))}
