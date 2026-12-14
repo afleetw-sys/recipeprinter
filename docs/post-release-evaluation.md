@@ -76,8 +76,10 @@ In order of value:
    it loaded, so deploys stop breaking open tabs at all. Production asset URLs carry no `?dpl=`
    today, which means it is off.
 2. **The stale-build reload** (`lib/staleBuildRecovery.ts`): if a tab still breaks, it reloads onto
-   the new build once, never while the cook is typing in a field, and the reloaded page opens from
-   the tab's own copy of the book. Covers what Skew Protection's maximum age doesn't.
+   the new build once, and only when nothing in hand would be lost: no field being typed in, no
+   dialog open, no import, save or photo upload under way (`lib/workInProgress.ts`), and the tab's
+   copy stored. The reloaded page opens from that copy. Covers what Skew Protection's maximum age
+   doesn't.
 3. **Group merges into releases.** Merging several PRs within a few minutes, then pausing, gives one
    deploy where there were several. Nothing about this slows a fix: an urgent fix still ships alone.
    Per release, not per PR, is also what the 2-hour check above assumes.
@@ -94,5 +96,15 @@ skipped since 2026-12-10 (no PostHog key in the monitor) and now fail instead; t
 covered only RevenueCat's "current" offering and now checks every plan on sale; plan choice,
 plan switching, photo fair use, successful saves and page speed had no events. One customer's
 cancel never completed (Settings' old Cancel button, since replaced). Photo imports failed for an
-hour on 2026-12-13 when OpenAI credits ran out, used up by bursts of automated social-link imports.
+hour on 2026-12-13 when OpenAI credits ran out. They were used up by Claude sessions replaying
+social links and AI evaluations against production (docs/production-guard.md; CookPilot
+`Documentation/OPENAI_SPEND.md`). Some of those failures read as "no recipe" or "try fewer photos"
+and are now reported as our outage.
+
+**Unresolved:** the `URIError: URI malformed` errors seen around the print hand-off
+(`/print?handoff=1#rp=…`). Our hand-off decoder (`lib/printHandoff.ts`) doesn't call `decodeURI`
+and catches its own failures, so what throws, and where the malformed address comes from, is not
+known. Nothing ties it to an ad tag or other third-party script, so that is not assumed and no fix
+has shipped. Next step: when it recurs, read the event's stack, `$current_url` and referrer.
+
 Next read: day 7 of Studio, 2026-12-19; then 2027-01-11 for the first renewals.
