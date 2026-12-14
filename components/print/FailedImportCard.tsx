@@ -2,13 +2,20 @@
 
 import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { CrownIcon, ICON_SIZE, PlusIcon, TrashIcon } from "@/components/icons";
-import type { QueueItem } from "@/types/recipe";
+import type { ImportTab, QueueItem } from "@/types/recipe";
 
 /** Same fallback `lib/queue.ts` writes to `error` itself when a failure
     predates that field, or came from something that never went through
     `ImportError` at all. Never shown for a failure the parser can actually
     name — see `item.error` below. */
 const GENERIC_MESSAGE = "We couldn't import that recipe. Check the source and try again.";
+
+/** The button, when the failure says where the recipe can come in from instead
+    (`QueueItem.tryInstead`): it opens that tab of the Add dialog. */
+const TRY_INSTEAD_LABEL: Partial<Record<ImportTab, string>> = {
+  text: "Paste the recipe",
+  image: "Import a screenshot",
+};
 
 /** A link that never started because the import meter couldn't be reached:
     nothing was wrong with the link, so the one action is the same link again,
@@ -67,7 +74,7 @@ export function FailedImportCard({
           ) : (
             <>
               <PlusIcon size={ICON_SIZE.md} />
-              Try another way
+              {(item.tryInstead && TRY_INSTEAD_LABEL[item.tryInstead]) || "Try another way"}
             </>
           )}
         </button>

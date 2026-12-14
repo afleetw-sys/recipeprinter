@@ -14,7 +14,7 @@ import {
   sourceNotesFromResponse,
   sourceUrlFromResponse,
 } from "@/lib/cookpilot";
-import { reasonedFailure, type ReasonedFailure } from "@/lib/importFailureReason";
+import { OUR_SIDE_FAILURE_COPY, reasonedFailure, type ReasonedFailure } from "@/lib/importFailureReason";
 import { BLOCKED_REMEDY, joinedLinksMessage, searchPageMessage, unwrapRedirectUrl } from "@/lib/importUrl";
 import { errorParts } from "@/lib/friendlyErrors";
 import { anonymousOwnerId } from "@/lib/anonymousOwner";
@@ -291,7 +291,7 @@ const UPSTREAM_BILLING =
   /exceeded your current quota|insufficient_quota|billing (hard )?limit|credit balance|out of credits?/i;
 
 /** Our side failed, so there's nothing for the cook to change but the moment. */
-const UNAVAILABLE_COPY = "Something went wrong on our end. Try again in a minute.";
+const UNAVAILABLE_COPY = OUR_SIDE_FAILURE_COPY;
 
 const SECURITY_CHECK_COPY =
   "This browser couldn't complete our security check, so the import didn't go through. " +

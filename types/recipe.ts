@@ -206,6 +206,10 @@ export interface Recipe {
   cuisine?: string;
   course?: string;
   nutrition?: RecipeNutrition;
+  /** Whether the parser thought a link import was all there (CookPilot release 3).
+      Only on a recipe in flight: the queue takes it off before the recipe lands
+      (`lib/importCompleteness.ts`), so it is never stored or shown again. */
+  completeness?: RecipeCompleteness;
 
   /** The website's byline, as imported. Never printed: it is not the family
       member a recipe came from, which is `contributor`. */
@@ -355,6 +359,21 @@ export type RailSortMode = "custom" | "title";
  * existing import sites are unaffected) because this file used to import it
  * from there — the bottom layer reaching up into lib for a type it owns.
  */
+/** What CookPilot's completeness check found missing from a recipe it imported. */
+export type CompletenessMissing = "ingredients" | "steps" | "quantities" | "caption-end";
+
+/** Where the rest of a partial recipe may be: where the post's words send the cook, a recipe page it links to, or the video. */
+export type CompletenessHint =
+  | { where: "profile" | "comments" | "message" | "photos" | "video" }
+  | { where: "link"; url: string };
+
+/** CookPilot's `completeness` on a link import (release 3). Partial still imports. */
+export interface RecipeCompleteness {
+  status: "complete" | "partial";
+  missing: CompletenessMissing[];
+  hint: CompletenessHint | null;
+}
+
 export type ImportFailureCode =
   | "blocked"
   | "not_found"
@@ -422,6 +441,10 @@ export interface QueueItem {
   /** Getting Pro would get past this failure, so its card may offer Pro. Only
       ever the hourly photo limit outside a cookbook (`ImportError.offersPro`). */
   offersPro?: boolean;
+  /** The Add tab that can bring this recipe in when the failure says where it
+      is instead (a screenshot of a video, the pasted caption of a post behind a
+      sign-in): `tryInsteadFor` in lib/importFailureReason.ts. */
+  tryInstead?: ImportTab;
   /**
    * The page that was parsing this went away before the parse finished (a
    * reload, a sign-in redirect, a discarded tab), so there is no answer to wait

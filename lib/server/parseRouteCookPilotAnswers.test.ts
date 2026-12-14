@@ -1,3 +1,4 @@
+import { OUR_SIDE_FAILURE_COPY } from "@/lib/importFailureReason";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The route's two legs with the network played by a stub: CookPilot's parser
@@ -233,7 +234,9 @@ describe("/api/parse when CookPilot's AI reader is down", () => {
   // 2026-12-13: OpenAI credits ran out. CookPilot couldn't read the page, our
   // own fetch found a page without structured recipe data, and the route told
   // the cook there was no complete recipe on it. Nobody had read it.
-  it("says the reader is down, whatever the structured-data reader found", async () => {
+  // Customers are never told AI is unavailable (Amelia, 2026-12-14): our
+  // generic sentence, with the reason kept for analytics.
+  it("answers as our outage, whatever the structured-data reader found", async () => {
     const said = "Our recipe reader isn't responding right now, so we couldn't finish reading this.";
     const aiDown = {
       error: said,
@@ -262,7 +265,9 @@ describe("/api/parse when CookPilot's AI reader is down", () => {
 
       expect(status, what).toBe(503);
       expect(body.failure, what).toBe("backend_unavailable");
-      expect(body.error, what).toBe(said);
+      expect(body.error, what).toBe(OUR_SIDE_FAILURE_COPY);
+      expect(body.error, what).not.toBe(said);
+      expect(body.reason, what).toBe("ai-unavailable");
     }
   });
 });

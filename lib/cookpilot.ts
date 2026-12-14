@@ -1,3 +1,4 @@
+import { readCompleteness } from "@/lib/importCompleteness";
 import { formatOvenTemp } from "@/lib/ovenTemp";
 import type { Recipe, RecipeIngredient, RecipeInstruction } from "@/types/recipe";
 import { cleanSourceUrl } from "@/lib/sourceUrl";
@@ -220,6 +221,12 @@ export function recipeLanguageTag(raw: unknown): string | undefined {
   }
 }
 
+/** `{ completeness }` when the parser sent one we can read, else nothing (never an undefined key). */
+function completenessOf(node: AnyRecord): Pick<Recipe, "completeness"> {
+  const completeness = readCompleteness(node.completeness);
+  return completeness ? { completeness } : {};
+}
+
 /**
  * Adapts CookPilot's parser output into a flat `Recipe`. `body` is the parsed
  * JSON from CookPilot; `sourceUrl` is the original import URL when known.
@@ -244,6 +251,7 @@ export function adaptCookPilotRecipe(body: unknown, sourceUrl?: string): Recipe 
       language: recipeLanguageTag(flatNode.language),
       ingredients: Array.isArray(flat.ingredients) ? flat.ingredients : [],
       instructions: Array.isArray(flat.instructions) ? flat.instructions : [],
+      ...completenessOf(flatNode),
     };
   }
 
@@ -274,6 +282,9 @@ export function adaptCookPilotRecipe(body: unknown, sourceUrl?: string): Recipe 
     ingredients,
     instructions,
     tags: Array.isArray(data.tags) ? (data.tags as string[]) : undefined,
+    // Release 3: whether the parser thought it was all there. Taken off again
+    // before the recipe is stored (lib/importCompleteness).
+    ...completenessOf(data),
   };
 }
 

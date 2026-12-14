@@ -48,6 +48,8 @@ import {
 } from "@/lib/importMeter";
 import { nextImportIndex, openImportTiming, takeImportTiming, type ImportTiming } from "@/lib/importTiming";
 import { keepImportedRecipes } from "@/lib/recipeLibrary";
+import { completenessFields, completenessOf, partialImportNote, takeCompleteness } from "@/lib/importCompleteness";
+import { tryInsteadFor } from "@/lib/importFailureReason";
 
 // The print queue is session-based for the MVP, no accounts, no saved library.
 // It survives navigation to /print (same tab) via sessionStorage.
@@ -501,6 +503,12 @@ export interface MultiRecipeBlockedInfo {
   foundCount: number;
 }
 
+/** The failed item's `tryInstead`, when CookPilot's reason names another way in. */
+function tryInsteadOf(err: unknown): Pick<QueueItem, "tryInstead"> {
+  const tab = err instanceof ImportError ? tryInsteadFor(err.meta?.cookPilotReason) : undefined;
+  return tab ? { tryInstead: tab } : {};
+}
+
 /** The other recipes one import found, as items of their own beside `base`,
     mirroring its link so retry and dedupe still key off the same source. */
 function extraItemsFor(base: QueueItem | undefined, fallbackSource: string, recipes: Recipe[]): QueueItem[] {
@@ -645,6 +653,7 @@ export function useQueueState() {
   const bookCapRef = useRef<number | null>(null);
   const onBookCapReachedRef = useRef<((info: BookCapInfo) => void) | undefined>(undefined);
   const onBatchAddedRef = useRef<((count: number) => void) | undefined>(undefined);
+  const onPartialImportRef = useRef<((note: string) => void) | undefined>(undefined);
   const onProjectFullRef = useRef<((info: ProjectFullInfo) => void) | undefined>(undefined);
   const onRecipesFoundRef = useRef<((choice: RecipeChoice) => void) | undefined>(undefined);
   /** How many more recipes the book can take right now; null for no cap. */
@@ -656,6 +665,12 @@ export function useQueueState() {
       import's own placeholder) (lib/projectCapacity.ts). */
   const usedBytes = (except?: string): number =>
     projectItemBytes(except ? itemsRef.current.filter((item) => item.id !== except) : itemsRef.current);
+  /** A partial recipe among those that just landed: said once, for the first
+      (one note at a time; a roundup's others are on the event). */
+  const notePartial = (landed: Recipe[]) => {
+    const note = landed.map((recipe) => partialImportNote(completenessOf(recipe))).find(Boolean);
+    if (note) onPartialImportRef.current?.(note);
+  };
   /** Adding stopped at the project's capacity: said once per add. */
   const reportProjectFull = (found: number, kept: number) => {
     track("project_capacity_reached", { found, kept, cookbook: cookbookModeRef.current });
@@ -706,6 +721,9 @@ export function useQueueState() {
           multi-recipe photo, a library pick) and all of them landed. Not
           called when `onBookCapReached` already said how many were kept. */
       onBatchAdded?: (count: number) => void;
+      /** A link import landed that the parser thought incomplete (CookPilot
+          release 3): said once, as it lands (`partialImportNote`). */
+      onPartialImport?: (note: string) => void;
       /** Adding stopped because the project's saved copy is full
           (lib/projectCapacity.ts): nothing landed, or some of a batch. */
       onProjectFull?: (info: ProjectFullInfo) => void;
@@ -722,6 +740,7 @@ export function useQueueState() {
       bookCapRef.current = config.bookCap ?? null;
       onBookCapReachedRef.current = config.onBookCapReached;
       onBatchAddedRef.current = config.onBatchAdded;
+      onPartialImportRef.current = config.onPartialImport;
       onProjectFullRef.current = config.onProjectFull;
       importContextRef.current = config.importContext;
     },
@@ -1049,8 +1068,10 @@ export function useQueueState() {
         // A URL import is a website's page, and we keep none of a website's
         // own description (see `withoutWebsiteDescription`). The parser path
         // already drops it; this holds at the point of storage regardless.
+        // Completeness (release 3) is kept for the event and the note, never
+        // stored on the recipe (lib/importCompleteness).
         const recipes = (Array.isArray(result) ? result : [result]).map((recipe) =>
-          origin.source === "url" ? withoutWebsiteDescription(recipe) : recipe,
+          takeCompleteness(origin.source === "url" ? withoutWebsiteDescription(recipe) : recipe),
         );
         // parseUrlAll/parseImages/parseText throw rather than resolve empty, so this
         // is a defensive guard, not an expected branch.
@@ -1153,6 +1174,7 @@ export function useQueueState() {
           ...landing,
           ...parseTiming,
           ...languageOf(first),
+          ...completenessFields(first),
         });
         rest.forEach((recipe) =>
           track("recipe_imported", {
@@ -1162,8 +1184,10 @@ export function useQueueState() {
             extra: true,
             ...landing,
             ...languageOf(recipe),
+            ...completenessFields(recipe),
           }),
         );
+        notePartial(kept);
         // Kept in Your recipes for a signed-in cook (lib/recipeLibrary).
         const landed = itemsRef.current.find((it) => it.id === id);
         if (landed) void keepImportedRecipes([{ ...landed, status: "ready", recipe: first }, ...extras]);
@@ -1198,6 +1222,7 @@ export function useQueueState() {
           // reason: a placeholder host is its own bucket, not a parse failure.
           errorCode: placeholder ? "placeholder" : category,
           ...(err instanceof ImportError && err.offersPro ? { offersPro: true } : {}),
+          ...tryInsteadOf(err),
         });
         // A reserved address is someone trying the box out, not a site that
         // failed to parse, so nothing about it is worth reproducing later. It
@@ -1698,8 +1723,11 @@ export function useQueueState() {
         ...landingFields(),
       };
       const [first, ...rest] = landing;
-      track("recipe_imported", { ...fields, ...languageOf(first) });
-      rest.forEach((recipe) => track("recipe_imported", { ...fields, extra: true, ...languageOf(recipe) }));
+      track("recipe_imported", { ...fields, ...languageOf(first), ...completenessFields(first) });
+      rest.forEach((recipe) =>
+        track("recipe_imported", { ...fields, extra: true, ...languageOf(recipe), ...completenessFields(recipe) }),
+      );
+      notePartial(landing);
       void keepImportedRecipes(chosenItems);
       return landing.length;
     },
