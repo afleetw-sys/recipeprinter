@@ -28,6 +28,10 @@ type Session = {
   worstInteractionMs: number | null;
   slowInteractions: number;
   longTaskMs: number | null;
+  /** Account saves that landed, and that failed (`project_save_failed` says
+      why), so a failure count has the saves it is out of. */
+  saves: number;
+  saveFailures: number;
   started: number;
   /** Already summarized since the page was last in view. */
   sent: boolean;
@@ -73,6 +77,8 @@ function start(): Session {
     worstInteractionMs: null,
     slowInteractions: 0,
     longTaskMs: null,
+    saves: 0,
+    saveFailures: 0,
     started: onScreenNow(),
     sent: false,
   };
@@ -121,6 +127,8 @@ function flush(): void {
     ...(s.worstInteractionMs !== null ? { worstInteractionMs: s.worstInteractionMs, slowInteractions: s.slowInteractions } : {}),
     ...(s.longTaskMs !== null ? { longTaskMs: Math.round(s.longTaskMs) } : {}),
     minutes: Math.round((onScreenNow() - s.started) / 6000) / 10,
+    saves: s.saves,
+    saveFailures: s.saveFailures,
   });
   // One summary per stretch of the page being looked at; a cook who comes
   // back to the tab starts a new one.
@@ -129,7 +137,18 @@ function flush(): void {
   s.worstInteractionMs = s.worstInteractionMs === null ? null : 0;
   s.slowInteractions = 0;
   s.longTaskMs = s.longTaskMs === null ? null : 0;
+  s.saves = 0;
+  s.saveFailures = 0;
   s.started = onScreenNow();
+}
+
+/** An account save landed (`ok`) or failed. Counted into the next
+    `book_session_performance`; nothing is sent per save. */
+export function noteBookSave(ok: boolean): void {
+  if (typeof window === "undefined") return;
+  session ??= start();
+  if (ok) session.saves += 1;
+  else session.saveFailures += 1;
 }
 
 /**

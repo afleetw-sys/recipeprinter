@@ -321,7 +321,8 @@ function classifyError(
   // cook to re-shoot a perfectly good photo is actively wrong.
   // Pro and Studio's photo fair use: a daily pace, not a bad input or Pro.
   const fairUse = code.includes("resource-exhausted") ? imageFairUseDetails(err) : null;
-  if (fairUse) return new ImportError(imageFairUseMessage(fairUse), "rate_limited");
+  // Tagged so the failure event says it was fair use, not the hourly limit.
+  if (fairUse) return new ImportError(imageFairUseMessage(fairUse), "rate_limited", { cookPilotReason: "image_fair_use_limit" });
   // Our AI provider out of credit or over its own limit (2026-12-13). It has
   // arrived as resource-exhausted, internal and unavailable, so it is matched
   // by wording before any code: as resource-exhausted it read as "try fewer

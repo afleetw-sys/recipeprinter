@@ -13,6 +13,7 @@ import { adoptAnonymousProject, readAdoptionManifest } from "@/lib/anonymousProj
 import { forgetCookbookPurchaseAfterSignIn } from "@/lib/purchaseAfterSignIn";
 import { forgetWorkingBase, rememberWorkingBase } from "@/lib/workingBase";
 import { track } from "@/lib/analytics";
+import { noteBookSave } from "@/lib/perfTelemetry";
 import type { PrintProject, Section } from "@/types/recipe";
 import { type PendingSave } from "@/lib/printSave";
 import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
@@ -214,7 +215,10 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       adoptionFailed: () => readAdoptionManifest()?.status === "failed",
       setSaveStatus: (status) => {
         setSaveStatus(status);
-        if (status === "saved") setLastSavedAt(Date.now());
+        if (status === "saved") {
+          setLastSavedAt(Date.now());
+          noteBookSave(true);
+        }
       },
       setSavedProjectId: identity.noteSaved,
       adoptUploadedPhotos: (uploaded) => queue.adoptUploadedPhotos(uploaded),
@@ -223,7 +227,10 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       // page holds now, not the one it held when the write began.
       metaProjectId: () => projectMeta.getMeta().projectId,
       setMetaProjectId: (id) => projectMeta.setProjectId(id),
-      reportSaveFailure: (failure) => track("project_save_failed", failure),
+      reportSaveFailure: (failure) => {
+        noteBookSave(false);
+        track("project_save_failed", failure);
+      },
       reportProjectSize: ({ bytes, recipeCount }) => {
         if (projectSizeWarnedRef.current || bytes < PROJECT_SIZE_WARNING_BYTES) return;
         projectSizeWarnedRef.current = true;

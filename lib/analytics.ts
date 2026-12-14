@@ -557,7 +557,9 @@ type EventProps = {
    *  signal, fired the moment the toggle changes, before Continue is ever
    *  pressed. Separate from `pro_continue_clicked` so the funnel can tell
    *  "compared plans" apart from "committed to one". */
-  pro_plan_selected: { cycle: "monthly" | "annual"; plan?: "pro" | "studio" };
+  /** `plan` is the plan the period was picked for; `both` when one switch sets
+      Pro's and Studio's together (side-by-side plans, /pricing, Settings). */
+  pro_plan_selected: { cycle: "monthly" | "annual"; plan?: "pro" | "studio" | "both" };
   /** The upgrade dialog's plan changed between Pro and Studio
    *  (lib/upgradeOffer.ts): side by side ("choice") or from the link under
    *  the plan ("link"). */
@@ -572,7 +574,16 @@ type EventProps = {
    *  in) or the sign-in gate (signed out). */
   /** `switchPlan`: a paying Pro member pressed "Switch to Studio", which opens
    *  the customer portal rather than checkout. */
-  pro_continue_clicked: { cycle: "monthly" | "annual"; plan?: "pro" | "studio"; switchPlan?: boolean };
+  /** `led`: the plan the door opened on (`lib/upgradeOffer`), so a Continue on
+      the other one counts as a switch between plans even where both are side by
+      side and nothing was toggled. `surface`: where, when not the dialog. */
+  pro_continue_clicked: {
+    cycle: "monthly" | "annual";
+    plan?: "pro" | "studio";
+    switchPlan?: boolean;
+    led?: "pro" | "studio";
+    surface?: "pricing_page";
+  };
   /** The sign-in dialog opened specifically because signing in was required
    *  to continue a Pro purchase (as opposed to the cookbook's existing
    *  "protect your purchase" use of the same dialog). Doubles as the
@@ -815,6 +826,10 @@ type EventProps = {
     slowInteractions?: number;
     longTaskMs?: number;
     minutes: number;
+    /** Account saves that landed and failed in this stretch: the denominator
+        for `project_save_failed` (added 2026-12-14). */
+    saves?: number;
+    saveFailures?: number;
   };
   /** Adding stopped because the project's saved copy is full (lib/projectCapacity.ts):
       `found` arrived, `kept` of them landed. Also a trigger for A-5. */
@@ -1154,8 +1169,11 @@ function bootPostHog(
     autocapture: false,
     capture_heatmaps: false,
     capture_dead_clicks: false,
-    // $web_vitals / network timing. Real data, but not what this is for.
-    capture_performance: false,
+    // Real-user page speed (LCP, INP, CLS, FCP) as `$web_vitals`, one event a
+    // page: the only before-and-after a release has from customers' own devices
+    // (2026-12-14 evaluation found none). Network timing stays off: it is for
+    // session replay and multiplies events.
+    capture_performance: { web_vitals: true, network_timing: false },
     // surveys.js was being fetched and polled on every page load despite us
     // having no surveys. Dead weight on a page whose whole selling point is
     // printing quickly.

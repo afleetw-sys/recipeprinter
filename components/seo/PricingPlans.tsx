@@ -43,9 +43,10 @@ export function PricingPlans() {
         cycle={cycle}
         onCycle={(next) => {
           setCycle(next);
-          track("pro_plan_selected", { cycle: next });
+          track("pro_plan_selected", { cycle: next, plan: "both" });
         }}
         onChoose={(plan, chosen) => {
+          track("pro_continue_clicked", { cycle: chosen, plan, surface: "pricing_page" });
           setRequest((last) => ({ plan, cycle: chosen, n: (last?.n ?? 0) + 1 }));
           if (!Checkout) load();
         }}

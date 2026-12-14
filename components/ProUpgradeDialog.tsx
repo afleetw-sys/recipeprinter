@@ -284,7 +284,7 @@ export function ProUpgradeDialog({
   }
 
   function handleContinue(cycle: ProBillingCycle, chosen: PaidPlan = selectedPlan) {
-    track("pro_continue_clicked", { cycle, plan: chosen });
+    track("pro_continue_clicked", { cycle, plan: chosen, led: offer.start });
     setSelectedPlan(chosen);
     setPendingCycle(cycle);
     setPendingPlan(chosen);
@@ -628,7 +628,7 @@ export function ProUpgradeDialog({
           busy={busy}
           onCycle={(cycle) => {
             setCycles({ pro: cycle, studio: cycle });
-            track("pro_plan_selected", { cycle });
+            track("pro_plan_selected", { cycle, plan: offer.plans.length > 1 ? "both" : offer.start });
           }}
           onChoose={(chosen, cycle) => handleContinue(cycle, chosen)}
         />
