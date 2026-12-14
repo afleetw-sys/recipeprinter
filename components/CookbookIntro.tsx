@@ -27,80 +27,86 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
   const offer = useCookbookOffer();
   const [demoOpen, setDemoOpen] = useState(false);
   return (
-    <section
-      aria-labelledby="rp-cookbook-start-heading"
-      className="panel -mx-3 grid animate-fade-up overflow-hidden p-0 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:mx-0"
-    >
-      {/* The holiday banner's book. A short strip on a phone, the full left
-          column beside the words from sm up. */}
-      <div className="relative aspect-[16/9] sm:aspect-auto sm:min-h-[300px]">
-        <Image
-          src="/images/cookbook.jpeg"
-          alt="A printed spiral-bound family cookbook with a cover of home-cooked dishes."
-          fill
-          sizes="(max-width: 639px) 100vw, 360px"
-          className="object-cover"
-        />
-      </div>
-      <div className="flex flex-col items-start justify-center gap-cp-4 p-cp-5 sm:p-cp-7">
-        <div>
-          <h2 id="rp-cookbook-start-heading" className="text-cp-dialog-title font-extrabold tracking-[-0.02em] text-ink">
-            Start with your favorites
-          </h2>
-          <p className="mt-cp-2 text-cp-body-lg leading-relaxed text-ink-soft">
-            Add your recipes and we&rsquo;ll automatically lay out your cookbook. Preview it for free.
-          </p>
+    <div className="flex animate-fade-up flex-col items-center gap-cp-4">
+      <section
+        aria-labelledby="rp-cookbook-start-heading"
+        className="panel -mx-3 grid w-full overflow-hidden p-0 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:mx-0"
+      >
+        {/* A product picture, not a lifestyle photo (Amelia, 2026-12-14): a
+            real RecipePrinter cookbook on its own on a plain background. A
+            short strip on a phone, the full left column beside the words from
+            sm up. */}
+        <div className="relative aspect-[3/2] sm:aspect-auto sm:min-h-[300px]">
+          <Image
+            src="/images/cookbook-cover-wide.jpg"
+            alt="A printed spiral-bound RecipePrinter cookbook titled Our Family Cookbook, its cover a grid of home-cooked dishes."
+            fill
+            sizes="(max-width: 639px) 100vw, 360px"
+            className="object-cover"
+          />
         </div>
-        <div className="flex flex-col items-start gap-cp-2">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={onStart}
-            disabled={busy}
-            aria-busy={busy || undefined}
-          >
-            Start a cookbook
-            <ArrowRightIcon size={ICON_SIZE.md} />
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={() => setDemoOpen(true)}>
-            <PlayIcon size={ICON_SIZE.sm} />
-            See how it works
-          </button>
+        <div className="flex flex-col items-start justify-center gap-cp-4 p-cp-5 sm:p-cp-7">
+          <div>
+            <h2 id="rp-cookbook-start-heading" className="text-cp-dialog-title font-extrabold tracking-[-0.02em] text-ink">
+              Start with your favorites
+            </h2>
+            <p className="mt-cp-2 text-cp-body-lg leading-relaxed text-ink-soft">
+              Add your recipes and we&rsquo;ll automatically lay out your cookbook. Preview it for free.
+            </p>
+          </div>
+          <div className="flex flex-col items-start gap-cp-2">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={onStart}
+              disabled={busy}
+              aria-busy={busy || undefined}
+            >
+              Start a cookbook
+              <ArrowRightIcon size={ICON_SIZE.md} />
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => setDemoOpen(true)}>
+              <PlayIcon size={ICON_SIZE.sm} />
+              See how it works
+            </button>
+          </div>
         </div>
-        <p className="rp-cookbook-page__price text-cp-small text-ink-soft">
-          {STUDIO_LIVE ? <StudioCookbookPrice variant="line" /> : (<>
-          <b className="font-semibold text-ink">
-            {/* The Pro price is 20% off the FIRST cookbook only, never every one. */}
-            <SalePrice price={local(offer.price)} was={isSaleDiscount(offer.discount) ? local(offer.fullPrice) : null} wasClassName="font-normal text-ink-soft" />{" "}
-            {cookbookPriceLabel(offer.discount, { withPro: true })}.
-          </b>{" "}
-          <span>{PREVIEW_RULE}</span>
-          </>)}
-        </p>
-      </div>
-      {demoOpen && (
-        <Dialog
-          onClose={() => setDemoOpen(false)}
-          labelledBy="rp-cookbook-demo-title"
-          className="sheet-scrim"
-          panelClassName="sheet sheet--lg gap-cp-4"
-          dismissOnBackdropClick
-          portal
-        >
-          <button
-            type="button"
-            className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
-            aria-label="Close"
-            onClick={() => setDemoOpen(false)}
+        {demoOpen && (
+          <Dialog
+            onClose={() => setDemoOpen(false)}
+            labelledBy="rp-cookbook-demo-title"
+            className="sheet-scrim"
+            panelClassName="sheet sheet--lg gap-cp-4"
+            dismissOnBackdropClick
+            portal
           >
-            <XIcon size={ICON_SIZE.md} />
-          </button>
-          <h2 id="rp-cookbook-demo-title" className="pr-10 text-cp-dialog-title font-extrabold tracking-[-0.02em]">
-            How a cookbook comes together
-          </h2>
-          <CookbookDemo autoPlay />
-        </Dialog>
-      )}
-    </section>
+            <button
+              type="button"
+              className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
+              aria-label="Close"
+              onClick={() => setDemoOpen(false)}
+            >
+              <XIcon size={ICON_SIZE.md} />
+            </button>
+            <h2 id="rp-cookbook-demo-title" className="pr-10 text-cp-dialog-title font-extrabold tracking-[-0.02em]">
+              How a cookbook comes together
+            </h2>
+            <CookbookDemo autoPlay />
+          </Dialog>
+        )}
+      </section>
+      {/* Under the panel, not in it (Amelia, 2026-12-14): the panel is what
+          to do; this is what it costs. */}
+      <p className="rp-cookbook-page__price text-center text-cp-small text-ink-soft">
+        {STUDIO_LIVE ? <StudioCookbookPrice variant="line" /> : (<>
+        <b className="font-semibold text-ink">
+          {/* The Pro price is 20% off the FIRST cookbook only, never every one. */}
+          <SalePrice price={local(offer.price)} was={isSaleDiscount(offer.discount) ? local(offer.fullPrice) : null} wasClassName="font-normal text-ink-soft" />{" "}
+          {cookbookPriceLabel(offer.discount, { withPro: true })}.
+        </b>{" "}
+        <span>{PREVIEW_RULE}</span>
+        </>)}
+      </p>
+    </div>
   );
 }
