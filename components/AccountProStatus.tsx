@@ -201,60 +201,59 @@ export function AccountProStatus({ user }: { user: User }) {
   const endsOn = formatDate(proDetails.expiresAtMs);
 
   function paidPlanCard() {
-    const priceLine =
+    // What they pay, never today's price list: the amount large, the period
+    // small beside it.
+    const priceAmount =
       paidPrice && proDetails.cycle
-        ? `${formatPaid(paidPrice.amount, paidPrice.currency)}${proDetails.cycle === "annual" ? " a year" : " a month"}`
+        ? formatPaid(paidPrice.amount, paidPrice.currency)
         : proDetails.cycle && currency === "USD"
           ? price((proDetails.plan === "studio" ? STUDIO_PRICE_FALLBACKS : PRO_PRICE_FALLBACKS)[proDetails.cycle])
-              .replace(/\s*\/\s*(mo|month)\.?$/i, " a month")
-              .replace(/\s*\/\s*(yr|year)$/i, " a year")
+              .replace(/\s*\/\s*(mo|month|yr|year)\.?$/i, "")
           : null;
     const cancelled = subscribed && !proDetails.willRenew && !proEndsFarOff;
     const granted = !subscribed && !proDetails.willRenew;
+    // Laid out like a billing settings card (Amelia, 2026-12-13): plan name
+    // and its status, the price, the date, then the buttons.
     return (
       <div className="flex flex-col gap-cp-3 rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
-        <div className="flex items-start justify-between gap-cp-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
-              <p className="text-cp-body font-extrabold text-ink">{planName}</p>
-              {isRealPartner && <Badge>Partner</Badge>}
-            </div>
-            {isPartner && <p className="mt-1 text-cp-small font-bold text-ink">Free cookbooks are included too.</p>}
+        <div className="flex flex-col gap-cp-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
+            <p className="text-cp-h2 font-extrabold text-ink">{planName}</p>
+            {cancelled ? (
+              <Badge>Cancelled</Badge>
+            ) : proDetails.willRenew && subscribed ? (
+              <Badge tone="success">Active</Badge>
+            ) : null}
+            {isRealPartner && <Badge>Partner</Badge>}
           </div>
-          {/* What they pay, never today's price list. */}
-          {priceLine && (
-            <div className="shrink-0 text-right">
-              <p className="text-cp-body font-bold text-ink">{priceLine}</p>
-              <p className="text-cp-small text-ink-soft">{proDetails.cycle === "annual" ? "Billed yearly" : "Billed monthly"}</p>
-            </div>
+          {isPartner && <p className="text-cp-small font-bold text-ink">Free cookbooks are included too.</p>}
+          {priceAmount && (
+            // The upgrade dialog's price styles, so a price looks the same everywhere.
+            <p className="plan-choice__price !mt-cp-1">
+              {priceAmount} <span className="plan-choice__per">{proDetails.cycle === "annual" ? "/ year" : "/ month"}</span>
+            </p>
           )}
+          {/* When it renews or ends, for whichever way they have it. */}
+          {cancelled ? (
+            <p className="text-cp-small text-ink-soft">
+              Ends <span className="font-bold text-ink">{endsOn ?? "at the end of your paid period"}</span>.
+              Resubscribe before then to keep {planName}.
+            </p>
+          ) : proDetails.willRenew ? (
+            <p className="text-cp-small text-ink-soft">
+              Renews <span className="font-bold text-ink">{endsOn ?? "soon"}</span>
+            </p>
+          ) : granted && !proEndsFarOff ? (
+            // Granted for years (a partner's or early buyer's promotional plan,
+            // which RevenueCat dates centuries out) says nothing about ending,
+            // as before Studio: "Included until Oct 15, 2226" read as a bug.
+            <p className="text-cp-small text-ink-soft">
+              Included until <span className="font-bold text-ink">{endsOn}</span>.{" "}
+              {`It's not a subscription, so nothing renews. Subscribe any time to keep ${planName} after that.`}
+            </p>
+          ) : null}
         </div>
-
-        {/* When it renews or ends, for whichever way they have it. */}
-        {cancelled ? (
-          <div className="flex items-start gap-cp-2 rounded-lg border border-[var(--cp-premium-bright)] px-cp-3 py-cp-2">
-            <ClockIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0 text-[var(--cp-premium)]" />
-            <div>
-              <p className="text-cp-small font-bold text-ink">Ends {endsOn ?? "at the end of your paid period"}</p>
-              <p className="text-cp-small text-ink-soft">
-                Your subscription is cancelled. Resubscribe before then to keep {planName}.
-              </p>
-            </div>
-          </div>
-        ) : proDetails.willRenew ? (
-          <p className="text-cp-small text-ink">
-            <span className="font-bold">Renews {endsOn ?? "soon"}</span>
-          </p>
-        ) : granted && !proEndsFarOff ? (
-          // Granted for years (a partner's or early buyer's promotional plan,
-          // which RevenueCat dates centuries out) says nothing about ending,
-          // as before Studio: "Included until Oct 15, 2226" read as a bug.
-          <p className="text-cp-small text-ink">
-            <span className="font-bold">Included until {endsOn}.</span>{" "}
-            {`It's not a subscription, so nothing renews. Subscribe any time to keep ${planName} after that.`}
-          </p>
-        ) : null}
 
         {/* The actions for that situation. Changing plan, billing and
             cancelling all happen in the billing portal (Manage subscription),
@@ -262,10 +261,25 @@ export function AccountProStatus({ user }: { user: User }) {
         <div className="flex flex-wrap gap-cp-2">
           {proDetails.willRenew && subscribed ? (
             <>
+              {/* No Cancel subscription button (Amelia, 2026-12-13): it opened
+                  the same portal as Manage, where cancelling is a further
+                  step, so a customer pressed it four times thinking it
+                  hadn't worked. Manage is the one door to the portal. */}
+              <button
+                type="button"
+                className="btn btn-primary btn-compact"
+                disabled={openingPortal}
+                onClick={() => {
+                  track("manage_subscription_clicked", {});
+                  void openBillingPortal();
+                }}
+              >
+                Manage subscription
+              </button>
               {proDetails.plan === "pro" ? (
                 <button
                   type="button"
-                  className="btn btn-primary btn-compact"
+                  className="btn btn-secondary btn-compact"
                   disabled={openingPortal || proBusy}
                   onClick={() => {
                     track("paywall_viewed", { trigger: "account_menu" });
@@ -287,21 +301,6 @@ export function AccountProStatus({ user }: { user: User }) {
                   Switch to Pro
                 </button>
               )}
-              <button
-                type="button"
-                className="btn btn-secondary btn-compact"
-                disabled={openingPortal}
-                onClick={() => {
-                  track("manage_subscription_clicked", {});
-                  void openBillingPortal();
-                }}
-              >
-                Manage subscription
-              </button>
-              {/* No Cancel subscription button (Amelia, 2026-12-13): it opened
-                  the same portal as Manage, where cancelling is a further
-                  step, so a customer pressed it four times thinking it
-                  hadn't worked. Manage is the one door to the portal. */}
             </>
           ) : cancelled ? (
             <button
