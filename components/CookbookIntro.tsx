@@ -30,11 +30,14 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
     <div className="flex animate-fade-up flex-col items-center gap-cp-4">
       <section
         aria-labelledby="rp-cookbook-start-heading"
-        className="mt-cp-4 grid w-full items-center justify-center gap-cp-6 sm:grid-cols-[auto_minmax(0,26rem)] sm:gap-cp-7"
+        // The Print recipes importer's own surface (ImportPanel): the same
+        // fill, padding and outward margin, and no outline, so the two tabs
+        // read as one front door (Amelia, 2026-12-14).
+        className="panel -mx-3 grid w-full items-center justify-center gap-cp-6 border-transparent p-3 py-cp-6 sm:grid-cols-[auto_minmax(0,26rem)] sm:gap-cp-7 lg:mx-0 lg:p-cp-6"
       >
-        {/* No panel round it (Amelia, 2026-12-14): the book is cut out, on a
-            transparent background, and stands on the page itself. Contained,
-            never cropped, so the whole cover always shows. */}
+        {/* The cover alone, cut out so it stands on the panel's own white
+            (Amelia, 2026-12-14). A recipe card and pill on its corner read
+            as generated art and came off. Contained, never cropped. */}
         <div className="relative mx-auto aspect-[934/1116] h-[240px] sm:h-[300px]">
           <Image
             src="/images/cookbook-apt-305-cover-cutout.webp"
@@ -94,8 +97,8 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
           </Dialog>
         )}
       </section>
-      {/* Under the empty state, not beside its buttons (Amelia, 2026-12-14):
-          the empty state is what to do; this is what it costs. */}
+      {/* Under the panel, not in it (Amelia, 2026-12-14): the panel is what
+          to do; this is what it costs. */}
       <p className="rp-cookbook-page__price text-center text-cp-small text-ink-soft">
         {STUDIO_LIVE ? <StudioCookbookPrice variant="line" /> : (<>
         <b className="font-semibold text-ink">
