@@ -139,7 +139,7 @@ live: the settings-panel e2e fix (PR 552) and the dropped-connection fix (PR 554
 
 **Scope:** roadmap row 8; `claude/release-5-identity-switch` (PR 501).
 
-**State (2026-12-14 19:10 UTC): every gate but the release slot holds.** The switch was to wait for a
+**Done 2026-12-14: PR 501 is live and its 2-hour report is clean.** Merged `b577931e` 20:44 UTC; Vercel refused that build (daily build limit), so it went live with PR 558 on top, `a62e6bef`, at 20:57 UTC (the live `/print` chunk carries `saveTargetFor`, checked with curl). Below is what came first. The switch was to wait for a
 week of a quiet shadow report (`book_identity_anomaly`, PR 509); that was an evidence gate, not a
 release slot, and Amelia approved releasing once it held (2026-12-10).
 
@@ -157,9 +157,15 @@ release slot, and Amelia approved releasing once it held (2026-12-10).
    the Keychain, and staging's Vercel protection blocks a script browser.
 4. **Anomalies still 0:** none since PR 509 went live, none in the last day (PostHog, read-only).
 
-**Next:** merge PR 501 alone once release B's 2-hour report (about 20:45 UTC) is clean, then its
-2-hour and next-day reports (`node scripts/reliability-report.mjs 1`, plus `book_identity_anomaly`).
-**Proceeds without Amelia** (approved 2026-12-10).
+5. **Released alone after release B's clean 2-hour report.** 501's 2-hour report (23:00 UTC,
+   `reliability-report 1` plus reads from 20:57 UTC): 0 failed saves, downloads, crash screens;
+   0 uncaught errors since the deploy (1 in the day, before it, vs 4); 0 `book_identity_anomaly`
+   since the deploy and since PR 509; 104 `/print` events from 9 people after it. 2 device backups
+   failed, both from one signed-out Android in-app WebView at 21:03 UTC with a 0 KB draft: storage
+   unavailable there, not quota, and not code 501 touches.
+
+**Next:** the next-day report (`node scripts/reliability-report.mjs 1` and the anomaly count) on
+2026-12-15, then row 8's week of `book_identity_anomaly` at zero and the 7-day report.
 
 ### 5. Parser (CookPilot)
 
