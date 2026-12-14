@@ -195,10 +195,10 @@ export function HomeKindTabs() {
         />
       )}
       <button type="button" role="tab" aria-selected={kind === "cards"} onClick={() => setKind("cards")} className={tabClass(kind === "cards")}>
-        Recipe cards
+        Print recipes
       </button>
       <button type="button" role="tab" aria-selected={kind === "cookbook"} onClick={() => setKind("cookbook")} onPointerEnter={preloadCookbookDemo} onPointerDown={preloadCookbookDemo} onFocus={preloadCookbookDemo} className={tabClass(kind === "cookbook")}>
-        Cookbook
+        Make a cookbook
       </button>
     </div>
   );
