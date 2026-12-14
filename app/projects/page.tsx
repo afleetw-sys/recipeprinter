@@ -43,7 +43,7 @@ import {
   pruneLocalProjects,
   renameLocalProject,
 } from "@/lib/localProjects";
-import { libraryProjects, projectDeletable, projectListTitle } from "@/lib/projectLibrary";
+import { cookbookPurchaseBadge, libraryProjects, projectDeletable, projectListTitle } from "@/lib/projectLibrary";
 import { storeProjectCount } from "@/lib/projectCount";
 import { photoGridLayout } from "@/lib/photoGrid";
 import type { PrintProject, PrintProjectSummary } from "@/types/recipe";
@@ -217,6 +217,28 @@ export default function ProjectsPage() {
   const [purchasedIds, setPurchasedIds] = useState<Set<string>>(() => new Set());
   /** Unlocked by a partnership, not bought: no "Purchased", and deletable. */
   const [partnerIds, setPartnerIds] = useState<Set<string>>(() => new Set());
+  // Studio holds every book, so a member's books never say "Not purchased"
+  // (lib/projectLibrary `cookbookPurchaseBadge`). Loaded only when signed in,
+  // and the same answer the cookbook price boxes use. Until it answers, no
+  // unbought badge is drawn either, so a member never sees one flash.
+  const [ownsStudio, setOwnsStudio] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!user) {
+      setOwnsStudio(false);
+      return;
+    }
+    let cancelled = false;
+    setOwnsStudio(null);
+    void import("@/lib/cookbookDiscountCheck")
+      .then(({ checkOwnsStudio }) => checkOwnsStudio())
+      .catch(() => false)
+      .then((owns) => {
+        if (!cancelled) setOwnsStudio(owns);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
   const [view, setView] = useState<LibraryView>("projects");
   const [projectQuery, setProjectQuery] = useState("");
   const [projectSort, setProjectSort] = useState<ProjectSort>("updated");
@@ -786,13 +808,19 @@ export default function ProjectsPage() {
                             local-only book that reaches this list is a paid
                             one, and where the bytes happen to sit is our
                             problem rather than something to label. */}
-                        {(localOnlyIds.has(project.id)
-                          ? isCookbookProjectUnlocked(project.id)
-                          : purchasedIds.has(project.id)) ? (
-                          <Badge tone="success"><CheckIcon size={ICON_SIZE.sm} /> Purchased</Badge>
-                        ) : (
-                          <Badge>Not purchased</Badge>
-                        )}
+                        {(() => {
+                          const badge = cookbookPurchaseBadge({
+                            purchased: localOnlyIds.has(project.id)
+                              ? isCookbookProjectUnlocked(project.id)
+                              : purchasedIds.has(project.id),
+                            // Unknown yet reads as Studio: nothing unbought is
+                            // said until the plan is known.
+                            ownsStudio: ownsStudio !== false,
+                          });
+                          if (badge === "purchased")
+                            return <Badge tone="success"><CheckIcon size={ICON_SIZE.sm} /> Purchased</Badge>;
+                          return badge === "not_purchased" ? <Badge>Not purchased</Badge> : null;
+                        })()}
                       </div>
                     )}
                     {/* A paid book that the account does not hold yet is the

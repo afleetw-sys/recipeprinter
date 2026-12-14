@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { libraryProjects, projectListTitle, projectDeletable } from "@/lib/projectLibrary";
+import { cookbookPurchaseBadge, libraryProjects, projectListTitle, projectDeletable } from "@/lib/projectLibrary";
 import type { PrintProjectSummary } from "@/types/recipe";
 
 /* What is in a cook's library, as both surfaces that show it must agree.
@@ -150,5 +150,18 @@ describe("Which projects can be deleted", () => {
     for (const { kind, purchased, deletable } of cases) {
       expect(projectDeletable({ kind }, purchased), `${kind ?? "book"} purchased=${purchased}`).toBe(deletable);
     }
+  });
+});
+
+describe("cookbookPurchaseBadge", () => {
+  // A Studio member saw "Not purchased" on their own books in Your projects
+  // (Amelia, 2026-12-14): Studio holds every book, so nothing about it is
+  // unpaid. A book bought before Studio still says it was bought.
+  it("never tells a Studio member a cookbook is not purchased", () => {
+    for (const purchased of [false, true]) {
+      expect(cookbookPurchaseBadge({ purchased, ownsStudio: true })).not.toBe("not_purchased");
+    }
+    expect(cookbookPurchaseBadge({ purchased: true, ownsStudio: true })).toBe("purchased");
+    expect(cookbookPurchaseBadge({ purchased: false, ownsStudio: false })).toBe("not_purchased");
   });
 });
