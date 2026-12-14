@@ -57,10 +57,15 @@ import { gzipSync } from "node:zlib";
  * (fixed with lib/recipeAppsSource), and the Studio FAQ was a bare top-level call the bundler
  * couldn't drop from pages that import lib/seo for the footer (marked pure). Budgets are those
  * measurements plus 1-2 kB of build noise. /account gets its own line so the default stays 270.
+ *
+ * Per-recipe import counting, FAQ logging and Studio's badge (2026-12-14, PR 545), measured
+ * against a production build of a96e3f25 on the same machine: /print 498.7 -> 499.1,
+ * /projects 280.3 -> 280.6, / 237.0 -> 237.3. Production was already at 498.7 on /print, which
+ * rounds over 498, so the old line had no noise left. Budgets are those plus 1 kB.
  */
 const BUDGETS_KB = {
-  "/print/page": 498,
-  "/projects/page": 280,
+  "/print/page": 500,
+  "/projects/page": 281,
   "/page": 238,
   "/account/page": 280,
 };
