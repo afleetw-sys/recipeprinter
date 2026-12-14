@@ -124,18 +124,16 @@ by IAM, and no local file holds a production credential.
 
 ### 3. RecipePrinter post-release fixes (releases A and B)
 
-**Scope:** roadmap rows 34 to 37, 40, 49. **Release A is live** (PR 547, `716b76da`, 2026-12-14
-16:23 UTC): production guard, G1 outage fix, analytics, staging-token doc. **Release B is PR 550**
-(`claude/release-b-2026-12-14`, stale-build recovery, verify green).
+**Scope:** roadmap rows 34 to 37, 40, 49, 50. **Release A** (PR 547, `716b76da`, 2026-12-14 16:23 UTC):
+live and healthy at its 2-hour report. **Release B** (PR 550, `e5c0a9b4`, 18:43 UTC): live. Also
+live: the settings-panel e2e fix (PR 552) and the dropped-connection fix (PR 554).
 
-**Proceeds without Amelia:** release A's 2-hour report (`node scripts/reliability-report.mjs 1`,
-`node scripts/pricing-report.mjs 1`, about 18:25 UTC) and next-day report; if clean, merge PR 550
-(re-verify if production moved), then its reports. The flaky settings-panel e2e (row 49), as a fix.
+**Proceeds without Amelia:** release B's 2-hour report (`node scripts/reliability-report.mjs 1`, about
+20:45 UTC) and next-day check that the uncaught "reading 'call'" errors fall.
 
 **Needs Amelia:** Skew Protection (row 38); the customer cancel before 2026-12-19 12:44 ET (row 39).
 
-**Done when:** releases A and B have their reports recorded, the uncaught "reading 'call'" errors
-fall after release B, and row 49 is fixed.
+**Done when:** release B's reports are recorded and the "reading 'call'" errors have fallen.
 
 ### 4. Release 5 (PR 501, one owner for book identity)
 

@@ -1,4 +1,5 @@
 import type { AccountSaveStatus } from "@/components/AccountControl";
+import { holdWork } from "@/lib/workInProgress";
 import type { adoptAnonymousProject } from "@/lib/anonymousProjectAdoption";
 import type { savePrintProject } from "@/lib/printProjects";
 import type { materializeProjectPhotos, MaterializedPhotos } from "@/lib/photoStorage";
@@ -145,6 +146,8 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
   const reportFailure = (reason: SaveFailureReason, code?: string) =>
     ctx.reportSaveFailure?.({ reason, recipeCount, kb: Math.round(contentBytes / 1024), ...(code ? { code } : {}) });
   refs.saveInFlight.current = true;
+  // A stale-build reload waits for this write (lib/staleBuildRecovery).
+  const releaseHold = holdWork("save");
   ctx.setSaveStatus("saving");
   // Releases the latch exactly once, whichever of the write and the deadline
   // gets there first, and starts whatever was queued behind it.
@@ -156,7 +159,14 @@ export async function writeProject(pending: PendingSave, ctx: SaveWriteContext):
     const queued = refs.queuedSave.current;
     if (queued) {
       refs.queuedSave.current = null;
-      setTimeout(() => void writeProject(queued, ctx), 0);
+      // Held until the queued write takes over the hold, so a reload can't
+      // fall into the gap between them.
+      setTimeout(() => {
+        void writeProject(queued, ctx);
+        releaseHold();
+      }, 0);
+    } else {
+      releaseHold();
     }
   };
   // Measured from the last sign of progress, not from the start: a big Paprika
