@@ -1,6 +1,8 @@
 "use client";
 
-import { ArrowRightIcon, ICON_SIZE } from "@/components/icons";
+import Image from "next/image";
+import { useState } from "react";
+import { ArrowRightIcon, ICON_SIZE, PlayIcon, XIcon } from "@/components/icons";
 import { PREVIEW_RULE } from "@/components/CookbookWelcomeDialog";
 import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
@@ -9,45 +11,62 @@ import { cookbookPriceLabel, isSaleDiscount } from "@/lib/cookbookProduct";
 import { SalePrice } from "@/components/SalePrice";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { CookbookDemo } from "@/components/CookbookDemo";
+import { Dialog } from "@/components/Dialog";
 
 /**
- * The homepage's Cookbook tab: the door into a new book. The three numbered
- * steps that sat under it went (Amelia, 2026-12-11): the demo already shows
- * how a book gets made.
+ * The homepage's Cookbook tab: the door into a new book, laid out as an empty
+ * state (Amelia, 2026-12-14): a printed book on the left, and on the right
+ * what to do first, the one button that does it, and "See how it works",
+ * which opens the cookbook designer demo (CookbookDemo) in a dialog.
  *
- * It used to be the Recipe cards box with a different button, so a book could
- * only begin by importing a recipe into it. A book is a cover, chapters and a
- * contents page that recipes go into over time, so this opens an empty book
- * and the recipes go in from inside it.
- *
- * Above the button, the real cookbook designer at work
- * (CookbookDemo), where a photo of a printed book used to be: the photo
- * showed what you get, and the designer shows how you make it, which is what
- * Studio is (Amelia, 2026-12-11). It plays only when asked, and holds no
- * button of its own: this one, under it, is the tab's one action, there
- * whether or not the demo is playing.
+ * It opens an empty book and the recipes go in from inside it: a book is a
+ * cover, chapters and a contents page that recipes go into over time.
  */
 export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () => void }) {
   const { label: local } = useVisitorPrices();
   const offer = useCookbookOffer();
+  const [demoOpen, setDemoOpen] = useState(false);
   return (
-    <section aria-label="Start a cookbook" className="rp-cookbook-page animate-fade-up">
-      {/* No white box round it (Amelia, 2026-12-11): the demo brings its own
-          blue panel, and the button and price sit under it on the page. */}
-      <div className="rp-cookbook-page__go">
-        <CookbookDemo />
-        <button
-          type="button"
-          className="btn btn-primary rp-cookbook-page__start"
-          onClick={onStart}
-          disabled={busy}
-          aria-busy={busy || undefined}
-        >
-          Start a cookbook
-          <ArrowRightIcon size={ICON_SIZE.md} />
-        </button>
-        {/* One sentence on a wide screen, two lines on a phone, where the
-            sentence broke wherever the width happened to put it. */}
+    <section
+      aria-labelledby="rp-cookbook-start-heading"
+      className="panel -mx-3 grid animate-fade-up overflow-hidden p-0 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:mx-0"
+    >
+      {/* The holiday banner's book. A short strip on a phone, the full left
+          column beside the words from sm up. */}
+      <div className="relative aspect-[16/9] sm:aspect-auto sm:min-h-[300px]">
+        <Image
+          src="/images/cookbook.jpeg"
+          alt="A printed spiral-bound family cookbook with a cover of home-cooked dishes."
+          fill
+          sizes="(max-width: 639px) 100vw, 360px"
+          className="object-cover"
+        />
+      </div>
+      <div className="flex flex-col items-start justify-center gap-cp-4 p-cp-5 sm:p-cp-7">
+        <div>
+          <h2 id="rp-cookbook-start-heading" className="text-cp-dialog-title font-extrabold tracking-[-0.02em] text-ink">
+            Start with your favorites
+          </h2>
+          <p className="mt-cp-2 text-cp-body-lg leading-relaxed text-ink-soft">
+            Add your recipes and we&rsquo;ll automatically lay out your cookbook. Preview it for free.
+          </p>
+        </div>
+        <div className="flex flex-col items-start gap-cp-2">
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={onStart}
+            disabled={busy}
+            aria-busy={busy || undefined}
+          >
+            Start a cookbook
+            <ArrowRightIcon size={ICON_SIZE.md} />
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={() => setDemoOpen(true)}>
+            <PlayIcon size={ICON_SIZE.sm} />
+            See how it works
+          </button>
+        </div>
         <p className="rp-cookbook-page__price text-cp-small text-ink-soft">
           {STUDIO_LIVE ? <StudioCookbookPrice variant="line" /> : (<>
           <b className="font-semibold text-ink">
@@ -59,6 +78,29 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
           </>)}
         </p>
       </div>
+      {demoOpen && (
+        <Dialog
+          onClose={() => setDemoOpen(false)}
+          labelledBy="rp-cookbook-demo-title"
+          className="sheet-scrim"
+          panelClassName="sheet sheet--lg gap-cp-4"
+          dismissOnBackdropClick
+          portal
+        >
+          <button
+            type="button"
+            className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
+            aria-label="Close"
+            onClick={() => setDemoOpen(false)}
+          >
+            <XIcon size={ICON_SIZE.md} />
+          </button>
+          <h2 id="rp-cookbook-demo-title" className="pr-10 text-cp-dialog-title font-extrabold tracking-[-0.02em]">
+            How a cookbook comes together
+          </h2>
+          <CookbookDemo autoPlay />
+        </Dialog>
+      )}
     </section>
   );
 }
