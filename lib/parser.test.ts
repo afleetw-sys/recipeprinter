@@ -628,6 +628,22 @@ describe("parseImages at the hourly photo limit", () => {
     );
   });
 
+  // Pro and Studio's monthly fair use is a different limit with the same
+  // code. scripts/pricing-report.mjs counts it by this reason on the failure
+  // event, so it must not read as the hourly limit.
+  it("tags photo fair use apart from the hourly limit", async () => {
+    callable.mockRejectedValue(
+      limitError({ reason: "image_fair_use_limit", limit: 20, resetsAtMs: RESETS_AT }, 20),
+    );
+    const fairUse = (await parseImages(["data:image/jpeg;base64,AAAA"]).catch((err: unknown) => err)) as ImportError;
+    expect(fairUse.code).toBe("rate_limited");
+    expect(fairUse.meta?.cookPilotReason).toBe("image_fair_use_limit");
+
+    callable.mockRejectedValue(limitError({ reason: "image_hourly_limit", limit: 5, resetsAtMs: RESETS_AT, pro: false }));
+    const hourly = (await parseImages(["data:image/jpeg;base64,AAAA"]).catch((err: unknown) => err)) as ImportError;
+    expect(hourly.meta?.cookPilotReason).not.toBe("image_fair_use_limit");
+  });
+
   it("does not pitch Pro to a Pro account", async () => {
     callable.mockRejectedValue(
       limitError({ reason: "image_hourly_limit", limit: 30, resetsAtMs: RESETS_AT, pro: true }, 30),
