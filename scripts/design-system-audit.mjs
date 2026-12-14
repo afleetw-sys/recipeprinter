@@ -467,6 +467,30 @@ for (const [file, limit] of spacingLiteralLimits) {
   const ownSheetPanels = new Map([
     ["components/CookbookWelcomeDialog.tsx", "the cookbook tour's own stepped panel (cookbook-tour__panel)"],
   ]);
+  // Dialogs from before the sheet, each a centred card of its own making (most
+  // repeat "relative w-full max-w-md rounded-2xl border ... shadow-cp-lg").
+  // Frozen: a file may keep the number it has and may only go down. A new
+  // dialog is a sheet. Moving these onto it changes how they open on a phone,
+  // so each is a design call, not a cleanup (docs/design-system.md).
+  const preSheetPanels = new Map([
+    ["components/AccountGiftPurchases.tsx", 1],
+    ["components/AddRecipeDialog.tsx", 1],
+    ["components/ConfirmDialog.tsx", 1],
+    ["components/CookbookReadyDialog.tsx", 1],
+    ["components/CookbookWelcomeDialog.tsx", 1],
+    ["components/FeedbackButton.tsx", 1],
+    ["components/FoundRecipesDialog.tsx", 1],
+    ["components/ImagePicker.tsx", 1],
+    ["components/PrintDialogs.tsx", 1],
+    ["components/RenameProjectDialog.tsx", 1],
+    ["components/StudioDoneReminder.tsx", 1],
+    ["components/gift/GiftPage.tsx", 3],
+    ["components/import/RecipeAppsPanel.tsx", 1],
+    ["components/print/BookCapDialog.tsx", 1],
+    ["components/print/BookDesigner.tsx", 1],
+    ["components/print/PrintAsCardsDialog.tsx", 1],
+  ]);
+  const nonSheetPanels = new Map();
   for (const directory of ["app", "components"]) {
     for (const file of walk(path.join(root, directory)).filter((name) => name.endsWith(".tsx"))) {
       const relative = path.relative(root, file);
@@ -478,6 +502,13 @@ for (const [file, limit] of spacingLiteralLimits) {
             report(file, index + 1, "a sheet takes sheet--sm or sheet--lg, not its own sm:max-w-*");
           } else if (!/sheet--(sm|lg)/.test(classes)) {
             report(file, index + 1, "pick a sheet size: sheet--sm (420px) or sheet--lg (800px)");
+          }
+        }
+        if (/panelClassName=/.test(line) && !/["`{\s]sheet(["`}\s]|$)/.test(line)) {
+          const count = (nonSheetPanels.get(relative) ?? 0) + 1;
+          nonSheetPanels.set(relative, count);
+          if (count > (preSheetPanels.get(relative) ?? 0)) {
+            report(file, index + 1, "a new dialog panel is a sheet: panelClassName=\"sheet sheet--sm\" or \"sheet sheet--lg\" (docs/design-system.md)");
           }
         }
         if (/panel--modal/.test(line) && !ownModalPanels.has(relative)) {

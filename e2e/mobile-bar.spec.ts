@@ -206,7 +206,8 @@ test("a phone shows text size only under Customize theme, for cards and cookbook
  * on the phone layout's bigger screens. An 11-inch iPad keeps the phone layout
  * (834px wide), and there the button ran 800px edge to edge under a row of
  * tools half that width, the loudest thing on the screen. Checked from the
- * narrowest phone to the widest screen the phone layout runs at.
+ * narrowest phone to the widest screen the phone layout runs at, which
+ * depends on the pointer.
  */
 test("the bar's Print button spans a phone but stays a button's width on a tablet", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
@@ -214,7 +215,11 @@ test("the bar's Print button spans a phone but stays a button's width on a table
   const action = page.locator(".recipe-mobile-actions .recipe-print-split--wide");
   await expect(action).toBeVisible();
 
-  for (const width of [320, 390, 600, 834]) {
+  // The widest phone layout: 834px is an 11" iPad, a touch screen. With a
+  // mouse, the phone layout stops at 820px and 834px is the desktop layout,
+  // which has no bar (lib/breakpoints.json).
+  const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+  for (const width of [320, 390, 600, touch ? 834 : 820]) {
     await page.setViewportSize({ width, height: 1000 });
     await expect
       .poll(async () => {

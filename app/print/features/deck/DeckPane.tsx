@@ -22,6 +22,7 @@ import { PendingDelete } from "@/lib/book/deletion";
 import { RecipeCardInlineEdit } from "@/lib/recipeCardLayout";
 import { CookbookExampleHost } from "@/components/print/BookDesigner";
 import { ImportsUncountedHere } from "@/components/ImportUsageBadge";
+import { ChangeRecipeTip } from "./useChangeRecipeTip";
 import { useAddDialogStore, useAddTargetStore, useBookSettingsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
 
 export interface DeckPaneProps {
@@ -149,6 +150,7 @@ export function DeckPane({ renderPhoneSaveControl, historyControls, renderProUpg
   return (
     <ImportsUncountedHere.Provider value={access.can({ kind: "unlimited_imports" })}>
       {cookbookMode && <CookbookExampleHost />}
+      {!cookbookMode && <ChangeRecipeTip />}
       {/* Center: large preview of the selected page */}
       <PrintDeck
         saveControl={({ historyFolded }) => renderPhoneSaveControl(historyFolded)}

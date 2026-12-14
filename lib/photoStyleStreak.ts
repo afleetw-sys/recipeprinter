@@ -1,3 +1,4 @@
+import { markTipSeen, tipSeen } from "@/lib/contextualTip";
 import type { PhotoStyle } from "@/lib/project";
 
 /**
@@ -37,22 +38,11 @@ export function shouldOfferBookPhotoStyle(streak: PhotoStyleStreak, remaining: n
   return streak.recipeIds.length >= PHOTO_STREAK_THRESHOLD && remaining > 0;
 }
 
-const SEEN_KEY = "rp-photo-style-tip-seen";
-
-/** Once per device: a tip that keeps coming back after it was answered is a nag. */
+/** Once per device (lib/contextualTip). */
 export function photoStyleTipSeen(): boolean {
-  try {
-    return window.localStorage.getItem(SEEN_KEY) === "1";
-  } catch {
-    return false;
-  }
+  return tipSeen("rp-photo-style-tip-seen");
 }
 
 export function markPhotoStyleTipSeen(): void {
-  try {
-    window.localStorage.setItem(SEEN_KEY, "1");
-  } catch {
-    // Private mode or a full origin: the tip may come back next visit, which
-    // is the lesser harm than not offering it at all.
-  }
+  markTipSeen("rp-photo-style-tip-seen");
 }
