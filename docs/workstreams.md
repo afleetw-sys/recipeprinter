@@ -49,6 +49,15 @@ release 2c (approved 2026-12-14), 2a and 3 (PARSER_ROADMAP §4.2), PR 20.
    next. That record, not a handoff file, is what the next session reads.
 5. If the work belongs to another workstream, add a roadmap row or a line in that brief. Don't do it.
 
+**Starting a session on a workstream.** Open it in the RecipePrinter repository (CookPilot for
+workstream 5) with:
+
+> You own workstream N of `docs/workstreams.md`. Read it from production
+> (`git fetch && git show origin/claude/wizardly-brahmagupta-w9htl1:docs/workstreams.md`), then the
+> roadmap's "Where everything stands" and the rows your brief names. Work in a fresh worktree, under
+> the standing approval rules, and keep the brief and rows current as you merge, deploy and verify.
+> Start with: [the brief's next step].
+
 ---
 
 ## The workstreams
