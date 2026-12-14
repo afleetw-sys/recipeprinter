@@ -537,13 +537,12 @@
   line-height: 1.2;
 }
 /* Step 4 for a Studio member (CookbookWelcomeDialog): what the plan they
-   have unlocks, on the premium tint the upgrade dialog gives Studio. */
+   have includes, on the same light gray as the price box it replaces. */
 .cookbook-tour__unlocked {
   margin-top: 18px;
   padding: 14px 16px;
-  border: 1px solid var(--cp-premium-edge);
   border-radius: 12px;
-  background: var(--cp-premium-soft);
+  background: var(--cp-surface-muted);
 }
 .cookbook-tour__unlocked ul {
   display: flex;
