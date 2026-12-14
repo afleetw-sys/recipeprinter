@@ -303,12 +303,14 @@ describe("parseText — CookPilot reads the paste", () => {
     await expect(parseText(PASTE)).rejects.toMatchObject({ code: "rate_limited" });
   });
 
-  it("sends the text with fractions normalized", async () => {
-    await parseText("Shortbread\n1½ cups flour");
+  // A cook who types ½ (or iOS, which turns 1/2 into it) sees ½ on the card,
+  // not 1/2. CookPilot reads every one of these (checked against its parser
+  // 2026-12-14), so the paste goes as typed.
+  it("sends the paste as typed, its fractions included", async () => {
+    const paste = "Shortbread\n1½ cups flour\n½ cup butter\n1⁄2 tsp salt\n2 ¾ tbsp sugar\n⅓ cup milk";
+    await parseText(paste);
 
-    expect(callable).toHaveBeenLastCalledWith(
-      expect.objectContaining({ caption: "Shortbread\n1 1/2 cups flour" }),
-    );
+    expect(callable).toHaveBeenLastCalledWith(expect.objectContaining({ caption: paste, transcript: paste }));
   });
 });
 
@@ -512,6 +514,42 @@ describe("pasted text and photos — a failure CookPilot explained", () => {
       expect(failure, reason).toBeInstanceOf(ImportError);
       expect(failure.message, reason).toBe(message);
       expect(failure.meta?.errorDetail, reason).toContain(reason);
+    }
+  });
+});
+
+// The Firebase Functions SDK ends every error it builds from a backend answer
+// with the HTTP status: "…paste one recipe at a time. [400]" reached a cook on
+// 2026-12-13. CookPilot's sentence is shown as written, so the status is taken
+// off it, on every import path and whatever the status.
+describe("a failure CookPilot explained never shows the HTTP status", () => {
+  const imports: Array<[string, () => Promise<unknown>]> = [
+    ["a link", () => parseUrlAll("example-blog.org/stew")],
+    ["pasted text", () => parseText("Ingredients\n2 cups flour\nInstructions\nBake it.")],
+    ["photos", () => parseImages(["data:image/jpeg;base64,AAAA"])],
+    ["a PDF", () => parseImages(["data:image/jpeg;base64,AAAA"], { fromPdf: true })],
+  ];
+  const explained: Array<[code: string, status: number, reason: string, message: string]> = [
+    ["invalid-argument", 400, "text-too-long", "That's more text than we can read at once."],
+    ["permission-denied", 403, "site-refused", "That website wouldn't let us read this page."],
+    ["not-found", 404, "recipe-in-comments", "We read this post, but it says the recipe is in the comments."],
+    ["resource-exhausted", 429, "output-too-long", "That was more than we can read in one go."],
+    ["unavailable", 503, "site-refused", "That website wouldn't let us read this page."],
+    ["deadline-exceeded", 504, "timed-out", "That page took too long to load."],
+  ];
+
+  it.each(imports)("%s", async (_, run) => {
+    for (const [code, status, reason, message] of explained) {
+      vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+      callable.mockReset();
+      callable.mockRejectedValue(
+        Object.assign(new Error(`${message} [${status}]`), { code: `functions/${code}`, details: { reason } }),
+      );
+
+      const failure = (await run().catch((err: unknown) => err)) as ImportError;
+
+      expect(failure, `${reason} ${status}`).toBeInstanceOf(ImportError);
+      expect(failure.message, `${reason} ${status}`).not.toMatch(/\[\d{3}\]/);
     }
   });
 });
