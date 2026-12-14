@@ -18,6 +18,7 @@ import { Access } from "@/lib/access/plans";
 import { PhotoChoice } from "@/components/print/photoStyle";
 import { PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import { useBookSettingsStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
+export { useSettingsOverlay } from "./useSettingsOverlay";
 
 export interface ConfigPaneProps {
   mobileDrawer: "template" | null;

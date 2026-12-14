@@ -244,7 +244,7 @@ export default function PricingPage() {
             purchase, not a third tier, and no reason to span the page. */}
         {!STUDIO_LIVE && (
         <section aria-labelledby="pricing-cookbook-heading" className="mx-auto w-full max-w-[28rem] text-center">
-          <h2 id="pricing-cookbook-heading" className="text-cp-section-sm font-extrabold tracking-[-0.03em] max-sm:leading-[1.2] sm:text-cp-hero-sm">
+          <h2 id="pricing-cookbook-heading" className="text-cp-page-title font-extrabold tracking-[-0.03em] max-sm:leading-[1.2]">
             Making a cookbook?
           </h2>
           <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">

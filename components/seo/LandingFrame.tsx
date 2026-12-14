@@ -70,7 +70,7 @@ export function SectionHeading({ children, compactOnPhone = false }: { children:
   // two-line heading at hero size is most of the screen (2026-11-30).
   return (
     <h2
-      className={`${compactOnPhone ? "text-cp-section-sm max-sm:leading-[1.2] sm:text-cp-hero-sm" : "text-cp-hero-sm"} font-extrabold tracking-[-0.03em]`}
+      className={`${compactOnPhone ? "text-cp-page-title max-sm:leading-[1.2]" : "text-cp-hero-sm"} font-extrabold tracking-[-0.03em]`}
     >
       {children}
     </h2>
@@ -216,7 +216,7 @@ export function LandingHero({
         // Centred, the heading had the full 1240 to run into and set as a
         // banner across the page. Capped, it breaks into a block the eye
         // takes in at once, which is the only reason to centre it.
-        className={`${compactOnPhone ? "text-cp-hero-sm sm:text-cp-hero-lg" : "text-cp-hero-lg"} font-extrabold leading-[1.04] tracking-[-0.04em]${
+        className={`${compactOnPhone ? "text-cp-landing-title" : "text-cp-hero-lg"} font-extrabold leading-[1.04] tracking-[-0.04em]${
           centered ? " max-w-[18ch]" : ""
         }`}
       >

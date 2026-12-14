@@ -47,7 +47,10 @@ function unlockPageScroll() {
  * visual shell would have meant redesigning six dialogs to remove some
  * duplicated attributes, which is a much larger and riskier change than the
  * problem justifies. Callers pass their own `className`/`panelClassName` and
- * keep exactly the appearance they have today.
+ * keep exactly the appearance they have today. The one shared look is the
+ * phone-bottom-sheet dialog: `className="sheet-scrim"` with
+ * `panelClassName="sheet …"` (or `sheet sheet--split` for a picture beside
+ * the words), plus the dialog's own width; see `.sheet` in globals.css.
  *
  * Callers that need focus somewhere other than the first focusable element
  * (the delete confirm wants its Delete button; feedback wants its message

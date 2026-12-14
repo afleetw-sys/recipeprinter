@@ -166,6 +166,7 @@
      (Amelia, 2026-12-03). Steps down on a phone, where it wraps sooner. */
   --cp-fs-offer-title: clamp(1.35rem, 1.1rem + 0.8vw, 1.5rem);
   --cp-fs-price: 1.6rem; /* standalone purchase price */
+  --cp-fs-price-compact: 1.3rem; /* a price in a plan card a phone's width or less */
   --cp-fs-h2-lg: clamp(1.2rem, 1rem + 1vw, 1.4rem); /* step numbers, emphasis headings */
   /* One step above a card or section title (h2) on a phone: a reference
      page's section heading (FAQ, Pricing, under a hero-sm title) and an app
@@ -176,6 +177,14 @@
   --cp-fs-hero-sm: clamp(1.9rem, 1.5rem + 2vw, 2.5rem); /* article page H1 (features/about/faq/how-it-works) */
   --cp-fs-hero: clamp(2rem, 1.1rem + 4vw, 2.75rem); /* app/home page H1 */
   --cp-fs-hero-lg: clamp(2.15rem, 0.9rem + 6vw, 4rem); /* marketing landing page H1 */
+  /* Titles that are a phone's size on a phone and a desktop's on a desktop,
+     growing in step with the screen in between. They stepped at 640px, from
+     22px to 35px (a page title) and from 28px to 53px (a landing H1), so a
+     tablet got a title out of proportion with everything under it. Ends
+     match what phones (375px) and desktops (1024px up) had, so neither
+     changes. */
+  --cp-fs-page-title: clamp(1.4rem, 0.764rem + 2.712vw, 2.5rem); /* Settings, Projects, a section heading kept small on phones */
+  --cp-fs-landing-title: clamp(1.775rem, 0.49rem + 5.485vw, 4rem); /* a landing H1 kept small on phones (compactOnPhone) */
   --cp-fs-wordmark: 1.2rem;
   --cp-fs-wordmark-compact: 1.05rem;
   --cp-fs-wordmark-header: 1.125rem; /* SiteHeader's own size, between the two above */
@@ -295,6 +304,48 @@
      KeyboardInsetWatcher. Fixed-position bottom bars sit above this instead
      of `bottom: 0`, so the keyboard doesn't cover or scroll them away. */
   --rp-keyboard-inset: 0px;
+
+  /* ── Spacing ─────────────────────────────────────────────────────────────
+     The 4px scale Tailwind's `p-cp-*` / `gap-cp-*` utilities use, as
+     variables so CSS reads the same values (it used literals: 8% of paddings
+     and 4% of gaps named a step). The scale itself never changes with the
+     screen; the semantic tokens below it do, where a size has a reason to. */
+  --cp-space-1: 4px;
+  --cp-space-2: 8px;
+  --cp-space-3: 12px;
+  --cp-space-4: 16px;
+  --cp-space-5: 20px;
+  --cp-space-6: 24px;
+  --cp-space-7: 32px;
+
+  /* ── Controls ────────────────────────────────────────────────────────────
+     What a control LOOKS like is one decision; how much of the screen a finger
+     can hit is another. Buttons stay the compact sizes the product chose
+     (.btn's 34px reads as a control, not the loudest thing on screen); on a
+     touch screen every control's tap area grows to --cp-hit-min around it,
+     invisibly (see "Tap areas" under @layer components), so a small control
+     never costs an easy tap. */
+  --cp-control-h: 34px; /* .btn, .btn-ghost */
+  --cp-control-h-header: 32px; /* .btn-header, SiteHeader's bar */
+  --cp-control-h-compact: 30px; /* .btn-compact, the workspace's chrome */
+  --cp-icon-btn: 40px; /* .icon-button, .icon-close-btn */
+  --cp-hit-min: 44px; /* the smallest tap area on a touch screen (WCAG 2.5.5, Apple HIG) */
+  /* A tap area's ::after `inset`: grows a smaller box to --cp-hit-min on
+     each axis and leaves a bigger one alone. Resolved where it is used, so
+     the 100% is that control's own width and height. */
+  --cp-hit-inset: min(0px, (100% - var(--cp-hit-min)) / 2);
+
+  /* The widest a full-width action gets. On a phone every primary action
+     spans the screen; on the phone layout's larger screens (an 11-inch iPad is
+     820-834px wide and keeps the phone layout by design) a button that kept
+     spanning read as the loudest thing on the page. */
+  --cp-action-max: 28rem;
+
+  /* A wide dialog's padding: a phone sheet's 20px, growing to 32px by the
+     time the dialog has room to stand at its full width. It jumped from 20
+     to 32 at 640px, so a narrow window got desktop padding around cards
+     stacked as on a phone. */
+  --cp-dialog-pad-wide: clamp(1.25rem, -0.25rem + 3vw, 2rem);
 }
 
 /* Saved-project cover thumbnails use persisted cover data without importing
@@ -379,7 +430,7 @@
   z-index: var(--z-dialog);
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--cp-space-6);
 }
 .cookbook-ready__backdrop {
   position: absolute;
@@ -399,7 +450,7 @@
   z-index: var(--z-dialog);
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: var(--cp-space-6);
   color: var(--cp-ink);
 }
 .cookbook-tour__backdrop {
@@ -472,7 +523,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  gap: var(--cp-space-3);
 }
 .cookbook-tour__top-actions {
   display: flex;
@@ -488,7 +539,7 @@
 
 .cookbook-tour__words {
   align-self: center;
-  padding: 12px 0 32px;
+  padding: var(--cp-space-3) 0 var(--cp-space-7);
   animation: cookbook-tour-in 320ms ease both;
 }
 @keyframes cookbook-tour-in {
@@ -556,12 +607,12 @@
    side by side from sm up, stacked on a phone. */
 .add-more-plans {
   display: grid;
-  gap: 12px;
+  gap: var(--cp-space-3);
 }
 @media (min-width: 640px) {
   .add-more-plans {
     grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    gap: var(--cp-space-4);
   }
 }
 .add-more-plan {
@@ -590,8 +641,8 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
-  padding: 16px;
+  gap: var(--cp-space-1);
+  padding: var(--cp-space-4);
 }
 .add-more-plan__name {
   display: flex;
@@ -624,19 +675,24 @@
    Side by side from 640px up. */
 .plan-choice {
   display: grid;
-  gap: 12px;
+  gap: var(--cp-space-3);
+  /* The cards size themselves to the room they get (below), not to the
+     screen: the same dialog is a phone sheet, a narrow desktop window and a
+     tablet, and a card a phone's width wants a phone's density wherever it
+     sits. The grid's own columns still follow the screen. */
+  container: plan-choice / inline-size;
 }
 @media (min-width: 640px) {
   .plan-choice {
     grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    gap: var(--cp-space-4);
   }
 }
 .plan-choice__card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 20px;
+  padding: var(--cp-space-5);
   border: 1px solid var(--cp-line);
   border-radius: 16px;
   background: var(--cp-card);
@@ -676,7 +732,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--cp-space-3);
   margin-bottom: 16px;
 }
 .plan-card__pricing {
@@ -757,10 +813,36 @@
 .plan-choice__list li {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--cp-space-2);
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
   line-height: 1.4;
+}
+
+/* Compact density: a card no wider than a phone (the cards stacked in a
+   sheet, or a narrow window). Same parts in the same order, with the
+   padding, price and gaps a phone's width calls for, so a card inside a
+   20px sheet doesn't add another 20px of its own and a price doesn't
+   outweigh the dialog's title. Side by side in a wide dialog the cards keep
+   the full sizes above. */
+@container plan-choice (max-width: 30rem) {
+  .plan-choice__card {
+    padding: 14px 16px 16px;
+    border-radius: 12px;
+  }
+  .plan-choice__price {
+    margin-top: 6px;
+    font-size: var(--cp-fs-price-compact);
+  }
+  .plan-choice__billing {
+    margin-bottom: 12px;
+  }
+  .plan-choice__rule {
+    margin: 12px 0 10px;
+  }
+  .plan-choice__card--summary .plan-choice__rule {
+    margin: 10px 0;
+  }
 }
 
 /* With Studio live, both cards share one hierarchy (Amelia, 2026-12-10):
@@ -816,7 +898,7 @@
 .add-more-plan__list li {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--cp-space-2);
   color: var(--cp-ink);
   font-size: var(--cp-fs-small);
 }
@@ -825,7 +907,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--cp-space-2);
 }
 .cookbook-tour__next,
 .cookbook-tour__back {
@@ -945,9 +1027,9 @@
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
   align-items: start;
-  gap: 9px;
+  gap: var(--cp-space-2);
   margin-top: 16px;
-  padding: 12px;
+  padding: var(--cp-space-3);
   border: 1px solid var(--cp-line);
   border-radius: 12px;
   background: color-mix(in srgb, var(--cp-page) 72%, var(--cp-card));
@@ -966,7 +1048,8 @@
    a backdrop element — the Tailwind-styled ones, which had no way to reach
    `--cp-scrim` from a utility class and so kept hand-mixed dims of their own
    (`bg-black/35` on the confirm, `bg-ink/30` on the three form dialogs). */
-.dialog-scrim {
+.dialog-scrim,
+.sheet-scrim {
   background: var(--cp-scrim);
   backdrop-filter: var(--cp-scrim-blur);
 }
@@ -1032,7 +1115,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--cp-space-3);
   flex-wrap: wrap;
 }
 
@@ -1590,7 +1673,7 @@
     @apply inline-flex items-center justify-center gap-2 whitespace-nowrap
            rounded font-semibold text-cp-body
            transition-colors duration-150 select-none;
-    min-height: 34px;
+    min-height: var(--cp-control-h);
     padding: 0 14px;
   }
   /* An icon in a button keeps its size. Without this a squeezed button takes
@@ -1680,8 +1763,8 @@
     /* 34px, the family's own height — not 40. A ghost Cancel sits directly
        beside a filled confirm in every dialog footer, and standing 6px taller
        made the pair read as two different kinds of control. */
-    min-height: 34px;
-    padding: 0 12px;
+    min-height: var(--cp-control-h);
+    padding: 0 var(--cp-space-3);
     background: transparent;
     color: var(--cp-ink-soft);
     /* Transform as well as colour. `.btn:hover` lifts every button 1px; a
@@ -1702,7 +1785,7 @@
      the workspace's chrome, sitting in rows beside each other. The curve should
      scale with the box, not stay put while the box shrinks. */
   .btn-compact {
-    min-height: 30px;
+    min-height: var(--cp-control-h-compact);
     padding: 0 11px;
     border-radius: 8px;
     @apply text-cp-small;
@@ -1713,8 +1796,8 @@
      route means the Save button in it needs a size of its own rather than
      picking a side. */
   .btn-header {
-    min-height: 32px;
-    padding: 0 12px;
+    min-height: var(--cp-control-h-header);
+    padding: 0 var(--cp-space-3);
     border-radius: 9px;
     @apply text-cp-small;
   }
@@ -1723,6 +1806,40 @@
   @media screen and (pointer: coarse) and (min-width: 820px) and (min-device-width: 1000px) and (min-device-height: 1000px) {
     .btn-header {
       min-height: 40px;
+    }
+  }
+
+  /* ── Tap areas ────────────────────────────────────────────────────────────
+     On a touch screen every control can be tapped anywhere within
+     --cp-hit-min (44px) of its centre, without being drawn any bigger: an
+     invisible ::after grows the hit area around the control and nothing
+     else. What a control LOOKS like stays the product's choice (.btn's 34px,
+     the page toolbar's 28px glyph boxes); how easy it is to hit stops
+     depending on it.
+
+     It follows the pointer, not the width (lib/breakpoints.ts `touch`), so a
+     13-inch iPad on the desktop layout gets it too, and a mouse never does.
+     `min()` keeps a control that is already 44px or more exactly as it is.
+     Screen only: a phone printing still reports a coarse pointer, and
+     nothing here may reach a printed page.
+
+     A hit area only grows into space nothing else uses: rows of small
+     controls space themselves for it on touch screens (search for
+     --cp-hit-min). e2e/touch-targets.spec.ts taps 21px from every control's
+     centre on phone, 11- and 13-inch iPad layouts, and fails on a miss or on
+     landing on the neighbour.
+
+     `:where()` keeps this at zero specificity, so a control that positions
+     itself (an absolutely placed close button) keeps its own position. The
+     print workspace's own controls take the same rule in print.css. */
+  @media screen and (pointer: coarse) {
+    :where(.btn, .btn-ghost, .icon-button, .icon-close-btn, .btn-toggle__option, .control-switch) {
+      position: relative;
+    }
+    :where(.btn, .btn-ghost, .icon-button, .icon-close-btn, .btn-toggle__option, .control-switch)::after {
+      content: "";
+      position: absolute;
+      inset: var(--cp-hit-inset);
     }
   }
 
@@ -1760,8 +1877,8 @@
   .icon-close-btn {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: var(--cp-icon-btn);
+    height: var(--cp-icon-btn);
     border: 1px solid var(--cp-line);
     border-radius: var(--cp-radius-control);
     background: var(--cp-card);
@@ -2015,7 +2132,7 @@
   .status-badge {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--cp-space-1);
     min-height: 26px;
     padding: 4px 9px;
     border: 1px solid var(--cp-line);
@@ -2041,7 +2158,7 @@
     display: grid;
     grid-template-columns: 20px 1fr;
     align-items: center;
-    gap: 10px;
+    gap: var(--cp-space-3);
     min-height: 30px;
     color: var(--cp-ink);
     cursor: pointer;
@@ -2163,7 +2280,7 @@
   /* A mockup sits whole on its own backdrop colour, with room around it. */
   .pro-dialog-art__image.is-whole {
     object-fit: contain;
-    padding: 8px;
+    padding: var(--cp-space-2);
   }
   /* Plain white dots and arrows over the picture: no pill, disc or shadow
      (Amelia, 2026-11-17). */
@@ -2232,7 +2349,7 @@
   .pro-plan-options {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    column-gap: 10px;
+    column-gap: var(--cp-space-3);
   }
   /* Name, price and note sit on rows shared by both cards (subgrid), so a
      name that wraps on a phone, Annual's beside its tag, keeps the two
@@ -2285,7 +2402,7 @@
     align-items: center;
     align-self: start;
     gap: 6px;
-    padding-right: 24px;
+    padding-right: var(--cp-space-6);
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-small);
     font-weight: 600;
@@ -2329,13 +2446,13 @@
      largest controls; the period is a compact switch under them. */
   /* The reassurance under a plan's actions, set off by a hairline. */
   .plan-fine-print {
-    padding-top: 16px;
+    padding-top: var(--cp-space-4);
     border-top: 1px solid var(--cp-line);
   }
   .plan-pick {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--cp-space-3);
   }
   /* The option is the bordered box; the radio row fills it, and Studio's
      selection is drawn on it. */
@@ -2355,7 +2472,7 @@
   .plan-pick__row {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--cp-space-3);
     width: 100%;
     min-width: 0;
     padding: 14px 16px;
@@ -2561,7 +2678,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: var(--cp-space-2);
     font-size: var(--cp-fs-small);
   }
   .billing-toggle__label {
@@ -2632,7 +2749,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: var(--cp-space-2);
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-caption);
     font-weight: 600;
@@ -2706,7 +2823,7 @@
   .code-field__slots {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--cp-space-2);
   }
   .code-field__slot {
     @apply rounded transition-[border-color,background-color] duration-150;
@@ -2751,7 +2868,7 @@
     min-height: 30px;
     padding-top: 0;
     padding-bottom: 0;
-    padding-left: 12px;
+    padding-left: var(--cp-space-3);
     /* Controls corner at 8px, cards at 12px. This was carrying the card radius
        while sitting in a row of 8px buttons. */
     border-radius: 8px;
@@ -2808,7 +2925,7 @@
     bottom: 0;
     z-index: 1;
     margin-top: -16px;
-    padding: 12px 0 8px;
+    padding: var(--cp-space-3) 0 var(--cp-space-2);
     background: var(--cp-card);
   }
 
@@ -2827,7 +2944,7 @@
        makes one rather than two 215px cells too narrow to hold a title and its
        cooking time without one of them breaking. */
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 8px;
+    gap: var(--cp-space-2);
     align-items: stretch;
   }
 
@@ -2895,7 +3012,7 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0 10px;
+    gap: 0 var(--cp-space-3);
     margin-top: 2px;
     font-size: var(--cp-fs-caption);
     line-height: 1.4;
@@ -2912,7 +3029,7 @@
   .import-recipe-row__meta > span {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--cp-space-1);
     white-space: nowrap;
   }
 
@@ -2932,14 +3049,63 @@
      `transform` + `.is-open` — an entrance keyframe that plays once on mount
      is the equivalent for a dialog that doesn't stay in the DOM. */
   @media screen and (max-width: 820px) {
-    .mobile-sheet-panel {
+    .mobile-sheet-panel,
+    .sheet {
       animation: mobile-sheet-in 240ms cubic-bezier(0.4, 0, 0.2, 1);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .mobile-sheet-panel {
+    .mobile-sheet-panel,
+    .sheet {
       animation: none;
     }
+  }
+
+  /* Sheet: the dialog that is a bottom sheet on a phone (below 640px: full
+     width, square bottom corners, no side borders, clear of the home
+     indicator) and a centred card from 640px. `.sheet-scrim` is its
+     backdrop, passed to Dialog as `className`; `.sheet` is the panel.
+     A dialog picks one of two sizes rather than its own width; the seven
+     widths it replaced (400 to 820px) were each set by hand. Utilities beat
+     these classes (they come later), so a dialog can still add a gap.
+       .sheet         words only: padded, one column, scrolls past 92dvh.
+       .sheet--sm     420px: one decision (sign in, welcome, a short choice).
+       .sheet--lg     800px: plans side by side, or words beside a picture.
+                      Padding grows with the window (--cp-dialog-pad-wide),
+                      so the wider panel isn't a small dialog with margins.
+       .sheet--split  a picture beside the words from 640px: no padding of
+                      its own (each side pads itself), a row, and only the
+                      words side scrolls on a computer.
+       .sheet__footer optional: the dialog's buttons, pinned to the bottom
+                      of whatever scrolls while the content above is longer
+                      than the screen. Same look as the library picker's
+                      pinned Add (`.import-source-commit`): the card's own
+                      fill, no line, no shadow. Only for a dialog whose main
+                      action could scroll out of sight. */
+  .sheet-scrim {
+    @apply fixed inset-0 z-[var(--z-dialog)] flex items-end justify-center p-0;
+    @apply sm:items-center sm:px-cp-4 sm:py-cp-6;
+  }
+  .sheet {
+    @apply panel panel--modal relative flex w-full flex-col gap-cp-4;
+    @apply max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none border-0;
+    @apply p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))];
+    @apply sm:rounded-2xl sm:border sm:p-cp-6;
+  }
+  .sheet--sm {
+    @apply sm:max-w-[420px] sm:p-cp-5;
+  }
+  .sheet--lg {
+    @apply sm:max-w-[800px] sm:p-[var(--cp-dialog-pad-wide)];
+  }
+  .sheet__footer {
+    @apply sticky bottom-0 z-[1] flex flex-col gap-cp-2 bg-[var(--cp-card)] pt-cp-3;
+    padding-bottom: max(var(--cp-space-2), env(safe-area-inset-bottom));
+  }
+  /* After the sizes, so a split dialog keeps its own zero padding. */
+  .sheet--split {
+    @apply gap-0 p-0;
+    @apply sm:h-auto sm:max-h-[calc(100dvh-48px)] sm:flex-row sm:overflow-hidden sm:p-0;
   }
 
   /* Eyebrow (mirrors .cp-eyebrow) */
@@ -2987,7 +3153,7 @@
      See docs/color-roles.md for where the two treatments each apply. */
   .btn-toggle {
     display: grid;
-    gap: 8px;
+    gap: var(--cp-space-2);
     padding: 1px;
   }
   .btn-toggle__option {
@@ -3101,7 +3267,7 @@
   .search-field {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--cp-space-2);
     min-width: 0;
     height: 40px;
     padding: 0 4px 0 14px;
@@ -3313,8 +3479,8 @@
   /* The header row while rows are ticked: the count and what to do with them,
      in ordinary type rather than the column labels' caps. */
   .data-table th.data-table__bulk {
-    padding-top: 4px;
-    padding-bottom: 4px;
+    padding-top: var(--cp-space-1);
+    padding-bottom: var(--cp-space-1);
     color: var(--cp-ink);
     font-size: var(--cp-fs-small);
     letter-spacing: normal;
@@ -3326,7 +3492,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 4px 12px;
+    gap: var(--cp-space-1) var(--cp-space-3);
     min-height: 32px;
   }
   .data-table__bulk-count {
@@ -3346,9 +3512,9 @@
       z-index: var(--z-sticky);
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: var(--cp-space-2);
       max-width: calc(100vw - 24px);
-      padding: 8px;
+      padding: var(--cp-space-2);
       border: 1px solid var(--cp-line);
       border-radius: 999px;
       background: var(--cp-card);
@@ -3497,7 +3663,7 @@
   /* Each section after the first starts below a rule. */
   .menu-choice__group {
     margin-top: 4px;
-    padding-top: 4px;
+    padding-top: var(--cp-space-1);
     border-top: 1px solid var(--cp-line);
   }
 
@@ -3515,7 +3681,7 @@
   .cp-menu__item {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: var(--cp-space-2);
     width: 100%;
     min-height: 32px;
     padding: 8px 9px;
@@ -3615,7 +3781,7 @@
   .paprika-export-steps {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--cp-space-1);
     padding-left: 1.25rem;
     list-style: decimal;
     line-height: 1.45;
@@ -3631,7 +3797,7 @@
   .import-steps {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--cp-space-4);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -3639,12 +3805,12 @@
   .import-steps__step {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--cp-space-2);
   }
   .import-steps__head {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--cp-space-2);
     color: var(--cp-ink);
     font-size: var(--cp-fs-body);
     font-weight: 700;
@@ -3654,7 +3820,7 @@
   .import-steps__toggle {
     align-self: flex-start;
     margin: -4px -8px;
-    padding: 4px 8px;
+    padding: var(--cp-space-1) var(--cp-space-2);
     border: 0;
     border-radius: 8px;
     background: transparent;
@@ -3754,9 +3920,9 @@
   .dropzone-row {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
+    gap: var(--cp-space-3);
     overflow-x: auto;
-    padding: 8px 8px 0 0;
+    padding: var(--cp-space-2) var(--cp-space-2) 0 0;
     margin: -8px -8px 0 0;
   }
   .dropzone-row > .dropzone {
@@ -3866,7 +4032,7 @@
   /* ── Empty state (shared <EmptyState>) ────────────────────────────────── */
   .rp-empty-state {
     @apply flex flex-col items-center text-center rounded-2xl;
-    padding: 32px 20px;
+    padding: var(--cp-space-7) var(--cp-space-5);
     border: 1px dashed var(--cp-line-strong);
   }
   .rp-empty-state__icon {
@@ -3889,7 +4055,7 @@
   /* ── State block (mirrors .cp-state) ──────────────────────────────────── */
   .state {
     @apply flex flex-col gap-cp-1 rounded-lg;
-    padding: 16px;
+    padding: var(--cp-space-4);
     border: 1px solid color-mix(in srgb, var(--cp-accent) 28%, transparent);
     background: var(--cp-accent-soft);
   }
@@ -4041,7 +4207,7 @@
     align-items: center;
     gap: 2px;
     height: 36px;
-    padding: 0 4px;
+    padding: 0 var(--cp-space-1);
     border: 1px solid var(--cp-line);
     border-radius: var(--cp-radius-md);
     background: var(--cp-card);
@@ -4091,7 +4257,7 @@
   }
   .rp-cookbook-demo__time {
     flex: none;
-    padding-right: 4px;
+    padding-right: var(--cp-space-1);
     font-size: var(--cp-fs-caption);
     font-variant-numeric: tabular-nums;
     color: var(--cp-ink-soft);
@@ -4352,13 +4518,13 @@
     }
 
     .rp-import-panel--workspace.rp-import-panel--apps:has(.import-recipe-list) {
-      padding-bottom: 24px;
+      padding-bottom: var(--cp-space-6);
     }
 
     .rp-import-panel--workspace .mode-toggle {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px;
-      gap: 8px;
+      gap: var(--cp-space-2);
     }
 
     /* Wide empty-state column fits all four options in one row. */
@@ -4689,7 +4855,7 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
 .rp-gift-banner__inner {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: var(--cp-space-5);
   width: 100%;
 }
 .rp-gift-banner__text {
@@ -4774,7 +4940,7 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
     flex: 1;
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: var(--cp-space-3);
   }
   .rp-gift-banner__text {
     line-height: 1.45;
@@ -4789,7 +4955,7 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
   .rp-gift-banner__btn {
     align-self: flex-end;
     min-height: 30px;
-    padding: 0 12px;
+    padding: 0 var(--cp-space-3);
     border-radius: 7px;
   }
   /* In the empty corner beside the button. */
@@ -4820,7 +4986,7 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
   /* The header's own button size (.btn-header), which it sits just above. */
   .rp-gift-banner__btn {
     min-height: 32px;
-    padding: 0 12px;
+    padding: 0 var(--cp-space-3);
     border-radius: 9px;
   }
 }
@@ -4840,7 +5006,7 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
   z-index: var(--z-sticky);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--cp-space-3);
   max-width: calc(100vw - 32px);
   padding: 8px 8px 8px 18px;
   border: 1px solid var(--cp-line);
@@ -5063,6 +5229,13 @@ html[data-gift-banner-scrolled] .rp-gift-banner__edge {
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
   padding-inline: 7px;
+}
+/* The arrow half takes a finger's width on a touch screen, so its tap area
+   ("Tap areas") stops short of the header icon beside it. */
+@media screen and (pointer: coarse) {
+  .recipe-print-split > .btn:last-child:not(:only-child) {
+    min-width: 36px;
+  }
 }
 /* Outlined halves (a chapter's Add new) already draw their own border, so the
    header hairline above would show as a gap between two borders. They share
