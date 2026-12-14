@@ -228,3 +228,41 @@ describe("/api/parse when neither reader answered at all", () => {
     }
   });
 });
+
+describe("/api/parse when CookPilot's AI reader is down", () => {
+  // 2026-12-13: OpenAI credits ran out. CookPilot couldn't read the page, our
+  // own fetch found a page without structured recipe data, and the route told
+  // the cook there was no complete recipe on it. Nobody had read it.
+  it("says the reader is down, whatever the structured-data reader found", async () => {
+    const said = "Our recipe reader isn't responding right now, so we couldn't finish reading this.";
+    const aiDown = {
+      error: said,
+      code: "unavailable",
+      reason: "ai-unavailable",
+      details: { reason: "ai-unavailable" },
+      category: "backend_unavailable",
+      final: false,
+    };
+    const structuredReaderFoundNothing: Array<[string, () => Response]> = [
+      ["no recipes", () => json(200, { recipes: [] })],
+      ["a none verdict", () => json(422, { error: "No recipe found on that page", verdict: { kind: "none" } })],
+    ];
+    for (const [what, supplied] of structuredReaderFoundNothing) {
+      __resetRateLimitsForTest();
+      network((url) => {
+        if (url === PARSER) return json(503, aiDown);
+        if (url === SUPPLIED) return supplied();
+        return new Response("<html><body><p>Grandma's stew, in prose.</p></body></html>", {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        });
+      });
+
+      const { status, body } = await importLink("https://www.example-blog.org/stew");
+
+      expect(status, what).toBe(503);
+      expect(body.failure, what).toBe("backend_unavailable");
+      expect(body.error, what).toBe(said);
+    }
+  });
+});

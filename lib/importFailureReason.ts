@@ -33,6 +33,8 @@ export function reasonedFailure(code: unknown, reason: unknown, message: unknown
 }
 
 function bucketFor(code: string, reason: string): ImportFailureCode {
+  // CookPilot's AI reader was down (PR 18): our outage, whatever the code.
+  if (reason === "ai-unavailable") return "backend_unavailable";
   if (MISSING_PAGE.has(reason)) return "not_found";
   if (reason === "site-refused") return "blocked";
   if (reason === "text-too-long") return "too_large";

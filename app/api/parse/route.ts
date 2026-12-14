@@ -849,6 +849,13 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
       return errorResponse(LINK_UNAVAILABLE, { status: 503, parserExhausted, failure: "backend_unavailable" });
     }
 
+    // CookPilot's AI reader was down, so only the structured-data reader looked
+    // at the page, and it can't read a recipe written as prose. Its "nothing
+    // here" is not an answer about the page (2026-12-13, OpenAI out of credit).
+    if (explainedByCookPilot?.reason === "ai-unavailable") {
+      return explainedResponse(explainedByCookPilot, 503);
+    }
+
     return errorResponse(
       "We couldn't find a complete recipe on that page. Try another link or paste the recipe text instead.",
       { status: 422, parserExhausted },
