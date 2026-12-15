@@ -1,7 +1,9 @@
 "use client";
 
 import { STUDIO_LIVE } from "@/lib/studioProduct";
+import type { CSSProperties } from "react";
 import { CrownIcon, ICON_SIZE, PlusIcon, TrashIcon } from "@/components/icons";
+import { PageToolbar, PageToolbarItem } from "@/components/print/PageToolbar";
 import type { ImportTab, QueueItem } from "@/types/recipe";
 
 /** Same fallback `lib/queue.ts` writes to `error` itself when a failure
@@ -30,16 +32,17 @@ export function retriesSameLink(item: Pick<QueueItem, "errorCode" | "originalUrl
  * offered only when the input was never tried (`retriesSameLink`): a parse
  * failure is normally deterministic, while the Add recipes dialog already
  * contains every useful recovery path.
+ *
+ * Delete is not here: it is on the card's toolbar, beside Change recipe, the
+ * same bar every page has (see `FailedImportToolbar`).
  */
 export function FailedImportCard({
   item,
   onTryAnotherWay,
-  onRemove,
   onUpgrade,
 }: {
   item: QueueItem;
   onTryAnotherWay: () => void;
-  onRemove: () => void;
   /** Offered when a free account ran out of photo imports for the hour: Pro
       raises the allowance, so it is the one fix that works right now. The
       deck passes it only then; see `PrintDeck`. */
@@ -78,15 +81,70 @@ export function FailedImportCard({
             </>
           )}
         </button>
-        <button
-          type="button"
-          className="btn-ghost btn-ghost--danger btn-compact"
-          onClick={onRemove}
-        >
-          <TrashIcon size={ICON_SIZE.md} />
-          Remove
-        </button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * A failed import's own bar, the same one a page has, shown while the failure
+ * is the card being looked at. It acts on this failure and nothing else.
+ *
+ * With none, the page above kept its bar while you looked at the failure, and
+ * its Delete deleted that recipe (Amelia, 2026-12-15). So the deck hides every
+ * page's bar while an import card is current. Change recipe is Try another
+ * way: the failure gives up its place to whatever the cook brings in.
+ */
+export function FailedImportToolbar({
+  previewW,
+  source,
+  onChangeRecipe,
+  onDelete,
+}: {
+  previewW: number;
+  source: string;
+  onChangeRecipe: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <div
+      className="recipe-page-canvas__controls no-print"
+      style={{ "--preview-w": `${previewW}px` } as CSSProperties}
+    >
+      <PageToolbar>
+        <div className="recipe-page-toolbar__group">
+          <button
+            type="button"
+            className="recipe-page-toolbar__btn"
+            title="Print a different recipe"
+            onClick={(event) => {
+              event.stopPropagation();
+              onChangeRecipe();
+            }}
+          >
+            Change recipe
+          </button>
+        </div>
+        <PageToolbarItem
+          menuLabel="Delete"
+          menuIcon={<TrashIcon size={ICON_SIZE.sm} />}
+          priority={0}
+          danger
+        >
+          <button
+            type="button"
+            className="recipe-page-toolbar__btn recipe-page-toolbar__btn--icon recipe-page-toolbar__btn--danger"
+            aria-label={`Delete ${source}`}
+            title="Delete"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDelete();
+            }}
+          >
+            <TrashIcon size={ICON_SIZE.md} />
+          </button>
+        </PageToolbarItem>
+      </PageToolbar>
     </div>
   );
 }
