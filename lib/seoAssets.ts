@@ -215,6 +215,22 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     height: 926,
     alt: "A printed spiral-bound cookbook titled Our Family Cookbook, its cover a grid of home-cooked dishes, lying on a wood and marble table.",
   },
+  // A printed Christmas cookbook gift card hung on a lit tree (Amelia's
+  // photo, 2026-12-14).
+  "gift-card-on-tree": {
+    src: "/images/gift-card-on-tree.jpg",
+    width: 2000,
+    height: 1333,
+    alt: "A printed RecipePrinter cookbook gift card for Grandma Rose from the Delgado family, hanging on a lit Christmas tree.",
+  },
+  // Three printed RecipePrinter gift cards (For Grandma, For Mom, For Aunt
+  // Linda) on a red Christmas sweater (Amelia's photo, 2026-12-14).
+  "gift-cards-on-sweater": {
+    src: "/images/gift-cookbook-to-make.jpg",
+    width: 2000,
+    height: 1333,
+    alt: "Three printed RecipePrinter gift cards, for Grandma, Mom and Aunt Linda, laid on a red and white Christmas sweater.",
+  },
   "cookbook-cover": {
     src: "/images/cookbook-printed-cover.jpg",
     width: 900,

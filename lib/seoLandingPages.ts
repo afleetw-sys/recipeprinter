@@ -237,6 +237,9 @@ export type SeoLandingPage = {
   /** One small line under the lede naming what recipes can be imported from
       (components/seo/HeroImportTypes). */
   heroImportTypes?: boolean;
+  /** Two cards under the how-to steps: make the cookbook for them, or give
+      it to them to make (components/seo/GiveCookbookWays). */
+  giveWays?: boolean;
   /** Added to /print by every "start a cookbook" button on a `startsCookbook`
       page, e.g. `?add=paprika` to open the new book's Add recipes on the
       Paprika export (see app/print/page.tsx). */
@@ -3963,7 +3966,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "christmas-recipe-book",
-    contentUpdated: "2026-12-02",
+    contentUpdated: "2026-12-14",
     copyReviewed: "2026-10-02",
     primaryKeyword: "Christmas recipe book",
     secondaryKeywords: [
@@ -3978,127 +3981,95 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     layout: "capture-first",
     heroImage: "bound-cookbook",
     importSubmitLabel: "Start a cookbook",
-    title: "Make a Christmas Recipe Book for Your Family | RecipePrinter",
+    importHint: "Preview your cookbook for free.",
+    heroImportTypes: true,
+    proofQuoteOnly: true,
+    title: "Make a Personalized Christmas Recipe Book | RecipePrinter",
     description:
-      whenStudio("Make a Christmas recipe book from family favorites and holiday recipe cards. Preview it free, add a cover and chapters, and print it in time for Christmas.", "Make a Christmas recipe book from family favorites and holiday recipe cards. Add a cover and chapters, and print it in time for Christmas."),
+      "Turn your favorite recipes into a personalized Christmas gift. RecipePrinter automatically imports and formats your recipes into a cookbook you can design and print.",
     h1: "Make a Christmas recipe book",
     lede:
-      "Gather family recipes, handwritten cards, and holiday favorites into a personalized Christmas recipe book you can edit, print at home, or send to a professional printer.",
+      "Turn your favorite recipes into a personalized Christmas gift. RecipePrinter automatically imports your recipes and builds your cookbook, ready for you to customize and print.",
     howToHeading: "How to make a Christmas recipe book",
     howTo: [
       {
-        name: "Choose the family recipes to include",
-        text: "Start with the dishes your family makes every year, then add everyday favorites, inherited recipes, and recipes connected to people or traditions that matter.",
+        name: "Gather your favorite recipes",
+        text: "From handwritten recipe cards to online favorites, simply add links or photos and we'll handle the formatting.",
       },
       {
-        name: "Collect recipes from family",
-        text: "Ask relatives for handwritten cards, recipe photos, screenshots, links, or typed recipes. Import each one into RecipePrinter and review the text before adding it to the book.",
+        name: "Organize your recipes",
+        text: "Create chapters around family members, holiday traditions, favorite meals or desserts. Arrange your recipes however you like.",
       },
       {
-        name: "Build the Christmas cookbook over time",
-        text: "Organize recipes into chapters, add a cover and dedication, and keep adding recipes as family members send them in. Page numbers and the table of contents update as the book changes.",
+        name: "Give it a personal touch",
+        text: "Design your cover, write a dedication and add personal photos, handwritten notes or memories behind the recipes.",
       },
       {
-        name: "Download and print the finished Christmas gift",
-        text: "Print it at home, or send the PDF to a print service that binds and ships it.",
+        name: "Print, wrap and give",
+        text: "Download your finished cookbook as a PDF and print it at home or take it to a print shop to have it bound.",
       },
     ],
-    howToAfter: {
-      text: "Short on time? Give them the cookbook to make themselves, with a printable gift card.",
-      links: [{ phrase: "Give them the cookbook to make themselves", href: "/gift" }],
-    },
+    giveWays: true,
     featureSections: [
       {
-        // Seasonal, Round 1 (R1-06): revert this section on Dec 26 and change
-        // nothing else on the page until January.
-        heading: "Is there still time?",
-        body:
-          "Collecting recipes from relatives is usually the slow part. Once you have them, you can build the book and print a copy at home the same day. If you want a bound copy from a print service, check its holiday cutoff first, or print one at home for Christmas and order the bound one after. Buying the cookbook covers any changes and downloads after that.",
-      },
-      {
-        heading: "Collect family recipes before Christmas",
+        heading: "Bring all their favorite recipes together",
         image: "handwritten-card",
         body:
-          "Old recipe cards often raise questions: a missing oven temperature, a shorthand note, or an ingredient amount only one relative remembers. Ask about those, and check hard-to-read handwriting, before the recipe goes in the book.",
+          "From handwritten recipe cards to favorite recipes saved on Instagram, import recipes from anywhere without having to retype or format them yourself.",
       },
       {
-        heading: "Make the Christmas cookbook feel personal",
-        image: "binder-dedication",
+        heading: "Make it a gift that's uniquely theirs",
+        image: "dedication-page",
         body:
-          "Organize the book around your own family instead of using a generic cookbook structure. Group recipes by holiday, family member, meal, tradition, or any categories that make sense for the person receiving the gift.",
-        afterBody: [
-          "Use a custom cover, dedication, family notes, photos, and recipe names to make the book feel like it belongs to your family.",
-          "A book of Mom's or Grandma's recipes makes a gift for the whole family, with a photo of her handwritten card beside each recipe she wrote out.",
-        ],
+          "Create a custom cover, organize recipes into chapters and add personal photos, dedications and memories. Make a cookbook that reflects the person you're giving it to.",
       },
       {
-        // Not `bound-cookbook`: the hero already shows that photo.
-        heading: "When to start so it's ready by Christmas",
+        heading: "A homemade gift without weeks of work",
         image: "spiral-and-binder",
         body:
-          "Gathering recipes from relatives is usually the slowest part, so ask early. Once the book is done, you can print it at home the same day.",
-        afterBody:
-          "A book printer needs time to print, bind and ship, and sets its own holiday cutoff, so check your printer's deadline before you start.",
+          "RecipePrinter automatically creates your recipe pages, table of contents and page numbers. Download your finished cookbook as a PDF and print it at home or have it professionally printed.",
       },
       {
-        heading: "What to put in a Christmas cookbook",
-        image: "binder-section-page",
+        heading: "Give them a cookbook to make themselves",
+        image: "gift-cards-on-sweater",
         body:
-          "Include the recipes people expect at Christmas, but don't limit the book to holiday food. Everyday family favorites, handwritten recipes from relatives, birthday dishes, baking recipes, and meals connected to family memories can make the gift more useful all year.",
-        afterBody:
-          "A smaller collection of meaningful recipes can feel more personal than trying to fill the book with every recipe the family has ever made.",
+          "Gift RecipePrinter to someone who loves to cook so they can create their own personalized cookbook. You'll receive a printable gift card ready to give on Christmas morning.",
       },
     ],
     faqHeading: "Christmas recipe book questions",
     faqs: [
       {
-        question: "When should I start a Christmas recipe book?",
+        question: "Is it too late to make a cookbook for Christmas?",
         answer:
-          "Start as soon as you can, especially if several relatives are contributing or old recipe cards need interpretation. If a book printer is making your copies, check its holiday deadline first.",
-      },
-      {
-        question: "Can relatives send me photos of their recipes?",
-        answer:
-          "Yes. Family members can send photos or scans of recipe cards, screenshots, links, or typed recipe text. You can import and review those recipes before adding them to the cookbook.",
+          "RecipePrinter automatically imports your recipes and builds your cookbook, saving you hours of typing and formatting. Once you're finished, download your cookbook as a PDF and print it at home or at a local print shop without waiting for shipping.",
       },
       {
         question: "Can I include handwritten family recipes?",
         answer:
-          "Yes. Photograph or scan handwritten recipe cards and check the ingredients and instructions RecipePrinter types up before adding them to the cookbook.",
+          "Yes! Ask relatives to send photos of their recipe cards, cookbook pages or handwritten notes. RecipePrinter automatically imports and formats them into editable recipes.",
         links: [
           { href: "/handwritten-recipes-to-cookbook", label: "Turn handwritten recipes into a cookbook" },
         ],
       },
       {
-        question: "Does RecipePrinter ship the finished cookbook?",
+        question: "How much does it cost to make a Christmas cookbook?",
         answer:
-          "No. RecipePrinter makes the print-ready files, and you choose who prints them: you at home, or a print service that binds the book and ships it to you.",
-        links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
+          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month and includes unlimited recipe imports, cookbook customization and PDF downloads. You only need to stay subscribed while you're working on your books. Printing costs are separate.`,
       },
       {
-        question: "Can I update the book after Christmas?",
+        question: "Can I print multiple copies to give as Christmas gifts?",
         answer:
-          whenStudio("Yes. The cookbook purchase stays with that cookbook, so you can keep editing it, add newly found family recipes, and download updated PDFs later without buying it again.", `Yes. Your cookbook stays saved, so you can add newly found family recipes any time and download an updated PDF with Studio.`),
+          "Yes! Once you've downloaded your cookbook, you can print as many copies as you'd like without paying RecipePrinter for each copy.",
       },
       {
-        question: "How much does a Christmas cookbook cost?",
+        question: "Can I add more family recipes after Christmas?",
         answer:
-          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. You can preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes first. Any outside printing or binding costs are additional.`, `Downloading it is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Any outside printing or binding costs are additional.`),
+          "Absolutely! Your recipes and cookbooks stay saved, even after you cancel Studio. You can continue editing your recipes and resubscribe whenever you're ready to update your cookbook design or download a new copy.",
       },
       {
-        question: "Can I make more than one copy as Christmas gifts?",
+        question: "Can I give someone RecipePrinter as a Christmas gift?",
         answer:
-          "Yes. Once you have the finished cookbook PDF, you can print it as many times as you want, yourself or through a printing service.",
-      },
-      {
-        question: "Can I use my own cover or chapter page designs?",
-        answer:
-          "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
-      },
-      {
-        question: "Can I give a cookbook for them to make themselves?",
-        answer:
-          "Yes. A RecipePrinter gift card gives them a cookbook to fill with their own recipes, and it's ready to print or text the moment you pay, even on Christmas Eve.",
+          "Yes! Give them access to RecipePrinter so they can create their own cookbook. You'll receive a printable gift card, making it a great last-minute Christmas gift.",
         links: [{ href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
       },
     ],

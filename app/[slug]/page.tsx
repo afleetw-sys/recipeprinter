@@ -43,6 +43,7 @@ import { absoluteUrl, breadcrumbNode, howToNode } from "@/lib/seo";
 import { activePromoFor } from "@/lib/promos";
 import { PromoBanner } from "@/components/seo/PromoBanner";
 import { HeroImportTypes } from "@/components/seo/HeroImportTypes";
+import { GiveCookbookWays } from "@/components/seo/GiveCookbookWays";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -450,6 +451,8 @@ export default async function SeoLandingPage({ params }: PageProps) {
           )}
         </section>
       )}
+
+      {page.giveWays && <GiveCookbookWays />}
 
       {features.length > 0 && (
         <section aria-label="Features">
