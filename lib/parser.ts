@@ -739,63 +739,6 @@ export async function parseImages(
   }
 }
 
-/**
- * Unicode vulgar fractions, written the way a parser can read them.
- *
- * `1/2 cup olive oil` parses. `\u00bd cup lemon juice` does not: the parser matches
- * ASCII quantities, and a line whose quantity it cannot read is DISCARDED
- * rather than kept. A real paste lost three of its nine ingredients that way
- * and the import still reported success, so the cook saw a finished card with
- * a third of the recipe missing.
- *
- * These characters arrive constantly — iOS autocorrect turns `1/2` into
- * `\u00bd` as you type, and most recipe sites publish them.
- *
- * Only the Paprika import uses this now, for lines it reads itself. Pasted
- * text goes to CookPilot as typed (`parseText`): CookPilot reads the glyphs,
- * and rewriting them changed the cook's ½ into 1/2 on their card.
- *
- * `1\u00bd` becomes `1 1/2`, not `11/2`: a digit immediately before the glyph is
- * a whole number, and running them together would silently multiply the
- * amount by more than twenty.
- */
-const VULGAR_FRACTIONS: Record<string, string> = {
-  "\u00bd": "1/2",
-  "\u2153": "1/3",
-  "\u2154": "2/3",
-  "\u00bc": "1/4",
-  "\u00be": "3/4",
-  "\u2155": "1/5",
-  "\u2156": "2/5",
-  "\u2157": "3/5",
-  "\u2158": "4/5",
-  "\u2159": "1/6",
-  "\u215a": "5/6",
-  "\u2150": "1/7",
-  "\u215b": "1/8",
-  "\u215c": "3/8",
-  "\u215d": "5/8",
-  "\u215e": "7/8",
-  "\u2151": "1/9",
-  "\u2152": "1/10",
-  "\u2189": "0/3",
-};
-
-export function normalizeFractions(text: string): string {
-  return text
-    // U+2044 FRACTION SLASH: "1⁄2" reads as a fraction to a human and as
-    // punctuation to a parser.
-    .replace(/\u2044/g, "/")
-    .replace(
-      // The whole number sits on the glyph's own line. `\s` here also took a
-      // line break, so "Serves 4" above "\u00bd cup olive oil" became one line,
-      // "Serves 4 1/2 cup olive oil", and the olive oil was read as a yield.
-      new RegExp(`(\\d?)[^\\S\\r\\n\\u2028\\u2029]*([${Object.keys(VULGAR_FRACTIONS).join("")}])`, "g"),
-      (_match, lead: string, glyph: string) =>
-        lead ? `${lead} ${VULGAR_FRACTIONS[glyph]}` : VULGAR_FRACTIONS[glyph],
-    );
-}
-
 /** Pasted-text import, CookPilot's `parseSocialRecipe` (free text as caption). */
 /**
  * Both ways pasted text can come back empty say the same thing, because from
@@ -837,7 +780,8 @@ export function titleOnlyPaste(rawText: string): string | null {
 }
 
 export async function parseText(rawText: string, opts?: { importId?: string }): Promise<Recipe> {
-  // As typed. This used to go through `normalizeFractions` first, so a cook
+  // As typed. This used to go through `normalizeFractions` (now the Paprika
+  // reader's own, lib/paprikaImport) first, so a cook
   // who typed ½ got 1/2 back on their card. CookPilot reads ½, 1½ and 1⁄2 now
   // and keeps them as written (checked 2026-12-14).
   const text = rawText;

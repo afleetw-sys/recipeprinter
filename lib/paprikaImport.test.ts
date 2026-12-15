@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   PaprikaImportError,
   adaptPaprikaRecipe,
+  normalizeFractions,
   paprikaQueueItem,
   readPaprikaArchive,
 } from "@/lib/paprikaImport";
@@ -377,6 +378,50 @@ describe("a hand-written record keeps every field it fills, with or without a li
       expect(recipe?.contributor, label).toBe(fields.source || undefined);
       expect(recipe?.description, label).toBe(fields.description || undefined);
       expect(recipe?.sourceUrl, label).toBe(fields.source_url || undefined);
+    }
+  });
+});
+
+describe("normalizeFractions", () => {
+  // The exact paste that lost three of its nine ingredients in production.
+  it("rewrites the glyphs that were being discarded", () => {
+    expect(normalizeFractions("¼ cup red wine or balsamic dressing")).toBe(
+      "1/4 cup red wine or balsamic dressing",
+    );
+    expect(normalizeFractions("½ lemon juice")).toBe("1/2 lemon juice");
+  });
+
+  // Running these together would multiply the amount by more than twenty.
+  it("keeps a whole number apart from its fraction", () => {
+    expect(normalizeFractions("1½ cups flour")).toBe("1 1/2 cups flour");
+    expect(normalizeFractions("2 ¾ tsp salt")).toBe("2 3/4 tsp salt");
+  });
+
+  it("never reaches across a line break for its whole number", () => {
+    // "Serves 4" above "½ cup olive oil" came out as "Serves 4 1/2 cup olive
+    // oil": one line, read as a yield, and the olive oil was gone from a card
+    // that reported success.
+    for (const lineBreak of ["\n", "\r\n", "\n\n", "\u2028"]) {
+      for (const glyph of ["\u00bd", "\u2153", "\u00be", "\u215b"]) {
+        const lines = normalizeFractions(`Serves 4${lineBreak}${glyph} cup olive oil`).split(lineBreak);
+        expect(lines[0]).toBe("Serves 4");
+        expect(lines[lines.length - 1]).toMatch(/^\d\/\d cup olive oil$/);
+      }
+    }
+  });
+
+  it("handles the fraction slash", () => {
+    expect(normalizeFractions("1⁄2 cup sugar")).toBe("1/2 cup sugar");
+  });
+
+  it("leaves ASCII fractions and ordinary text alone", () => {
+    expect(normalizeFractions("1/2 cup olive oil")).toBe("1/2 cup olive oil");
+    expect(normalizeFractions("Salt/pepper to taste")).toBe("Salt/pepper to taste");
+  });
+
+  it("covers every glyph it claims to", () => {
+    for (const glyph of ["½", "⅓", "⅔", "¼", "¾", "⅕", "⅙", "⅛", "⅜", "⅝", "⅞"]) {
+      expect(normalizeFractions(`${glyph} cup`)).toMatch(/^\d+\/\d+ cup$/);
     }
   });
 });

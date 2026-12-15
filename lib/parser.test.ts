@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ImportError } from "@/lib/parser";
-import { normalizeFractions, parseImages, parseText, parseUrlAll } from "@/lib/parser";
+import { parseImages, parseText, parseUrlAll } from "@/lib/parser";
 
 // What these tests are about is one decision: after `/api/parse` fails, do we
 // go on to run CookPilot's parser AGAIN through its client callable? The route
@@ -563,50 +563,6 @@ describe("a failure CookPilot explained never shows the HTTP status", () => {
 
       expect(failure, `${reason} ${status}`).toBeInstanceOf(ImportError);
       expect(failure.message, `${reason} ${status}`).not.toMatch(/\[\d{3}\]/);
-    }
-  });
-});
-
-describe("normalizeFractions", () => {
-  // The exact paste that lost three of its nine ingredients in production.
-  it("rewrites the glyphs that were being discarded", () => {
-    expect(normalizeFractions("¼ cup red wine or balsamic dressing")).toBe(
-      "1/4 cup red wine or balsamic dressing",
-    );
-    expect(normalizeFractions("½ lemon juice")).toBe("1/2 lemon juice");
-  });
-
-  // Running these together would multiply the amount by more than twenty.
-  it("keeps a whole number apart from its fraction", () => {
-    expect(normalizeFractions("1½ cups flour")).toBe("1 1/2 cups flour");
-    expect(normalizeFractions("2 ¾ tsp salt")).toBe("2 3/4 tsp salt");
-  });
-
-  it("never reaches across a line break for its whole number", () => {
-    // "Serves 4" above "½ cup olive oil" came out as "Serves 4 1/2 cup olive
-    // oil": one line, read as a yield, and the olive oil was gone from a card
-    // that reported success.
-    for (const lineBreak of ["\n", "\r\n", "\n\n", "\u2028"]) {
-      for (const glyph of ["\u00bd", "\u2153", "\u00be", "\u215b"]) {
-        const lines = normalizeFractions(`Serves 4${lineBreak}${glyph} cup olive oil`).split(lineBreak);
-        expect(lines[0]).toBe("Serves 4");
-        expect(lines[lines.length - 1]).toMatch(/^\d\/\d cup olive oil$/);
-      }
-    }
-  });
-
-  it("handles the fraction slash", () => {
-    expect(normalizeFractions("1⁄2 cup sugar")).toBe("1/2 cup sugar");
-  });
-
-  it("leaves ASCII fractions and ordinary text alone", () => {
-    expect(normalizeFractions("1/2 cup olive oil")).toBe("1/2 cup olive oil");
-    expect(normalizeFractions("Salt/pepper to taste")).toBe("Salt/pepper to taste");
-  });
-
-  it("covers every glyph it claims to", () => {
-    for (const glyph of ["½", "⅓", "⅔", "¼", "¾", "⅕", "⅙", "⅛", "⅜", "⅝", "⅞"]) {
-      expect(normalizeFractions(`${glyph} cup`)).toMatch(/^\d+\/\d+ cup$/);
     }
   });
 });
