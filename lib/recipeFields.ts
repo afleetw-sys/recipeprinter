@@ -215,8 +215,18 @@ export function notePieces(note: string): TailPiece[] {
  */
 export function tailFields(recipe: Recipe, switches: FieldSwitches | undefined, cookbook: boolean): string[] {
   if (usesHeadnote(switches, cookbook) || !fieldShown(switches, "note", cookbook)) return [];
-  return notePieces(fieldValue(recipe, "note")).map((piece) => piece.key);
+  const pieces = notePieces(fieldValue(recipe, "note")).map((piece) => piece.key);
+  // A note just opened by "+ Notes" is stored blank ("") until it is written
+  // (lib/useRecipeInlineEditor.ts `addField`), and has no pieces. It still
+  // needs its heading and a line of room, so it goes through the page split
+  // as one blank line: on a full front that line, and the note typed into it,
+  // open on the back instead of under the front's footer.
+  if (pieces.length === 0 && typeof recipe.note === "string") return [OPEN_NOTE_KEY];
+  return pieces;
 }
+
+/** The blank line a just-opened note is measured as (`tailFields`). */
+export const OPEN_NOTE_KEY = "note:open";
 
 /** The switches as a key for measured pages: a page measured with Notes at the
     foot is a different page from one measured without. */

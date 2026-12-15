@@ -64,7 +64,7 @@ import {
   type PhotoStyle,
   type useProjectMeta,
 } from "@/lib/project";
-import { useDeckMobile, type useDeckScroller } from "@/lib/useDeckScroller";
+import { useDeckMobile, useFollowOpenNote, type useDeckScroller } from "@/lib/useDeckScroller";
 import { isPhotoOpenClick, photoDialogKey, type PhotoPress } from "@/lib/photoOpenGesture";
 import { LineSelectionToolbar } from "@/components/print/LineSelectionToolbar";
 import { TextFieldToolbar } from "@/components/print/TextFieldToolbar"; import { PageStudioCrown } from "@/components/print/StudioFieldGate";
@@ -576,6 +576,7 @@ export function PrintDeck(props: PrintDeckProps) {
     renderAllPages,
   } = props;
   const changeRecipeTipFor = useChangeRecipeTipFor(); // Change recipe stays out of More while its tip shows
+  useFollowOpenNote(props); // "+ Notes" on a full front opens on the back: turn to it
 
   // The deck element itself, for the page counter: the deck can be replaced
   // while the counter stays mounted, so it is handed the live one.
