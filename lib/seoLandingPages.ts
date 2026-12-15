@@ -3902,7 +3902,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Add your recipes",
-        text: "Import links, photos, screenshots or handwritten cards, and we'll format them for you.",
+        text: "Import links, photos, screenshots or handwritten cards, and we'll format them.",
       },
       {
         name: "Make it theirs",
