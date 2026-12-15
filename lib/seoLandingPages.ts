@@ -3917,46 +3917,46 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     faqHeading: "Recipe book gift questions",
     faqs: [
       {
-        question: "What makes a good recipe book gift?",
+        question: "How do I make a personalized recipe book as a gift?",
         answer:
-          "A good recipe book gift is built around the person receiving it. Include recipes they make often, dishes connected to family or traditions, and recipes from people they care about rather than filling the book with generic recipes.",
+          "Start by gathering recipes you'd like to include. RecipePrinter automatically imports your recipes, formats the pages and builds your cookbook. Personalize it with your own cover, chapters, photos and dedications before downloading it to print.",
       },
       {
-        question: "Who is a personalized recipe book a good gift for?",
+        question: "What recipes should I include in a cookbook gift?",
         answer:
-          "Recipe books can make meaningful gifts for parents, grandparents, newlyweds, siblings, friends, or anyone with family recipes or favorite dishes they want to keep.",
+          "Include their favorite meals, recipes you've made together, dishes they grew up eating or new recipes you think they'd enjoy. You can also build a cookbook around a particular occasion, like moving into a first apartment or getting married.",
       },
       {
-        question: "Can family members send me recipes for it?",
+        question: "Can I collect recipes from other people?",
         answer:
-          "Yes. They can send you links, screenshots, photos of handwritten cards, or typed recipes however they like, and you add each one to the book.",
+          "Absolutely! Ask friends and family to send you recipe links, photos, screenshots or handwritten recipes. They don't need a RecipePrinter account or have to type anything into a template.",
         links: [{ href: "/family-recipe-book", label: "Create a family recipe book" }],
       },
       {
-        question: "Does RecipePrinter print and ship the recipe book?",
+        question: "How much does it cost to make a personalized recipe book?",
         answer:
-          "RecipePrinter doesn't print or ship books. It makes the print-ready files, and you choose who prints them: at home, or with a print service that binds the book and ships it to you.",
+          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, full cookbook customization and PDF downloads. You can cancel once you've finished your cookbook and print as many copies as you'd like.`,
+      },
+      {
+        question: "How long does it take to make a recipe book?",
+        answer:
+          "RecipePrinter handles the recipe formatting and page layouts automatically, so you can spend your time choosing recipes and personalizing your book. Smaller cookbooks can be created in a single sitting, depending on how much customization you'd like to do.",
+      },
+      {
+        question: "Where can I get my recipe book printed?",
+        answer:
+          "Download your finished cookbook as a print-ready PDF. You can print it at home, have it spiral-bound at a print shop or order professionally printed hardcover or paperback copies through an online printing service.",
         links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
       },
       {
-        question: "How much does a recipe book gift cost?",
+        question: "Can I give the same cookbook to multiple people?",
         answer:
-          whenStudio(`You can preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} per recipe book to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and printing or binding at a print shop is separate.`, `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing or binding at a print shop is separate.`),
+          "Yes! Once you've downloaded your cookbook, you can print as many copies as you'd like without paying RecipePrinter for each copy. You can also share the PDF as a digital gift.",
       },
       {
-        question: "Can I give it as a PDF instead of printing it?",
+        question: "Can I give someone a gift card to make their own cookbook?",
         answer:
-          "Yes. Send the PDF by email or message for a gift that arrives right away, and print a copy later if they want one on the shelf.",
-      },
-      {
-        question: "Can I use my own cover or chapter page designs?",
-        answer:
-          "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
-      },
-      {
-        question: "What if they'd rather make the recipe book themselves?",
-        answer:
-          "Give them a cookbook gift card. They fill the book with their own recipes at their own pace, and the card is ready to print or text the moment you pay.",
+          `Yes! For ${GIFT_COOKBOOK_PRICE}, Gift a Cookbook gives someone two months of RecipePrinter Studio so they can create their own personalized cookbook. There's no subscription to renew, and you can print the gift card or send it digitally.`,
         links: [{ href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
       },
     ],
