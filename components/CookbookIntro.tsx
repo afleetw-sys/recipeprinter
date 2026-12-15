@@ -13,9 +13,9 @@ import { CookbookDemo } from "@/components/CookbookDemo";
 import { Dialog } from "@/components/Dialog";
 
 const COOKBOOK_CHECKS = [
-  "Preview your cookbook for free",
-  "Cover, contents and recipe pages laid out for you",
-  "Print at home or at a print shop",
+  "Free to preview",
+  "Pages designed for you",
+  "Print wherever you like",
 ] as const;
 
 /**
@@ -42,9 +42,9 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
           a book really does: the preview is free on every plan, the cover and
           contents are laid out automatically, and the PDF prints anywhere.
           A vertical list, left-aligned as one centred block. */}
-      <ul className="flex flex-col items-start gap-cp-2" aria-label="What you get">
+      <ul className="flex flex-wrap items-center justify-center gap-x-cp-5 gap-y-cp-2" aria-label="What you get">
         {COOKBOOK_CHECKS.map((item) => (
-          <li key={item} className="flex items-center gap-cp-3 text-cp-body-lg text-ink">
+          <li key={item} className="flex items-center gap-cp-2 text-cp-body-lg text-ink">
             <CheckIcon size={ICON_SIZE.sm} className="shrink-0 text-ink-soft" />
             {item}
           </li>

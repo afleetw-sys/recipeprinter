@@ -5227,7 +5227,7 @@ textarea.recipe-page-fields__input {
     z-index: 81;
     display: flex;
     flex-direction: column;
-    max-height: 82dvh;
+    max-height: var(--cp-sheet-max-h);
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--cp-card);
     border-top-left-radius: 20px;
@@ -5596,7 +5596,8 @@ textarea.recipe-page-fields__input {
        backdrops both belong above that bar; the structure sheet (80/81) sits
        one layer higher still. */
     z-index: 79;
-    max-height: min(70vh, 560px);
+    /* Above the keyboard when it is open, so the top stays on screen. */
+    max-height: calc(var(--cp-sheet-max-h) - var(--rp-keyboard-inset, 0px));
     height: auto;
     margin: 0;
     /* No bottom padding on the sheet itself: the list scrolls right to the
@@ -12273,7 +12274,7 @@ img[data-photo-zoom] {
     width: 100%;
     /* Not `100%`: the gap at the top is what makes it a sheet rather than a
        screen, and it is where the deck shows through. */
-    max-height: 88dvh;
+    max-height: var(--cp-sheet-max-h);
     border: 0;
     border-bottom: 0;
     border-radius: 20px 20px 0 0;
