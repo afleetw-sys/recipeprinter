@@ -571,30 +571,31 @@ export function buildSections(items: QueueItem[], meta: ProjectMeta): Section[] 
   const byId = new Map(items.map((item) => [item.id, item] as const));
   const assigned = new Set<string>();
 
+  const laidOut = (section: ProjectMeta["sections"][number], sectionItems: QueueItem[]): Section => ({
+    id: section.id,
+    title: section.title,
+    titleOverride: section.titleOverride,
+    subtitle: section.subtitle,
+    cardPhotoMode: section.cardPhotoMode,
+    cardPhotoUrl: section.cardPhotoUrl,
+    cardGridImages: section.cardGridImages,
+    cardPhotoPlacement: section.cardPhotoPlacement,
+    artPhotoMode: section.artPhotoMode,
+    artPhotoUrl: section.artPhotoUrl,
+    artGridImages: section.artGridImages,
+    artCaption: section.artCaption,
+    intro: section.intro,
+    showOpener: section.showOpener,
+    numberAsChapter: section.numberAsChapter,
+    items: sectionItems,
+  });
   const sections: Section[] = meta.sections
     .map((section) => {
       const sectionItems = section.itemIds
         .map((id) => byId.get(id))
         .filter((item): item is QueueItem => Boolean(item));
       sectionItems.forEach((item) => assigned.add(item.id));
-      return {
-        id: section.id,
-        title: section.title,
-        titleOverride: section.titleOverride,
-        subtitle: section.subtitle,
-        cardPhotoMode: section.cardPhotoMode,
-        cardPhotoUrl: section.cardPhotoUrl,
-        cardGridImages: section.cardGridImages,
-        cardPhotoPlacement: section.cardPhotoPlacement,
-        artPhotoMode: section.artPhotoMode,
-        artPhotoUrl: section.artPhotoUrl,
-        artGridImages: section.artGridImages,
-        artCaption: section.artCaption,
-        intro: section.intro,
-        showOpener: section.showOpener,
-        numberAsChapter: section.numberAsChapter,
-        items: sectionItems,
-      };
+      return laidOut(section, sectionItems);
     })
     .filter((section) => section.items.length > 0 || section.title);
 
@@ -610,8 +611,14 @@ export function buildSections(items: QueueItem[], meta: ProjectMeta): Section[] 
     // produces the same still-empty section next render, which gets
     // filtered out above, which mints yet another new id: an infinite loop
     // that never settles.
-    const reuseId = meta.sections.length === 1 && !meta.sections[0].title ? meta.sections[0].id : uid();
-    return [{ id: reuseId, items: unassigned }];
+    //
+    // And reuse the whole section, not just its id: laid out as a bare
+    // `{ id, items }` it lost the `showOpener: false` it was stored with, so
+    // `syncSections` saw a change and the autosave saved a just-opened empty
+    // cookbook again, unchanged, as a new revision. Every other tab holding
+    // it was then told "Newer version found" (2026-12-14).
+    if (meta.sections.length === 1 && !meta.sections[0].title) return [laidOut(meta.sections[0], unassigned)];
+    return [{ id: uid(), items: unassigned }];
   }
 
   // New/unassigned items join the first section, in queue order, appended
@@ -689,6 +696,15 @@ function sectionsMetaEqual(a: ProjectMeta["sections"], b: ProjectMeta["sections"
       );
     })
   );
+}
+
+/**
+ * The sections `syncSections` writes back after the recipes were laid out into
+ * `full`, or null when the stored ones already say the same and nothing is written.
+ */
+export function syncedSections(current: ProjectMeta["sections"], full: Section[]): ProjectMeta["sections"] | null {
+  const next = metaSectionsFromFull(full);
+  return sectionsMetaEqual(current, next) ? null : next;
 }
 
 /**
@@ -798,9 +814,9 @@ export function useProjectMetaState() {
       auto-assigned items and any implicit first section get persisted. */
   const syncSections = useCallback(
     (sections: Section[]) => {
-      const nextSections = metaSectionsFromFull(sections);
       const current = metaRef.current;
-      if (!sectionsMetaEqual(current.sections, nextSections)) {
+      const nextSections = syncedSections(current.sections, sections);
+      if (nextSections) {
         // Recomputed from the recipes, so it belongs to whatever edit moved them.
         asDerived(() => commit({ ...current, sections: nextSections }));
       }
