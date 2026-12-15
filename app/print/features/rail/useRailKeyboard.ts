@@ -50,6 +50,8 @@ export function useRailKeyboard({ activeNavItem, requestDeleteNavItem, effective
        */
       const selection = window.getSelection();
       if (selection && !selection.isCollapsed && selection.toString().trim()) return;
+      // Null while an importing or failed card is the one being looked at
+      // (app/print/page.tsx): the key must not reach the page above it.
       if (!activeNavItem) return;
       if (
         showAddRecipeDialog ||

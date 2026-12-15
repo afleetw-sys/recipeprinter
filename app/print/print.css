@@ -11008,7 +11008,10 @@ textarea.recipe-card__toc-title {
    saying the words and a red page would shout them. */
 .recipe-page-failed {
   display: flex;
-  justify-content: center;
+  /* A column, so its toolbar (a zero-height line, like a page's) sits above
+     the sheet rather than beside it. */
+  flex-direction: column;
+  align-items: center;
 }
 
 .recipe-page-failed__sheet {
