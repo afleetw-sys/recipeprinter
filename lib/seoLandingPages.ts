@@ -3898,19 +3898,19 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howTo: [
       {
         name: "Choose recipes they'll love",
-        text: "Gather their favorite meals, recipes you've made together or new dishes you think they'd enjoy.",
+        text: "Gather favorite meals, recipes you've made together or dishes you know they'll enjoy.",
       },
       {
         name: "Add your recipes",
-        text: "Import links, photos, screenshots or handwritten recipe cards, and RecipePrinter automatically formats them into cookbook pages.",
+        text: "Import links, photos, screenshots or handwritten cards, and RecipePrinter formats them for you.",
       },
       {
         name: "Make it theirs",
-        text: "Choose a design, create a custom cover and add personal photos, dedications and memories.",
+        text: "Choose a design, create a custom cover and add photos, dedications or memories.",
       },
       {
         name: "Print and give",
-        text: "Download your finished cookbook as a PDF and print it at home, have it professionally printed or give it digitally.",
+        text: "Download your cookbook as a PDF, then print it, wrap it or share it digitally.",
       },
     ],
     giveWays: true,
