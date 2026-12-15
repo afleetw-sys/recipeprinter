@@ -67,9 +67,16 @@ import { gzipSync } from "node:zlib";
  * screen, zoom included, and moves what doesn't fit into a More menu by priority, which is the
  * whole growth (499.1 -> 501.0, measured on a production build of the PR merged with production).
  * The menu itself is about 70 lines, too little to be worth loading on its own. Plus 1 kB.
+ *
+ * /print raised 502 -> 504 on 2026-12-15: no single PR grew it. Measured with this script's sum on
+ * one machine (2026-12-15): 01de938a 503.56, c3c4eef9 (PR 569) 503.58, 8b9730c2 (PR 573) 503.58,
+ * 42bc21a4 (PR 568, import events say fileKind/pageCount/parserVersion) 503.79, 990b06ef (PR 566)
+ * 503.79. CI's runner measures about 1 kB less, so PR 568's 0.2 kB tipped its rounding from 502 to
+ * 503 and every PR after it failed. PRs 570-572 measured 503 on CI too (570 makes /print smaller).
+ * /account stays: only local builds show 281.
  */
 const BUDGETS_KB = {
-  "/print/page": 502,
+  "/print/page": 504,
   "/projects/page": 282,
   "/page": 238,
   "/account/page": 280,
