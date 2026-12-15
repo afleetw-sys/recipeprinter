@@ -10335,6 +10335,16 @@ textarea.recipe-card__toc-title {
   white-space: nowrap;
 }
 
+/* Except a contributor, source or category on the same line (lib/recipeFields
+   `onSameLine`): a name runs long, so it wraps inside the column like the
+   byline it came from rather than running behind the photo. */
+.recipe-card__meta > bdi.recipe-card__fact--byline {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* A label ("Serves"), a value ("4") and a dot are each a part with a size of
    their own (lib/pageLooks.tsx), so each works its size out itself rather
    than taking the line's. `--recipe-meta-boost` is a theme's own step up
@@ -10361,6 +10371,16 @@ textarea.recipe-card__toc-title {
   field-sizing: content;
   letter-spacing: inherit;
   text-transform: inherit;
+}
+
+/* Contributor typed in on a card's meta line stays in the line, and wraps at
+   the card's edge rather than running past it, as it prints. */
+.recipe-card__meta .recipe-card__inline-textarea.recipe-card__inline-input--meta {
+  display: inline-block;
+  vertical-align: baseline;
+  max-width: 100%;
+  min-width: 4ch;
+  overflow-wrap: anywhere;
 }
 
 .recipe-card__inline-textarea {
@@ -10458,14 +10478,18 @@ textarea.recipe-card__toc-title {
    facts on any page, under the time and servings. They wrap inside the
    column beside the photo, printed and while typed in: a name runs longer
    than a cook time, and a pasted address has no spaces to break at
-   (e2e/byline-beside-photo.spec.ts). */
-.recipe-card__byline .recipe-card__fact {
+   (e2e/byline-beside-photo.spec.ts). The same goes for one the book puts on
+   the time and servings' line (`.recipe-card__fact--byline`), where it takes
+   that line's sizes. */
+.recipe-card__byline .recipe-card__fact,
+.recipe-card__facts .recipe-card__fact--byline {
   min-width: 0;
   max-width: 100%;
   white-space: normal;
 }
 
-.recipe-card__byline .recipe-card__fact-value {
+.recipe-card__byline .recipe-card__fact-value,
+.recipe-card__fact--byline .recipe-card__fact-value {
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -10473,10 +10497,18 @@ textarea.recipe-card__toc-title {
 
 /* The one being typed in hugs its words like the printed value it replaces,
    and wraps at the column's edge rather than running past it. */
-.recipe-card__byline .recipe-card__inline-textarea.recipe-card__fact-value {
+.recipe-card__byline .recipe-card__inline-textarea.recipe-card__fact-value,
+.recipe-card__fact--byline .recipe-card__inline-textarea.recipe-card__fact-value {
   width: auto;
   min-width: 4ch;
   field-sizing: content;
+}
+
+/* A fact's value left as a space (lib/recipeFields `WRITE_IN`): the label
+   prints alone, with room after it to click into and to write in by hand. */
+[data-write-in] {
+  display: inline-block;
+  min-width: 6ch;
 }
 
 .recipe-card__fact-label {
