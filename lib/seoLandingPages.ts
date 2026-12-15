@@ -2977,7 +2977,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     intent: "Organization SEO",
     startsCookbook: true,
     layout: "capture-first",
-    heroImage: "cookbook-table-photo",
+    heroImage: "cookbook-cover-wide",
     proofQuoteOnly: true,
     importSubmitLabel: "Start a cookbook",
     importHint: "Preview your cookbook for free.",

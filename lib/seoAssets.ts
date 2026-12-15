@@ -205,23 +205,15 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     alt:
       "A finished spiral-bound cookbook open to a Greek chicken souvlaki recipe and full-page food photograph.",
   },
-  // The homepage holiday banner's photo (components/HolidayCookbookBanner):
-  // the printed book on a real table, portrait, so a 4:3 hero keeps the band
-  // around the title plate.
-  "cookbook-table-photo": {
-    src: "/images/cookbook.jpeg",
-    width: 1600,
-    height: 2400,
-    alt: "A printed spiral-bound cookbook titled Our Family Cookbook, its cover a grid of home-cooked dishes, lying on a table.",
-    objectPosition: "50% 60%",
-  },
-  // The same cover, whole, on a paper-coloured backdrop at 3:2, for the
-  // feature slots that crop the portrait original top and bottom.
+  // The printed cookbook on a real table, landscape at 4:3 with the whole
+  // book in the middle (Amelia, 2026-12-14), for every landscape slot that
+  // shows the cover: a 3:2 crop trims only table above and below it.
+  // Replaced the same cover on a made-up paper backdrop.
   "cookbook-cover-wide": {
-    src: "/images/cookbook-cover-wide.jpg",
-    width: 2176,
-    height: 1451,
-    alt: "A printed spiral-bound cookbook cover titled Our Family Cookbook, with a grid of home-cooked dishes.",
+    src: "/images/cookbook-on-table-centered.jpg",
+    width: 1235,
+    height: 926,
+    alt: "A printed spiral-bound cookbook titled Our Family Cookbook, its cover a grid of home-cooked dishes, lying on a wood and marble table.",
   },
   "cookbook-cover": {
     src: "/images/cookbook-printed-cover.jpg",
@@ -256,8 +248,8 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   },
   "card-in-box": {
     src: "/images/recipe-card-in-box.jpg",
-    width: 1448,
-    height: 1086,
+    width: 1235,
+    height: 926,
     // Authored 4:3, so the 3:2 slot trims about 5% off the top and bottom and a
     // centred crop keeps both the card's title and the box's RECIPES plate. The
     // earlier portrait shot needed `objectPosition: 50% 30%` to save the title;
