@@ -194,23 +194,31 @@ callOpenAI` after 2c ships (destructive); the PARSER_ROADMAP §4.1 owner tracker
 `lib/importFailureReason.ts`, the R1 to R6 adoption prompts (CookPilot
 `RECIPEPRINTER_SESSION_PROMPTS.md`), roadmap row 42.
 
-**State (2026-12-14, 22:00 UTC):**
-- **Parser release 3 adoption (R7): PR 562**, branch `claude/release3-adoption-b5c7ae`.
+**State (2026-12-15, 01:15 UTC):**
+- **Parser release 3 adoption (R7): live.** PR 562 (`9fa24976`), production since 2026-12-14 23:01 UTC.
+  PR 561 went live 2 minutes later (23:03), so the report window holds both.
   - A partial import lands and says once what's missing and where the rest may be. `completeness` is
-    never stored. `recipe_imported` carries `completeness`, `completenessMissing` and `completenessHint`.
-  - `recipe-in-video` and `recipe-in-photos` failures offer "Import a screenshot"; `login-required`,
-    `recipe-by-message` and `recipe-in-comments` offer "Paste the recipe".
-  - `ai-unavailable` shows our generic our-side sentence. The reason stays on `recipe_import_failed`
-    (`cookPilotReason`, bucket `backend_unavailable`).
-  - Checks: verify green. On staging (`83ce5390`, functions with release 3), the route passes
-    `completeness` through and the stored copy has none. The partial and failure UI was checked
-    locally with canned answers.
-  - Merges after release 5's 2-hour report (about 22:57 UTC), then gets its own 2-hour report.
-- **G9: PR 564 (draft)**, branch `claude/g9-outage-debug-inbox`. `ai-unavailable` and `ai-busy`
-  failures stay out of the debug inbox; test `lib/outageDebugInbox.test.ts`, written first. Merges
-  once release 2c is on staging.
+    never stored; `recipe_imported` carries `completeness`, `completenessMissing` and `completenessHint`.
+  - `recipe-in-video` / `recipe-in-photos` offer "Import a screenshot"; `login-required`,
+    `recipe-by-message` and `recipe-in-comments` offer "Paste the recipe". `ai-unavailable` shows our
+    generic sentence; the reason stays on `recipe_import_failed`.
+  - 2-hour report (23:01 to 01:01 UTC): 0 failed downloads, saves or crash screens; 1 uncaught error
+    (3 the day before); 2 device-backup failures from one person (0 before). Imports: 9 started, 9 landed, 0
+    failed (the 2 hours before: 5, 4, 1); all 9 carried `completeness: "complete"`.
+- **G9: PR 564.** `ai-unavailable` and `ai-busy` failures stay out of the debug inbox, still counted
+  on the event; test `lib/outageDebugInbox.test.ts`, written first. Checked against 2c's answer shapes
+  (CookPilot main bf1f4dd: `resource-exhausted`/429 and `unavailable`/503); `ai-busy` is only thrown
+  for photos and AI edits. Merges after 562's report, then its own 2-hour report.
+- **Queue after G9** (Next actions row 23; Amelia 2026-12-15: this session owns RP's side of the
+  prompts in CookPilot `Documentation/RECIPEPRINTER_SESSION_PROMPTS.md`, the CookPilot session owns the
+  parser roadmap; coordinate only through the roadmaps and `RECIPEPRINTER_CONTRACT_PROPOSAL.md`):
+  1. R1 events: PR 568 (`fileKind`/`pageCount`, image `recipe_import_corrected`, `parserVersion`).
+  2. R2 with R3: `category`/`final`, `details.vendor`/`status`, paste with `followLinks: false`.
+  3. R4 fractions, then R6 `line` at original scale.
+  4. R5: reply in `RECIPEPRINTER_CONTRACT_PROPOSAL.md` first; no code until both sides agree.
+  One release each (R2 and R3 together), each with its 2-hour report. AI outages stay generic to customers.
 
-**Proceeds without Amelia:** the above; R1 events; R2/R3 (release 3 is what makes `final` honest).
+**Proceeds without Amelia:** the above; R1 to R4 and R6 (release 3 is what makes `final` honest).
 **Needs Amelia:** whether to forward the client IP to CookPilot (row 42); whether to turn
 `METER_TICKETS` on.
 
