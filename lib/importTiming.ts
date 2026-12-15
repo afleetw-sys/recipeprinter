@@ -27,7 +27,23 @@ export interface ImportTiming {
   routeCold?: boolean;
   /** CookPilot's callable, when the route's answer sent the import there. */
   fallbackMs?: number;
+  // Not timing, but learned the same way, below the queue while the parse runs
+  // (CookPilot R1, 2026-12-15): what a PDF turned out to be once read, and
+  // which parser answered a link. Kinds and counts only, never the text.
+  /** A PDF read for its text layer, or rendered page by page as a scan. */
+  fileKind?: ImportFileKind;
+  /** The PDF's pages (a photo import's photos are on its origin instead). */
+  pageCount?: number;
+  /** The shared parser's build (`parserVersion` on CookPilot's link answers). */
+  parserVersion?: string;
 }
+
+/**
+ * What an image import was, for its events: an uploaded photo, a PDF before it
+ * is read (`pdf`, on `recipe_import_started` and on a PDF that never opened),
+ * then the PDF's text layer (`pdf-text`) or its pages as pictures (`pdf-scan`).
+ */
+export type ImportFileKind = "photo" | "pdf" | "pdf-text" | "pdf-scan";
 
 /** Open imports only. A field noted for an id that isn't open is dropped. */
 const timings = new Map<string, ImportTiming>();

@@ -14,6 +14,10 @@
  * all three: the paste, our reading, and their correction. PostHog gets only
  * the counts, never the text.
  *
+ * Photo and PDF imports are watched the same way for the event alone, with
+ * the kind of file read (CookPilot R1, 2026-12-15: it shows whether a reading
+ * strategy cut corrections). They file no row: the photo isn't kept here.
+ *
  * Everything here lives in memory for the page: a reload ends the watch,
  * which costs a row, never a wrong one.
  */
@@ -21,6 +25,7 @@ import { track } from "@/lib/analytics";
 import { recordFailedImport } from "@/lib/failedImportCapture";
 import { ingredientText } from "@/lib/recipeCardLayout";
 import { localStore } from "@/lib/storage";
+import type { ImportFileKind } from "@/lib/importTiming";
 import type { ImportMethod, Recipe } from "@/types/recipe";
 
 /** How long after an import edits still count as correcting it. */
@@ -36,9 +41,12 @@ const CAP_KEY = "recipeprinter:import-corrections:v1";
 
 interface Watch {
   source: ImportMethod;
+  fileKind?: ImportFileKind;
   pasted: string;
   read: Recipe;
   readLines: string[];
+  readIngredients: string[];
+  readSteps: string[];
   importedAt: number;
   latest: Recipe | null;
   timer: ReturnType<typeof setTimeout> | null;
@@ -49,10 +57,15 @@ const watches = new Map<string, Watch>();
 
 /** The lines that make up a recipe's reading: its ingredients and its steps. */
 export function recipeLines(recipe: Recipe): string[] {
-  return [
-    ...recipe.ingredients.map((ingredient) => ingredientText(ingredient).trim()),
-    ...recipe.instructions.map((step) => step.text.trim()),
-  ].filter(Boolean);
+  return [...ingredientLines(recipe), ...stepLines(recipe)];
+}
+
+function ingredientLines(recipe: Recipe): string[] {
+  return recipe.ingredients.map((ingredient) => ingredientText(ingredient).trim()).filter(Boolean);
+}
+
+function stepLines(recipe: Recipe): string[] {
+  return recipe.instructions.map((step) => step.text.trim()).filter(Boolean);
 }
 
 /**
@@ -79,14 +92,23 @@ export function looksCorrected(changed: number, readLineCount: number): boolean 
   return readLineCount > 0 && changed / readLineCount >= MIN_CHANGED_SHARE && changed >= 2;
 }
 
-/** Start watching a text or link import that just succeeded. */
-export function noteImported(itemId: string, source: ImportMethod, pasted: string, recipe: Recipe): void {
-  if (source !== "text" && source !== "url") return;
+/** Start watching a text, link, photo or PDF import that just succeeded. */
+export function noteImported(
+  itemId: string,
+  source: ImportMethod,
+  pasted: string,
+  recipe: Recipe,
+  fileKind?: ImportFileKind,
+): void {
+  if (source !== "text" && source !== "url" && source !== "image") return;
   watches.set(itemId, {
     source,
+    ...(fileKind ? { fileKind } : {}),
     pasted,
     read: recipe,
     readLines: recipeLines(recipe),
+    readIngredients: ingredientLines(recipe),
+    readSteps: stepLines(recipe),
     importedAt: Date.now(),
     latest: null,
     timer: null,
@@ -120,8 +142,13 @@ async function settle(itemId: string): Promise<void> {
     changedLines: changed,
     readLines: watch.readLines.length,
     minutes,
+    changedIngredients: changedLineCount(watch.readIngredients, ingredientLines(watch.latest)),
+    changedSteps: changedLineCount(watch.readSteps, stepLines(watch.latest)),
+    importId: itemId,
+    ...(watch.fileKind ? { fileKind: watch.fileKind } : {}),
   });
-  if (!claimDailySlot()) return;
+  // A photo isn't kept here, so its row would hold only half the evidence.
+  if (watch.source === "image" || !claimDailySlot()) return;
   await recordFailedImport(
     {
       source: watch.source,

@@ -22,7 +22,7 @@ import type {
 } from "@/types/recipe";
 import type { FeedbackSource, FeedbackType } from "@/lib/feedback";
 import type { MeterStage, MeterStageTimes } from "@/lib/importMeter";
-import type { ImportTiming } from "@/lib/importTiming";
+import type { ImportFileKind, ImportTiming } from "@/lib/importTiming";
 import type { ReplaceRoute } from "@/lib/replaceIntent";
 
 /**
@@ -231,6 +231,10 @@ type EventProps = {
      * the URL as submitted, which is the only version that reproduces.
      */
     url?: string;
+    /** Image imports: a photo or a PDF (not yet read), and how many photos.
+        The outcome events say which kind of PDF it was (lib/importTiming). */
+    fileKind?: ImportFileKind;
+    pageCount?: number;
   };
   /**
    * Parsing produced a recipe, or an already-parsed one (Paprika, a CookPilot
@@ -292,6 +296,14 @@ type EventProps = {
     changedLines: number;
     readLines: number;
     minutes: number;
+    /** Which part was rewritten, each counted on its own (a line moved
+        from the ingredients to the steps counts in both). */
+    changedIngredients: number;
+    changedSteps: number;
+    /** As on `recipe_import_started`, so a correction joins its import. */
+    importId?: string;
+    /** Image imports: what was read (lib/importTiming). */
+    fileKind?: ImportFileKind;
   };
   /**
    * Stashing a failed import for debugging was itself refused: the photo upload
