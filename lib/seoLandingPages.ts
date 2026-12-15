@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata, SITE_NAME } from "@/lib/seo";
 import type { ImportTab } from "@/types/recipe";
+import type { FeatureCard } from "@/lib/seoAssets";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
 import { PAPRIKA_EXPORT_GROUPS, PAPRIKA_EXPORT_SENTENCE } from "@/lib/paprikaExportSteps";
 import { FREE_COOKBOOK_RECIPES, FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
@@ -237,6 +238,9 @@ export type SeoLandingPage = {
   /** One small line under the lede naming what recipes can be imported from
       (components/seo/HeroImportTypes). */
   heroImportTypes?: boolean;
+  /** A grid of photo cards straight after the hero, one per occasion or
+      person the page is for (components/seo/FeatureCards, two across). */
+  occasions?: { heading: string; items: FeatureCard[] };
   /** Two cards under the how-to steps: make the cookbook for them, or give
       it to them to make (components/seo/GiveCookbookWays). */
   giveWays?: boolean;
@@ -2692,7 +2696,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Keep their handwriting with the recipe",
         body:
           "Keep the photo of the card on the recipe, beside the typed version. The measurements end up in type you can read from across a kitchen, and the hand they were written in is still on the page, which is usually the part that matters most.",
-        image: "handwritten-card-in-book",
+        image: "handwritten-card",
       },
     ],
     faqHeading: "Questions about preserving family recipes",
@@ -3426,7 +3430,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Keep the handwriting without cooking from the fragile original",
         body:
           "For recipes with meaningful handwriting, notes, stains, or corrections, keep a photo of the original card beside the recipe. That way the cookbook can preserve the look and history of the recipe while still giving you readable ingredients and instructions.",
-        image: "handwritten-card-in-book",
+        image: "handwritten-card",
       },
       {
         heading: "Keep adding recipes over time",
@@ -3837,7 +3841,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-book-gift",
-    contentUpdated: "2026-12-02",
+    contentUpdated: "2026-12-15",
     copyReviewed: "2026-10-02",
     primaryKeyword: "recipe book gift",
     secondaryKeywords: [
@@ -3855,13 +3859,41 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImage: "dedication-page",
     heroImageAlt: "A printed recipe book open to its dedication page, made as a gift.",
     importSubmitLabel: "Start a cookbook",
-    title: "Recipe Book Gift Ideas, and How to Make One Yourself",
+    importHint: "Preview your cookbook for free.",
+    proofQuoteOnly: true,
+    title: "Personalized Recipe Book Gift Ideas | RecipePrinter",
     description:
-      "What to put in a homemade recipe book, from Grandma's cards to the dish everyone asks for, and how to gather the recipes and print the finished book.",
-    h1: "Recipe book gift ideas",
+      "Create a personalized recipe book gift for a friend, family member or special occasion. Automatically import recipes, customize your cookbook and print it.",
+    h1: "Personalized recipe book gift ideas",
     anchor: "Personalized recipe book gift",
     lede:
-      "A recipe book is a gift you make from what they already love to eat. Fill it with the dishes they love and the people behind them, write a dedication, and print it at home or send the PDF to a print shop.",
+      "Give someone a cookbook filled with recipes that mean something to them. From family favorites to meals shared with friends, RecipePrinter automatically turns your recipes into a cookbook you can personalize and print.",
+    occasions: {
+      heading: "A cookbook for every occasion",
+      // The closest photos we have; none shows the occasion itself yet.
+      items: [
+        {
+          heading: "For parents and grandparents",
+          body: "Bring generations of favorite recipes together in a book the whole family can have a copy of.",
+          image: "handwritten-card",
+        },
+        {
+          heading: "For friends and roommates",
+          body: "Collect the meals you've made together, late-night favorites and recipes that remind you of each other.",
+          image: "spiral-and-binder",
+        },
+        {
+          heading: "For a first home or apartment",
+          body: "Send them off with their favorite meals, easy dinners and recipes they'll want to make again.",
+          image: "bound-cookbook",
+        },
+        {
+          heading: "For weddings and bridal showers",
+          body: "Gather favorite recipes from friends and family for the couple to enjoy together.",
+          image: "binder-dedication",
+        },
+      ],
+    },
     howToHeading: "How to give a personalized recipe book",
     howTo: [
       {
@@ -3881,41 +3913,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         text: "Print it at home to give today, or send the PDF to a print shop for a bound copy.",
       },
     ],
-    featureSections: [
-      {
-        heading: "Recipe book gift ideas for different occasions",
-        image: "bound-cookbook",
-        body:
-          "A personalized recipe book fits a wedding, a birthday, Mother's Day, an anniversary, a housewarming, or the holidays. Whatever the occasion, fill it with the recipes that make you think of them.",
-        afterBody:
-          "The strongest recipe book gifts are usually specific: family recipes, favorite meals, recipes from someone they love, or dishes tied to traditions they want to keep.",
-      },
-      {
-        heading: "Give it a cover, chapters, and a dedication",
-        image: "organize-cookbook",
-        body:
-          "Sort the recipes into chapters, put their name on the cover, and write a dedication up front. The table of contents and page numbers keep up as you add more.",
-        afterBody:
-          whenStudio(`Preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} to download the finished PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes.`, `RecipePrinter Studio lets you design it and download the finished PDF.`),
-      },
-      {
-        heading: "Collect recipes from family and friends",
-        image: "handwritten-card",
-        body:
-          "Ask everyone to text or email you whatever they already have: a photo of a handwritten card, a recipe link, a screenshot, or a typed recipe. You bring each one into RecipePrinter, check it over, and add it to the book.",
-        afterBody:
-          "Nobody has to retype their recipe or sign up for anything.",
-      },
-      {
-        // Text only: no existing photo shows the people this is about, and
-        // the page already carries five.
-        heading: "Who a recipe book is a good gift for",
-        body:
-          "A personalized recipe book can work for parents, grandparents, newlyweds, adult children, siblings, friends, or anyone who has recipes worth collecting in one place.",
-        afterBody:
-          "The book can focus on one person's recipes, one side of a family, a couple starting a household, or a group of relatives contributing together.",
-      },
-    ],
+    giveWays: true,
     faqHeading: "Recipe book gift questions",
     faqs: [
       {

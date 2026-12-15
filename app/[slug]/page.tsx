@@ -44,6 +44,7 @@ import { activePromoFor } from "@/lib/promos";
 import { PromoBanner } from "@/components/seo/PromoBanner";
 import { HeroImportTypes } from "@/components/seo/HeroImportTypes";
 import { GiveCookbookWays } from "@/components/seo/GiveCookbookWays";
+import { FeatureCards } from "@/components/seo/FeatureCards";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -414,6 +415,17 @@ export default async function SeoLandingPage({ params }: PageProps) {
             ))}
             .
           </p>
+        </section>
+      )}
+
+      {page.occasions && (
+        <section aria-labelledby="occasions-heading">
+          <div id="occasions-heading">
+            <SectionHeading>{page.occasions.heading}</SectionHeading>
+          </div>
+          <div className="mt-cp-5">
+            <FeatureCards items={page.occasions.items} columns={2} />
+          </div>
         </section>
       )}
 
