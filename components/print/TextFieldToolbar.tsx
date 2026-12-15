@@ -929,7 +929,10 @@ function roundHalf(points: number): number {
 const ELEMENT_LABELS: Record<string, string> = {
   title: "Title",
   notes: "Notes",
-  facts: "Time and servings",
+  "facts-values": "Time and servings",
+  "facts-labels": "Time and servings labels",
+  "byline-values": "Contributor and source",
+  "byline-labels": "Contributor and source labels",
   source: "Source",
   ingredients: "Ingredients",
   steps: "Steps",
