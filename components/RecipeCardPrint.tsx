@@ -71,6 +71,8 @@ import {
   fieldShown,
   fieldValue,
   notePieces,
+  OPEN_NOTE_KEY,
+  tailFields,
   headerParts,
   type HeaderPart,
 } from "@/lib/recipeFields";
@@ -1263,8 +1265,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
    * be a section title. The open line is drawn on the face that has its
    * first piece, and its pieces on later faces step aside. A blank line just
    * made has no pieces yet, so it opens after the line before it (or before
-   * the line after it), and with no note at all, at the foot of the first
-   * face.
+   * the line after it). A note just opened from nothing opens on the face the
+   * page split gave its blank line (`OPEN_NOTE_KEY`): the front when it has
+   * room, else the face after it, never under a full front's footer.
    */
   function renderTail() {
     const here = new Set(tail ?? []);
@@ -1273,7 +1276,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     const target = inlineEdit?.editingTarget;
     const editing =
       canEdit && inlineEdit && target && (target.kind === "noteLine" || target.kind === "noteSection") ? target : null;
+    const opening = allPieces.length === 0 && tailFields(recipe, fieldSwitches, cookbookMode)[0] === OPEN_NOTE_KEY;
     const hostsLine = (line: number): boolean => {
+      if (opening) return here.has(OPEN_NOTE_KEY);
       const own = allPieces.filter((piece) => piece.paragraph === line);
       if (own.length > 0) return here.has(own[0].key);
       const before = allPieces.filter((piece) => piece.paragraph < line).pop();
@@ -1285,6 +1290,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     const editHere = editing ? hostsLine(editing.index) : false;
     const first = allPieces[0];
     const startsHere =
+      here.has(OPEN_NOTE_KEY) ||
       (first !== undefined && here.has(first.key) && !(editing && editing.index === first.paragraph && !editHere)) ||
       (editHere && (first === undefined || editing!.index <= first.paragraph));
     // "Notes" where they start; "Notes (continued)" on a face they carry on to,
@@ -1308,7 +1314,6 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       rows.set(piece.paragraph, [...(rows.get(piece.paragraph) ?? []), piece]);
     }
     if (editing && editHere) rows.set(editing.index, rows.get(editing.index) ?? []);
-    if (rows.size === 0) return null;
     const order = Array.from(rows.keys()).sort((a, b) => a - b);
 
     // Listed, each line of the note is an item. Its marker goes with its
@@ -1320,6 +1325,20 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     // ingredients' bullet (print.css), so a card has one list design.
     const list = listStyle(recipe, "note");
     const listClass = `recipe-card__tail-text${list ? ` recipe-card__tail-text--list recipe-card__tail-text--${list}` : ""}`;
+    // The blank line of a note just opened, where no one is typing in it (the
+    // measurer, or the face that isn't the open one): its room is held, so the
+    // page split places it as it places the open line, but nothing shows.
+    if (rows.size === 0) {
+      if (!here.has(OPEN_NOTE_KEY)) return null;
+      return (
+        <div className="recipe-card__tail" aria-hidden style={{ visibility: "hidden" }}>
+          {label}
+          <p className={listClass}>
+            <span className="recipe-card__tail-item">{"\u00a0"}</span>
+          </p>
+        </div>
+      );
+    }
     const numberOf = (line: number) =>
       allPieces.find((piece) => piece.paragraph === line)?.number ??
       allPieces.filter((piece) => piece.paragraph < line && !piece.heading).reduce((n, piece) => Math.max(n, piece.number), 0) + 1;

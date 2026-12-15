@@ -1235,3 +1235,7 @@ export function useDeckScroller({
     goToDeckElement,
   };
 }
+
+/** Which side shows is this deck's; turning it to a note just opened on the
+    back is one more reason it turns (lib/useFollowOpenNote.ts). */
+export { useFollowOpenNote } from "@/lib/useFollowOpenNote";
