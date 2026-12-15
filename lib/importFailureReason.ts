@@ -21,6 +21,43 @@ export interface ReasonedFailure {
   message: string;
   /** Our analytics bucket. Never changes the message. */
   failure: ImportFailureCode;
+  /**
+   * CookPilot's `final`: true when no other leg, network or retry of this
+   * import can succeed (the page is gone, holds no recipe, is behind a login).
+   * Absent from answers of a deploy older than CookPilot L1.
+   */
+  final?: boolean;
+}
+
+/**
+ * CookPilot's `category` (L1, its `importFailures.ts`) as our bucket. They are
+ * our buckets already except two: `unsupported` (a PDF or image link, a profile
+ * page) gets its own, kept out of `no_recipe` like `search_page`, and
+ * `not_reserved` (the import meter never let it through) is ours as
+ * `meter_unavailable`.
+ */
+const CATEGORY_BUCKETS: Record<string, ImportFailureCode> = {
+  not_found: "not_found",
+  no_recipe: "no_recipe",
+  blocked: "blocked",
+  unsupported: "unsupported",
+  too_large: "too_large",
+  timeout: "timeout",
+  rate_limited: "rate_limited",
+  backend_unavailable: "backend_unavailable",
+  not_reserved: "meter_unavailable",
+  unknown: "unknown",
+};
+
+/** Our bucket for CookPilot's `category`, or undefined when it sent none we know. */
+export function failureForCategory(category: unknown): ImportFailureCode | undefined {
+  return typeof category === "string" && Object.prototype.hasOwnProperty.call(CATEGORY_BUCKETS, category) ? CATEGORY_BUCKETS[category] : undefined;
+}
+
+/** CookPilot's classification of a failure, as it sent it: top level over HTTP, `details` from a callable. */
+export interface FailureClass {
+  category?: unknown;
+  final?: unknown;
 }
 
 /** Our side failed, so there's nothing for the cook to change but the moment. */
@@ -54,16 +91,29 @@ const MISSING_PAGE = new Set(["site-not-found", "page-not-found", "redirected-ho
 /**
  * The explained failure in a CookPilot answer, or null when it carries no
  * reason. `code` is the Functions code, bare over HTTP ("not-found") or
- * prefixed from a callable ("functions/not-found").
+ * prefixed from a callable ("functions/not-found"). The bucket is CookPilot's
+ * `category` (R3); `bucketFor` is only for an answer without one.
  */
-export function reasonedFailure(code: unknown, reason: unknown, message: unknown): ReasonedFailure | null {
+export function reasonedFailure(
+  code: unknown,
+  reason: unknown,
+  message: unknown,
+  classified?: FailureClass,
+): ReasonedFailure | null {
   if (typeof reason !== "string" || !reason.trim()) return null;
   if (typeof message !== "string" || !message.trim()) return null;
-  const failure = bucketFor(String(code ?? ""), reason);
-  if (OUR_FAULT_REASONS.has(reason)) return { reason, message: OUR_SIDE_FAILURE_COPY, failure };
-  return { reason, message: message.trim(), failure };
+  const failure = failureForCategory(classified?.category) ?? bucketFor(String(code ?? ""), reason);
+  const final = typeof classified?.final === "boolean" ? { final: classified.final } : {};
+  if (OUR_FAULT_REASONS.has(reason)) return { reason, message: OUR_SIDE_FAILURE_COPY, failure, ...final };
+  return { reason, message: message.trim(), failure, ...final };
 }
 
+/**
+ * The bucket for an answer from a CookPilot deploy older than L1, which sent no
+ * `category`. Delete it, with `MISSING_PAGE`, once every deploy has sent
+ * `category` for 7 days (R3; L1 is live in production since release 1, so
+ * from 2026-12-22 for this route's answers).
+ */
 function bucketFor(code: string, reason: string): ImportFailureCode {
   // CookPilot's AI reader was down (PR 18): our outage, whatever the code.
   if (reason === "ai-unavailable") return "backend_unavailable";

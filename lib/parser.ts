@@ -9,7 +9,6 @@ import { PARSE_ROUTE_BUDGET_MS } from "@/lib/importBudget";
 import {
   adaptCookPilotRecipe,
   adaptCookPilotRecipes,
-  cameFromALinkedPage,
   normalizeImportURL,
   sourceNotesFromResponse,
   sourceUrlFromResponse,
@@ -350,15 +349,17 @@ function classifyError(
   }
   // The source page is behind a bot challenge (Cloudflare, etc.) — we'll never
   // fetch it, so steer the cook to the paths that don't fetch.
-  if (code.includes("failed-precondition") || /bot challenge/i.test(message)) {
+  if (code.includes("failed-precondition")) {
     return new ImportError(BLOCKED_REMEDY, "blocked");
   }
 
-  // CookPilot surfaces the source site's HTTP status when a fetch is refused.
-  if (/HTTP\s*(401|402|403|429)/.test(message)) {
+  // The source site's HTTP status when a fetch was refused, from CookPilot's
+  // `details.status` (R2), never read out of its message.
+  const siteStatus = siteStatusOf(err);
+  if (siteStatus === 401 || siteStatus === 402 || siteStatus === 403 || siteStatus === 429) {
     return new ImportError(BLOCKED_REMEDY, "blocked");
   }
-  if (/HTTP\s*404/.test(message)) {
+  if (siteStatus === 404) {
     return new ImportError("We couldn't find that page. Check the link and try again.", "not_found");
   }
   if (err instanceof SecurityCheckFailed) {
@@ -403,6 +404,12 @@ function classifyError(
   // details. Keep those in the logged exception; only approved copy reaches
   // the recipe queue.
   return new ImportError(fallback, "unknown");
+}
+
+/** The status a site answered CookPilot's fetch with (`details.status`), when it sent one. */
+function siteStatusOf(err: unknown): number | undefined {
+  const status = ((err as { details?: unknown } | null)?.details as { status?: unknown } | undefined)?.status;
+  return typeof status === "number" && Number.isInteger(status) ? status : undefined;
 }
 
 function isAuthOrAppCheckError(err: unknown): boolean {
@@ -531,9 +538,11 @@ async function parseUrlWithCookPilot(
 /** The reasoned failure on a callable's HttpsError (`details.reason`), if any. */
 function callableReason(err: unknown): ReasonedFailure | null {
   if (err instanceof ImportError) return null;
-  const details = (err as { details?: unknown } | null)?.details as { reason?: unknown } | undefined;
+  const details = (err as { details?: unknown } | null)?.details as
+    | { reason?: unknown; category?: unknown; final?: unknown }
+    | undefined;
   const { code, message } = errorParts(err);
-  return reasonedFailure(code, details?.reason, message);
+  return reasonedFailure(code, details?.reason, message, details);
 }
 
 /**
@@ -832,43 +841,43 @@ export async function parseText(rawText: string, opts?: { importId?: string }): 
   // who typed ½ got 1/2 back on their card. CookPilot reads ½, 1½ and 1⁄2 now
   // and keeps them as written (checked 2026-12-14).
   const text = rawText;
-  const readPastedText = (words: string) => readPastedTextOnce(words, opts?.importId);
   try {
-    const data = await readPastedText(text);
-    if (!cameFromALinkedPage(data)) return pastedRecipe(data, sourceUrlFromResponse(data));
-
-    // CookPilot could not read the paste strongly, followed a link in it, and
-    // answered with that page. The paste is the cook's own version and comes
-    // first: it is read again with nothing left to follow, and the link stays
-    // what it was, the recipe's source.
-    const sourceUrl = sourceUrlFromResponse(data);
-    const ownWords = withoutFollowableLinks(text);
-    if (holdsWords(ownWords)) {
-      const own = await readPastedText(ownWords).catch((err: unknown) => {
-        // "No recipe" is an answer about the paste. Anything else (the limit,
-        // a dropped connection) is not, and is the cook's to hear.
-        if (classifyError(err, "", "", "").code === "no_recipe") return null;
-        throw err;
-      });
-      if (own && !cameFromALinkedPage(own) && adaptCookPilotRecipe(own)) return pastedRecipe(own, sourceUrl);
+    let own: unknown;
+    try {
+      // The paste is the cook's own version, so it is read on its own words
+      // first, following no link in it (R2, CookPilot's `followLinks: false`).
+      own = await readPastedTextOnce(text, opts?.importId, { followLinks: false });
+    } catch (err) {
+      // No recipe in their words. When the paste holds a link, that page may
+      // be the recipe: read again, following it. A website's recipe is taken
+      // as one, credited to it, and none of its writing kept as the cook's note.
+      if (callableReasonOf(err) !== "no-recipe-in-caption" || !FOLLOWABLE_LINK.test(text)) throw err;
+      const linked = await readPastedTextOnce(text, opts?.importId);
+      const [recipe] = adaptCookPilotRecipes(linked, sourceUrlFromResponse(linked));
+      if (!recipe) throw new ImportError(NO_RECIPE_IN_TEXT, "no_recipe");
+      return recipe;
     }
-
-    // The paste holds no recipe of its own, only the way to one. That page is
-    // a website's recipe and is taken as one: credited to it, and none of its
-    // writing kept as the cook's note.
-    const [linked] = adaptCookPilotRecipes(data, sourceUrl);
-    if (!linked) throw new ImportError(NO_RECIPE_IN_TEXT, "no_recipe");
-    return linked;
+    return pastedRecipe(own, sourceUrlFromResponse(own));
   } catch (err) {
     throw friendlyError(err, COULD_NOT_READ_TEXT, NO_RECIPE_IN_TEXT);
   }
 }
 
-function readPastedTextOnce(text: string, importId?: string): Promise<unknown> {
+/** A link CookPilot can follow from pasted text. */
+const FOLLOWABLE_LINK = /https?:\/\/\S/i;
+
+/** The reason on a callable's failure (`details.reason`), whatever its message. */
+function callableReasonOf(err: unknown): string | undefined {
+  const reason = ((err as { details?: unknown } | null)?.details as { reason?: unknown } | undefined)?.reason;
+  return typeof reason === "string" ? reason : undefined;
+}
+
+function readPastedTextOnce(text: string, importId?: string, opts?: { followLinks: false }): Promise<unknown> {
   return callCookPilotParser("parseSocialRecipe", {
     platform: "other",
     caption: text,
     transcript: text,
+    ...(opts ? { followLinks: opts.followLinks } : {}),
     ...(importId ? { importId } : {}),
   });
 }
@@ -883,20 +892,4 @@ function pastedRecipe(data: unknown, sourceUrl: string | undefined): Recipe {
   return notes ? { ...recipe, note: notes } : recipe;
 }
 
-/** A letter or a digit in any script: more than punctuation is left. */
-function holdsWords(text: string): boolean {
-  return /[A-Za-z0-9]|[^\x00-\x7F]/.test(text);
-}
 
-/**
- * The paste without the links CookPilot follows (`http(s)://` ones), and
- * without any line that was nothing but a link.
- */
-function withoutFollowableLinks(text: string): string {
-  return text
-    .split("\n")
-    .map((line) => ({ line, cut: line.replace(/https?:\/\/\S+/gi, "").trimEnd() }))
-    .filter(({ line, cut }) => cut === line || holdsWords(cut))
-    .map(({ cut }) => cut)
-    .join("\n");
-}
