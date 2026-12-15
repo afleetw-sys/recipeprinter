@@ -13896,15 +13896,17 @@ img[data-photo-zoom] {
    are the artist's photo taken halfway to white (2026-11-03): at full
    strength the grey read as heavy. Lightened in the files, not with a white
    layer over the card, since a translucent layer flattens the page to a
-   bitmap in Chrome's PDF (see Heirloom). The hats are one image, 128
+   bitmap in Chrome's PDF (see Heirloom). The hats are one image, 146
    units tall, on the card's bottom edge; the bottom padding clears them, and
    it is what the face measurer treats as the end of the page. Each hat is
    drawn at 80% of the artist's size (2026-10-26), shrunk toward its own foot
    where it stood. Since 2026-11-03 only the artist's last four hats are
-   drawn, in the bottom-right corner where they always stood, the last one
-   still running off the card: twelve across the foot read as a lot. The
-   image keeps the row's full size, so nothing else moves, and the bottom
-   padding still clears the whole band. */
+   drawn, in the bottom-right corner: twelve across the foot read as a lot.
+   Since 2026-12-15 the four sit 24.5 units (0.1in on a 4x6) inside the
+   card's right and bottom edges, so cutting along the cut lines never
+   clips a hat; they used to end 1.5 units from the right edge and 7 from
+   the bottom. The image keeps the card's full width, so it still grows from
+   the corner with the art size. */
 .recipe-template--christmas {
   --recipe-bg: #ebeae8;
   --recipe-ink: #2c2624;
@@ -13932,7 +13934,8 @@ img[data-photo-zoom] {
   background-image: url("/images/christmas-linen.svg");
   background-size: calc(904 * var(--christmas-u)) calc(904 * var(--christmas-u));
   background-repeat: repeat;
-  --recipe-card-padding-bottom: calc(142 * var(--christmas-u));
+  /* The hats' tops stand 140.5 units up; the text stops 19.5 above them. */
+  --recipe-card-padding-bottom: calc(160 * var(--christmas-u));
 }
 
 .recipe-template--christmas .recipe-card__title {
@@ -13948,14 +13951,14 @@ img[data-photo-zoom] {
 }
 
 /* The link sits on the card's own bottom line, as on Winter, not above the
-   hats' band: only the right of the band is drawn (from 2076 of the art's
-   3000 columns, 1038 units in), so the link stops 24 units short of the
+   hats' band: only the right of the band is drawn (from 2029 of the art's
+   3000 columns, 1014.5 units in), so the link stops 24 units short of the
    first hat (Amelia, 2026-12-03). The text above still clears the band.
    `--christmas-foot-line` is the size's bottom padding, taken on the theme's
    wrapper before the card raises its own above the hats. */
 .recipe-template--christmas .recipe-card__footer {
   bottom: var(--christmas-foot-line);
-  right: calc(486 * var(--christmas-u));
+  right: calc(510 * var(--christmas-u));
 }
 
 .recipe-template--christmas .recipe-card__photo-img {
