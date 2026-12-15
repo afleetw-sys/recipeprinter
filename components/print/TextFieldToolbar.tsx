@@ -17,6 +17,9 @@ import type { ListStyle } from "@/types/recipe";
 import type { RecipeList } from "@/lib/recipeLists";
 import { ProBadge } from "@/components/ProBadge";
 import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
+import { BYLINE_FIELDS, onSameLine, sameLineSwitch, type BylineField } from "@/lib/recipeFields";
+import { useFieldSwitches } from "@/lib/recipeFieldsContext";
+import { useProjectMetaStore } from "@/app/print/state/stores";
 import {
   CHAPTERS_ADDRESS,
   MAX_TEXT_SIZE,
@@ -105,6 +108,10 @@ export function TextFieldToolbar({
       the book's (lib/pageLooks.tsx). Absent = no Size on this bar. */
   elementSize?: ElementSizeWiring;
 }) {
+  // Own line / Same line, on Contributor, Source and Category: the book's
+  // choice of where that fact prints, kept with its other field switches.
+  const fieldSwitches = useFieldSwitches();
+  const projectMeta = useProjectMetaStore();
   const [field, setField] = useState<HTMLElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   // Focus moving BETWEEN two fields blurs the first before it focuses the
@@ -349,7 +356,13 @@ export function TextFieldToolbar({
   // body/heading pair: a lot of titles are imported in capitals.
   const isTitle = target?.kind === "title";
 
-  if (!lineKind && !richText && !isTitle && !sizeGroup) return null;
+  // Contributor, Source or Category, its value or its label being typed in:
+  // where it prints is the book's choice (Amelia, 2026-12-15), under the time
+  // and servings or on their line, dropping under it when the line is full.
+  const targetField = target?.kind === "field" ? target.field : target?.kind === "label" ? target.label : null;
+  const bylineField = (BYLINE_FIELDS as readonly string[]).includes(targetField ?? "") ? (targetField as BylineField) : null;
+
+  if (!lineKind && !richText && !isTitle && !sizeGroup && !bylineField) return null;
 
   /**
    * Only where there is something to style.
@@ -456,6 +469,36 @@ export function TextFieldToolbar({
         // The size beside the line's kind (Body / Heading): both say what the
         // text is set as, so they sit together, ahead of bold and italic.
         sizeItem(sizeGroup),
+        bylineField && {
+            key: "same-line",
+            label: "Line",
+            priority: PRIORITY.sameLine,
+            node: (
+              <>
+                {/* Pressed, like All caps: the fill says which. */}
+                {([false, true] as const).map((on) => {
+                  const pressed = onSameLine(fieldSwitches, bylineField) === on;
+                  return (
+                    <button
+                      key={on ? "same" : "own"}
+                      type="button"
+                      className={`recipe-page-toolbar__btn ${pressed ? "is-active" : ""}`}
+                      aria-pressed={pressed}
+                      title={on ? "On the same line as the cook time and servings" : "On a line of its own"}
+                      onMouseDown={(event) => {
+                        event.preventDefault();
+                        if (!pressed)
+                          projectMeta.setFieldShown(sameLineSwitch(bylineField), on, Boolean(projectMeta.meta.cookbookMode));
+                      }}
+                    >
+                      {on ? "Same line" : "Own line"}
+                    </button>
+                  );
+                })}
+              </>
+            ),
+            menu: [{ label: "Own line" }, { label: "Same line", button: 1 }],
+          },
         isTitle &&
           inlineEdit && {
             key: "title-case",
@@ -562,6 +605,7 @@ export function TextFieldToolbar({
 const PRIORITY = {
   size: 8,
   lineType: 7,
+  sameLine: 7,
   introReset: 6,
   titleCase: 5,
   style: 4,

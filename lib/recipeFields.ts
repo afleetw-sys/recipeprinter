@@ -39,10 +39,30 @@ export const RECIPE_FIELDS = {
 
 export type RecipeFieldId = keyof typeof RECIPE_FIELDS;
 
+/**
+ * A labelled fact's value that is only a space: the cook typed a space to
+ * keep the label with nothing after it, a blank to write in by hand (Amelia,
+ * 2026-12-15). Stored as one space; an emptied value still removes the fact.
+ * Contributor, Source and Category, and the time, servings and oven.
+ */
+export const WRITE_IN = " ";
+
+export function isWriteIn(value: unknown): boolean {
+  return typeof value === "string" && value !== "" && value.trim() === "";
+}
+
+/** What an edit to a one-line labelled fact stores: its words, a write-in
+    blank for a value that is only spaces, or nothing when emptied. */
+export function storedFact(value: string): string | undefined {
+  return value.trim() || (value ? WRITE_IN : undefined);
+}
+
 /** A field's printable value, or "" when it has none (an empty field never
-    prints). */
+    prints). A labelled one left as a space prints as its label alone
+    (`WRITE_IN`). */
 export function fieldValue(recipe: Recipe, id: RecipeFieldId): string {
   const value = RECIPE_FIELDS[id].read(recipe);
+  if (RECIPE_FIELDS[id].label && id !== "note" && isWriteIn(value)) return WRITE_IN;
   return value?.trim() ? value : "";
 }
 
@@ -53,9 +73,31 @@ export const RECIPE_FIELD_IDS = Object.keys(RECIPE_FIELDS) as RecipeFieldId[];
  * a recipe's cook time, servings and oven temperature. Only Description and
  * Notes still matter, through `usesHeadnote`.
  */
-export type FieldSwitchId = RecipeFieldId | "time" | "servings" | "oven";
+export type FieldSwitchId = RecipeFieldId | "time" | "servings" | "oven" | SameLineSwitchId;
 
-export const FIELD_SWITCH_IDS: FieldSwitchId[] = [...RECIPE_FIELD_IDS, "time", "servings", "oven"];
+/** Contributor, Source and Category: the byline's facts, each on the byline's
+    own line or on the same line as the time and servings. */
+export type BylineField = "contributedBy" | "contributor" | "category";
+
+export const BYLINE_FIELDS: readonly BylineField[] = ["contributedBy", "contributor", "category"];
+
+/** A byline fact printed on the same line as the time and servings, for every
+    recipe in the book (Amelia, 2026-12-15). Off, or never set, is the
+    byline's own line, as every book printed before. */
+export type SameLineSwitchId = `sameLine:${BylineField}`;
+
+export function sameLineSwitch(field: BylineField): SameLineSwitchId {
+  return `sameLine:${field}`;
+}
+
+const SAME_LINE_SWITCH_IDS = BYLINE_FIELDS.map(sameLineSwitch);
+
+/** Whether the book prints a byline fact on the time and servings' line. */
+export function onSameLine(switches: FieldSwitches | undefined, field: BylineField): boolean {
+  return switches?.[sameLineSwitch(field)] === true;
+}
+
+export const FIELD_SWITCH_IDS: FieldSwitchId[] = [...RECIPE_FIELD_IDS, "time", "servings", "oven", ...SAME_LINE_SWITCH_IDS];
 
 /**
  * One book's switches (`ProjectMeta.fieldSwitches`): every recipe in it,
@@ -148,8 +190,8 @@ export function headerParts(switches: FieldSwitches | undefined, cookbook: boole
 export function bylineFields(
   switches: FieldSwitches | undefined,
   cookbook: boolean,
-): ("contributedBy" | "contributor" | "category")[] {
-  return (["contributedBy", "contributor", "category"] as const).filter((id) => fieldShown(switches, id, cookbook));
+): BylineField[] {
+  return BYLINE_FIELDS.filter((id) => fieldShown(switches, id, cookbook));
 }
 
 /**
@@ -240,7 +282,11 @@ export function fieldsKey(switches: FieldSwitches | undefined): string {
  * from the card but there on the cook's other cards, reads as lost.
  */
 export function cardSwitchesFromCookbook(bookSwitches: FieldSwitches | undefined): FieldSwitches {
-  return Object.fromEntries(FIELD_SWITCH_IDS.map((id) => [id, fieldShown(bookSwitches, id, true)])) as FieldSwitches;
+  // The same-line choices come along as the book has them, so a card puts
+  // Contributor where its book does.
+  const shown = FIELD_SWITCH_IDS.filter((id) => !id.startsWith("sameLine:")).map((id) => [id, fieldShown(bookSwitches, id, true)]);
+  const sameLine = SAME_LINE_SWITCH_IDS.filter((id) => bookSwitches?.[id] !== undefined).map((id) => [id, bookSwitches?.[id]]);
+  return Object.fromEntries([...shown, ...sameLine]) as FieldSwitches;
 }
 
 /** The recipe's lines, in the order the card reads, as the "+" list offers them. */

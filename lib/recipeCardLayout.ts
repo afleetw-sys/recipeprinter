@@ -3,7 +3,7 @@ import { formatRecipeTime } from "@/lib/time";
 import { recipeLabel, type RecipeLabelKind } from "@/lib/recipeHeadings";
 import { printableSourceUrl } from "@/lib/sourceUrl";
 import { stripRichText } from "@/lib/richText";
-import type { RecipeFieldId } from "@/lib/recipeFields";
+import { isWriteIn, WRITE_IN, type RecipeFieldId } from "@/lib/recipeFields";
 import type {
   CardSectionLayout,
   PrintCardSize,
@@ -273,13 +273,26 @@ export function sourceLabel(recipe: Recipe): string | null {
 /** The card's meta line, bit by bit: the time, then servings and oven each
     with its label (the cook's own, or none: "4" for a removed "Serves"),
     kept apart so each is sized as its own part. */
+/** The time a recipe prints: the first of total, cook and prep, tidied, or a
+    write-in blank (`WRITE_IN`) that prints the label alone. */
+export function factTime(recipe: Recipe): string {
+  const raw = recipe.totalTime || recipe.cookTime || recipe.prepTime;
+  return isWriteIn(raw) ? WRITE_IN : formatRecipeTime(raw) || "";
+}
+
+/** The oven temperature a recipe prints, tidied, or a write-in blank. */
+export function factOven(recipe: Recipe): string {
+  return isWriteIn(recipe.ovenTemp) ? WRITE_IN : formatOvenTemp(recipe.ovenTemp);
+}
+
 export function metaParts(recipe: Recipe): Array<{ label?: string; value: string }> {
   const bits: Array<{ label?: string; value: string }> = [];
-  const time = formatRecipeTime(recipe.totalTime || recipe.cookTime || recipe.prepTime);
+  // A write-in time has no label of its own on a card, so it is left out.
+  const time = factTime(recipe).trim();
   if (time) bits.push({ value: time });
   const serves = recipe.servings ?? recipe.yield;
   if (serves) bits.push({ label: recipeLabel(recipe, "servings") || undefined, value: String(serves) });
-  const oven = formatOvenTemp(recipe.ovenTemp);
+  const oven = factOven(recipe);
   if (oven) bits.push({ label: recipeLabel(recipe, "oven") || undefined, value: oven });
   return bits;
 }
