@@ -44,6 +44,7 @@ import { activePromoFor } from "@/lib/promos";
 import { PromoBanner } from "@/components/seo/PromoBanner";
 import { HeroImportTypes } from "@/components/seo/HeroImportTypes";
 import { GiveCookbookWays } from "@/components/seo/GiveCookbookWays";
+import { FeatureCards } from "@/components/seo/FeatureCards";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -417,6 +418,20 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
+      {page.occasions && (
+        <section aria-labelledby="occasions-heading">
+          <div id="occasions-heading">
+            <SectionHeading>{page.occasions.heading}</SectionHeading>
+          </div>
+          <div className="mt-cp-5">
+            <FeatureCards
+              items={page.occasions.items.map(({ links, ...item }) => ({ ...item, body: withLinks(item.body, links) }))}
+              columns={2}
+            />
+          </div>
+        </section>
+      )}
+
       {/* The sell, before any explaining: finished books, why this and not
           another cookbook maker, and a customer's words. After the table on
           a comparison page, which is what that visitor came for. */}
@@ -452,7 +467,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.giveWays && <GiveCookbookWays />}
+      {page.giveWays && <GiveCookbookWays images={page.giveWaysImages} />}
 
       {features.length > 0 && (
         <section aria-label="Features">
