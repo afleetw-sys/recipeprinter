@@ -42,6 +42,7 @@ import {
 import { absoluteUrl, breadcrumbNode, howToNode } from "@/lib/seo";
 import { activePromoFor } from "@/lib/promos";
 import { PromoBanner } from "@/components/seo/PromoBanner";
+import { HeroImportTypes } from "@/components/seo/HeroImportTypes";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -268,6 +269,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         h1={page.h1}
         lede={ledeWithCookbookLink(page.lede, page.ledeCookbookLink, page.ledeLinks)}
         ledeAfter={page.ledeAfter}
+        belowLede={page.heroImportTypes ? <HeroImportTypes /> : undefined}
         banner={promo && <PromoBanner promo={promo} />}
         above={<Breadcrumb trail={breadcrumbTrail(page)} />}
         note={page.statusNote}
@@ -421,6 +423,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         <CookbookProof
           slug={page.slug}
           firstReason={page.proofFirstReason}
+          quoteOnly={page.proofQuoteOnly}
           usedImages={[page.heroImage, ...(page.featureSections ?? []).map((f) => f.image ?? f.proof)]}
         />
       )}
@@ -533,44 +536,6 @@ export default async function SeoLandingPage({ params }: PageProps) {
 
       {page.hubPlacement === "bottom" && hubRow}
 
-      {page.cookbookGuides && (
-        <section aria-labelledby="cookbook-guides-heading">
-          <div id="cookbook-guides-heading">
-            <SectionHeading>{page.cookbookGuides.heading}</SectionHeading>
-          </div>
-          {/* On a phone the descriptions made the list as tall as the FAQ.
-              The link text names each page well enough there. */}
-          {/* Each guide is a card with its own icon, so the list reads as pages
-              to open and doesn't blend into the FAQ's text boxes below it. On a
-              phone the description drops out to keep five guides short. */}
-          <ul className="mt-cp-4 grid gap-cp-3 sm:grid-cols-2">
-            {page.cookbookGuides.items.map((item) => {
-              const Icon = item.icon ? GUIDE_ICONS[item.icon] : BookIcon;
-              return (
-                <li key={item.slug} className="flex sm:odd:last:col-span-2">
-                  <Link
-                    href={`/${item.slug}`}
-                    className="group flex w-full items-center gap-cp-4 rounded-xl border border-line bg-card p-cp-3 transition-colors hover:border-line-strong sm:p-cp-4"
-                  >
-                    <span
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--cp-accent-soft)] text-[var(--cp-selected-text)]"
-                      aria-hidden
-                    >
-                      <Icon size={22} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-cp-body font-bold leading-snug text-ink">{COOKBOOK_LINK_TEXT[item.slug]}</span>
-                      <span className="mt-cp-1 hidden text-cp-small leading-relaxed text-ink-soft sm:block">{item.description}</span>
-                    </span>
-                    <ArrowRightIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft transition-colors group-hover:text-ink" aria-hidden />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
       {/* ── FAQ ───────────────────────────────────────────────────────── */}
       <section aria-labelledby="faq-heading">
         <div id="faq-heading">
@@ -599,6 +564,46 @@ export default async function SeoLandingPage({ params }: PageProps) {
           />
         </div>
       </section>
+
+      {/* Under the FAQ, beside the related links: where to go next once the
+          page's own questions are answered. Only /cookbook-maker has it. */}
+      {page.cookbookGuides && (
+        <section aria-labelledby="cookbook-guides-heading">
+          <div id="cookbook-guides-heading">
+            <SectionHeading>{page.cookbookGuides.heading}</SectionHeading>
+          </div>
+          {/* On a phone the descriptions made the list as tall as the FAQ.
+              The link text names each page well enough there. */}
+          {/* Each guide is a card with its own icon, so the list reads as pages
+              to open and doesn't blend into the FAQ's text boxes above it. On a
+              phone the description drops out to keep five guides short. */}
+          <ul className="mt-cp-4 grid gap-cp-3 sm:grid-cols-2">
+            {page.cookbookGuides.items.map((item) => {
+              const Icon = item.icon ? GUIDE_ICONS[item.icon] : BookIcon;
+              return (
+                <li key={item.slug} className="flex sm:odd:last:col-span-2">
+                  <Link
+                    href={`/${item.slug}`}
+                    className="group flex w-full items-center gap-cp-4 rounded-xl border border-line bg-card p-cp-3 transition-colors hover:border-line-strong sm:p-cp-4"
+                  >
+                    <span
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--cp-accent-soft)] text-[var(--cp-selected-text)]"
+                      aria-hidden
+                    >
+                      <Icon size={22} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-cp-body font-bold leading-snug text-ink">{COOKBOOK_LINK_TEXT[item.slug]}</span>
+                      <span className="mt-cp-1 hidden text-cp-small leading-relaxed text-ink-soft sm:block">{item.description}</span>
+                    </span>
+                    <ArrowRightIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft transition-colors group-hover:text-ink" aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {/* ── Related ───────────────────────────────────────────────────── */}
       <section aria-labelledby="related-heading">
