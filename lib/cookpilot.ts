@@ -178,15 +178,6 @@ export function resolvedSourceUrlFromResponse(body: unknown): string | undefined
 }
 
 /**
- * Whether CookPilot answered a paste with the page behind a link in it rather
- * than with the paste (`parser.source`, set by its pasted-text pipeline).
- */
-export function cameFromALinkedPage(body: unknown): boolean {
-  const parser = (body as AnyRecord | null | undefined)?.parser as AnyRecord | null | undefined;
-  return parser?.source === "social-outbound-link";
-}
-
-/**
  * The notes CookPilot read out of the source ("Notes: keeps for three days"), or undefined.
  *
  * Deliberately NOT part of `adaptCookPilotRecipe`: a website's or a creator's notes are their writing,

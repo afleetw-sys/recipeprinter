@@ -408,6 +408,11 @@ export type ImportFailureCode =
   // the URL's shape like `search_page`, and kept out of `no_recipe` for the
   // same reason.
   | "joined_links"
+  // Not something an import reads (CookPilot's `unsupported`): an image or
+  // file link, a profile or listing page. Kept out of `no_recipe` for the same
+  // reason as `search_page`. Stored on failed queue items as `errorCode`, which
+  // old releases only ever compare with "meter_unavailable", so they read it.
+  | "unsupported"
   | "unknown";
 
 export type QueueItemStatus = "parsing" | "ready" | "error";

@@ -373,7 +373,13 @@ type CookPilotServerOutcome =
    * site-error, site-unreachable, timed-out): ours may still get through, and
    * if it does not, that reason is what the cook is told.
    */
-  | { kind: "inconclusive"; explained?: ReasonedFailure }
+  | { kind: "inconclusive"; explained?: ReasonedFailure; vendor?: BotWallVendor }
+  /**
+   * CookPilot named the cause and said no other leg can succeed (`final`, L1):
+   * the page is gone, holds no recipe, or is behind a login or paywall. Its
+   * answer is the import's answer; our own fetch is not tried.
+   */
+  | { kind: "final"; explained: ReasonedFailure & { final: true } }
   /** Never called: no endpoint or secret on this deployment. Not billed. */
   | { kind: "unconfigured" };
 
@@ -390,11 +396,34 @@ function parserErrorMessage(data: unknown): string | null {
   return typeof message === "string" && message.trim() ? message.trim() : null;
 }
 
-/** The cause CookPilot named in its error body (`{ error, code, reason }`), if it named one. */
+/** The cause CookPilot named in its error body (`{ error, code, reason, category, final }`), if it named one. */
 function parserReason(data: unknown): ReasonedFailure | null {
   if (typeof data !== "object" || data === null) return null;
-  const { code, reason, error } = data as { code?: unknown; reason?: unknown; error?: unknown };
-  return reasonedFailure(code, reason, error);
+  const { code, reason, error, category, final } = data as {
+    code?: unknown;
+    reason?: unknown;
+    error?: unknown;
+    category?: unknown;
+    final?: unknown;
+  };
+  return reasonedFailure(code, reason, error, { category, final });
+}
+
+const BOT_WALL_VENDORS: ReadonlySet<string> = new Set<BotWallVendor>([
+  "cloudflare",
+  "vercel",
+  "datadome",
+  "perimeterx",
+  "akamai",
+  "imperva",
+  "sucuri",
+  "generic",
+]);
+
+/** The bot-protection product CookPilot fingerprinted (`details.vendor`, R2), never read from its message. */
+function wallVendorFrom(data: unknown): BotWallVendor {
+  const vendor = (data as { details?: { vendor?: unknown } } | null)?.details?.vendor;
+  return typeof vendor === "string" && BOT_WALL_VENDORS.has(vendor) ? (vendor as BotWallVendor) : "generic";
 }
 
 /** What the shared parser made of a response we fetched ourselves. */
@@ -559,6 +588,17 @@ async function parseWithCookPilotServer(
   // 959c6e6), and the reply does not yet say which 412 this is: a sign-in or a
   // paywall cannot be recovered from any network.
   const explained = parserReason(data);
+  // The leg decision (R3): CookPilot says whether another leg can succeed.
+  // `final: false` (a refused or failed fetch, a timeout, a busy service) is
+  // inconclusive however it was sent, so our own fetch gets its try.
+  if (explained?.final === true) return { kind: "final", explained: { ...explained, final: true } };
+  if (explained?.final === false) {
+    console.warn(`parse: cookpilot ${response.status}  host=${hostname} reason=${explained.reason} final=false`);
+    const vendor = explained.reason === "bot-challenge" ? wallVendorFrom(data) : undefined;
+    return { kind: "inconclusive", explained, ...(vendor ? { vendor } : {}) };
+  }
+  // An answer without `final` (a CookPilot deploy older than L1, or one with no
+  // reason) is read from its status, as before.
   if (response.status === 412) {
     return { kind: "blocked", message: parserErrorMessage(data) ?? BLOCKED_REMEDY, explained };
   }
@@ -714,12 +754,15 @@ async function handleParse(request: Request, timing: RouteTiming, seen: ParserSe
   // Set once CookPilot's own fetch failed for a reason it named and ours is
   // the second try. Every failure of ours after that answers with it.
   let explainedByCookPilot: ReasonedFailure | null = null;
+  // The wall CookPilot fingerprinted, when its answer was a bot challenge.
+  let cookPilotWall: BotWallVendor | undefined;
   const explainedResponse = (explained: ReasonedFailure, status: number) =>
     errorResponse(explained.message, {
       status,
       parserExhausted,
       failure: explained.failure,
       reason: explained.reason,
+      ...(cookPilotWall ? { botWall: { vendor: cookPilotWall } } : {}),
     });
 
   try {
@@ -745,6 +788,20 @@ async function handleParse(request: Request, timing: RouteTiming, seen: ParserSe
     // wall was the worst case — every walled import was paying the expensive
     // rung twice over.
     parserExhausted = cookPilot.kind !== "unconfigured";
+
+    if (cookPilot.kind === "final") {
+      const { explained } = cookPilot;
+      // Only a bot wall is counted as one (see `blocked` below); a login or a
+      // paywall is not, and a bot wall is never final.
+      return errorResponse(explained.message, {
+        status: 422,
+        // The client's fallback is CookPilot's own callable, and CookPilot
+        // just said no leg can succeed.
+        parserExhausted: true,
+        failure: explained.failure,
+        reason: explained.reason,
+      });
+    }
 
     if (cookPilot.kind === "blocked") {
       // The parser reached the page and something is standing in front of it.
@@ -784,6 +841,7 @@ async function handleParse(request: Request, timing: RouteTiming, seen: ParserSe
     // From here on our own fetch is the second try. If it fails as well,
     // CookPilot's named reason is the answer, not our generic copy.
     explainedByCookPilot = cookPilot.kind === "inconclusive" ? cookPilot.explained ?? null : null;
+    cookPilotWall = cookPilot.kind === "inconclusive" ? cookPilot.vendor : undefined;
 
     const response = await timing.span("fetch", () => fetchPublicHtml(url, deadline));
 
