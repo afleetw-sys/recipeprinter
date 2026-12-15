@@ -3894,23 +3894,23 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         },
       ],
     },
-    howToHeading: "How to give a personalized recipe book",
+    howToHeading: "How to make a personalized recipe book gift",
     howTo: [
       {
-        name: "Start with who it's for",
-        text: "Think about the dishes they make, the ones they grew up with, and the people those recipes came from.",
+        name: "Choose recipes they'll love",
+        text: "Gather their favorite meals, recipes you've made together or new dishes you think they'd enjoy.",
       },
       {
-        name: "Add the recipes",
-        text: "Bring in recipes from family and friends however they send them: links, photos of handwritten cards, screenshots, or typed notes.",
+        name: "Add your recipes",
+        text: "Import links, photos, screenshots or handwritten recipe cards, and RecipePrinter automatically formats them into cookbook pages.",
       },
       {
         name: "Make it theirs",
-        text: "Add their name to the cover, write a dedication, and give each recipe a note about who it came from.",
+        text: "Choose a design, create a custom cover and add personal photos, dedications and memories.",
       },
       {
-        name: "Print it or have it bound",
-        text: "Print it at home to give today, or send the PDF to a print shop for a bound copy.",
+        name: "Print and give",
+        text: "Download your finished cookbook as a PDF and print it at home, have it professionally printed or give it digitally.",
       },
     ],
     giveWays: true,
