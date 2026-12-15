@@ -317,7 +317,9 @@ describe("parseText — CookPilot reads the paste", () => {
 describe("parseText — a paste with a link in it", () => {
   // CookPilot follows a link in a paste it could not read strongly, and answers
   // with the page behind it (`parser.source: "social-outbound-link"`). The
-  // cook's own version was replaced by the website's, notes and all.
+  // cook's own version was replaced by the website's, notes and all. So the
+  // paste is read on its own words first (`followLinks: false`, R2), and the
+  // link is followed only when those hold no recipe.
   const LINKED_PAGE = {
     data: {
       recipe: {
@@ -335,7 +337,7 @@ describe("parseText — a paste with a link in it", () => {
     "My version of the stew, no celery\nfrom https://www.example-blog.org/stew\n\n2 lb beef\n1 onion\n\nBrown the beef and simmer 3 hours.";
 
   it("keeps the cook's recipe, and the link only as its source", async () => {
-    callable.mockResolvedValueOnce(LINKED_PAGE).mockResolvedValueOnce({
+    callable.mockResolvedValueOnce({
       data: {
         recipe: {
           title: "My Version Of The Stew",
@@ -343,6 +345,7 @@ describe("parseText — a paste with a link in it", () => {
           ingredientSections: [{ ingredients: [{ name: "beef", amount: "2", unit: "lb" }] }],
           instructionSections: [{ instructions: [{ text: "Brown the beef and simmer 3 hours." }] }],
         },
+        sourceURL: "https://www.example-blog.org/stew",
         parser: { source: "social-ai" },
       },
     });
@@ -352,17 +355,27 @@ describe("parseText — a paste with a link in it", () => {
     expect(recipe.title).toBe("My Version Of The Stew");
     expect(recipe.note).toBe("No celery.");
     expect(recipe.sourceUrl).toBe("https://www.example-blog.org/stew");
-    // Asked again with nothing left to follow.
-    expect(callable).toHaveBeenCalledTimes(2);
-    expect(JSON.stringify(callable.mock.calls[1][0])).not.toMatch(/https?:/);
+    // One call, following nothing.
+    expect(callable).toHaveBeenCalledTimes(1);
+    expect(callable.mock.calls[0][0]).toMatchObject({ followLinks: false });
   });
 
   it("takes the linked page as a website's recipe when the paste holds none of its own", async () => {
-    callable.mockResolvedValueOnce(LINKED_PAGE).mockRejectedValueOnce(
-      Object.assign(new Error("We couldn't find a recipe in this post"), { code: "functions/not-found" }),
-    );
+    callable
+      .mockRejectedValueOnce(
+        Object.assign(new Error("We couldn't find a recipe in this post"), {
+          code: "functions/not-found",
+          details: { reason: "no-recipe-in-caption" },
+        }),
+      )
+      .mockResolvedValueOnce(LINKED_PAGE);
 
     const recipe = await parseText("You have to try this one\nhttps://www.example-blog.org/stew");
+
+    // Its own words first, then once more following the link.
+    expect(callable).toHaveBeenCalledTimes(2);
+    expect(callable.mock.calls[0][0]).toMatchObject({ followLinks: false });
+    expect(callable.mock.calls[1][0]).not.toHaveProperty("followLinks");
 
     expect(recipe.title).toBe("The Blog's Classic Beef Stew");
     expect(recipe.sourceUrl).toBe("https://www.example-blog.org/stew");
@@ -395,7 +408,7 @@ describe("parseUrlAll — the route's own verdict", () => {
 
   it("keeps the fingerprinted vendor when the callable fails too", async () => {
     routeReplies(403, BLOCKED_BODY);
-    callable.mockRejectedValue(Object.assign(new Error("HTTP 403"), { code: "unavailable" }));
+    callable.mockRejectedValue(Object.assign(new Error("The site refused us."), { code: "unavailable", details: { status: 403 } }));
 
     const err = await parseUrlAll("smittenkitchen.com/borscht").catch((e) => e);
 

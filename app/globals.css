@@ -219,6 +219,11 @@
   /* One scrim for everything that dims the page behind it. Four recipes were
      in use — two tints, two blur radii, and one that was pure black. */
   --cp-scrim: rgba(34, 48, 58, 0.36);
+  /* How tall a bottom sheet may grow on a phone: the whole screen, less the
+     status bar and a sliver above it so it still reads as a sheet. A sheet
+     whose content fits stays as short as its content; one that scrolls takes
+     the screen rather than stopping halfway (Amelia, 2026-12-14). */
+  --cp-sheet-max-h: calc(100dvh - max(16px, env(safe-area-inset-top) + 8px));
   --cp-scrim-blur: blur(5px);
 
   /* ── Elevation (box-shadow) scale ────────────────────────────────────────
@@ -985,7 +990,7 @@
   .cookbook-tour__panel {
     width: 100%;
     height: auto;
-    max-height: 92dvh;
+    max-height: var(--cp-sheet-max-h);
     border-radius: var(--cp-radius-2xl) var(--cp-radius-2xl) 0 0;
   }
   .cookbook-tour__stage {
@@ -3152,7 +3157,7 @@
   }
   .sheet {
     @apply panel panel--modal relative flex w-full flex-col gap-cp-4;
-    @apply max-h-[92dvh] overflow-y-auto rounded-t-2xl rounded-b-none border-0;
+    @apply max-h-[var(--cp-sheet-max-h)] overflow-y-auto rounded-t-2xl rounded-b-none border-0;
     @apply p-cp-5 pb-[max(20px,env(safe-area-inset-bottom))];
     @apply sm:rounded-2xl sm:border sm:p-cp-6;
   }

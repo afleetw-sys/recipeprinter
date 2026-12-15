@@ -20,10 +20,10 @@ import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
     stays when the panel crops its sides. */
 const ART: ProDialogImage[] = [
   {
-    src: "/images/cookbook-cover-wide.jpg",
+    src: "/images/cookbook-on-table-centered.jpg",
     alt: "A printed spiral-bound family cookbook with a cover of food photos",
-    width: 2176,
-    height: 1451,
+    width: 1235,
+    height: 926,
   },
 ];
 

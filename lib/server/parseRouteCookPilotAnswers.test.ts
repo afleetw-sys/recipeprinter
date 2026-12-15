@@ -271,3 +271,54 @@ describe("/api/parse when CookPilot's AI reader is down", () => {
     }
   });
 });
+
+describe("/api/parse reads CookPilot's category and final (R3)", () => {
+  // The route used to bucket a failure and pick the next leg from its status:
+  // `no-recipe-in-photos` arrives as `unavailable` and was filed as our outage,
+  // and every 412 ended the request whether or not another network could get
+  // through. CookPilot classifies each failure now: `category` is the bucket,
+  // and `final` says whether any other leg can succeed.
+  it("takes the bucket from category and tries the next leg only when the answer isn't final", async () => {
+    const cases: Array<{
+      reason: string;
+      status: number;
+      code: string;
+      category: string;
+      final: boolean;
+      failure: string;
+      triesOwnFetch: boolean;
+    }> = [
+      // Filed as `backend_unavailable` from its status before category.
+      { reason: "no-recipe-in-photos", status: 503, code: "unavailable", category: "no_recipe", final: true, failure: "no_recipe", triesOwnFetch: false },
+      // Our network was refused; Vercel's may not be.
+      { reason: "site-refused", status: 412, code: "failed-precondition", category: "blocked", final: false, failure: "blocked", triesOwnFetch: true },
+      // No network gets past a paywall.
+      { reason: "paywall", status: 412, code: "failed-precondition", category: "blocked", final: true, failure: "blocked", triesOwnFetch: false },
+    ];
+    for (const answer of cases) {
+      const said = `CookPilot's sentence for ${answer.reason}.`;
+      network((url) => {
+        if (url === PARSER) {
+          return json(answer.status, {
+            error: said,
+            code: answer.code,
+            reason: answer.reason,
+            details: { reason: answer.reason },
+            category: answer.category,
+            final: answer.final,
+          });
+        }
+        if (url === SUPPLIED) return json(422, { error: "No recipe found on that page", verdict: { kind: "none" } });
+        return new Response("<html><body>a wall</body></html>", { status: 403, headers: { "content-type": "text/html" } });
+      });
+
+      const { body } = await importLink("https://www.example-blog.org/stew");
+
+      const triedOwnFetch = requested.some((request) => request.url === "https://www.example-blog.org/stew");
+      expect(triedOwnFetch, answer.reason).toBe(answer.triesOwnFetch);
+      expect(body.failure, answer.reason).toBe(answer.failure);
+      expect(body.reason, answer.reason).toBe(answer.reason);
+      expect(body.error, answer.reason).toBe(said);
+    }
+  });
+});

@@ -34,13 +34,23 @@ export function CookbookProof({
   usedImages,
   slug,
   firstReason,
+  quoteOnly = false,
 }: {
   usedImages: (string | undefined)[];
   slug: string;
   /** Replaces the first reason, for a page whose visitor starts somewhere
       other than links and photos (Paprika's export, say). */
   firstReason?: { title: string; text: string };
+  /** Only the customer quote, without the reasons and photo above it. */
+  quoteOnly?: boolean;
 }) {
+  if (quoteOnly) {
+    return (
+      <section aria-label="What a customer said">
+        <CustomerQuote />
+      </section>
+    );
+  }
   const available = BOOK_PHOTOS.filter((key) => FEATURE_IMAGES[key]);
   const imageKey = available.find((key) => !usedImages.includes(key)) ?? available[0];
   const image = FEATURE_IMAGES[imageKey];

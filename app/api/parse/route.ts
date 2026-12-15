@@ -373,7 +373,13 @@ type CookPilotServerOutcome =
    * site-error, site-unreachable, timed-out): ours may still get through, and
    * if it does not, that reason is what the cook is told.
    */
-  | { kind: "inconclusive"; explained?: ReasonedFailure }
+  | { kind: "inconclusive"; explained?: ReasonedFailure; vendor?: BotWallVendor }
+  /**
+   * CookPilot named the cause and said no other leg can succeed (`final`, L1):
+   * the page is gone, holds no recipe, or is behind a login or paywall. Its
+   * answer is the import's answer; our own fetch is not tried.
+   */
+  | { kind: "final"; explained: ReasonedFailure & { final: true } }
   /** Never called: no endpoint or secret on this deployment. Not billed. */
   | { kind: "unconfigured" };
 
@@ -390,11 +396,34 @@ function parserErrorMessage(data: unknown): string | null {
   return typeof message === "string" && message.trim() ? message.trim() : null;
 }
 
-/** The cause CookPilot named in its error body (`{ error, code, reason }`), if it named one. */
+/** The cause CookPilot named in its error body (`{ error, code, reason, category, final }`), if it named one. */
 function parserReason(data: unknown): ReasonedFailure | null {
   if (typeof data !== "object" || data === null) return null;
-  const { code, reason, error } = data as { code?: unknown; reason?: unknown; error?: unknown };
-  return reasonedFailure(code, reason, error);
+  const { code, reason, error, category, final } = data as {
+    code?: unknown;
+    reason?: unknown;
+    error?: unknown;
+    category?: unknown;
+    final?: unknown;
+  };
+  return reasonedFailure(code, reason, error, { category, final });
+}
+
+const BOT_WALL_VENDORS: ReadonlySet<string> = new Set<BotWallVendor>([
+  "cloudflare",
+  "vercel",
+  "datadome",
+  "perimeterx",
+  "akamai",
+  "imperva",
+  "sucuri",
+  "generic",
+]);
+
+/** The bot-protection product CookPilot fingerprinted (`details.vendor`, R2), never read from its message. */
+function wallVendorFrom(data: unknown): BotWallVendor {
+  const vendor = (data as { details?: { vendor?: unknown } } | null)?.details?.vendor;
+  return typeof vendor === "string" && BOT_WALL_VENDORS.has(vendor) ? (vendor as BotWallVendor) : "generic";
 }
 
 /** What the shared parser made of a response we fetched ourselves. */
@@ -421,6 +450,7 @@ async function parseSuppliedHtml(
   headers: Headers,
   html: string,
   deadline: Deadline,
+  seen: ParserSeen,
   importId?: string,
 ): Promise<SuppliedHtmlOutcome> {
   const endpoint = process.env.COOKPILOT_SUPPLIED_HTML_PARSER_URL?.trim();
@@ -467,6 +497,7 @@ async function parseSuppliedHtml(
   const data = (await response.json().catch(() => null)) as
     | { verdict?: PageVerdict }
     | null;
+  noteParserVersion(seen, data);
 
   if (response.ok) {
     const recipes = adaptCookPilotRecipes(data, url.toString());
@@ -481,6 +512,7 @@ async function parseWithCookPilotServer(
   url: string,
   hostname: string,
   deadline: Deadline,
+  seen: ParserSeen,
   importId?: string,
 ): Promise<CookPilotServerOutcome> {
   const endpoint = process.env.COOKPILOT_RECIPE_PARSER_URL?.trim();
@@ -530,6 +562,7 @@ async function parseWithCookPilotServer(
   }
 
   const data = (await response.json().catch(() => null)) as unknown;
+  noteParserVersion(seen, data);
   if (response.ok) {
     const recipes = adaptCookPilotRecipes(data, url);
     if (recipes.length > 0) return { kind: "recipes", recipes };
@@ -555,6 +588,17 @@ async function parseWithCookPilotServer(
   // 959c6e6), and the reply does not yet say which 412 this is: a sign-in or a
   // paywall cannot be recovered from any network.
   const explained = parserReason(data);
+  // The leg decision (R3): CookPilot says whether another leg can succeed.
+  // `final: false` (a refused or failed fetch, a timeout, a busy service) is
+  // inconclusive however it was sent, so our own fetch gets its try.
+  if (explained?.final === true) return { kind: "final", explained: { ...explained, final: true } };
+  if (explained?.final === false) {
+    console.warn(`parse: cookpilot ${response.status}  host=${hostname} reason=${explained.reason} final=false`);
+    const vendor = explained.reason === "bot-challenge" ? wallVendorFrom(data) : undefined;
+    return { kind: "inconclusive", explained, ...(vendor ? { vendor } : {}) };
+  }
+  // An answer without `final` (a CookPilot deploy older than L1, or one with no
+  // reason) is read from its status, as before.
   if (response.status === 412) {
     return { kind: "blocked", message: parserErrorMessage(data) ?? BLOCKED_REMEDY, explained };
   }
@@ -609,6 +653,21 @@ function importIdFrom(request: Request): string | undefined {
   return value && /^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : undefined;
 }
 
+/**
+ * Which build of the shared parser answered this request (`parserVersion` on
+ * CookPilot's link endpoints), for the import's events (CookPilot R1). Kept per
+ * request and sent back as a header, beside `Server-Timing`, so no answer's
+ * body has to carry it.
+ */
+interface ParserSeen {
+  parserVersion?: string;
+}
+
+function noteParserVersion(seen: ParserSeen, data: unknown): void {
+  const version = (data as { parserVersion?: unknown } | null)?.parserVersion;
+  if (typeof version === "string" && /^[A-Za-z0-9._-]{1,64}$/.test(version)) seen.parserVersion = version;
+}
+
 /** Whether this function instance has answered a parse before (see lib/server/serverTiming). */
 let servedBefore = false;
 
@@ -620,16 +679,18 @@ let servedBefore = false;
 export async function POST(request: Request) {
   const timing = startRouteTiming(!servedBefore);
   servedBefore = true;
-  const response = await handleParse(request, timing);
+  const seen: ParserSeen = {};
+  const response = await handleParse(request, timing, seen);
   try {
     response.headers.set("Server-Timing", timing.header());
+    if (seen.parserVersion) response.headers.set("X-Parser-Version", seen.parserVersion);
   } catch {
     /* The answer goes out without its timing, never the other way round. */
   }
   return response;
 }
 
-async function handleParse(request: Request, timing: RouteTiming): Promise<Response> {
+async function handleParse(request: Request, timing: RouteTiming, seen: ParserSeen): Promise<Response> {
   // Started before anything else, because the clock this is shadowing — the
   // platform's — starts at invocation too.
   const deadline = requestDeadline(REQUEST_BUDGET_MS);
@@ -693,12 +754,15 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
   // Set once CookPilot's own fetch failed for a reason it named and ours is
   // the second try. Every failure of ours after that answers with it.
   let explainedByCookPilot: ReasonedFailure | null = null;
+  // The wall CookPilot fingerprinted, when its answer was a bot challenge.
+  let cookPilotWall: BotWallVendor | undefined;
   const explainedResponse = (explained: ReasonedFailure, status: number) =>
     errorResponse(explained.message, {
       status,
       parserExhausted,
       failure: explained.failure,
       reason: explained.reason,
+      ...(cookPilotWall ? { botWall: { vendor: cookPilotWall } } : {}),
     });
 
   try {
@@ -711,7 +775,7 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
     await timing.span("validate", () => validatePublicHttpUrl(url));
 
     const cookPilot = await timing.span("cookpilot", () =>
-      parseWithCookPilotServer(url.toString(), url.hostname, deadline, importId),
+      parseWithCookPilotServer(url.toString(), url.hostname, deadline, seen, importId),
     );
     if (cookPilot.kind === "recipes") {
       return NextResponse.json({ success: true, recipes: cookPilot.recipes } satisfies ParseResponse);
@@ -724,6 +788,20 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
     // wall was the worst case — every walled import was paying the expensive
     // rung twice over.
     parserExhausted = cookPilot.kind !== "unconfigured";
+
+    if (cookPilot.kind === "final") {
+      const { explained } = cookPilot;
+      // Only a bot wall is counted as one (see `blocked` below); a login or a
+      // paywall is not, and a bot wall is never final.
+      return errorResponse(explained.message, {
+        status: 422,
+        // The client's fallback is CookPilot's own callable, and CookPilot
+        // just said no leg can succeed.
+        parserExhausted: true,
+        failure: explained.failure,
+        reason: explained.reason,
+      });
+    }
 
     if (cookPilot.kind === "blocked") {
       // The parser reached the page and something is standing in front of it.
@@ -763,6 +841,7 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
     // From here on our own fetch is the second try. If it fails as well,
     // CookPilot's named reason is the answer, not our generic copy.
     explainedByCookPilot = cookPilot.kind === "inconclusive" ? cookPilot.explained ?? null : null;
+    cookPilotWall = cookPilot.kind === "inconclusive" ? cookPilot.vendor : undefined;
 
     const response = await timing.span("fetch", () => fetchPublicHtml(url, deadline));
 
@@ -772,7 +851,7 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
       // parser classifies it now; a prefix is all the fingerprints ever read.
       const prefix = await timing.span("fetch", () => readBodyPrefix(response));
       const classified = await timing.span("supplied", () =>
-        parseSuppliedHtml(url, response.status, response.headers, prefix, deadline, importId),
+        parseSuppliedHtml(url, response.status, response.headers, prefix, deadline, seen, importId),
       );
       const verdict: PageVerdict =
         classified.kind === "verdict" ? classified.verdict : { kind: "none" };
@@ -816,7 +895,7 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
 
     const html = await timing.span("fetch", () => readHtmlWithLimit(response));
     const shared = await timing.span("supplied", () =>
-      parseSuppliedHtml(url, response.status, response.headers, html, deadline, importId),
+      parseSuppliedHtml(url, response.status, response.headers, html, deadline, seen, importId),
     );
 
     if (shared.kind === "recipes") {
