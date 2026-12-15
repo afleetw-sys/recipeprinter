@@ -690,9 +690,14 @@ export function usePrintSheets({
     [switches, cookbookLayouts],
   );
 
+  const faceKeyFor = useCallback(
+    (id: string, hasPhoto: boolean, size: PrintCardSize) =>
+      faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor(id), switchesKey),
+    [linkOnFor, template, cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor, switchesKey],
+  );
   const measuredFacesFor = useCallback(
     (id: string, recipe: Recipe, hasPhoto: boolean, size: PrintCardSize): RecipeFace[] | null => {
-      const key = faceKey(id, size, template, hasPhoto, linkOnFor(id), cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor(id), switchesKey);
+      const key = faceKeyFor(id, hasPhoto, size);
       const entry = measuredFaces[key];
       // Recipe CONTENT is the one discriminator a string key can't carry: an
       // inline edit keeps the same id, so a measurement of the pre-edit recipe
@@ -702,7 +707,7 @@ export function usePrintSheets({
       // browser (lib/persistedFaces.ts).
       return persistedFaces(key, recipe);
     },
-    [measuredFaces, linkOnFor, template, cookbookLayouts, measuredPageFormat, descriptionOn, brandHidden, promoCredit, fontScale, photoScale, stylesKeyFor, switchesKey],
+    [measuredFaces, faceKeyFor],
   );
 
   // Resolves each recipe's per-page layout: an explicit placement, else the
@@ -783,10 +788,16 @@ export function usePrintSheets({
   // back of the same one — front/back silently stopped working for exactly the
   // recipes near the boundary. Falls back to the guess only for a recipe whose
   // measurement hasn't landed yet, and the preview is held blank until it has.
+  //
+  // A recipe being measured again after an edit keeps its last measurement
+  // meanwhile. The guess counts no notes, so a card whose back held only its
+  // notes read as one-sided for that moment, this went false and back, and
+  // the deck turned the card to its front every time a line on the back was
+  // retyped (Amelia, 2026-12-15; e2e/back-stays-after-edit.spec.ts).
   const hasRecipeBackSide = useMemo(
     () =>
       measuredRecipeItems.some(({ id, recipe, hasPhoto, size }) => {
-        const measured = measuredFacesFor(id, recipe, hasPhoto, size);
+        const measured = measuredFacesFor(id, recipe, hasPhoto, size) ?? measuredFaces[faceKeyFor(id, hasPhoto, size)]?.pages;
         if (measured) return measured.length > 1;
         return recipeNeedsBackSide(recipe, size, {
           hasPhoto,
@@ -794,9 +805,10 @@ export function usePrintSheets({
           template,
           fontScale: budgetScaleFor(id),
           forceStacked: stacked,
+          tail: tailFor(recipe),
         });
       }),
-    [measuredRecipeItems, measuredFacesFor, linkOnFor, template, budgetScaleFor, stacked],
+    [measuredRecipeItems, measuredFacesFor, measuredFaces, faceKeyFor, linkOnFor, template, budgetScaleFor, stacked, tailFor],
   );
   // A bound cookbook never uses the front/back "flip" model: a recipe's overflow
   // continues on the NEXT page (a new leaf), not the back of the same sheet.
