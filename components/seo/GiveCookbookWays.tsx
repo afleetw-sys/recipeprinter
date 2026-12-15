@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ArrowRightIcon, ICON_SIZE } from "@/components/icons";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
 import { SectionHeading } from "@/components/seo/LandingFrame";
+import { GIFT_COOKBOOK_PRICE, STUDIO_MONTHLY_PRICE } from "@/lib/marketingFacts";
 import { FEATURE_IMAGES, LANDING_IMAGE_QUALITY } from "@/lib/seoAssets";
 
 /**
@@ -36,7 +37,8 @@ export function GiveCookbookWays() {
             />
           }
           title="Make it for them"
-          body="Bring their favorite recipes together in a personalized cookbook, printed and ready to wrap."
+          body="Create a personalized cookbook filled with their favorite recipes, ready to print and wrap."
+          price={`${STUDIO_MONTHLY_PRICE}/mo · Cancel anytime`}
           action={<CookbookStartButton />}
         />
         <WayCard
@@ -51,8 +53,9 @@ export function GiveCookbookWays() {
               className="h-full w-full object-cover"
             />
           }
-          title="Give it to them to make"
-          body="Give a cookbook gift card, and they can turn their own recipes into a book whenever they're ready. Print the card or send it by text."
+          title="Let them make their own"
+          body="Give them a printable gift card with two months of Studio to create their own cookbook."
+          price={`${GIFT_COOKBOOK_PRICE} · One-time purchase`}
           action={
             <Link href="/gift" className="btn btn-primary">
               Gift a cookbook
@@ -65,7 +68,19 @@ export function GiveCookbookWays() {
   );
 }
 
-function WayCard({ picture, title, body, action }: { picture: ReactNode; title: string; body: string; action: ReactNode }) {
+function WayCard({
+  picture,
+  title,
+  body,
+  price,
+  action,
+}: {
+  picture: ReactNode;
+  title: string;
+  body: string;
+  price: string;
+  action: ReactNode;
+}) {
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border border-line bg-card">
       {/* Both photos are landscape, so each fills the card's top at 3:2:
@@ -74,8 +89,11 @@ function WayCard({ picture, title, body, action }: { picture: ReactNode; title: 
       <div className="aspect-[3/2] w-full overflow-hidden border-b border-line">{picture}</div>
       <div className="flex flex-1 flex-col p-cp-5">
         <h3 className="text-cp-body-lg font-bold text-ink">{title}</h3>
+        {/* The text takes the slack, so both cards' prices and buttons line
+            up whatever its length. */}
         <p className="mt-cp-2 flex-1 text-cp-body leading-relaxed text-ink-soft">{body}</p>
-        <div className="mt-cp-5">{action}</div>
+        <p className="mt-cp-4 text-cp-body font-semibold text-ink">{price}</p>
+        <div className="mt-cp-4">{action}</div>
       </div>
     </div>
   );

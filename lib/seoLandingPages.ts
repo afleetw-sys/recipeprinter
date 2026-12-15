@@ -3966,7 +3966,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "christmas-recipe-book",
-    contentUpdated: "2026-12-14",
+    contentUpdated: "2026-12-15",
     copyReviewed: "2026-10-02",
     primaryKeyword: "Christmas recipe book",
     secondaryKeywords: [
@@ -3998,7 +3998,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Organize your recipes",
-        text: "Create chapters around family members, holiday traditions, favorite meals or desserts. Arrange your recipes however you like.",
+        text: "Create chapters around favorite meals, holiday traditions or recipe types. Arrange your recipes however you like.",
       },
       {
         name: "Give it a personal touch",
@@ -4006,7 +4006,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Print, wrap and give",
-        text: "Download your finished cookbook as a PDF and print it at home or take it to a print shop to have it bound.",
+        text: "Download your finished cookbook as a PDF and print it at home or have it professionally printed.",
       },
     ],
     giveWays: true,
@@ -4029,12 +4029,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         body:
           "RecipePrinter automatically creates your recipe pages, table of contents and page numbers. Download your finished cookbook as a PDF and print it at home or have it professionally printed.",
       },
-      {
-        heading: "Give them a cookbook to make themselves",
-        image: "gift-cards-on-sweater",
-        body:
-          "Gift RecipePrinter to someone who loves to cook so they can create their own personalized cookbook. You'll receive a printable gift card ready to give on Christmas morning.",
-      },
     ],
     faqHeading: "Christmas recipe book questions",
     faqs: [
@@ -4044,9 +4038,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "RecipePrinter automatically imports your recipes and builds your cookbook, saving you hours of typing and formatting. Once you're finished, download your cookbook as a PDF and print it at home or at a local print shop without waiting for shipping.",
       },
       {
-        question: "Can I include handwritten family recipes?",
+        question: "Can I include handwritten recipes?",
         answer:
-          "Yes! Ask relatives to send photos of their recipe cards, cookbook pages or handwritten notes. RecipePrinter automatically imports and formats them into editable recipes.",
+          "Yes! Ask family or friends to send photos of their recipe cards, cookbook pages or handwritten notes. RecipePrinter automatically imports and formats them into editable recipes.",
         links: [
           { href: "/handwritten-recipes-to-cookbook", label: "Turn handwritten recipes into a cookbook" },
         ],
@@ -4062,7 +4056,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Yes! Once you've downloaded your cookbook, you can print as many copies as you'd like without paying RecipePrinter for each copy.",
       },
       {
-        question: "Can I add more family recipes after Christmas?",
+        question: "Can I add more recipes after Christmas?",
         answer:
           "Absolutely! Your recipes and cookbooks stay saved, even after you cancel Studio. You can continue editing your recipes and resubscribe whenever you're ready to update your cookbook design or download a new copy.",
       },
