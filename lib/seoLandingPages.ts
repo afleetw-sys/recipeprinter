@@ -15,7 +15,6 @@ import {
   PRO_INCLUDES_PHRASE,
   PRO_PRICE_SENTENCE,
   PRO_SHORT_PHRASE,
-  SEASONAL_THEMES_PHRASE,
   GIFT_COOKBOOK_PRICE,
   STUDIO_LIVE,
   STUDIO_ANY_SIZE_SENTENCE,
@@ -235,6 +234,9 @@ export type SeoLandingPage = {
   ledeLinks?: { phrase: string; href: string }[];
   /** A second, shorter paragraph straight under `lede`. */
   ledeAfter?: string;
+  /** One small line under the lede naming what recipes can be imported from
+      (components/seo/HeroImportTypes). */
+  heroImportTypes?: boolean;
   /** Added to /print by every "start a cookbook" button on a `startsCookbook`
       page, e.g. `?add=paprika` to open the new book's Add recipes on the
       Paprika export (see app/print/page.tsx). */
@@ -243,6 +245,9 @@ export type SeoLandingPage = {
       cookbook page (components/seo/CookbookProof), for a page whose visitor
       arrives with a different starting point than links and photos. */
   proofFirstReason?: { title: string; text: string };
+  /** Leave out the "Why RecipePrinter" reasons and photo, keeping only the
+      customer quote that follows them. */
+  proofQuoteOnly?: boolean;
   /** One-sentence subtitle under the how-to section's heading. Renders only
       alongside `howTo` — nothing on its own if that's unset. */
   intro?: string;
@@ -2943,7 +2948,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "cookbook-maker",
-    contentUpdated: "2026-12-06",
+    contentUpdated: "2026-12-14",
     copyReviewed: "2026-10-06",
     imagesReviewed: "2026-10-06",
     primaryKeyword: "cookbook maker",
@@ -2972,16 +2977,17 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     intent: "Organization SEO",
     startsCookbook: true,
     layout: "capture-first",
-    heroImage: "bound-cookbook",
+    heroImage: "cookbook-table-photo",
+    proofQuoteOnly: true,
     importSubmitLabel: "Start a cookbook",
-    // Round 1, R1-05: what the button does, said under it.
-    importHint: "Opens the cookbook builder. Add your first recipe from a link, photo or screenshot.",
-    title: "Online Cookbook Maker That Skips the Retyping",
+    importHint: "Preview your cookbook for free.",
+    title: "Online Cookbook Maker with Automatic Recipe Imports",
     description:
-      whenStudio(`Paste links, screenshots or photos of handwritten cards and they're laid out as your own cookbook. Try it free; ${COOKBOOK_PRICE_FALLBACK} covers every recipe, copy and edit.`, `Paste links, screenshots or photos of handwritten cards and they're laid out as your own cookbook. Design it and download it with RecipePrinter Studio.`),
+      "Create a personalized cookbook with automatic recipe imports, formatted recipe pages, custom covers, chapters and a table of contents built for you.",
     h1: "Online cookbook maker",
     lede:
-      "Bring recipes in from websites, screenshots, apps, or handwritten cards without retyping them, organize them into chapters, design the cover, and download a print-ready PDF of your cookbook.",
+      "All you need are your recipes. RecipePrinter automatically imports them, lays out your cookbook and takes care of everything from the cover to the page numbers.",
+    heroImportTypes: true,
     // The cookbook hub. /features links here once instead of showing every
     // cookbook page as an equal chip, and "Cookbook guides" hands the visitor
     // on to the page for the book they're making. Kept to the five guides a
@@ -3000,124 +3006,89 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howToHeading: "How the cookbook maker works",
     howTo: [
       {
-        name: "Add recipes from anywhere",
-        text: "Add recipe links, screenshots, handwritten cards, pasted text, or recipes from apps, and each one becomes an editable recipe, no retyping needed.",
+        name: "Start with your favorite recipes",
+        text: "From Grandma's handwritten cards to recipes you saved on Instagram, add them as you find them and we'll handle the formatting.",
       },
       {
-        name: "Build chapters",
-        text: "Create and name chapters, put them in order, and move recipes between them as your book takes shape.",
+        name: "Bring it all together",
+        text: "Group your recipes into chapters, from everyday dinners to family favorites, and arrange them however you like.",
       },
       {
-        name: "Edit every recipe and page",
-        text: "Fix any recipe, add notes and photos, and rearrange as you go, while the table of contents and page numbers update on their own.",
+        name: "Make it look like yours",
+        text: "Choose a design, create your cover and add personal photos and notes. We'll keep the page layouts and numbering in order.",
       },
       {
-        name: "Download a print-ready cookbook PDF",
-        text: "Download the finished file, then make copies at home or have a shop bind it into a book.",
+        name: "Get your cookbook in print",
+        text: "Download your cookbook as a print-ready PDF and make copies for yourself, your family or anyone you'd like to share it with.",
       },
     ],
     featureSections: [
       {
-        heading: "Links, photos, and screenshots become recipes, without retyping",
+        heading: "From handwritten cards to online favorites",
         image: "addrecipes-cookbook",
         body:
-          "Start with the recipes you have today and add the rest as you find them. Each link, photo, handwritten card, screenshot, or pasted recipe comes in with its ingredients and steps already filled in, ready to edit as the book comes together.",
-        afterBody:
-          "That makes it easy to bring recipes from completely different places together in one consistent book.",
+          "RecipePrinter automatically pulls ingredients and instructions from recipe links, handwritten cards, screenshots and recipe apps. Every imported recipe becomes editable, so you can make corrections, add family notes or include your own photos.",
       },
       {
-        heading: "A cookbook designer where the layout is already done",
-        image: "cookbook-cover-wide",
+        heading: "A cookbook that puts itself together",
+        image: "organize-cookbook",
         body:
-          `Choose from more than a dozen themes, from clean and modern to a cream-stock keepsake look, plus seasonal themes: ${SEASONAL_THEMES_PHRASE}. The theme carries through the cover, chapter openers, and every recipe page.`,
-        afterBody: [
-          whenStudio(
-            "Then make it yours. Change the theme's colors and fonts, turn the paper tint on or off, and pick one text size for the whole book. All of it is included with the cookbook, no Pro needed.",
-            "Then make it yours. Change the theme's colors and fonts, turn the paper tint on or off, and pick one text size for the whole book. RecipePrinter Studio includes all of it.",
-          ),
-          "Add your own cover photo and title, and give each chapter opener its own photo. On a computer, drag any photo to frame it. Switch themes at any point and every page rearranges to fit, with nothing to lay out by hand.",
-        ],
+          "Your recipes are automatically arranged into pages, with a cover, table of contents and page numbers. Add recipes, rearrange chapters or make changes without having to redesign the rest of your book.",
       },
       {
-        heading: whenStudio("Pay for the book once, print as many copies as you want", "Print as many copies as you want"),
-        image: "print-cookbook",
+        heading: "Make every page your own",
+        image: "dedication-page",
         body:
-          "You get the finished cookbook files, not one printed copy. Download US Letter for a home printer, a 3-ring binder or a copy shop's spiral binding. Or pick Lulu (coil-bound or hardcover, US Letter) or Blurb (8 × 10 hardcover), and the cover comes as its own file, the way those printers want it.",
+          "Choose from over a dozen cookbook themes, customize colors and fonts, design your cover and personalize each chapter. Add family photos, recipe notes and stories to make your cookbook more than just a collection of recipes.",
       },
       {
-        heading: whenStudio(`Preview it free, then pay ${COOKBOOK_PRICE_FALLBACK} to download or add more`, `Every recipe you want, one Studio price`),
-        image: "printed-cookbook",
-        imageAlt: "A finished spiral-bound cookbook open to a formatted recipe and food photograph.",
+        heading: "Choose how your cookbook is printed",
+        image: "spiral-and-binder",
         body:
-          whenStudio(`Preview your cookbook free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay ${COOKBOOK_PRICE_FALLBACK} to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and download updated copies anytime at no extra cost.`, `Start a cookbook and see your recipes as real pages. RecipePrinter Studio is the same price whether your book holds 20 recipes or 500, and lets you design your cover, chapters and pages, download the PDF, and download updated copies whenever you like.`),
+          "From a simple recipe binder to a professionally bound hardcover, download your cookbook as a print-ready PDF in your preferred size. Print at home or choose a printing service that fits your budget, with no additional fees from RecipePrinter for each copy.",
       },
     ],
     faqHeading: "Cookbook maker questions",
     faqs: [
       {
         question: "Can I create a cookbook online for free?",
-        answer: whenStudio(`Building and previewing a cookbook is free, right in your browser, with up to ${FREE_COOKBOOK_RECIPES} recipes. When you're ready to download it, print it, or add more recipes, it's ${COOKBOOK_PRICE_FALLBACK} for that cookbook.`, `You can start a cookbook right in your browser and preview your own recipes as pages. Designing and downloading it is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_MONTHLY_PROMISE}`),
-      },
-      {
-        question: "What can I import into the cookbook maker?",
         answer:
-          "Recipe links from any website, photos and screenshots, handwritten recipe cards, pasted text, and recipes saved in Paprika or CookPilot. Each one comes in as a recipe you can edit.",
-      },
-      {
-        question: "Can I organize recipes into chapters?",
-        answer:
-          "Yes. Add and rename chapters, reorder them, and move recipes between sections as the cookbook changes.",
-      },
-      {
-        question: "Does it create a table of contents and page numbers?",
-        answer:
-          "Yes. RecipePrinter builds the table of contents and page numbers from the cookbook's current recipe and chapter order.",
-      },
-      {
-        question: "What sizes can I print?",
-        answer:
-          "US Letter for printing at home or at a copy shop, US Letter for a coil-bound or hardcover book from Lulu, and 8 × 10 for a Blurb hardcover.",
-      },
-      {
-        question: "Does it make a cover for a print service?",
-        answer:
-          "Yes. Pick Lulu or Blurb when you download and the cover comes as its own file. A hardcover's cover is made to the size and spine width the printer gives you.",
-      },
-      {
-        question: "Can I customize the cookbook cover?",
-        answer:
-          "Yes. You can edit the cover title and choose its design and image.",
-      },
-      {
-        question: "Does RecipePrinter print and ship the book?",
-        answer:
-          "RecipePrinter doesn't print or ship books. It makes the print-ready files, and you choose who prints them: at home, at a copy shop, or with Lulu or Blurb, which print, bind and ship the book to you.",
-      },
-      {
-        question: "Do I need RecipePrinter Pro?",
-        answer:
-          whenStudio(`No. Cookbook purchases and RecipePrinter Pro are separate. Pro is for printing recipes: ${PRO_SHORT_PHRASE}. It doesn't unlock a cookbook's download or recipes beyond the ${FREE_COOKBOOK_RECIPES}-recipe free preview.`, `Not for a cookbook: cookbooks are RecipePrinter Studio, which includes everything in Pro. Pro is for printing recipes: ${PRO_SHORT_PHRASE}.`),
+          `Yes! You can add recipes and preview your cookbook for free, including automatically formatted recipe pages, a cover and a table of contents. RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month, unlocks unlimited recipe imports, full cookbook customization and PDF downloads.`,
       },
       {
         question: "How much does the cookbook maker cost?",
         answer:
-          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Editing is free before and after, and downloading an updated copy costs nothing extra.`, `RecipePrinter Studio is ${STUDIO_PRICE_SENTENCE}. It's the full cookbook designer: you design the cover, chapters and page layouts, and download the print-ready PDF as often as you like. ${STUDIO_ANY_SIZE_SENTENCE}`),
+          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes everything you need to design and download your cookbooks. You only need to stay subscribed while you're working on your books, and we'll even remind you to downgrade or cancel when you download your finished cookbook.`,
       },
       {
-        question: whenStudio("Can I edit my cookbook after I buy it?", `Can I keep editing my cookbook?`),
+        question: "What types of recipes can I import?",
         answer:
-          whenStudio("Yes. After purchasing a cookbook, you can continue editing that cookbook and download updated versions later.", `Yes. Your cookbook stays saved in your account, and you can add and edit its recipes any time. Changing its cover, chapters or layout, or downloading an updated copy, takes Studio.`),
+          "Import recipes from websites, social media, handwritten cards, photos, screenshots, text and apps like Paprika and CookPilot. Every imported recipe is automatically formatted and fully editable.",
       },
       {
-        question: "Can I use my own cover or chapter page designs?",
+        question: "How many recipes can I add to my cookbook?",
         answer:
-          "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
+          "Studio includes unlimited recipe imports, so you can create a cookbook with hundreds of recipes without paying per recipe or page.",
       },
       {
-        question: "Can I give someone a cookbook to make themselves?",
+        question: "Can I use my own cover and chapter page designs?",
         answer:
-          "Yes. A cookbook gift card lets them build a book from their own recipes whenever they're ready. You print the card or text it to them, and it never expires.",
-        links: [{ href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
+          "Yes! You can personalize your cover and chapter pages with your own titles, photos, colors and fonts. You can also upload a complete design as a full-page image.",
+      },
+      {
+        question: "What cookbook sizes and printing formats are available?",
+        answer:
+          "RecipePrinter provides print-ready PDFs for home printing, recipe binders, spiral-bound books and professional hardcover printing. Choose from available printing presets, including formats for Lulu and Blurb, with separate cover files where required.",
+      },
+      {
+        question: "Does RecipePrinter print and ship cookbooks?",
+        answer:
+          "RecipePrinter creates the print-ready files so you can choose where and how your cookbook is printed. Print it at home, take it to a local print shop or use an online printing service. You can print as many copies as you like without purchasing each copy through RecipePrinter.",
+      },
+      {
+        question: "What happens to my cookbook if I cancel Studio?",
+        answer:
+          "Your recipes and cookbooks stay saved, and any PDFs you've downloaded are yours to keep. You can still edit your recipes and use all free features. Resubscribe to Studio whenever you're ready to customize your cookbook or download an updated version.",
       },
     ],
     links: [

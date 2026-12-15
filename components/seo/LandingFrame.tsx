@@ -118,6 +118,7 @@ export function LandingHero({
   h1,
   lede,
   ledeAfter,
+  belowLede,
   actions,
   banner,
   note,
@@ -133,6 +134,8 @@ export function LandingHero({
   lede: ReactNode;
   /** A second, shorter paragraph under `lede`, set the same. */
   ledeAfter?: ReactNode;
+  /** A block of its own under the lede, before `actions`. */
+  belowLede?: ReactNode;
   actions?: ReactNode;
   /** A one-line notice above the hero, under the breadcrumb, at the full
       content width (a promo banner). Inline, not pinned: it scrolls away
@@ -238,6 +241,7 @@ export function LandingHero({
           {ledeAfter}
         </p>
       )}
+      {belowLede}
       {/* Full width when centred, so an import box in it can be as wide as
           its own cap says (the features page's matches the homepage's); a
           button in it is still centred by the column's text-center. */}

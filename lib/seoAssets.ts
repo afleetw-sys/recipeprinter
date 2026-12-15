@@ -205,6 +205,16 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     alt:
       "A finished spiral-bound cookbook open to a Greek chicken souvlaki recipe and full-page food photograph.",
   },
+  // The homepage holiday banner's photo (components/HolidayCookbookBanner):
+  // the printed book on a real table, portrait, so a 4:3 hero keeps the band
+  // around the title plate.
+  "cookbook-table-photo": {
+    src: "/images/cookbook.jpeg",
+    width: 1600,
+    height: 2400,
+    alt: "A printed spiral-bound cookbook titled Our Family Cookbook, its cover a grid of home-cooked dishes, lying on a table.",
+    objectPosition: "50% 60%",
+  },
   // The same cover, whole, on a paper-coloured backdrop at 3:2, for the
   // feature slots that crop the portrait original top and bottom.
   "cookbook-cover-wide": {
