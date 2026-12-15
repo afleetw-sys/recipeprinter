@@ -139,7 +139,7 @@ live: the settings-panel e2e fix (PR 552) and the dropped-connection fix (PR 554
 
 **Scope:** roadmap row 8; `claude/release-5-identity-switch` (PR 501).
 
-**State (2026-12-14 19:10 UTC): every gate but the release slot holds.** The switch was to wait for a
+**Done 2026-12-14: PR 501 is live and its 2-hour report is clean.** Merged `b577931e` 20:44 UTC; Vercel refused that build (daily build limit), so it went live with PR 558 on top, `a62e6bef`, at 20:57 UTC (the live `/print` chunk carries `saveTargetFor`, checked with curl). Below is what came first. The switch was to wait for a
 week of a quiet shadow report (`book_identity_anomaly`, PR 509); that was an evidence gate, not a
 release slot, and Amelia approved releasing once it held (2026-12-10).
 
@@ -157,9 +157,15 @@ release slot, and Amelia approved releasing once it held (2026-12-10).
    the Keychain, and staging's Vercel protection blocks a script browser.
 4. **Anomalies still 0:** none since PR 509 went live, none in the last day (PostHog, read-only).
 
-**Next:** merge PR 501 alone once release B's 2-hour report (about 20:45 UTC) is clean, then its
-2-hour and next-day reports (`node scripts/reliability-report.mjs 1`, plus `book_identity_anomaly`).
-**Proceeds without Amelia** (approved 2026-12-10).
+5. **Released alone after release B's clean 2-hour report.** 501's 2-hour report (23:00 UTC,
+   `reliability-report 1` plus reads from 20:57 UTC): 0 failed saves, downloads, crash screens;
+   0 uncaught errors since the deploy (1 in the day, before it, vs 4); 0 `book_identity_anomaly`
+   since the deploy and since PR 509; 104 `/print` events from 9 people after it. 2 device backups
+   failed, both from one signed-out Android in-app WebView at 21:03 UTC with a 0 KB draft: storage
+   unavailable there, not quota, and not code 501 touches.
+
+**Next:** the next-day report (`node scripts/reliability-report.mjs 1` and the anomaly count) on
+2026-12-15, then row 8's week of `book_identity_anomaly` at zero and the 7-day report.
 
 ### 5. Parser (CookPilot)
 
@@ -188,9 +194,25 @@ callOpenAI` after 2c ships (destructive); the PARSER_ROADMAP §4.1 owner tracker
 `lib/importFailureReason.ts`, the R1 to R6 adoption prompts (CookPilot
 `RECIPEPRINTER_SESSION_PROMPTS.md`), roadmap row 42.
 
-**Proceeds without Amelia:** G9 (the debug inbox floods during an AI outage), with a test; R1 events;
-R2/R3 after parser release 3. **Needs Amelia:** whether to forward the client IP to CookPilot
-(row 42); whether to turn `METER_TICKETS` on.
+**State (2026-12-14, 22:00 UTC):**
+- **Parser release 3 adoption (R7): PR 562**, branch `claude/release3-adoption-b5c7ae`.
+  - A partial import lands and says once what's missing and where the rest may be. `completeness` is
+    never stored. `recipe_imported` carries `completeness`, `completenessMissing` and `completenessHint`.
+  - `recipe-in-video` and `recipe-in-photos` failures offer "Import a screenshot"; `login-required`,
+    `recipe-by-message` and `recipe-in-comments` offer "Paste the recipe".
+  - `ai-unavailable` shows our generic our-side sentence. The reason stays on `recipe_import_failed`
+    (`cookPilotReason`, bucket `backend_unavailable`).
+  - Checks: verify green. On staging (`83ce5390`, functions with release 3), the route passes
+    `completeness` through and the stored copy has none. The partial and failure UI was checked
+    locally with canned answers.
+  - Merges after release 5's 2-hour report (about 22:57 UTC), then gets its own 2-hour report.
+- **G9: PR 564 (draft)**, branch `claude/g9-outage-debug-inbox`. `ai-unavailable` and `ai-busy`
+  failures stay out of the debug inbox; test `lib/outageDebugInbox.test.ts`, written first. Merges
+  once release 2c is on staging.
+
+**Proceeds without Amelia:** the above; R1 events; R2/R3 (release 3 is what makes `final` honest).
+**Needs Amelia:** whether to forward the client IP to CookPilot (row 42); whether to turn
+`METER_TICKETS` on.
 
 ### 7. Environments, staging and the repository
 
@@ -204,11 +226,10 @@ Moving the main checkout onto production (roadmap row 46's steps; everything is 
 branches) once no session has it as its folder.
 **Needs Amelia:** deleting any worktree or branch, including the main checkout's backup branches.
 
-**Found 2026-12-14 (WS 4):** `npm run seed:staging` fails at its "nearly full" book: the 2,000-recipe
-`content/main` is 2.4 MB, past Firestore's 1 MB document limit, so the seed stops after writing that
-book's parent. The parser-release account now holds `seed-cookbook-full` with no content, and no
-legacy-inline or stashed-cookbook books. Fix the seed (split content as the app does, or size the
-book to the guard's real stored limit) and re-run it.
+**Done 2026-12-14:** `npm run seed:staging` writes a book past one document the way the app saves it
+(`content/part-0` … `part-3`, parent at `contentVersion: 3`), then reads every book back. Re-run
+against staging: all six seed books whole in the parser-release account, the nearly full one at
+2,024 recipes. The backup-restore drill passed on staging (roadmap row 3, firestore-recovery.md).
 
 ### 8. Product work in flight
 
