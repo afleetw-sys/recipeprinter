@@ -421,6 +421,7 @@ async function parseSuppliedHtml(
   headers: Headers,
   html: string,
   deadline: Deadline,
+  seen: ParserSeen,
   importId?: string,
 ): Promise<SuppliedHtmlOutcome> {
   const endpoint = process.env.COOKPILOT_SUPPLIED_HTML_PARSER_URL?.trim();
@@ -467,6 +468,7 @@ async function parseSuppliedHtml(
   const data = (await response.json().catch(() => null)) as
     | { verdict?: PageVerdict }
     | null;
+  noteParserVersion(seen, data);
 
   if (response.ok) {
     const recipes = adaptCookPilotRecipes(data, url.toString());
@@ -481,6 +483,7 @@ async function parseWithCookPilotServer(
   url: string,
   hostname: string,
   deadline: Deadline,
+  seen: ParserSeen,
   importId?: string,
 ): Promise<CookPilotServerOutcome> {
   const endpoint = process.env.COOKPILOT_RECIPE_PARSER_URL?.trim();
@@ -530,6 +533,7 @@ async function parseWithCookPilotServer(
   }
 
   const data = (await response.json().catch(() => null)) as unknown;
+  noteParserVersion(seen, data);
   if (response.ok) {
     const recipes = adaptCookPilotRecipes(data, url);
     if (recipes.length > 0) return { kind: "recipes", recipes };
@@ -609,6 +613,21 @@ function importIdFrom(request: Request): string | undefined {
   return value && /^[A-Za-z0-9_-]{1,64}$/.test(value) ? value : undefined;
 }
 
+/**
+ * Which build of the shared parser answered this request (`parserVersion` on
+ * CookPilot's link endpoints), for the import's events (CookPilot R1). Kept per
+ * request and sent back as a header, beside `Server-Timing`, so no answer's
+ * body has to carry it.
+ */
+interface ParserSeen {
+  parserVersion?: string;
+}
+
+function noteParserVersion(seen: ParserSeen, data: unknown): void {
+  const version = (data as { parserVersion?: unknown } | null)?.parserVersion;
+  if (typeof version === "string" && /^[A-Za-z0-9._-]{1,64}$/.test(version)) seen.parserVersion = version;
+}
+
 /** Whether this function instance has answered a parse before (see lib/server/serverTiming). */
 let servedBefore = false;
 
@@ -620,16 +639,18 @@ let servedBefore = false;
 export async function POST(request: Request) {
   const timing = startRouteTiming(!servedBefore);
   servedBefore = true;
-  const response = await handleParse(request, timing);
+  const seen: ParserSeen = {};
+  const response = await handleParse(request, timing, seen);
   try {
     response.headers.set("Server-Timing", timing.header());
+    if (seen.parserVersion) response.headers.set("X-Parser-Version", seen.parserVersion);
   } catch {
     /* The answer goes out without its timing, never the other way round. */
   }
   return response;
 }
 
-async function handleParse(request: Request, timing: RouteTiming): Promise<Response> {
+async function handleParse(request: Request, timing: RouteTiming, seen: ParserSeen): Promise<Response> {
   // Started before anything else, because the clock this is shadowing — the
   // platform's — starts at invocation too.
   const deadline = requestDeadline(REQUEST_BUDGET_MS);
@@ -711,7 +732,7 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
     await timing.span("validate", () => validatePublicHttpUrl(url));
 
     const cookPilot = await timing.span("cookpilot", () =>
-      parseWithCookPilotServer(url.toString(), url.hostname, deadline, importId),
+      parseWithCookPilotServer(url.toString(), url.hostname, deadline, seen, importId),
     );
     if (cookPilot.kind === "recipes") {
       return NextResponse.json({ success: true, recipes: cookPilot.recipes } satisfies ParseResponse);
@@ -772,7 +793,7 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
       // parser classifies it now; a prefix is all the fingerprints ever read.
       const prefix = await timing.span("fetch", () => readBodyPrefix(response));
       const classified = await timing.span("supplied", () =>
-        parseSuppliedHtml(url, response.status, response.headers, prefix, deadline, importId),
+        parseSuppliedHtml(url, response.status, response.headers, prefix, deadline, seen, importId),
       );
       const verdict: PageVerdict =
         classified.kind === "verdict" ? classified.verdict : { kind: "none" };
@@ -816,7 +837,7 @@ async function handleParse(request: Request, timing: RouteTiming): Promise<Respo
 
     const html = await timing.span("fetch", () => readHtmlWithLimit(response));
     const shared = await timing.span("supplied", () =>
-      parseSuppliedHtml(url, response.status, response.headers, html, deadline, importId),
+      parseSuppliedHtml(url, response.status, response.headers, html, deadline, seen, importId),
     );
 
     if (shared.kind === "recipes") {

@@ -80,8 +80,8 @@ export async function fetchLinkedPdf(url: string): Promise<File> {
 }
 
 export type PdfImportInput =
-  | { kind: "text"; ocrText: string; preview?: string }
-  | { kind: "pages"; images: string[] };
+  | { kind: "text"; ocrText: string; preview?: string; pageCount: number }
+  | { kind: "pages"; images: string[]; pageCount: number };
 
 let pdfjsPromise: Promise<PdfJs> | null = null;
 
@@ -198,14 +198,14 @@ export async function readPdfForImport(
     }
     const ocrText = pages.filter(Boolean).join("\n\n").slice(0, MAX_PDF_TEXT_CHARS).trim();
     if (ocrText.replace(/\s/g, "").length >= MIN_TEXT_CHARS) {
-      return { kind: "text", ocrText, preview };
+      return { kind: "text", ocrText, preview, pageCount: doc.numPages };
     }
 
     const images: string[] = [];
     for (let n = 1; n <= Math.min(doc.numPages, MAX_SCANNED_PAGES); n += 1) {
       images.push(await renderPage(n === 1 ? first : await doc.getPage(n), PAGE_LONG_EDGE));
     }
-    return { kind: "pages", images };
+    return { kind: "pages", images, pageCount: doc.numPages };
   } catch (err) {
     if (err instanceof ImportError) throw err;
     throw new ImportError("We couldn't read that PDF. Try saving it again, or use a screenshot of the recipe.", "decode_failed");

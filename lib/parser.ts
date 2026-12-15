@@ -444,6 +444,9 @@ async function parseUrlLocally(
         routeMs: Math.round(performance.now() - sentAt),
         ...routeTimingFrom(response.headers?.get("server-timing") ?? null),
       });
+      // Which parser build answered (CookPilot R1), for the same events.
+      const parserVersion = response.headers?.get("x-parser-version");
+      if (parserVersion) noteImportTiming(importId, { parserVersion });
     } catch {
       /* No timing for this import. */
     }

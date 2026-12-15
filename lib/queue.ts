@@ -46,7 +46,14 @@ import {
   type MeteredMethod,
   type Reservation,
 } from "@/lib/importMeter";
-import { nextImportIndex, openImportTiming, takeImportTiming, type ImportTiming } from "@/lib/importTiming";
+import {
+  nextImportIndex,
+  noteImportTiming,
+  openImportTiming,
+  takeImportTiming,
+  type ImportFileKind,
+  type ImportTiming,
+} from "@/lib/importTiming";
 import { keepImportedRecipes } from "@/lib/recipeLibrary";
 import { completenessFields, completenessOf, partialImportNote, takeCompleteness } from "@/lib/importCompleteness";
 import { tryInsteadFor } from "@/lib/importFailureReason";
@@ -943,7 +950,9 @@ export function useQueueState() {
       // `url` is the submitted link, set by the two URL callers and by nobody
       // else. It is separated out below rather than read straight off `origin`
       // because the outcome events spread `origin` wholesale — see `outcome`.
-      origin: { source: ImportMethod; hostname?: string; url?: string },
+      // `fileKind` and `pageCount`: what an image import was handed (a PDF's
+      // kind is noted once it is read, lib/importTiming).
+      origin: { source: ImportMethod; hostname?: string; url?: string; fileKind?: ImportFileKind; pageCount?: number },
       // A URL parse can yield several recipes (a "roundup" page); image/text parses
       // yield one. A multi result lands the first recipe on this item and blooms the
       // rest into their own ready items — see below.
@@ -1142,7 +1151,7 @@ export function useQueueState() {
         // Watch for the cook rewriting it, the sign this "success" read the
         // recipe wrong (lib/importCorrections). Against the printable form,
         // the same one their edits arrive in.
-        if (opts?.failedText) noteImported(id, origin.source, opts.failedText, printableRecipe(first));
+        noteImported(id, origin.source, opts?.failedText ?? "", printableRecipe(first), parseTiming.fileKind ?? origin.fileKind);
         if (kept.length < allowed.length) {
           reportProjectFull(recipes.length, kept.length);
         } else if (!singleRecipeOnlyRef.current && kept.length < recipes.length) {
@@ -1291,6 +1300,7 @@ export function useQueueState() {
     async (id: string, file: File, opts: AddImportOptions | undefined, failedImages: Array<Blob | string>) => {
       const { readPdfForImport } = await import("@/lib/pdfImport");
       const input = await readPdfForImport(file, (preview) => setImportPreview(id, preview));
+      noteImportTiming(id, { fileKind: input.kind === "text" ? "pdf-text" : "pdf-scan", pageCount: input.pageCount });
       const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
       if (input.kind === "text") {
         if (input.preview) failedImages.push(input.preview);
@@ -1409,7 +1419,7 @@ export function useQueueState() {
       // Failure captures are images (their storage path is .jpg), so a PDF
       // that can't be opened leaves none, and a read one leaves its pages.
       const failedImages: Array<Blob | string> = [];
-      void runParse(id, { source: "image" }, () => readPdfRecipes(id, file, opts, failedImages), {
+      void runParse(id, { source: "image", fileKind: "pdf" }, () => readPdfRecipes(id, file, opts, failedImages), {
         failedImages,
         meterExempt: opts?.meterExempt,
       }).finally(() => releaseImportPreview(id));
@@ -1449,7 +1459,7 @@ export function useQueueState() {
         importContextRef.current?.context === "cookbook" ? storeImportedPhoto(files[0]) : undefined;
       void runParse(
         id,
-        { source: "image" },
+        { source: "image", fileKind: "photo", pageCount: files.length },
         async () => {
           const images = await prepareImageDataUrls(files);
           failedImages.splice(0, failedImages.length, ...images);
@@ -1473,7 +1483,7 @@ export function useQueueState() {
         importContextRef.current?.context === "cookbook" ? storeImportedPhoto(images[0]) : undefined;
       void runParse(
         id,
-        { source: "image" },
+        { source: "image", fileKind: "photo", pageCount: images.length },
         async () => {
           const forCookbook = photosForCookbook(cookbookModeRef.current, importContextRef.current, opts);
           return withImportedPhoto(await parseImages(images, { forCookbook, importId: id }), storedPhoto);
