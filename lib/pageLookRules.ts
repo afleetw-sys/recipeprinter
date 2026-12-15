@@ -47,7 +47,16 @@ export function partScaleOf(style: ElementStyle | undefined, bookScale: number):
 export type PageElementStyles = Record<string, ElementStyle>;
 
 /** The elements of a recipe page. The pagination budget reads these. */
-export type RecipeElement = "title" | "notes" | "facts" | "source" | "ingredients" | "steps";
+export type RecipeElement =
+  | "title"
+  | "notes"
+  | "facts-values"
+  | "facts-labels"
+  | "byline-values"
+  | "byline-labels"
+  | "source"
+  | "ingredients"
+  | "steps";
 
 /** A stored size the app can draw, or undefined: kept inside the range and
     to three places, so a hand-edited document can't put 40x on a page. */

@@ -270,17 +270,17 @@ export function sourceLabel(recipe: Recipe): string | null {
   return printableSourceUrl(recipe.sourceUrl);
 }
 
-export function metaBits(recipe: Recipe): string[] {
-  const bits: string[] = [];
+/** The card's meta line, bit by bit: the time, then servings and oven each
+    with its label (the cook's own, or none: "4" for a removed "Serves"),
+    kept apart so each is sized as its own part. */
+export function metaParts(recipe: Recipe): Array<{ label?: string; value: string }> {
+  const bits: Array<{ label?: string; value: string }> = [];
   const time = formatRecipeTime(recipe.totalTime || recipe.cookTime || recipe.prepTime);
-  if (time) bits.push(time);
+  if (time) bits.push({ value: time });
   const serves = recipe.servings ?? recipe.yield;
-  // The cook's own label, or none at all ("4" for a removed "Serves").
-  const servesLabel = recipeLabel(recipe, "servings");
-  if (serves) bits.push(servesLabel ? `${servesLabel} ${serves}` : String(serves));
+  if (serves) bits.push({ label: recipeLabel(recipe, "servings") || undefined, value: String(serves) });
   const oven = formatOvenTemp(recipe.ovenTemp);
-  const ovenLabel = recipeLabel(recipe, "oven");
-  if (oven) bits.push(ovenLabel ? `${ovenLabel} ${oven}` : oven);
+  if (oven) bits.push({ label: recipeLabel(recipe, "oven") || undefined, value: oven });
   return bits;
 }
 

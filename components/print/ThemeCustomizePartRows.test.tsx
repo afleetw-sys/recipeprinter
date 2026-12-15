@@ -15,7 +15,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-const PARTS = ["title", "notes", "facts", "source", "ingredients-headings", "ingredients", "steps-headings", "steps"];
+const PARTS = ["title", "notes", "facts-values", "facts-labels", "source", "ingredients-headings", "ingredients", "steps-headings", "steps"];
 
 describe("Customize theme's Fine-tune sizes rows", () => {
   // A part set off its default on a free recipe card gets a crown. The crown
