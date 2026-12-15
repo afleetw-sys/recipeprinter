@@ -43,26 +43,27 @@ source of truth for the parser, linked here and not copied.
 |---|---|---|---|
 | 1 | ~~Monitor secrets~~ | 1 | **Done** 2026-12-14: PostHog key set by Amelia; healthchecks.io dropped (her call: hourly runs and a heartbeat service are more than this product needs) |
 | 2 | ~~Monitor PR~~ (monitor #1) | 1 | **Done** 2026-12-14: merged; reliability once a day over every signal; branch runs passed. Amelia confirms the alert-test email arrived |
-| 3 | OpenAI Development key into the local env files; then revoke "Test for custom design" | 2 | **Needs Amelia** |
-| 4 | Approve the IAM deny on production secrets; a session applies and verifies it | 2 | **Needs Amelia** (approval and a temporary role), then Ready |
-| 5 | Main checkout `.env.local` to staging; admin key files revoked or moved | 2 | **Needs Amelia** |
+| 3 | ~~Development OpenAI key~~ | 2 | **Done** 2026-12-14: in every local env file (Keychain `openai-development`). Amelia may revoke "Test for custom design" |
+| 4 | ~~IAM deny on production secrets~~ | 2 | **Dropped** 2026-12-14: Deny Admin needs an organization and `cookpilot-bbecb` has none; a no-secrets identity was declined (row 43) |
+| 5 | ~~Local env files to staging; admin key files~~ | 2 | **Done** 2026-12-14: main `.env.local` holds only the dev key, worktree copies removed, PostHog key in the Keychain (PR 559); admin keys were already revoked (row 22) |
 | 6 | Skew Protection on | 3 | **Needs Amelia** (one Vercel setting) |
 | 7 | ~~Merge PR 545~~ | 3, 8 | **Done**: merged 2026-12-14 15:28 UTC, live `79e95129` |
 | 8 | ~~RP release A~~: production guard, G1 outage fix, analytics, staging-token doc (PR 547) | 3 | **Done and healthy**: live `716b76da` 16:23 UTC; 2-hour report 18:26 UTC: 0 failed saves, downloads, crash screens; uncaught 4 (known kinds) vs 3; web vitals and plan choice arriving; a Studio purchase went through |
-| 9 | ~~RP release B~~: stale-build recovery (PR 550) | 3 | **Live** `e5c0a9b4` 18:43 UTC 2026-12-14. 2-hour report due about 20:45 UTC; next-day: the "reading 'call'" count falls |
+| 9 | ~~RP release B~~: stale-build recovery (PR 550) | 3 | **Done and healthy**: 2-hour report 20:45 UTC 2026-12-14 clean (0 failed downloads, saves, backups, crash screens; uncaught 3 vs 4). Next day: the "reading 'call'" count falls |
 | 10 | PR 501: rebase onto production, verify, staging rehearsal, anomalies still 0, ship alone | 4 | **Done and healthy**: merged `b577931e` 20:44 UTC; its build hit the Vercel daily limit, so it went live with PR 558 as `a62e6bef` 20:57 UTC; 2-hour report 23:00 UTC: 0 failed saves, downloads, crash screens; 0 uncaught since the deploy; 0 `book_identity_anomaly`; 2 device backups failed from one signed-out Android WebView (storage unavailable, not 501) |
 | 11 | ~~CookPilot docs merges~~ #14, #16, #19, #20 | 5 | **Done** 2026-12-14: `main` records parser release 1 and the final spending decisions. #17 and #18 rebase onto it |
 | 12 | Parser release 1: 48-hour check 2026-12-16, 7-day check 2026-12-21, recorded in PARSER_ROADMAP §1.7. The 3 photo failures after its release are explained (row 50): not the parser | 5 | Ready on those dates |
-| 13 | Release 2c (pushed, no PR): rebase against #18, full jest, staging, release check; production deploy with the credential rotation | 5, 2 | Ready to staging. Production waits on action 3 and Amelia's restricted production key |
-| 14 | Releases 2a and 3 through staging and production (one at a time; 3 and 2c rebase on each other) | 5 | Ready (approved releases); M6 to M8 need Amelia only if a release changes those paths |
+| 13 | Release 2c, AI cost protection (CookPilot #23) | 5, 2 | **Live** 2026-12-15 00:25 UTC (parser; function groups after). `RECIPEPRINTER_PARSER_SECRET_NEXT` created in both projects; TTL on `aiSpend.expiresAt` set. **Open, Amelia:** the restricted production OpenAI key, then the Vercel parser-secret switch and retiring the old values ("Rotating the production OpenAI key" below) |
+| 14 | ~~Releases 2a and 3~~ | 5 | **Live** 2026-12-14, production checks passed (14/14). 2a's cold-start check with the 48-hour checks on 2026-12-16. RP side of 3 is PR 562 (live 23:01 UTC) |
 | 15 | Customer cancel before **2026-12-19 12:44 ET** (row 39) | — | **Needs Amelia** |
 | 16 | ~~Re-sync `origin/staging` with production~~ (row 47) | 7 | **Done**: staging holds every production commit (checked 18:45 UTC 2026-12-14) |
-| 17 | G9 debug inbox during an AI outage, with a test (row 42) | 6 | **Built**: PR 564 (draft), test first; merges once 2c is on staging. Parser release 3 adoption (R7): PR 562, staging checked, merges after release 5's 2-hour report |
-| 18 | Backup-restore drill on staging (row 3) | 7 | Ready |
+| 17 | G9 debug inbox during an AI outage (row 42) | 6 | **Ready**: PR 564 out of draft, merges after PR 562's 2-hour report |
+| 18 | ~~Backup-restore drill~~ (row 3) | 7 | **Done** 2026-12-14: restored in about 9 minutes on staging (PR 563); production has daily backups 12-10 to 12-14, all READY. Seed script fixed |
 | 19 | Pricing announcement, partner terms text, replay vs privacy page, real-iPhone first-print check | 8 | **Needs Amelia** (rows 32, 23, 30, 10) |
 | 20 | Main checkout onto production, nothing lost (row 46 has the steps) | 7 | Ready once no session has the main checkout as its folder (8 did on 2026-12-14; closing the old conversations clears it) |
 | 21 | ~~Flaky WebKit e2e~~ (row 49) | 3 | **Done** 2026-12-14 |
 | 22 | ~~Outage alerts~~ (row 51) | 1 | **Closed, deferred** (Amelia, 2026-12-14): not open work; see row 51 |
+| 23 | RP side of the parser contract, CookPilot `RECIPEPRINTER_SESSION_PROMPTS.md`: **R1 first** (import events: `fileKind`, image corrections, `parserVersion`), then R2+R3 (`category`/`final`, `details`, `followLinks`), R4 fractions, R6 ingredient `line`; R5 is a proposal agreed in `RECIPEPRINTER_CONTRACT_PROPOSAL.md` before code. R7 done (PR 562). All CookPilot prerequisites live since release 1 | 6 | **Ready** (Amelia, 2026-12-15: RP owns these; a separate CookPilot session owns the parser roadmap) |
 
 **Independent of each other now:** 1, 3 to 6, 12 to 21 except 13's production step. **Chains:** 1 → 2; 9 →
 10; 3 (+ Amelia's restricted key) → 13's production step; 11 before 13 and 14 rebase.
