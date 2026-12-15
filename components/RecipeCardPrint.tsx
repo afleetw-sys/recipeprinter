@@ -421,7 +421,8 @@ function PosterArt() {
 }
 
 // Christmas: the artist's Santa hats in the foot's corner. One plain image
-// (public/images/christmas-hats.png, 3000px across the card), each hat placed
+// (public/images/christmas-hats-inset.png, 3000px across the card, the four
+// hats 0.1in inside the cut lines on a 4x6), each hat placed
 // and turned as the artist set it; the linen stock is the card's background in
 // print.css. A PNG, not the SVG it was: that drew each hat as a pattern fill,
 // and Chrome's PDF turns a pattern into a coarse bitmap, so the hats printed
@@ -429,7 +430,7 @@ function PosterArt() {
 function ChristmasHats() {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- fixed decorative art, not a photo to optimize
-    <img className="recipe-card__christmas-hats" src="/images/christmas-hats.png" alt="" aria-hidden />
+    <img className="recipe-card__christmas-hats" src="/images/christmas-hats-inset.png" alt="" aria-hidden />
   );
 }
 
