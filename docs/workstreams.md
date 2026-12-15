@@ -194,31 +194,29 @@ callOpenAI` after 2c ships (destructive); the PARSER_ROADMAP §4.1 owner tracker
 `lib/importFailureReason.ts`, the R1 to R6 adoption prompts (CookPilot
 `RECIPEPRINTER_SESSION_PROMPTS.md`), roadmap row 42.
 
-**State (2026-12-15, 01:15 UTC):**
-- **Parser release 3 adoption (R7): live.** PR 562 (`9fa24976`), production since 2026-12-14 23:01 UTC.
-  PR 561 went live 2 minutes later (23:03), so the report window holds both.
-  - A partial import lands and says once what's missing and where the rest may be. `completeness` is
-    never stored; `recipe_imported` carries `completeness`, `completenessMissing` and `completenessHint`.
-  - `recipe-in-video` / `recipe-in-photos` offer "Import a screenshot"; `login-required`,
-    `recipe-by-message` and `recipe-in-comments` offer "Paste the recipe". `ai-unavailable` shows our
-    generic sentence; the reason stays on `recipe_import_failed`.
-  - 2-hour report (23:01 to 01:01 UTC): 0 failed downloads, saves or crash screens; 1 uncaught error
-    (3 the day before); 2 device-backup failures from one person (0 before). Imports: 9 started, 9 landed, 0
-    failed (the 2 hours before: 5, 4, 1); all 9 carried `completeness: "complete"`.
-- **G9: PR 564.** `ai-unavailable` and `ai-busy` failures stay out of the debug inbox, still counted
-  on the event; test `lib/outageDebugInbox.test.ts`, written first. Checked against 2c's answer shapes
-  (CookPilot main bf1f4dd: `resource-exhausted`/429 and `unavailable`/503); `ai-busy` is only thrown
-  for photos and AI edits. Merges after 562's report, then its own 2-hour report.
-- **Queue after G9** (Next actions row 23; Amelia 2026-12-15: this session owns RP's side of the
-  prompts in CookPilot `Documentation/RECIPEPRINTER_SESSION_PROMPTS.md`, the CookPilot session owns the
-  parser roadmap; coordinate only through the roadmaps and `RECIPEPRINTER_CONTRACT_PROPOSAL.md`):
-  1. R1 events: PR 568 (`fileKind`/`pageCount`, image `recipe_import_corrected`, `parserVersion`).
-  2. R2 with R3: `category`/`final`, `details.vendor`/`status`, paste with `followLinks: false`.
-  3. R4 fractions, then R6 `line` at original scale.
-  4. R5: reply in `RECIPEPRINTER_CONTRACT_PROPOSAL.md` first; no code until both sides agree.
-  One release each (R2 and R3 together), each with its 2-hour report. AI outages stay generic to customers.
+**State (2026-12-15, 14:45 UTC):**
+- **Parser release 3 adoption (R7): live.** PR 562, production since 2026-12-14 23:01 UTC. Partial
+  imports say once what's missing; `recipe-in-video`/`recipe-in-photos` offer "Import a screenshot",
+  `login-required`/`recipe-by-message`/`recipe-in-comments` offer "Paste the recipe"; `ai-unavailable`
+  shows our generic sentence. 2-hour report clean (9 imports, 9 landed).
+- **G9: live.** PR 564, production since 2026-12-15 01:22 UTC. `ai-unavailable`/`ai-busy` stay out of
+  the debug inbox (`lib/outageDebugInbox.test.ts`). 2-hour report clean (8 imports, 8 landed); no
+  outage happened in the window, so the suppression itself is not yet seen in production.
+- **R1: live.** PR 568, with PR 566, production since 13:59/14:01 UTC. Import events carry
+  `fileKind`/`pageCount`, image corrections send `recipe_import_corrected` (no inbox row, no recipe
+  text), and link imports carry `parserVersion` (`X-Parser-Version`). Still to do: a HogQL count
+  grouped by `fileKind` once photo and PDF imports have come in.
+- **R2+R3, R4, R6: live** (Amelia 2026-12-15: release then fix, no 2-hour gaps). PR 571 (R4) 14:14,
+  PR 572 (R6) 14:16, PR 570 (R2+R3) 14:44 UTC. Checked on staging first: a paste with its own
+  recipe reads its own words, a link-only paste follows its link, a link import lands.
+  - R3's test: `lib/server/parseRouteCookPilotAnswers.test.ts` ("reads CookPilot's category and final").
+  - After 2026-12-22 (R3 live 7 days): delete `bucketFor` and `MISSING_PAGE` in `lib/importFailureReason.ts`.
+- **Bundle budget:** `/print` crept past 502 kB by 0.2 kB (PR 568), failing every PR's verify;
+  raised to 504 with the measurements in PR 575.
+- **R5:** RP's answer is cookpilot#27 (`RECIPEPRINTER_CONTRACT_PROPOSAL.md`): build it after R2+R3
+  have been live 7 days. No code until a CookPilot session agrees.
 
-**Proceeds without Amelia:** the above; R1 to R4 and R6 (release 3 is what makes `final` honest).
+**Proceeds without Amelia:** the `fileKind` check, the 2026-12-22 cleanup, R5 once agreed.
 **Needs Amelia:** whether to forward the client IP to CookPilot (row 42); whether to turn
 `METER_TICKETS` on.
 
