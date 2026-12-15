@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRightIcon, ICON_SIZE } from "@/components/icons";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
+import { PriceText } from "@/components/PriceText";
 import { SectionHeading } from "@/components/seo/LandingFrame";
 import { GIFT_COOKBOOK_PRICE, STUDIO_MONTHLY_PRICE } from "@/lib/marketingFacts";
 import { FEATURE_IMAGES, LANDING_IMAGE_QUALITY } from "@/lib/seoAssets";
@@ -12,10 +13,13 @@ import { FEATURE_IMAGES, LANDING_IMAGE_QUALITY } from "@/lib/seoAssets";
  * (Amelia, 2026-12-14), each with a picture of what's given. Make it for them
  * is the page's own path, so it keeps the one filled button; giving it to
  * them to make goes to /gift, sold as the outcome, never the plan behind it.
+ *
+ * One section for every gift page; a page picks its own photos (FEATURE_IMAGES
+ * keys) through `images`, and anything it leaves out keeps the default.
  */
-export function GiveCookbookWays() {
-  const book = FEATURE_IMAGES["cookbook-cover-wide"];
-  const GIFT_CARD_PHOTO = FEATURE_IMAGES["gift-card-on-tree"];
+export function GiveCookbookWays({ images }: { images?: { make?: string; gift?: string } } = {}) {
+  const book = FEATURE_IMAGES[images?.make ?? "cookbook-cover-wide"];
+  const GIFT_CARD_PHOTO = FEATURE_IMAGES[images?.gift ?? "gift-card-on-tree"];
   return (
     <section aria-labelledby="give-ways-heading">
       <div id="give-ways-heading" className="text-center">
@@ -92,7 +96,9 @@ function WayCard({
         {/* The text takes the slack, so both cards' prices and buttons line
             up whatever its length. */}
         <p className="mt-cp-2 flex-1 text-cp-body leading-relaxed text-ink-soft">{body}</p>
-        <p className="mt-cp-4 text-cp-body font-semibold text-ink">{price}</p>
+        <p className="mt-cp-4 text-cp-body font-semibold text-ink">
+          <PriceText>{price}</PriceText>
+        </p>
         <div className="mt-cp-4">{action}</div>
       </div>
     </div>

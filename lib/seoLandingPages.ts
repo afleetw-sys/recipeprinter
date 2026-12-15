@@ -240,10 +240,17 @@ export type SeoLandingPage = {
   heroImportTypes?: boolean;
   /** A grid of photo cards straight after the hero, one per occasion or
       person the page is for (components/seo/FeatureCards, two across). */
-  occasions?: { heading: string; items: FeatureCard[] };
+  occasions?: {
+    heading: string;
+    /** `links`: phrases in that card's body to link, as on feature rows. */
+    items: (FeatureCard & { links?: { phrase: string; href: string }[] })[];
+  };
   /** Two cards under the how-to steps: make the cookbook for them, or give
       it to them to make (components/seo/GiveCookbookWays). */
   giveWays?: boolean;
+  /** The page's own photos for those two cards, as FEATURE_IMAGES keys.
+      Either one left out keeps the section's default. */
+  giveWaysImages?: { make?: string; gift?: string };
   /** Added to /print by every "start a cookbook" button on a `startsCookbook`
       page, e.g. `?add=paprika` to open the new book's Add recipes on the
       Paprika export (see app/print/page.tsx). */
@@ -3874,8 +3881,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       items: [
         {
           heading: "For parents and grandparents",
-          body: "Bring generations of favorite recipes together in a book the whole family can have a copy of.",
+          body: "Bring generations of favorite recipes together in a family cookbook everyone can have a copy of.",
           image: "handwritten-card",
+          links: [{ phrase: "family cookbook", href: "/family-recipe-book" }],
         },
         {
           heading: "For friends and roommates",
@@ -3889,8 +3897,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         },
         {
           heading: "For weddings and bridal showers",
-          body: "Gather favorite recipes from friends and family for the couple to enjoy together.",
+          body: "Gather favorite recipes from friends and family into a bridal shower recipe book for the couple to enjoy together.",
           image: "binder-dedication",
+          links: [{ phrase: "bridal shower recipe book", href: "/bridal-shower-recipe-book" }],
         },
       ],
     },
@@ -3949,14 +3958,14 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
       },
       {
-        question: "Can I give the same cookbook to multiple people?",
+        question: "Can I print more than one copy?",
         answer:
           "Yes! Once you've downloaded your cookbook, you can print as many copies as you'd like without paying RecipePrinter for each copy. You can also share the PDF as a digital gift.",
       },
       {
-        question: "Can I give someone a gift card to make their own cookbook?",
+        question: "What if they'd rather make their own cookbook?",
         answer:
-          `Yes! For ${GIFT_COOKBOOK_PRICE}, Gift a Cookbook gives someone two months of RecipePrinter Studio so they can create their own personalized cookbook. There's no subscription to renew, and you can print the gift card or send it digitally.`,
+          `For ${GIFT_COOKBOOK_PRICE}, Gift a Cookbook gives them two months of RecipePrinter Studio so they can create their own personalized cookbook. There's no subscription to renew, and you can print the gift card or send it digitally.`,
         links: [{ href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
       },
     ],

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 import { LANDING_IMAGE_QUALITY } from "@/lib/seoAssets";
 import { PriceText } from "@/components/PriceText";
 import { FEATURE_IMAGES, type FeatureCard } from "@/lib/seoAssets";
@@ -28,7 +29,9 @@ export function FeatureCards({
   items,
   columns = 3,
 }: {
-  items: FeatureCard[];
+  /** `body` may arrive with its links already in it (a landing page's
+      phrase links); plain strings are the usual case. */
+  items: (Omit<FeatureCard, "body"> & { body: ReactNode })[];
   /** Pick the count the items fill: three leaves one stranded on a row of four. */
   columns?: 2 | 3;
 }) {

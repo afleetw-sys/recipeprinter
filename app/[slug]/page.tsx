@@ -424,7 +424,10 @@ export default async function SeoLandingPage({ params }: PageProps) {
             <SectionHeading>{page.occasions.heading}</SectionHeading>
           </div>
           <div className="mt-cp-5">
-            <FeatureCards items={page.occasions.items} columns={2} />
+            <FeatureCards
+              items={page.occasions.items.map(({ links, ...item }) => ({ ...item, body: withLinks(item.body, links) }))}
+              columns={2}
+            />
           </div>
         </section>
       )}
@@ -464,7 +467,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.giveWays && <GiveCookbookWays />}
+      {page.giveWays && <GiveCookbookWays images={page.giveWaysImages} />}
 
       {features.length > 0 && (
         <section aria-label="Features">
