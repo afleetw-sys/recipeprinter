@@ -75,12 +75,19 @@ function flattenIngredients(sections: unknown, recipeTitle?: string): RecipeIngr
       const nameIsTheQuantity = sameText(name, quantityText(amount, asString(i.unit)));
       const unit = nameIsTheQuantity ? undefined : asString(i.unit);
       const ingredientName = nameIsTheQuantity ? (asString(i.unit) ?? name) : name;
+      // The line as the source wrote it, list mark removed (CookPilot D4, R6):
+      // "40 g de beurre fondu", not a sentence rebuilt from the parts. CookPilot
+      // drops it whenever it stops matching the parts (an amount restored from
+      // the page, an AI edit), so when present it is safe to print. RecipePrinter
+      // never scales a recipe, so it is always at the source's scale. Answers
+      // without one (an AI edit, a CookPilot older than D4) build the line.
+      const line = asString(i.line)?.trim();
       out.push({
         amount,
         unit,
         name: ingredientName,
         note,
-        raw: ingredientRawLine(amount, unit, ingredientName, note),
+        raw: line || ingredientRawLine(amount, unit, ingredientName, note),
         section: title,
       });
     }
