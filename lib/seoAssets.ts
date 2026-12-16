@@ -119,7 +119,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     width: 2400,
     height: 1436,
     alt:
-      "A Paprika export file opened in RecipePrinter, with its 37 recipes listed with their photos, ready to pick and print.",
+      "A Paprika export file opened in RecipePrinter, with its 327 recipes listed with their photos, ready to pick and print.",
   },
   "multi-recipes": {
     src: "/images/multi-recipes.png",
