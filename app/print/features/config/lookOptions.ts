@@ -15,8 +15,8 @@ export const COVER_LOOKS: LookOption[] = [
   { id: "own-image", label: "Your own image", preview: "own-image" },
 ];
 export const BOOK_PAGE_PHOTO_LAYOUTS = [
-  { id: "background", label: "Background" },
   { id: "none", label: "None" },
+  { id: "background", label: "Background" },
 ];
 export const CHAPTER_LOOKS: LookOption[] = [
   { id: "none", label: "Just text", preview: "text" },

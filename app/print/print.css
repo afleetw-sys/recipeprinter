@@ -5752,10 +5752,11 @@ textarea.recipe-page-fields__input {
     grid-template-columns: repeat(auto-fill, minmax(min(130px, (100% - 20px) / 3), 1fr));
   }
 
-  /* Themes is a half-height sheet: the card it restyles stays in view above
-     it while you look through the themes. Picking one closes the sheet. */
+  /* Themes is a full-height sheet (Amelia, 2026-12-16; half height since
+     2026-12-13): more themes at a glance. Picking one closes the sheet, so
+     the card shows the change straight after. */
   .recipe-config-panel[data-mobile-drawer="template"] {
-    max-height: min(52dvh, 560px);
+    height: calc(var(--cp-sheet-max-h) - var(--rp-keyboard-inset, 0px));
   }
 
   /* On the narrowest phones a third of the drawer (84px on an iPhone SE) is
