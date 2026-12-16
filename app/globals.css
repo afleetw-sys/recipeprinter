@@ -651,8 +651,11 @@
 }
 /* As tall as what it holds, up to the window: the list scrolls inside it
    once it's longer. */
+/* The X rides level with the first line, not in a row of its own above
+   it, so the words start at the top. */
 .cookbook-tour__stage--recipes .cookbook-tour__copy {
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  position: relative;
+  grid-template-rows: minmax(0, 1fr) auto;
   max-height: min(720px, calc(100dvh - 48px));
   overflow: hidden;
 }
@@ -663,13 +666,22 @@
   padding-top: var(--cp-space-5);
   border-top: 1px solid var(--cp-line);
 }
+.cookbook-tour__stage--recipes .cookbook-tour__top {
+  position: absolute;
+  z-index: 1;
+  top: 18px;
+  right: 26px;
+}
 .cookbook-tour__stage--recipes .cookbook-tour__words {
   align-self: stretch;
   min-height: 0;
   overflow-y: auto;
   /* Room for a focused row's ring inside the scroller. */
   margin-inline: calc(-1 * var(--cp-space-1));
-  padding: var(--cp-space-3) var(--cp-space-1) var(--cp-space-4);
+  padding: 0 var(--cp-space-1) var(--cp-space-4);
+}
+.cookbook-tour__stage--recipes .cookbook-tour__count {
+  padding-right: calc(var(--cp-space-6) * 2);
 }
 .cookbook-tour__recipes {
   margin-top: var(--cp-space-5);
@@ -1214,8 +1226,12 @@
   .cookbook-tour__stage--recipes .cookbook-tour__close--top {
     display: grid;
   }
-  .cookbook-tour__stage--recipes .cookbook-tour__words {
-    padding-top: var(--cp-space-1);
+  .cookbook-tour__stage--recipes .cookbook-tour__copy {
+    padding-top: var(--cp-space-6);
+  }
+  .cookbook-tour__stage--recipes .cookbook-tour__top {
+    top: 12px;
+    right: 14px;
   }
 }
 
