@@ -727,11 +727,11 @@ export function ProUpgradeDialog({
               it, below. */}
           {studioOnly ? (
             // Sized like the plan cards it stands in for (globals.css, "Compact density").
-            // On a phone the switch comes after the plan (Amelia, 2026-12-16):
-            // between the title and the card it read as the first thing to
-            // decide.
+            // On a phone the switch goes inside the card, under the word
+            // "Studio" (Amelia, 2026-12-16): above the card it read as the
+            // first thing to decide. One switch shows at a time.
             <div className="flex flex-col gap-cp-3 [container:plan-choice_/_inline-size]">
-              <div className="max-[639.98px]:order-last">
+              <div className="max-sm:hidden">
                 <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
               </div>
               {(() => {
@@ -741,6 +741,11 @@ export function ProUpgradeDialog({
                     id="studio-plan-name"
                     className="plan-choice__card--summary"
                     name={PLAN_NAME.studio}
+                    underName={
+                      <div className="sm:hidden">
+                        <BillingToggle small cycle={selectedCycle} onCycle={selectCycle} />
+                      </div>
+                    }
                     price={amount}
                     was={onSale ? monthlyAmount : undefined}
                     billing={note}
