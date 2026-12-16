@@ -262,6 +262,13 @@ export type SeoLandingPage = {
   /** Leave out the "Why RecipePrinter" reasons and photo, keeping only the
       customer quote that follows them. */
   proofQuoteOnly?: boolean;
+  /** Show the customer quote (or proof block) after the feature rows
+      instead of before the how-to. */
+  proofAfterFeatures?: boolean;
+  /** Show `guideSteps` after the feature rows (and any proof placed there)
+      instead of straight after the hero, so the page sells before it
+      instructs. */
+  guideStepsAfterFeatures?: boolean;
   /** One-sentence subtitle under the how-to section's heading. Renders only
       alongside `howTo` — nothing on its own if that's unset. */
   intro?: string;
@@ -3511,7 +3518,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // Photos: a Paprika photo is the cook's own, so a book shows it without
     // `websitePhotos` (lib/bookPhotos.ts).
     slug: "paprika-to-cookbook",
-    contentUpdated: "2026-11-30",
+    contentUpdated: "2026-12-15",
     primaryKeyword: "make a cookbook from Paprika recipes",
     secondaryKeywords: [
       "Paprika cookbook",
@@ -3527,44 +3534,33 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     startsCookbook: true,
     // Someone who searched this already has the recipes and wants to start.
     layout: "capture-first",
-    heroImage: "printed-cookbook",
-    heroImageAlt:
-      "A finished spiral-bound cookbook open to a recipe page beside a full-page photo of the dish.",
+    heroImage: "cookbook-cover-wide",
     importSubmitLabel: "Start a cookbook",
+    importHint: "Preview your cookbook for free.",
     // Every start button opens the new book's Add recipes on the Paprika
     // export, with no other app in it.
     cookbookStartQuery: "?add=paprika",
-    proofFirstReason: {
-      title: "No retyping.",
-      text: "Your Paprika export comes in as finished recipes, and you can add links, screenshots, or handwritten cards alongside them.",
-    },
-    title: "Make a Cookbook From Your Paprika Recipes | RecipePrinter",
+    proofQuoteOnly: true,
+    proofAfterFeatures: true,
+    guideStepsAfterFeatures: true,
+    title: "Make a Cookbook from Your Paprika Recipes | RecipePrinter",
     description:
-      whenStudio("Turn your Paprika recipes into a print-ready cookbook. Open your Paprika export, sort recipes into chapters, add a cover, preview free, and download the PDF.", "Turn your Paprika recipes into a print-ready cookbook. Open your Paprika export, sort recipes into chapters, add a cover, and download the PDF."),
+      "Turn your Paprika recipe collection into a personalized printed cookbook. Automatically import your recipes and photos, customize your book and download a print-ready PDF.",
     h1: "Make a cookbook from your Paprika recipes",
     anchor: "Make a cookbook from Paprika recipes",
     lede:
-      "Your Paprika library already holds the recipes you cook. Open its export in RecipePrinter, sort the recipes into chapters, add a cover, and download a print-ready cookbook for your kitchen, your family, or a gift. Just want single recipes or 4×6 cards? Print Paprika recipes one at a time instead.",
-    ledeLinks: [{ phrase: "Print Paprika recipes one at a time", href: "/print-paprika-recipes" }],
-    ledeAfter: "Recipes you saved to Paprika from a dozen different websites end up looking like one book.",
+      "Turn hundreds of Paprika recipes into your own personalized cookbook. RecipePrinter automatically imports your recipes and takes care of the page layouts for you.",
     howToHeading: "How to turn Paprika recipes into a cookbook",
-    // The in-app path (Add recipes → Recipe apps → Paprika) is also in the
-    // first FAQ.
     howTo: [
-      { name: "Export from Paprika", text: PAPRIKA_EXPORT_SENTENCE },
-      // Not "upload": the file is read in the browser and never sent to a
-      // server (see lib/paprikaImport.ts and /print-paprika-recipes' FAQ).
+      { name: "Export your recipes", text: "Export your Paprika collection using the instructions below." },
+      { name: "Import into RecipePrinter", text: "Upload your file and choose which recipes to include in your cookbook." },
       {
-        name: "Open the file in your cookbook",
-        text: "Start a cookbook, choose Add recipes, then Apps and Paprika, and pick the .paprikarecipes file or the HTML export's folder. It's read in your browser.",
+        name: "Personalize your cookbook",
+        text: "Choose a design, customize your cover and organize your recipes into chapters.",
       },
       {
-        name: "Build the chapters",
-        text: "Tick the recipes you want, then name your chapters, put them in order, and move recipes between them.",
-      },
-      {
-        name: "Add a cover and download the PDF",
-        text: "Pick a theme, set the cover title and photo, look over every page, then download the cookbook.",
+        name: "Download and print",
+        text: "Download your finished cookbook as a PDF and print it at home or have it professionally printed.",
       },
     ],
     // The steps are shared with the app's own "How to export" help and the
@@ -3573,116 +3569,77 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       id: "export-from-paprika",
       heading: "How to export your recipes from Paprika",
       intro:
-        "RecipePrinter opens your Paprika export in either format: the .paprikarecipes file, or the folder an HTML export makes. A single exported recipe (.paprikarecipe) or a zipped export works too.",
+        "RecipePrinter imports your Paprika export directly, so you don't need to convert your files or transfer recipes individually.",
       groups: PAPRIKA_EXPORT_GROUPS.map((group) => ({ title: group.title, steps: [...group.steps] })),
     },
     featureSections: [
       {
-        heading: "Your Paprika recipes come in ready to edit",
+        heading: "Bring your favorite recipes with you",
         image: "paprika-import",
         imageAlt:
           "A Paprika recipe export opened in RecipePrinter, with its recipes listed and ready to tick and add to a cookbook.",
         body:
-          "RecipePrinter reads the title, ingredients, instructions, prep and cook time, servings, source, and notes from your Paprika export, so nothing gets retyped. A recipe with a photo in Paprika brings it along, and the photo appears in your cookbook.",
-        afterBody:
-          "Every recipe stays editable once it's in the book, so you can tidy a title or add a line about who made it before anything is printed.",
+          "Bring over your Paprika recipes along with their photos, categories, notes and recipe details. Choose which recipes to include and edit them directly in your cookbook.",
       },
       {
-        heading: "Sort a big library into chapters",
-        image: "organize-cookbook",
+        heading: "Your recipes are already written. We'll do the rest.",
+        image: "cookbook-contents",
         body:
-          "A Paprika library can hold hundreds of recipes, and a cookbook reads better with a shape. Make chapters by course, by season, or by the person each recipe came from, and move recipes between them whenever you like.",
-        afterBody:
-          "The table of contents and page numbers follow every change. You don't need the whole library either: pick the recipes worth keeping and leave the rest in Paprika.",
+          "RecipePrinter automatically lays out your recipes and creates your table of contents and page numbers, saving you hours of work even with a large recipe collection.",
       },
       {
-        heading: "A cover, a theme, and pages that match",
-        image: "cookbook-cover-wide",
-        body:
-          "Give the book a title and a cover photo, choose from more than a dozen themes, and add a dedication at the front. The theme carries through the cover, the chapter openers, and every recipe page.",
-      },
-      {
-        heading: "For a family cookbook, your own shelf, or a gift",
+        heading: "Make a cookbook that feels like yours",
         image: "dedication-page",
         body:
-          "Keep a printed copy of the recipes you've collected in Paprika in the kitchen, gather your family's favorites into one book, or give a cookbook to the person who's always asking for your recipes.",
-        links: [
-          { phrase: "family's favorites", href: "/family-recipe-book" },
-          { phrase: "give a cookbook", href: "/homemade-cookbook-gift" },
-        ],
+          "Organize recipes into chapters, choose from different designs and create a personalized cover. You can even add handwritten family recipes or recipes you haven't saved in Paprika yet.",
       },
       {
-        heading: whenStudio(`Build and preview free, pay ${COOKBOOK_PRICE_FALLBACK} to download`, `Design and download it with Studio`),
-        image: "print-cookbook",
+        heading: "Give your favorite recipes a place in your kitchen",
+        image: "bound-cookbook",
         body:
-          whenStudio(`Building and previewing your cookbook is free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay ${COOKBOOK_PRICE_FALLBACK} for that cookbook to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and download updated copies anytime at no extra cost.`, `Every recipe you bring in becomes a page you can see right away. RecipePrinter Studio lets you download the PDF and download updated copies whenever you like.`),
-        afterBody: [
-          "Download US Letter for a home printer or a copy shop, or files for a coil-bound or hardcover book from Lulu or Blurb, with the cover as its own file.",
-          "RecipePrinter Pro isn't required.",
-        ],
-        links: [{ phrase: "print service", href: "/how-to-print-a-cookbook" }],
-        cta: true,
-      },
-    ],
-    plainSections: [
-      {
-        heading: "Turn your Paprika collection into a printed cookbook",
-        paragraphs: [
-          "Paprika is a great place to collect recipes and cook from them. A printed cookbook is the copy you keep on the shelf, hand to family, or pass down.",
-          "RecipePrinter turns your Paprika export into a printable cookbook PDF, so the recipes you've gathered there have a home on paper too.",
-        ],
-        links: [{ phrase: "printable cookbook PDF", href: "/printable-cookbook-pdf" }],
-        cta: true,
+          "There's something nice about having a cookbook filled with recipes you already know and love. Keep using Paprika as you always have and make a printed cookbook of the recipes you come back to most.",
       },
     ],
     faqHeading: "Questions about making a cookbook from Paprika",
     faqs: [
       {
-        question: "How do I make a cookbook from my Paprika recipes?",
+        question: "Can I import all my Paprika recipes at once?",
         answer:
-          "Export your recipes from Paprika, start a cookbook in RecipePrinter, and open the export from Add recipes → Apps → Paprika. Choose the recipes you want, sort them into chapters, add a cover, and download the PDF.",
+          "Yes! Export your Paprika recipe collection as a .paprikarecipes file and upload it to RecipePrinter. You can then choose which recipes you'd like to include in your cookbook.",
       },
       {
-        question: "What file do I need from Paprika?",
+        question: "Will my recipe photos, categories and notes transfer?",
         answer:
-          "Either export Paprika makes: the .paprikarecipes file, or the folder its HTML export saves. Both hold your recipes and their photos.",
+          "Yes. RecipePrinter imports your saved recipe photos, categories, ingredients, instructions, cooking times, servings, sources and notes.",
       },
       {
-        question: "Do my Paprika photos come with the recipes?",
-        answer:
-          "Yes. A recipe that has a photo in Paprika brings it along, and the photo shows in your cookbook. You can change or remove it in the book.",
+        question: "Will this change my recipes in Paprika?",
+        answer: "No. RecipePrinter imports a copy of your recipes. Your original Paprika collection stays untouched.",
       },
       {
-        question: "Do I have to put my whole Paprika library in the book?",
-        answer:
-          "No. Choose only the recipes you want after you open the export. You can add more later, and the contents page and page numbers update as you go.",
+        question: "Do I have to include every recipe in my cookbook?",
+        answer: "No. You can select your favorite recipes or create separate cookbooks for different categories of recipes.",
       },
       {
-        question: "How much does it cost?",
+        question: "Can I add recipes that aren't in Paprika?",
         answer:
-          whenStudio(`Building and previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} per cookbook to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Printing and binding are separate.`, `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing and binding are separate.`),
+          "Yes! You can also import recipes from websites, social media, screenshots, photos and handwritten recipe cards to the same cookbook.",
       },
       {
-        question: "Do I need RecipePrinter Pro?",
-        answer:
-          whenStudio(`No. A cookbook is its own purchase. Pro is for printing recipes (${PRO_SHORT_PHRASE}) and doesn't include cookbook downloads.`, `Not for a cookbook: cookbooks are RecipePrinter Studio, which includes everything in Pro. Pro is for printing recipes (${PRO_SHORT_PHRASE}).`),
+        question: "How much does it cost to make a cookbook?",
+        answer: `RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes everything you need to create and design your cookbooks. You only need to subscribe for as long as you're working on your cookbook.`,
       },
       {
-        question: "Does RecipePrinter print and ship the book?",
+        question: "Where can I get my cookbook printed?",
         answer:
-          "RecipePrinter doesn't print or ship books. It makes the print-ready files, and you choose who prints them: at home, or with a print service that binds it as a spiral or hardcover book and ships it to you.",
+          "You can print your cookbook at home, take it to a local print shop or use an online book printing service. RecipePrinter provides the print-ready PDF.",
         links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
       },
       {
-        question: "Can I print single Paprika recipes instead of a book?",
+        question: "Can I print individual Paprika recipes instead?",
         answer:
-          "Yes. Open the same export to print any recipe as a full page for free, one at a time. 4×6 cards and printing several at once come with Pro.",
+          "Yes! You can also use RecipePrinter to print individual Paprika recipes as full pages or 4×6 recipe cards.",
         links: [{ href: "/print-paprika-recipes", label: "Print Paprika recipes" }],
-      },
-      {
-        question: "Can I use my own cover or chapter page designs?",
-        answer:
-          "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
       },
     ],
     links: [
