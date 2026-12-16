@@ -752,7 +752,10 @@ export function ProUpgradeDialog({
                   >
                     <PlanCardList items={STUDIO_ADDS} />
                     <hr className="plan-choice__rule" />
-                    <div className="text-cp-small">
+                    {/* What Studio adds is the larger text, the Pro it includes
+                        the smaller (Amelia, 2026-12-16: the other way round
+                        before). */}
+                    <div className="text-cp-caption">
                       <p className="font-bold text-ink">{STUDIO_PRO_PART.heading}</p>
                       <p className="text-ink-soft">{STUDIO_PRO_PART.summary}</p>
                     </div>

@@ -870,6 +870,11 @@
   font-size: var(--cp-fs-caption);
   line-height: 1.4;
 }
+/* The Studio-only dialog's summary card: what Studio adds leads, a size up
+   from the Pro it includes (Amelia, 2026-12-16). */
+.plan-choice__card--summary .plan-choice__list li {
+  font-size: var(--cp-fs-small);
+}
 
 /* Compact density: a card no wider than a phone (the cards stacked in a
    sheet, or a narrow window). Same parts in the same order, with the
