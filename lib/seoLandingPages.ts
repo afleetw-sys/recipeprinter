@@ -3571,7 +3571,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     },
     featureSections: [
       {
-        heading: "Import your entire recipe collection",
+        heading: "Bring your favorite recipes with you",
         image: "paprika-import",
         imageAlt:
           "A Paprika recipe export opened in RecipePrinter, with its recipes listed and ready to tick and add to a cookbook.",
@@ -3579,13 +3579,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Bring over your Paprika recipes along with their photos, categories, notes and recipe details. Choose which recipes to include and edit them directly in your cookbook.",
       },
       {
-        heading: "We'll take care of the formatting",
+        heading: "Your recipes are already written. We'll do the rest.",
         image: "print-cookbook",
         body:
           "RecipePrinter automatically lays out your recipes and creates your table of contents and page numbers, saving you hours of work even with a large recipe collection.",
       },
       {
-        heading: "Make your cookbook your own",
+        heading: "Make a cookbook that feels like yours",
         image: "cookbook-cover-wide",
         body:
           "Organize recipes into chapters, choose from different designs and create a personalized cover. You can even add handwritten family recipes or recipes you haven't saved in Paprika yet.",
