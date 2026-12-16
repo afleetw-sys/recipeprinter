@@ -255,7 +255,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         <SectionHeading>{page.guideSteps.heading}</SectionHeading>
       </div>
       {page.guideSteps.intro && (
-        <p className="mt-cp-2 max-w-[46rem] text-ink-soft text-cp-body leading-relaxed">
+        <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">
           {page.guideSteps.intro}
         </p>
       )}
