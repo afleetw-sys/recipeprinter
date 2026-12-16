@@ -1,6 +1,5 @@
 "use client";
 
-import { cookbookDiscountNote, cookbookPriceLabel, isSaleDiscount, type CookbookDiscount } from "@/lib/cookbookProduct";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { getImageProps } from "next/image";
 import { Dialog } from "@/components/Dialog";
@@ -9,19 +8,7 @@ import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "
 import type { CoverConfig } from "@/types/recipe";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { track } from "@/lib/analytics";
-import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
-import { STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
-
-// The cookbook's own rule, stated before the first recipe so the cap is never
-// a surprise. Always shown under the price, which is what says the preview is
-// not the whole book.
-export const PREVIEW_RULE = IMPORT_ALLOWANCE_LIVE
-  ? `Free to build and preview with up to ${FREE_COOKBOOK_RECIPES} recipes.`
-  : "Pay when you download.";
-
-/** The same rule for a Pro member, whose book has no preview cap
-    (lib/cookbookFreeSize.ts): what they pay for is the finished book. */
-export const PRO_PREVIEW_RULE = "Build with as many recipes as you like. Pay when you download.";
+import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 
 interface TourStep {
   title: string;
@@ -69,7 +56,7 @@ const TOUR_STEPS: readonly TourStep[] = [
   },
 ];
 
-/** Which last step a book gets once Studio is live: the Studio pitch, what a
+/** Which last step a book gets: the Studio pitch, what a
     member (or a bought book) already has, or a book made before Studio, which
     can still be bought once (lib/access/plans.ts `downloadOffer`). */
 export type StudioWelcomeMode = "pitch" | "included" | "grandfathered";
@@ -80,7 +67,7 @@ export interface StudioWelcome {
 }
 
 /**
- * The last step once Studio is live: what Studio does, its price and what
+ * The last step: what Studio does, its price and what
  * comes with it, compact (Amelia, 2026-12-11). A partner's books are free, so
  * they keep the step above. A member is told it's included and goes on; a
  * book from before Studio is offered both ways to download it.
@@ -142,11 +129,8 @@ type StepVia = "next" | "back" | "swipe" | "key";
 export function CookbookWelcomeDialog({
   open,
   price,
-  fullPrice,
-  discount = fullPrice ? "pro_first" : null,
   hasRecipes,
   partner = false,
-  pro = false,
   studio,
   onStart,
   onLookAround,
@@ -155,21 +139,13 @@ export function CookbookWelcomeDialog({
   open: boolean;
   cover: CoverConfig;
   price: string;
-  /** The regular price, when `price` is discounted. A sale shows it struck
-      through; the Pro first-cookbook price doesn't, since its label says why
-      it's lower. */
-  fullPrice?: string;
-  /** Why the price is lower (lib/cookbookProduct.ts `cookbookOfferFor`). */
-  discount?: CookbookDiscount | null;
   /** The book already holds a recipe (one still importing counts): the cook
       got here by importing from the homepage, so `onStart` shows them the book
       instead of asking for a first recipe, and the button says so. */
   hasRecipes: boolean;
   /** A partner's books are free: no price on the last step. */
   partner?: boolean;
-  /** A Pro member: their book has no preview cap, so the rule says so. */
-  pro?: boolean;
-  /** With Studio live, which last step this book gets. */
+  /** Which last step this book gets. */
   studio?: StudioWelcome;
   onStart: () => void;
   /** Close onto the empty book without opening Add recipes. */
@@ -220,19 +196,14 @@ export function CookbookWelcomeDialog({
     go(step + (dx < 0 ? 1 : -1), "swipe");
   };
 
-  const studioEnd = atEnd && STUDIO_LIVE && !partner;
+  const studioEnd = atEnd && !partner;
   const studioMode = studio?.mode ?? "pitch";
   const pitch = studioEnd && studioMode === "pitch";
   const studioMonthly = local(STUDIO_PRICE_FALLBACKS.monthly);
-  const discounted = Boolean(fullPrice && fullPrice !== price);
-  // A sale shows its regular price struck through and says why. The Pro
-  // first-book price is one line, "$15.99 for your first cookbook with Pro":
-  // its label already says why it's lower (Amelia, 2026-11-30).
-  const sale = discounted && isSaleDiscount(discount ?? null);
 
   function renderWords(at: number) {
     const end = at === LAST;
-    const sEnd = end && STUDIO_LIVE && !partner;
+    const sEnd = end && !partner;
     const member = sEnd && studioMode === "included";
     const words = member ? STUDIO_MEMBER_LAST_STEP : sEnd ? STUDIO_LAST_STEP : TOUR_STEPS[at];
     return (
@@ -267,23 +238,6 @@ export function CookbookWelcomeDialog({
               </div>
             )}
             {sEnd && studioMode !== "included" && <p className="cookbook-tour__note">{STUDIO_REMINDER}</p>}
-            {end && !partner && !STUDIO_LIVE && (
-              <div className="cookbook-tour__price">
-                <p className="cookbook-tour__amount">
-                  {sale && (
-                    <>
-                      <s className="cookbook-tour__was">
-                        <span className="sr-only">Was </span>
-                        {local(fullPrice ?? price)}
-                      </s>{" "}
-                      <span className="sr-only">now </span>
-                    </>
-                  )}
-                  {local(price)} <span className="cookbook-tour__per">{cookbookPriceLabel(discounted ? discount : null, { withPro: true })}</span>
-                </p>
-                <p>{[sale && discount ? cookbookDiscountNote(discount) : "", pro ? PRO_PREVIEW_RULE : PREVIEW_RULE].filter(Boolean).join(" ")}</p>
-              </div>
-            )}
       </>
     );
   }

@@ -1,6 +1,5 @@
 "use client";
 
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 import type { PlanId, Place } from "@/lib/access/plans";
 import { headerUpgradeShown, TOPBAR_IN_BOOK_TRIGGER } from "@/lib/upgradeOffer";
 
@@ -30,7 +29,6 @@ export interface HeaderControlsDeps {
   openPrintAsCards: (ids?: string[]) => void;
   openMakeCookbook: () => void;
   editHistory: { undo: () => boolean; redo: () => boolean; canUndo: boolean; canRedo: boolean; };
-  onPaidPlan: boolean;
   /** The plan the account is on (lib/access/plans.ts `planOf`). */
   currentPlan: PlanId;
   /** Cards, or this book and whether it's bought (lib/access/plans.ts). */
@@ -39,7 +37,7 @@ export interface HeaderControlsDeps {
   openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, onPaidPlan, currentPlan, place, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cookPilotLoginReason } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -177,7 +175,7 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
   function renderPhoneSaveControl(historyFolded: boolean) {
     const failed = Boolean(saveStatus && SAVE_FAILURES.has(saveStatus));
     const saving = saveStatus === "saving";
-    if (headerUpgradeShown(currentPlan, place, onPaidPlan) && !failed && (saving || savedToProfile)) {
+    if (headerUpgradeShown(currentPlan, place) && !failed && (saving || savedToProfile)) {
       return (
         <>
           {renderMoreMenu("compact", historyFolded, {
@@ -219,15 +217,15 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    * actually locked.
    */
   function renderProUpgradeButton(size: "header" | "compact" = "compact") {
-    // With Studio live (Amelia, 2026-12-10) the button is a plain "Upgrade"
+    // The button is a plain "Upgrade" (Amelia, 2026-12-10)
     // into a dialog that offers the plans that fit (lib/upgradeOffer.ts):
     // Pro and Studio for a free account, on cards or in a book (a book now
     // has something to unlock); Studio for a Pro member making a book; and
     // nothing for a Studio member.
     // Never inside a book they've bought: see `headerUpgradeShown`.
-    if (!headerUpgradeShown(currentPlan, place, onPaidPlan)) return null;
-    const topbarTrigger = STUDIO_LIVE && cookbookMode ? TOPBAR_IN_BOOK_TRIGGER : "topbar_button";
-    const label = saleLive ? "Claim offer" : STUDIO_LIVE ? "Upgrade" : "Upgrade to Pro";
+    if (!headerUpgradeShown(currentPlan, place)) return null;
+    const topbarTrigger = cookbookMode ? TOPBAR_IN_BOOK_TRIGGER : "topbar_button";
+    const label = saleLive ? "Claim offer" : "Upgrade";
     // The crown alone on a phone, the size of the buttons beside it: the bar
     // has undo, redo, the "⋯" and the account to fit as well.
     if (size === "compact") {

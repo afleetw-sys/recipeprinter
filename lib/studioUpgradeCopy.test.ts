@@ -3,16 +3,10 @@ import { STUDIO_BENEFITS } from "@/lib/planBenefits";
 import { isStudioTrigger, planForTrigger, STUDIO_TRIGGERS, studioUpgradeCopy } from "./studioUpgradeCopy";
 
 describe("planForTrigger", () => {
-  test("every trigger sells Pro while Studio isn't on sale, as today", () => {
-    for (const trigger of [...Object.values(STUDIO_TRIGGERS), "print_button", "import_limit", "topbar_button"]) {
-      expect(planForTrigger(trigger, false), trigger).toBe("pro");
-    }
-  });
-
-  test("once live, only Studio's triggers sell Studio", () => {
-    for (const trigger of Object.values(STUDIO_TRIGGERS)) expect(planForTrigger(trigger, true)).toBe("studio");
+  test("only Studio's triggers sell Studio", () => {
+    for (const trigger of Object.values(STUDIO_TRIGGERS)) expect(planForTrigger(trigger)).toBe("studio");
     for (const trigger of ["print_button", "import_limit", "multi_recipe_found", "remove_branding"]) {
-      expect(planForTrigger(trigger, true), trigger).toBe("pro");
+      expect(planForTrigger(trigger), trigger).toBe("pro");
     }
   });
 

@@ -14,7 +14,6 @@ import type { Recipe } from "@/types/recipe";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 vi.mock("@/components/AccountImportAllowanceUsage", () => ({ AccountImportAllowanceUsage: () => null }));
-vi.mock("@/components/seo/PricingProButton", () => ({ PricingProButton: () => null }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/",

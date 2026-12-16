@@ -1,6 +1,5 @@
 "use client";
 
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { retryChunkLoad } from "@/lib/retryChunkLoad";
@@ -107,11 +106,11 @@ export function useFrontDoorUpgrade(trigger: string): [() => void, ReactNode] {
   return [open, ownSignal > 0 ? <FrontDoorUpgradeDialog openSignal={ownSignal} trigger={trigger} spent={false} /> : null];
 }
 
-/** Plain "Upgrade" once Studio is live: the dialog offers Pro and Studio
+/** Plain "Upgrade": the dialog offers Pro and Studio
     (lib/upgradeOffer.ts). */
-const UPGRADE_LABEL = STUDIO_LIVE ? "Upgrade" : "Upgrade to Pro";
+const UPGRADE_LABEL = "Upgrade";
 
-/** "Upgrade to Pro", beside the wordmark. Gone for a cook this browser knows
+/** "Upgrade", beside the wordmark. Gone for a cook this browser knows
     is Pro; in the page's HTML for everyone else, so it never pops in. */
 export function FrontDoorUpgradeButton() {
   const pro = useSyncExternalStore(subscribeImportUsage, importsKnownUnlimited, () => false);

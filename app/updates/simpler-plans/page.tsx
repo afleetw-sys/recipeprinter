@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { BookIcon, CheckIcon, CrownIcon, DownloadIcon, GiftIcon, ICON_SIZE } from "@/components/icons";
 import { LandingCta, LandingFrame } from "@/components/seo/LandingFrame";
@@ -14,7 +13,6 @@ import {
   PRO_MONTHLY_PRICE,
   SIMPLER_PLANS_PATH,
   SIMPLER_PLANS_TITLE,
-  STUDIO_LIVE,
   STUDIO_MONTHLY_PRICE,
 } from "@/lib/marketingFacts";
 import { absoluteUrl, breadcrumbNode, faqJsonLd, pageMetadata } from "@/lib/seo";
@@ -23,9 +21,7 @@ import { absoluteUrl, breadcrumbNode, faqJsonLd, pageMetadata } from "@/lib/seo"
 // The product update for the move to Free, Pro and Studio, which every
 // announcement links to. Set as an article, not an SEO page (Amelia,
 // 2026-12-10): one reading column, modest headings, related things grouped,
-// the cookbook photo beside Studio. It exists only once Studio is live:
-// before that it's a 404 and out of the sitemap. Prices come from
-// lib/marketingFacts; the plan lists live on /pricing, not here.
+// the cookbook photo beside Studio. Prices come from lib/marketingFacts; the plan lists live on /pricing, not here.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const TRAIL = [
@@ -111,7 +107,6 @@ function Part({ id, heading, children }: { id: string; heading: string; children
 const prose = "text-cp-body leading-relaxed text-ink-soft sm:text-cp-body-lg";
 
 export default function SimplerPlansPage() {
-  if (!STUDIO_LIVE) notFound();
   return (
     <LandingFrame headerActions={<LandingCta label="Go to printer" href="/" compact />}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />

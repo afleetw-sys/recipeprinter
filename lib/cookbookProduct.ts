@@ -7,7 +7,6 @@ import {
   BLACK_FRIDAY_PRO_COOKBOOK_PRODUCT_ID,
   sitsOutTheSale,
 } from "@/lib/blackFriday";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 
 // One purchase unlocks one stable cookbook project. The RevenueCat web product
 // behind this identifier must be configured as a repeat-purchasable consumable;
@@ -35,29 +34,6 @@ export const RECIPEPRINTER_COOKBOOK_DISCOUNT_PRODUCT_ID = "cookbook_pro_first";
 export const COOKBOOK_PRICE_FALLBACK = "$19.99";
 export const COOKBOOK_DISCOUNT_PRICE_FALLBACK = "$15.99";
 
-/**
- * Is this signed-in Pro subscriber eligible for 20% off their first
- * cookbook — active Pro right now, and this account has never had a
- * cookbook grant land before. `hasPro` must already be resolved through
- * `lib/proAccessFallback.ts`'s live-or-bounded-fallback value (never the raw
- * SDK `customerInfo` directly) — a discount is money, so a momentary
- * RevenueCat outage must not wrongly charge a real Pro subscriber full
- * price the same way it must not wrongly lock them out of a feature.
- * `firstCookbookGrantedAt` is the server-written signal from
- * `lib/recipePrinterUserProfile.ts`'s profile read (CookPilot's
- * `recordFirstCookbookGrant`, write-once) — `null` means this account has
- * never received a cookbook.
- */
-export function isFirstCookbookDiscountEligible({
-  hasPro,
-  firstCookbookGrantedAt,
-}: {
-  hasPro: boolean;
-  firstCookbookGrantedAt: number | null;
-}): boolean {
-  return hasPro && firstCookbookGrantedAt === null;
-}
-
 /** Which discount a cookbook purchase uses, as checkout metadata and analytics
  *  carry it. Null is the full price. */
 export type CookbookDiscount = "pro_first" | "black_friday" | "black_friday_pro";
@@ -76,22 +52,20 @@ export interface CookbookOffer {
  * The one cookbook price this cook is offered right now, and the RevenueCat
  * package that charges it. During Black Friday (lib/blackFriday.ts): a member
  * who was Pro before the sale gets $9.99 on every book, everyone else $15.99.
- * Otherwise the 20%-off-first rule above, or full price. Once Studio is on
- * sale Pro has no cookbook discount (its copy went with the launch), so a
- * before-Studio book costs a Pro member the same as anyone (2026-12-12).
+ * Otherwise full price: Pro has no cookbook discount since Studio (its copy
+ * went with the launch), so a before-Studio book costs a Pro member the same
+ * as anyone (2026-12-12).
  */
 export function cookbookOfferFor({
   hasPro,
   proBeforeSale,
   firstCookbookGrantedAt,
   saleLive,
-  studioLive = STUDIO_LIVE,
 }: {
   hasPro: boolean;
   proBeforeSale: boolean;
   firstCookbookGrantedAt: number | null;
   saleLive: boolean;
-  studioLive?: boolean;
 }): CookbookOffer {
   if (saleLive && !sitsOutTheSale({ hasPro, firstCookbookGrantedAt })) {
     return hasPro && proBeforeSale
@@ -109,15 +83,6 @@ export function cookbookOfferFor({
           price: BLACK_FRIDAY_COOKBOOK_PRICE,
           fullPrice: COOKBOOK_PRICE_FALLBACK,
         };
-  }
-  if (!studioLive && isFirstCookbookDiscountEligible({ hasPro, firstCookbookGrantedAt })) {
-    return {
-      discount: "pro_first",
-      packageId: RECIPEPRINTER_COOKBOOK_DISCOUNT_PACKAGE_ID,
-      productId: RECIPEPRINTER_COOKBOOK_DISCOUNT_PRODUCT_ID,
-      price: COOKBOOK_DISCOUNT_PRICE_FALLBACK,
-      fullPrice: COOKBOOK_PRICE_FALLBACK,
-    };
   }
   return {
     discount: null,

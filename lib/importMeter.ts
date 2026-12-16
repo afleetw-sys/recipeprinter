@@ -5,7 +5,6 @@ import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { appEnvironment, isProductionRuntime } from "@/lib/appEnvironment";
 import { useLocalFunctions } from "@/lib/firebase/emulators";
 import { IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { normalizeImportURL } from "@/lib/cookpilot";
 import { canonicalUrl, unwrapRedirectUrl } from "@/lib/importUrl";
 import { localStore } from "@/lib/storage";
@@ -129,9 +128,9 @@ function isMeteredMethod(method: ImportMethod): method is MeteredMethod {
  * Whether this import asks the meter at all.
  *
  * `override` is the caller saying "this lands in a cookbook" before the book
- * exists: the homepage's Cookbook tab replays its import in the same tick it
- * starts building the book, so `cookbookMode` is still false when the import
- * starts (see the pending-import effect in app/print/page.tsx).
+ * exists (the homepage's Cookbook tab). It no longer changes the answer: an
+ * import into a book is metered like any other, and a book that doesn't
+ * exist yet can't be bought.
  */
 /**
  * Whether CookPilot's parsers can require the meter's ticket
@@ -149,12 +148,10 @@ export function meterGateFor(input: {
   clientPro: boolean;
   override?: boolean;
   deployed?: boolean;
-  /** The open book is bought (or credited, or partner-unlocked). */
+  /** The open book is bought (or credited, or partner-unlocked). The 10 a
+      month count everywhere, books included, except in a bought book, which
+      works as if on Studio (lib/access/plans.ts). */
   bookBought?: boolean;
-  /** STUDIO_LIVE (lib/studioProduct.ts). Before it, an import into a book is
-      never metered; once it's live the 10 a month count everywhere, except in
-      a bought book, which works as if on Studio (lib/access/plans.ts). */
-  studioLive?: boolean;
   /** `METER_TICKETS`. */
   tickets?: boolean;
 }): "skip" | "reserve" {
@@ -162,8 +159,7 @@ export function meterGateFor(input: {
   if (!isMeteredMethod(input.method)) return "skip";
   if (input.tickets ?? METER_TICKETS) return "reserve";
   if (input.clientPro) return "skip";
-  const intoBook = input.cookbookMode || Boolean(input.override);
-  if (intoBook && (!(input.studioLive ?? STUDIO_LIVE) || (input.cookbookMode && input.bookBought))) return "skip";
+  if (input.cookbookMode && input.bookBought) return "skip";
   return "reserve";
 }
 

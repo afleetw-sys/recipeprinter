@@ -105,7 +105,8 @@ describe("a photo import at the hourly photo limit", () => {
       const items = hook.result.current.items;
 
       if (book) {
-        expect(callable, where).toHaveBeenLastCalledWith(PHOTO_PARSER, expect.objectContaining({ forCookbook: true }));
+        // An import into a book is metered too, so the meter's settle follows the parse.
+        expect(callable, where).toHaveBeenCalledWith(PHOTO_PARSER, expect.objectContaining({ forCookbook: true }));
         expect(onImportLimitReached, where).not.toHaveBeenCalled();
         expect(items, where).toHaveLength(1);
         expect(items[0]?.error, where).toBe(BOOK_PHOTOS_PAUSED_MESSAGE);

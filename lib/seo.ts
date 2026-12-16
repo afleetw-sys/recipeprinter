@@ -9,12 +9,10 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import type { Metadata } from "next";
-import { FREE_COOKBOOK_RECIPES, FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
-import { COOKBOOK_DISCOUNT_PRICE_FALLBACK, COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
+import { FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 import { proAnnualSavingsPercent } from "@/lib/proProduct";
 import {
   CARD_DOWNLOAD_STEP,
-  COOKBOOK_PRO_DISCOUNT_PERCENT,
   FREE_THEMES_PHRASE,
   PRO_ANNUAL_PRICE,
   PRO_MONTHLY_PRICE,
@@ -23,7 +21,6 @@ import {
   SIMPLER_PLANS_TITLE,
   STUDIO_ANNUAL_PRICE,
   STUDIO_INCLUDES_PHRASE,
-  STUDIO_LIVE,
   STUDIO_MONTHLY_PRICE,
   STUDIO_MONTHLY_PROMISE,
   STUDIO_PRICE_SENTENCE,
@@ -292,12 +289,12 @@ export const FAQ_GROUPS: { id: Exclude<FaqGroup, "compare">; heading: string; na
 ];
 
 
-const FAQ_BEFORE_STUDIO: FaqItem[] = [
-  // ── Cookbook or Pro ──
+export const FAQ: FaqItem[] = [
+  // ── Pro or Studio ──
   {
-    question: "Cookbook or Pro: which do I need?",
+    question: "Pro or Studio: which do I need?",
     group: "compare",
-    answer: `Printing one full-page recipe at a time is free. A cookbook is for making one book: a cover, chapters, a table of contents and page numbers, with every theme and Customize theme included inside that book. It's ${COOKBOOK_PRICE_FALLBACK} per cookbook, and each cookbook is its own purchase. RecipePrinter Pro is a subscription for recipe cards: print several recipes at once, unlimited imports, 4×6 cards, every theme, Customize theme, no "Printed with RecipePrinter" line, and ${COOKBOOK_PRO_DISCOUNT_PERCENT}% off your first cookbook. It's ${PRO_PRICE_SENTENCE}. Pro doesn't unlock a cookbook, and a cookbook doesn't add Pro to your recipe cards.`,
+    answer: `Printing one full-page recipe at a time is free. RecipePrinter Pro is for recipe cards: ${PRO_SHORT_PHRASE}, ${PRO_PRICE_SENTENCE}. RecipePrinter Studio is for cookbooks: ${STUDIO_INCLUDES_PHRASE}, ${STUDIO_PRICE_SENTENCE}. Studio includes everything in Pro. ${STUDIO_MONTHLY_PROMISE}`,
   },
 
   // ── Getting started and importing ──
@@ -352,7 +349,7 @@ const FAQ_BEFORE_STUDIO: FaqItem[] = [
     // by the hour on every plan (lib/imageImportQuota.ts).
     question: "How many recipes can I import for free?",
     group: "start",
-    answer: `${FREE_IMPORTS_PER_WINDOW} every ${FREE_IMPORT_WINDOW_DAYS} days. The ${FREE_IMPORT_WINDOW_DAYS} days start with your first import, and when they're up you get all ${FREE_IMPORTS_PER_WINDOW} back. Editing and reprinting a recipe you've already imported doesn't use an import, and neither does adding a recipe to a cookbook. RecipePrinter Pro has unlimited imports. Photo imports are paced by the hour on every plan.`,
+    answer: `${FREE_IMPORTS_PER_WINDOW} every ${FREE_IMPORT_WINDOW_DAYS} days, for your recipe cards and cookbooks together. The ${FREE_IMPORT_WINDOW_DAYS} days start with your first import, and when they're up you get all ${FREE_IMPORTS_PER_WINDOW} back. Editing and reprinting a recipe you've already imported doesn't use an import, and neither does adding one you've already imported to a cookbook. RecipePrinter Pro and Studio have unlimited imports. Photo imports are paced by the hour on every plan.`,
   },
   {
     question: "Do I need to install anything?",
@@ -396,7 +393,7 @@ const FAQ_BEFORE_STUDIO: FaqItem[] = [
     question: "Can I print several recipes at once?",
     group: "cards",
     answer:
-      "Yes, with RecipePrinter Pro. Add as many as you like and print them all at once, which is what most people do for a recipe binder or a week of dinners. Printing one recipe at a time is free, no account needed. Making a book of them? Once you buy the cookbook, add as many recipes as you like.",
+      "Yes, with RecipePrinter Pro. Add as many as you like and print them all at once, which is what most people do for a recipe binder or a week of dinners. Printing one recipe at a time is free, no account needed. Making a book of them? A cookbook takes as many recipes as you like.",
     guides: [
       "print-multiple-recipes",
       "print-meal-plan-recipes",
@@ -472,27 +469,30 @@ const FAQ_BEFORE_STUDIO: FaqItem[] = [
   {
     question: "How much does a cookbook cost?",
     group: "cookbooks",
-    answer: `You can build and preview a cookbook free with up to ${FREE_COOKBOOK_RECIPES} recipes. To download it, print it, or add more than ${FREE_COOKBOOK_RECIPES} recipes, buy that cookbook for ${COOKBOOK_PRICE_FALLBACK}. RecipePrinter Pro members get ${COOKBOOK_PRO_DISCOUNT_PERCENT}% off their first cookbook, so it's ${COOKBOOK_DISCOUNT_PRICE_FALLBACK}.`,
+    answer: `A cookbook is RecipePrinter Studio, the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year. You can start a cookbook and preview your own pages on any plan before you subscribe. ${STUDIO_MONTHLY_PROMISE}`,
   },
   {
     // computeProLocks lifts every theme, card-size and Customize lock in
     // cookbook mode; the book's own purchase is its only gate.
-    question: "Do I need Pro to make a cookbook?",
+    question: "Can I use Studio just for one cookbook?",
     group: "cookbooks",
-    answer:
-      "No. A cookbook is its own purchase, on the free plan or on Pro. Every theme and Customize theme are included inside the cookbook, so you don't need Pro for the look you want.",
+    answer: `Yes. Monthly Studio is made for it: use it for as long as your cookbook takes, then switch to Pro or cancel from Settings. When you download your cookbook, we'll remind you that you can.`,
   },
   {
-    question: "Does one purchase cover all my cookbooks?",
+    question: "Does Studio cover all my cookbooks?",
     group: "cookbooks",
-    answer:
-      "No. Each purchase unlocks one cookbook. In that cookbook you can add as many recipes as you like, keep editing after you buy, and download it again whenever you want. A second, different cookbook is a second purchase.",
+    answer: "Yes. Make as many cookbooks as you like, each with as many recipes as you like, and download them whenever you want.",
   },
   {
-    question: "Does buying a cookbook give me Pro?",
+    question: "What happens to my cookbook if I cancel Studio?",
     group: "cookbooks",
     answer:
-      `No. A cookbook unlocks that book. Recipe cards you print outside it stay on your plan, so on the free plan that's full-page cards, one at a time, in ${FREE_THEMES_PHRASE}.`,
+      "It stays saved in your account, with its cover, chapters and pages, and any PDF you downloaded is yours to keep. Studio stays on until the end of the period you've paid for. After that you can still open it and add or edit its recipes. Changing its design or downloading it again needs Studio, whenever you pick it back up.",
+  },
+  {
+    question: "I bought a cookbook before Studio. What changes?",
+    group: "cookbooks",
+    answer: `Nothing. A cookbook you bought keeps editing and downloading for good, with no subscription, and a cookbook you'd started keeps everything you'd made in it. "${SIMPLER_PLANS_TITLE}" on our site explains the change.`,
   },
 
   // ── RecipePrinter Pro ──
@@ -501,7 +501,7 @@ const FAQ_BEFORE_STUDIO: FaqItem[] = [
     // lib/planBenefits.ts.
     question: "What does RecipePrinter Pro include?",
     group: "pro",
-    answer: `Printing several recipes at once, unlimited imports, 4×6 recipe cards, every theme, Customize theme, prints without the "Printed with RecipePrinter" line, and ${COOKBOOK_PRO_DISCOUNT_PERCENT}% off your first cookbook.`,
+    answer: `Printing several recipes at once, unlimited imports, 4×6 recipe cards, every theme, Customize theme, and prints without the "Printed with RecipePrinter" line.`,
   },
   {
     question: "How much is Pro, and can I cancel?",
@@ -513,12 +513,12 @@ const FAQ_BEFORE_STUDIO: FaqItem[] = [
     // unlocks a book.
     question: "Does Pro include cookbooks?",
     group: "pro",
-    answer: `No. Pro is for recipe cards. A cookbook is bought separately, one book at a time, and Pro members get ${COOKBOOK_PRO_DISCOUNT_PERCENT}% off their first one.`,
+    answer: "Cookbooks are RecipePrinter Studio, the full cookbook designer, which includes everything in Pro. You can start one and preview your own pages on any plan. A Pro member moves up in one step and is refunded for the Pro time they haven't used.",
   },
   {
     question: "What happens to my recipes if Pro ends?",
     group: "pro",
-    answer: `Anything you've printed or saved as a PDF is yours to keep, your saved recipes stay in your account, and any cookbook you've bought stays unlocked. You can keep printing for free, with ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, and come back to Pro whenever you like.`,
+    answer: `Anything you've printed or saved as a PDF is yours to keep, and your saved recipes and cookbooks stay in your account. You can keep printing for free, with ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, and come back to Pro whenever you like.`,
   },
 
   // ── Account, privacy and billing ──
@@ -526,7 +526,7 @@ const FAQ_BEFORE_STUDIO: FaqItem[] = [
     question: "Do I need an account?",
     group: "account",
     answer:
-      "Not to print. Paste a recipe, print it, and download it as a PDF without signing in. Signing in keeps your projects and cookbooks so you can come back to them later, and buying RecipePrinter Pro or a cookbook needs an account.",
+      "Not to print. Paste a recipe, print it, and download it as a PDF without signing in. Signing in keeps your projects and cookbooks so you can come back to them later, and buying RecipePrinter Pro or Studio needs an account.",
   },
   {
     question: "Are my recipes stored on your servers?",
@@ -537,7 +537,7 @@ const FAQ_BEFORE_STUDIO: FaqItem[] = [
   {
     question: "Is RecipePrinter free?",
     group: "account",
-    answer: `Yes. You get ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, with no account required, and you can edit and print full-page recipes, one at a time, in ${FREE_THEMES_PHRASE}, as often as you like. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) and cookbooks (${COOKBOOK_PRICE_FALLBACK} each) are both optional, and separate from each other.`,
+    answer: `Yes. You get ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, with no account required, and you can edit and print full-page recipes, one at a time, in ${FREE_THEMES_PHRASE}, as often as you like. You can also start a cookbook and see your recipes as its pages. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) and Studio (${STUDIO_PRICE_SENTENCE}) are optional, and Studio includes everything in Pro.`,
   },
 
   // ── About RecipePrinter ──
@@ -561,90 +561,6 @@ const FAQ_BEFORE_STUDIO: FaqItem[] = [
       "CookPilot helps make recipes work for real life with substitutions, notes, adjustments, and cooking tools. RecipePrinter solves a simpler problem: getting recipes off the screen and into your kitchen. You can use RecipePrinter on its own or import recipes from CookPilot.",
   },
 ];
-
-/**
- * Once Studio is live (lib/marketingFacts.ts `STUDIO_LIVE`): the answers the
- * plan change rewrites, by question, and the ones it retires (null). Every
- * other answer stands as it is. Draft words, for review on staging.
- */
-const STUDIO_FAQ_CHANGES: Record<string, Omit<FaqItem, "group" | "links"> | null> = {
-  "How many recipes can I import for free?": {
-    question: "How many recipes can I import for free?",
-    answer: `${FREE_IMPORTS_PER_WINDOW} every ${FREE_IMPORT_WINDOW_DAYS} days, for your recipe cards and cookbooks together. The ${FREE_IMPORT_WINDOW_DAYS} days start with your first import, and when they're up you get all ${FREE_IMPORTS_PER_WINDOW} back. Editing and reprinting a recipe you've already imported doesn't use an import, and neither does adding one you've already imported to a cookbook. RecipePrinter Pro and Studio have unlimited imports. Photo imports are paced by the hour on every plan.`,
-  },
-  "Is RecipePrinter free?": {
-    question: "Is RecipePrinter free?",
-    answer: `Yes. You get ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, with no account required, and you can edit and print full-page recipes, one at a time, in ${FREE_THEMES_PHRASE}, as often as you like. You can also start a cookbook and see your recipes as its pages. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) and Studio (${STUDIO_PRICE_SENTENCE}) are optional, and Studio includes everything in Pro.`,
-  },
-  "Cookbook or Pro: which do I need?": {
-    question: "Pro or Studio: which do I need?",
-    answer: `Printing one full-page recipe at a time is free. RecipePrinter Pro is for recipe cards: ${PRO_SHORT_PHRASE}, ${PRO_PRICE_SENTENCE}. RecipePrinter Studio is for cookbooks: ${STUDIO_INCLUDES_PHRASE}, ${STUDIO_PRICE_SENTENCE}. Studio includes everything in Pro. ${STUDIO_MONTHLY_PROMISE}`,
-  },
-  "How much does a cookbook cost?": {
-    question: "How much does a cookbook cost?",
-    answer: `A cookbook is RecipePrinter Studio, the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month or ${STUDIO_ANNUAL_PRICE} a year. You can start a cookbook and preview your own pages on any plan before you subscribe. ${STUDIO_MONTHLY_PROMISE}`,
-  },
-  "Do I need Pro to make a cookbook?": {
-    question: "Can I use Studio just for one cookbook?",
-    answer: `Yes. Monthly Studio is made for it: use it for as long as your cookbook takes, then switch to Pro or cancel from Settings. When you download your cookbook, we'll remind you that you can.`,
-  },
-  "Does one purchase cover all my cookbooks?": {
-    question: "Does Studio cover all my cookbooks?",
-    answer: "Yes. Make as many cookbooks as you like, each with as many recipes as you like, and download them whenever you want.",
-  },
-  "Can I print several recipes at once?": {
-    question: "Can I print several recipes at once?",
-    answer:
-      "Yes, with RecipePrinter Pro. Add as many as you like and print them all at once, which is what most people do for a recipe binder or a week of dinners. Printing one recipe at a time is free, no account needed. Making a book of them? A cookbook takes as many recipes as you like.",
-  },
-  "Does buying a cookbook give me Pro?": {
-    question: "What happens to my cookbook if I cancel Studio?",
-    answer:
-      "It stays saved in your account, with its cover, chapters and pages, and any PDF you downloaded is yours to keep. Studio stays on until the end of the period you've paid for. After that you can still open it and add or edit its recipes. Changing its design or downloading it again needs Studio, whenever you pick it back up.",
-  },
-  "What does RecipePrinter Pro include?": {
-    question: "What does RecipePrinter Pro include?",
-    answer: `Printing several recipes at once, unlimited imports, 4×6 recipe cards, every theme, Customize theme, and prints without the "Printed with RecipePrinter" line.`,
-  },
-  "Does Pro include cookbooks?": {
-    question: "Does Pro include cookbooks?",
-    answer: "Cookbooks are RecipePrinter Studio, the full cookbook designer, which includes everything in Pro. You can start one and preview your own pages on any plan. A Pro member moves up in one step and is refunded for the Pro time they haven't used.",
-  },
-  "What happens to my recipes if Pro ends?": {
-    question: "What happens to my recipes if Pro ends?",
-    answer: `Anything you've printed or saved as a PDF is yours to keep, and your saved recipes and cookbooks stay in your account. You can keep printing for free, with ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, and come back to Pro whenever you like.`,
-  },
-  "Do I need an account?": {
-    question: "Do I need an account?",
-    answer:
-      "Not to print. Paste a recipe, print it, and download it as a PDF without signing in. Signing in keeps your projects and cookbooks so you can come back to them later, and buying RecipePrinter Pro or Studio needs an account.",
-  },
-};
-
-/** Added once Studio is live, after the cookbook answers. */
-const STUDIO_FAQ_ADDED: FaqItem[] = [
-  {
-    question: "I bought a cookbook before Studio. What changes?",
-    group: "cookbooks",
-    answer: `Nothing. A cookbook you bought keeps editing and downloading for good, with no subscription, and a cookbook you'd started keeps everything you'd made in it. "${SIMPLER_PLANS_TITLE}" on our site explains the change.`,
-  },
-];
-
-function withStudio(faq: FaqItem[]): FaqItem[] {
-  const changed = faq.flatMap((item) => {
-    if (!(item.question in STUDIO_FAQ_CHANGES)) return [item];
-    const change = STUDIO_FAQ_CHANGES[item.question];
-    return change ? [{ ...item, ...change }] : [];
-  });
-  const lastCookbook = changed.map((item) => item.group).lastIndexOf("cookbooks");
-  return [...changed.slice(0, lastCookbook + 1), ...STUDIO_FAQ_ADDED, ...changed.slice(lastCookbook + 1)];
-}
-
-// Marked pure so a page that imports lib/seo for something else (the footer
-// does, on every page) still drops the FAQ: as a bare call, the bundler kept
-// it and every answer it reaches in the home, account and projects pages
-// (+13 kB each, 2026-12-11).
-export const FAQ: FaqItem[] = STUDIO_LIVE ? /* @__PURE__ */ withStudio(FAQ_BEFORE_STUDIO) : FAQ_BEFORE_STUDIO;
 
 // ── JSON-LD builders ─────────────────────────────────────────────────────────
 // Stable @id anchors so the Organization, WebSite, and WebApplication nodes can
@@ -747,31 +663,27 @@ export function webApplicationNode() {
           },
         ],
       },
-      // RecipePrinter Studio, once live: cookbooks, a third Offer.
-      ...(STUDIO_LIVE
-        ? [
-            {
-              "@type": "Offer",
-              name: "RecipePrinter Studio",
-              description: "Cookbook downloads, your own cover, chapters and page layouts, and everything in Pro",
-              priceCurrency: "USD",
-              priceSpecification: [
-                {
-                  "@type": "UnitPriceSpecification",
-                  price: STUDIO_MONTHLY_PRICE.replace("$", ""),
-                  priceCurrency: "USD",
-                  billingDuration: "P1M",
-                },
-                {
-                  "@type": "UnitPriceSpecification",
-                  price: STUDIO_ANNUAL_PRICE.replace("$", ""),
-                  priceCurrency: "USD",
-                  billingDuration: "P1Y",
-                },
-              ],
-            },
-          ]
-        : []),
+      // RecipePrinter Studio: cookbooks, a third Offer.
+      {
+        "@type": "Offer",
+        name: "RecipePrinter Studio",
+        description: "Cookbook downloads, your own cover, chapters and page layouts, and everything in Pro",
+        priceCurrency: "USD",
+        priceSpecification: [
+          {
+            "@type": "UnitPriceSpecification",
+            price: STUDIO_MONTHLY_PRICE.replace("$", ""),
+            priceCurrency: "USD",
+            billingDuration: "P1M",
+          },
+          {
+            "@type": "UnitPriceSpecification",
+            price: STUDIO_ANNUAL_PRICE.replace("$", ""),
+            priceCurrency: "USD",
+            billingDuration: "P1Y",
+          },
+        ],
+      },
     ],
     featureList: [
       "Print recipes from websites and social URLs",

@@ -1,7 +1,5 @@
 "use client";
 
-import { cookbookPriceLabel, isSaleDiscount, type CookbookDiscount } from "@/lib/cookbookProduct";
-import { SalePrice } from "@/components/SalePrice";
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { PartnerCookbookPrice } from "@/components/PartnerCookbookPrice";
@@ -9,10 +7,6 @@ import { ProDialogArt } from "@/components/ProDialogArt";
 import type { ProDialogImage } from "@/lib/proUpgradeCopy";
 import { Checkbox } from "@/components/Controls";
 import { CheckIcon, ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
-import { PREVIEW_RULE, PRO_PREVIEW_RULE } from "@/components/CookbookWelcomeDialog";
-import { useVisitorPrices } from "@/lib/visitorCurrency";
-import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
 
 /** A printed cookbook's cover (Amelia, 2026-11-22): the thing being made,
@@ -39,20 +33,16 @@ export const COOKBOOK_HIGHLIGHTS = [
  *
  * A cook who gets here is already using RecipePrinter, so instead of the
  * four-step cookbook welcome they get its highlights on one screen, with the
- * price, what a free book holds, and the same "keep them the same" choice as
+ * price (Studio's), and the same "keep them the same" choice as
  * "Print as recipe cards" (Amelia, 2026-11-22). The book then opens without
- * the welcome. When there are more cards than a free book holds, it says the
- * rest come in once the book is bought (see `ProjectMeta.fillFromProjectId`).
+ * the welcome.
  */
 export function MakeCookbookDialog({
   open,
   onClose,
   recipeCount,
   price,
-  fullPrice,
-  discount = fullPrice ? "pro_first" : null,
   partner = false,
-  pro = false,
   onMake,
 }: {
   open: boolean;
@@ -60,18 +50,11 @@ export function MakeCookbookDialog({
   /** The cards' recipes, all of which go into the book in the end. */
   recipeCount: number;
   price: string;
-  /** The regular price, when `price` is the Pro first-cookbook discount. */
-  fullPrice?: string;
-  /** Why the price is lower (lib/cookbookProduct.ts `cookbookOfferFor`). */
-  discount?: CookbookDiscount | null;
   /** A partner's books are free: no price. */
   partner?: boolean;
-  /** A Pro member: every recipe comes in now, with no preview cap. */
-  pro?: boolean;
   /** Rejects if the book could not be made; the dialog stays open then. */
   onMake: (keepInSync: boolean) => Promise<void>;
 }) {
-  const { label: local } = useVisitorPrices();
   const [keepInSync, setKeepInSync] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,8 +67,6 @@ export function MakeCookbookDialog({
 
   // Nothing to draw while closed, and the price may not have loaded yet.
   if (!open || !price) return null;
-  const discounted = Boolean(fullPrice && fullPrice !== price);
-  const waiting = IMPORT_ALLOWANCE_LIVE && !pro ? Math.max(0, recipeCount - FREE_COOKBOOK_RECIPES) : 0;
 
   return (
     <Dialog
@@ -129,38 +110,13 @@ export function MakeCookbookDialog({
           </ul>
         </div>
 
-        {/* The price in the box it has everywhere else (the cookbook welcome),
-            with what a free book holds under it in the same box. */}
+        {/* The price in the box it has everywhere else (the cookbook welcome). */}
         {partner ? (
           <PartnerCookbookPrice className="cookbook-tour__price !mt-0" />
-        ) : STUDIO_LIVE ? (
+        ) : (
           <div className="cookbook-tour__price !mt-0">
             <StudioCookbookPrice />
           </div>
-        ) : (
-        <div className="cookbook-tour__price !mt-0">
-          {/* The Pro first-book price alone, no struck-through regular price
-              (Amelia, 2026-11-22): "for your first cookbook with Pro" says why
-              it's lower. A sale price shows the regular one crossed out
-              (2026-11-24). */}
-          <p className="cookbook-tour__amount">
-            <SalePrice
-              price={local(price)}
-              was={discounted && isSaleDiscount(discount) && fullPrice ? local(fullPrice) : null}
-              wasClassName="cookbook-tour__was"
-            />{" "}
-            <span className="cookbook-tour__per">{cookbookPriceLabel(discounted ? discount : null, { withPro: true })}</span>
-          </p>
-          <p>
-            {waiting > 0
-              ? `Preview ${FREE_COOKBOOK_RECIPES} free. ${waiting === 1 ? "The last one comes" : `The other ${waiting} come`} in when you buy.`
-              : pro
-                ? PRO_PREVIEW_RULE
-                : IMPORT_ALLOWANCE_LIVE
-                  ? `Preview up to ${FREE_COOKBOOK_RECIPES} recipes free.`
-                  : PREVIEW_RULE}
-          </p>
-        </div>
         )}
 
         {/* Pinned: on a phone the picture-less column can run past the
