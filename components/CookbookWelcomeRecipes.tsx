@@ -5,14 +5,14 @@ import type { ImportTab, QueueItem } from "@/types/recipe";
 import { ImportPanel } from "@/components/ImportPanel";
 import { RecipeSourceList } from "@/components/import/RecipeSourceList";
 import { SavedRecipesContext, useSavedRecipeRows, type SavedRecipesSourceConfig } from "@/components/import/SavedRecipesSource";
-import { BookIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
+import { BookIcon, CheckIcon, ChevronDownIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import { filterImportSummaries, type ImportSummary } from "@/lib/importSummary";
 import { copiesOfLibraryRows } from "@/lib/recipeLibrary";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { track } from "@/lib/analytics";
 import {
   chosenIds,
-  toggleAllUnticked,
+  setAllUnticked,
   toggleUnticked,
   welcomeRecipeStep,
   type WelcomeRecipeStep,
@@ -40,7 +40,7 @@ export interface WelcomeRecipesConfig {
   onAddText: (text: string) => void;
   onAddReadyRecipes: (recipes: QueueItem[]) => number | Promise<number>;
   /** Takes recipes imported on this step back out of the book: the ones the
-      cook unticked, or all of them for an empty start. They stay saved. */
+      cook unticked before Create cookbook. They stay saved. */
   onRemove: (ids: string[]) => void;
   lastSource: ImportTab;
   onSourceUsed: (source: ImportTab) => void;
@@ -50,21 +50,29 @@ export interface WelcomeRecipesConfig {
 
 /** How the step ended, for the page and `cookbook_onboarding_*`. */
 export type WelcomeRecipesOutcome =
-  | { via: "picked"; recipeStep: "pick"; savedCount: number; picked: number }
-  | { via: "imported"; recipeStep: "import"; kept: number }
-  | { via: "skip"; recipeStep: "pick"; savedCount: number }
-  | { via: "skip"; recipeStep: "import"; imported: number }
-  | { via: "later"; recipeStep: "import" };
+  | { via: "created"; recipeStep: WelcomeRecipeVersion; savedCount: number; picked: number; kept: number }
+  | { via: "skip"; recipeStep: WelcomeRecipeVersion; savedCount: number; imported: number };
 
-/** Past this many saved recipes the list gets a search box. */
+/** Which cook reached the step: one with saved recipes ("pick") or not yet. */
+export type WelcomeRecipeVersion = Exclude<WelcomeRecipeStep, "loading">;
+
+/** Past this many recipes the list gets a search box. */
 const SEARCH_FROM = 8;
 
 /**
- * The welcome's last step: "Start with your recipes" for a cook who has
- * imported before, "Let's add your recipes" for one who hasn't (Amelia,
- * 2026-12-16). Its state lives here rather than inside the dialog's panel, so
- * it survives the welcome stepping aside for a dialog an import opens (a link
- * that found several recipes, the upgrade dialog) and coming back.
+ * The welcome's last step, "Let's add your recipes" (Amelia, 2026-12-16): the
+ * import panel, and under it every recipe the book will start with, behind
+ * "N recipes selected". A cook who has imported before finds their saved
+ * recipes there already ticked; whatever they import here joins them, ticked.
+ * Nothing is the book's until Create cookbook: the ticked saved recipes go in
+ * as copies then, and the unticked imports come back out (an import runs as
+ * it's asked for, limits and duplicates and all, so it reaches the book at
+ * once). Closing the welcome leaves every import in: an import is never thrown
+ * away unasked.
+ *
+ * Its state lives here rather than inside the dialog's panel, so it survives
+ * the welcome stepping aside for a dialog an import opens (a link that found
+ * several recipes, the upgrade dialog) and coming back.
  *
  * `active` is the welcome being open; `shown` is this step on screen.
  */
@@ -83,7 +91,7 @@ export function useWelcomeRecipes({
   onDone: (outcome: WelcomeRecipesOutcome) => void;
 }) {
   const items = useMemo(() => config?.items ?? [], [config?.items]);
-  const { rows, addedIds, error, settled } = useSavedRecipeRows({
+  const { rows: allRows, addedIds, error, settled } = useSavedRecipeRows({
     uid: config?.uid ?? null,
     currentProjectId: config?.currentProjectId ?? null,
     items,
@@ -91,24 +99,31 @@ export function useWelcomeRecipes({
     // and not before sign-in has said whose recipes to read.
     enabled: active && Boolean(config?.authReady),
   });
+  // The saved recipes on offer are the ones there as the welcome first read
+  // them. Every import is kept as a saved recipe too (lib/recipeLibrary), so
+  // one made on this step would otherwise be offered again beside itself, and
+  // go in twice.
+  const [offered, setOffered] = useState<ReadonlySet<string> | null>(null);
+  const ready = settled || Boolean(error);
+  useEffect(() => {
+    if (offered !== null || !ready || !config?.authReady) return;
+    setOffered(new Set(allRows.map((row) => row.queueId)));
+  }, [offered, ready, allRows, config?.authReady]);
+  const rows = useMemo(() => (offered ? allRows.filter((row) => offered.has(row.queueId)) : []), [allRows, offered]);
   const decided = welcomeRecipeStep({
     authReady: Boolean(config?.authReady),
-    settled,
+    settled: settled && offered !== null,
     failed: Boolean(error),
     savedCount: rows.length,
   });
-  // Fixed the first time the step shows, for the rest of this welcome. An
-  // import made here becomes a saved recipe (lib/recipeLibrary keeps every
-  // import), so deciding again would turn "Let's add your recipes" into a list
-  // of the recipe just added.
-  const [version, setVersion] = useState<WelcomeRecipeStep | null>(null);
+  // Which cook this is, fixed the first time it's known on this step, for the
+  // reports.
+  const [version, setVersion] = useState<WelcomeRecipeVersion | null>(null);
+  // Saved recipes and imports the cook unticked. Everything else is ticked,
+  // so a recipe that arrives late starts ticked.
   const [unticked, setUnticked] = useState<Set<string>>(() => new Set());
-  // Recipes imported here wait in the list, ticked, until Add, as saved
-  // recipes do. An import has to run as it's asked for (limits, duplicates,
-  // the parse itself), so it reaches the book at once; the unticked ones come
-  // back out on Add, and all of them on Start empty. Closing the welcome
-  // leaves them all in: an import is never thrown away unasked.
   const [importsUnticked, setImportsUnticked] = useState<Set<string>>(() => new Set());
+  const [expanded, setExpanded] = useState(false);
   const [queryText, setQueryText] = useState("");
   const [committing, setCommitting] = useState(false);
   const [commitError, setCommitError] = useState<string | null>(null);
@@ -121,8 +136,10 @@ export function useWelcomeRecipes({
   useEffect(() => {
     if (!active) return;
     setVersion(null);
+    setOffered(null);
     setUnticked(new Set());
     setImportsUnticked(new Set());
+    setExpanded(false);
     setQueryText("");
     setCommitError(null);
     finished.current = false;
@@ -139,30 +156,32 @@ export function useWelcomeRecipes({
     });
   }, [shown, version, decided, rows.length, shownVia]);
 
-  const recipesInBook = items.filter(isRecipeEntry);
-  // The book's recipes, newest first, in the same list the saved recipes use:
-  // a picture, the name and a tick.
-  const bookSummaries: ImportSummary[] = [...recipesInBook].reverse().map((item) => ({
+  // What has come in on this step: the new book's own recipes, newest first.
+  // A failed import keeps its card in the book, where it can be tried again,
+  // and isn't one of the recipes to start with.
+  const imports = items.filter(isRecipeEntry).filter((item) => item.status !== "error");
+  const newestImports = [...imports].reverse();
+  const importIds = newestImports.map((item) => item.id);
+  const importIdSet = new Set(importIds);
+  const importSummaries: ImportSummary[] = newestImports.map((item) => ({
     id: item.id,
     queueId: item.id,
-    title:
-      item.status === "parsing"
-        ? `Importing ${item.title || item.source}…`
-        : item.status === "error"
-          ? `We couldn't import ${item.title || item.source}`
-          : item.title,
+    title: item.status === "parsing" ? `Importing ${item.title || item.source}…` : item.title,
     imageURL: item.status === "ready" ? item.recipe?.image : undefined,
     searchText: item.title,
   }));
-  const bookIds = bookSummaries.map((summary) => summary.queueId);
-  const keptImports = chosenIds(bookIds, importsUnticked, new Set());
   const NONE = useMemo(() => new Set<string>(), []);
-  const ids = rows.map((row) => row.queueId);
-  const chosen = chosenIds(ids, unticked, addedIds);
-  const chosenSet = new Set(chosen);
-  const visibleRows = filterImportSummaries(rows, queryText);
-  const visibleIds = visibleRows.map((row) => row.queueId);
-  const allVisibleChosen = visibleIds.filter((id) => !addedIds.has(id)).every((id) => chosenSet.has(id));
+  const savedIds = rows.map((row) => row.queueId);
+  const savedChosen = chosenIds(savedIds, unticked, addedIds);
+  const importsKept = chosenIds(importIds, importsUnticked, NONE);
+  const selected = new Set([...savedChosen, ...importsKept]);
+  const total = savedChosen.length + importsKept.length;
+  const everything = [...importSummaries, ...rows];
+  const visible = filterImportSummaries(everything, queryText);
+  const visibleIds = visible.map((row) => row.queueId);
+  const allVisibleChosen = visibleIds.filter((id) => !addedIds.has(id)).every((id) => selected.has(id));
+  const latest = items.filter(isRecipeEntry).at(-1);
+  const recipeStep: WelcomeRecipeVersion = version ?? (decided === "pick" ? "pick" : "import");
 
   function finish(outcome: WelcomeRecipesOutcome) {
     if (finished.current) return;
@@ -171,11 +190,17 @@ export function useWelcomeRecipes({
   }
 
   /** Once only: a second press, or Back and here again, never adds twice. */
-  async function addChosen() {
+  async function createCookbook() {
     if (!config || adding.current || finished.current) return;
-    const picked = rows.filter((row) => chosenSet.has(row.queueId));
+    const leaving = importIds.filter((id) => importsUnticked.has(id));
+    const picked = rows.filter((row) => savedChosen.includes(row.queueId));
     if (picked.length === 0) {
-      finish({ via: "skip", recipeStep: "pick", savedCount: rows.length });
+      if (leaving.length > 0) config.onRemove(leaving);
+      finish(
+        importsKept.length === 0
+          ? { via: "skip", recipeStep, savedCount: rows.length, imported: importIds.length }
+          : { via: "created", recipeStep, savedCount: rows.length, picked: 0, kept: importsKept.length },
+      );
       return;
     }
     adding.current = true;
@@ -183,13 +208,27 @@ export function useWelcomeRecipes({
     setCommitError(null);
     try {
       const added = await config.onAddSaved(copiesOfLibraryRows(picked.map((entry) => entry.row)));
-      finish({ via: "picked", recipeStep: "pick", savedCount: rows.length, picked: added });
+      // Only once the saved recipes are in: if that fails, nothing has moved.
+      if (leaving.length > 0) config.onRemove(leaving);
+      finish({ via: "created", recipeStep, savedCount: rows.length, picked: added, kept: importsKept.length });
     } catch {
       setCommitError("We couldn't add those recipes. Please try again.");
     } finally {
       adding.current = false;
       setCommitting(false);
     }
+  }
+
+  function toggle(id: string) {
+    if (importIdSet.has(id)) setImportsUnticked((current) => toggleUnticked(current, id));
+    else if (!addedIds.has(id)) setUnticked((current) => toggleUnticked(current, id));
+  }
+
+  function toggleAll() {
+    // One answer for both kinds: all on unless every one already is.
+    const untick = allVisibleChosen;
+    setImportsUnticked((current) => setAllUnticked(current, visibleIds.filter((id) => importIdSet.has(id)), NONE, untick));
+    setUnticked((current) => setAllUnticked(current, visibleIds.filter((id) => !importIdSet.has(id)), addedIds, untick));
   }
 
   /* Which way in, for `recipe_import_submitted`, the same as the Add dialog. */
@@ -218,70 +257,122 @@ export function useWelcomeRecipes({
     },
   };
 
-  const shownVersion = version ?? (decided === "loading" ? null : decided);
-
   function renderWords() {
-    if (shownVersion === "pick") {
-      return {
-        title: "Start with your recipes",
-        body: "Choose which recipes you'd like to include in your cookbook. You can always add or remove recipes later.",
-      };
-    }
-    if (shownVersion === "import") {
-      return {
-        title: "Let's add your recipes",
-        body: "Add your favorite recipes to get your cookbook started. You can always add more later.",
-      };
-    }
-    // Not yet known which: a title true of both.
-    return { title: "Your recipes", body: "" };
+    return {
+      title: "Let's add your recipes",
+      body: "Add recipes to get started. You can always add or remove them later.",
+    };
   }
 
-  function renderBody() {
-    if (!config) return null;
-    if (shownVersion === null) {
+  function renderLatest() {
+    // Always there, empty until the first import, so the step doesn't grow
+    // as it lands (and screen readers hear each one).
+    if (!latest) return <p className="cookbook-tour__added" role="status" />;
+    if (latest.status === "parsing") {
       return (
-        <div className="cookbook-tour__loading" role="status">
-          <SpinnerIcon size={ICON_SIZE.lg} />
+        <p className="cookbook-tour__added" role="status">
+          <SpinnerIcon size={ICON_SIZE.sm} />
+          Importing your recipe…
+        </p>
+      );
+    }
+    if (latest.status === "error") {
+      return (
+        <p className="cookbook-tour__added cookbook-tour__added--failed" role="status">
+          We couldn&rsquo;t import that recipe.
+        </p>
+      );
+    }
+    return (
+      <p className="cookbook-tour__added" role="status">
+        <CheckIcon size={ICON_SIZE.sm} />
+        {latest.title} added
+      </p>
+    );
+  }
+
+  function renderSelected() {
+    if (everything.length === 0) {
+      if (decided !== "loading") {
+        // Where the recipes will be, the same size, so the first import
+        // fills it rather than pushing the dialog taller.
+        return (
+          <div className="cookbook-tour__picked cookbook-tour__picked--empty">
+            <span className="cookbook-tour__picked-icon" aria-hidden>
+              <BookIcon size={ICON_SIZE.md} />
+            </span>
+            Recipes you add will show up here.
+          </div>
+        );
+      }
+      return (
+        <div className="cookbook-tour__picked cookbook-tour__picked--loading" role="status">
+          <SpinnerIcon size={ICON_SIZE.md} />
           Finding your recipes…
         </div>
       );
     }
-    if (shownVersion === "pick") {
-      return (
-        <div className="cookbook-tour__recipes">
-          <RecipeSourceList
-            heading="Your recipes"
-            countLabel={`(${rows.length})`}
-            summaries={visibleRows}
-            showMeta={false}
-            addedIds={addedIds}
-            selectedIds={chosenSet}
-            allSelectableSelected={allVisibleChosen}
-            onToggle={(row) => {
-              if (addedIds.has(row.queueId)) return;
-              setUnticked((current) => toggleUnticked(current, row.queueId));
-            }}
-            onToggleAll={() => setUnticked((current) => toggleAllUnticked(current, visibleIds, addedIds))}
-            onCommit={() => void addChosen()}
-            commitLabel=""
-            hideCommit
-            committing={committing}
-            queryText={queryText}
-            onQueryChange={setQueryText}
-            searchable={rows.length > SEARCH_FROM}
-            searchId="welcome-recipe-search"
-            searchLabel="Search your recipes"
-            fallbackIcon={BookIcon}
-          />
-          {commitError && (
-            <p className="field-error mt-cp-3" role="alert">
-              {commitError}
-            </p>
-          )}
-        </div>
-      );
-    }
+    // Which kind is which only matters with both on offer: a cook with no
+    // saved recipes has only what they've just imported.
+    const parts =
+      rows.length === 0
+        ? []
+        : [
+            savedChosen.length > 0 ? `${savedChosen.length} saved` : null,
+            importsKept.length > 0 ? `${importsKept.length} newly imported` : null,
+          ].filter(Boolean);
+    return (
+      <div className="cookbook-tour__picked">
+        <button
+          type="button"
+          className="cookbook-tour__picked-head"
+          aria-expanded={expanded}
+          aria-controls="welcome-picked-list"
+          onClick={() => setExpanded((open) => !open)}
+        >
+          <span className="cookbook-tour__picked-icon" aria-hidden>
+            <BookIcon size={ICON_SIZE.md} />
+          </span>
+          <span className="cookbook-tour__picked-text">
+            <strong>{total === 0 ? "No recipes selected" : total === 1 ? "1 recipe selected" : `${total} recipes selected`}</strong>
+            {parts.length > 0 && <span>{parts.join(" · ")}</span>}
+          </span>
+          <span className="cookbook-tour__picked-toggle">
+            {expanded ? "Hide recipes" : "View recipes"}
+            <ChevronDownIcon size={ICON_SIZE.md} />
+          </span>
+        </button>
+        {expanded && (
+          <div id="welcome-picked-list" className="cookbook-tour__picked-list">
+            <RecipeSourceList
+              heading="Your recipes"
+              countLabel={`(${everything.length})`}
+              summaries={visible}
+              showMeta={false}
+              addedIds={addedIds}
+              selectedIds={selected}
+              allSelectableSelected={allVisibleChosen}
+              onToggle={(row) => toggle(row.queueId)}
+              onToggleAll={toggleAll}
+              onCommit={() => void createCookbook()}
+              commitLabel=""
+              hideCommit
+              committing={committing}
+              queryText={queryText}
+              onQueryChange={setQueryText}
+              searchable={everything.length > SEARCH_FROM}
+              searchId="welcome-recipe-search"
+              searchLabel="Search your recipes"
+              fallbackIcon={BookIcon}
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  function renderBody() {
+    if (!config) return null;
     return (
       <div className="cookbook-tour__recipes">
         <SavedRecipesContext.Provider value={config.savedSource}>
@@ -292,32 +383,18 @@ export function useWelcomeRecipes({
             // The step's own words introduce it; a cursor in the field would
             // pull a phone's keyboard over them.
             autoFocusUrl={false}
+            // Until a recipe is chosen, adding one is the thing to do; then
+            // Create cookbook is (Amelia, 2026-12-16: empty books don't sell).
+            submitVariant={total > 0 ? "secondary" : "primary"}
             {...handlers!}
           />
         </SavedRecipesContext.Provider>
-        {bookSummaries.length > 0 && (
-          <div className="cookbook-tour__in-book">
-            <RecipeSourceList
-              heading="Your recipes"
-              countLabel={`(${bookSummaries.length})`}
-              summaries={bookSummaries}
-              showMeta={false}
-              addedIds={NONE}
-              selectedIds={new Set(keptImports)}
-              allSelectableSelected={keptImports.length === bookIds.length}
-              onToggle={(row) => setImportsUnticked((current) => toggleUnticked(current, row.queueId))}
-              onToggleAll={() => setImportsUnticked((current) => toggleAllUnticked(current, bookIds, NONE))}
-              onCommit={() => undefined}
-              commitLabel=""
-              hideCommit
-              queryText=""
-              onQueryChange={() => undefined}
-              searchable={false}
-              searchId="welcome-book-search"
-              searchLabel="Search your cookbook"
-              fallbackIcon={BookIcon}
-            />
-          </div>
+        {renderLatest()}
+        {renderSelected()}
+        {commitError && (
+          <p className="field-error mt-cp-3" role="alert">
+            {commitError}
+          </p>
         )}
       </div>
     );
@@ -325,77 +402,23 @@ export function useWelcomeRecipes({
 
   function renderActions() {
     if (!config) return null;
-    if (shownVersion === "pick") {
+    // Nothing chosen: the way past is there, but quiet, so adding a recipe
+    // stays the obvious next step.
+    if (total === 0) {
       return (
-        <>
-          {chosen.length > 0 && (
-            <button
-              type="button"
-              className="btn btn-ghost cookbook-tour__skip"
-              disabled={committing}
-              onClick={() => finish({ via: "skip", recipeStep: "pick", savedCount: rows.length })}
-            >
-              Start empty
-            </button>
-          )}
-          <button type="button" className="btn btn-primary cookbook-tour__start" disabled={committing} onClick={() => void addChosen()}>
-            {committing && <SpinnerIcon size={ICON_SIZE.md} />}
-            {addLabel(chosen.length)}
-          </button>
-        </>
-      );
-    }
-    if (shownVersion === "import") {
-      if (recipesInBook.length === 0) {
-        return (
-          <button
-            type="button"
-            className="btn btn-secondary cookbook-tour__start"
-            onClick={() => finish({ via: "later", recipeStep: "import" })}
-          >
-            Add recipes later
-          </button>
-        );
-      }
-      const startEmpty = () => {
-        config.onRemove(bookIds);
-        finish({ via: "skip", recipeStep: "import", imported: bookIds.length });
-      };
-      return (
-        <>
-          {keptImports.length > 0 && (
-            <button type="button" className="btn btn-ghost cookbook-tour__skip" onClick={startEmpty}>
-              Start empty
-            </button>
-          )}
-          <button
-            type="button"
-            className="btn btn-primary cookbook-tour__start"
-            onClick={() => {
-              if (keptImports.length === 0) return startEmpty();
-              const leaving = bookIds.filter((id) => importsUnticked.has(id));
-              if (leaving.length > 0) config.onRemove(leaving);
-              finish({ via: "imported", recipeStep: "import", kept: keptImports.length });
-            }}
-          >
-            {addLabel(keptImports.length)}
-          </button>
-        </>
+        <button type="button" className="btn btn-secondary cookbook-tour__start" disabled={committing} onClick={() => void createCookbook()}>
+          Add recipes later
+        </button>
       );
     }
     return (
-      <button type="button" className="btn btn-ghost cookbook-tour__start" onClick={() => finish({ via: "later", recipeStep: "import" })}>
-        Add recipes later
+      <button type="button" className="btn btn-primary cookbook-tour__start" disabled={committing} onClick={() => void createCookbook()}>
+        {committing && <SpinnerIcon size={ICON_SIZE.md} />}
+        Create cookbook
       </button>
     );
   }
 
-  /** `version`: the step's version once the cook has seen it, for reports. */
+  /** `version`: which cook reached the step, once known, for reports. */
   return { version, renderWords, renderBody, renderActions };
-}
-
-/** The way in, the same in both versions: what goes into the book with it. */
-function addLabel(count: number): string {
-  if (count === 0) return "Start with an empty cookbook";
-  return count === 1 ? "Add 1 recipe" : `Add ${count} recipes`;
 }

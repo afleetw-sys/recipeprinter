@@ -19,9 +19,9 @@ test("the new-cookbook welcome imports the first recipes into the book", async (
   const field = tour.getByPlaceholder("Paste a recipe link");
   await field.fill(LINK);
   await field.press("Enter");
-  await expect(tour.getByRole("heading", { name: "Your recipes (1)" })).toBeVisible();
-  await expect(tour.getByRole("checkbox", { name: `Don't add ${RECIPE_TITLE}` })).toBeVisible();
-  await tour.getByRole("button", { name: "Add 1 recipe" }).click();
+  await expect(tour.getByText(`${RECIPE_TITLE} added`)).toBeVisible();
+  await expect(tour.getByRole("button", { name: /1 recipe selected/ })).toBeVisible();
+  await tour.getByRole("button", { name: "Create cookbook" }).click();
   await expect(tour).toHaveCount(0);
   // In the book, once: the contents page names it. (The rail's thumbnail of
   // that page draws a second copy of the list.)
@@ -31,8 +31,8 @@ test("the new-cookbook welcome imports the first recipes into the book", async (
 });
 
 /**
- * A cook who has imported before chooses which of those recipes start the
- * book, every one ticked to begin with. Signed out, they are this browser's
+ * A cook who has imported before finds those recipes behind the summary, every
+ * one ticked to begin with, and chooses which start the book. Signed out, they are this browser's
  * own imports (lib/localRecipeHistory). What isn't ticked stays out, and none
  * of them is imported again.
  */
@@ -55,10 +55,11 @@ test("the new-cookbook welcome starts the book with the saved recipes chosen", a
   await expect(page).toHaveURL(/\/print$/);
 
   const tour = await reachWelcomeRecipeStep(page);
-  await expect(tour.getByRole("heading", { name: "Start with your recipes" })).toBeVisible();
-  await expect(tour.getByText("3 selected")).toBeVisible();
+  await expect(tour.getByRole("heading", { name: "Let's add your recipes" })).toBeVisible();
+  await tour.getByRole("button", { name: /3 recipes selected/ }).click();
   await tour.getByRole("checkbox", { name: "Don't add Sunday Pot Roast" }).click();
-  await tour.getByRole("button", { name: "Add 2 recipes" }).click();
+  await expect(tour.getByRole("button", { name: /2 recipes selected/ })).toBeVisible();
+  await tour.getByRole("button", { name: "Create cookbook" }).click();
   await expect(tour).toHaveCount(0);
 
   const contents = page.getByRole("list", { name: "Contents entries" }).first();

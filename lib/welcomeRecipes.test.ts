@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { chosenIds, milestonesCrossed, toggleAllUnticked, toggleUnticked, welcomeRecipeStep } from "@/lib/welcomeRecipes";
+import { chosenIds, milestonesCrossed, setAllUnticked, toggleUnticked, welcomeRecipeStep } from "@/lib/welcomeRecipes";
 
 describe("welcomeRecipeStep", () => {
   test("waits for sign-in, then for the whole list", () => {
@@ -27,14 +27,13 @@ describe("choosing saved recipes", () => {
     expect(chosenIds(ids, off, new Set())).toEqual(["a", "c", "d"]);
     expect(chosenIds(ids, toggleUnticked(off, "b"), new Set())).toEqual(ids);
   });
-  test("Select all and Clear work on what is on screen, and leave the rest", () => {
+  test("Select all and Clear work on what is on screen, and leave the rest and the book's own", () => {
     const visible = ["a", "b"];
-    const cleared = toggleAllUnticked(new Set(), visible, new Set());
+    const cleared = setAllUnticked(new Set(), visible, new Set(), true);
     expect(chosenIds(ids, cleared, new Set())).toEqual(["c", "d"]);
-    // With one of them unticked, the control selects them all again.
-    const partly = toggleAllUnticked(new Set(["a"]), visible, new Set());
-    expect(chosenIds(ids, partly, new Set())).toEqual(ids);
-    expect(chosenIds(ids, toggleAllUnticked(cleared, visible, new Set()), new Set())).toEqual(ids);
+    expect(chosenIds(ids, setAllUnticked(cleared, visible, new Set(), false), new Set())).toEqual(ids);
+    // A recipe already in the book is never ticked or unticked by it.
+    expect(setAllUnticked(new Set(), visible, new Set(["a"]), true)).toEqual(new Set(["b"]));
   });
 });
 

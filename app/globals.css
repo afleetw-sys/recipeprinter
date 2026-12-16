@@ -649,10 +649,28 @@
 .cookbook-tour__stage--recipes .cookbook-tour__pictures {
   display: none;
 }
+/* As tall as what it holds, up to the window: the list scrolls inside it
+   once it's longer. */
+/* The X rides level with the first line, not in a row of its own above
+   it, so the words start at the top. */
 .cookbook-tour__stage--recipes .cookbook-tour__copy {
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  height: min(720px, calc(100dvh - 48px));
+  position: relative;
+  grid-template-rows: minmax(0, 1fr) auto;
+  max-height: min(720px, calc(100dvh - 48px));
   overflow: hidden;
+}
+/* The buttons on a hairline of their own, with room above it, as the list
+   scrolls under. */
+.cookbook-tour__stage--recipes .cookbook-tour__actions {
+  margin-top: var(--cp-space-2);
+  padding-top: var(--cp-space-5);
+  border-top: 1px solid var(--cp-line);
+}
+.cookbook-tour__stage--recipes .cookbook-tour__top {
+  position: absolute;
+  z-index: 1;
+  top: 18px;
+  right: 26px;
 }
 .cookbook-tour__stage--recipes .cookbook-tour__words {
   align-self: stretch;
@@ -660,20 +678,27 @@
   overflow-y: auto;
   /* Room for a focused row's ring inside the scroller. */
   margin-inline: calc(-1 * var(--cp-space-1));
-  padding: var(--cp-space-3) var(--cp-space-1) var(--cp-space-4);
+  padding: 0 var(--cp-space-1) var(--cp-space-4);
+}
+.cookbook-tour__stage--recipes .cookbook-tour__count {
+  padding-right: calc(var(--cp-space-6) * 2);
 }
 .cookbook-tour__recipes {
   margin-top: var(--cp-space-5);
 }
-/* The import options sit straight on the dialog: the dialog is already
-   their container. */
+/* The import options sit on the page colour, no outline: inside a white
+   dialog that fill is what sets a group apart (Amelia, 2026-12-16). */
+/* Padding, outward margin and corners are the home page's own (set on
+   the panel in ImportPanel), so the container matches it exactly. */
 .cookbook-tour__recipes .rp-import-panel {
-  margin-inline: 0;
-  padding: 0;
   border: 0;
-  border-radius: 0;
-  background: transparent;
+  background: var(--cp-page);
   box-shadow: none;
+}
+@media (min-width: 1024px) {
+  .cookbook-tour__recipes .rp-import-panel {
+    border-radius: 18px;
+  }
 }
 /* The four ways in on one row once the dialog has the room; a phone keeps
    the 2×2 grid. */
@@ -693,9 +718,103 @@
   border-radius: var(--cp-radius-xl);
   color: var(--cp-ink-soft);
 }
-/* What the book holds so far, under the import panel. */
-.cookbook-tour__in-book {
-  margin-top: var(--cp-space-5);
+/* The last import, a line under the panel: a settled state, so neutral
+   (docs/color-roles.md). */
+.cookbook-tour__added {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-2);
+  margin: var(--cp-space-4) 0 0;
+  min-height: 1.5em;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.cookbook-tour__added--failed {
+  color: var(--cp-error);
+}
+/* Every recipe the book will start with, behind one line that opens it. */
+.cookbook-tour__picked {
+  margin-top: var(--cp-space-4);
+  border: 1px solid var(--cp-line);
+  border-radius: var(--cp-radius-xl);
+}
+/* Before any recipe: where they'll be, quietly. */
+.cookbook-tour__picked--empty {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-3);
+  padding: var(--cp-space-3) var(--cp-space-4);
+  border-color: transparent;
+  background: var(--cp-page);
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.cookbook-tour__picked--empty .cookbook-tour__picked-icon {
+  background: var(--cp-card);
+}
+.cookbook-tour__picked--loading {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-2);
+  /* The summary's height, so the step holds still as the recipes arrive. */
+  min-height: 66px;
+  padding: 0 var(--cp-space-4);
+  color: var(--cp-ink-soft);
+}
+.cookbook-tour__picked-head {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--cp-space-3) var(--cp-space-4);
+  border-radius: inherit;
+  text-align: left;
+  color: var(--cp-ink);
+}
+.cookbook-tour__picked-head:focus-visible {
+  outline: none;
+  box-shadow: var(--cp-focus-ring);
+}
+.cookbook-tour__picked-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--cp-radius-lg);
+  background: var(--cp-surface-muted);
+  color: var(--cp-ink-soft);
+}
+.cookbook-tour__picked-text {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+}
+.cookbook-tour__picked-text strong {
+  font-weight: 800;
+}
+.cookbook-tour__picked-text span {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.cookbook-tour__picked-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--cp-space-1);
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.cookbook-tour__picked-toggle svg {
+  transition: transform 150ms ease;
+}
+.cookbook-tour__picked-head[aria-expanded="true"] .cookbook-tour__picked-toggle svg {
+  transform: rotate(180deg);
+}
+.cookbook-tour__picked-list {
+  padding: 0 var(--cp-space-4) var(--cp-space-4);
 }
 
 /* Free cards' "Add more": a paywall of two plans, recipe cards (Pro) or a
@@ -1034,13 +1153,6 @@
 .cookbook-tour__start {
   order: 2;
 }
-/* Starting empty is the way past the step, not a step back: the far left,
-   apart from Back and the way in. */
-.cookbook-tour__skip {
-  order: -1;
-  margin-right: auto;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .cookbook-tour__picture {
     transition: none;
@@ -1147,25 +1259,17 @@
     max-height: var(--cp-sheet-max-h);
   }
   .cookbook-tour__stage--recipes .cookbook-tour__copy {
-    height: var(--cp-sheet-max-h);
+    max-height: var(--cp-sheet-max-h);
   }
   .cookbook-tour__stage--recipes .cookbook-tour__close--top {
     display: grid;
   }
-  .cookbook-tour__stage--recipes .cookbook-tour__words {
-    padding-top: var(--cp-space-1);
+  .cookbook-tour__stage--recipes .cookbook-tour__copy {
+    padding-top: var(--cp-space-6);
   }
-  /* Three buttons don't fit one row: the way in takes its own, above Back
-     and Start empty. */
-  .cookbook-tour__actions:has(.cookbook-tour__skip) {
-    flex-wrap: wrap;
-  }
-  .cookbook-tour__actions:has(.cookbook-tour__skip) .cookbook-tour__start {
-    flex-basis: 100%;
-    order: -2;
-  }
-  .cookbook-tour__skip {
-    margin-right: 0;
+  .cookbook-tour__stage--recipes .cookbook-tour__top {
+    top: 12px;
+    right: 14px;
   }
 }
 

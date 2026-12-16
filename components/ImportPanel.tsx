@@ -181,6 +181,7 @@ export function ImportPanel({
   onPdfAttachedChange,
   onLibraryError,
   autoFocusUrl = true,
+  submitVariant = "primary",
   onAddUrl,
   onAddImageFiles,
   onAddText,
@@ -239,6 +240,9 @@ export function ImportPanel({
   /** Autofocus the URL input on mount. Off on SEO capture blocks, where the panel
       can sit below the fold and stealing focus would scroll the page on load. */
   autoFocusUrl?: boolean;
+  /** The Add button's weight. Secondary where the panel isn't the screen's
+      main action (the cookbook welcome, whose own button finishes it). */
+  submitVariant?: "primary" | "secondary";
   onAddUrl: (url: string) => void;
   onAddImageFiles: (files: File[], label: string) => void;
   onAddText: (text: string) => void;
@@ -846,7 +850,7 @@ export function ImportPanel({
                   ref={submitRef}
                   type="submit"
                   aria-busy={submitBusy || undefined}
-                  className="btn btn-primary rp-import-submit mt-cp-2 w-full lg:mt-0 lg:w-auto lg:shrink-0"
+                  className={`btn ${submitVariant === "secondary" ? "btn-secondary" : "btn-primary"} rp-import-submit mt-cp-2 w-full lg:mt-0 lg:w-auto lg:shrink-0`}
                 >
                   {submitFace}
                 </button>
@@ -967,7 +971,7 @@ export function ImportPanel({
             ref={submitRef}
             type="submit"
             aria-busy={submitBusy || undefined}
-            className="btn btn-primary rp-import-submit w-full"
+            className={`btn ${submitVariant === "secondary" ? "btn-secondary" : "btn-primary"} rp-import-submit w-full`}
           >
             {submitFace}
           </button>

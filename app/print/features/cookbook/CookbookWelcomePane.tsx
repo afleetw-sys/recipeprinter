@@ -115,16 +115,19 @@ export function CookbookWelcomePane({ cookbookPrice, cookbookFullPrice, discount
       }}
       onDone={(outcome: WelcomeRecipesOutcome) => {
         recipeStepRef.current = { bookId: cookbookProjectId, recipeStep: outcome.recipeStep };
-        if (outcome.via === "skip" || outcome.via === "later") {
-          track("cookbook_onboarding_dismissed", { price: cookbookPrice, via: outcome.via, recipeStep: outcome.recipeStep, recipeCount: outcome.via === "skip" ? 0 : bookRecipes() });
+        if (outcome.via === "skip") {
+          // Create cookbook with nothing ticked: an empty book.
+          track("cookbook_onboarding_dismissed", { price: cookbookPrice, via: "skip", recipeStep: outcome.recipeStep, recipeCount: 0 });
         } else {
           track("cookbook_onboarding_started", {
             price: cookbookPrice,
             hasRecipes: recipeCount > 0,
             recipeStep: outcome.recipeStep,
-            choice: outcome.via,
-            recipeCount: outcome.via === "picked" ? bookRecipes() + outcome.picked : outcome.kept,
-            ...(outcome.via === "picked" ? { savedCount: outcome.savedCount, picked: outcome.picked } : {}),
+            choice: outcome.picked > 0 && outcome.kept > 0 ? "both" : outcome.picked > 0 ? "picked" : "imported",
+            recipeCount: outcome.picked + outcome.kept,
+            savedCount: outcome.savedCount,
+            picked: outcome.picked,
+            imported: outcome.kept,
           });
         }
         // Into the book, from its cover: the recipes are in the rail and

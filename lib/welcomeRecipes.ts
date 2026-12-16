@@ -37,17 +37,21 @@ export function chosenIds(ids: readonly string[], unticked: ReadonlySet<string>,
   return ids.filter((id) => !unticked.has(id) && !inBook.has(id));
 }
 
-/** Select all / Clear over what is on screen (a search narrows it). */
-export function toggleAllUnticked(
+/**
+ * Select all / Clear over what is on screen (a search narrows it), saved
+ * recipes and imports alike: every one unticked when `untick`, else ticked.
+ * Recipes already in the book are left alone.
+ */
+export function setAllUnticked(
   unticked: ReadonlySet<string>,
   visible: readonly string[],
   inBook: ReadonlySet<string>,
+  untick: boolean,
 ): Set<string> {
-  const choosable = visible.filter((id) => !inBook.has(id));
-  const allChosen = choosable.every((id) => !unticked.has(id));
   const next = new Set(unticked);
-  for (const id of choosable) {
-    if (allChosen) next.add(id);
+  for (const id of visible) {
+    if (inBook.has(id)) continue;
+    if (untick) next.add(id);
     else next.delete(id);
   }
   return next;
