@@ -204,7 +204,9 @@ export function HomeKindTabs({ variant = "hero" }: {
       aria-label="What you're printing"
       data-home-kind-tabs={compact ? undefined : ""}
     >
-      {tabFill && (
+      {/* No underline in the phone's bar (Amelia, 2026-12-16): there the
+          chosen tab is told by its full-strength ink alone. */}
+      {tabFill && variant !== "bar" && (
         <span
           aria-hidden
           className={`absolute bottom-0 left-0 z-0 bg-[var(--cp-accent)] transition-[transform,width] duration-200 ease-out ${compact ? "h-[2px]" : "h-[3px]"}`}
