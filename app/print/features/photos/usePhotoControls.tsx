@@ -61,9 +61,12 @@ export interface PhotoControlsDeps {
       recipe page itself is a recipe card's choice, so it never asks (the
       plan's rule: a card feature is Pro, a book-only one is Studio). */
   allowPageLayout?: () => boolean;
+  /** Studio's gate for the cover tool, asked before a photo comes into a
+      cover-like page's picker (not after it is picked; Amelia, 2026-12-16). */
+  allowCover?: () => boolean;
 }
 
-export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, photoStyle, bookPhotoAbove, sections, photoDialogSignal, clearPhotoDialogSignal, bookSectionImages, showEmptyFields, activeRecipeId, keepEditingRef, openPhotoDialog, ownPhotosOnly, photoModeFor, setMobileDrawer, setBookSheet, setSidePanelsHidden, coverPhotoCandidates, previewDims, importedBookPhotoOf, updateRecipeAndRevealPhoto, recipeCount, coverForSide, defaultCover, setCoverForSide, allowPageLayout = () => true }: PhotoControlsDeps) {
+export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, photoStyle, bookPhotoAbove, sections, photoDialogSignal, clearPhotoDialogSignal, bookSectionImages, showEmptyFields, activeRecipeId, keepEditingRef, openPhotoDialog, ownPhotosOnly, photoModeFor, setMobileDrawer, setBookSheet, setSidePanelsHidden, coverPhotoCandidates, previewDims, importedBookPhotoOf, updateRecipeAndRevealPhoto, recipeCount, coverForSide, defaultCover, setCoverForSide, allowPageLayout = () => true, allowCover = () => true }: PhotoControlsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { setPendingFocusRecipeId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -721,6 +724,7 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
         }
         openSignal={photoDialogSignal(`cover:${side}`)}
         onOpenSignalConsumed={() => clearPhotoDialogSignal(`cover:${side}`)}
+        allowAdd={allowCover}
         label={cover.imageUrl || gridImages.length ? "Photo" : "Add photo"}
         className="recipe-page-toolbar__photo"
       />
