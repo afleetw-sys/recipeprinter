@@ -183,7 +183,7 @@ export function HomeKindTabs({ variant = "hero" }: {
       variant === "bar"
         /* Full height to tap; the label rides up by half the underline's
            drop so label and line together sit centred on the bar. */
-        ? "h-full px-cp-2 pb-[0.4em]"
+        ? "h-full pb-[0.55em]"
         : compact ? "px-cp-1 py-cp-1 text-cp-body" : "px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg"
     } ${selected ? "opacity-100" : "opacity-45 hover:opacity-70"}`;
 
@@ -197,12 +197,12 @@ export function HomeKindTabs({ variant = "hero" }: {
   return (
     <div
       ref={tabListRef}
-      className={`relative isolate mx-auto flex w-fit ${variant === "bar" ? "h-full gap-cp-1" : compact ? "gap-cp-3" : "gap-cp-4"}`}
+      className={`relative isolate mx-auto flex w-fit ${variant === "bar" ? "h-full gap-cp-5" : compact ? "gap-cp-3" : "gap-cp-4"}`}
       /* In the phone's bar, the small size (Amelia, 2026-12-16), shrinking
          only if the room between the logo and the account runs out: both
-         labels at 1px of type are about 10.8px wide, plus 36px of padding
-         and gap, which no phone of 320px or more does. */
-      style={bar ? { fontSize: "min(var(--cp-fs-small), calc((100cqi - 36px) / 11))" } : undefined}
+         labels at 1px of type are about 10.8px wide, plus the 20px between
+         them (no padding: the line is the label's width), which no phone of 320px or more does. */
+      style={bar ? { fontSize: "min(var(--cp-fs-small), calc((100cqi - 20px) / 11))" } : undefined}
       role="tablist"
       aria-label="What you're printing"
       data-home-kind-tabs={compact ? undefined : ""}
@@ -212,7 +212,7 @@ export function HomeKindTabs({ variant = "hero" }: {
       {tabFill && (
         <span
           aria-hidden
-          className={`absolute ${bar ? "top-[calc(50%+0.5em)]" : "bottom-0"} left-0 z-0 bg-[var(--cp-accent)] transition-[transform,width] duration-200 ease-out ${compact ? "h-[2px]" : "h-[3px]"}`}
+          className={`absolute ${bar ? "top-[calc(50%+0.75em)]" : "bottom-0"} left-0 z-0 bg-[var(--cp-accent)] transition-[transform,width] duration-200 ease-out ${compact ? "h-[2px]" : "h-[3px]"}`}
           style={{ transform: `translateX(${tabFill.left}px)`, width: `${tabFill.width}px` }}
         />
       )}
