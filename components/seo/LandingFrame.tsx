@@ -129,6 +129,7 @@ export function LandingHero({
   asideWidth = "even",
   verticalPadding = "default",
   compactOnPhone = false,
+  panel = false,
 }: {
   h1: string;
   lede: ReactNode;
@@ -185,7 +186,36 @@ export function LandingHero({
       less room above, so the content starts on the first screen
       (2026-11-30). From 640px up it is the usual hero. */
   compactOnPhone?: boolean;
+  /** The words, button and price in one quiet panel, no photo: a page that
+      answers a how-to and only needs to offer the start (Amelia,
+      2026-12-16). The heading steps down to fit the panel. */
+  panel?: boolean;
 }) {
+  if (panel) {
+    return (
+      <div className="flex flex-col gap-cp-6">
+        {above}
+        {banner}
+        <div className="pt-cp-4 lg:pt-cp-6">
+          <section
+            className="rounded-2xl bg-[var(--cp-surface-muted)] p-cp-5 sm:p-cp-6"
+            aria-labelledby="landing-heading"
+          >
+            <h1 id="landing-heading" className="text-cp-h2-lg font-bold leading-[1.2] tracking-[-0.02em]">
+              {h1}
+            </h1>
+            <p className="mt-cp-3 max-w-[48rem] text-cp-body-lg leading-relaxed text-ink">{lede}</p>
+            {ledeAfter && (
+              <p className="mt-cp-3 max-w-[48rem] text-cp-body-lg leading-relaxed text-ink">{ledeAfter}</p>
+            )}
+            {belowLede}
+            {actions && <div className="mt-cp-5">{actions}</div>}
+            {note && <p className="mt-cp-3 text-cp-small leading-relaxed text-ink-soft">{note}</p>}
+          </section>
+        </div>
+      </div>
+    );
+  }
   const centered = align === "centered";
   // Top only. The bottom used to carry the same padding, stacked on top of
   // the page's own gap between sections (see LandingFrame), so the hero had

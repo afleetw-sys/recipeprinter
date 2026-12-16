@@ -131,6 +131,9 @@ export type SeoLandingPage = {
    */
   heroGiftCard?: { to: string; design: "classic" | "heirloom" | "winter" | "christmas" };
   statusNote?: string;
+  /** The hero is one panel: heading, lede, the start button and what a
+      cookbook costs, with no photo (LandingHero's `panel`). */
+  heroPanel?: boolean;
   initialImportMode?: ImportTab;
   /** The capture opens on this app's export as a drop zone, with the other
       sources as quiet text buttons under it (see ImportPanel's own
@@ -3121,7 +3124,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "how-to-print-a-cookbook",
-    contentUpdated: "2026-12-01",
+    contentUpdated: "2026-12-16",
     primaryKeyword: "how to print a cookbook",
     // Facts about each destination come from lib/printDestinations.ts and
     // lib/cookbookPresets.ts (what the export dialog builds) and are phrased
@@ -3136,7 +3139,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     intent: "Organization SEO",
     startsCookbook: true,
     layout: "guide-first",
-    heroImage: "bound-cookbook",
+    heroPanel: true,
     importSubmitLabel: "Start a cookbook",
     captureHeading: "Start your cookbook",
     title: "How to Print a Cookbook | At Home, Copy Shop, Lulu or Blurb",
@@ -3145,7 +3148,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     h1: "How to print a cookbook",
     anchor: "How to print a cookbook",
     lede:
-      "Once your cookbook is finished, you can print it at home, take the PDF to a copy shop, or upload it to an online book printer like Lulu or Blurb. RecipePrinter gives you the files for each option; it doesn't print or ship books itself.",
+      "Make your own cookbook and print it wherever you like. RecipePrinter automatically lays out your recipes and prepares your cookbook for printing at home or through a professional printing service.",
     answerList: {
       heading: "Three ways to print it",
       intro: "Once you've downloaded the PDF, print one copy or twenty.",
