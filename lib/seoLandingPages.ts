@@ -265,6 +265,10 @@ export type SeoLandingPage = {
   /** Show the customer quote (or proof block) after the feature rows
       instead of before the how-to. */
   proofAfterFeatures?: boolean;
+  /** Show `guideSteps` after the feature rows (and any proof placed there)
+      instead of straight after the hero, so the page sells before it
+      instructs. */
+  guideStepsAfterFeatures?: boolean;
   /** One-sentence subtitle under the how-to section's heading. Renders only
       alongside `howTo` — nothing on its own if that's unset. */
   intro?: string;
@@ -3530,9 +3534,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     startsCookbook: true,
     // Someone who searched this already has the recipes and wants to start.
     layout: "capture-first",
-    heroImage: "printed-cookbook",
-    heroImageAlt:
-      "A finished spiral-bound cookbook open to a recipe page beside a full-page photo of the dish.",
+    heroImage: "cookbook-cover-wide",
     importSubmitLabel: "Start a cookbook",
     importHint: "Preview your cookbook for free.",
     // Every start button opens the new book's Add recipes on the Paprika
@@ -3540,6 +3542,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     cookbookStartQuery: "?add=paprika",
     proofQuoteOnly: true,
     proofAfterFeatures: true,
+    guideStepsAfterFeatures: true,
     title: "Make a Cookbook from Your Paprika Recipes | RecipePrinter",
     description:
       "Turn your Paprika recipe collection into a personalized printed cookbook. Automatically import your recipes and photos, customize your book and download a print-ready PDF.",
@@ -3549,7 +3552,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "Turn hundreds of Paprika recipes into a personalized cookbook without the work of typing or formatting them yourself. Simply import, personalize and print.",
     howToHeading: "How to turn Paprika recipes into a cookbook",
     howTo: [
-      { name: "Export your recipes", text: "Export your Paprika collection using the instructions above." },
+      { name: "Export your recipes", text: "Export your Paprika collection using the instructions below." },
       { name: "Import into RecipePrinter", text: "Upload your file and choose which recipes to include in your cookbook." },
       {
         name: "Personalize your cookbook",
@@ -3586,7 +3589,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "Make a cookbook that feels like yours",
-        image: "cookbook-cover-wide",
+        image: "dedication-page",
         body:
           "Organize recipes into chapters, choose from different designs and create a personalized cover. You can even add handwritten family recipes or recipes you haven't saved in Paprika yet.",
       },
