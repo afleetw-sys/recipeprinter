@@ -67,7 +67,9 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
       <div className="recipe-mobile-toolbar">
         <button
           type="button"
-          className="recipe-mobile-toolbar__btn"
+          // In a cookbook, adding recipes is the main thing to do, so the tile
+          // is the primary fill rather than grey (Amelia, 2026-12-16).
+          className={`recipe-mobile-toolbar__btn${cookbookMode ? " recipe-mobile-toolbar__btn--primary" : ""}`}
           // Straight to adding a recipe, in a cookbook too (Amelia,
           // 2026-11-29). A chapter or a blank page is added from Pages.
           onClick={() => openAddRecipeBelow()}
