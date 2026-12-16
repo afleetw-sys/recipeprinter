@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowRightIcon, CheckIcon, ICON_SIZE, PlayIcon, XIcon } from "@/components/icons";
+import { ArrowRightIcon, ICON_SIZE, PlayIcon, XIcon } from "@/components/icons";
 import { PREVIEW_RULE } from "@/components/CookbookWelcomeDialog";
 import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
@@ -11,12 +11,6 @@ import { SalePrice } from "@/components/SalePrice";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { CookbookDemo } from "@/components/CookbookDemo";
 import { Dialog } from "@/components/Dialog";
-
-const COOKBOOK_CHECKS = [
-  "Free to preview",
-  "Pages designed for you",
-  "Print wherever you like",
-] as const;
 
 /**
  * The homepage's Cookbook tab: under the centred headline and subhead, the
@@ -36,20 +30,9 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
     // Pulled up a step so the buttons sit 24px under the subhead rather than
     // the front door's 32px gap, which is spacing for a whole panel.
     // The extra bottom margin is room before the photo cards (Amelia,
-    // 2026-12-14); Print recipes gets its own from the holiday banner.
-    <div className="-mt-cp-2 mb-cp-7 flex animate-fade-up flex-col items-center gap-cp-5">
-      {/* What a cookbook gets you, as checks (Amelia, 2026-12-14). Only what
-          a book really does: the preview is free on every plan, the cover and
-          contents are laid out automatically, and the PDF prints anywhere.
-          A vertical list, left-aligned as one centred block. */}
-      <ul className="flex flex-wrap items-center justify-center gap-x-cp-5 gap-y-cp-2" aria-label="What you get">
-        {COOKBOOK_CHECKS.map((item) => (
-          <li key={item} className="flex items-center gap-cp-2 text-cp-body-lg text-ink">
-            <CheckIcon size={ICON_SIZE.sm} className="shrink-0 text-ink-soft" />
-            {item}
-          </li>
-        ))}
-      </ul>
+    // 2026-12-14, and a little more on 2026-12-16); Print recipes gets its
+    // own from the holiday banner.
+    <div className="-mt-cp-2 mb-[40px] flex animate-fade-up flex-col items-center gap-cp-5">
       <section aria-label="Start a cookbook" className="flex flex-wrap items-center justify-center gap-cp-2">
         <button
           type="button"
