@@ -383,8 +383,9 @@ export function useWelcomeRecipes({
             // The step's own words introduce it; a cursor in the field would
             // pull a phone's keyboard over them.
             autoFocusUrl={false}
-            // Create cookbook is the step's one main action.
-            submitVariant="secondary"
+            // Until a recipe is chosen, adding one is the thing to do; then
+            // Create cookbook is (Amelia, 2026-12-16: empty books don't sell).
+            submitVariant={total > 0 ? "secondary" : "primary"}
             {...handlers!}
           />
         </SavedRecipesContext.Provider>
@@ -401,6 +402,15 @@ export function useWelcomeRecipes({
 
   function renderActions() {
     if (!config) return null;
+    // Nothing chosen: the way past is there, but quiet, so adding a recipe
+    // stays the obvious next step.
+    if (total === 0) {
+      return (
+        <button type="button" className="btn btn-ghost cookbook-tour__start" disabled={committing} onClick={() => void createCookbook()}>
+          Add recipes later
+        </button>
+      );
+    }
     return (
       <button type="button" className="btn btn-primary cookbook-tour__start" disabled={committing} onClick={() => void createCookbook()}>
         {committing && <SpinnerIcon size={ICON_SIZE.md} />}

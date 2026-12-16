@@ -96,24 +96,27 @@ describe("the welcome's last step", () => {
     expect(onDone).toHaveBeenCalledWith({ via: "created", recipeStep: "pick", savedCount: 3, picked: 2, kept: 0 });
   });
 
-  test("with nothing ticked, Create cookbook makes an empty book", () => {
+  test("with nothing ticked, the way past is Add recipes later, and the book starts empty", () => {
     localStorage.setItem(HISTORY_KEY, JSON.stringify([saved("a", "Banana Bread", 2), saved("b", "Pot Roast", 1)]));
     const recipes = config();
     const onDone = open(recipes);
     fireEvent.click(screen.getByRole("button", { name: /2 recipes selected/ }));
     fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
     expect(screen.getByRole("button", { name: /No recipes selected/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Create cookbook" }));
+    // Nothing chosen: no Create cookbook, a quiet way past instead.
+    expect(screen.queryByRole("button", { name: "Create cookbook" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add recipes later" }));
     expect(recipes.onAddSaved).not.toHaveBeenCalled();
     expect(onDone).toHaveBeenCalledWith({ via: "skip", recipeStep: "pick", savedCount: 2, imported: 0 });
   });
 
-  test("a cook with none sees the importer alone, and can create the book empty", () => {
+  test("a cook with none sees the importer alone, and can add recipes later", () => {
     const onDone = open(config());
     expect(screen.getByRole("heading", { name: "Let's add your recipes" })).toBeTruthy();
     expect(screen.getByPlaceholderText("Paste a recipe link")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /selected/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Create cookbook" }));
+    expect(screen.queryByRole("button", { name: "Create cookbook" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add recipes later" }));
     expect(onDone).toHaveBeenCalledWith({ via: "skip", recipeStep: "import", savedCount: 0, imported: 0 });
   });
 
@@ -173,7 +176,7 @@ describe("the welcome's last step", () => {
     expect(onDone).toHaveBeenCalledWith({ via: "created", recipeStep: "import", savedCount: 0, picked: 0, kept: 1 });
   });
 
-  test("with every import unticked, Create cookbook takes them all out for an empty book", async () => {
+  test("with every import unticked, Add recipes later takes them all out for an empty book", async () => {
     const recipes = config();
     const onDone = vi.fn();
     const ready = (id: string, title: string): QueueItem => ({ id, method: "url", source: "example.com", status: "ready", title, addedAt: 1 });
@@ -191,7 +194,7 @@ describe("the welcome's last step", () => {
     fireEvent.click(screen.getByRole("button", { name: /2 recipes selected/ }));
     fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Create cookbook" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add recipes later" }));
     });
     expect(new Set(vi.mocked(recipes.onRemove).mock.calls[0]![0])).toEqual(new Set(["i1", "i2"]));
     expect(onDone).toHaveBeenCalledWith({ via: "skip", recipeStep: "import", savedCount: 0, imported: 2 });
