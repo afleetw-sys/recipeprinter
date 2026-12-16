@@ -1,11 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { BASIC_BENEFITS, PRO_BENEFITS } from "@/lib/planBenefits";
+import { BASIC_BENEFITS, NO_BRANDING_BENEFIT, PRO_BENEFIT_BY_REASON, PRO_BENEFITS, PRO_BENEFITS_SHORT } from "@/lib/planBenefits";
 import {
   IMAGE_IMPORT_LIMIT_TRIGGER,
   IMPORT_LIMIT_TRIGGER,
   MULTI_RECIPE_FOUND_TRIGGER,
   REMOVE_BRANDING_TRIGGER,
+  forBothPlans,
   proUpgradeCopy,
+  recipeStackPicture,
 } from "@/lib/proUpgradeCopy";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 
@@ -81,5 +83,106 @@ describe("proUpgradeCopy", () => {
       const trigger = reasons[0] === "multi_recipe" ? "add_more_recipes" : "print_button";
       expect(proUpgradeCopy(reasons, trigger, null, null, all).body).not.toBe(proUpgradeCopy(reasons, trigger).body);
     }
+  });
+
+  // Every title is what the cook gets to do, and no two open the same way
+  // (Amelia, 2026-11-18): a cook can meet several in one session. Compared by
+  // their first three words, for print and for download.
+  test("no two titles a cook can meet open the same way", () => {
+    const recipes = [{ title: "Soup" }, { title: "Bread" }];
+    for (const trigger of ["print_button", "download_button"]) {
+      const titles = [
+        ...(["theme", "card_size", "multi_recipe", "font_size"] as ProLockReason[]).map(
+          (reason) => proUpgradeCopy([reason], trigger, null, null, { recipes, customized: ["text size"] }).title,
+        ),
+        proUpgradeCopy(["theme", "card_size"], trigger).title,
+        proUpgradeCopy(["multi_recipe"], "add_more_recipes").title,
+        proUpgradeCopy(["multi_recipe"], "add_more_recipes", null, null, { printedOneAtATime: 3 }).title,
+        proUpgradeCopy([], IMPORT_LIMIT_TRIGGER).title,
+        proUpgradeCopy([], IMAGE_IMPORT_LIMIT_TRIGGER).title,
+        proUpgradeCopy([], REMOVE_BRANDING_TRIGGER).title,
+        generic.title,
+      ];
+      const openings = titles.map((title) => title.split(" ").slice(0, 3).join(" ").toLowerCase());
+      expect(new Set(openings).size, titles.join(" | ")).toBe(titles.length);
+      // A download's titles say download, not print.
+      if (trigger === "download_button") {
+        for (const reason of ["theme", "card_size", "multi_recipe", "font_size"] as ProLockReason[]) {
+          expect(proUpgradeCopy([reason], trigger, null, null, { recipes }).title).toMatch(/^Download/);
+        }
+      }
+    }
+  });
+
+  test("the button names what happens next: add, print or download", () => {
+    const cta = (trigger: string) => proUpgradeCopy(["multi_recipe"], trigger).ctaLabel;
+    expect(new Set([cta("add_more_recipes"), cta("print_button"), cta("download_button")]).size).toBe(3);
+  });
+
+  // Add more speaks to a cook who has printed recipes one at a time today,
+  // from 2 (Amelia, 2026-12-15). Never for 0 or 1.
+  test("Add more names the one-at-a-time count only from 2 prints", () => {
+    const addMore = (printedOneAtATime?: number, swappable = true) =>
+      proUpgradeCopy(["multi_recipe"], "add_more_recipes", null, null, { printedOneAtATime, swappable });
+    const general = addMore(undefined);
+    for (const count of [0, 1]) {
+      expect(addMore(count).title).toBe(general.title);
+      expect(addMore(count).body).toBe(general.body);
+    }
+    for (const count of [2, 7]) {
+      const copy = addMore(count);
+      expect(copy.title).not.toBe(general.title);
+      expect(copy.body).toContain(String(count));
+      // The free way on stays, as a link or in the body.
+      expect(copy.freeWay?.kind).toBe("swap");
+      expect(addMore(count, false).body).not.toBe(copy.body);
+      // Said for both plans, it doesn't name Pro alone.
+      expect(forBothPlans(copy.body)).not.toMatch(/\bPro\b/);
+    }
+  });
+
+  test("Add more and a print of several recipes picture the cook's own recipes", () => {
+    const recipes = [
+      { title: "Teriyaki Salmon Bowls", image: "https://example.com/salmon.jpg" },
+      { title: "Bread" },
+      { title: "Soup", image: "" },
+      { title: "Pie" },
+      { title: "Cake" },
+      { title: "Tea" },
+    ];
+    const addMore = proUpgradeCopy(["multi_recipe"], "add_more_recipes", null, null, { recipes }).stack!;
+    expect(addMore.kind).toBe("add_more");
+    expect(addMore.recipes).toEqual([recipes[0]]);
+    expect(addMore.openSlots).toBe(3);
+    expect(addMore.alt).toContain("Teriyaki Salmon Bowls");
+
+    const several = proUpgradeCopy(["multi_recipe"], "print_button", null, null, { recipes }).stack!;
+    expect(several.kind).toBe("several");
+    expect(several.recipes.map((recipe) => recipe.title)).toEqual(["Teriyaki Salmon Bowls", "Bread", "Soup", "Pie"]);
+    expect(several.more).toBe(2);
+    expect(several.openSlots).toBe(0);
+    for (const title of ["Teriyaki Salmon Bowls", "Bread", "Soup", "Pie"]) expect(several.alt).toContain(title);
+    // An empty photo is no photo.
+    expect(several.recipes[2].image).toBeUndefined();
+
+    // Other locks, several locks at once, and a job with nothing named keep the stock picture.
+    expect(proUpgradeCopy(["card_size"], "print_button", null, null, { recipes }).stack).toBeUndefined();
+    expect(proUpgradeCopy(["theme", "multi_recipe"], "print_button", null, null, { recipes }).stack).toBeUndefined();
+    expect(recipeStackPicture("add_more_recipes", [{ title: "  " }])).toBeUndefined();
+  });
+
+  test("with no photo, the picture is the recipe's title alone", () => {
+    const stack = recipeStackPicture("add_more_recipes", [{ title: "Tomato Soup" }])!;
+    expect(stack.recipes).toEqual([{ title: "Tomato Soup" }]);
+    expect(stack.alt).toContain("Tomato Soup");
+  });
+});
+
+describe("planBenefits", () => {
+  test("Pro's short list leads with several recipes and leaves branding to the full list", () => {
+    expect(PRO_BENEFITS_SHORT).toHaveLength(4);
+    expect(PRO_BENEFITS_SHORT).not.toContain(NO_BRANDING_BENEFIT);
+    expect(PRO_BENEFITS).toContain(NO_BRANDING_BENEFIT);
+    expect(PRO_BENEFITS[0]).toBe(PRO_BENEFIT_BY_REASON.multi_recipe);
   });
 });

@@ -551,6 +551,10 @@ type EventProps = {
      *  4×6 card, `theme` a premium theme, `multi_recipe` more than one
      *  recipe), or `several` when more than one applied at once. */
     reason?: "theme" | "card_size" | "font_size" | "multi_recipe" | "several";
+    /** Add more only: how many recipes this tab had printed one at a time
+     *  today when the dialog said so ("Print the rest all at once"). Absent
+     *  when it showed the general Add more (fewer than 2). */
+    printed_one_at_a_time?: number;
   };
   /** The upgrade dialog was dismissed from its plan step without Continue
    *  ever being pressed, and it asked why instead of closing (once per person

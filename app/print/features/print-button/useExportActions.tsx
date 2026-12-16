@@ -7,6 +7,7 @@
  * renderer is sent. Print itself stays with lib/printAttempt and the page for
  * now. Moved out of the page unchanged.
  */
+import { recordFinishedPrint } from "@/lib/soloPrintCount";
 import { type PreparedCookbookPages, CookbookPdfError, cookbookExportFailure, cookbookPdfFileName, downloadPreparedFile, prepareCookbookCover, prepareCookbookPages } from "@/lib/cookbookPdfExport";
 import type { CoverSheetSpec } from "@/types/export";
 import { isRecipeEntry } from "@/lib/bookPages";
@@ -82,6 +83,8 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
         browserHasPro,
       });
       track("card_download_started", { output, recipeCount });
+      // Counts toward Add more's "Print the rest all at once" (lib/soloPrintCount).
+      recordFinishedPrint(items);
       const skippedMessage = skippedPhotosMessage(skippedPhotos);
       if (skippedMessage) {
         track("card_download_photos_skipped", { output, count: skippedPhotos.length });

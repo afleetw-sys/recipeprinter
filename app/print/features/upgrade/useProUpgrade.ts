@@ -13,7 +13,7 @@ import type { PlanId } from "@/lib/access/plans";
 import { useEffect, useRef, useState } from "react";
 import { rememberProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import type { ProBillingCycle } from "@/lib/proProduct";
-import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, proUpgradeCopy, type ProLockDetail } from "@/lib/proUpgradeCopy";
+import { IMAGE_IMPORT_LIMIT_TRIGGER, IMPORT_LIMIT_TRIGGER, printedOneAtATimeShown, proUpgradeCopy, type ProLockDetail } from "@/lib/proUpgradeCopy";
 import { rememberedImportUsage } from "@/lib/importMeter";
 import { activeProLockReasons, type ProLockReason } from "@/lib/recipePrinterPurchases";
 import { SALE_CLAIM_PRO_EVENT } from "@/components/SaleBanner";
@@ -21,7 +21,8 @@ import { track } from "@/lib/analytics";
 import { DEFAULT_FONT_SCALE } from "@/lib/fontScale";
 import { DEFAULT_PHOTO_SCALE } from "@/lib/photoScale";
 import { DEFAULT_ART_SCALE, type ArtScale } from "@/lib/artScale";
-import { useBookSettingsStore, usePageDialogsStore, useProjectMetaStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
+import { useBookSettingsStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useRecipeChoiceStore, useToastStore } from "@/app/print/state/stores";
+import { printedOneAtATime } from "@/lib/soloPrintCount";
 import type { RecipePrintTemplate } from "@/components/RecipeCardPrint";
 import { revertProChoices } from "./revertProChoices";
 
@@ -52,7 +53,11 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
   const { template, cardSize, themeLooks, setCardSize, setThemeLooks } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
   const { showToast } = useToastStore();
+  const { items } = usePrintJobStore();
   const [showProUpgradeDialog, setShowProUpgradeDialog] = useState(false);
+  /** Recipes this tab printed one at a time today (lib/soloPrintCount), read
+      as the dialog opens so its words hold still while it's up. */
+  const [printedAtOpen, setPrintedAtOpen] = useState(0);
   // State, not a ref: the dialog's title read this during render
   // (see `proUpgradeLockReasons` below) to name the actual reason it opened,
   // which needs a re-render to show up.
@@ -100,6 +105,11 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
       // Print and download stop on a lock the dialog can clear (features/upgrade).
       revertable: proUpgradeTrigger === "print_button" || proUpgradeTrigger === "download_button",
       ...freeWays,
+      // The picture of their own recipes, and "Print all 3 recipes at once".
+      recipes: (items ?? []).flatMap((item) =>
+        item.recipe ? [{ title: item.recipe.title || item.title, image: item.recipe.image || undefined }] : [],
+      ),
+      printedOneAtATime: printedAtOpen,
       customized: [
         accent !== null && "accent color",
         posterColor !== null && "band color",
@@ -137,7 +147,11 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     if (!upgradeOfferFor(trigger, currentPlan)) return;
     setProUpgradeTrigger(trigger);
     setProSignInCycle(undefined);
-    track("paywall_viewed", { trigger, ...printPaywallReason(trigger) });
+    const printed = trigger === "add_more_recipes" ? printedOneAtATimeShown({ printedOneAtATime: printedOneAtATime() }) : 0;
+    setPrintedAtOpen(printed);
+    // Which Add more the cook saw, so the count variant can be compared
+    // with the general one. Only when the dialog says it (2 or more).
+    track("paywall_viewed", { trigger, ...printPaywallReason(trigger), ...(printed ? { printed_one_at_a_time: printed } : {}) });
     setShowProUpgradeDialog(true);
   }
   /** The hourly photo limit's paywall, from that photo's failed card. */
