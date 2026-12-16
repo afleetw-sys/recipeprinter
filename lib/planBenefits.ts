@@ -39,7 +39,8 @@ export const FREE_BENEFITS = [...BASIC_BENEFITS, "Start a cookbook and preview i
 
 /** Pro's line for each lock, so a paywall can lead with the one it hit. */
 export const PRO_BENEFIT_BY_REASON: Record<ProLockReason, string> = {
-  multi_recipe: "Print several recipes at once",
+  // The outcome, not the count (Amelia, 2026-12-15).
+  multi_recipe: "Print a whole stack of recipes at once",
   card_size: "4×6 recipe cards",
   theme: "All premium themes",
   // Text size was this line until 2026-11; it's one of the Customize
@@ -72,13 +73,15 @@ export const PRO_BENEFITS = [
 ];
 
 /** Pro in four lines, beside Studio's list in an upgrade dialog that shows
-    both plans: easy to scan there (Amelia, 2026-12-10). Says nothing
-    PRO_BENEFITS doesn't. */
+    both plans: easy to scan there (Amelia, 2026-12-10). Each line is what the
+    cook gets to do, led by the one most people come for (Amelia,
+    2026-12-15). Says nothing PRO_BENEFITS doesn't. Branding isn't listed
+    here: it stays in PRO_BENEFITS and on /pricing. */
 export const PRO_BENEFITS_SHORT = [
-  "4×6 cards and several recipes at once",
-  "Every premium theme, yours to customize",
+  "Add as many recipes as you like and print once",
+  "4×6 cards for your recipe box",
+  "Customize any premium theme",
   UNLIMITED_IMPORTS_BENEFIT,
-  NO_BRANDING_BENEFIT,
 ];
 
 // ── Studio ──────────────────────────────────────────────────────────────────

@@ -89,7 +89,7 @@ export function ProUpgradeDialog({
   cookPilotUser,
   // The same words as `proUpgradeCopy`'s generic title, so the dialog reads
   // alike whether or not the caller passes copy of its own.
-  title = "Upgrade to RecipePrinter Pro",
+  title = GENERIC_COPY.title,
   body,
   highlights = GENERIC_COPY.highlights,
   ctaLabel = "Get Pro and continue",
