@@ -93,7 +93,6 @@ const STUDIO_MEMBER_HAS = [
 ] as const;
 const STUDIO_MEMBER_PRINT = "Print at home, at a local print shop, or through Lulu or Blurb.";
 const STUDIO_INCLUDES = "Full cookbook designer, unlimited recipe imports and all Pro benefits.";
-const STUDIO_REMINDER = "When you download your cookbook, we'll remind you that you can switch plans or cancel.";
 
 /** One picture per step, the phone's band under 640px (the same line as the
     sheet layout in globals.css) and the computer's panel above it: a
@@ -286,7 +285,6 @@ export function CookbookWelcomeDialog({
           <p>{STUDIO_INCLUDES}</p>
           {studioMode === "grandfathered" && <p>Or buy this cookbook once for {local(price)}.</p>}
         </div>
-        <p className="cookbook-tour__note">{STUDIO_REMINDER}</p>
       </>
     );
   }
