@@ -490,7 +490,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "print recipe link",
       "printable recipe from link",
     ],
-    cookbookPitch: true,
     shortLabel: "A website or blog",
     pickerGroup: "source",
     intent: "Utility SEO",
@@ -527,26 +526,29 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "It keeps the recipe and drops everything else",
+        heading: "Less scrolling, more cooking",
         image: "caprese-card",
         body:
-          "Print this caprese pasta salad straight from the food blog and it takes 26 sheets of paper. RecipePrinter reads the same page and keeps only what you cook from: the ingredients with amounts, the numbered steps, the prep and cook times, and the servings.",
-        afterBody: [
-          "The blogger's story, the autoplay video, the comments, and the ads stay behind.",
-          "The original link prints on the card too, so the page is easy to find again.",
-        ],
+          "Keep everything you need to make your recipe right in front of you. RecipePrinter automatically pulls in the ingredients, instructions, cooking times and other recipe details so you can focus on cooking.",
       },
       {
-        heading: "A card for the recipe box or a page for the binder",
-        proof: "card",
+        heading: "Print recipes the way you like them",
+        image: "multi-themes",
         body:
-          "Pick the format that fits how you cook. A 4×6 card, with RecipePrinter Pro, drops straight into a recipe box or an index-card binder. A full page suits long bakes and doubled batches, with room in the margin for your own notes. Keep the finished-dish photo or leave it off to save ink, and the type stays large enough to read from across the counter.",
+          "Make your own edits, choose a design or add notes for the next time you make a recipe. With RecipePrinter Pro, you can also print 4×6 recipe cards and choose from more designs.",
       },
       {
-        heading: "When a recipe link won't import",
-        image: "paste-in-app",
+        heading: "Spend less time printing",
+        image: "multi-recipes",
         body:
-          "Some recipes hide behind a login or sit on a site that blocks importers. When a link won't import cleanly, paste the recipe text or upload a screenshot, and RecipePrinter structures it into the same clean printout.",
+          "If you're getting your recipes ready for the week, RecipePrinter Pro lets you add everything you plan to make and print all your recipes together.",
+      },
+      {
+        heading: "Keep the recipes you love",
+        image: "binder-recipe",
+        body:
+          "When you find a recipe you know you'll make again, give it a spot in your recipe box or binder. You can even turn your growing recipe collection into your own cookbook.",
+        links: [{ phrase: "your own cookbook", href: "/make-your-own-cookbook" }],
       },
     ],
     faqHeading: "Questions about printing from a website",
