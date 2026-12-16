@@ -260,7 +260,7 @@ export function useWelcomeRecipes({
   function renderWords() {
     return {
       title: "Let's add your recipes",
-      body: "Add recipes to get your cookbook started. You can always add or remove them later.",
+      body: "Add recipes to get started. You can always add or remove them later.",
     };
   }
 
@@ -299,10 +299,15 @@ export function useWelcomeRecipes({
         </div>
       );
     }
-    const parts = [
-      savedChosen.length > 0 ? `${savedChosen.length} saved` : null,
-      importsKept.length > 0 ? `${importsKept.length} newly imported` : null,
-    ].filter(Boolean);
+    // Which kind is which only matters with both on offer: a cook with no
+    // saved recipes has only what they've just imported.
+    const parts =
+      rows.length === 0
+        ? []
+        : [
+            savedChosen.length > 0 ? `${savedChosen.length} saved` : null,
+            importsKept.length > 0 ? `${importsKept.length} newly imported` : null,
+          ].filter(Boolean);
     return (
       <div className="cookbook-tour__picked">
         <button

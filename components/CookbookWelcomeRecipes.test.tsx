@@ -160,6 +160,8 @@ describe("the welcome's last step", () => {
     );
     fireEvent.click(document.querySelector(".cookbook-tour__next")!);
     fireEvent.click(document.querySelector(".cookbook-tour__next")!);
+    // Every one is new to a cook with nothing saved, so the summary doesn't say so.
+    expect(screen.getByRole("button", { name: /2 recipes selected/ }).textContent).not.toContain("newly imported");
     fireEvent.click(screen.getByRole("button", { name: /2 recipes selected/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Don't add Pot Roast" }));
     // Nothing leaves the book until Create.

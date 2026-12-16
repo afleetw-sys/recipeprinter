@@ -649,10 +649,19 @@
 .cookbook-tour__stage--recipes .cookbook-tour__pictures {
   display: none;
 }
+/* As tall as what it holds, up to the window: the list scrolls inside it
+   once it's longer. */
 .cookbook-tour__stage--recipes .cookbook-tour__copy {
   grid-template-rows: auto minmax(0, 1fr) auto;
-  height: min(720px, calc(100dvh - 48px));
+  max-height: min(720px, calc(100dvh - 48px));
   overflow: hidden;
+}
+/* The buttons on a hairline of their own, with room above it, as the list
+   scrolls under. */
+.cookbook-tour__stage--recipes .cookbook-tour__actions {
+  margin-top: var(--cp-space-2);
+  padding-top: var(--cp-space-5);
+  border-top: 1px solid var(--cp-line);
 }
 .cookbook-tour__stage--recipes .cookbook-tour__words {
   align-self: stretch;
@@ -1106,11 +1115,6 @@
 .cookbook-tour__start {
   order: 2;
 }
-/* The recipe step: Back on the left, Create cookbook on the right. */
-.cookbook-tour__panel--recipes .cookbook-tour__back {
-  margin-right: auto;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .cookbook-tour__picture {
     transition: none;
@@ -1213,8 +1217,6 @@
   .cookbook-tour__stage--recipes .cookbook-tour__words {
     padding-top: var(--cp-space-1);
   }
-  /* Three buttons don't fit one row: the way in takes its own, above Back
-     and Start empty. */
 }
 
 /* A confirm's heading and message name things (a recipe, a project, a link a

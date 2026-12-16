@@ -53,7 +53,7 @@ export async function addFirstRecipe(page: Page, link: string = LINK): Promise<v
   }
   await field.fill(link);
   await field.press("Enter");
-  await expect(tour.locator(".cookbook-tour__picked-head")).toContainText("1 newly imported", { timeout: 30_000 });
+  await expect(tour.locator(".cookbook-tour__added")).toContainText("added", { timeout: 30_000 });
   await tour.getByRole("button", { name: "Create cookbook" }).click();
   await expect(tour).toHaveCount(0);
 }
