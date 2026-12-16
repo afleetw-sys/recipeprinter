@@ -64,7 +64,7 @@ describe("the welcome's last step", () => {
     expect(document.querySelector(".cookbook-tour__next")).toBeNull();
   });
 
-  test("a cook with saved recipes chooses from them, all ticked, and they go in once as copies", async () => {
+  test("a cook's saved recipes wait ticked behind the summary, and go in once as copies on Create", async () => {
     localStorage.setItem(
       HISTORY_KEY,
       JSON.stringify([saved("a", "Banana Bread", 3), saved("b", "Pot Roast", 2), saved("c", "Lemon Bars", 1)]),
@@ -72,44 +72,53 @@ describe("the welcome's last step", () => {
     const recipes = config();
     const onDone = open(recipes);
 
-    expect(screen.getByRole("heading", { name: "Start with your recipes" })).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain("3 selected");
-    // One unticked; the count and the button follow.
+    expect(screen.getByRole("heading", { name: "Let's add your recipes" })).toBeTruthy();
+    expect(screen.getByPlaceholderText("Paste a recipe link")).toBeTruthy();
+    const summary = screen.getByRole("button", { name: /3 recipes selected/ });
+    expect(summary.textContent).toContain("3 saved");
+    // Behind the summary until it's opened.
+    expect(screen.queryByRole("checkbox", { name: "Don't add Pot Roast" })).toBeNull();
+    fireEvent.click(summary);
     fireEvent.click(screen.getByRole("checkbox", { name: "Don't add Pot Roast" }));
-    const add = screen.getByRole("button", { name: "Add 2 recipes" });
-    await act(async () => {
-      fireEvent.click(add);
-      fireEvent.click(add);
-    });
+    expect(screen.getByRole("button", { name: /2 recipes selected/ })).toBeTruthy();
 
+    const create = screen.getByRole("button", { name: "Create cookbook" });
+    await act(async () => {
+      fireEvent.click(create);
+      fireEvent.click(create);
+    });
     expect(recipes.onAddSaved).toHaveBeenCalledTimes(1);
     const copies = vi.mocked(recipes.onAddSaved).mock.calls[0]![0];
     expect(copies.map((copy) => copy.title).sort()).toEqual(["Banana Bread", "Lemon Bars"]);
     // Copies, under ids of their own: the saved recipe is never the book's.
     expect(copies.every((copy) => !["a", "b", "c"].includes(copy.id) && copy.status === "ready")).toBe(true);
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(onDone).toHaveBeenCalledWith({ via: "picked", recipeStep: "pick", savedCount: 3, picked: 2 });
+    expect(onDone).toHaveBeenCalledWith({ via: "created", recipeStep: "pick", savedCount: 3, picked: 2, kept: 0 });
   });
 
-  test("Clear empties the choice, and the book can start empty", () => {
+  test("with nothing ticked, Create cookbook makes an empty book", () => {
     localStorage.setItem(HISTORY_KEY, JSON.stringify([saved("a", "Banana Bread", 2), saved("b", "Pot Roast", 1)]));
     const recipes = config();
     const onDone = open(recipes);
+    fireEvent.click(screen.getByRole("button", { name: /2 recipes selected/ }));
     fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
-    fireEvent.click(screen.getByRole("button", { name: "Start with an empty cookbook" }));
+    expect(screen.getByRole("button", { name: /No recipes selected/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Create cookbook" }));
     expect(recipes.onAddSaved).not.toHaveBeenCalled();
-    expect(onDone).toHaveBeenCalledWith({ via: "skip", recipeStep: "pick", savedCount: 2 });
+    expect(onDone).toHaveBeenCalledWith({ via: "skip", recipeStep: "pick", savedCount: 2, imported: 0 });
   });
 
-  test("a cook with none imports, and can go on once a recipe is in or leave it for later", () => {
+  test("a cook with none sees the importer alone, and can create the book empty", () => {
     const onDone = open(config());
     expect(screen.getByRole("heading", { name: "Let's add your recipes" })).toBeTruthy();
     expect(screen.getByPlaceholderText("Paste a recipe link")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Add recipes later" }));
-    expect(onDone).toHaveBeenCalledWith({ via: "later", recipeStep: "import" });
+    expect(screen.queryByRole("button", { name: /selected/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Create cookbook" }));
+    expect(onDone).toHaveBeenCalledWith({ via: "skip", recipeStep: "import", savedCount: 0, imported: 0 });
   });
 
-  test("an import made there shows in the book, and doesn't turn the step into a list of itself", () => {
+  test("an import made there joins the selection once, not again as a saved recipe", () => {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify([saved("a", "Pot Roast", 1)]));
     const recipes = config();
     const onDone = vi.fn();
     const { rerender } = render(
@@ -117,29 +126,26 @@ describe("the welcome's last step", () => {
     );
     fireEvent.click(document.querySelector(".cookbook-tour__next")!);
     fireEvent.click(document.querySelector(".cookbook-tour__next")!);
-    expect(screen.getByRole("heading", { name: "Let's add your recipes" })).toBeTruthy();
 
-    // The import lands, and is kept as a saved recipe the way every import is.
     const item: QueueItem = { id: "i1", method: "text", source: "Pasted text", status: "parsing", title: "Pasted text", addedAt: 1 };
     rerender(<CookbookWelcomeDialog open price="$15.99" recipes={{ ...recipes, items: [item] }} onDone={onDone} onClose={vi.fn()} />);
-    expect(screen.getByText("Importing Pasted text…")).toBeTruthy();
+    expect(screen.getByText("Importing your recipe…")).toBeTruthy();
+    // The import is kept as a saved recipe, the way every import is.
     act(() => {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify([saved("x", "Banana Bread", 5)]));
+      localStorage.setItem(HISTORY_KEY, JSON.stringify([saved("x", "Banana Bread", 5), saved("a", "Pot Roast", 1)]));
       window.dispatchEvent(new StorageEvent("storage", { key: HISTORY_KEY }));
     });
     const ready = { ...item, status: "ready" as const, title: "Banana Bread" };
     rerender(<CookbookWelcomeDialog open price="$15.99" recipes={{ ...recipes, items: [ready] }} onDone={onDone} onClose={vi.fn()} />);
 
-    expect(screen.getByRole("heading", { name: "Let's add your recipes" })).toBeTruthy();
-    // Listed the way saved recipes are: ticked, by name.
-    expect(screen.getByRole("heading", { name: "Your recipes (1)" })).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: "Don't add Banana Bread" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Add 1 recipe" }));
-    expect(recipes.onRemove).not.toHaveBeenCalled();
-    expect(onDone).toHaveBeenCalledWith({ via: "imported", recipeStep: "import", kept: 1 });
+    expect(screen.getByText("Banana Bread added")).toBeTruthy();
+    const summary = screen.getByRole("button", { name: /2 recipes selected/ });
+    expect(summary.textContent).toContain("1 saved · 1 newly imported");
+    fireEvent.click(summary);
+    expect(screen.getAllByRole("checkbox", { name: "Don't add Banana Bread" })).toHaveLength(1);
   });
 
-  test("imports wait in the list like saved recipes: Add keeps the ticked ones, Start empty none", () => {
+  test("Create cookbook keeps the ticked imports and takes the unticked ones back out", async () => {
     const recipes = config();
     const onDone = vi.fn();
     const ready = (id: string, title: string): QueueItem => ({ id, method: "url", source: "example.com", status: "ready", title, addedAt: 1 });
@@ -154,14 +160,18 @@ describe("the welcome's last step", () => {
     );
     fireEvent.click(document.querySelector(".cookbook-tour__next")!);
     fireEvent.click(document.querySelector(".cookbook-tour__next")!);
+    fireEvent.click(screen.getByRole("button", { name: /2 recipes selected/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Don't add Pot Roast" }));
+    // Nothing leaves the book until Create.
     expect(recipes.onRemove).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Add 1 recipe" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Create cookbook" }));
+    });
     expect(recipes.onRemove).toHaveBeenCalledWith(["i2"]);
-    expect(onDone).toHaveBeenCalledWith({ via: "imported", recipeStep: "import", kept: 1 });
+    expect(onDone).toHaveBeenCalledWith({ via: "created", recipeStep: "import", savedCount: 0, picked: 0, kept: 1 });
   });
 
-  test("Start empty after importing takes every import back out of the book", () => {
+  test("with every import unticked, Create cookbook takes them all out for an empty book", async () => {
     const recipes = config();
     const onDone = vi.fn();
     const ready = (id: string, title: string): QueueItem => ({ id, method: "url", source: "example.com", status: "ready", title, addedAt: 1 });
@@ -176,16 +186,19 @@ describe("the welcome's last step", () => {
     );
     fireEvent.click(document.querySelector(".cookbook-tour__next")!);
     fireEvent.click(document.querySelector(".cookbook-tour__next")!);
-    expect(screen.getByRole("button", { name: "Add 2 recipes" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Start empty" }));
-    expect(new Set((recipes.onRemove as ReturnType<typeof vi.fn>).mock.calls[0]![0])).toEqual(new Set(["i1", "i2"]));
-    expect(onDone).toHaveBeenCalledWith({ via: "skip", recipeStep: "import", imported: 2 });
+    fireEvent.click(screen.getByRole("button", { name: /2 recipes selected/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Create cookbook" }));
+    });
+    expect(new Set(vi.mocked(recipes.onRemove).mock.calls[0]![0])).toEqual(new Set(["i1", "i2"]));
+    expect(onDone).toHaveBeenCalledWith({ via: "skip", recipeStep: "import", savedCount: 0, imported: 2 });
   });
 
-  test("waits for sign-in before deciding", () => {
+  test("waits for sign-in before reading saved recipes", () => {
     localStorage.setItem(HISTORY_KEY, JSON.stringify([saved("a", "Banana Bread", 1)]));
     open(config({ authReady: false }));
     expect(screen.getByText("Finding your recipes…")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Let's add your recipes" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /selected/ })).toBeNull();
   });
 });

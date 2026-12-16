@@ -907,9 +907,8 @@ type EventProps = {
       at the offer stage, before any cookbook is built. */
   cookbook_onboarding_dismissed: {
     price?: string;
-    /** `skip`: Start empty, with saved recipes offered; `later`: Add recipes
-        later, with importing offered. */
-    via?: "close" | "look_around" | "skip" | "later";
+    /** `skip`: Create cookbook with no recipe ticked (an empty book). */
+    via?: "close" | "look_around" | "skip";
     /** Which last step they had reached, if they had (lib/welcomeRecipes). */
     recipeStep?: "pick" | "import";
     /** Recipes in the book as the welcome closed: imports made on the last
@@ -932,15 +931,18 @@ type EventProps = {
   cookbook_onboarding_started: {
     price?: string;
     hasRecipes: boolean;
-    /** The last step's version, and what the cook did on it: added saved
-        recipes, or opened the book after importing some. */
+    /** Which cook reached the last step (with saved recipes: "pick"), and
+        what Create cookbook put in: saved recipes, imports from the step, or
+        both. */
     recipeStep?: "pick" | "import";
-    choice?: "picked" | "imported";
+    choice?: "picked" | "imported" | "both";
     /** Recipes the book opens with. */
     recipeCount?: number;
-    /** With `picked`: how many were offered and how many chosen. */
+    /** Saved recipes offered, how many of them went in, and how many imports
+        made on the step were kept. */
     savedCount?: number;
     picked?: number;
+    imported?: number;
   };
   /** A cookbook reached 1, 5 or 10 recipes from recipes added in this visit
       (every cookbook buyer had at least 10). `recipeStep` when this visit's

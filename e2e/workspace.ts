@@ -35,28 +35,26 @@ export async function reachWelcomeRecipeStep(page: Page): Promise<Locator> {
 
 /**
  * A new cookbook's first recipe, from one link, as a cook adds it: the
- * welcome ends on the recipe step, which imports right there for a cook with
- * no saved recipes ("Let's add your recipes"). One who has some is offered
- * those instead, so this starts empty and adds the link from Add recipes.
- * Leaves the book open with the recipe on its way in.
+ * welcome ends on "Let's add your recipes", which imports right there. A cook
+ * with saved recipes finds them ticked behind the summary; those are cleared
+ * first, so the book starts with the link alone. Leaves the book open with
+ * the recipe in it, or on its way.
  */
 export async function addFirstRecipe(page: Page, link: string = LINK): Promise<void> {
   const tour = await reachWelcomeRecipeStep(page);
   const field = tour.getByPlaceholder("Paste a recipe link");
-  const saved = tour.getByText("Choose which recipes you'd like to include");
-  await expect(field.or(saved)).toBeVisible({ timeout: 15_000 });
-  if (await saved.isVisible()) {
-    await tour.getByRole("button", { name: /^Start (empty|with an empty cookbook)$/ }).click();
-    await expect(tour).toHaveCount(0);
-    await page.getByRole("button", { name: /Add (more )?recipes?/ }).filter({ visible: true }).first().click();
-    const addField = page.getByPlaceholder("Paste a recipe link").filter({ visible: true }).first();
-    await addField.fill(link);
-    await addField.press("Enter");
-    return;
+  await expect(field).toBeVisible();
+  await expect(tour.getByText("Finding your recipes…")).toHaveCount(0, { timeout: 15_000 });
+  const summary = tour.locator(".cookbook-tour__picked-head");
+  if (await summary.isVisible()) {
+    await summary.click();
+    await tour.getByRole("button", { name: "Clear selection" }).click();
+    await summary.click();
   }
   await field.fill(link);
   await field.press("Enter");
-  await tour.getByRole("button", { name: "Add 1 recipe" }).click();
+  await expect(tour.locator(".cookbook-tour__picked-head")).toContainText("1 newly imported", { timeout: 30_000 });
+  await tour.getByRole("button", { name: "Create cookbook" }).click();
   await expect(tour).toHaveCount(0);
 }
 

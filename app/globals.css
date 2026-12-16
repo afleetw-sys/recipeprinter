@@ -693,9 +693,86 @@
   border-radius: var(--cp-radius-xl);
   color: var(--cp-ink-soft);
 }
-/* What the book holds so far, under the import panel. */
-.cookbook-tour__in-book {
-  margin-top: var(--cp-space-5);
+/* The last import, a line under the panel: a settled state, so neutral
+   (docs/color-roles.md). */
+.cookbook-tour__added {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-2);
+  margin: var(--cp-space-4) 0 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.cookbook-tour__added--failed {
+  color: var(--cp-error);
+}
+/* Every recipe the book will start with, behind one line that opens it. */
+.cookbook-tour__picked {
+  margin-top: var(--cp-space-4);
+  border: 1px solid var(--cp-line);
+  border-radius: var(--cp-radius-xl);
+}
+.cookbook-tour__picked--loading {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-2);
+  padding: var(--cp-space-4);
+  color: var(--cp-ink-soft);
+}
+.cookbook-tour__picked-head {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--cp-space-3) var(--cp-space-4);
+  border-radius: inherit;
+  text-align: left;
+  color: var(--cp-ink);
+}
+.cookbook-tour__picked-head:focus-visible {
+  outline: none;
+  box-shadow: var(--cp-focus-ring);
+}
+.cookbook-tour__picked-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--cp-radius-lg);
+  background: var(--cp-surface-muted);
+  color: var(--cp-ink-soft);
+}
+.cookbook-tour__picked-text {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+}
+.cookbook-tour__picked-text strong {
+  font-weight: 800;
+}
+.cookbook-tour__picked-text span {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.cookbook-tour__picked-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--cp-space-1);
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.cookbook-tour__picked-toggle svg {
+  transition: transform 150ms ease;
+}
+.cookbook-tour__picked-head[aria-expanded="true"] .cookbook-tour__picked-toggle svg {
+  transform: rotate(180deg);
+}
+.cookbook-tour__picked-list {
+  padding: 0 var(--cp-space-4) var(--cp-space-4);
 }
 
 /* Free cards' "Add more": a paywall of two plans, recipe cards (Pro) or a
@@ -1029,10 +1106,8 @@
 .cookbook-tour__start {
   order: 2;
 }
-/* Starting empty is the way past the step, not a step back: the far left,
-   apart from Back and the way in. */
-.cookbook-tour__skip {
-  order: -1;
+/* The recipe step: Back on the left, Create cookbook on the right. */
+.cookbook-tour__panel--recipes .cookbook-tour__back {
   margin-right: auto;
 }
 
@@ -1140,16 +1215,6 @@
   }
   /* Three buttons don't fit one row: the way in takes its own, above Back
      and Start empty. */
-  .cookbook-tour__actions:has(.cookbook-tour__skip) {
-    flex-wrap: wrap;
-  }
-  .cookbook-tour__actions:has(.cookbook-tour__skip) .cookbook-tour__start {
-    flex-basis: 100%;
-    order: -2;
-  }
-  .cookbook-tour__skip {
-    margin-right: 0;
-  }
 }
 
 /* A confirm's heading and message name things (a recipe, a project, a link a
