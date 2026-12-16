@@ -212,12 +212,12 @@ export function HomeKindTabs({ variant = "hero" }: {
         />
       )}
       <button type="button" role="tab" aria-selected={kind === "cards"} onClick={() => choose("cards")} className={tabClass(kind === "cards")}>
-        Print recipes
+        {variant === "bar" ? "Recipe cards" : "Print recipes"}
       </button>
       <button type="button" role="tab" aria-selected={kind === "cookbook"} onClick={() => choose("cookbook")} onPointerEnter={preloadCookbookDemo} onPointerDown={preloadCookbookDemo} onFocus={preloadCookbookDemo} className={tabClass(kind === "cookbook")}>
-        {/* "Make cookbooks" in the phone's bar (Amelia, 2026-12-16), beside
-            "Print recipes": two plural verbs, read as a pair. */}
-        {variant === "bar" ? "Make cookbooks" : "Make a cookbook"}
+        {/* In the phone's bar the tabs name the two things (Amelia,
+            2026-12-16): "Recipe cards" and "Cookbook". */}
+        {variant === "bar" ? "Cookbook" : "Make a cookbook"}
       </button>
     </div>
   );
