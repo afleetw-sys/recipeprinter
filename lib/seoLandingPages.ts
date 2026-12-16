@@ -3571,50 +3571,30 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     },
     featureSections: [
       {
-        heading: "Your Paprika recipes come in ready to edit",
+        heading: "Import your entire recipe collection",
         image: "paprika-import",
         imageAlt:
           "A Paprika recipe export opened in RecipePrinter, with its recipes listed and ready to tick and add to a cookbook.",
         body:
-          "RecipePrinter reads the title, ingredients, instructions, prep and cook time, servings, source, and notes from your Paprika export, so nothing gets retyped. A recipe with a photo in Paprika brings it along, and the photo appears in your cookbook.",
-        afterBody:
-          "Every recipe stays editable once it's in the book, so you can tidy a title or add a line about who made it before anything is printed.",
+          "Bring over your Paprika recipes along with their photos, categories, notes and recipe details. Choose which recipes to include and edit them directly in your cookbook.",
       },
       {
-        heading: "Sort a big library into chapters",
-        image: "organize-cookbook",
-        body:
-          "A Paprika library can hold hundreds of recipes, and a cookbook reads better with a shape. Make chapters by course, by season, or by the person each recipe came from, and move recipes between them whenever you like.",
-        afterBody:
-          "The table of contents and page numbers follow every change. You don't need the whole library either: pick the recipes worth keeping and leave the rest in Paprika.",
-      },
-      {
-        heading: "A cover, a theme, and pages that match",
-        image: "cookbook-cover-wide",
-        body:
-          "Give the book a title and a cover photo, choose from more than a dozen themes, and add a dedication at the front. The theme carries through the cover, the chapter openers, and every recipe page.",
-      },
-      {
-        heading: "For a family cookbook, your own shelf, or a gift",
-        image: "dedication-page",
-        body:
-          "Keep a printed copy of the recipes you've collected in Paprika in the kitchen, gather your family's favorites into one book, or give a cookbook to the person who's always asking for your recipes.",
-        links: [
-          { phrase: "family's favorites", href: "/family-recipe-book" },
-          { phrase: "give a cookbook", href: "/homemade-cookbook-gift" },
-        ],
-      },
-      {
-        heading: whenStudio(`Build and preview free, pay ${COOKBOOK_PRICE_FALLBACK} to download`, `Design and download it with Studio`),
+        heading: "We'll take care of the formatting",
         image: "print-cookbook",
         body:
-          whenStudio(`Building and previewing your cookbook is free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay ${COOKBOOK_PRICE_FALLBACK} for that cookbook to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and download updated copies anytime at no extra cost.`, `Every recipe you bring in becomes a page you can see right away. RecipePrinter Studio lets you download the PDF and download updated copies whenever you like.`),
-        afterBody: [
-          "Download US Letter for a home printer or a copy shop, or files for a coil-bound or hardcover book from Lulu or Blurb, with the cover as its own file.",
-          "RecipePrinter Pro isn't required.",
-        ],
-        links: [{ phrase: "print service", href: "/how-to-print-a-cookbook" }],
-        cta: true,
+          "RecipePrinter automatically lays out your recipes and creates your table of contents and page numbers, saving you hours of work even with a large recipe collection.",
+      },
+      {
+        heading: "Make your cookbook your own",
+        image: "cookbook-cover-wide",
+        body:
+          "Organize recipes into chapters, choose from different designs and create a personalized cover. You can even add handwritten family recipes or recipes you haven't saved in Paprika yet.",
+      },
+      {
+        heading: "Keep using Paprika",
+        image: "bound-cookbook",
+        body:
+          "You don't need to switch recipe apps to make a cookbook. Keep saving and organizing your recipes in Paprika while enjoying a printed collection of your favorites that you can keep in your kitchen or share with family and friends.",
       },
     ],
     plainSections: [
