@@ -688,13 +688,17 @@
 }
 /* The import options sit on the page colour, no outline: inside a white
    dialog that fill is what sets a group apart (Amelia, 2026-12-16). */
+/* Padding, outward margin and corners are the home page's own (set on
+   the panel in ImportPanel), so the container matches it exactly. */
 .cookbook-tour__recipes .rp-import-panel {
-  margin-inline: 0;
-  padding: var(--cp-space-4);
   border: 0;
-  border-radius: var(--cp-radius-xl);
   background: var(--cp-page);
   box-shadow: none;
+}
+@media (min-width: 1024px) {
+  .cookbook-tour__recipes .rp-import-panel {
+    border-radius: 18px;
+  }
 }
 /* The four ways in on one row once the dialog has the room; a phone keeps
    the 2×2 grid. */
