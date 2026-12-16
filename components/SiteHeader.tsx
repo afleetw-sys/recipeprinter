@@ -38,9 +38,9 @@ export function SiteHeader({
       are looking at, which belong in the middle rather than queued up with the
       controls that act on it. */
   center?: ReactNode;
-  /** The phone's middle, at 820px and under, between the logo and the
-      buttons: in the row rather than centred on the page, since a phone's bar
-      has no room either side of a centred one. The homepage's tabs go here. */
+  /** The phone's middle, at 820px and under: centred on the bar both ways,
+      kept clear of the logo and the account on either side. The homepage's
+      tabs go here. */
   phoneCenter?: ReactNode;
   /** Drop the wordmark, keeping just the mark as the home link. For surfaces
       that put something more useful than the product's own name in that
@@ -128,7 +128,7 @@ export function SiteHeader({
           own button ("Go to printer", "Start a cookbook") and the account, as
           the crown sits beside the avatar in /print's mobile bar (Amelia,
           2026-11-13). A page's own `lead` stays here. */}
-      <div className={`flex items-center gap-cp-3 min-w-0 ${phoneCenter ? "" : "max-[820px]:flex-1 max-[820px]:justify-between"}`}>
+      <div className="flex items-center gap-cp-3 min-w-0 max-[820px]:flex-1 max-[820px]:justify-between">
         <HomeLink href={backHref ?? "/"} onNavigateHome={onNavigateHome}>
           {logo}
         </HomeLink>
@@ -156,8 +156,15 @@ export function SiteHeader({
           </div>
         </div>
       )}
+      {/* Over the bar's full width, not between its neighbours, so the
+          middle is the bar's middle: 58px clear each side is the widest the
+          account ever reaches in (16px padding, 38px button, 4px over) and so
+          more than the logo needs. Top to the hairline's line, as /print's
+          bar centres its buttons (6px above, 7 below). */}
       {phoneCenter && (
-        <div className="hidden max-[820px]:flex flex-1 min-w-0 justify-center">{phoneCenter}</div>
+        <div className="pointer-events-none absolute inset-x-0 top-0 bottom-px hidden px-[58px] max-[820px]:flex justify-center">
+          <div className="pointer-events-auto flex h-full w-full min-w-0 justify-center">{phoneCenter}</div>
+        </div>
       )}
       <div className="relative z-[1] flex items-center gap-cp-2 sm:gap-cp-3 flex-nowrap justify-end shrink-0">
         {actions && !centerActions ? actions : null}
