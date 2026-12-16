@@ -686,28 +686,15 @@
 .cookbook-tour__recipes {
   margin-top: var(--cp-space-5);
 }
-/* The import options sit straight on the dialog: the dialog is already
-   their container. */
+/* The import options sit on the page colour, no outline: inside a white
+   dialog that fill is what sets a group apart (Amelia, 2026-12-16). */
 .cookbook-tour__recipes .rp-import-panel {
   margin-inline: 0;
-  padding: 0;
+  padding: var(--cp-space-4);
   border: 0;
-  border-radius: 0;
-  background: transparent;
+  border-radius: var(--cp-radius-xl);
+  background: var(--cp-page);
   box-shadow: none;
-}
-/* Inside the white dialog, things set apart are filled with the page
-   colour rather than outlined (Amelia, 2026-12-16). The field keeps an
-   edge for focus only. */
-.cookbook-tour__recipes .field {
-  border-color: transparent;
-  background: var(--cp-page);
-}
-.cookbook-tour__recipes .field:focus {
-  background: var(--cp-page);
-}
-.cookbook-tour__recipes .field:focus-visible {
-  border-color: var(--cp-accent);
 }
 /* The four ways in on one row once the dialog has the room; a phone keeps
    the 2×2 grid. */
