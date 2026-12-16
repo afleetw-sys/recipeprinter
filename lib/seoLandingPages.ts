@@ -3627,7 +3627,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "How much does it cost to make a cookbook?",
-        answer: `RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, full cookbook customization and PDF downloads. You only need to subscribe for as long as you're working on your cookbook. Once it's finished, you can cancel and print as many copies as you'd like.`,
+        answer: `RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes everything you need to create and design your cookbooks. You only need to subscribe for as long as you're working on your cookbook. Once it's finished, you can cancel and print as many copies as you'd like.`,
       },
       {
         question: "Where can I get my cookbook printed?",
