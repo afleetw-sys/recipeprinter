@@ -172,6 +172,7 @@ describe("one-file export (no print service)", () => {
   vi.doMock("@/lib/photoStorage", () => ({
     materializeProjectPhotos: async (photos: unknown) => ({ photos }),
     collectProjectPhotoUrls: async () => [],
+    dropDeadLocalPhotos: async (book: unknown) => book,
     hasAccountSession: () => true,
   }));
 
