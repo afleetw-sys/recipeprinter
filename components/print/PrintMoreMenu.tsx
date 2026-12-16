@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
-import { BookIcon, CloudCheckIcon, ICON_SIZE, MoreHorizontalIcon, PencilIcon, PrintIcon, RedoIcon, SpinnerIcon, UndoIcon } from "@/components/icons";
+import { BookIcon, CloudCheckIcon, CloudDownloadIcon, ICON_SIZE, MoreHorizontalIcon, PencilIcon, PrintIcon, RedoIcon, SpinnerIcon, UndoIcon } from "@/components/icons";
 import { RenameProjectDialog } from "@/components/RenameProjectDialog";
 import { savedAgo } from "@/lib/savedAgo";
 
@@ -14,10 +14,16 @@ export interface FoldedHistory {
   onRedo: () => void;
 }
 
-/** The saved project's rows, when the phone bar has folded its save cloud in
-    here (`renderPhoneSaveControl`): what the cloud's own menu says. */
+/** The save cloud's rows, when the phone bar has folded it in here
+    (`renderPhoneSaveControl`): Save while there is nothing kept yet, then
+    what the cloud's own menu says. */
 export interface FoldedSave {
-  saving: boolean;
+  state: "unsaved" | "saving" | "saved";
+  /** Unsaved: saves (signed in) or opens sign-in (signed out). */
+  onSave: () => void;
+  signedIn: boolean;
+  /** Signed in with nothing to write yet (an empty card job). */
+  disabled?: boolean;
   /** When the account copy was last written, if known. */
   savedAt: number | null;
   /** What the project is called in Projects. */
@@ -31,13 +37,12 @@ export interface FoldedSave {
  * cookbook's "Print as recipe cards", and on a phone, undo and redo when the
  * bar has no room for them.
  *
- * Saving used to live here too. It is the cloud beside it now
- * (`SaveCloudButton`, Amelia, 2026-11-22), the same on both layouts, so this
- * only shows when it has one of the rows above to hold (`hasPrintMoreRows`).
- * The exception is a phone bar that also holds the Upgrade crown: there is no
- * room for both, so a saved project's "Changes saved" and Rename come in here
- * (Amelia, 2026-12-14). An unsaved project's Save and a failed save stay in
- * the bar, because those need pressing.
+ * On a computer, saving is the cloud beside it (`SaveCloudButton`, Amelia,
+ * 2026-11-22), so this only shows when it has one of the rows above to hold.
+ * On a phone, saving lives in here for recipe cards and cookbooks alike
+ * (Amelia, 2026-12-16): Save, or Sign in to save, until there is a copy in
+ * Projects, then "Changes saved" and Rename. Only a failed save stays in the
+ * bar, because it has to be read without pressing anything.
  */
 export function PrintMoreMenu({
   size,
@@ -82,7 +87,25 @@ export function PrintMoreMenu({
       </button>
       {open && (
         <AnchoredMenu anchorRef={anchorRef} onClose={close} label="More" align="end" className="rp-save-menu">
-          {save && (
+          {save && save.state === "unsaved" && (
+            <button
+              type="button"
+              role="menuitem"
+              className="cp-menu__item cp-menu__item--stacked"
+              disabled={save.disabled}
+              onClick={() => {
+                close();
+                save.onSave();
+              }}
+            >
+              <span className="rp-save-menu__label">
+                <CloudDownloadIcon size={ICON_SIZE.md} />
+                {save.signedIn ? "Save to Projects" : "Sign in to save to Projects"}
+              </span>
+              {save.disabled && <span className="cp-menu__note">Add a recipe first.</span>}
+            </button>
+          )}
+          {save && save.state !== "unsaved" && (
             <>
               <div
                 role="menuitem"
@@ -91,8 +114,8 @@ export function PrintMoreMenu({
                 className="cp-menu__item cp-menu__item--stacked rp-save-menu__row"
               >
                 <span className="rp-save-menu__label">
-                  {save.saving ? <SpinnerIcon size={ICON_SIZE.md} /> : <CloudCheckIcon size={ICON_SIZE.md} />}
-                  {save.saving ? "Saving…" : "Changes saved"}
+                  {save.state === "saving" ? <SpinnerIcon size={ICON_SIZE.md} /> : <CloudCheckIcon size={ICON_SIZE.md} />}
+                  {save.state === "saving" ? "Saving…" : "Changes saved"}
                 </span>
                 <span className="cp-menu__note">
                   {save.savedAt ? `Last saved ${savedAgo(save.savedAt, openedAt)}` : "Changes save automatically."}
