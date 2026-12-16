@@ -594,10 +594,6 @@
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
 }
-/* Get Studio sits in the price box, under what Studio includes. */
-.cookbook-tour__price .cookbook-tour__get-studio {
-  margin-top: 12px;
-}
 .cookbook-tour__price .cookbook-tour__amount {
   margin: 0;
   color: var(--cp-ink);

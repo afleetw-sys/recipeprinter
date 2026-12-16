@@ -148,7 +148,6 @@ export function CookbookWelcomeDialog({
   partner = false,
   pro = false,
   studio,
-  onGetStudio,
   onStart,
   onLookAround,
   onClose,
@@ -172,8 +171,6 @@ export function CookbookWelcomeDialog({
   pro?: boolean;
   /** With Studio live, which last step this book gets. */
   studio?: StudioWelcome;
-  /** Close the welcome and open the Studio upgrade dialog. */
-  onGetStudio?: () => void;
   onStart: () => void;
   /** Close onto the empty book without opening Add recipes. */
   onLookAround: () => void;
@@ -267,20 +264,6 @@ export function CookbookWelcomeDialog({
                 </p>
                 <p>{STUDIO_INCLUDES}</p>
                 {studioMode === "grandfathered" && <p>Or buy this cookbook once for {local(price)}.</p>}
-                {/* Studio is offered with its price, not beside Start adding
-                    recipes, which leads (Amelia, 2026-12-15). */}
-                {studioMode === "pitch" && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary cookbook-tour__get-studio"
-                    onClick={() => {
-                      track("cookbook_onboarding_get_studio", { hasRecipes });
-                      onGetStudio?.();
-                    }}
-                  >
-                    Get Studio
-                  </button>
-                )}
               </div>
             )}
             {sEnd && studioMode !== "included" && <p className="cookbook-tour__note">{STUDIO_REMINDER}</p>}
