@@ -1004,6 +1004,18 @@
   .cookbook-tour__img {
     object-fit: cover;
   }
+  /* The first step's book, zoomed out inside the band (Amelia, 2026-12-16):
+     drawn to the band's edges it felt cramped. Its edges fade into the
+     band, which is within 3 of the picture's edge colour and would otherwise
+     show as a faint box, as would the card's shadow where the picture cuts
+     it off at the bottom. */
+  .cookbook-tour__picture[data-picture="recipes"] .cookbook-tour__img {
+    transform: scale(0.8);
+    mask-image:
+      linear-gradient(to right, transparent, var(--cp-ink) 4%, var(--cp-ink) 96%, transparent),
+      linear-gradient(to bottom, transparent, var(--cp-ink) 8%, var(--cp-ink) 92%, transparent);
+    mask-composite: intersect;
+  }
   .cookbook-tour__copy {
     padding: 16px 24px max(24px, env(safe-area-inset-bottom));
   }
