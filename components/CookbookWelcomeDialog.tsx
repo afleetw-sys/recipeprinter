@@ -362,12 +362,7 @@ export function CookbookWelcomeDialog({
 
           <div className="cookbook-tour__actions">
             {step > 0 && (
-              <button
-                type="button"
-                // Quiet on the recipe step, where the outline is Add's.
-                className={`btn ${atEnd ? "btn-ghost" : "btn-secondary"} cookbook-tour__back`}
-                onClick={() => go(step - 1, "back")}
-              >
+              <button type="button" className="btn btn-secondary cookbook-tour__back" onClick={() => go(step - 1, "back")}>
                 <ChevronLeftIcon size={ICON_SIZE.md} />
                 Back
               </button>

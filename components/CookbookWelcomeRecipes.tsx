@@ -406,7 +406,7 @@ export function useWelcomeRecipes({
     // stays the obvious next step.
     if (total === 0) {
       return (
-        <button type="button" className="btn btn-ghost cookbook-tour__start" disabled={committing} onClick={() => void createCookbook()}>
+        <button type="button" className="btn btn-secondary cookbook-tour__start" disabled={committing} onClick={() => void createCookbook()}>
           Add recipes later
         </button>
       );
