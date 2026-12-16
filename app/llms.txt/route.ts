@@ -40,10 +40,9 @@ export function GET() {
       `- [${page.title}](${absoluteUrl(`/${page.slug}`)}): ${page.description}`,
   ).join("\n");
 
-  // The same sections as /faq, the Cookbook-or-Pro answer first.
+  // The same sections as /faq.
   const qa = (item: (typeof FAQ)[number]) => `#### ${item.question}\n${item.answer}`;
   const faq = [
-    { heading: "Cookbook or Pro", items: FAQ.filter((item) => item.group === "compare") },
     ...FAQ_GROUPS.map(({ id, heading }) => ({
       heading,
       items: FAQ.filter((item) => item.group === id),
