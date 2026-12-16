@@ -5007,6 +5007,18 @@ textarea.recipe-page-fields__input {
     width: 18px;
     height: 18px;
   }
+  /* Signed in, the initials' fill at 28px inside the target, as in every
+     other page's bar (globals.css, `.rp-avatar--signed-in`). */
+  .recipe-mobile-topbar .rp-avatar--signed-in {
+    padding: var(--cp-space-1);
+    background-clip: content-box;
+    border-radius: 12px;
+    font-size: var(--cp-fs-caption);
+  }
+  .recipe-mobile-topbar .rp-account-box:has(.rp-avatar--signed-in) .rp-usage-badge {
+    top: -1px;
+    right: -1px;
+  }
 
   @media (max-width: 440px) {
     .recipe-mobile-topbar {
