@@ -386,6 +386,7 @@ export function useWelcomeRecipes({
             // Until a recipe is chosen, adding one is the thing to do; then
             // Create cookbook is (Amelia, 2026-12-16: empty books don't sell).
             submitVariant={total > 0 ? "secondary" : "primary"}
+            homeSpacing
             {...handlers!}
           />
         </SavedRecipesContext.Provider>
