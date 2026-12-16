@@ -322,27 +322,13 @@ export default async function SeoLandingPage({ params }: PageProps) {
         panel={page.heroPanel}
         actions={
           page.heroPanel ? (
-            // The start, then under it either a second way on (to a section
-            // further down) or, small, what a cookbook costs.
+            // The start, then what a cookbook costs, small, under it.
             <>
               {startButton}
-              {page.heroSecondaryLink ? (
-                <p className="mt-cp-4 text-cp-body leading-relaxed text-ink-soft">
-                  {page.heroSecondaryLink.lead}{" "}
-                  <a
-                    href={page.heroSecondaryLink.href}
-                    className="inline-flex items-center gap-cp-1 font-semibold text-ink underline underline-offset-[0.16em] hover:text-accent-ink"
-                  >
-                    {page.heroSecondaryLink.label}
-                    <ArrowRightIcon size={ICON_SIZE.sm} className="rotate-90" aria-hidden />
-                  </a>
+              {STUDIO_LIVE && (
+                <p className="mt-cp-3 text-cp-small leading-relaxed text-ink-soft">
+                  <StudioCookbookPrice variant="line" />
                 </p>
-              ) : (
-                STUDIO_LIVE && (
-                  <p className="mt-cp-3 text-cp-small leading-relaxed text-ink-soft">
-                    <StudioCookbookPrice variant="line" />
-                  </p>
-                )
               )}
             </>
           ) : isGuide ? (
@@ -474,7 +460,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.startsCookbook && !page.proofAfterFeatures && !page.proofAfterPlainSections && proof}
+      {page.startsCookbook && !page.proofAfterFeatures && proof}
 
       {page.howTo && page.howTo.length > 0 && (
         <section aria-labelledby="howto-heading">
@@ -501,21 +487,11 @@ export default async function SeoLandingPage({ params }: PageProps) {
 
       {page.giveWays && <GiveCookbookWays images={page.giveWaysImages} />}
 
-      {features.length > 0 &&
-        (page.featuresHeading ? (
-          <section id={page.featuresHeading.id} className="scroll-mt-24" aria-labelledby={`${page.featuresHeading.id}-heading`}>
-            <div id={`${page.featuresHeading.id}-heading`}>
-              <SectionHeading>{page.featuresHeading.heading}</SectionHeading>
-            </div>
-            <div className="mt-cp-6">
-              <FeatureRows features={features} />
-            </div>
-          </section>
-        ) : (
-          <section aria-label="Features">
-            <FeatureRows features={features} />
-          </section>
-        ))}
+      {features.length > 0 && (
+        <section aria-label="Features">
+          <FeatureRows features={features} />
+        </section>
+      )}
 
       {page.startsCookbook && page.proofAfterFeatures && proof}
 
@@ -580,30 +556,9 @@ export default async function SeoLandingPage({ params }: PageProps) {
               <p key={paragraph}>{withLinks(paragraph, section.links)}</p>
             ))}
           </div>
-          {section.subsections && (
-            <div className="mt-cp-5 flex max-w-[46rem] flex-col gap-cp-4">
-              {section.subsections.map((part) => (
-                <div key={part.heading}>
-                  <h3 className="text-cp-body font-bold text-ink">{part.heading}</h3>
-                  {part.paragraphs.map((paragraph) => (
-                    <p key={paragraph} className="mt-cp-1 text-cp-body leading-relaxed text-ink-soft">
-                      {withLinks(paragraph, section.links)}
-                    </p>
-                  ))}
-                </div>
-              ))}
-            </div>
-          )}
           {section.cta && <div className="mt-cp-5">{startButton}</div>}
-          {section.cta && section.price && STUDIO_LIVE && (
-            <p className="mt-cp-3 text-cp-small leading-relaxed text-ink-soft">
-              <StudioCookbookPrice variant="line" cancelAnytime />
-            </p>
-          )}
         </section>
       ))}
-
-      {page.startsCookbook && page.proofAfterPlainSections && proof}
 
       {page.otherWays && (
         <section aria-labelledby="other-ways-heading">

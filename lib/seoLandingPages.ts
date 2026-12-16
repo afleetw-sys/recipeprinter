@@ -134,13 +134,6 @@ export type SeoLandingPage = {
   /** The hero is one panel: heading, lede, the start button and what a
       cookbook costs, with no photo (LandingHero's `panel`). */
   heroPanel?: boolean;
-  /** A second way on under a `heroPanel`'s button, for a visitor the page's
-      own subject already fits: "Already have a cookbook? Explore printing
-      options", to an anchor further down. Takes the place of the price line. */
-  heroSecondaryLink?: { lead: string; label: string; href: string };
-  /** A section heading over the feature rows, with the id a hero link can
-      jump to. Without it the rows stand on their own headings. */
-  featuresHeading?: { id: string; heading: string };
   initialImportMode?: ImportTab;
   /** The capture opens on this app's export as a drop zone, with the other
       sources as quiet text buttons under it (see ImportPanel's own
@@ -275,9 +268,6 @@ export type SeoLandingPage = {
   /** Show the customer quote (or proof block) after the feature rows
       instead of before the how-to. */
   proofAfterFeatures?: boolean;
-  /** Show the customer quote (or proof block) after the plain sections,
-      straight before the FAQ: for a page that closes its pitch there. */
-  proofAfterPlainSections?: boolean;
   /** Show `guideSteps` after the feature rows (and any proof placed there)
       instead of straight after the hero, so the page sells before it
       instructs. */
@@ -354,13 +344,8 @@ export type SeoLandingPage = {
     heading: string;
     paragraphs: string[];
     links?: { phrase: string; href: string }[];
-    /** Short titled parts after `paragraphs`, each a small heading and its
-        paragraphs ("Page size", "Margins and binding"). */
-    subsections?: { heading: string; paragraphs: string[] }[];
     /** Ends the section with the page's own start button (cookbook pages). */
     cta?: boolean;
-    /** Under that button, what a cookbook costs (StudioCookbookPrice). */
-    price?: boolean;
   }[];
   /** 2–3 deep-dive sections, each targeting a secondary keyword, with a proof
       visual. `caption` labels that row's visual; omit it when the image already
@@ -3143,21 +3128,19 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     copyReviewed: "2026-12-16",
     primaryKeyword: "how to print a cookbook",
     // Facts about each destination come from lib/printDestinations.ts and
-    // lib/cookbookPresets.ts (what the export dialog builds). No bleed or
-    // spine numbers, and no printer prices: those are the printers' to set
-    // and would go stale here. Copy is Amelia's (2026-12-16).
+    // lib/cookbookPresets.ts (what the export dialog builds) and are phrased
+    // from RecipePrinter's side. No bleed or spine numbers, and no printer
+    // prices: those are the printers' to set and would go stale here.
     secondaryKeywords: [
       "print your own cookbook",
       "print a recipe book",
       "print cookbook PDF",
-      "cost to print a cookbook",
     ],
     shortLabel: "A printed cookbook",
     intent: "Organization SEO",
     startsCookbook: true,
     layout: "guide-first",
     heroPanel: true,
-    heroSecondaryLink: { lead: "Already have a cookbook?", label: "Explore printing options", href: "#where-to-print" },
     importSubmitLabel: "Start a cookbook",
     captureHeading: "Start your cookbook",
     title: "How to Print a Cookbook | At Home, Print Shop, Lulu or Blurb",
@@ -3167,7 +3150,26 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     anchor: "How to print a cookbook",
     lede:
       "You can print your own cookbook at home, at a local print shop or through an online book printer. Whether you're making a copy for yourself or one for everyone in your family, RecipePrinter helps you create a cookbook that's ready to print.",
-    featuresHeading: { id: "where-to-print", heading: "Where to print your cookbook" },
+    howToHeading: "Getting your cookbook ready to print",
+    intro: "There are a few things to consider before designing your cookbook, especially if you're having it professionally printed.",
+    howTo: [
+      {
+        name: "Page size",
+        text: "Choose your book size before laying out your recipes. Standard 8.5 × 11-inch pages work well for home printing and recipe binders, while professional book printers offer other sizes.",
+      },
+      {
+        name: "Margins and binding",
+        text: "Leave enough space along the binding edge so you can easily read your recipes once the book is put together.",
+      },
+      {
+        name: "Photos",
+        text: "Use high-quality photos and allow for bleed if you want your images to extend all the way to the edge of the printed page.",
+      },
+      {
+        name: "Cover and recipe pages",
+        text: "Some book printers require separate PDF files for your cover and interior pages. Your cover dimensions may also depend on the thickness of your finished book.",
+      },
+    ],
     featureSections: [
       {
         heading: "At home",
@@ -3205,49 +3207,14 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         ],
       },
       {
-        heading: "Getting your cookbook ready to print",
-        paragraphs: [
-          "There are a few things to consider before designing your cookbook, especially if you're having it professionally printed.",
-        ],
-        subsections: [
-          {
-            heading: "Page size",
-            paragraphs: [
-              "Choose your book size before laying out your recipes. Standard 8.5 × 11-inch pages work well for home printing and recipe binders, while professional book printers offer other sizes.",
-            ],
-          },
-          {
-            heading: "Margins and binding",
-            paragraphs: [
-              "Leave enough space along the binding edge so you can easily read your recipes once the book is put together.",
-            ],
-          },
-          {
-            heading: "Photos",
-            paragraphs: [
-              "Use high-quality photos and allow for bleed if you want your images to extend all the way to the edge of the printed page.",
-            ],
-          },
-          {
-            heading: "Cover and recipe pages",
-            paragraphs: [
-              "Some book printers require separate PDF files for your cover and interior pages. Your cover dimensions may also depend on the thickness of your finished book.",
-            ],
-          },
-        ],
-      },
-      {
         heading: "All you need are your recipes",
         paragraphs: [
           "You don't have to figure out all the formatting yourself. RecipePrinter automatically imports your recipes, lays out your cookbook and takes care of everything from the cover to the page numbers.",
           "Add recipes from your favorite websites, handwritten recipe cards, screenshots or recipe apps. Personalize your cookbook and download the files you need for your chosen printing method.",
         ],
         cta: true,
-        price: true,
       },
     ],
-    proofQuoteOnly: true,
-    proofAfterPlainSections: true,
     faqHeading: "Questions about printing your own cookbook",
     faqs: [
       {

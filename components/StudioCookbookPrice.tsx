@@ -20,14 +20,7 @@ import { STUDIO_MONTHLY_PROMISE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProd
  * or a pitch. While a signed-in cook's plan is still being read, the box
  * waits rather than flash a price at a member.
  */
-export function StudioCookbookPrice({
-  variant = "box",
-  cancelAnytime = false,
-}: {
-  variant?: "box" | "short" | "line";
-  /** `line` only: ends the price with "Cancel anytime." Never to a member. */
-  cancelAnytime?: boolean;
-}) {
+export function StudioCookbookPrice({ variant = "box" }: { variant?: "box" | "short" | "line" }) {
   const { label: local } = useVisitorPrices();
   const owns = useOwnsStudio();
   const monthly = local(STUDIO_PRICE_FALLBACKS.monthly);
@@ -39,9 +32,7 @@ export function StudioCookbookPrice({
         <span>Design it and download it whenever you&rsquo;re ready.</span>
       </>
     ) : (
-      <span>
-        Full cookbook design and PDF downloads with Studio, {monthly}/month.{cancelAnytime && " Cancel anytime."}
-      </span>
+      <span>Full cookbook design and PDF downloads with Studio, {monthly}/month.</span>
     );
   }
   if (owns) {
