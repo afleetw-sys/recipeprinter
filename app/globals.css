@@ -665,12 +665,14 @@
 .cookbook-tour__recipes {
   margin-top: var(--cp-space-5);
 }
-/* The import panel itself goes light gray, so the list of what's come in
-   reads as a separate thing under it. */
+/* The import options sit straight on the dialog: the dialog is already
+   their container. */
 .cookbook-tour__recipes .rp-import-panel {
   margin-inline: 0;
-  border-color: transparent;
-  background: var(--cp-surface-muted);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 .cookbook-tour__loading {
