@@ -2835,6 +2835,24 @@
     font-size: var(--cp-fs-caption);
     font-weight: 500;
   }
+  /* A size down inside a plan card, under its name (the Studio dialog on a
+     phone, Amelia, 2026-12-16), so it reads as part of the price rather than
+     a control of its own. */
+  .billing-toggle--small {
+    gap: var(--cp-space-1);
+    font-size: var(--cp-fs-caption);
+  }
+  .billing-toggle--small .control-switch {
+    width: 24px;
+    height: 14px;
+  }
+  .billing-toggle--small .control-switch__knob {
+    width: 10px;
+    height: 10px;
+  }
+  .billing-toggle--small .control-switch[aria-checked="true"] .control-switch__knob {
+    transform: translateX(10px);
+  }
   /* A track round every option, not only the picked one (Amelia,
      2026-12-10): the plan pickers' Yearly / Monthly. */
   .segmented-control--track {

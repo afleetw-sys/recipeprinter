@@ -148,18 +148,21 @@ export function BillingToggle({
   onCycle,
   disabled = false,
   showSavings = false,
+  small = false,
 }: {
   cycle: ProBillingCycle;
   onCycle: (cycle: ProBillingCycle) => void;
   disabled?: boolean;
   showSavings?: boolean;
+  /** A size down, for inside a plan card. */
+  small?: boolean;
 }) {
   const { annualSavingsPercent, studioAnnualSavingsPercent } = useVisitorPrices();
   const low = Math.min(annualSavingsPercent, studioAnnualSavingsPercent);
   const high = Math.max(annualSavingsPercent, studioAnnualSavingsPercent);
   const pick = (next: ProBillingCycle) => !disabled && next !== cycle && onCycle(next);
   return (
-    <div className="billing-toggle">
+    <div className={small ? "billing-toggle billing-toggle--small" : "billing-toggle"}>
       <button type="button" className="billing-toggle__label" aria-hidden tabIndex={-1} data-on={cycle === "monthly" || undefined} onClick={() => pick("monthly")}>
         Monthly
       </button>
