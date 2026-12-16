@@ -1709,12 +1709,12 @@ export function PrintDeck(props: PrintDeckProps) {
                 (SiteHeader, called from app/print/page.tsx) — the name next
                 to the mark repeats what the mark already is, and this bar is
                 tight enough on a phone that a page-title bar right below it
-                already says which app you're in. */}
+                already says which app you're in. 28px, as on every page. */}
             {/* Undo and redo sit with the logo, on the left: the right side
                 holds the "⋯", the upgrade and the account. */}
             <div className="recipe-mobile-topbar__start">
               <Link href="/" className="recipe-mobile-topbar__logo" aria-label="RecipePrinter home">
-                <LogoMark size={26} rounded={0} />
+                <LogoMark size={28} rounded={0} />
               </Link>
               {historyControls}
             </div>

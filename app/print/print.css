@@ -5000,6 +5000,13 @@ textarea.recipe-page-fields__input {
     width: 20px;
     height: 20px;
   }
+  /* The account's person at 18px, as in every other page's bar (globals.css,
+     `.rp-site-header .icon-button svg`): at 20 it read as oversized beside the
+     logo (Amelia, 2026-12-14). */
+  .recipe-mobile-topbar .rp-account-box .icon-button svg {
+    width: 18px;
+    height: 18px;
+  }
 
   @media (max-width: 440px) {
     .recipe-mobile-topbar {

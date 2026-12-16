@@ -111,7 +111,12 @@ export function HomeHighlights() {
  * `SegmentedControl`'s thumb (components/Controls.tsx); not reused directly
  * because these tabs carry their own padding and dimming.
  */
-export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
+export function HomeKindTabs({ variant = "hero" }: {
+  /** `hero` above the headline; `header` the desktop header's small copy;
+      `bar` the phone's top bar (`HomeKindPhoneTabs`). */
+  variant?: "hero" | "header" | "bar";
+} = {}) {
+  const compact = variant !== "hero";
   const { kind, setKind } = useHomeKind();
   const tabListRef = useRef<HTMLDivElement | null>(null);
   const [tabFill, setTabFill] = useState<{ left: number; width: number } | null>(null);
@@ -171,10 +176,12 @@ export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
 
   const tabClass = (selected: boolean) =>
     `relative z-10 flex items-center gap-1 whitespace-nowrap font-bold text-ink transition-opacity duration-200 ease-out ${
-      compact ? "px-cp-1 py-cp-1 text-cp-body" : "px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg"
+      variant === "bar"
+        ? "h-[38px] max-[374.98px]:h-[36px] px-cp-1" /* the bar's buttons' height */
+        : compact ? "px-cp-1 py-cp-1 text-cp-body" : "px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg"
     } ${selected ? "opacity-100" : "opacity-45 hover:opacity-70"}`;
 
-  // In the header (compact), a tab also takes you back up to the hero: the
+  // In a top bar (compact), a tab also takes you back up to the hero: the
   // whole page changes with it, and what changes first is up there.
   const choose = (next: ImportKind) => {
     setKind(next);
@@ -184,7 +191,12 @@ export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
   return (
     <div
       ref={tabListRef}
-      className={`relative isolate mx-auto flex w-fit ${compact ? "gap-cp-3" : "gap-cp-4"}`}
+      className={`relative isolate mx-auto flex w-fit ${variant === "bar" ? "gap-cp-2" : compact ? "gap-cp-3" : "gap-cp-4"}`}
+      /* In the phone's bar, small (Amelia, 2026-12-16): the caption size, shrinking only
+         if the room between the logo and the account runs out (both labels
+         at 1px of type are about 14.3px wide, plus 24px of padding and gap),
+         which no phone of 320px or more does. */
+      style={variant === "bar" ? { fontSize: "min(var(--cp-fs-caption), calc((100cqi - 28px) / 14.6))" } : undefined}
       role="tablist"
       aria-label="What you're printing"
       data-home-kind-tabs={compact ? undefined : ""}
@@ -209,9 +221,8 @@ export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
 /**
  * The same two tabs, small, in the middle of the sticky header once the hero's
  * tabs have scrolled up under it (Amelia, 2026-12-14), so the choice stays in
- * reach further down the page. Desktop only (lg and up): a phone's bar has no
- * room beside the logo and the Upgrade crown, and Amelia wanted it on desktop
- * alone. Same labels as the hero's tabs. Hidden (and out of the
+ * reach further down the page. Desktop only (lg and up): a phone's bar carries
+ * its own, always shown (`HomeKindPhoneTabs`). Same labels as the hero's tabs. Hidden (and out of the
  * tab order) while the hero's own tabs are on screen, so there is only ever
  * one pair to see.
  */
@@ -274,7 +285,21 @@ export function HomeKindHeaderTabs() {
       aria-hidden={!shown || undefined}
       inert={!shown || undefined}
     >
-      <HomeKindTabs compact />
+      <HomeKindTabs variant="header" />
+    </div>
+  );
+}
+
+/**
+ * The tabs in a phone's top bar, between the logo and the buttons (Amelia,
+ * 2026-12-16), in place of the hero's, which the phone layout hides. Always
+ * there, unlike the desktop header's copy: a phone has no hero tabs to hand
+ * over from. SiteHeader shows this at 820px and under (`phoneCenter`).
+ */
+export function HomeKindPhoneTabs() {
+  return (
+    <div className="flex w-full min-w-0 justify-center [container-type:inline-size]">
+      <HomeKindTabs variant="bar" />
     </div>
   );
 }
