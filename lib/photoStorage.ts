@@ -41,6 +41,33 @@ export function hasAccountSession(): boolean {
   }
 }
 
+/** How long a photo waits for a saved session to come back before it is
+    treated as signed out. Restoring takes well under a second normally; this
+    only bounds a session that never settles. */
+const SESSION_RESTORE_WAIT_MS = 10_000;
+
+/**
+ * `hasAccountSession`, asked once Firebase has finished restoring a saved
+ * session. Asked any earlier, a signed-in cook reads as signed out: photo
+ * imports start as /print loads, so every photo of hers was kept in one
+ * phone's browser instead of uploaded, and some were saved as links that died
+ * with that tab (2026-12-16).
+ */
+async function accountSessionSettled(): Promise<boolean> {
+  if (hasAccountSession()) return true;
+  try {
+    const ready = getFirebaseAuth().authStateReady?.();
+    if (ready) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([ready, new Promise((resolve) => (timer = setTimeout(resolve, SESSION_RESTORE_WAIT_MS)))]);
+      clearTimeout(timer);
+    }
+  } catch {
+    // No auth to wait for: signed out.
+  }
+  return hasAccountSession();
+}
+
 /**
  * How long a browser may keep a photo without asking again. Every photo path
  * is written once and never overwritten (a new photo gets a new path), so a
@@ -155,7 +182,7 @@ export async function uploadPhotoFile(file: File): Promise<string> {
  */
 export async function storePickedPhotoFile(file: File): Promise<string> {
   const blob = await fileToCoverBlob(file);
-  if (!hasAccountSession()) {
+  if (!(await accountSessionSettled())) {
     const { putPickedPhoto } = await import("@/lib/localPhotos");
     // Where this browser cannot hold it (Safari private mode, a full quota),
     // the photo lives for this visit only rather than being uploaded.
