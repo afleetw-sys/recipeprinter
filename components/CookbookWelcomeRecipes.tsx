@@ -5,8 +5,8 @@ import type { ImportTab, QueueItem } from "@/types/recipe";
 import { ImportPanel } from "@/components/ImportPanel";
 import { RecipeSourceList } from "@/components/import/RecipeSourceList";
 import { SavedRecipesContext, useSavedRecipeRows, type SavedRecipesSourceConfig } from "@/components/import/SavedRecipesSource";
-import { BookIcon, CheckIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
-import { filterImportSummaries } from "@/lib/importSummary";
+import { BookIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
+import { filterImportSummaries, type ImportSummary } from "@/lib/importSummary";
 import { copiesOfLibraryRows } from "@/lib/recipeLibrary";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { track } from "@/lib/analytics";
@@ -39,6 +39,9 @@ export interface WelcomeRecipesConfig {
   onAddImageFiles: (files: File[], label: string) => void;
   onAddText: (text: string) => void;
   onAddReadyRecipes: (recipes: QueueItem[]) => number | Promise<number>;
+  /** Takes recipes imported on this step back out of the book: the ones the
+      cook unticked before opening it. */
+  onRemove: (ids: string[]) => void;
   lastSource: ImportTab;
   onSourceUsed: (source: ImportTab) => void;
   /** The Apps tab's RecipePrinter tile, as the Add dialog has it. */
@@ -48,7 +51,7 @@ export interface WelcomeRecipesConfig {
 /** How the step ended, for the page and `cookbook_onboarding_*`. */
 export type WelcomeRecipesOutcome =
   | { via: "picked"; recipeStep: "pick"; savedCount: number; picked: number }
-  | { via: "imported"; recipeStep: "import" }
+  | { via: "imported"; recipeStep: "import"; kept: number }
   | { via: "skip"; recipeStep: "pick"; savedCount: number }
   | { via: "later"; recipeStep: "import" };
 
@@ -99,6 +102,9 @@ export function useWelcomeRecipes({
   // of the recipe just added.
   const [version, setVersion] = useState<WelcomeRecipeStep | null>(null);
   const [unticked, setUnticked] = useState<Set<string>>(() => new Set());
+  // Recipes imported here that the cook unticked: they leave the book when
+  // it opens. Until then they stay in, so closing the welcome loses nothing.
+  const [importsUnticked, setImportsUnticked] = useState<Set<string>>(() => new Set());
   const [queryText, setQueryText] = useState("");
   const [committing, setCommitting] = useState(false);
   const [commitError, setCommitError] = useState<string | null>(null);
@@ -112,6 +118,7 @@ export function useWelcomeRecipes({
     if (!active) return;
     setVersion(null);
     setUnticked(new Set());
+    setImportsUnticked(new Set());
     setQueryText("");
     setCommitError(null);
     finished.current = false;
@@ -129,6 +136,23 @@ export function useWelcomeRecipes({
   }, [shown, version, decided, rows.length, shownVia]);
 
   const recipesInBook = items.filter(isRecipeEntry);
+  // The book's recipes, newest first, in the same list the saved recipes use:
+  // a picture, the name and a tick.
+  const bookSummaries: ImportSummary[] = [...recipesInBook].reverse().map((item) => ({
+    id: item.id,
+    queueId: item.id,
+    title:
+      item.status === "parsing"
+        ? `Importing ${item.title || item.source}…`
+        : item.status === "error"
+          ? `We couldn't import ${item.title || item.source}`
+          : item.title,
+    imageURL: item.status === "ready" ? item.recipe?.image : undefined,
+    searchText: item.title,
+  }));
+  const bookIds = bookSummaries.map((summary) => summary.queueId);
+  const keptImports = chosenIds(bookIds, importsUnticked, new Set());
+  const NONE = useMemo(() => new Set<string>(), []);
   const ids = rows.map((row) => row.queueId);
   const chosen = chosenIds(ids, unticked, addedIds);
   const chosenSet = new Set(chosen);
@@ -256,21 +280,43 @@ export function useWelcomeRecipes({
     }
     return (
       <div className="cookbook-tour__recipes">
-        <p className="cookbook-tour__note cookbook-tour__note--lead">
-          Add them one at a time, or bring a whole collection in from Apps.
-        </p>
-        <SavedRecipesContext.Provider value={config.savedSource}>
-          <ImportPanel
-            items={config.items}
-            initialMode={config.lastSource}
-            showAllModes
-            // The step's own words introduce it; a cursor in the field would
-            // pull a phone's keyboard over them.
-            autoFocusUrl={false}
-            {...handlers!}
-          />
-        </SavedRecipesContext.Provider>
-        {recipesInBook.length > 0 && <InYourBook items={recipesInBook} />}
+        <div className="cookbook-tour__importer">
+          <SavedRecipesContext.Provider value={config.savedSource}>
+            <ImportPanel
+              items={config.items}
+              initialMode={config.lastSource}
+              showAllModes
+              // The step's own words introduce it; a cursor in the field would
+              // pull a phone's keyboard over them.
+              autoFocusUrl={false}
+              {...handlers!}
+            />
+          </SavedRecipesContext.Provider>
+        </div>
+        {bookSummaries.length > 0 && (
+          <div className="cookbook-tour__in-book">
+            <RecipeSourceList
+              heading="In your cookbook"
+              countLabel={`(${bookSummaries.length})`}
+              summaries={bookSummaries}
+              showMeta={false}
+              addedIds={NONE}
+              selectedIds={new Set(keptImports)}
+              allSelectableSelected={keptImports.length === bookIds.length}
+              onToggle={(row) => setImportsUnticked((current) => toggleUnticked(current, row.queueId))}
+              onToggleAll={() => setImportsUnticked((current) => toggleAllUnticked(current, bookIds, NONE))}
+              onCommit={() => undefined}
+              commitLabel=""
+              hideCommit
+              queryText=""
+              onQueryChange={() => undefined}
+              searchable={false}
+              searchId="welcome-book-search"
+              searchLabel="Search your cookbook"
+              fallbackIcon={BookIcon}
+            />
+          </div>
+        )}
       </div>
     );
   }
@@ -306,7 +352,11 @@ export function useWelcomeRecipes({
         <button
           type="button"
           className="btn btn-primary cookbook-tour__start"
-          onClick={() => finish({ via: "imported", recipeStep: "import" })}
+          onClick={() => {
+            const leaving = bookIds.filter((id) => importsUnticked.has(id));
+            if (leaving.length > 0) config.onRemove(leaving);
+            finish({ via: "imported", recipeStep: "import", kept: keptImports.length });
+          }}
         >
           Open my cookbook
         </button>
@@ -329,39 +379,4 @@ export function useWelcomeRecipes({
 
   /** `version`: the step's version once the cook has seen it, for reports. */
   return { version, renderWords, renderBody, renderActions };
-}
-
-/**
- * What the book holds so far, newest first, each with how its import is
- * going: the reassurance that a link pasted here went somewhere, and the
- * reason to press Open my cookbook rather than keep going.
- */
-function InYourBook({ items }: { items: QueueItem[] }) {
-  const ready = items.filter((item) => item.status === "ready").length;
-  const newestFirst = [...items].reverse();
-  return (
-    <section className="cookbook-tour__in-book" aria-label="In your cookbook">
-      <h3 className="field-label mb-0" role="status">
-        {ready === 1 ? "1 recipe in your cookbook" : `${ready} recipes in your cookbook`}
-      </h3>
-      <ul>
-        {newestFirst.map((item) => (
-          <li key={item.id} className={item.status === "error" ? "is-failed" : undefined}>
-            {item.status === "parsing" ? (
-              <SpinnerIcon size={ICON_SIZE.sm} className="shrink-0" aria-hidden />
-            ) : item.status === "ready" ? (
-              <CheckIcon size={ICON_SIZE.sm} className="shrink-0" aria-hidden />
-            ) : null}
-            <span className="cookbook-tour__in-book-title">
-              {item.status === "parsing"
-                ? `Importing ${item.title || item.source}…`
-                : item.status === "error"
-                  ? `We couldn't import ${item.title || item.source}. You can try again in your cookbook.`
-                  : item.title}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
 }

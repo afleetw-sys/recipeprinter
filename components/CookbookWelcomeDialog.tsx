@@ -57,7 +57,7 @@ const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     title: "Organize it and make it your own",
-    body: "Arrange recipes into chapters, and your table of contents and page numbers update automatically. Then design your cover, choose a theme and add your own notes and photos.",
+    body: "Sort recipes into chapters, choose a theme and design your cover.",
     image: { name: "chapters" },
   },
 ];

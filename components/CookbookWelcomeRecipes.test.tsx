@@ -35,6 +35,7 @@ function config(overrides: Partial<WelcomeRecipesConfig> = {}): WelcomeRecipesCo
     onAddImageFiles: vi.fn(),
     onAddText: vi.fn(),
     onAddReadyRecipes: vi.fn(async () => 0),
+    onRemove: vi.fn(),
     lastSource: "url",
     onSourceUsed: vi.fn(),
     savedSource: null,
@@ -121,7 +122,7 @@ describe("the welcome's last step", () => {
     // The import lands, and is kept as a saved recipe the way every import is.
     const item: QueueItem = { id: "i1", method: "text", source: "Pasted text", status: "parsing", title: "Pasted text", addedAt: 1 };
     rerender(<CookbookWelcomeDialog open price="$15.99" recipes={{ ...recipes, items: [item] }} onDone={onDone} onClose={vi.fn()} />);
-    expect(screen.getByText(/Importing Pasted text/)).toBeTruthy();
+    expect(screen.getByText("Importing Pasted text…")).toBeTruthy();
     act(() => {
       localStorage.setItem(HISTORY_KEY, JSON.stringify([saved("x", "Banana Bread", 5)]));
       window.dispatchEvent(new StorageEvent("storage", { key: HISTORY_KEY }));
@@ -130,9 +131,34 @@ describe("the welcome's last step", () => {
     rerender(<CookbookWelcomeDialog open price="$15.99" recipes={{ ...recipes, items: [ready] }} onDone={onDone} onClose={vi.fn()} />);
 
     expect(screen.getByRole("heading", { name: "Let's add your recipes" })).toBeTruthy();
-    expect(screen.getByText("1 recipe in your cookbook")).toBeTruthy();
+    // Listed the way saved recipes are: ticked, by name.
+    expect(screen.getByRole("heading", { name: "In your cookbook (1)" })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Don't add Banana Bread" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Open my cookbook" }));
-    expect(onDone).toHaveBeenCalledWith({ via: "imported", recipeStep: "import" });
+    expect(recipes.onRemove).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledWith({ via: "imported", recipeStep: "import", kept: 1 });
+  });
+
+  test("an import unticked there leaves the book as it opens, and only then", () => {
+    const recipes = config();
+    const onDone = vi.fn();
+    const ready = (id: string, title: string): QueueItem => ({ id, method: "url", source: "example.com", status: "ready", title, addedAt: 1 });
+    render(
+      <CookbookWelcomeDialog
+        open
+        price="$15.99"
+        recipes={{ ...recipes, items: [ready("i1", "Banana Bread"), ready("i2", "Pot Roast")] }}
+        onDone={onDone}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(document.querySelector(".cookbook-tour__next")!);
+    fireEvent.click(document.querySelector(".cookbook-tour__next")!);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Don't add Pot Roast" }));
+    expect(recipes.onRemove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Open my cookbook" }));
+    expect(recipes.onRemove).toHaveBeenCalledWith(["i2"]);
+    expect(onDone).toHaveBeenCalledWith({ via: "imported", recipeStep: "import", kept: 1 });
   });
 
   test("waits for sign-in before deciding", () => {
