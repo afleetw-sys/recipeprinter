@@ -3591,10 +3591,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Organize recipes into chapters, choose from different designs and create a personalized cover. You can even add handwritten family recipes or recipes you haven't saved in Paprika yet.",
       },
       {
-        heading: "Keep using Paprika",
+        heading: "Give your favorite recipes a place in your kitchen",
         image: "bound-cookbook",
         body:
-          "You don't need to switch recipe apps to make a cookbook. Keep saving and organizing your recipes in Paprika while enjoying a printed collection of your favorites that you can keep in your kitchen or share with family and friends.",
+          "Keep using Paprika to save and organize your recipes while having a printed cookbook of your favorites to cook from at home. You can even print extra copies for friends and family who are always asking for your recipes.",
       },
     ],
     faqHeading: "Questions about making a cookbook from Paprika",
