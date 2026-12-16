@@ -74,12 +74,19 @@ import { gzipSync } from "node:zlib";
  * 503.79. CI's runner measures about 1 kB less, so PR 568's 0.2 kB tipped its rounding from 502 to
  * 503 and every PR after it failed. PRs 570-572 measured 503 on CI too (570 makes /print smaller).
  * /account stays: only local builds show 281.
+ *
+ * /print 504 -> 506 and /account 280 -> 282 on 2026-12-15 for outcome-led paywalls (PR 586): every
+ * upgrade title and body rewritten, download and Add more buttons of their own, and the per-tab
+ * count of recipes printed one at a time (lib/soloPrintCount) behind "Print the rest all at once".
+ * Production measured 503 on CI; the PR measured /print 505 and /account 281 on CI, about 1.5 kB of
+ * copy and the count. A live picture of the cook's recipes was tried and removed (it didn't match
+ * the brand), which took about 1 kB back out. Plus 1 kB.
  */
 const BUDGETS_KB = {
-  "/print/page": 504,
+  "/print/page": 506,
   "/projects/page": 282,
   "/page": 238,
-  "/account/page": 280,
+  "/account/page": 282,
 };
 /** Every other route. The largest today is /account at 266. */
 const DEFAULT_BUDGET_KB = 270;
