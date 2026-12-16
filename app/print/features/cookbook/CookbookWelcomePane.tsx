@@ -17,7 +17,7 @@ import { isRecipeEntry } from "@/lib/bookPages";
 import { track } from "@/lib/analytics";
 import type { QueueItem } from "@/types/recipe";
 import { useCookbookMilestones } from "./useCookbookMilestones";
-import { usePageDialogsStore, useProjectMetaStore, useQueueStore, useRecipeChoiceStore } from "@/app/print/state/stores";
+import { usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useRecipeChoiceStore } from "@/app/print/state/stores";
 
 export interface CookbookWelcomePaneProps {
   cookbookPrice: string;
@@ -45,6 +45,7 @@ export function CookbookWelcomePane({ cookbookPrice, cookbookFullPrice, discount
   const { recipeChoice } = useRecipeChoiceStore();
   const queue = useQueueStore();
   const projectMeta = useProjectMetaStore();
+  const { removeFromJob } = usePrintJobStore();
   // Which last step this book's welcome showed, for the milestones.
   const recipeStepRef = useRef<{ bookId: string | null; recipeStep: "pick" | "import" } | null>(null);
   useCookbookMilestones({
@@ -68,13 +69,19 @@ export function CookbookWelcomePane({ cookbookPrice, cookbookFullPrice, discount
       onAddImageFiles: queue.addImageFiles,
       onAddText: queue.addText,
       onAddReadyRecipes: (picks: QueueItem[]) => queue.addReadyRecipes(picks),
+      // As a book page's own delete does (usePageDeletion): out of the job,
+      // then the queue. Saved recipes keep their copy.
+      onRemove: (ids: string[]) => {
+        removeFromJob(ids);
+        ids.forEach((id) => queue.remove(id));
+      },
       lastSource: projectMeta.meta.lastImportSource ?? "url",
       onSourceUsed: projectMeta.setLastImportSource,
       savedSource: savedRecipesSource,
     }),
     // The queue's add methods are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cookPilotUser, cookPilotAuthReady, cookbookProjectId, queue.items, projectMeta.meta.lastImportSource, savedRecipesSource],
+    [cookPilotUser, cookPilotAuthReady, cookbookProjectId, queue.items, projectMeta.meta.lastImportSource, savedRecipesSource, removeFromJob],
   );
 
   /** Recipes in the book now, importing ones included. */
@@ -116,7 +123,7 @@ export function CookbookWelcomePane({ cookbookPrice, cookbookFullPrice, discount
             hasRecipes: recipeCount > 0,
             recipeStep: outcome.recipeStep,
             choice: outcome.via,
-            recipeCount: outcome.via === "picked" ? bookRecipes() + outcome.picked : bookRecipes(),
+            recipeCount: outcome.via === "picked" ? bookRecipes() + outcome.picked : outcome.kept,
             ...(outcome.via === "picked" ? { savedCount: outcome.savedCount, picked: outcome.picked } : {}),
           });
         }

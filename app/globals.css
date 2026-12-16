@@ -665,8 +665,12 @@
 .cookbook-tour__recipes {
   margin-top: var(--cp-space-5);
 }
-.cookbook-tour__note--lead {
-  margin: 0 0 var(--cp-space-3);
+/* The import panel on a light gray card, so the list of what's come in
+   reads as a separate thing under it. */
+.cookbook-tour__importer {
+  padding: var(--cp-space-4);
+  border-radius: var(--cp-radius-xl);
+  background: var(--cp-surface-muted);
 }
 .cookbook-tour__loading {
   display: flex;
@@ -681,32 +685,7 @@
 }
 /* What the book holds so far, under the import panel. */
 .cookbook-tour__in-book {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cp-space-2);
   margin-top: var(--cp-space-5);
-}
-.cookbook-tour__in-book ul {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cp-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.cookbook-tour__in-book li {
-  display: flex;
-  align-items: center;
-  gap: var(--cp-space-2);
-  color: var(--cp-ink);
-  font-size: var(--cp-fs-small);
-}
-.cookbook-tour__in-book li.is-failed {
-  color: var(--cp-error);
-}
-.cookbook-tour__in-book-title {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 /* Free cards' "Add more": a paywall of two plans, recipe cards (Pro) or a
@@ -1040,8 +1019,11 @@
 .cookbook-tour__start {
   order: 2;
 }
+/* Starting empty is the way past the step, not a step back: the far left,
+   apart from Back and the way in. */
 .cookbook-tour__skip {
-  order: 1;
+  order: -1;
+  margin-right: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1153,7 +1135,10 @@
   }
   .cookbook-tour__actions:has(.cookbook-tour__skip) .cookbook-tour__start {
     flex-basis: 100%;
-    order: -1;
+    order: -2;
+  }
+  .cookbook-tour__skip {
+    margin-right: 0;
   }
 }
 
