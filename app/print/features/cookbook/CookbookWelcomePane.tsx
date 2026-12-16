@@ -116,7 +116,7 @@ export function CookbookWelcomePane({ cookbookPrice, cookbookFullPrice, discount
       onDone={(outcome: WelcomeRecipesOutcome) => {
         recipeStepRef.current = { bookId: cookbookProjectId, recipeStep: outcome.recipeStep };
         if (outcome.via === "skip" || outcome.via === "later") {
-          track("cookbook_onboarding_dismissed", { price: cookbookPrice, via: outcome.via, recipeStep: outcome.recipeStep, recipeCount: bookRecipes() });
+          track("cookbook_onboarding_dismissed", { price: cookbookPrice, via: outcome.via, recipeStep: outcome.recipeStep, recipeCount: outcome.via === "skip" ? 0 : bookRecipes() });
         } else {
           track("cookbook_onboarding_started", {
             price: cookbookPrice,

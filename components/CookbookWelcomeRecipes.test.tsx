@@ -132,14 +132,14 @@ describe("the welcome's last step", () => {
 
     expect(screen.getByRole("heading", { name: "Let's add your recipes" })).toBeTruthy();
     // Listed the way saved recipes are: ticked, by name.
-    expect(screen.getByRole("heading", { name: "In your cookbook (1)" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Your recipes (1)" })).toBeTruthy();
     expect(screen.getByRole("checkbox", { name: "Don't add Banana Bread" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Open my cookbook" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add 1 recipe" }));
     expect(recipes.onRemove).not.toHaveBeenCalled();
     expect(onDone).toHaveBeenCalledWith({ via: "imported", recipeStep: "import", kept: 1 });
   });
 
-  test("an import unticked there leaves the book as it opens, and only then", () => {
+  test("imports wait in the list like saved recipes: Add keeps the ticked ones, Start empty none", () => {
     const recipes = config();
     const onDone = vi.fn();
     const ready = (id: string, title: string): QueueItem => ({ id, method: "url", source: "example.com", status: "ready", title, addedAt: 1 });
@@ -156,9 +156,30 @@ describe("the welcome's last step", () => {
     fireEvent.click(document.querySelector(".cookbook-tour__next")!);
     fireEvent.click(screen.getByRole("checkbox", { name: "Don't add Pot Roast" }));
     expect(recipes.onRemove).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Open my cookbook" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add 1 recipe" }));
     expect(recipes.onRemove).toHaveBeenCalledWith(["i2"]);
     expect(onDone).toHaveBeenCalledWith({ via: "imported", recipeStep: "import", kept: 1 });
+  });
+
+  test("Start empty after importing takes every import back out of the book", () => {
+    const recipes = config();
+    const onDone = vi.fn();
+    const ready = (id: string, title: string): QueueItem => ({ id, method: "url", source: "example.com", status: "ready", title, addedAt: 1 });
+    render(
+      <CookbookWelcomeDialog
+        open
+        price="$15.99"
+        recipes={{ ...recipes, items: [ready("i1", "Banana Bread"), ready("i2", "Pot Roast")] }}
+        onDone={onDone}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(document.querySelector(".cookbook-tour__next")!);
+    fireEvent.click(document.querySelector(".cookbook-tour__next")!);
+    expect(screen.getByRole("button", { name: "Add 2 recipes" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start empty" }));
+    expect(new Set((recipes.onRemove as ReturnType<typeof vi.fn>).mock.calls[0]![0])).toEqual(new Set(["i1", "i2"]));
+    expect(onDone).toHaveBeenCalledWith({ via: "skip", recipeStep: "import", imported: 2 });
   });
 
   test("waits for sign-in before deciding", () => {

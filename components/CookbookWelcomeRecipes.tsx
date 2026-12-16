@@ -40,7 +40,7 @@ export interface WelcomeRecipesConfig {
   onAddText: (text: string) => void;
   onAddReadyRecipes: (recipes: QueueItem[]) => number | Promise<number>;
   /** Takes recipes imported on this step back out of the book: the ones the
-      cook unticked before opening it. */
+      cook unticked, or all of them for an empty start. They stay saved. */
   onRemove: (ids: string[]) => void;
   lastSource: ImportTab;
   onSourceUsed: (source: ImportTab) => void;
@@ -53,6 +53,7 @@ export type WelcomeRecipesOutcome =
   | { via: "picked"; recipeStep: "pick"; savedCount: number; picked: number }
   | { via: "imported"; recipeStep: "import"; kept: number }
   | { via: "skip"; recipeStep: "pick"; savedCount: number }
+  | { via: "skip"; recipeStep: "import"; imported: number }
   | { via: "later"; recipeStep: "import" };
 
 /** Past this many saved recipes the list gets a search box. */
@@ -102,8 +103,11 @@ export function useWelcomeRecipes({
   // of the recipe just added.
   const [version, setVersion] = useState<WelcomeRecipeStep | null>(null);
   const [unticked, setUnticked] = useState<Set<string>>(() => new Set());
-  // Recipes imported here that the cook unticked: they leave the book when
-  // it opens. Until then they stay in, so closing the welcome loses nothing.
+  // Recipes imported here wait in the list, ticked, until Add, as saved
+  // recipes do. An import has to run as it's asked for (limits, duplicates,
+  // the parse itself), so it reaches the book at once; the unticked ones come
+  // back out on Add, and all of them on Start empty. Closing the welcome
+  // leaves them all in: an import is never thrown away unasked.
   const [importsUnticked, setImportsUnticked] = useState<Set<string>>(() => new Set());
   const [queryText, setQueryText] = useState("");
   const [committing, setCommitting] = useState(false);
@@ -294,7 +298,7 @@ export function useWelcomeRecipes({
         {bookSummaries.length > 0 && (
           <div className="cookbook-tour__in-book">
             <RecipeSourceList
-              heading="In your cookbook"
+              heading="Your recipes"
               countLabel={`(${bookSummaries.length})`}
               summaries={bookSummaries}
               showMeta={false}
@@ -336,36 +340,47 @@ export function useWelcomeRecipes({
           )}
           <button type="button" className="btn btn-primary cookbook-tour__start" disabled={committing} onClick={() => void addChosen()}>
             {committing && <SpinnerIcon size={ICON_SIZE.md} />}
-            {chosen.length === 0
-              ? "Start with an empty cookbook"
-              : chosen.length === 1
-                ? "Add 1 recipe"
-                : `Add ${chosen.length} recipes`}
+            {addLabel(chosen.length)}
           </button>
         </>
       );
     }
     if (shownVersion === "import") {
-      return recipesInBook.length > 0 ? (
-        <button
-          type="button"
-          className="btn btn-primary cookbook-tour__start"
-          onClick={() => {
-            const leaving = bookIds.filter((id) => importsUnticked.has(id));
-            if (leaving.length > 0) config.onRemove(leaving);
-            finish({ via: "imported", recipeStep: "import", kept: keptImports.length });
-          }}
-        >
-          Open my cookbook
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="btn btn-secondary cookbook-tour__start"
-          onClick={() => finish({ via: "later", recipeStep: "import" })}
-        >
-          Add recipes later
-        </button>
+      if (recipesInBook.length === 0) {
+        return (
+          <button
+            type="button"
+            className="btn btn-secondary cookbook-tour__start"
+            onClick={() => finish({ via: "later", recipeStep: "import" })}
+          >
+            Add recipes later
+          </button>
+        );
+      }
+      const startEmpty = () => {
+        config.onRemove(bookIds);
+        finish({ via: "skip", recipeStep: "import", imported: bookIds.length });
+      };
+      return (
+        <>
+          {keptImports.length > 0 && (
+            <button type="button" className="btn btn-ghost cookbook-tour__skip" onClick={startEmpty}>
+              Start empty
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary cookbook-tour__start"
+            onClick={() => {
+              if (keptImports.length === 0) return startEmpty();
+              const leaving = bookIds.filter((id) => importsUnticked.has(id));
+              if (leaving.length > 0) config.onRemove(leaving);
+              finish({ via: "imported", recipeStep: "import", kept: keptImports.length });
+            }}
+          >
+            {addLabel(keptImports.length)}
+          </button>
+        </>
       );
     }
     return (
@@ -377,4 +392,10 @@ export function useWelcomeRecipes({
 
   /** `version`: the step's version once the cook has seen it, for reports. */
   return { version, renderWords, renderBody, renderActions };
+}
+
+/** The way in, the same in both versions: what goes into the book with it. */
+function addLabel(count: number): string {
+  if (count === 0) return "Start with an empty cookbook";
+  return count === 1 ? "Add 1 recipe" : `Add ${count} recipes`;
 }
