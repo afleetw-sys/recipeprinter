@@ -120,16 +120,14 @@ export function HomeKindTabs({ variant = "hero" }: {
   variant?: "hero" | "header" | "bar";
 } = {}) {
   const compact = variant !== "hero";
-  // The phone's bar has no underline (Amelia, 2026-12-16): the chosen tab is
-  // told by its full-strength ink, and the labels sit centred in the bar.
-  const underlined = variant !== "bar";
+  const bar = variant === "bar";
   const { kind, setKind } = useHomeKind();
   const tabListRef = useRef<HTMLDivElement | null>(null);
   const [tabFill, setTabFill] = useState<{ left: number; width: number } | null>(null);
 
   useLayoutEffect(() => {
     const root = tabListRef.current;
-    if (!root || !underlined) return;
+    if (!root) return;
     function measure() {
       const active = root!.querySelector<HTMLElement>('[aria-selected="true"]');
       if (!active) return;
@@ -154,7 +152,7 @@ export function HomeKindTabs({ variant = "hero" }: {
       observer.disconnect();
       fonts?.removeEventListener?.("loadingdone", measure);
     };
-  }, [kind, underlined]);
+  }, [kind]);
 
   // The Cookbook tab demo's first frame, fetched while the page sits idle so
   // the tab opens with it already there. One poster of 30 to 75KB, never the
@@ -183,7 +181,9 @@ export function HomeKindTabs({ variant = "hero" }: {
   const tabClass = (selected: boolean) =>
     `relative z-10 flex items-center gap-1 whitespace-nowrap font-bold text-ink transition-opacity duration-200 ease-out ${
       variant === "bar"
-        ? "h-full px-cp-2"
+        /* Full height to tap; the label rides up by half the underline's
+           drop so label and line together sit centred on the bar. */
+        ? "h-full px-cp-2 pb-[0.4em]"
         : compact ? "px-cp-1 py-cp-1 text-cp-body" : "px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg"
     } ${selected ? "opacity-100" : "opacity-45 hover:opacity-70"}`;
 
@@ -198,19 +198,21 @@ export function HomeKindTabs({ variant = "hero" }: {
     <div
       ref={tabListRef}
       className={`relative isolate mx-auto flex w-fit ${variant === "bar" ? "h-full gap-cp-1" : compact ? "gap-cp-3" : "gap-cp-4"}`}
-      /* In the phone's bar, the body size (Amelia, 2026-12-16: bigger, now
-         that there is room), shrinking only if the room between the logo and
-         the account runs out: both labels at 1px of type are about 10.8px
-         wide, plus 36px of padding and gap. Full size from about 330px. */
-      style={variant === "bar" ? { fontSize: "min(var(--cp-fs-body-lg), calc((100cqi - 36px) / 11))" } : undefined}
+      /* In the phone's bar, the small size (Amelia, 2026-12-16), shrinking
+         only if the room between the logo and the account runs out: both
+         labels at 1px of type are about 10.8px wide, plus 36px of padding
+         and gap, which no phone of 320px or more does. */
+      style={bar ? { fontSize: "min(var(--cp-fs-small), calc((100cqi - 36px) / 11))" } : undefined}
       role="tablist"
       aria-label="What you're printing"
       data-home-kind-tabs={compact ? undefined : ""}
     >
-      {tabFill && underlined && (
+      {/* In the phone's bar the line sits just under the label, not at the
+          bar's foot (Amelia, 2026-12-16: closer to the text). */}
+      {tabFill && (
         <span
           aria-hidden
-          className={`absolute bottom-0 left-0 z-0 bg-[var(--cp-accent)] transition-[transform,width] duration-200 ease-out ${compact ? "h-[2px]" : "h-[3px]"}`}
+          className={`absolute ${bar ? "top-[calc(50%+0.5em)]" : "bottom-0"} left-0 z-0 bg-[var(--cp-accent)] transition-[transform,width] duration-200 ease-out ${compact ? "h-[2px]" : "h-[3px]"}`}
           style={{ transform: `translateX(${tabFill.left}px)`, width: `${tabFill.width}px` }}
         />
       )}
