@@ -28,7 +28,8 @@ vi.mock("next/navigation", () => ({
  */
 const STALE: { name: string; pattern: RegExp }[] = [
   { name: "the per-book price", pattern: /\$19\.99|\$15\.99/ },
-  { name: "the free preview cap", pattern: /\bup to 10 recipes|\b10-recipe|more than 10 recipes|\b10 recipes free/i },
+  // "up to 10 recipes every 30 days" is the import allowance, not the cap.
+  { name: "the free preview cap", pattern: /\bup to 10 recipes(?! every \d+ days)|\b10-recipe|more than 10 recipes|\b10 recipes free/i },
   { name: "Pro's cookbook discount", pattern: /% off (your|their) first|first cookbook with Pro/i },
   { name: "buying a book", pattern: /\bper cookbook\b|\bone-time purchase|\bpay once\b|\bpurchase unlocks\b|each cookbook is its own purchase|\bpay when you\b/i },
 ];

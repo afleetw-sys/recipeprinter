@@ -554,30 +554,39 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     faqHeading: "Questions about printing from a website",
     faqs: [
       {
-        question: "How does it know which part of the page is the recipe?",
-        answer:
-          "Most recipe sites keep a tidy copy of the recipe for search engines to read. RecipePrinter takes that copy, so the amounts and the steps arrive the way the site wrote them rather than being picked out of the words on the page.",
+        question: "Can I print recipes from websites for free?",
+        answer: `Yes! You can import up to ${FREE_IMPORTS_PER_WINDOW} recipes every ${FREE_IMPORT_WINDOW_DAYS} days and print them as full pages for free. No account is required.`,
       },
       {
-        question: "Can I save the recipe as a PDF instead of printing?",
+        question: "Which recipe websites does RecipePrinter work with?",
         answer:
-          `Yes. ${CARD_DOWNLOAD_STEP_SENTENCE} to download a clean copy to your phone or computer and print it whenever you want. It downloads as a ${CARD_IMAGE_FORMATS_PHRASE} picture too.`,
+          "RecipePrinter works with most recipe websites and food blogs. You can also import recipes from Instagram, Facebook, TikTok, Pinterest and YouTube.",
       },
       {
-        question: "Can I do this from my phone?",
+        question: "How does RecipePrinter find the recipe on a website?",
         answer:
-          `Yes. Paste the link in a phone browser and set the recipe up there, then print to a wireless printer, or ${CARD_DOWNLOAD_STEP} and print it from a computer later.`,
+          "RecipePrinter automatically identifies the recipe and pulls in its ingredients, instructions, photos and other available recipe details.",
       },
       {
-        question: "Can I print several recipes in one go?",
-        answer:
-          "Yes, with RecipePrinter Pro. Add as many recipes as you want and print them all in one job, instead of printing each recipe separately. That's handy when you're printing a week of dinners. A single recipe prints free, no account needed.",
+        question: "Can I print recipes from my phone?",
+        answer: "Yes! RecipePrinter works on your phone, tablet or computer without having to download an app.",
+      },
+      {
+        question: "Can I save a recipe as a PDF instead of printing it?",
+        answer: "Yes. You can save a printable copy of your recipe as a PDF and print it whenever you need it.",
+      },
+      {
+        question: "Can I print multiple recipes at once?",
+        answer: "Yes. RecipePrinter Pro lets you add multiple recipes and print or download them together.",
         links: [{ href: "/print-meal-plan-recipes", label: "Print a week of dinners" }],
       },
       {
-        question: "What happens if the original page disappears?",
-        answer:
-          "Your printed copy stays as it is. Recipe pages sometimes move behind a paywall, get rewritten, or go offline, but the card in your kitchen doesn't change. Save it as a PDF too if you'd like a digital copy.",
+        question: "What if my recipe link doesn't work?",
+        answer: "You can also upload a screenshot of the recipe or paste the recipe text directly into RecipePrinter.",
+      },
+      {
+        question: "Can I print recipes on 4×6 cards?",
+        answer: "Yes. RecipePrinter Pro includes 4×6 recipe card layouts that fit standard recipe boxes.",
       },
     ],
     links: [
