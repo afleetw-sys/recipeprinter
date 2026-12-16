@@ -265,7 +265,9 @@ export function useWelcomeRecipes({
   }
 
   function renderLatest() {
-    if (!latest) return null;
+    // Always there, empty until the first import, so the step doesn't grow
+    // as it lands (and screen readers hear each one).
+    if (!latest) return <p className="cookbook-tour__added" role="status" />;
     if (latest.status === "parsing") {
       return (
         <p className="cookbook-tour__added" role="status">
@@ -291,7 +293,18 @@ export function useWelcomeRecipes({
 
   function renderSelected() {
     if (everything.length === 0) {
-      if (decided !== "loading") return null;
+      if (decided !== "loading") {
+        // Where the recipes will be, the same size, so the first import
+        // fills it rather than pushing the dialog taller.
+        return (
+          <div className="cookbook-tour__picked cookbook-tour__picked--empty">
+            <span className="cookbook-tour__picked-icon" aria-hidden>
+              <BookIcon size={ICON_SIZE.md} />
+            </span>
+            Recipes you add will show up here.
+          </div>
+        );
+      }
       return (
         <div className="cookbook-tour__picked cookbook-tour__picked--loading" role="status">
           <SpinnerIcon size={ICON_SIZE.md} />

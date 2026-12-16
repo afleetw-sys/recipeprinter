@@ -721,6 +721,7 @@
   align-items: center;
   gap: var(--cp-space-2);
   margin: var(--cp-space-4) 0 0;
+  min-height: 1.5em;
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
 }
@@ -733,11 +734,23 @@
   border: 1px solid var(--cp-line);
   border-radius: var(--cp-radius-xl);
 }
+/* Before any recipe: where they'll be, quietly. */
+.cookbook-tour__picked--empty {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-3);
+  padding: var(--cp-space-3) var(--cp-space-4);
+  border-style: dashed;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
 .cookbook-tour__picked--loading {
   display: flex;
   align-items: center;
   gap: var(--cp-space-2);
-  padding: var(--cp-space-4);
+  /* The summary's height, so the step holds still as the recipes arrive. */
+  min-height: 66px;
+  padding: 0 var(--cp-space-4);
   color: var(--cp-ink-soft);
 }
 .cookbook-tour__picked-head {
