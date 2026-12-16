@@ -1518,7 +1518,7 @@ function PrintPage() {
         discount={cookbookOffer.discount}
         hasRecipes={recipeCount > 0}
         partner={isPartner && !partnerAllowanceUsed}
-        pro={proBookMember} studio={studioWelcome} onGetStudio={() => { setShowCookbookOfferDialog(false); studioWelcome.getStudio(); }}
+        pro={proBookMember} studio={studioWelcome}
         onClose={() => {
           // The X, Escape and the backdrop only dismiss the panel. The cook
           // just watched this book get built; closing the thing sitting on top

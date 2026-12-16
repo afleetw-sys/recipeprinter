@@ -148,7 +148,6 @@ export function CookbookWelcomeDialog({
   partner = false,
   pro = false,
   studio,
-  onGetStudio,
   onStart,
   onLookAround,
   onClose,
@@ -172,8 +171,6 @@ export function CookbookWelcomeDialog({
   pro?: boolean;
   /** With Studio live, which last step this book gets. */
   studio?: StudioWelcome;
-  /** Close the welcome and open the Studio upgrade dialog. */
-  onGetStudio?: () => void;
   onStart: () => void;
   /** Close onto the empty book without opening Add recipes. */
   onLookAround: () => void;
@@ -343,25 +340,7 @@ export function CookbookWelcomeDialog({
           </div>
 
           <div className="cookbook-tour__actions">
-            {pitch ? (
-              <>
-                {/* Looking around is the way on, Studio the offer beside it
-                    (Amelia, 2026-12-14). */}
-                <button type="button" className="btn btn-primary cookbook-tour__start" onClick={onLookAround}>
-                  Look around first
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => {
-                    track("cookbook_onboarding_get_studio", { hasRecipes });
-                    onGetStudio?.();
-                  }}
-                >
-                  Get Studio
-                </button>
-              </>
-            ) : atEnd ? (
+            {atEnd ? (
               <>
                 <button
                   type="button"
@@ -374,7 +353,7 @@ export function CookbookWelcomeDialog({
                   {hasRecipes ? "Take a look" : "Start adding recipes"}
                 </button>
                 {!hasRecipes && (
-                  <button type="button" className="btn btn-ghost" onClick={onLookAround}>
+                  <button type="button" className={`btn ${pitch ? "btn-secondary" : "btn-ghost"}`} onClick={onLookAround}>
                     Look around first
                   </button>
                 )}
