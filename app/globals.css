@@ -1221,7 +1221,7 @@
     max-height: var(--cp-sheet-max-h);
   }
   .cookbook-tour__stage--recipes .cookbook-tour__copy {
-    height: var(--cp-sheet-max-h);
+    max-height: var(--cp-sheet-max-h);
   }
   .cookbook-tour__stage--recipes .cookbook-tour__close--top {
     display: grid;

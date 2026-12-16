@@ -370,6 +370,8 @@ export function useWelcomeRecipes({
             // The step's own words introduce it; a cursor in the field would
             // pull a phone's keyboard over them.
             autoFocusUrl={false}
+            // Create cookbook is the step's one main action.
+            submitVariant="secondary"
             {...handlers!}
           />
         </SavedRecipesContext.Provider>
