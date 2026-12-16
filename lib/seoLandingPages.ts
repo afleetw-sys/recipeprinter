@@ -3597,17 +3597,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "You don't need to switch recipe apps to make a cookbook. Keep saving and organizing your recipes in Paprika while enjoying a printed collection of your favorites that you can keep in your kitchen or share with family and friends.",
       },
     ],
-    plainSections: [
-      {
-        heading: "Turn your Paprika collection into a printed cookbook",
-        paragraphs: [
-          "Paprika is a great place to collect recipes and cook from them. A printed cookbook is the copy you keep on the shelf, hand to family, or pass down.",
-          "RecipePrinter turns your Paprika export into a printable cookbook PDF, so the recipes you've gathered there have a home on paper too.",
-        ],
-        links: [{ phrase: "printable cookbook PDF", href: "/printable-cookbook-pdf" }],
-        cta: true,
-      },
-    ],
     faqHeading: "Questions about making a cookbook from Paprika",
     faqs: [
       {
