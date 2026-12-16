@@ -75,6 +75,29 @@ export interface ProLockDetail {
   reusable?: boolean;
   /** Out of imports in a cookbook with nothing to reuse: the example cookbook. */
   exampleBook?: boolean;
+  /** The recipes in this job, in order, for the dialog's picture of them
+      (`recipeStackPicture`) and the count in "Print all 3 recipes at once". */
+  recipes?: StackRecipe[];
+  /** How many different recipes this tab has printed or downloaded one at a
+      time today (lib/soloPrintCount.ts), read when the dialog opened. From 2,
+      Add more speaks to that ("Print the rest all at once"). */
+  printedOneAtATime?: number;
+}
+
+/** One recipe in the dialog's picture: its title, and its photo if it has one. */
+export interface StackRecipe {
+  title: string;
+  image?: string;
+}
+
+/** Add more names the cook's own run of one-at-a-time prints from this many
+    (never for 0 or 1: one print is just a print). */
+export const PRINTED_ONE_AT_A_TIME_FROM = 2;
+
+/** The count Add more speaks to, or 0 when it shouldn't. */
+export function printedOneAtATimeShown(detail: Pick<ProLockDetail, "printedOneAtATime">): number {
+  const count = detail.printedOneAtATime ?? 0;
+  return count >= PRINTED_ONE_AT_A_TIME_FROM ? count : 0;
 }
 
 /**
@@ -112,32 +135,37 @@ function listOf(items: string[]): string {
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /**
- * A lock's dialog says it's a lock. The title keeps the invitation's warmth,
- * each opening its own way (no two alike: a cook who meets several in one
- * session read a repeated "Ready to …?" as mockery, Amelia 2026-11-18), and
- * the line under it says what in this job is Pro and the free way on. An
- * invitation alone ("Make any theme your own") read as an ad that had popped
- * up, not the reason Print stopped, and never said which change it was about
- * (Amelia, 2026-11-19). No theme names: the theme picker shows none.
+ * A lock's title says what the cook gets to do now, in their words: the title
+ * promises and the body explains (Amelia, 2026-12-15). Before that each title
+ * named the lock ("Upgrade to print 4×6 recipe cards"), which read as the
+ * wall they'd hit rather than the thing they wanted. The body still says
+ * plainly what in this job is Pro and the free way on: an invitation alone
+ * ("Make any theme your own") read as an ad that had popped up, not the
+ * reason Print stopped (Amelia, 2026-11-19).
+ *
+ * No two titles open the same way (a cook who meets several in one session
+ * read a repeated "Ready to …?" as mockery, Amelia 2026-11-18): most start
+ * with the verb they pressed, so each turns a different way straight after
+ * it. No theme names: the theme picker shows none.
  */
 function lockTitle(reason: ProLockReason, trigger: string, detail: ProLockDetail): string {
+  const verb = capitalized(lockVerb(trigger));
   switch (reason) {
     case "theme":
-      return "This one's a Pro theme";
+      return `${verb} it in this theme`;
     case "card_size":
-      return `Upgrade to ${lockVerb(trigger)} 4×6 recipe cards`;
-    // What's locked and that upgrading is the way through (Amelia,
-    // 2026-12-10, after "Upgrade to print 4×6 recipe cards"). The theme's
-    // own title already says both.
-    case "multi_recipe":
-      return trigger === "add_more_recipes"
-        ? "Upgrade to add more recipes"
-        : `Upgrade to ${lockVerb(trigger)} several recipes at once`;
+      return `${verb} this as a 4×6 recipe card`;
+    case "multi_recipe": {
+      if (trigger === "add_more_recipes")
+        return printedOneAtATimeShown(detail) ? "Print the rest all at once" : "Add them all and print once";
+      const count = detail.recipes?.length ?? 0;
+      return count > 1 ? `${verb} all ${count} recipes at once` : `${verb} all your recipes at once`;
+    }
     case "font_size": {
       const changed = detail.customized ?? [];
       return changed.length && changed.length <= 2
-        ? `Upgrade to ${lockVerb(trigger)} your new ${listOf(changed)}`
-        : `Upgrade to ${lockVerb(trigger)} your custom look`;
+        ? `${verb} it with your new ${listOf(changed)}`
+        : `${verb} it with your custom look`;
     }
   }
 }
@@ -160,10 +188,15 @@ function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail)
         ? `4×6 cards come with Pro. Get Pro to ${verb} them, or switch to Full page to ${verb} free.`
         : `4×6 cards come with Pro. Get Pro to ${verb} them.`;
     case "multi_recipe":
-      if (trigger === "add_more_recipes")
-        return detail.swappable
-          ? "The free plan holds one recipe at a time. Get Pro to add more."
-          : "The free plan holds one recipe at a time. Get Pro to add more, or use Change recipe to print a different one.";
+      if (trigger === "add_more_recipes") {
+        // The free way is the swap link when there is one; otherwise the
+        // body names Change recipe itself.
+        const orSwap = detail.swappable ? "" : " Or use Change recipe to print a different one.";
+        const printed = printedOneAtATimeShown(detail);
+        return printed
+          ? `You've printed ${printed} recipes one at a time today. With Pro, add the rest and print them together.${orSwap}`
+          : `Free prints one recipe at a time. Pro adds as many as you like, so your whole stack prints together.${orSwap}`;
+      }
       return `The free plan prints one recipe at a time. Get Pro to ${verb} them all together.`;
     case "font_size": {
       // Not "in Customize theme" or "reset the theme": a size can come from
@@ -329,6 +362,61 @@ const ALL_DIALOG_IMAGES: ProDialogImage[] = [
   PRO_DIALOG_IMAGES.photo,
 ];
 
+/**
+ * The cook's own recipes as the dialog's picture, in the style of the stock
+ * "several recipes" mockup it replaces: the "+ Add more recipes" button over
+ * a numbered stack (Amelia, 2026-12-15). Add more shows the recipe on screen
+ * with room for three more; a print stopped on several recipes shows its
+ * first four and how many more.
+ */
+export interface RecipeStackPicture {
+  kind: "add_more" | "several";
+  backdrop: string;
+  /** Numbered from 1, in the job's order. */
+  recipes: StackRecipe[];
+  /** Dashed "Your next recipe" slots after the recipes (Add more). */
+  openSlots: number;
+  /** "+{more} more" after the recipes shown (several). */
+  more: number;
+  alt: string;
+}
+
+/** How many recipes the picture shows by name. */
+const STACK_SHOWN = 4;
+
+export function recipeStackPicture(trigger: string, recipes: StackRecipe[]): RecipeStackPicture | undefined {
+  const named = recipes
+    .map((recipe) => ({ title: recipe.title.trim(), ...(recipe.image?.trim() ? { image: recipe.image.trim() } : {}) }))
+    .filter((recipe) => recipe.title);
+  if (named.length === 0) return undefined;
+  if (trigger === "add_more_recipes") {
+    const first = named[0];
+    return {
+      kind: "add_more",
+      backdrop: DIALOG_BACKDROP,
+      recipes: [first],
+      openSlots: STACK_SHOWN - 1,
+      more: 0,
+      alt: `Your recipe ${first.title}, with room for more`,
+    };
+  }
+  const shown = named.slice(0, STACK_SHOWN);
+  const more = named.length - shown.length;
+  const titles = shown.map((recipe) => recipe.title);
+  return {
+    kind: "several",
+    backdrop: DIALOG_BACKDROP,
+    recipes: shown,
+    openSlots: 0,
+    more,
+    alt: `Your recipes in one print: ${more ? `${titles.join(", ")} and ${more} more` : listOf(titles)}`,
+  };
+}
+
+function optionalStack(stack: RecipeStackPicture | undefined): Pick<ProUpgradeCopy, "stack"> {
+  return stack ? { stack } : {};
+}
+
 export interface ProUpgradeCopy {
   title: string;
   /** A sentence or two under the title, when the title alone would leave a
@@ -359,14 +447,19 @@ export interface ProUpgradeCopy {
       buying this book once at `price` and Studio (lib/studioUpgradeCopy
       bookOrStudioCopy), with no picture. */
   bookOnce?: { price: string };
+  /** The cook's own recipes as the picture (`RecipeStackArt`), in place of
+      `images`: Add more and a print stopped on several recipes. */
+  stack?: RecipeStackPicture;
 }
 
 export const GENERIC_COPY: ProUpgradeCopy = {
-  title: "Upgrade to RecipePrinter Pro",
+  // What Pro is for (PLAN_TAGLINE.pro, "faster, personalized printing"), as
+  // what the cook gets to do (Amelia, 2026-12-15).
+  title: "Print your recipes faster and make them your own",
   // Names recipe cards, the homepage's other tab from Cookbook: "your whole
   // recipe collection" read as a cookbook to people building one (Amelia,
   // 2026-12-03).
-  body: "Print a whole stack of recipe cards at once, in any theme or size.",
+  body: "Add a whole stack and print once, as full pages or 4×6 cards in any theme.",
   benefits: PRO_BENEFITS,
   ...splitBenefits([]),
   ctaLabel: "Get Pro",
@@ -418,7 +511,7 @@ export function proUpgradeCopy(
     return {
       // An invitation, not "that's a lot": nobody should feel told off for
       // using the app (Amelia, 2026-11-16).
-      title: "Upgrade for unlimited imports",
+      title: "Import as many recipes as you like",
       // What happened and when it comes back, nothing more: "you can still
       // edit…" and "Pro lets you keep importing" read as filler beside a
       // title and a list that already say it (Amelia, 2026-11-18).
@@ -437,8 +530,9 @@ export function proUpgradeCopy(
   }
   if (trigger === IMAGE_IMPORT_LIMIT_TRIGGER) {
     return {
-      // Says it's a limit that was reached, not only what Pro offers.
-      title: "Upgrade to import more photos",
+      // The title is what they get; the body says it's a limit that was
+      // reached (Amelia, 2026-12-15).
+      title: "Import more photos this hour",
       body: `The free plan imports ${IMAGE_IMPORTS_PER_HOUR_FREE} photos an hour, and this hour's are used. Pro imports up to ${IMAGE_IMPORTS_PER_HOUR_PRO} an hour.`,
       benefits: PRO_BENEFITS,
       ...splitBenefits([]),
@@ -452,7 +546,7 @@ export function proUpgradeCopy(
   // moment, and it isn't what was clicked.
   if (trigger === REMOVE_BRANDING_TRIGGER) {
     return {
-      title: "Upgrade to print without our branding",
+      title: "Print without the RecipePrinter line",
       benefits: [NO_BRANDING_BENEFIT, ...PRO_BENEFITS.filter((b) => b !== NO_BRANDING_BENEFIT)],
       ...splitBenefits([], NO_BRANDING_BENEFIT),
       ctaLabel: "Get Pro and continue",
@@ -472,7 +566,7 @@ export function proUpgradeCopy(
   const verb = lockVerb(trigger);
   const freeWay = lockFreeWay(reasons, trigger, detail);
   return {
-    title: single ? lockTitle(single, trigger, detail) : "A few Pro touches in this print",
+    title: single ? lockTitle(single, trigger, detail) : `${capitalized(verb)} it exactly as you set it up`,
     body: single
       ? lockBody(single, trigger, detail)
       : `It uses ${listOf(reasons.flatMap((reason) => lockParts(reason, detail)))}. Get Pro to ${verb} it just as you set it up${
@@ -482,9 +576,19 @@ export function proUpgradeCopy(
     bodyRestatesOffer: Boolean(single),
     benefits,
     ...splitBenefits(benefits.filter((benefit) => triggered.has(benefit)), alreadySaid),
-    ctaLabel: trigger === "print_button" ? "Get Pro and print" : "Get Pro and continue",
+    ctaLabel:
+      trigger === "add_more_recipes"
+        ? "Get Pro and add recipes"
+        : trigger === "print_button"
+          ? "Get Pro and print"
+          : trigger === "download_button"
+            ? "Get Pro and download"
+            : "Get Pro and continue",
     listHeading: single ? ALSO_GET : PRO_INCLUDES,
     images: reasons.map((reason) => IMAGE_BY_REASON[reason]).filter((image, i, all) => all.indexOf(image) === i),
+    // Their own recipes in place of the stock picture, for Add more and a
+    // print or download stopped on several recipes alone.
+    ...(single === "multi_recipe" ? optionalStack(recipeStackPicture(trigger, detail.recipes ?? [])) : {}),
   };
 }
 
@@ -504,6 +608,7 @@ export function forBothPlans(text: string | undefined): string | undefined {
     .replace(/\bGet Pro\b/g, "Upgrade")
     .replace(/\bcome with Pro\b/g, "come with Pro and Studio")
     .replace(/\bpart of Pro\b/g, "part of Pro and Studio")
+    .replace(/\bWith Pro, add\b/g, "Upgrade to add")
     .replace(/\bPro adds\b/g, "Pro and Studio add")
     .replace(/\bPro imports\b/g, "Pro and Studio import");
 }

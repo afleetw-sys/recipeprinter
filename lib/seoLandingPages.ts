@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata, SITE_NAME } from "@/lib/seo";
 import type { ImportTab } from "@/types/recipe";
+import type { FeatureCard } from "@/lib/seoAssets";
 import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
 import { PAPRIKA_EXPORT_GROUPS, PAPRIKA_EXPORT_SENTENCE } from "@/lib/paprikaExportSteps";
 import { FREE_COOKBOOK_RECIPES, FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
@@ -237,6 +238,19 @@ export type SeoLandingPage = {
   /** One small line under the lede naming what recipes can be imported from
       (components/seo/HeroImportTypes). */
   heroImportTypes?: boolean;
+  /** A grid of photo cards straight after the hero, one per occasion or
+      person the page is for (components/seo/FeatureCards, two across). */
+  occasions?: {
+    heading: string;
+    /** `links`: phrases in that card's body to link, as on feature rows. */
+    items: (FeatureCard & { links?: { phrase: string; href: string }[] })[];
+  };
+  /** Two cards under the how-to steps: make the cookbook for them, or give
+      it to them to make (components/seo/GiveCookbookWays). */
+  giveWays?: boolean;
+  /** The page's own photos for those two cards, as FEATURE_IMAGES keys.
+      Either one left out keeps the section's default. */
+  giveWaysImages?: { make?: string; gift?: string };
   /** Added to /print by every "start a cookbook" button on a `startsCookbook`
       page, e.g. `?add=paprika` to open the new book's Add recipes on the
       Paprika export (see app/print/page.tsx). */
@@ -248,6 +262,13 @@ export type SeoLandingPage = {
   /** Leave out the "Why RecipePrinter" reasons and photo, keeping only the
       customer quote that follows them. */
   proofQuoteOnly?: boolean;
+  /** Show the customer quote (or proof block) after the feature rows
+      instead of before the how-to. */
+  proofAfterFeatures?: boolean;
+  /** Show `guideSteps` after the feature rows (and any proof placed there)
+      instead of straight after the hero, so the page sells before it
+      instructs. */
+  guideStepsAfterFeatures?: boolean;
   /** One-sentence subtitle under the how-to section's heading. Renders only
       alongside `howTo` — nothing on its own if that's unset. */
   intro?: string;
@@ -2689,7 +2710,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Keep their handwriting with the recipe",
         body:
           "Keep the photo of the card on the recipe, beside the typed version. The measurements end up in type you can read from across a kitchen, and the hand they were written in is still on the page, which is usually the part that matters most.",
-        image: "handwritten-card-in-book",
+        image: "handwritten-card",
       },
     ],
     faqHeading: "Questions about preserving family recipes",
@@ -3423,7 +3444,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Keep the handwriting without cooking from the fragile original",
         body:
           "For recipes with meaningful handwriting, notes, stains, or corrections, keep a photo of the original card beside the recipe. That way the cookbook can preserve the look and history of the recipe while still giving you readable ingredients and instructions.",
-        image: "handwritten-card-in-book",
+        image: "handwritten-card",
       },
       {
         heading: "Keep adding recipes over time",
@@ -3497,7 +3518,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // Photos: a Paprika photo is the cook's own, so a book shows it without
     // `websitePhotos` (lib/bookPhotos.ts).
     slug: "paprika-to-cookbook",
-    contentUpdated: "2026-11-30",
+    contentUpdated: "2026-12-15",
     primaryKeyword: "make a cookbook from Paprika recipes",
     secondaryKeywords: [
       "Paprika cookbook",
@@ -3513,44 +3534,33 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     startsCookbook: true,
     // Someone who searched this already has the recipes and wants to start.
     layout: "capture-first",
-    heroImage: "printed-cookbook",
-    heroImageAlt:
-      "A finished spiral-bound cookbook open to a recipe page beside a full-page photo of the dish.",
+    heroImage: "cookbook-cover-wide",
     importSubmitLabel: "Start a cookbook",
+    importHint: "Preview your cookbook for free.",
     // Every start button opens the new book's Add recipes on the Paprika
     // export, with no other app in it.
     cookbookStartQuery: "?add=paprika",
-    proofFirstReason: {
-      title: "No retyping.",
-      text: "Your Paprika export comes in as finished recipes, and you can add links, screenshots, or handwritten cards alongside them.",
-    },
-    title: "Make a Cookbook From Your Paprika Recipes | RecipePrinter",
+    proofQuoteOnly: true,
+    proofAfterFeatures: true,
+    guideStepsAfterFeatures: true,
+    title: "Make a Cookbook from Your Paprika Recipes | RecipePrinter",
     description:
-      whenStudio("Turn your Paprika recipes into a print-ready cookbook. Open your Paprika export, sort recipes into chapters, add a cover, preview free, and download the PDF.", "Turn your Paprika recipes into a print-ready cookbook. Open your Paprika export, sort recipes into chapters, add a cover, and download the PDF."),
+      "Turn your Paprika recipe collection into a personalized printed cookbook. Automatically import your recipes and photos, customize your book and download a print-ready PDF.",
     h1: "Make a cookbook from your Paprika recipes",
     anchor: "Make a cookbook from Paprika recipes",
     lede:
-      "Your Paprika library already holds the recipes you cook. Open its export in RecipePrinter, sort the recipes into chapters, add a cover, and download a print-ready cookbook for your kitchen, your family, or a gift. Just want single recipes or 4×6 cards? Print Paprika recipes one at a time instead.",
-    ledeLinks: [{ phrase: "Print Paprika recipes one at a time", href: "/print-paprika-recipes" }],
-    ledeAfter: "Recipes you saved to Paprika from a dozen different websites end up looking like one book.",
+      "Turn hundreds of Paprika recipes into your own personalized cookbook. RecipePrinter automatically imports your recipes and takes care of the page layouts for you.",
     howToHeading: "How to turn Paprika recipes into a cookbook",
-    // The in-app path (Add recipes → Recipe apps → Paprika) is also in the
-    // first FAQ.
     howTo: [
-      { name: "Export from Paprika", text: PAPRIKA_EXPORT_SENTENCE },
-      // Not "upload": the file is read in the browser and never sent to a
-      // server (see lib/paprikaImport.ts and /print-paprika-recipes' FAQ).
+      { name: "Export your recipes", text: "Export your Paprika collection using the instructions below." },
+      { name: "Import into RecipePrinter", text: "Upload your file and choose which recipes to include in your cookbook." },
       {
-        name: "Open the file in your cookbook",
-        text: "Start a cookbook, choose Add recipes, then Apps and Paprika, and pick the .paprikarecipes file or the HTML export's folder. It's read in your browser.",
+        name: "Personalize your cookbook",
+        text: "Choose a design, customize your cover and organize your recipes into chapters.",
       },
       {
-        name: "Build the chapters",
-        text: "Tick the recipes you want, then name your chapters, put them in order, and move recipes between them.",
-      },
-      {
-        name: "Add a cover and download the PDF",
-        text: "Pick a theme, set the cover title and photo, look over every page, then download the cookbook.",
+        name: "Download and print",
+        text: "Download your finished cookbook as a PDF and print it at home or have it professionally printed.",
       },
     ],
     // The steps are shared with the app's own "How to export" help and the
@@ -3559,116 +3569,77 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       id: "export-from-paprika",
       heading: "How to export your recipes from Paprika",
       intro:
-        "RecipePrinter opens your Paprika export in either format: the .paprikarecipes file, or the folder an HTML export makes. A single exported recipe (.paprikarecipe) or a zipped export works too.",
+        "RecipePrinter imports your Paprika export directly, so you don't need to convert your files or transfer recipes individually.",
       groups: PAPRIKA_EXPORT_GROUPS.map((group) => ({ title: group.title, steps: [...group.steps] })),
     },
     featureSections: [
       {
-        heading: "Your Paprika recipes come in ready to edit",
+        heading: "Bring your favorite recipes with you",
         image: "paprika-import",
         imageAlt:
           "A Paprika recipe export opened in RecipePrinter, with its recipes listed and ready to tick and add to a cookbook.",
         body:
-          "RecipePrinter reads the title, ingredients, instructions, prep and cook time, servings, source, and notes from your Paprika export, so nothing gets retyped. A recipe with a photo in Paprika brings it along, and the photo appears in your cookbook.",
-        afterBody:
-          "Every recipe stays editable once it's in the book, so you can tidy a title or add a line about who made it before anything is printed.",
+          "Bring over your Paprika recipes along with their photos, categories, notes and recipe details. Choose which recipes to include and edit them directly in your cookbook.",
       },
       {
-        heading: "Sort a big library into chapters",
-        image: "organize-cookbook",
+        heading: "Your recipes are already written. We'll do the rest.",
+        image: "cookbook-contents",
         body:
-          "A Paprika library can hold hundreds of recipes, and a cookbook reads better with a shape. Make chapters by course, by season, or by the person each recipe came from, and move recipes between them whenever you like.",
-        afterBody:
-          "The table of contents and page numbers follow every change. You don't need the whole library either: pick the recipes worth keeping and leave the rest in Paprika.",
+          "RecipePrinter automatically lays out your recipes and creates your table of contents and page numbers, saving you hours of work even with a large recipe collection.",
       },
       {
-        heading: "A cover, a theme, and pages that match",
-        image: "cookbook-cover-wide",
-        body:
-          "Give the book a title and a cover photo, choose from more than a dozen themes, and add a dedication at the front. The theme carries through the cover, the chapter openers, and every recipe page.",
-      },
-      {
-        heading: "For a family cookbook, your own shelf, or a gift",
+        heading: "Make a cookbook that feels like yours",
         image: "dedication-page",
         body:
-          "Keep a printed copy of the recipes you've collected in Paprika in the kitchen, gather your family's favorites into one book, or give a cookbook to the person who's always asking for your recipes.",
-        links: [
-          { phrase: "family's favorites", href: "/family-recipe-book" },
-          { phrase: "give a cookbook", href: "/homemade-cookbook-gift" },
-        ],
+          "Organize recipes into chapters, choose from different designs and create a personalized cover. You can even add handwritten family recipes or recipes you haven't saved in Paprika yet.",
       },
       {
-        heading: whenStudio(`Build and preview free, pay ${COOKBOOK_PRICE_FALLBACK} to download`, `Design and download it with Studio`),
-        image: "print-cookbook",
+        heading: "Give your favorite recipes a place in your kitchen",
+        image: "bound-cookbook",
         body:
-          whenStudio(`Building and previewing your cookbook is free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay ${COOKBOOK_PRICE_FALLBACK} for that cookbook to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and download updated copies anytime at no extra cost.`, `Every recipe you bring in becomes a page you can see right away. RecipePrinter Studio lets you download the PDF and download updated copies whenever you like.`),
-        afterBody: [
-          "Download US Letter for a home printer or a copy shop, or files for a coil-bound or hardcover book from Lulu or Blurb, with the cover as its own file.",
-          "RecipePrinter Pro isn't required.",
-        ],
-        links: [{ phrase: "print service", href: "/how-to-print-a-cookbook" }],
-        cta: true,
-      },
-    ],
-    plainSections: [
-      {
-        heading: "Turn your Paprika collection into a printed cookbook",
-        paragraphs: [
-          "Paprika is a great place to collect recipes and cook from them. A printed cookbook is the copy you keep on the shelf, hand to family, or pass down.",
-          "RecipePrinter turns your Paprika export into a printable cookbook PDF, so the recipes you've gathered there have a home on paper too.",
-        ],
-        links: [{ phrase: "printable cookbook PDF", href: "/printable-cookbook-pdf" }],
-        cta: true,
+          "There's something nice about having a cookbook filled with recipes you already know and love. Keep using Paprika as you always have and make a printed cookbook of the recipes you come back to most.",
       },
     ],
     faqHeading: "Questions about making a cookbook from Paprika",
     faqs: [
       {
-        question: "How do I make a cookbook from my Paprika recipes?",
+        question: "Can I import all my Paprika recipes at once?",
         answer:
-          "Export your recipes from Paprika, start a cookbook in RecipePrinter, and open the export from Add recipes → Apps → Paprika. Choose the recipes you want, sort them into chapters, add a cover, and download the PDF.",
+          "Yes! Export your Paprika recipe collection as a .paprikarecipes file and upload it to RecipePrinter. You can then choose which recipes you'd like to include in your cookbook.",
       },
       {
-        question: "What file do I need from Paprika?",
+        question: "Will my recipe photos, categories and notes transfer?",
         answer:
-          "Either export Paprika makes: the .paprikarecipes file, or the folder its HTML export saves. Both hold your recipes and their photos.",
+          "Yes. RecipePrinter imports your saved recipe photos, categories, ingredients, instructions, cooking times, servings, sources and notes.",
       },
       {
-        question: "Do my Paprika photos come with the recipes?",
-        answer:
-          "Yes. A recipe that has a photo in Paprika brings it along, and the photo shows in your cookbook. You can change or remove it in the book.",
+        question: "Will this change my recipes in Paprika?",
+        answer: "No. RecipePrinter imports a copy of your recipes. Your original Paprika collection stays untouched.",
       },
       {
-        question: "Do I have to put my whole Paprika library in the book?",
-        answer:
-          "No. Choose only the recipes you want after you open the export. You can add more later, and the contents page and page numbers update as you go.",
+        question: "Do I have to include every recipe in my cookbook?",
+        answer: "No. You can select your favorite recipes or create separate cookbooks for different categories of recipes.",
       },
       {
-        question: "How much does it cost?",
+        question: "Can I add recipes that aren't in Paprika?",
         answer:
-          whenStudio(`Building and previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} per cookbook to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Printing and binding are separate.`, `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing and binding are separate.`),
+          "Yes! You can also import recipes from websites, social media, screenshots, photos and handwritten recipe cards to the same cookbook.",
       },
       {
-        question: "Do I need RecipePrinter Pro?",
-        answer:
-          whenStudio(`No. A cookbook is its own purchase. Pro is for printing recipes (${PRO_SHORT_PHRASE}) and doesn't include cookbook downloads.`, `Not for a cookbook: cookbooks are RecipePrinter Studio, which includes everything in Pro. Pro is for printing recipes (${PRO_SHORT_PHRASE}).`),
+        question: "How much does it cost to make a cookbook?",
+        answer: `RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes everything you need to create and design your cookbooks. You only need to subscribe for as long as you're working on your cookbook.`,
       },
       {
-        question: "Does RecipePrinter print and ship the book?",
+        question: "Where can I get my cookbook printed?",
         answer:
-          "RecipePrinter doesn't print or ship books. It makes the print-ready files, and you choose who prints them: at home, or with a print service that binds it as a spiral or hardcover book and ships it to you.",
+          "You can print your cookbook at home, take it to a local print shop or use an online book printing service. RecipePrinter provides the print-ready PDF.",
         links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
       },
       {
-        question: "Can I print single Paprika recipes instead of a book?",
+        question: "Can I print individual Paprika recipes instead?",
         answer:
-          "Yes. Open the same export to print any recipe as a full page for free, one at a time. 4×6 cards and printing several at once come with Pro.",
+          "Yes! You can also use RecipePrinter to print individual Paprika recipes as full pages or 4×6 recipe cards.",
         links: [{ href: "/print-paprika-recipes", label: "Print Paprika recipes" }],
-      },
-      {
-        question: "Can I use my own cover or chapter page designs?",
-        answer:
-          "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
       },
     ],
     links: [
@@ -3834,7 +3805,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "recipe-book-gift",
-    contentUpdated: "2026-12-02",
+    contentUpdated: "2026-12-15",
     copyReviewed: "2026-10-02",
     primaryKeyword: "recipe book gift",
     secondaryKeywords: [
@@ -3852,110 +3823,106 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImage: "dedication-page",
     heroImageAlt: "A printed recipe book open to its dedication page, made as a gift.",
     importSubmitLabel: "Start a cookbook",
-    title: "Recipe Book Gift Ideas, and How to Make One Yourself",
+    importHint: "Preview your cookbook for free.",
+    proofQuoteOnly: true,
+    title: "Personalized Recipe Book Gift Ideas | RecipePrinter",
     description:
-      "What to put in a homemade recipe book, from Grandma's cards to the dish everyone asks for, and how to gather the recipes and print the finished book.",
-    h1: "Recipe book gift ideas",
+      "Create a personalized recipe book gift for a friend, family member or special occasion. Automatically import recipes, customize your cookbook and print it.",
+    h1: "Personalized recipe book gift ideas",
     anchor: "Personalized recipe book gift",
     lede:
-      "A recipe book is a gift you make from what they already love to eat. Fill it with the dishes they love and the people behind them, write a dedication, and print it at home or send the PDF to a print shop.",
-    howToHeading: "How to give a personalized recipe book",
+      "Give someone a cookbook filled with recipes that mean something to them. From family favorites to meals shared with friends, RecipePrinter automatically turns your recipes into a cookbook you can personalize and print.",
+    occasions: {
+      heading: "A cookbook for every occasion",
+      // The closest photos we have; none shows the occasion itself yet.
+      items: [
+        {
+          heading: "For parents and grandparents",
+          body: "Bring generations of favorite recipes together in a family cookbook everyone can have a copy of.",
+          image: "handwritten-card",
+          links: [{ phrase: "family cookbook", href: "/family-recipe-book" }],
+        },
+        {
+          heading: "For friends and roommates",
+          body: "Collect the meals you've made together, late-night favorites and recipes that remind you of each other.",
+          image: "spiral-and-binder",
+        },
+        {
+          heading: "For a first home or apartment",
+          body: "Send them off with their favorite meals, easy dinners and recipes they'll want to make again.",
+          image: "bound-cookbook",
+        },
+        {
+          heading: "For weddings and bridal showers",
+          body: "Gather favorite recipes from friends and family into a bridal shower recipe book for the couple to enjoy together.",
+          image: "binder-dedication",
+          links: [{ phrase: "bridal shower recipe book", href: "/bridal-shower-recipe-book" }],
+        },
+      ],
+    },
+    howToHeading: "How to make a personalized recipe book gift",
     howTo: [
       {
-        name: "Start with who it's for",
-        text: "Think about the dishes they make, the ones they grew up with, and the people those recipes came from.",
+        name: "Choose recipes they'll love",
+        text: "Gather favorite meals, recipes you've made together or dishes you know they'll enjoy.",
       },
       {
-        name: "Add the recipes",
-        text: "Bring in recipes from family and friends however they send them: links, photos of handwritten cards, screenshots, or typed notes.",
+        name: "Add your recipes",
+        text: "Import links, photos, screenshots or handwritten cards, and we'll format them.",
       },
       {
         name: "Make it theirs",
-        text: "Add their name to the cover, write a dedication, and give each recipe a note about who it came from.",
+        text: "Choose a design, create a custom cover and add photos, dedications or memories.",
       },
       {
-        name: "Print it or have it bound",
-        text: "Print it at home to give today, or send the PDF to a print shop for a bound copy.",
+        name: "Print and give",
+        text: "Download your cookbook as a PDF, then print it, wrap it or share it digitally.",
       },
     ],
-    featureSections: [
-      {
-        heading: "Recipe book gift ideas for different occasions",
-        image: "bound-cookbook",
-        body:
-          "A personalized recipe book fits a wedding, a birthday, Mother's Day, an anniversary, a housewarming, or the holidays. Whatever the occasion, fill it with the recipes that make you think of them.",
-        afterBody:
-          "The strongest recipe book gifts are usually specific: family recipes, favorite meals, recipes from someone they love, or dishes tied to traditions they want to keep.",
-      },
-      {
-        heading: "Give it a cover, chapters, and a dedication",
-        image: "organize-cookbook",
-        body:
-          "Sort the recipes into chapters, put their name on the cover, and write a dedication up front. The table of contents and page numbers keep up as you add more.",
-        afterBody:
-          whenStudio(`Preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} to download the finished PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes.`, `RecipePrinter Studio lets you design it and download the finished PDF.`),
-      },
-      {
-        heading: "Collect recipes from family and friends",
-        image: "handwritten-card",
-        body:
-          "Ask everyone to text or email you whatever they already have: a photo of a handwritten card, a recipe link, a screenshot, or a typed recipe. You bring each one into RecipePrinter, check it over, and add it to the book.",
-        afterBody:
-          "Nobody has to retype their recipe or sign up for anything.",
-      },
-      {
-        // Text only: no existing photo shows the people this is about, and
-        // the page already carries five.
-        heading: "Who a recipe book is a good gift for",
-        body:
-          "A personalized recipe book can work for parents, grandparents, newlyweds, adult children, siblings, friends, or anyone who has recipes worth collecting in one place.",
-        afterBody:
-          "The book can focus on one person's recipes, one side of a family, a couple starting a household, or a group of relatives contributing together.",
-      },
-    ],
+    giveWays: true,
     faqHeading: "Recipe book gift questions",
     faqs: [
       {
-        question: "What makes a good recipe book gift?",
+        question: "How do I make a personalized recipe book as a gift?",
         answer:
-          "A good recipe book gift is built around the person receiving it. Include recipes they make often, dishes connected to family or traditions, and recipes from people they care about rather than filling the book with generic recipes.",
+          "Start by gathering recipes you'd like to include. RecipePrinter automatically imports your recipes, formats the pages and builds your cookbook. Personalize it with your own cover, chapters, photos and dedications before downloading it to print.",
       },
       {
-        question: "Who is a personalized recipe book a good gift for?",
+        question: "What recipes should I include in a cookbook gift?",
         answer:
-          "Recipe books can make meaningful gifts for parents, grandparents, newlyweds, siblings, friends, or anyone with family recipes or favorite dishes they want to keep.",
+          "Include their favorite meals, recipes you've made together, dishes they grew up eating or new recipes you think they'd enjoy. You can also build a cookbook around a particular occasion, like moving into a first apartment or getting married.",
       },
       {
-        question: "Can family members send me recipes for it?",
+        question: "Can I collect recipes from other people?",
         answer:
-          "Yes. They can send you links, screenshots, photos of handwritten cards, or typed recipes however they like, and you add each one to the book.",
+          "Absolutely! Ask friends and family to send you recipe links, photos, screenshots or handwritten recipes. They don't need a RecipePrinter account or have to type anything into a template.",
         links: [{ href: "/family-recipe-book", label: "Create a family recipe book" }],
       },
       {
-        question: "Does RecipePrinter print and ship the recipe book?",
+        question: "How much does it cost to make a personalized recipe book?",
         answer:
-          "RecipePrinter doesn't print or ship books. It makes the print-ready files, and you choose who prints them: at home, or with a print service that binds the book and ships it to you.",
+          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, full cookbook customization and PDF downloads. You can cancel once you've finished your cookbook and print as many copies as you'd like.`,
+      },
+      {
+        question: "How long does it take to make a recipe book?",
+        answer:
+          "RecipePrinter handles the recipe formatting and page layouts automatically, so you can spend your time choosing recipes and personalizing your book. Smaller cookbooks can be created in a single sitting, depending on how much customization you'd like to do.",
+      },
+      {
+        question: "Where can I get my recipe book printed?",
+        answer:
+          "Download your finished cookbook as a print-ready PDF. You can print it at home, have it spiral-bound at a print shop or order professionally printed hardcover or paperback copies through an online printing service.",
         links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
       },
       {
-        question: "How much does a recipe book gift cost?",
+        question: "Can I print more than one copy?",
         answer:
-          whenStudio(`You can preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} per recipe book to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and printing or binding at a print shop is separate.`, `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing or binding at a print shop is separate.`),
+          "Yes! Once you've downloaded your cookbook, you can print as many copies as you'd like without paying RecipePrinter for each copy. You can also share the PDF as a digital gift.",
       },
       {
-        question: "Can I give it as a PDF instead of printing it?",
+        question: "What if they'd rather make their own cookbook?",
         answer:
-          "Yes. Send the PDF by email or message for a gift that arrives right away, and print a copy later if they want one on the shelf.",
-      },
-      {
-        question: "Can I use my own cover or chapter page designs?",
-        answer:
-          "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
-      },
-      {
-        question: "What if they'd rather make the recipe book themselves?",
-        answer:
-          "Give them a cookbook gift card. They fill the book with their own recipes at their own pace, and the card is ready to print or text the moment you pay.",
+          `For ${GIFT_COOKBOOK_PRICE}, Gift a Cookbook gives them two months of RecipePrinter Studio so they can create their own personalized cookbook. There's no subscription to renew, and you can print the gift card or send it digitally.`,
         links: [{ href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
       },
     ],
@@ -3963,7 +3930,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "christmas-recipe-book",
-    contentUpdated: "2026-12-02",
+    contentUpdated: "2026-12-15",
     copyReviewed: "2026-10-02",
     primaryKeyword: "Christmas recipe book",
     secondaryKeywords: [
@@ -3978,127 +3945,89 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     layout: "capture-first",
     heroImage: "bound-cookbook",
     importSubmitLabel: "Start a cookbook",
-    title: "Make a Christmas Recipe Book for Your Family | RecipePrinter",
+    importHint: "Preview your cookbook for free.",
+    heroImportTypes: true,
+    proofQuoteOnly: true,
+    title: "Make a Personalized Christmas Recipe Book | RecipePrinter",
     description:
-      whenStudio("Make a Christmas recipe book from family favorites and holiday recipe cards. Preview it free, add a cover and chapters, and print it in time for Christmas.", "Make a Christmas recipe book from family favorites and holiday recipe cards. Add a cover and chapters, and print it in time for Christmas."),
+      "Turn your favorite recipes into a personalized Christmas gift. RecipePrinter automatically imports and formats your recipes into a cookbook you can design and print.",
     h1: "Make a Christmas recipe book",
     lede:
-      "Gather family recipes, handwritten cards, and holiday favorites into a personalized Christmas recipe book you can edit, print at home, or send to a professional printer.",
+      "Turn your favorite recipes into a personalized Christmas gift. RecipePrinter automatically imports your recipes and builds your cookbook, ready for you to customize and print.",
     howToHeading: "How to make a Christmas recipe book",
     howTo: [
       {
-        name: "Choose the family recipes to include",
-        text: "Start with the dishes your family makes every year, then add everyday favorites, inherited recipes, and recipes connected to people or traditions that matter.",
+        name: "Gather your favorite recipes",
+        text: "From handwritten recipe cards to online favorites, simply add links or photos and we'll handle the formatting.",
       },
       {
-        name: "Collect recipes from family",
-        text: "Ask relatives for handwritten cards, recipe photos, screenshots, links, or typed recipes. Import each one into RecipePrinter and review the text before adding it to the book.",
+        name: "Organize your recipes",
+        text: "Create chapters around favorite meals, holiday traditions or recipe types. Arrange your recipes however you like.",
       },
       {
-        name: "Build the Christmas cookbook over time",
-        text: "Organize recipes into chapters, add a cover and dedication, and keep adding recipes as family members send them in. Page numbers and the table of contents update as the book changes.",
+        name: "Give it a personal touch",
+        text: "Design your cover, write a dedication and add personal photos, handwritten notes or memories behind the recipes.",
       },
       {
-        name: "Download and print the finished Christmas gift",
-        text: "Print it at home, or send the PDF to a print service that binds and ships it.",
+        name: "Print, wrap and give",
+        text: "Download your finished cookbook as a PDF and print it at home or have it professionally printed.",
       },
     ],
-    howToAfter: {
-      text: "Short on time? Give them the cookbook to make themselves, with a printable gift card.",
-      links: [{ phrase: "Give them the cookbook to make themselves", href: "/gift" }],
-    },
+    giveWays: true,
     featureSections: [
       {
-        // Seasonal, Round 1 (R1-06): revert this section on Dec 26 and change
-        // nothing else on the page until January.
-        heading: "Is there still time?",
-        body:
-          "Collecting recipes from relatives is usually the slow part. Once you have them, you can build the book and print a copy at home the same day. If you want a bound copy from a print service, check its holiday cutoff first, or print one at home for Christmas and order the bound one after. Buying the cookbook covers any changes and downloads after that.",
-      },
-      {
-        heading: "Collect family recipes before Christmas",
+        heading: "Bring all their favorite recipes together",
         image: "handwritten-card",
         body:
-          "Old recipe cards often raise questions: a missing oven temperature, a shorthand note, or an ingredient amount only one relative remembers. Ask about those, and check hard-to-read handwriting, before the recipe goes in the book.",
+          "From handwritten recipe cards to favorite recipes saved on Instagram, import recipes from anywhere without having to retype or format them yourself.",
       },
       {
-        heading: "Make the Christmas cookbook feel personal",
-        image: "binder-dedication",
+        heading: "Make it a gift that's uniquely theirs",
+        image: "dedication-page",
         body:
-          "Organize the book around your own family instead of using a generic cookbook structure. Group recipes by holiday, family member, meal, tradition, or any categories that make sense for the person receiving the gift.",
-        afterBody: [
-          "Use a custom cover, dedication, family notes, photos, and recipe names to make the book feel like it belongs to your family.",
-          "A book of Mom's or Grandma's recipes makes a gift for the whole family, with a photo of her handwritten card beside each recipe she wrote out.",
-        ],
+          "Create a custom cover, organize recipes into chapters and add personal photos, dedications and memories. Make a cookbook that reflects the person you're giving it to.",
       },
       {
-        // Not `bound-cookbook`: the hero already shows that photo.
-        heading: "When to start so it's ready by Christmas",
+        heading: "A homemade gift without weeks of work",
         image: "spiral-and-binder",
         body:
-          "Gathering recipes from relatives is usually the slowest part, so ask early. Once the book is done, you can print it at home the same day.",
-        afterBody:
-          "A book printer needs time to print, bind and ship, and sets its own holiday cutoff, so check your printer's deadline before you start.",
-      },
-      {
-        heading: "What to put in a Christmas cookbook",
-        image: "binder-section-page",
-        body:
-          "Include the recipes people expect at Christmas, but don't limit the book to holiday food. Everyday family favorites, handwritten recipes from relatives, birthday dishes, baking recipes, and meals connected to family memories can make the gift more useful all year.",
-        afterBody:
-          "A smaller collection of meaningful recipes can feel more personal than trying to fill the book with every recipe the family has ever made.",
+          "RecipePrinter automatically creates your recipe pages, table of contents and page numbers. Download your finished cookbook as a PDF and print it at home or have it professionally printed.",
       },
     ],
     faqHeading: "Christmas recipe book questions",
     faqs: [
       {
-        question: "When should I start a Christmas recipe book?",
+        question: "Is it too late to make a cookbook for Christmas?",
         answer:
-          "Start as soon as you can, especially if several relatives are contributing or old recipe cards need interpretation. If a book printer is making your copies, check its holiday deadline first.",
+          "RecipePrinter automatically imports your recipes and builds your cookbook, saving you hours of typing and formatting. Once you're finished, download your cookbook as a PDF and print it at home or at a local print shop without waiting for shipping.",
       },
       {
-        question: "Can relatives send me photos of their recipes?",
+        question: "Can I include handwritten recipes?",
         answer:
-          "Yes. Family members can send photos or scans of recipe cards, screenshots, links, or typed recipe text. You can import and review those recipes before adding them to the cookbook.",
-      },
-      {
-        question: "Can I include handwritten family recipes?",
-        answer:
-          "Yes. Photograph or scan handwritten recipe cards and check the ingredients and instructions RecipePrinter types up before adding them to the cookbook.",
+          "Yes! Ask family or friends to send photos of their recipe cards, cookbook pages or handwritten notes. RecipePrinter automatically imports and formats them into editable recipes.",
         links: [
           { href: "/handwritten-recipes-to-cookbook", label: "Turn handwritten recipes into a cookbook" },
         ],
       },
       {
-        question: "Does RecipePrinter ship the finished cookbook?",
+        question: "How much does it cost to make a Christmas cookbook?",
         answer:
-          "No. RecipePrinter makes the print-ready files, and you choose who prints them: you at home, or a print service that binds the book and ships it to you.",
-        links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
+          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month and includes unlimited recipe imports, cookbook customization and PDF downloads. You only need to stay subscribed while you're working on your books. Printing costs are separate.`,
       },
       {
-        question: "Can I update the book after Christmas?",
+        question: "Can I print multiple copies to give as Christmas gifts?",
         answer:
-          whenStudio("Yes. The cookbook purchase stays with that cookbook, so you can keep editing it, add newly found family recipes, and download updated PDFs later without buying it again.", `Yes. Your cookbook stays saved, so you can add newly found family recipes any time and download an updated PDF with Studio.`),
+          "Yes! Once you've downloaded your cookbook, you can print as many copies as you'd like without paying RecipePrinter for each copy.",
       },
       {
-        question: "How much does a Christmas cookbook cost?",
+        question: "Can I add more recipes after Christmas?",
         answer:
-          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. You can preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes first. Any outside printing or binding costs are additional.`, `Downloading it is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Any outside printing or binding costs are additional.`),
+          "Absolutely! Your recipes and cookbooks stay saved, even after you cancel Studio. You can continue editing your recipes and resubscribe whenever you're ready to update your cookbook design or download a new copy.",
       },
       {
-        question: "Can I make more than one copy as Christmas gifts?",
+        question: "Can I give someone RecipePrinter as a Christmas gift?",
         answer:
-          "Yes. Once you have the finished cookbook PDF, you can print it as many times as you want, yourself or through a printing service.",
-      },
-      {
-        question: "Can I use my own cover or chapter page designs?",
-        answer:
-          "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
-      },
-      {
-        question: "Can I give a cookbook for them to make themselves?",
-        answer:
-          "Yes. A RecipePrinter gift card gives them a cookbook to fill with their own recipes, and it's ready to print or text the moment you pay, even on Christmas Eve.",
+          "Yes! Give them access to RecipePrinter so they can create their own cookbook. You'll receive a printable gift card, making it a great last-minute Christmas gift.",
         links: [{ href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
       },
     ],

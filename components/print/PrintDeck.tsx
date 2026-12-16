@@ -64,14 +64,14 @@ import {
   type PhotoStyle,
   type useProjectMeta,
 } from "@/lib/project";
-import { useDeckMobile, type useDeckScroller } from "@/lib/useDeckScroller";
+import { useDeckMobile, useFollowOpenNote, type useDeckScroller } from "@/lib/useDeckScroller";
 import { isPhotoOpenClick, photoDialogKey, type PhotoPress } from "@/lib/photoOpenGesture";
 import { LineSelectionToolbar } from "@/components/print/LineSelectionToolbar";
 import { TextFieldToolbar } from "@/components/print/TextFieldToolbar"; import { PageStudioCrown } from "@/components/print/StudioFieldGate";
 import { SAMPLE_LINES, lineShown } from "@/lib/bookPageSamples";
 import type { useRecipeInlineEditor } from "@/lib/useRecipeInlineEditor";
 import { PageToolbar, PageToolbarItem } from "@/components/print/PageToolbar";
-import { FailedImportCard } from "@/components/print/FailedImportCard";
+import { FailedImportCard, FailedImportToolbar } from "@/components/print/FailedImportCard";
 import { importLoadingLabel } from "@/lib/importProgress";
 import { importPreview } from "@/lib/importPreviews";
 import { BACK_COVER_NAV_ID } from "@/lib/railPending";
@@ -576,6 +576,7 @@ export function PrintDeck(props: PrintDeckProps) {
     renderAllPages,
   } = props;
   const changeRecipeTipFor = useChangeRecipeTipFor(); // Change recipe stays out of More while its tip shows
+  useFollowOpenNote(props); // "+ Notes" on a full front opens on the back: turn to it
 
   // The deck element itself, for the page counter: the deck can be replaced
   // while the counter stays mounted, so it is handed the live one.
@@ -1606,6 +1607,8 @@ export function PrintDeck(props: PrintDeckProps) {
             key={`failed-page-${failedItem.id}`}
             data-failed-import-id={failedItem.id}
           >
+            {activeImportId === failedItem.id && <FailedImportToolbar previewW={previewDims.w * deckScale} source={failedItem.source}
+              onChangeRecipe={() => onTryAnotherImportWay(failedItem.id)} onDelete={() => onRemoveImport(failedItem.id)} />}
             {/* At LEAST the page's box, so a roomy deck still shows the
                 failure where the page would have been, but never smaller than
                 the words and buttons need. Pinned to the page exactly, a short
@@ -1621,7 +1624,6 @@ export function PrintDeck(props: PrintDeckProps) {
               <FailedImportCard
                 item={failedItem}
                 onTryAnotherWay={() => onTryAnotherImportWay(failedItem.id)}
-                onRemove={() => onRemoveImport(failedItem.id)}
                 // Only a failure Pro gets past: the hourly photo limit on recipe
                 // cards. Inside a cookbook it never offers Pro (`parseImages`).
                 onUpgrade={failedItem.offersPro && onUpgradeForImageImports ? () => onUpgradeForImageImports(failedItem.id) : undefined}
@@ -2174,8 +2176,7 @@ export function PrintDeck(props: PrintDeckProps) {
                       aria-label={`Spread ${index + 1}`}
                       data-action-hint={`${isActive ? "View" : "Go to"} spread ${index + 1}`}
                     >
-                      {isActive &&
-                        activeNavItem &&
+                      {isActive && !activeImportId && activeNavItem &&
                         renderActiveControls(
                           activeNavItem,
                           // A linked spread is one page as far as the reader is
@@ -2329,9 +2330,9 @@ export function PrintDeck(props: PrintDeckProps) {
                   {/* Same bar as the spread view, from the same function —
                       this copy had been hand-maintained alongside it and had
                       already drifted (text arrows instead of chevrons, and no
-                      exclusion for a section's art page). */}
-                  {isActive &&
-                    activeNavItem &&
+                      exclusion for a section's art page). None while an
+                      import card is current: see FailedImportToolbar. */}
+                  {isActive && !activeImportId && activeNavItem &&
                     replacingRecipe?.recipeId !== navItem.recipeId &&
                     renderActiveControls(activeNavItem, previewDims.w * deckScale)}
                   {replacingRecipe && navItem.recipeId === replacingRecipe.recipeId ? (

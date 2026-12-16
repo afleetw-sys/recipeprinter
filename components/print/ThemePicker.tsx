@@ -131,7 +131,7 @@ export function ThemePicker({
             printing this template is actually requested (see the Print
             button below) — locked themes stay fully selectable and
             previewable here. */}
-        {locked && <ProBadge tooltip="This theme is Pro" />}
+        {locked && <ProBadge tooltip="Print in this theme with Pro" />}
         <TemplateThumbnail template={option.id} />
       </div>
       {/* On the theme it changes, so it can't read as making a theme of

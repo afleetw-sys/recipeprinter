@@ -7,7 +7,7 @@ import { expect, test } from "./guarded";
  *
  * The rule, on every seasonal theme at both sizes: the link sits as far from
  * the card's bottom as it does on a plain theme (Classic), and on Christmas
- * it ends before the hats (the art's first painted column is 2076 of 3000).
+ * it ends before the hats (the art's first painted column is 2029 of 3000).
  * A card opened from session storage: no import, nothing billed.
  */
 
@@ -43,7 +43,7 @@ test("the recipe link sits on the bottom line of every seasonal card", async ({ 
         const c = el.getBoundingClientRect();
         const f = el.querySelector(".recipe-card__footer")!.getBoundingClientRect();
         const t = el.querySelector(".recipe-card__footer-source")!.getBoundingClientRect();
-        return { gap: c.bottom - f.bottom, height: c.height, hatsLeft: c.left + (c.width * 2076) / 3000, linkRight: t.right };
+        return { gap: c.bottom - f.bottom, height: c.height, hatsLeft: c.left + (c.width * 2029) / 3000, linkRight: t.right };
       });
       const where = `${theme} ${cardSize}`;
       // As a share of the card's height, so the deck's own scale drops out.

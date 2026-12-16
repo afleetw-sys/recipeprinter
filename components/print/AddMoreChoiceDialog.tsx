@@ -165,7 +165,7 @@ export function AddMoreChoiceDialog({
               }}
             >
               {proBusy && <SpinnerIcon size={ICON_SIZE.sm} />}
-              Get Pro
+              Get Pro and add recipes
             </button>
           </div>
         </section>

@@ -10335,6 +10335,24 @@ textarea.recipe-card__toc-title {
   white-space: nowrap;
 }
 
+/* Except a contributor, source or category on the same line (lib/recipeFields
+   `onSameLine`): a name runs long, so it wraps inside the column like the
+   byline it came from rather than running behind the photo. */
+.recipe-card__meta > bdi.recipe-card__fact--byline {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* A label ("Serves"), a value ("4") and a dot are each a part with a size of
+   their own (lib/pageLooks.tsx), so each works its size out itself rather
+   than taking the line's. `--recipe-meta-boost` is a theme's own step up
+   for the whole line (Poster on Full page). */
+.recipe-card__meta [data-element] {
+  font-size: calc(var(--recipe-card-meta-size) * var(--recipe-meta-boost, 1));
+}
+
 /* Hugs its typed content instead of reserving a fixed-width box — a value
    much shorter than `max-width` (e.g. "5 min") would otherwise leave a gap
    before the separator dot that the plain text next to it never has.
@@ -10353,6 +10371,16 @@ textarea.recipe-card__toc-title {
   field-sizing: content;
   letter-spacing: inherit;
   text-transform: inherit;
+}
+
+/* Contributor typed in on a card's meta line stays in the line, and wraps at
+   the card's edge rather than running past it, as it prints. */
+.recipe-card__meta .recipe-card__inline-textarea.recipe-card__inline-input--meta {
+  display: inline-block;
+  vertical-align: baseline;
+  max-width: 100%;
+  min-width: 4ch;
+  overflow-wrap: anywhere;
 }
 
 .recipe-card__inline-textarea {
@@ -10450,14 +10478,18 @@ textarea.recipe-card__toc-title {
    facts on any page, under the time and servings. They wrap inside the
    column beside the photo, printed and while typed in: a name runs longer
    than a cook time, and a pasted address has no spaces to break at
-   (e2e/byline-beside-photo.spec.ts). */
-.recipe-card__byline .recipe-card__fact {
+   (e2e/byline-beside-photo.spec.ts). The same goes for one the book puts on
+   the time and servings' line (`.recipe-card__fact--byline`), where it takes
+   that line's sizes. */
+.recipe-card__byline .recipe-card__fact,
+.recipe-card__facts .recipe-card__fact--byline {
   min-width: 0;
   max-width: 100%;
   white-space: normal;
 }
 
-.recipe-card__byline .recipe-card__fact-value {
+.recipe-card__byline .recipe-card__fact-value,
+.recipe-card__fact--byline .recipe-card__fact-value {
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -10465,10 +10497,18 @@ textarea.recipe-card__toc-title {
 
 /* The one being typed in hugs its words like the printed value it replaces,
    and wraps at the column's edge rather than running past it. */
-.recipe-card__byline .recipe-card__inline-textarea.recipe-card__fact-value {
+.recipe-card__byline .recipe-card__inline-textarea.recipe-card__fact-value,
+.recipe-card__fact--byline .recipe-card__inline-textarea.recipe-card__fact-value {
   width: auto;
   min-width: 4ch;
   field-sizing: content;
+}
+
+/* A fact's value left as a space (lib/recipeFields `WRITE_IN`): the label
+   prints alone, with room after it to click into and to write in by hand. */
+[data-write-in] {
+  display: inline-block;
+  min-width: 6ch;
 }
 
 .recipe-card__fact-label {
@@ -11008,7 +11048,10 @@ textarea.recipe-card__toc-title {
    saying the words and a red page would shout them. */
 .recipe-page-failed {
   display: flex;
-  justify-content: center;
+  /* A column, so its toolbar (a zero-height line, like a page's) sits above
+     the sheet rather than beside it. */
+  flex-direction: column;
+  align-items: center;
 }
 
 .recipe-page-failed__sheet {
@@ -13799,7 +13842,8 @@ img[data-photo-zoom] {
 /* On a Full Page sheet, which is taller for its width than a 4x6, the cook
    time and servings line grows a little. */
 .recipe-print-preview--letter .recipe-template--poster .recipe-card__meta {
-  font-size: calc(var(--recipe-card-meta-size) * 1.15);
+  --recipe-meta-boost: 1.15;
+  font-size: calc(var(--recipe-card-meta-size) * var(--recipe-meta-boost));
 }
 
 .recipe-template--poster .recipe-card__meta {
@@ -13896,15 +13940,17 @@ img[data-photo-zoom] {
    are the artist's photo taken halfway to white (2026-11-03): at full
    strength the grey read as heavy. Lightened in the files, not with a white
    layer over the card, since a translucent layer flattens the page to a
-   bitmap in Chrome's PDF (see Heirloom). The hats are one image, 128
+   bitmap in Chrome's PDF (see Heirloom). The hats are one image, 146
    units tall, on the card's bottom edge; the bottom padding clears them, and
    it is what the face measurer treats as the end of the page. Each hat is
    drawn at 80% of the artist's size (2026-10-26), shrunk toward its own foot
    where it stood. Since 2026-11-03 only the artist's last four hats are
-   drawn, in the bottom-right corner where they always stood, the last one
-   still running off the card: twelve across the foot read as a lot. The
-   image keeps the row's full size, so nothing else moves, and the bottom
-   padding still clears the whole band. */
+   drawn, in the bottom-right corner: twelve across the foot read as a lot.
+   Since 2026-12-15 the four sit 24.5 units (0.1in on a 4x6) inside the
+   card's right and bottom edges, so cutting along the cut lines never
+   clips a hat; they used to end 1.5 units from the right edge and 7 from
+   the bottom. The image keeps the card's full width, so it still grows from
+   the corner with the art size. */
 .recipe-template--christmas {
   --recipe-bg: #ebeae8;
   --recipe-ink: #2c2624;
@@ -13932,7 +13978,8 @@ img[data-photo-zoom] {
   background-image: url("/images/christmas-linen.svg");
   background-size: calc(904 * var(--christmas-u)) calc(904 * var(--christmas-u));
   background-repeat: repeat;
-  --recipe-card-padding-bottom: calc(142 * var(--christmas-u));
+  /* The hats' tops stand 140.5 units up; the text stops 19.5 above them. */
+  --recipe-card-padding-bottom: calc(160 * var(--christmas-u));
 }
 
 .recipe-template--christmas .recipe-card__title {
@@ -13948,14 +13995,14 @@ img[data-photo-zoom] {
 }
 
 /* The link sits on the card's own bottom line, as on Winter, not above the
-   hats' band: only the right of the band is drawn (from 2076 of the art's
-   3000 columns, 1038 units in), so the link stops 24 units short of the
+   hats' band: only the right of the band is drawn (from 2029 of the art's
+   3000 columns, 1014.5 units in), so the link stops 24 units short of the
    first hat (Amelia, 2026-12-03). The text above still clears the band.
    `--christmas-foot-line` is the size's bottom padding, taken on the theme's
    wrapper before the card raises its own above the hats. */
 .recipe-template--christmas .recipe-card__footer {
   bottom: var(--christmas-foot-line);
-  right: calc(486 * var(--christmas-u));
+  right: calc(510 * var(--christmas-u));
 }
 
 .recipe-template--christmas .recipe-card__photo-img {

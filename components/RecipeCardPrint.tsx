@@ -1,6 +1,5 @@
 "use client";
 
-import { formatOvenTemp } from "@/lib/ovenTemp";
 import { cleanSourceUrl } from "@/lib/sourceUrl";
 import {
   DEFAULT_RECIPE_HEADINGS,
@@ -23,7 +22,6 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
-import { formatRecipeTime } from "@/lib/time";
 import { RichText } from "@/components/RichText";
 import { ICON_SIZE, XIcon } from "@/components/icons";
 import { composeNote } from "@/lib/recipeNote";
@@ -37,7 +35,9 @@ import {
   buildColumnChunks,
   getRecipeFaces,
   ingredientText,
-  metaBits,
+  metaParts,
+  factOven,
+  factTime,
   MIN_INGREDIENTS_FOR_COLUMNS,
   recipeNeedsBackSide,
   sectionGroups,
@@ -69,8 +69,13 @@ import {
   RECIPE_FIELDS,
   bylineFields,
   fieldShown,
+  onSameLine,
+  isWriteIn,
+  type BylineField,
   fieldValue,
   notePieces,
+  OPEN_NOTE_KEY,
+  tailFields,
   headerParts,
   type HeaderPart,
 } from "@/lib/recipeFields";
@@ -421,7 +426,8 @@ function PosterArt() {
 }
 
 // Christmas: the artist's Santa hats in the foot's corner. One plain image
-// (public/images/christmas-hats.png, 3000px across the card), each hat placed
+// (public/images/christmas-hats-inset.png, 3000px across the card, the four
+// hats 0.1in inside the cut lines on a 4x6), each hat placed
 // and turned as the artist set it; the linen stock is the card's background in
 // print.css. A PNG, not the SVG it was: that drew each hat as a pattern fill,
 // and Chrome's PDF turns a pattern into a coarse bitmap, so the hats printed
@@ -429,7 +435,7 @@ function PosterArt() {
 function ChristmasHats() {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- fixed decorative art, not a photo to optimize
-    <img className="recipe-card__christmas-hats" src="/images/christmas-hats.png" alt="" aria-hidden />
+    <img className="recipe-card__christmas-hats" src="/images/christmas-hats-inset.png" alt="" aria-hidden />
   );
 }
 
@@ -757,13 +763,14 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           ...(servesOn ? {} : { servings: undefined, yield: undefined }),
           ...(ovenOn ? {} : { ovenTemp: undefined }),
         };
-  const meta = metaBits(factsRecipe);
+  const meta = metaParts(factsRecipe);
   // "This text can be clicked and typed into." True for the active card at all
   // times now -- see `activeInlineEdit`.
   const canEdit = Boolean(inlineEdit);
   // "Show me what isn't here yet." Only ever true while the reveal is on.
   const showEmpty = canEdit && showEmptyFields;
-  const metaTime = formatRecipeTime(factsRecipe.totalTime || factsRecipe.cookTime || factsRecipe.prepTime) || "";
+  // A card's time has no label, so a write-in one (a space) shows nothing.
+  const metaTime = factTime(factsRecipe).trim();
   const metaServes = factsRecipe.servings ?? factsRecipe.yield;
   // The card's meta line while it is being edited: what is there, and a field
   // while one is open. A line with nothing in it is not drawn at all, not even
@@ -773,8 +780,14 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   // "+" menu instead (`addField`).
   const metaTimeShown = timeOn && (Boolean(metaTime) || editingNow({ kind: "cookTime" }));
   const metaServesShown = servesOn && (Boolean(metaServes) || editingNow({ kind: "servings" }));
-  const metaOven = formatOvenTemp(factsRecipe.ovenTemp);
+  const metaOven = factOven(factsRecipe);
   const metaOvenShown = ovenOn && (Boolean(metaOven) || editingNow({ kind: "ovenTemp" }));
+  // Contributor, Source and Category with something in them (or open to type
+  // in), and those of them the book prints on the time and servings' line.
+  const bylineFacts = bylineFields(fieldSwitches, cookbookMode).filter(
+    (field) => fieldValue(recipe, field) || editingNow({ kind: "field", field }),
+  );
+  const sameLineFacts = bylineFacts.filter((field) => onSameLine(fieldSwitches, field));
   // A recipe with no ingredients at all still gets a slot (an "Add ingredient"
   // prompt) so there is somewhere to start — otherwise an empty recipe could
   // never get past its first field.
@@ -1013,13 +1026,18 @@ export const RecipeCardFace = memo(function RecipeCardFace({
    * them edits them, apart from the value: renamed ("Makes"), or emptied to
    * leave the value alone. A removed label draws nothing, not even a gap, and
    * comes back from "+".
+   *
+   * A label is its own part (`element`) for the text bar, apart from its value:
+   * sizing "Contributor" left the name alone only once they were two parts
+   * (Amelia, 2026-12-15; lib/recipeCardLabelSizes.test.tsx).
    */
-  function factLabel(kind: RecipeLabelKind, className: string) {
+  function factLabel(kind: RecipeLabelKind, className: string, element: "facts-labels" | "byline-labels") {
     const target: RecipeCardEditTarget = { kind: "label", label: kind };
     const text = recipeLabel(recipe, kind);
     if (canEdit && inlineEdit && sameTarget(inlineEdit.editingTarget, target)) {
       return (
         <input
+          {...el(element)}
           ref={focusIfEditing(target)}
           className={`recipe-card__inline-input ${className} recipe-card__label-field`}
           dir="auto"
@@ -1036,6 +1054,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     const editable = canEdit && inlineEdit;
     return (
       <span
+        {...el(element)}
         className={`${className}${editable ? " recipe-card__label-editable" : ""}`}
         onClick={editable ? () => startEdit(target, text) : undefined}
       >
@@ -1048,7 +1067,8 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     if (!cookbookMode) return null;
     // A label while the card is being edited, so its label text hands the
     // click to the value field inside it.
-    const time = formatRecipeTime(factsRecipe.totalTime || factsRecipe.cookTime || factsRecipe.prepTime) || "";
+    // A value that is only a space prints its label alone (`WRITE_IN`).
+    const time = factTime(factsRecipe);
     const servings = factsRecipe.servings ?? factsRecipe.yield;
     // A fact with nothing in it is not drawn (see the meta line), except as
     // its field while the "+" menu has it open: the same field as editing
@@ -1056,12 +1076,12 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     // open as.
     const timeOpen = timeOn && editingNow({ kind: "cookTime" });
     const servingsOpen = servesOn && editingNow({ kind: "servings" });
-    const oven = formatOvenTemp(factsRecipe.ovenTemp);
+    const oven = factOven(factsRecipe);
     const ovenOpen = ovenOn && editingNow({ kind: "ovenTemp" });
-    if (!time && !timeOpen && !servings && !servingsOpen && !oven && !ovenOpen) return null;
+    if (!time && !timeOpen && !servings && !servingsOpen && !oven && !ovenOpen && sameLineFacts.length === 0) return null;
 
     return (
-      <div {...el("facts")} className="recipe-card__facts" aria-label="Recipe details">
+      <div className="recipe-card__facts" aria-label="Recipe details">
         {(time || timeOpen) && (
           // On the card being edited the label and the value are each their
           // own target (Amelia, 2026-11-21): "Cook time" renames or goes, the
@@ -1070,9 +1090,10 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             className={`recipe-card__fact ${canEdit && inlineEdit ? "recipe-card__fact--editable" : ""}`}
             data-reveal-only={time ? undefined : "true"}
           >
-            {factLabel("time", "recipe-card__fact-label")}
+            {factLabel("time", "recipe-card__fact-label", "facts-labels")}
             {canEdit && inlineEdit ? (
               <input
+                {...el("facts-values")}
                 ref={focusIfEditing({ kind: "cookTime" })}
                 className="recipe-card__inline-input recipe-card__fact-value"
                 dir="auto"
@@ -1094,7 +1115,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 onKeyDown={handleEditKeyDown}
               />
             ) : (
-              <strong className="recipe-card__fact-value">{time}</strong>
+              <strong {...el("facts-values")} {...writeIn(time)} className="recipe-card__fact-value">{time}</strong>
             )}
           </span>
         )}
@@ -1103,9 +1124,10 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             className={`recipe-card__fact ${canEdit && inlineEdit ? "recipe-card__fact--editable" : ""}`}
             data-reveal-only={servings ? undefined : "true"}
           >
-            {factLabel("servings", "recipe-card__fact-label")}
+            {factLabel("servings", "recipe-card__fact-label", "facts-labels")}
             {canEdit && inlineEdit ? (
               <input
+                {...el("facts-values")}
                 ref={focusIfEditing({ kind: "servings" })}
                 className="recipe-card__inline-input recipe-card__fact-value"
                 dir="auto"
@@ -1129,7 +1151,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 onKeyDown={handleEditKeyDown}
               />
             ) : (
-              <strong className="recipe-card__fact-value">{String(servings)}</strong>
+              <strong {...el("facts-values")} {...writeIn(servings)} className="recipe-card__fact-value">{String(servings)}</strong>
             )}
           </span>
         )}
@@ -1138,9 +1160,10 @@ export const RecipeCardFace = memo(function RecipeCardFace({
             className={`recipe-card__fact ${canEdit && inlineEdit ? "recipe-card__fact--editable" : ""}`}
             data-reveal-only={oven ? undefined : "true"}
           >
-            {factLabel("oven", "recipe-card__fact-label")}
+            {factLabel("oven", "recipe-card__fact-label", "facts-labels")}
             {canEdit && inlineEdit ? (
               <input
+                {...el("facts-values")}
                 ref={focusIfEditing({ kind: "ovenTemp" })}
                 className="recipe-card__inline-input recipe-card__fact-value"
                 dir="auto"
@@ -1153,10 +1176,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 onKeyDown={handleEditKeyDown}
               />
             ) : (
-              <strong className="recipe-card__fact-value">{oven}</strong>
+              <strong {...el("facts-values")} {...writeIn(oven)} className="recipe-card__fact-value">{oven}</strong>
             )}
           </span>
         )}
+        {sameLineFacts.map((field) => renderBylineFact(field, "facts"))}
       </div>
     );
   }
@@ -1207,46 +1231,84 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       behind the photo (a customer, 2026-12-07;
       e2e/byline-beside-photo.spec.ts). */
   function renderByline() {
-    const facts = bylineFields(fieldSwitches, cookbookMode).filter(
-      (field) => fieldValue(recipe, field) || editingNow({ kind: "field", field }),
-    );
+    const facts = bylineFacts.filter((field) => !onSameLine(fieldSwitches, field));
     if (facts.length === 0) return null;
     return (
-      <div {...el("byline")} className="recipe-card__facts recipe-card__byline">
-        {facts.map((field) => {
-          const target: RecipeCardEditTarget = { kind: "field", field };
-          const value = fieldValue(recipe, field);
-          return (
-            <span
-              key={field}
-              className={`recipe-card__fact ${canEdit && inlineEdit ? "recipe-card__fact--editable" : ""}`}
-            >
-              {factLabel(field, "recipe-card__fact-label")}
-              {inlineEdit && editingNow(target) ? (
-                <textarea
-                  ref={focusIfEditing(target)}
-                  className="recipe-card__inline-textarea recipe-card__fact-value"
-                  rows={1}
-                  dir="auto"
-                  value={inlineEdit.value}
-                  placeholder={`Add ${RECIPE_FIELDS[field].name.toLowerCase()}`}
-                  aria-label={RECIPE_FIELDS[field].name}
-                  onChange={(event) => inlineEdit.onValueChange(event.target.value)}
-                  onBlur={commitEdit}
-                  onKeyDown={handleEditKeyDown}
-                />
-              ) : (
-                <strong
-                  className="recipe-card__fact-value"
-                  onClick={canEdit ? (event) => startEdit(target, value, event) : undefined}
-                >
-                  {value}
-                </strong>
-              )}
-            </span>
-          );
-        })}
+      <div className="recipe-card__facts recipe-card__byline">
+        {facts.map((field) => renderBylineFact(field, "byline"))}
       </div>
+    );
+  }
+
+  /** A value left as a space (`WRITE_IN`): its label prints alone, and the
+      blank keeps room to click into and to write in by hand. */
+  function writeIn(value: unknown) {
+    return isWriteIn(value) ? { "data-write-in": "" } : {};
+  }
+
+  /**
+   * One of Contributor, Source and Category: on the byline's own line, or on
+   * the same line as the time and servings (`onSameLine`, Amelia 2026-12-15),
+   * where it takes that line's look and size: a cookbook's facts row, or a
+   * card's meta line ("45 min · Serves 8 · Contributor Grandma Jo"). Either
+   * way the line wraps, so a fact with no room beside the time drops under it.
+   */
+  function renderBylineFact(field: BylineField, on: "byline" | "facts" | "meta") {
+    const target: RecipeCardEditTarget = { kind: "field", field };
+    const value = fieldValue(recipe, field);
+    const labels = on === "byline" ? "byline-labels" : "facts-labels";
+    const values = on === "byline" ? "byline-values" : "facts-values";
+    const meta = on === "meta";
+    const editing = Boolean(inlineEdit && editingNow(target));
+    const valueNode =
+      inlineEdit && editing ? (
+        <textarea
+          {...el(values)}
+          ref={focusIfEditing(target)}
+          className={`recipe-card__inline-textarea ${meta ? "recipe-card__inline-input--meta" : "recipe-card__fact-value"}`}
+          rows={1}
+          dir="auto"
+          value={inlineEdit.value}
+          placeholder={`Add ${RECIPE_FIELDS[field].name.toLowerCase()}`}
+          aria-label={RECIPE_FIELDS[field].name}
+          onChange={(event) => inlineEdit.onValueChange(event.target.value)}
+          onBlur={commitEdit}
+          onKeyDown={handleEditKeyDown}
+        />
+      ) : meta ? (
+        <span {...el(values)} {...writeIn(value)} onClick={canEdit ? (event) => startEdit(target, value, event) : undefined}>
+          {value}
+        </span>
+      ) : (
+        <strong
+          {...el(values)}
+          {...writeIn(value)}
+          className="recipe-card__fact-value"
+          onClick={canEdit ? (event) => startEdit(target, value, event) : undefined}
+        >
+          {value}
+        </strong>
+      );
+    if (meta) {
+      const labelShown = recipeLabel(recipe, field) || editingNow({ kind: "label", label: field });
+      return (
+        <bdi key={field} className="recipe-card__meta-serves recipe-card__fact--byline">
+          {canEdit && inlineEdit
+            ? factLabel(field, "recipe-card__inline-input--meta recipe-card__meta-label", "facts-labels")
+            : recipeLabel(recipe, field) && <span {...el(labels)}>{recipeLabel(recipe, field)}</span>}
+          {labelShown ? " " : null}
+          {valueNode}
+        </bdi>
+      );
+    }
+    return (
+      <span
+        key={field}
+        className={`recipe-card__fact recipe-card__fact--byline ${canEdit && inlineEdit ? "recipe-card__fact--editable" : ""}`}
+      >
+        {factLabel(field, "recipe-card__fact-label", labels)}
+        {valueNode}
+      </span>
     );
   }
 
@@ -1262,8 +1324,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
    * be a section title. The open line is drawn on the face that has its
    * first piece, and its pieces on later faces step aside. A blank line just
    * made has no pieces yet, so it opens after the line before it (or before
-   * the line after it), and with no note at all, at the foot of the first
-   * face.
+   * the line after it). A note just opened from nothing opens on the face the
+   * page split gave its blank line (`OPEN_NOTE_KEY`): the front when it has
+   * room, else the face after it, never under a full front's footer.
    */
   function renderTail() {
     const here = new Set(tail ?? []);
@@ -1272,7 +1335,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     const target = inlineEdit?.editingTarget;
     const editing =
       canEdit && inlineEdit && target && (target.kind === "noteLine" || target.kind === "noteSection") ? target : null;
+    const opening = allPieces.length === 0 && tailFields(recipe, fieldSwitches, cookbookMode)[0] === OPEN_NOTE_KEY;
     const hostsLine = (line: number): boolean => {
+      if (opening) return here.has(OPEN_NOTE_KEY);
       const own = allPieces.filter((piece) => piece.paragraph === line);
       if (own.length > 0) return here.has(own[0].key);
       const before = allPieces.filter((piece) => piece.paragraph < line).pop();
@@ -1284,6 +1349,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     const editHere = editing ? hostsLine(editing.index) : false;
     const first = allPieces[0];
     const startsHere =
+      here.has(OPEN_NOTE_KEY) ||
       (first !== undefined && here.has(first.key) && !(editing && editing.index === first.paragraph && !editHere)) ||
       (editHere && (first === undefined || editing!.index <= first.paragraph));
     // "Notes" where they start; "Notes (continued)" on a face they carry on to,
@@ -1307,7 +1373,6 @@ export const RecipeCardFace = memo(function RecipeCardFace({
       rows.set(piece.paragraph, [...(rows.get(piece.paragraph) ?? []), piece]);
     }
     if (editing && editHere) rows.set(editing.index, rows.get(editing.index) ?? []);
-    if (rows.size === 0) return null;
     const order = Array.from(rows.keys()).sort((a, b) => a - b);
 
     // Listed, each line of the note is an item. Its marker goes with its
@@ -1319,6 +1384,20 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     // ingredients' bullet (print.css), so a card has one list design.
     const list = listStyle(recipe, "note");
     const listClass = `recipe-card__tail-text${list ? ` recipe-card__tail-text--list recipe-card__tail-text--${list}` : ""}`;
+    // The blank line of a note just opened, where no one is typing in it (the
+    // measurer, or the face that isn't the open one): its room is held, so the
+    // page split places it as it places the open line, but nothing shows.
+    if (rows.size === 0) {
+      if (!here.has(OPEN_NOTE_KEY)) return null;
+      return (
+        <div className="recipe-card__tail" aria-hidden style={{ visibility: "hidden" }}>
+          {label}
+          <p className={listClass}>
+            <span className="recipe-card__tail-item">{"\u00a0"}</span>
+          </p>
+        </div>
+      );
+    }
     const numberOf = (line: number) =>
       allPieces.find((piece) => piece.paragraph === line)?.number ??
       allPieces.filter((piece) => piece.paragraph < line && !piece.heading).reduce((n, piece) => Math.max(n, piece.number), 0) + 1;
@@ -1955,10 +2034,11 @@ export const RecipeCardFace = memo(function RecipeCardFace({
               renderCookbookFacts()
             ) : canEdit &&
               inlineEdit &&
-              (metaTimeShown || metaServesShown || metaOvenShown) ? (
-              <p {...el("facts")} className="recipe-card__meta recipe-card__meta--editable-targets">
+              (metaTimeShown || metaServesShown || metaOvenShown || sameLineFacts.length > 0) ? (
+              <p className="recipe-card__meta recipe-card__meta--editable-targets">
                 {metaTimeShown && (
                   <input
+                    {...el("facts-values")}
                     ref={focusIfEditing({ kind: "cookTime" })}
                     className="recipe-card__inline-input recipe-card__inline-input--meta"
                     dir="auto"
@@ -1981,7 +2061,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                   />
                 )}
                 {metaTimeShown && metaServesShown && (
-                  <span aria-hidden data-reveal-only={metaTime && metaServes ? undefined : "true"}>
+                  <span {...el("facts-values")} aria-hidden data-reveal-only={metaTime && metaServes ? undefined : "true"}>
                     {" · "}
                   </span>
                 )}
@@ -1991,9 +2071,10 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                     ("Makes") or removed, leaving the bare count. */}
                 {metaServesShown && (
                   <span className="recipe-card__meta-serves">
-                    {factLabel("servings", "recipe-card__inline-input--meta recipe-card__meta-label")}
+                    {factLabel("servings", "recipe-card__inline-input--meta recipe-card__meta-label", "facts-labels")}
                     {recipeLabel(recipe, "servings") || editingNow({ kind: "label", label: "servings" }) ? " " : null}
                     <input
+                      {...el("facts-values")}
                       ref={focusIfEditing({ kind: "servings" })}
                       className="recipe-card__inline-input recipe-card__inline-input--meta"
                       dir="auto"
@@ -2020,6 +2101,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 )}
                 {(metaTimeShown || metaServesShown) && metaOvenShown && (
                   <span
+                    {...el("facts-values")}
                     aria-hidden
                     data-reveal-only={(metaTime || metaServes) && metaOven ? undefined : "true"}
                   >
@@ -2030,9 +2112,10 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                     its own, while only the temperature is typed here. */}
                 {metaOvenShown && (
                   <span className="recipe-card__meta-serves">
-                    {factLabel("oven", "recipe-card__inline-input--meta recipe-card__meta-label")}
+                    {factLabel("oven", "recipe-card__inline-input--meta recipe-card__meta-label", "facts-labels")}
                     {recipeLabel(recipe, "oven") || editingNow({ kind: "label", label: "oven" }) ? " " : null}
                     <input
+                      {...el("facts-values")}
                       ref={focusIfEditing({ kind: "ovenTemp" })}
                       className="recipe-card__inline-input recipe-card__inline-input--meta"
                       dir="auto"
@@ -2046,18 +2129,40 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                     />
                   </span>
                 )}
+                {sameLineFacts.map((field, index) => (
+                  <Fragment key={field}>
+                    {(metaTimeShown || metaServesShown || metaOvenShown || index > 0) && (
+                      <span {...el("facts-values")} aria-hidden>
+                        {" · "}
+                      </span>
+                    )}
+                    {renderBylineFact(field, "meta")}
+                  </Fragment>
+                ))}
               </p>
             ) : (
               // Each bit isolated, so "35 min" stays "35 min" on a right-to-left
               // card and only the order of the bits mirrors.
-              meta.length > 0 && (
-                <p {...el("facts")} className="recipe-card__meta">
+              (meta.length > 0 || sameLineFacts.length > 0) && (
+                <p className="recipe-card__meta">
                   {meta.map((bit, index) => (
-                    <Fragment key={bit}>
+                    <Fragment key={bit.value}>
                       {/* The dot stays with the bit before it, so a wrapped
                           line never starts with one. */}
-                      {index > 0 && "\u00a0· "}
-                      <bdi>{bit}</bdi>
+                      {index > 0 && <span {...el("facts-values")}>{"\u00a0· "}</span>}
+                      {/* "Serves" and "4" are sized apart, as they are while
+                          edited: the label is the labels' part. */}
+                      <bdi>
+                        {bit.label && <span {...el("facts-labels")}>{bit.label}</span>}
+                        {bit.label && " "}
+                        <span {...el("facts-values")} {...writeIn(bit.value)}>{bit.value}</span>
+                      </bdi>
+                    </Fragment>
+                  ))}
+                  {sameLineFacts.map((field, index) => (
+                    <Fragment key={field}>
+                      {(meta.length > 0 || index > 0) && <span {...el("facts-values")}>{"\u00a0· "}</span>}
+                      {renderBylineFact(field, "meta")}
                     </Fragment>
                   ))}
                 </p>

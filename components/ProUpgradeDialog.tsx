@@ -13,9 +13,10 @@ import {
   proDeclineAskedOnDevice,
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
-import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
+import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay, type RecipeStackPicture } from "@/lib/proUpgradeCopy";
 import { PRO_BENEFITS_SHORT, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_PRO_PART } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
+import { RecipeStackArt } from "@/components/RecipeStackArt";
 import {
   DEFAULT_PRO_CYCLE,
   PRO_PRICE_FALLBACKS,
@@ -89,7 +90,7 @@ export function ProUpgradeDialog({
   cookPilotUser,
   // The same words as `proUpgradeCopy`'s generic title, so the dialog reads
   // alike whether or not the caller passes copy of its own.
-  title = "Upgrade to RecipePrinter Pro",
+  title = GENERIC_COPY.title,
   body,
   highlights = GENERIC_COPY.highlights,
   ctaLabel = "Get Pro and continue",
@@ -109,6 +110,7 @@ export function ProUpgradeDialog({
   onSwitchPlan,
   atDownload = false,
   bookOnce,
+  stack,
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
@@ -179,6 +181,10 @@ export function ProUpgradeDialog({
       this book once at `price` (bought through `onFreeWay(freeWay)`) and
       Studio monthly. */
   bookOnce?: { price: string };
+  /** The cook's own recipes as the picture (`ProUpgradeCopy.stack`), in
+      place of `images`: on a computer where they'd be, and as a compact row
+      under the title on a phone, which has no picture otherwise. */
+  stack?: RecipeStackPicture;
 }) {
   const gift = variant === "gift";
   // The plan selected: what the plan cards price and the button buys.
@@ -231,6 +237,9 @@ export function ProUpgradeDialog({
         // "Get Studio and print".
         ctaLabel: /\bPro\b/.test(ctaLabel) ? ctaLabel.replace(/\bPro\b/, "Studio") : "Get Studio",
       };
+  // Their recipes stay the picture wherever the opening's picture would
+  // (Studio chosen over Pro words keeps it); a general door's follows the plan.
+  const viewStack = fromStart || !general ? stack : undefined;
   // One heading whichever plan is picked (Amelia, 2026-12-10): a general
   // door's names both plans; a feature's says what it's for, for both.
   const bothPlans = offer.plans.length > 1;
@@ -690,6 +699,9 @@ export function ProUpgradeDialog({
               shownTitle
             )}
           </h2>
+          {/* Their recipes, on a phone: the one picture a phone gets, kept
+              to a compact row so the sheet doesn't scroll for it. */}
+          {viewStack && !gift && <RecipeStackArt stack={viewStack} variant="row" className="sm:hidden" />}
           {shownBody && !saleTitle && !(planRows && bodyRestatesOffer) && (
             <p className="text-cp-body text-ink-soft">
               {shownBody}
@@ -915,7 +927,12 @@ export function ProUpgradeDialog({
           (2026-11-17): at a phone's width it was a strip too small to show
           anything, and it made the sheet scroll. After the text in the page so
           the dialog's first focus lands there, not on an arrow. */}
-      {!gift && <ProDialogArt images={view.images} className="hidden sm:block sm:w-[44%] sm:shrink-0" />}
+      {!gift &&
+        (viewStack ? (
+          <RecipeStackArt stack={viewStack} variant="panel" className="hidden sm:flex sm:w-[44%] sm:shrink-0" />
+        ) : (
+          <ProDialogArt images={view.images} className="hidden sm:block sm:w-[44%] sm:shrink-0" />
+        ))}
     </Dialog>
   );
 }

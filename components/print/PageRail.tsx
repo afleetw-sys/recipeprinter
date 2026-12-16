@@ -871,7 +871,7 @@ export function PageRail(props: PageRailProps) {
                       )
                       : "Add recipe"}
                 {multiRecipeAddLocked && (
-                  <ProBadge variant="inline" label={false} tooltip="Adding more recipes is Pro" />
+                  <ProBadge variant="inline" label={false} tooltip="Add more recipes with Pro" />
                 )}
               </button>
               {/* "Add chapter" is NOT here. This whole header only renders when

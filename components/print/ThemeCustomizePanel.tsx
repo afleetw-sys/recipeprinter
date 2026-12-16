@@ -524,7 +524,8 @@ const REPEATED_PARTS: Array<{
 }> = [
   RECIPE_PART("title", "Titles"),
   RECIPE_PART("notes", "Notes"),
-  RECIPE_PART("facts", "Time and servings"),
+  RECIPE_PART("facts-values", "Time and servings"),
+  RECIPE_PART("facts-labels", "Time and servings labels"),
   RECIPE_PART("source", "Source"),
   RECIPE_PART("ingredients-headings", "Ingredient headings"),
   RECIPE_PART("ingredients", "Ingredients"),

@@ -43,6 +43,8 @@ import { absoluteUrl, breadcrumbNode, howToNode } from "@/lib/seo";
 import { activePromoFor } from "@/lib/promos";
 import { PromoBanner } from "@/components/seo/PromoBanner";
 import { HeroImportTypes } from "@/components/seo/HeroImportTypes";
+import { GiveCookbookWays } from "@/components/seo/GiveCookbookWays";
+import { FeatureCards } from "@/components/seo/FeatureCards";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -234,6 +236,46 @@ export default async function SeoLandingPage({ params }: PageProps) {
       : []),
   ];
 
+  // The sell, before any explaining: finished books, why this and not
+  // another cookbook maker, and a customer's words. After the table on a
+  // comparison page, which is what that visitor came for; after the feature
+  // rows where a page asks (`proofAfterFeatures`).
+  const proof = (
+    <CookbookProof
+      slug={page.slug}
+      firstReason={page.proofFirstReason}
+      quoteOnly={page.proofQuoteOnly}
+      usedImages={[page.heroImage, ...(page.featureSections ?? []).map((f) => f.image ?? f.proof)]}
+    />
+  );
+
+  const guide = page.guideSteps && (
+    <section id={page.guideSteps.id} className="scroll-mt-24" aria-labelledby="guide-steps-heading">
+      <div id="guide-steps-heading">
+        <SectionHeading>{page.guideSteps.heading}</SectionHeading>
+      </div>
+      {page.guideSteps.intro && (
+        <p className="mt-cp-2 text-ink-soft text-cp-body leading-relaxed">
+          {page.guideSteps.intro}
+        </p>
+      )}
+      <div
+        className={`mt-cp-5 grid gap-cp-4 ${page.guideSteps.groups.length > 1 ? "sm:grid-cols-2" : "max-w-[40rem]"}`}
+      >
+        {page.guideSteps.groups.map((group) => (
+          <div key={group.title} className="rounded-2xl border border-line bg-card p-cp-5">
+            <h3 className="text-cp-body font-extrabold">{group.title}</h3>
+            <ol className="mt-cp-3 flex list-decimal flex-col gap-cp-1 pl-[1.25em] text-cp-body leading-relaxed marker:font-bold marker:text-ink-soft">
+              {group.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+
   const promo = activePromoFor(page.slug);
 
   const hubRow = page.hub && (
@@ -346,32 +388,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.guideSteps && (
-        <section id={page.guideSteps.id} className="scroll-mt-24" aria-labelledby="guide-steps-heading">
-          <div id="guide-steps-heading">
-            <SectionHeading>{page.guideSteps.heading}</SectionHeading>
-          </div>
-          {page.guideSteps.intro && (
-            <p className="mt-cp-2 max-w-[46rem] text-ink-soft text-cp-body leading-relaxed">
-              {page.guideSteps.intro}
-            </p>
-          )}
-          <div
-            className={`mt-cp-5 grid gap-cp-4 ${page.guideSteps.groups.length > 1 ? "sm:grid-cols-2" : "max-w-[40rem]"}`}
-          >
-            {page.guideSteps.groups.map((group) => (
-              <div key={group.title} className="rounded-2xl border border-line bg-card p-cp-5">
-                <h3 className="text-cp-body font-extrabold">{group.title}</h3>
-                <ol className="mt-cp-3 flex list-decimal flex-col gap-cp-1 pl-[1.25em] text-cp-body leading-relaxed marker:font-bold marker:text-ink-soft">
-                  {group.steps.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                </ol>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {!page.guideStepsAfterFeatures && guide}
 
       {page.hub && page.hubPlacement !== "bottom" && hubRow}
 
@@ -416,17 +433,21 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {/* The sell, before any explaining: finished books, why this and not
-          another cookbook maker, and a customer's words. After the table on
-          a comparison page, which is what that visitor came for. */}
-      {page.startsCookbook && (
-        <CookbookProof
-          slug={page.slug}
-          firstReason={page.proofFirstReason}
-          quoteOnly={page.proofQuoteOnly}
-          usedImages={[page.heroImage, ...(page.featureSections ?? []).map((f) => f.image ?? f.proof)]}
-        />
+      {page.occasions && (
+        <section aria-labelledby="occasions-heading">
+          <div id="occasions-heading">
+            <SectionHeading>{page.occasions.heading}</SectionHeading>
+          </div>
+          <div className="mt-cp-5">
+            <FeatureCards
+              items={page.occasions.items.map(({ links, ...item }) => ({ ...item, body: withLinks(item.body, links) }))}
+              columns={2}
+            />
+          </div>
+        </section>
       )}
+
+      {page.startsCookbook && !page.proofAfterFeatures && proof}
 
       {page.howTo && page.howTo.length > 0 && (
         <section aria-labelledby="howto-heading">
@@ -451,11 +472,17 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
+      {page.giveWays && <GiveCookbookWays images={page.giveWaysImages} />}
+
       {features.length > 0 && (
         <section aria-label="Features">
           <FeatureRows features={features} />
         </section>
       )}
+
+      {page.startsCookbook && page.proofAfterFeatures && proof}
+
+      {page.guideStepsAfterFeatures && guide}
 
       {/* Not on a cookbook page: its start button is in the hero and the
           header already, and a band holding the same button again added

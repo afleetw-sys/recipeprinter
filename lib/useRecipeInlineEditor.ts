@@ -14,7 +14,7 @@ import {
   noteLines,
   replaceNoteLine,
 } from "@/lib/noteLines";
-import { fieldValue } from "@/lib/recipeFields";
+import { fieldValue, storedFact } from "@/lib/recipeFields";
 import type {
   RecipeCardEditTarget,
   RecipeCardInlineEdit,
@@ -229,7 +229,8 @@ export function applyRecipeTargetEdit(
     // note keep their lines and formatting; Contributor, Source or Category is one
     // line. Emptied, the field is gone from the recipe and so from the card.
     const multiline = target.field === "description" || target.field === "note";
-    const stored = multiline ? (value.trim() ? value : undefined) : trimmed || undefined;
+    // A space alone keeps the label with a blank after it (`storedFact`).
+    const stored = multiline ? (value.trim() ? value : undefined) : storedFact(value);
     return printableRecipe({ ...recipe, [target.field]: stored });
   }
   if (target.kind === "cookTime") {
@@ -238,23 +239,24 @@ export function applyRecipeTargetEdit(
     // the field has to clear the third as well: an import that carried only a
     // prep time (or one beside its total) would otherwise fall through to it and
     // print a time the cook had just deleted, with nothing left to edit it away.
+    const time = storedFact(value);
     return printableRecipe({
       ...recipe,
-      cookTime: trimmed || undefined,
-      totalTime: trimmed || undefined,
+      cookTime: time,
+      totalTime: time,
       ...(trimmed ? {} : { prepTime: undefined }),
     });
   }
   if (target.kind === "servings") {
     return printableRecipe({
       ...recipe,
-      servings: trimmed || undefined,
+      servings: storedFact(value),
     });
   }
   if (target.kind === "ovenTemp") {
     return printableRecipe({
       ...recipe,
-      ovenTemp: formatOvenTemp(trimmed) || undefined,
+      ovenTemp: trimmed ? formatOvenTemp(trimmed) : storedFact(value),
     });
   }
   if (target.kind === "image") {

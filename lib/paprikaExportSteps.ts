@@ -9,30 +9,30 @@
  * Split by device because the menus differ: the Mac app exports from the menu
  * bar (File > Export…, confirmed by Amelia 2026-12-08 and in Paprika 4's own
  * menu), and offers the .paprikarecipes file or HTML. RecipePrinter opens both
- * (lib/paprikaHtmlImport.ts), so the steps don't make anyone choose. The
- * phone and tablet steps are still the in-app help's original wording;
- * TODO(paprika-export): Amelia to confirm them on iPhone.
+ * (lib/paprikaHtmlImport.ts), so the steps don't make anyone choose. Steps
+ * reworded by Amelia 2026-12-15 (Mac or Windows; phone via Settings).
  */
 export const PAPRIKA_EXPORT_GROUPS = [
   {
-    title: "On a Mac",
+    title: "On Mac or Windows",
     steps: [
-      "Open the Paprika app.",
-      "In the menu bar, choose File, then Export.",
-      "Pick either format, then save what it makes.",
+      "Open Paprika.",
+      "Go to File → Export.",
+      "Choose all recipes or a category.",
+      "Select Paprika Recipe Format and export.",
     ],
   },
   {
     title: "On iPhone, iPad or Android",
     steps: [
-      "Open the Paprika app.",
-      "Open the menu in the top left.",
+      "Open Paprika.",
       "Go to Settings.",
-      "Choose Export Recipes, then Export.",
+      "Select Export Recipes.",
+      "Choose your recipes and export in Paprika Recipe Format.",
     ],
   },
 ] as const;
 
 /** The same steps as one sentence, for a how-to step's text. */
 export const PAPRIKA_EXPORT_SENTENCE =
-  "In Paprika on a Mac, choose File, then Export. On a phone or tablet, open the menu in the top left, go to Settings, and choose Export Recipes, then Export.";
+  "In Paprika on a Mac or Windows, go to File, then Export. On iPhone, iPad or Android, go to Settings, then Export Recipes. Export in Paprika Recipe Format.";

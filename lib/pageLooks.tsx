@@ -83,21 +83,33 @@ function everyPageAddress(page: string): string | undefined {
 }
 
 /**
- * A recipe's time and servings ("facts") and its link ("source") were one
- * part, "details", until each got a size of its own. A book sized before then
- * still has "details": both read it until they have a size of their own, so
- * the book prints as it did, and the first change to either splits it
- * (`withElementStyle`). Nothing draws "details" any more.
+ * Parts that were one and are now several, oldest first. A book sized before
+ * the split still has the old name: each new part reads it until it has a
+ * size of its own, so the book prints as it did, and the first change to any
+ * of them splits it for good (`withElementStyle`). Nothing draws an old name.
+ *
+ * - "details" was a recipe's time and servings with its link, until each got
+ *   a size of its own ("facts", "source").
+ * - "facts" and "byline" were each a line's labels and values together, until
+ *   a label could be sized apart from its value (Amelia, 2026-12-15: sizing
+ *   "Contributor" sized the name with it). "details" splits into "facts"
+ *   first, so a book that old splits all the way down.
  */
-const LEGACY_DETAILS = "details";
-const FROM_DETAILS = ["facts", "source"] as const;
+const LEGACY_PARTS: ReadonlyArray<readonly [legacy: string, parts: readonly string[]]> = [
+  ["details", ["facts", "source"]],
+  ["facts", ["facts-values", "facts-labels"]],
+  ["byline", ["byline-values", "byline-labels"]],
+];
 
-function splitDetails(elements: PageElementStyles | undefined): PageElementStyles | undefined {
-  const details = elements?.[LEGACY_DETAILS];
-  if (!elements || !details) return elements;
-  const { [LEGACY_DETAILS]: _legacy, ...rest } = elements;
-  const split: PageElementStyles = { ...rest };
-  for (const name of FROM_DETAILS) split[name] = { ...details, ...rest[name] };
+function splitLegacy(elements: PageElementStyles | undefined): PageElementStyles | undefined {
+  let split = elements;
+  for (const [legacy, parts] of LEGACY_PARTS) {
+    const old = split?.[legacy];
+    if (!split || !old) continue;
+    const { [legacy]: _legacy, ...rest } = split;
+    split = { ...rest };
+    for (const name of parts) split[name] = { ...old, ...rest[name] };
+  }
   return split;
 }
 
@@ -106,9 +118,9 @@ function splitDetails(elements: PageElementStyles | undefined): PageElementStyle
     over every chapter's (`CHAPTERS_ADDRESS`). */
 export function pageElements(looks: PageLooks | undefined, page: string | undefined): PageElementStyles | undefined {
   if (!page) return undefined;
-  const own = splitDetails(looks?.[page]?.elements as PageElementStyles | undefined);
+  const own = splitLegacy(looks?.[page]?.elements as PageElementStyles | undefined);
   const address = everyPageAddress(page);
-  const everyPage = address ? splitDetails(looks?.[address]?.elements as PageElementStyles | undefined) : undefined;
+  const everyPage = address ? splitLegacy(looks?.[address]?.elements as PageElementStyles | undefined) : undefined;
   if (!everyPage) return own;
   const merged: PageElementStyles = { ...everyPage };
   for (const [name, style] of Object.entries(own ?? {})) merged[name] = { ...merged[name], ...style };
@@ -120,7 +132,7 @@ export function pageElements(looks: PageLooks | undefined, page: string | undefi
 /** Only the page's own sizes, without the book-wide ones under them: what
     the text bar shows as the page's choice. */
 export function ownPageElements(looks: PageLooks | undefined, page: string | undefined): PageElementStyles | undefined {
-  return page ? splitDetails(looks?.[page]?.elements as PageElementStyles | undefined) : undefined;
+  return page ? splitLegacy(looks?.[page]?.elements as PageElementStyles | undefined) : undefined;
 }
 
 
@@ -143,11 +155,9 @@ export function withElementStyle(
   patch: { [K in keyof ElementStyle]?: ElementStyle[K] | undefined },
 ): PageLooks | undefined {
   const stored = looks?.[page] ?? {};
-  // A size from before the link and the time had their own: split it first,
-  // so changing one leaves the other where it was.
-  const look = (FROM_DETAILS as readonly string[]).includes(element)
-    ? { ...stored, elements: splitDetails(stored.elements as PageElementStyles | undefined) }
-    : stored;
+  // A size from before its parts had their own (LEGACY_PARTS): split it
+  // first, so changing one leaves the others where they were.
+  const look = stored.elements ? { ...stored, elements: splitLegacy(stored.elements as PageElementStyles) } : stored;
   const merged: Record<string, unknown> = { ...(look.elements?.[element] ?? {}) };
   for (const [key, value] of Object.entries(patch)) {
     if (value === undefined) delete merged[key];

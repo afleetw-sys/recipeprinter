@@ -72,7 +72,7 @@ const STUDIO_FAQS = [
   },
   {
     question: "What's the difference between Pro and Studio?",
-    answer: `Pro is for everyday recipe printing: ${PRO_INCLUDES_PHRASE}. Studio is everything in Pro, plus the full cookbook designer: ${STUDIO_INCLUDES_PHRASE}, with as many cookbooks as you like and print-ready PDFs that are yours to keep.`,
+    answer: `Pro is for faster, personalized printing: ${PRO_INCLUDES_PHRASE}. Studio is everything in Pro, plus the full cookbook designer: ${STUDIO_INCLUDES_PHRASE}, with as many cookbooks as you like and print-ready PDFs that are yours to keep.`,
   },
   {
     question: "Can I subscribe to Studio just to make one cookbook?",
@@ -114,7 +114,7 @@ const FAQS = STUDIO_LIVE ? STUDIO_FAQS : [
   },
   {
     question: "What's the difference between Pro and a cookbook?",
-    answer: `Pro is a subscription for everyday printing: 4×6 cards, premium themes, and a way to print several recipes at once. You can preview a cookbook with up to ${FREE_COOKBOOK_RECIPES} recipes free; ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more recipes. You don't need Pro to buy one, and Pro members get ${COOKBOOK_PRO_DISCOUNT_PERCENT}% off their first cookbook.`,
+    answer: `Pro is a subscription for faster, personalized printing: 4×6 cards, premium themes, and a way to print several recipes at once. You can preview a cookbook with up to ${FREE_COOKBOOK_RECIPES} recipes free; ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more recipes. You don't need Pro to buy one, and Pro members get ${COOKBOOK_PRO_DISCOUNT_PERCENT}% off their first cookbook.`,
   },
   {
     question: "Do I need an account?",

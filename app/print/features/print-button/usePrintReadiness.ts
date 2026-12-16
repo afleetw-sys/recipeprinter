@@ -15,6 +15,7 @@ import { NavItem } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
 import { usePageDialogsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore } from "@/app/print/state/stores";
 import { postPrintPrompt, type PostPrintAction } from "@/lib/purchaseAccess";
+import { recordFinishedPrint } from "@/lib/soloPrintCount";
 
 /** Above this many pages a recipe-card deck keeps drawing only the pages near
     the reader, like a cookbook, instead of the whole deck up front. */
@@ -180,6 +181,9 @@ export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLa
   usePrintOutputStore().onPrintClosedRef.current = () => {
     const postPrintAction = postPrintActionRef.current;
     postPrintActionRef.current = "donate";
+    // A card print of one recipe counts toward Add more's "Print the rest
+    // all at once" (lib/soloPrintCount).
+    if (!cookbookMode) recordFinishedPrint(items);
     const prompt = postPrintPrompt(postPrintAction, !shouldShowPostPrintDialog());
     if (cookbookMode || !prompt) return;
     offerFeedbackDialog(150);

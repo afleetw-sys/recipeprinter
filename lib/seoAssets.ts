@@ -119,7 +119,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     width: 2400,
     height: 1436,
     alt:
-      "A Paprika export file opened in RecipePrinter, with its 37 recipes listed with their photos, ready to pick and print.",
+      "A Paprika export file opened in RecipePrinter, with its 327 recipes listed with their photos, ready to pick and print.",
   },
   "multi-recipes": {
     src: "/images/multi-recipes.png",
@@ -141,6 +141,15 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     height: 1436,
     alt:
       "A printed spiral-bound cookbook open to a recipe, with the two files it was printed from: the pages and the cover.",
+  },
+  // The cookbook welcome's Contents step, widened onto the flat backdrop
+  // (cookbook-welcome-chapters-desktop.jpg): the contents page and page
+  // numbers RecipePrinter makes.
+  "cookbook-contents": {
+    src: "/images/cookbook-contents-flat.jpg",
+    width: 2400,
+    height: 1436,
+    alt: "A cookbook's contents page listing Breads, Mains and Desserts with their page numbers, beside the chapter list being reordered.",
   },
   "organize-cookbook": {
     src: "/images/cookbook-organize-flat.jpg",
@@ -214,6 +223,14 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     width: 1235,
     height: 926,
     alt: "A printed spiral-bound cookbook titled Our Family Cookbook, its cover a grid of home-cooked dishes, lying on a wood and marble table.",
+  },
+  // A printed Christmas cookbook gift card hung on a lit tree (Amelia's
+  // photo, 2026-12-14).
+  "gift-card-on-tree": {
+    src: "/images/gift-card-on-tree.jpg",
+    width: 2000,
+    height: 1333,
+    alt: "A printed RecipePrinter cookbook gift card for Grandma Rose from the Delgado family, hanging on a lit Christmas tree.",
   },
   "cookbook-cover": {
     src: "/images/cookbook-printed-cover.jpg",
