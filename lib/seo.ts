@@ -246,7 +246,6 @@ export function pageMetadata({
 
 /** The sections /faq is split into, in page order. */
 export type FaqGroup =
-  | "compare"
   | "start"
   | "cards"
   | "printing"
@@ -271,35 +270,23 @@ export interface FaqItem {
    * plain prose Google may quote, not as prose with a link list stapled on.
    */
   guides?: string[];
-  /**
-   * Which section this sits under on /faq. "compare" is the one question
-   * drawn as the Cookbook / Pro side-by-side near the top of the page rather
-   * than as a card: customers kept mixing the two purchases up (Amelia,
-   * 2026-11-19), and a paragraph buried in a list didn't stop that.
-   */
+  /** Which section this sits under on /faq. */
   group: FaqGroup;
 }
 
 /** Section headings on /faq, and the short label each has in the jump list. */
-export const FAQ_GROUPS: { id: Exclude<FaqGroup, "compare">; heading: string; nav: string }[] = [
+export const FAQ_GROUPS: { id: FaqGroup; heading: string; nav: string }[] = [
   { id: "start", heading: "Getting started and importing", nav: "Getting started" },
   { id: "cards", heading: "Recipe cards", nav: "Recipe cards" },
   { id: "printing", heading: "Printing and PDFs", nav: "Printing and PDFs" },
   { id: "cookbooks", heading: "Cookbooks", nav: "Cookbooks" },
-  { id: "pro", heading: "RecipePrinter Pro", nav: "Pro" },
+  { id: "pro", heading: STUDIO_LIVE ? "Pro and Studio" : "RecipePrinter Pro", nav: STUDIO_LIVE ? "Pro and Studio" : "Pro" },
   { id: "account", heading: "Account, privacy and billing", nav: "Account and billing" },
   { id: "about", heading: "About RecipePrinter", nav: "About" },
 ];
 
 
 const FAQ_BEFORE_STUDIO: FaqItem[] = [
-  // ── Cookbook or Pro ──
-  {
-    question: "Cookbook or Pro: which do I need?",
-    group: "compare",
-    answer: `Printing one full-page recipe at a time is free. A cookbook is for making one book: a cover, chapters, a table of contents and page numbers, with every theme and Customize theme included inside that book. It's ${COOKBOOK_PRICE_FALLBACK} per cookbook, and each cookbook is its own purchase. RecipePrinter Pro is a subscription for recipe cards: print several recipes at once, unlimited imports, 4×6 cards, every theme, Customize theme, no "Printed with RecipePrinter" line, and ${COOKBOOK_PRO_DISCOUNT_PERCENT}% off your first cookbook. It's ${PRO_PRICE_SENTENCE}. Pro doesn't unlock a cookbook, and a cookbook doesn't add Pro to your recipe cards.`,
-  },
-
   // ── Getting started and importing ──
   {
     // Was two questions with one answer between them: "How do I print a recipe
@@ -497,6 +484,11 @@ const FAQ_BEFORE_STUDIO: FaqItem[] = [
 
   // ── RecipePrinter Pro ──
   {
+    question: "Cookbook or Pro: which do I need?",
+    group: "pro",
+    answer: `Printing one full-page recipe at a time is free. A cookbook is for making one book: a cover, chapters, a table of contents and page numbers, with every theme and Customize theme included inside that book. It's ${COOKBOOK_PRICE_FALLBACK} per cookbook, and each cookbook is its own purchase. RecipePrinter Pro is a subscription for recipe cards: print several recipes at once, unlimited imports, 4×6 cards, every theme, Customize theme, no "Printed with RecipePrinter" line, and ${COOKBOOK_PRO_DISCOUNT_PERCENT}% off your first cookbook. It's ${PRO_PRICE_SENTENCE}. Pro doesn't unlock a cookbook, and a cookbook doesn't add Pro to your recipe cards.`,
+  },
+  {
     // The same benefits, in the same order, as PRO_BENEFITS in
     // lib/planBenefits.ts.
     question: "What does RecipePrinter Pro include?",
@@ -577,8 +569,8 @@ const STUDIO_FAQ_CHANGES: Record<string, Omit<FaqItem, "group" | "links"> | null
     answer: `Yes. You get ${FREE_IMPORTS_PER_WINDOW} free recipe imports every ${FREE_IMPORT_WINDOW_DAYS} days, with no account required, and you can edit and print full-page recipes, one at a time, in ${FREE_THEMES_PHRASE}, as often as you like. You can also start a cookbook and see your recipes as its pages. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) and Studio (${STUDIO_PRICE_SENTENCE}) are optional, and Studio includes everything in Pro.`,
   },
   "Cookbook or Pro: which do I need?": {
-    question: "Pro or Studio: which do I need?",
-    answer: `Printing one full-page recipe at a time is free. RecipePrinter Pro is for recipe cards: ${PRO_SHORT_PHRASE}, ${PRO_PRICE_SENTENCE}. RecipePrinter Studio is for cookbooks: ${STUDIO_INCLUDES_PHRASE}, ${STUDIO_PRICE_SENTENCE}. Studio includes everything in Pro. ${STUDIO_MONTHLY_PROMISE}`,
+    question: "Do I need Pro or Studio?",
+    answer: `Not to print one full-page recipe at a time. That's free. Pro is for faster, personalized printing. It adds ${PRO_SHORT_PHRASE}, for ${PRO_PRICE_SENTENCE}. Studio is for making a cookbook, and it includes everything in Pro. It adds ${STUDIO_INCLUDES_PHRASE}, for ${STUDIO_PRICE_SENTENCE}. ${STUDIO_MONTHLY_PROMISE}`,
   },
   "How much does a cookbook cost?": {
     question: "How much does a cookbook cost?",
