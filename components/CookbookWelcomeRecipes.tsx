@@ -280,19 +280,17 @@ export function useWelcomeRecipes({
     }
     return (
       <div className="cookbook-tour__recipes">
-        <div className="cookbook-tour__importer">
-          <SavedRecipesContext.Provider value={config.savedSource}>
-            <ImportPanel
-              items={config.items}
-              initialMode={config.lastSource}
-              showAllModes
-              // The step's own words introduce it; a cursor in the field would
-              // pull a phone's keyboard over them.
-              autoFocusUrl={false}
-              {...handlers!}
-            />
-          </SavedRecipesContext.Provider>
-        </div>
+        <SavedRecipesContext.Provider value={config.savedSource}>
+          <ImportPanel
+            items={config.items}
+            initialMode={config.lastSource}
+            showAllModes
+            // The step's own words introduce it; a cursor in the field would
+            // pull a phone's keyboard over them.
+            autoFocusUrl={false}
+            {...handlers!}
+          />
+        </SavedRecipesContext.Provider>
         {bookSummaries.length > 0 && (
           <div className="cookbook-tour__in-book">
             <RecipeSourceList
