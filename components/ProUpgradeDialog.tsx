@@ -727,8 +727,13 @@ export function ProUpgradeDialog({
               it, below. */}
           {studioOnly ? (
             // Sized like the plan cards it stands in for (globals.css, "Compact density").
+            // On a phone the switch comes after the plan (Amelia, 2026-12-16):
+            // between the title and the card it read as the first thing to
+            // decide.
             <div className="flex flex-col gap-cp-3 [container:plan-choice_/_inline-size]">
-              <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
+              <div className="max-[639.98px]:order-last">
+                <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
+              </div>
               {(() => {
                 const { amount, note, onSale } = planPrice("studio");
                 return (
@@ -911,11 +916,12 @@ export function ProUpgradeDialog({
       </div>
       {/* The picture (Amelia, 2026-11-16): on the right since 2026-12-10, after
           Canva's (it was the left half), on a computer, for
-          every step so the dialog never changes size. None on a phone
-          (2026-11-17): at a phone's width it was a strip too small to show
-          anything, and it made the sheet scroll. After the text in the page so
-          the dialog's first focus lands there, not on an arrow. */}
-      {!gift && <ProDialogArt images={view.images} className="hidden sm:block sm:w-[44%] sm:shrink-0" />}
+          every step so the dialog never changes size. On a phone a short band
+          across the top of the sheet (Amelia, 2026-12-16: bring the pictures
+          back, shorter; it had been left out since 2026-11-17). After the text
+          in the page so the dialog's first focus lands there, not on an
+          arrow; `order-first` draws it on top. */}
+      {!gift && <ProDialogArt images={view.images} className="order-first h-[160px] shrink-0 sm:order-none sm:h-auto sm:w-[44%]" />}
     </Dialog>
   );
 }
