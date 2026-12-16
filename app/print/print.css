@@ -4985,16 +4985,22 @@ textarea.recipe-page-fields__input {
     width: 38px;
     height: 38px;
     border-color: transparent;
-    border-radius: 10px;
+    /* Any fill (a pressed or open button's grey, the crown's gold, the
+       signed-in avatar) is drawn at 28px inside the 38px target, the logo's
+       size, so none of them reads a size up from the others (Amelia,
+       2026-12-16). */
+    padding: var(--cp-space-1);
+    background-clip: content-box;
+    border-radius: 12px;
   }
   .recipe-mobile-topbar .rp-history-button {
-    background: transparent;
+    background-color: transparent;
   }
   .recipe-mobile-topbar .icon-button:hover:not(:disabled) {
     border-color: transparent;
   }
   .recipe-mobile-topbar .rp-history-button:hover:not(:disabled) {
-    background: var(--cp-surface-strong);
+    background-color: var(--cp-surface-strong);
   }
   .recipe-mobile-topbar .icon-button svg {
     width: 20px;
@@ -5007,12 +5013,9 @@ textarea.recipe-page-fields__input {
     width: 18px;
     height: 18px;
   }
-  /* Signed in, the initials' fill at 28px inside the target, as in every
-     other page's bar (globals.css, `.rp-avatar--signed-in`). */
+  /* Signed in, the initials at caption size in their 28px fill, as in
+     every other page's bar (globals.css, `.rp-avatar--signed-in`). */
   .recipe-mobile-topbar .rp-avatar--signed-in {
-    padding: var(--cp-space-1);
-    background-clip: content-box;
-    border-radius: 12px;
     font-size: var(--cp-fs-caption);
   }
   .recipe-mobile-topbar .rp-account-box:has(.rp-avatar--signed-in) .rp-usage-badge {

@@ -2077,13 +2077,17 @@
     }
     /* Signed in, the initials' fill is drawn at 28px inside the 38px target,
        the size the bar's glyphs read at: filling the whole target it looked
-       a size up from every other button (Amelia, 2026-12-16). The usage
+       a size up from every other button (Amelia, 2026-12-16), and so is the
+       crown's gold on hover. The usage
        badge moves in with it, to stay on its corner. /print's phone bar does
        the same (print.css). */
-    .rp-site-header .rp-avatar--signed-in {
+    .rp-site-header .rp-avatar--signed-in,
+    .rp-site-header .rp-upgrade-collapsible {
       padding: var(--cp-space-1);
       background-clip: content-box;
       border-radius: 12px;
+    }
+    .rp-site-header .rp-avatar--signed-in {
       font-size: var(--cp-fs-caption);
     }
     .rp-site-header .rp-account-box:has(.rp-avatar--signed-in) .rp-usage-badge {
@@ -2156,12 +2160,12 @@
       padding: 0;
       border-color: transparent;
       border-radius: 10px;
-      background: transparent;
+      background-color: transparent;
       box-shadow: none;
     }
     .rp-upgrade-collapsible:hover:not(:disabled) {
       border-color: transparent;
-      background: var(--cp-premium-soft);
+      background-color: var(--cp-premium-soft);
     }
     .rp-upgrade-collapsible svg {
       width: 20px;
