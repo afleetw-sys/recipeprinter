@@ -3549,7 +3549,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     h1: "Make a cookbook from your Paprika recipes",
     anchor: "Make a cookbook from Paprika recipes",
     lede:
-      "Turn hundreds of Paprika recipes into a personalized cookbook without the work of typing or formatting them yourself. Simply import, personalize and print.",
+      "Turn hundreds of Paprika recipes into your own personalized cookbook. RecipePrinter automatically imports your recipes and takes care of the page layouts for you.",
     howToHeading: "How to turn Paprika recipes into a cookbook",
     howTo: [
       { name: "Export your recipes", text: "Export your Paprika collection using the instructions below." },
