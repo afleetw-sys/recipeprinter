@@ -3535,10 +3535,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // Every start button opens the new book's Add recipes on the Paprika
     // export, with no other app in it.
     cookbookStartQuery: "?add=paprika",
-    proofFirstReason: {
-      title: "No retyping.",
-      text: "Your Paprika export comes in as finished recipes, and you can add links, screenshots, or handwritten cards alongside them.",
-    },
+    proofQuoteOnly: true,
     title: "Make a Cookbook from Your Paprika Recipes | RecipePrinter",
     description:
       "Turn your Paprika recipe collection into a personalized printed cookbook. Automatically import your recipes and photos, customize your book and download a print-ready PDF.",
