@@ -482,6 +482,41 @@ export async function collectProjectPhotoUrls(project: ProjectPhotos): Promise<s
   return urls;
 }
 
+/** Whether this page can still read a browser-local image. A `data:` URL is
+    its own bytes; a `blob:` URL from an earlier document reads as nothing
+    ("TypeError: Load failed" on iPhone Safari), and nothing ever will. */
+async function canReadLocalImage(url: string): Promise<boolean> {
+  if (!url.startsWith("blob:")) return true;
+  try {
+    await (await fetch(url)).blob();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The book without its dead `blob:` links: photos that already vanished with
+ * the page that made them, wherever in the book they sit. A list loses the
+ * entry; a single slot is left empty, which is what the editor already shows.
+ *
+ * For the export, which used to refuse the whole book over them, on every
+ * press, with "check your connection" (2026-12-16: five of them in a saved
+ * book). Live local photos are kept, so a real upload failure still refuses.
+ */
+export async function dropDeadLocalPhotos<T extends ProjectPhotos>(project: T): Promise<T> {
+  const readable = new Map<string, Promise<boolean>>();
+  return mapProjectPhotoUrls(project, async (url) => {
+    if (!url.startsWith("blob:")) return url;
+    let check = readable.get(url);
+    if (!check) {
+      check = canReadLocalImage(url);
+      readable.set(url, check);
+    }
+    return (await check) ? url : undefined;
+  });
+}
+
 /**
  * How one image URL becomes a durable one.
  *

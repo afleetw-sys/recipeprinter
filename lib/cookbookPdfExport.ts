@@ -306,13 +306,16 @@ export interface PreparedCookbookPages {
  */
 async function materializeBookPhotos(project: PrintProject): Promise<PrintProject> {
   try {
-    const { collectProjectPhotoUrls, hasAccountSession, materializeProjectPhotos } = await import(
-      "@/lib/photoStorage"
-    );
+    const { collectProjectPhotoUrls, dropDeadLocalPhotos, hasAccountSession, materializeProjectPhotos } =
+      await import("@/lib/photoStorage");
     // Signed out, the export route answers with its sign-in prompt whatever
     // the photos are, so nothing is uploaded for a render that will not run:
     // only an account ever stores a photo.
     if (!hasAccountSession()) return project;
+    // A `blob:` link saved by an earlier visit points at nothing, and no retry
+    // changes that: the photo is gone, so the book exports without it rather
+    // than not at all (see `dropDeadLocalPhotos`).
+    project = await dropDeadLocalPhotos(project);
     // The renderer is on a server and fetches every image by URL, so a chapter
     // collage or a hero's photo history left holding `blob:` strings renders as
     // a hole in the printed book. Same field list as the save — see
