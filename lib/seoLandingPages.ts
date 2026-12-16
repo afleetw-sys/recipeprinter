@@ -3583,7 +3583,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "Your recipes are already written. We'll do the rest.",
-        image: "print-cookbook",
+        image: "cookbook-contents",
         body:
           "RecipePrinter automatically lays out your recipes and creates your table of contents and page numbers, saving you hours of work even with a large recipe collection.",
       },

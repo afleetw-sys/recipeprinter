@@ -142,6 +142,15 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     alt:
       "A printed spiral-bound cookbook open to a recipe, with the two files it was printed from: the pages and the cover.",
   },
+  // The cookbook welcome's Contents step, widened onto the flat backdrop
+  // (cookbook-welcome-chapters-desktop.jpg): the contents page and page
+  // numbers RecipePrinter makes.
+  "cookbook-contents": {
+    src: "/images/cookbook-contents-flat.jpg",
+    width: 2400,
+    height: 1436,
+    alt: "A cookbook's contents page listing Breads, Mains and Desserts with their page numbers, beside the chapter list being reordered.",
+  },
   "organize-cookbook": {
     src: "/images/cookbook-organize-flat.jpg",
     width: 2400,
