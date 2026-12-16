@@ -36,7 +36,7 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
       {/* On a phone, See how it works stacks under Start a cookbook, the two
           the same width (Amelia, 2026-12-16), rather than wrapping when the
           row runs out. */}
-      <section aria-label="Start a cookbook" className="flex flex-wrap items-center justify-center gap-cp-2 max-[820px]:flex-col max-[820px]:items-stretch">
+      <section aria-label="Start a cookbook" className="flex flex-wrap items-center justify-center gap-cp-2 max-[820px]:flex-col max-[820px]:items-stretch max-[820px]:gap-cp-3">
         <button
           type="button"
           className="btn btn-primary"

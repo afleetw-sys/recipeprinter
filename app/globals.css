@@ -929,6 +929,11 @@
   font-size: var(--cp-fs-caption);
   line-height: 1.4;
 }
+/* The Studio-only dialog's summary card: what Studio adds leads, a size up
+   from the Pro it includes (Amelia, 2026-12-16). */
+.plan-choice__card--summary .plan-choice__list li {
+  font-size: var(--cp-fs-small);
+}
 
 /* Compact density: a card no wider than a phone (the cards stacked in a
    sheet, or a narrow window). Same parts in the same order, with the
@@ -2663,6 +2668,13 @@
     padding-top: var(--cp-space-4);
     border-top: 1px solid var(--cp-line);
   }
+  /* No rule on a phone (Amelia, 2026-12-16): straight under the button. */
+  @media (max-width: 639.98px) {
+    .plan-fine-print {
+      padding-top: 0;
+      border-top: 0;
+    }
+  }
   .plan-pick {
     display: flex;
     flex-direction: column;
@@ -2926,6 +2938,24 @@
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-caption);
     font-weight: 500;
+  }
+  /* A size down inside a plan card, under its name (the Studio dialog on a
+     phone, Amelia, 2026-12-16), so it reads as part of the price rather than
+     a control of its own. */
+  .billing-toggle--small {
+    gap: var(--cp-space-1);
+    font-size: var(--cp-fs-caption);
+  }
+  .billing-toggle--small .control-switch {
+    width: 24px;
+    height: 14px;
+  }
+  .billing-toggle--small .control-switch__knob {
+    width: 10px;
+    height: 10px;
+  }
+  .billing-toggle--small .control-switch[aria-checked="true"] .control-switch__knob {
+    transform: translateX(10px);
   }
   /* A track round every option, not only the picked one (Amelia,
      2026-12-10): the plan pickers' Yearly / Monthly. */
