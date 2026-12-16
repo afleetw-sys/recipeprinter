@@ -3632,7 +3632,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Where can I get my cookbook printed?",
         answer:
-          "You can print your cookbook at home, take it to a local print shop or use an online book printing service. RecipePrinter provides the print-ready PDF rather than printing and shipping the book itself.",
+          "You can print your cookbook at home, take it to a local print shop or use an online book printing service. RecipePrinter provides the print-ready PDF.",
         links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
       },
       {
