@@ -105,10 +105,8 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
       // Print and download stop on a lock the dialog can clear (features/upgrade).
       revertable: proUpgradeTrigger === "print_button" || proUpgradeTrigger === "download_button",
       ...freeWays,
-      // The picture of their own recipes, and "Print all 3 recipes at once".
-      recipes: (items ?? []).flatMap((item) =>
-        item.recipe ? [{ title: item.recipe.title || item.title, image: item.recipe.image || undefined }] : [],
-      ),
+      // For "Print all 3 recipes at once".
+      recipes: (items ?? []).flatMap((item) => (item.recipe ? [{ title: item.recipe.title || item.title }] : [])),
       printedOneAtATime: printedAtOpen,
       customized: [
         accent !== null && "accent color",

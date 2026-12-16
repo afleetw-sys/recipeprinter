@@ -7,7 +7,6 @@ import {
   REMOVE_BRANDING_TRIGGER,
   forBothPlans,
   proUpgradeCopy,
-  recipeStackPicture,
 } from "@/lib/proUpgradeCopy";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 
@@ -139,42 +138,6 @@ describe("proUpgradeCopy", () => {
       // Said for both plans, it doesn't name Pro alone.
       expect(forBothPlans(copy.body)).not.toMatch(/\bPro\b/);
     }
-  });
-
-  test("Add more and a print of several recipes picture the cook's own recipes", () => {
-    const recipes = [
-      { title: "Teriyaki Salmon Bowls", image: "https://example.com/salmon.jpg" },
-      { title: "Bread" },
-      { title: "Soup", image: "" },
-      { title: "Pie" },
-      { title: "Cake" },
-      { title: "Tea" },
-    ];
-    const addMore = proUpgradeCopy(["multi_recipe"], "add_more_recipes", null, null, { recipes }).stack!;
-    expect(addMore.kind).toBe("add_more");
-    expect(addMore.recipes).toEqual([recipes[0]]);
-    expect(addMore.openSlots).toBe(3);
-    expect(addMore.alt).toContain("Teriyaki Salmon Bowls");
-
-    const several = proUpgradeCopy(["multi_recipe"], "print_button", null, null, { recipes }).stack!;
-    expect(several.kind).toBe("several");
-    expect(several.recipes.map((recipe) => recipe.title)).toEqual(["Teriyaki Salmon Bowls", "Bread", "Soup", "Pie"]);
-    expect(several.more).toBe(2);
-    expect(several.openSlots).toBe(0);
-    for (const title of ["Teriyaki Salmon Bowls", "Bread", "Soup", "Pie"]) expect(several.alt).toContain(title);
-    // An empty photo is no photo.
-    expect(several.recipes[2].image).toBeUndefined();
-
-    // Other locks, several locks at once, and a job with nothing named keep the stock picture.
-    expect(proUpgradeCopy(["card_size"], "print_button", null, null, { recipes }).stack).toBeUndefined();
-    expect(proUpgradeCopy(["theme", "multi_recipe"], "print_button", null, null, { recipes }).stack).toBeUndefined();
-    expect(recipeStackPicture("add_more_recipes", [{ title: "  " }])).toBeUndefined();
-  });
-
-  test("with no photo, the picture is the recipe's title alone", () => {
-    const stack = recipeStackPicture("add_more_recipes", [{ title: "Tomato Soup" }])!;
-    expect(stack.recipes).toEqual([{ title: "Tomato Soup" }]);
-    expect(stack.alt).toContain("Tomato Soup");
   });
 });
 
