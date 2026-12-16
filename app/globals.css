@@ -696,6 +696,19 @@
   background: transparent;
   box-shadow: none;
 }
+/* Inside the white dialog, things set apart are filled with the page
+   colour rather than outlined (Amelia, 2026-12-16). The field keeps an
+   edge for focus only. */
+.cookbook-tour__recipes .field {
+  border-color: transparent;
+  background: var(--cp-page);
+}
+.cookbook-tour__recipes .field:focus {
+  background: var(--cp-page);
+}
+.cookbook-tour__recipes .field:focus-visible {
+  border-color: var(--cp-accent);
+}
 /* The four ways in on one row once the dialog has the room; a phone keeps
    the 2×2 grid. */
 @media (min-width: 640px) {
@@ -740,9 +753,13 @@
   align-items: center;
   gap: var(--cp-space-3);
   padding: var(--cp-space-3) var(--cp-space-4);
-  border-style: dashed;
+  border-color: transparent;
+  background: var(--cp-page);
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
+}
+.cookbook-tour__picked--empty .cookbook-tour__picked-icon {
+  background: var(--cp-card);
 }
 .cookbook-tour__picked--loading {
   display: flex;
