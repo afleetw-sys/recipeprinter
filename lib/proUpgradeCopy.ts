@@ -75,8 +75,7 @@ export interface ProLockDetail {
   reusable?: boolean;
   /** Out of imports in a cookbook with nothing to reuse: the example cookbook. */
   exampleBook?: boolean;
-  /** The recipes in this job, in order, for the dialog's picture of them
-      (`recipeStackPicture`) and the count in "Print all 3 recipes at once". */
+  /** The recipes in this job, for the count in "Print all 3 recipes at once". */
   recipes?: StackRecipe[];
   /** How many different recipes this tab has printed or downloaded one at a
       time today (lib/soloPrintCount.ts), read when the dialog opened. From 2,
@@ -84,10 +83,9 @@ export interface ProLockDetail {
   printedOneAtATime?: number;
 }
 
-/** One recipe in the dialog's picture: its title, and its photo if it has one. */
+/** One recipe in this job. */
 export interface StackRecipe {
   title: string;
-  image?: string;
 }
 
 /** Add more names the cook's own run of one-at-a-time prints from this many
@@ -362,61 +360,6 @@ const ALL_DIALOG_IMAGES: ProDialogImage[] = [
   PRO_DIALOG_IMAGES.photo,
 ];
 
-/**
- * The cook's own recipes as the dialog's picture, in the style of the stock
- * "several recipes" mockup it replaces: the "+ Add more recipes" button over
- * a numbered stack (Amelia, 2026-12-15). Add more shows the recipe on screen
- * with room for three more; a print stopped on several recipes shows its
- * first four and how many more.
- */
-export interface RecipeStackPicture {
-  kind: "add_more" | "several";
-  backdrop: string;
-  /** Numbered from 1, in the job's order. */
-  recipes: StackRecipe[];
-  /** Dashed "Your next recipe" slots after the recipes (Add more). */
-  openSlots: number;
-  /** "+{more} more" after the recipes shown (several). */
-  more: number;
-  alt: string;
-}
-
-/** How many recipes the picture shows by name. */
-const STACK_SHOWN = 4;
-
-export function recipeStackPicture(trigger: string, recipes: StackRecipe[]): RecipeStackPicture | undefined {
-  const named = recipes
-    .map((recipe) => ({ title: recipe.title.trim(), ...(recipe.image?.trim() ? { image: recipe.image.trim() } : {}) }))
-    .filter((recipe) => recipe.title);
-  if (named.length === 0) return undefined;
-  if (trigger === "add_more_recipes") {
-    const first = named[0];
-    return {
-      kind: "add_more",
-      backdrop: DIALOG_BACKDROP,
-      recipes: [first],
-      openSlots: STACK_SHOWN - 1,
-      more: 0,
-      alt: `Your recipe ${first.title}, with room for more`,
-    };
-  }
-  const shown = named.slice(0, STACK_SHOWN);
-  const more = named.length - shown.length;
-  const titles = shown.map((recipe) => recipe.title);
-  return {
-    kind: "several",
-    backdrop: DIALOG_BACKDROP,
-    recipes: shown,
-    openSlots: 0,
-    more,
-    alt: `Your recipes in one print: ${more ? `${titles.join(", ")} and ${more} more` : listOf(titles)}`,
-  };
-}
-
-function optionalStack(stack: RecipeStackPicture | undefined): Pick<ProUpgradeCopy, "stack"> {
-  return stack ? { stack } : {};
-}
-
 export interface ProUpgradeCopy {
   title: string;
   /** A sentence or two under the title, when the title alone would leave a
@@ -447,9 +390,6 @@ export interface ProUpgradeCopy {
       buying this book once at `price` and Studio (lib/studioUpgradeCopy
       bookOrStudioCopy), with no picture. */
   bookOnce?: { price: string };
-  /** The cook's own recipes as the picture (`RecipeStackArt`), in place of
-      `images`: Add more and a print stopped on several recipes. */
-  stack?: RecipeStackPicture;
 }
 
 export const GENERIC_COPY: ProUpgradeCopy = {
@@ -586,9 +526,6 @@ export function proUpgradeCopy(
             : "Get Pro and continue",
     listHeading: single ? ALSO_GET : PRO_INCLUDES,
     images: reasons.map((reason) => IMAGE_BY_REASON[reason]).filter((image, i, all) => all.indexOf(image) === i),
-    // Their own recipes in place of the stock picture, for Add more and a
-    // print or download stopped on several recipes alone.
-    ...(single === "multi_recipe" ? optionalStack(recipeStackPicture(trigger, detail.recipes ?? [])) : {}),
   };
 }
 
