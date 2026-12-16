@@ -51,7 +51,7 @@ const ROW_CLASS =
  * 2026-11-30: softer than the solid fill). The same colours on the button and
  * at the top of the menu, where it is a size smaller (2026-12-01).
  */
-const SIGNED_IN_AVATAR_CLASS = "border border-transparent bg-brand-100 font-bold tracking-tight text-brand";
+const SIGNED_IN_AVATAR_CLASS = "rp-avatar--signed-in border border-transparent bg-brand-100 font-bold tracking-tight text-brand";
 
 /** A hairline between groups of rows. */
 const GROUP_CLASS = "mt-cp-1 border-t border-line pt-cp-1";
