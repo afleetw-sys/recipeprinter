@@ -56,7 +56,7 @@ export async function addFirstRecipe(page: Page, link: string = LINK): Promise<v
   }
   await field.fill(link);
   await field.press("Enter");
-  await tour.getByRole("button", { name: "Open my cookbook" }).click();
+  await tour.getByRole("button", { name: "Add 1 recipe" }).click();
   await expect(tour).toHaveCount(0);
 }
 

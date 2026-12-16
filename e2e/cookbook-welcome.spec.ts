@@ -19,9 +19,9 @@ test("the new-cookbook welcome imports the first recipes into the book", async (
   const field = tour.getByPlaceholder("Paste a recipe link");
   await field.fill(LINK);
   await field.press("Enter");
-  await expect(tour.getByRole("heading", { name: "In your cookbook (1)" })).toBeVisible();
+  await expect(tour.getByRole("heading", { name: "Your recipes (1)" })).toBeVisible();
   await expect(tour.getByRole("checkbox", { name: `Don't add ${RECIPE_TITLE}` })).toBeVisible();
-  await tour.getByRole("button", { name: "Open my cookbook" }).click();
+  await tour.getByRole("button", { name: "Add 1 recipe" }).click();
   await expect(tour).toHaveCount(0);
   // In the book, once: the contents page names it. (The rail's thumbnail of
   // that page draws a second copy of the list.)

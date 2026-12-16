@@ -675,6 +675,13 @@
   background: transparent;
   box-shadow: none;
 }
+/* The four ways in on one row once the dialog has the room; a phone keeps
+   the 2×2 grid. */
+@media (min-width: 640px) {
+  .cookbook-tour__recipes .mode-toggle.mode-toggle--expanded {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 .cookbook-tour__loading {
   display: flex;
   align-items: center;
