@@ -83,17 +83,17 @@ export function HomeSubhead() {
     No heading: the titles carry it. Each title stays on one line (Amelia,
     2026-12-14): the longest wants about 14 of its own em, so in three
     columns its size follows the row's width (2.2cqi) below 1.1rem.
-    On a phone the photos are smaller and ranged left (below). */
+    On a phone they run the full width of the column, not bleeding past it,
+    with more room between the cards (Amelia, 2026-12-16: overwhelming
+    edge to edge and close together). */
 export function HomeHighlights() {
   const { kind } = useHomeKind();
   return (
-    <ul key={kind} className="-mx-3 grid gap-cp-6 [container-type:inline-size] md:grid-cols-3 md:gap-cp-5 lg:mx-0" aria-label="What RecipePrinter does">
+    <ul key={kind} className="grid gap-12 [container-type:inline-size] md:-mx-3 md:grid-cols-3 md:gap-cp-5 lg:mx-0" aria-label="What RecipePrinter does">
       {HOME_HIGHLIGHTS[kind].map(({ title, body, src, alt }) => (
         <li key={title} className="flex flex-col gap-cp-2">
-          {/* On a phone, smaller and against the left edge, not the full
-              width (Amelia, 2026-12-16): 60% at 4:3, the desktop's shape. */}
-          <div className="relative aspect-[4/3] w-3/5 md:w-auto overflow-hidden rounded-2xl bg-line">
-            <Image src={src} alt={alt} fill sizes="(max-width: 767px) 56vw, 320px" className="object-cover" />
+          <div className="relative aspect-[16/9] md:aspect-[4/3] overflow-hidden rounded-2xl bg-line">
+            <Image src={src} alt={alt} fill sizes="(max-width: 767px) 92vw, 320px" className="object-cover" />
           </div>
           <h3 className="mt-cp-2 whitespace-nowrap text-[min(1.1rem,7cqi)] font-extrabold leading-tight tracking-[-0.02em] md:text-[min(1.1rem,2.2cqi)]">{title}</h3>
           <p className="text-cp-body leading-relaxed text-ink-soft">{body}</p>
@@ -215,7 +215,9 @@ export function HomeKindTabs({ variant = "hero" }: {
         Print recipes
       </button>
       <button type="button" role="tab" aria-selected={kind === "cookbook"} onClick={() => choose("cookbook")} onPointerEnter={preloadCookbookDemo} onPointerDown={preloadCookbookDemo} onFocus={preloadCookbookDemo} className={tabClass(kind === "cookbook")}>
-        Make a cookbook
+        {/* "Make cookbooks" in the phone's bar (Amelia, 2026-12-16), beside
+            "Print recipes": two plural verbs, read as a pair. */}
+        {variant === "bar" ? "Make cookbooks" : "Make a cookbook"}
       </button>
     </div>
   );
