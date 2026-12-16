@@ -5130,6 +5130,16 @@ textarea.recipe-page-fields__input {
     background: var(--cp-surface-strong-hover);
   }
 
+  /* A cookbook's Add recipes: the page's main action, so `.btn-primary`'s
+     fill and its pressed shade rather than the grey tile. */
+  .recipe-mobile-toolbar__btn--primary {
+    background: var(--cp-ink);
+    color: var(--cp-card);
+  }
+  .recipe-mobile-toolbar__btn--primary:active {
+    background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
+  }
+
   .recipe-mobile-toolbar__btn-icon {
     position: relative;
     /* The tile's 80px floor, less its padding (see `min-width` above). The
