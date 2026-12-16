@@ -168,7 +168,7 @@ function WhichDoINeed() {
             <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
             <h3 className="text-cp-h2 font-extrabold text-ink">RecipePrinter Pro</h3>
           </div>
-          <p className="mt-cp-2 text-cp-body font-bold text-ink">For everyday recipe cards</p>
+          <p className="mt-cp-2 text-cp-body font-bold text-ink">For faster, personalized printing</p>
           <p className="text-cp-small text-ink-soft">
             <PriceText>{`${PRO_PRICE_SENTENCE}. Cancel any time.`}</PriceText>
           </p>
