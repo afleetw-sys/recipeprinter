@@ -3623,7 +3623,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I add recipes that aren't in Paprika?",
         answer:
-          "Yes! You can also import recipes from websites, social media, screenshots, photos and handwritten recipe cards.",
+          "Yes! You can also import recipes from websites, social media, screenshots, photos and handwritten recipe cards to the same cookbook.",
       },
       {
         question: "How much does it cost to make a cookbook?",
