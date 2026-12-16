@@ -16,7 +16,8 @@ import {
 import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay, type RecipeStackPicture } from "@/lib/proUpgradeCopy";
 import { PRO_BENEFITS_SHORT, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_PRO_PART } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
-import { RecipeStackArt } from "@/components/RecipeStackArt";
+import dynamic from "next/dynamic";
+import { retryChunkLoad } from "@/lib/retryChunkLoad";
 import {
   DEFAULT_PRO_CYCLE,
   PRO_PRICE_FALLBACKS,
@@ -82,6 +83,14 @@ const DECLINE_REASONS: { reason: ProDeclineReason; label: string }[] = [
  * the first opening of this dialog on a browser, and it is asked once per
  * person ever (lib/proDeclineAsked.ts).
  */
+/** The cook's own recipes as the picture: only Add more and a print of
+    several recipes draw it, so it loads when one of them opens rather than
+    with every page that can open this dialog (/print's bundle budget). */
+const RecipeStackArt = dynamic(
+  () => retryChunkLoad(() => import("@/components/RecipeStackArt")).then((mod) => mod.RecipeStackArt),
+  { ssr: false },
+);
+
 export function ProUpgradeDialog({
   onClose,
   onChoose,
