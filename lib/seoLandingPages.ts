@@ -3594,7 +3594,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Give your favorite recipes a place in your kitchen",
         image: "bound-cookbook",
         body:
-          "Keep using Paprika to save and organize your recipes while having a printed cookbook of your favorites to cook from at home. You can even print extra copies for friends and family who are always asking for your recipes.",
+          "There's something nice about having a cookbook filled with recipes you already know and love. Keep using Paprika as you always have and make a printed cookbook of the recipes you come back to most.",
       },
     ],
     faqHeading: "Questions about making a cookbook from Paprika",
