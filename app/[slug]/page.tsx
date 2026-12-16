@@ -236,6 +236,19 @@ export default async function SeoLandingPage({ params }: PageProps) {
       : []),
   ];
 
+  // The sell, before any explaining: finished books, why this and not
+  // another cookbook maker, and a customer's words. After the table on a
+  // comparison page, which is what that visitor came for; after the feature
+  // rows where a page asks (`proofAfterFeatures`).
+  const proof = (
+    <CookbookProof
+      slug={page.slug}
+      firstReason={page.proofFirstReason}
+      quoteOnly={page.proofQuoteOnly}
+      usedImages={[page.heroImage, ...(page.featureSections ?? []).map((f) => f.image ?? f.proof)]}
+    />
+  );
+
   const promo = activePromoFor(page.slug);
 
   const hubRow = page.hub && (
@@ -432,17 +445,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {/* The sell, before any explaining: finished books, why this and not
-          another cookbook maker, and a customer's words. After the table on
-          a comparison page, which is what that visitor came for. */}
-      {page.startsCookbook && (
-        <CookbookProof
-          slug={page.slug}
-          firstReason={page.proofFirstReason}
-          quoteOnly={page.proofQuoteOnly}
-          usedImages={[page.heroImage, ...(page.featureSections ?? []).map((f) => f.image ?? f.proof)]}
-        />
-      )}
+      {page.startsCookbook && !page.proofAfterFeatures && proof}
 
       {page.howTo && page.howTo.length > 0 && (
         <section aria-labelledby="howto-heading">
@@ -474,6 +477,8 @@ export default async function SeoLandingPage({ params }: PageProps) {
           <FeatureRows features={features} />
         </section>
       )}
+
+      {page.startsCookbook && page.proofAfterFeatures && proof}
 
       {/* Not on a cookbook page: its start button is in the hero and the
           header already, and a band holding the same button again added
