@@ -1,0 +1,367 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ImportTab, QueueItem } from "@/types/recipe";
+import { ImportPanel } from "@/components/ImportPanel";
+import { RecipeSourceList } from "@/components/import/RecipeSourceList";
+import { SavedRecipesContext, useSavedRecipeRows, type SavedRecipesSourceConfig } from "@/components/import/SavedRecipesSource";
+import { BookIcon, CheckIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
+import { filterImportSummaries } from "@/lib/importSummary";
+import { copiesOfLibraryRows } from "@/lib/recipeLibrary";
+import { isRecipeEntry } from "@/lib/bookPages";
+import { track } from "@/lib/analytics";
+import {
+  chosenIds,
+  toggleAllUnticked,
+  toggleUnticked,
+  welcomeRecipeStep,
+  type WelcomeRecipeStep,
+} from "@/lib/welcomeRecipes";
+
+/**
+ * What the welcome's last step needs from the page: the book it is filling and
+ * the same ways in the Add dialog has (app/print/features/add/AddRecipePane),
+ * so an import here is an import there, limits, duplicate checks and all.
+ */
+export interface WelcomeRecipesConfig {
+  /** Null signed out: saved recipes are this browser's own imports. */
+  uid: string | null;
+  /** Sign-in has settled, so a signed-in cook's saved recipes can be read. */
+  authReady: boolean;
+  /** The new book, left out of the saved recipes. */
+  currentProjectId: string | null;
+  /** The book's own items: what is in it, and what is still importing. */
+  items: QueueItem[];
+  /** Adds copies of saved recipes. Copies are never counted as imports, and an
+      edit to one never reaches the recipe it came from. Answers how many went in. */
+  onAddSaved: (copies: QueueItem[]) => Promise<number>;
+  onAddUrl: (url: string) => void;
+  onAddImageFiles: (files: File[], label: string) => void;
+  onAddText: (text: string) => void;
+  onAddReadyRecipes: (recipes: QueueItem[]) => number | Promise<number>;
+  lastSource: ImportTab;
+  onSourceUsed: (source: ImportTab) => void;
+  /** The Apps tab's RecipePrinter tile, as the Add dialog has it. */
+  savedSource: SavedRecipesSourceConfig | null;
+}
+
+/** How the step ended, for the page and `cookbook_onboarding_*`. */
+export type WelcomeRecipesOutcome =
+  | { via: "picked"; recipeStep: "pick"; savedCount: number; picked: number }
+  | { via: "imported"; recipeStep: "import" }
+  | { via: "skip"; recipeStep: "pick"; savedCount: number }
+  | { via: "later"; recipeStep: "import" };
+
+/** Past this many saved recipes the list gets a search box. */
+const SEARCH_FROM = 8;
+
+/**
+ * The welcome's last step: "Start with your recipes" for a cook who has
+ * imported before, "Let's add your recipes" for one who hasn't (Amelia,
+ * 2026-12-16). Its state lives here rather than inside the dialog's panel, so
+ * it survives the welcome stepping aside for a dialog an import opens (a link
+ * that found several recipes, the upgrade dialog) and coming back.
+ *
+ * `active` is the welcome being open; `shown` is this step on screen.
+ */
+export function useWelcomeRecipes({
+  config,
+  active,
+  shown,
+  shownVia,
+  onDone,
+}: {
+  config?: WelcomeRecipesConfig;
+  active: boolean;
+  shown: boolean;
+  /** How the cook reached the step, for `cookbook_tour_step`. */
+  shownVia: "next" | "swipe" | "key";
+  onDone: (outcome: WelcomeRecipesOutcome) => void;
+}) {
+  const items = useMemo(() => config?.items ?? [], [config?.items]);
+  const { rows, addedIds, error, settled } = useSavedRecipeRows({
+    uid: config?.uid ?? null,
+    currentProjectId: config?.currentProjectId ?? null,
+    items,
+    // Read from the first step on, so the list is usually ready by the last,
+    // and not before sign-in has said whose recipes to read.
+    enabled: active && Boolean(config?.authReady),
+  });
+  const decided = welcomeRecipeStep({
+    authReady: Boolean(config?.authReady),
+    settled,
+    failed: Boolean(error),
+    savedCount: rows.length,
+  });
+  // Fixed the first time the step shows, for the rest of this welcome. An
+  // import made here becomes a saved recipe (lib/recipeLibrary keeps every
+  // import), so deciding again would turn "Let's add your recipes" into a list
+  // of the recipe just added.
+  const [version, setVersion] = useState<WelcomeRecipeStep | null>(null);
+  const [unticked, setUnticked] = useState<Set<string>>(() => new Set());
+  const [queryText, setQueryText] = useState("");
+  const [committing, setCommitting] = useState(false);
+  const [commitError, setCommitError] = useState<string | null>(null);
+  const finished = useRef(false);
+  // Set in the same tick as the press, so a second press before the busy
+  // state draws is still refused.
+  const adding = useRef(false);
+
+  // Every opening is a new welcome.
+  useEffect(() => {
+    if (!active) return;
+    setVersion(null);
+    setUnticked(new Set());
+    setQueryText("");
+    setCommitError(null);
+    finished.current = false;
+  }, [active]);
+
+  useEffect(() => {
+    if (!shown || version !== null || decided === "loading") return;
+    setVersion(decided);
+    track("cookbook_tour_step", {
+      step: 3,
+      via: shownVia,
+      recipeStep: decided,
+      ...(decided === "pick" ? { savedCount: rows.length } : {}),
+    });
+  }, [shown, version, decided, rows.length, shownVia]);
+
+  const recipesInBook = items.filter(isRecipeEntry);
+  const ids = rows.map((row) => row.queueId);
+  const chosen = chosenIds(ids, unticked, addedIds);
+  const chosenSet = new Set(chosen);
+  const visibleRows = filterImportSummaries(rows, queryText);
+  const visibleIds = visibleRows.map((row) => row.queueId);
+  const allVisibleChosen = visibleIds.filter((id) => !addedIds.has(id)).every((id) => chosenSet.has(id));
+
+  function finish(outcome: WelcomeRecipesOutcome) {
+    if (finished.current) return;
+    finished.current = true;
+    onDone(outcome);
+  }
+
+  /** Once only: a second press, or Back and here again, never adds twice. */
+  async function addChosen() {
+    if (!config || adding.current || finished.current) return;
+    const picked = rows.filter((row) => chosenSet.has(row.queueId));
+    if (picked.length === 0) {
+      finish({ via: "skip", recipeStep: "pick", savedCount: rows.length });
+      return;
+    }
+    adding.current = true;
+    setCommitting(true);
+    setCommitError(null);
+    try {
+      const added = await config.onAddSaved(copiesOfLibraryRows(picked.map((entry) => entry.row)));
+      finish({ via: "picked", recipeStep: "pick", savedCount: rows.length, picked: added });
+    } catch {
+      setCommitError("We couldn't add those recipes. Please try again.");
+    } finally {
+      adding.current = false;
+      setCommitting(false);
+    }
+  }
+
+  /* Which way in, for `recipe_import_submitted`, the same as the Add dialog. */
+  const handlers = config && {
+    onAddUrl: (url: string) => {
+      track("recipe_import_submitted", { surface: "welcome", source: "url" });
+      config.onSourceUsed("url");
+      config.onAddUrl(url);
+    },
+    onAddImageFiles: (files: File[], label: string) => {
+      track("recipe_import_submitted", { surface: "welcome", source: "image" });
+      config.onSourceUsed("image");
+      config.onAddImageFiles(files, label);
+    },
+    onAddText: (text: string) => {
+      track("recipe_import_submitted", { surface: "welcome", source: "text" });
+      config.onSourceUsed("text");
+      config.onAddText(text);
+    },
+    onAddReadyRecipes: (recipes: QueueItem[]) => {
+      if (recipes.length > 0) {
+        track("recipe_import_submitted", { surface: "welcome", source: recipes[0]!.method });
+        config.onSourceUsed("apps");
+      }
+      return config.onAddReadyRecipes(recipes);
+    },
+  };
+
+  const shownVersion = version ?? (decided === "loading" ? null : decided);
+
+  function renderWords() {
+    if (shownVersion === "pick") {
+      return {
+        title: "Start with your recipes",
+        body: "Choose which recipes you'd like to include in your cookbook. You can always add or remove recipes later.",
+      };
+    }
+    if (shownVersion === "import") {
+      return {
+        title: "Let's add your recipes",
+        body: "Add your favorite recipes to get your cookbook started. You can always add more later.",
+      };
+    }
+    // Not yet known which: a title true of both.
+    return { title: "Your recipes", body: "" };
+  }
+
+  function renderBody() {
+    if (!config) return null;
+    if (shownVersion === null) {
+      return (
+        <div className="cookbook-tour__loading" role="status">
+          <SpinnerIcon size={ICON_SIZE.lg} />
+          Finding your recipes…
+        </div>
+      );
+    }
+    if (shownVersion === "pick") {
+      return (
+        <div className="cookbook-tour__recipes">
+          <RecipeSourceList
+            heading="Your recipes"
+            countLabel={`(${rows.length})`}
+            summaries={visibleRows}
+            showMeta={false}
+            addedIds={addedIds}
+            selectedIds={chosenSet}
+            allSelectableSelected={allVisibleChosen}
+            onToggle={(row) => {
+              if (addedIds.has(row.queueId)) return;
+              setUnticked((current) => toggleUnticked(current, row.queueId));
+            }}
+            onToggleAll={() => setUnticked((current) => toggleAllUnticked(current, visibleIds, addedIds))}
+            onCommit={() => void addChosen()}
+            commitLabel=""
+            hideCommit
+            committing={committing}
+            queryText={queryText}
+            onQueryChange={setQueryText}
+            searchable={rows.length > SEARCH_FROM}
+            searchId="welcome-recipe-search"
+            searchLabel="Search your recipes"
+            fallbackIcon={BookIcon}
+          />
+          {commitError && (
+            <p className="field-error mt-cp-3" role="alert">
+              {commitError}
+            </p>
+          )}
+        </div>
+      );
+    }
+    return (
+      <div className="cookbook-tour__recipes">
+        <p className="cookbook-tour__note cookbook-tour__note--lead">
+          Add them one at a time, or bring a whole collection in from Apps.
+        </p>
+        <SavedRecipesContext.Provider value={config.savedSource}>
+          <ImportPanel
+            items={config.items}
+            initialMode={config.lastSource}
+            showAllModes
+            // The step's own words introduce it; a cursor in the field would
+            // pull a phone's keyboard over them.
+            autoFocusUrl={false}
+            {...handlers!}
+          />
+        </SavedRecipesContext.Provider>
+        {recipesInBook.length > 0 && <InYourBook items={recipesInBook} />}
+      </div>
+    );
+  }
+
+  function renderActions() {
+    if (!config) return null;
+    if (shownVersion === "pick") {
+      return (
+        <>
+          {chosen.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-ghost cookbook-tour__skip"
+              disabled={committing}
+              onClick={() => finish({ via: "skip", recipeStep: "pick", savedCount: rows.length })}
+            >
+              Start empty
+            </button>
+          )}
+          <button type="button" className="btn btn-primary cookbook-tour__start" disabled={committing} onClick={() => void addChosen()}>
+            {committing && <SpinnerIcon size={ICON_SIZE.md} />}
+            {chosen.length === 0
+              ? "Start with an empty cookbook"
+              : chosen.length === 1
+                ? "Add 1 recipe"
+                : `Add ${chosen.length} recipes`}
+          </button>
+        </>
+      );
+    }
+    if (shownVersion === "import") {
+      return recipesInBook.length > 0 ? (
+        <button
+          type="button"
+          className="btn btn-primary cookbook-tour__start"
+          onClick={() => finish({ via: "imported", recipeStep: "import" })}
+        >
+          Open my cookbook
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="btn btn-secondary cookbook-tour__start"
+          onClick={() => finish({ via: "later", recipeStep: "import" })}
+        >
+          Add recipes later
+        </button>
+      );
+    }
+    return (
+      <button type="button" className="btn btn-ghost cookbook-tour__start" onClick={() => finish({ via: "later", recipeStep: "import" })}>
+        Add recipes later
+      </button>
+    );
+  }
+
+  /** `version`: the step's version once the cook has seen it, for reports. */
+  return { version, renderWords, renderBody, renderActions };
+}
+
+/**
+ * What the book holds so far, newest first, each with how its import is
+ * going: the reassurance that a link pasted here went somewhere, and the
+ * reason to press Open my cookbook rather than keep going.
+ */
+function InYourBook({ items }: { items: QueueItem[] }) {
+  const ready = items.filter((item) => item.status === "ready").length;
+  const newestFirst = [...items].reverse();
+  return (
+    <section className="cookbook-tour__in-book" aria-label="In your cookbook">
+      <h3 className="field-label mb-0" role="status">
+        {ready === 1 ? "1 recipe in your cookbook" : `${ready} recipes in your cookbook`}
+      </h3>
+      <ul>
+        {newestFirst.map((item) => (
+          <li key={item.id} className={item.status === "error" ? "is-failed" : undefined}>
+            {item.status === "parsing" ? (
+              <SpinnerIcon size={ICON_SIZE.sm} className="shrink-0" aria-hidden />
+            ) : item.status === "ready" ? (
+              <CheckIcon size={ICON_SIZE.sm} className="shrink-0" aria-hidden />
+            ) : null}
+            <span className="cookbook-tour__in-book-title">
+              {item.status === "parsing"
+                ? `Importing ${item.title || item.source}…`
+                : item.status === "error"
+                  ? `We couldn't import ${item.title || item.source}. You can try again in your cookbook.`
+                  : item.title}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

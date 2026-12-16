@@ -11,6 +11,7 @@ import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { track } from "@/lib/analytics";
 import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
 import { STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
+import { useWelcomeRecipes, type WelcomeRecipesConfig, type WelcomeRecipesOutcome } from "@/components/CookbookWelcomeRecipes";
 
 // The cookbook's own rule, stated before the first recipe so the cap is never
 // a surprise. Always shown under the price, which is what says the preview is
@@ -40,11 +41,13 @@ const PICTURE = {
 const pictureSrc = (name: string, size: keyof typeof PICTURE) => `/images/cookbook-welcome-${name}-${size}.jpg`;
 
 /**
- * What they'll get, one picture at a time, then the price (Amelia,
- * 2026-11-17). The old dialog listed four jobs and the price over an empty
- * book, and about four in ten people who saw it left without doing anything
- * (half on phones). Each step is a result, not a chore, and the price comes
- * last, after the book has been shown.
+ * What they'll get, one picture at a time (Amelia, 2026-11-17), then their
+ * recipes into the book (2026-12-16). Each step is a result, not a chore.
+ *
+ * Organizing and designing were two steps; they are one now, with step 2's
+ * picture, so the welcome stays three steps with recipes as the last (Amelia,
+ * 2026-12-16). Of 86 people who opened an empty cookbook none bought, and every
+ * buyer's book had at least ten recipes.
  */
 const TOUR_STEPS: readonly TourStep[] = [
   {
@@ -53,21 +56,23 @@ const TOUR_STEPS: readonly TourStep[] = [
     image: { name: "recipes" },
   },
   {
-    title: "Organize your cookbook",
-    body: "Arrange your recipes into chapters. Your table of contents and page numbers update automatically.",
+    title: "Organize it and make it your own",
+    body: "Arrange recipes into chapters, and your table of contents and page numbers update automatically. Then design your cover, choose a theme and add your own notes and photos.",
     image: { name: "chapters" },
   },
-  {
-    title: "Make it your own",
-    body: "Design your cover, choose a theme, customize page layouts and add personal notes and photos.",
-    image: { name: "cover" },
-  },
-  {
-    title: "That's all it takes. Ready to make yours?",
-    body: "Download a print-ready PDF to print at home or at a copy shop, or send it to Lulu or Blurb for a hardcover.",
-    image: { name: "pdf" },
-  },
 ];
+/** The last step is the cook's recipes (components/CookbookWelcomeRecipes),
+    with no picture: the list and the import panel get the whole panel. */
+const STEP_COUNT = TOUR_STEPS.length + 1;
+/**
+ * Where the price goes. It sat on the last step, the Studio pitch, which is
+ * now the recipe step. It comes before it rather than after or beside it: a
+ * cook should know what the book costs before putting their recipes in (the
+ * same reason the preview rule was stated "before the first recipe"), and the
+ * recipe step stays about recipes. The design step is where Studio's own tools
+ * are described, so the price sits under them.
+ */
+const PRICE_STEP = 1;
 
 /** Which last step a book gets once Studio is live: the Studio pitch, what a
     member (or a bought book) already has, or a book made before Studio, which
@@ -79,27 +84,8 @@ export interface StudioWelcome {
   getStudio: () => void;
 }
 
-/**
- * The last step once Studio is live: what Studio does, its price and what
- * comes with it, compact (Amelia, 2026-12-11). A partner's books are free, so
- * they keep the step above. A member is told it's included and goes on; a
- * book from before Studio is offered both ways to download it.
- */
-const STUDIO_LAST_STEP: TourStep = {
-  ...TOUR_STEPS[TOUR_STEPS.length - 1],
-  title: "Create your cookbook with Studio",
-  body: "Download a print-ready PDF to print at home, at a copy shop, or through Lulu or Blurb.",
-};
-/**
- * The same step for someone who already has Studio (Amelia, 2026-12-14, her
- * wording): not a pitch with "Included" where the price was, but that they're
- * ready, and what the plan they have gives them, line by line.
- */
-const STUDIO_MEMBER_LAST_STEP: TourStep = {
-  ...TOUR_STEPS[TOUR_STEPS.length - 1],
-  title: "You're ready to make your cookbook!",
-  body: "With Studio, you can create as many cookbooks as you like and customize every page.",
-};
+/** On the price step for a Studio member: what the plan they have gives
+    them, line by line (Amelia, 2026-12-14), where a pitch has the price. */
 const STUDIO_MEMBER_HAS = [
   "Unlimited recipe imports",
   "Full cookbook designer",
@@ -125,7 +111,7 @@ function TourPicture({ name, first }: { name: string; first: boolean }) {
   );
 }
 
-const LAST = TOUR_STEPS.length - 1;
+const LAST = STEP_COUNT - 1;
 // A swipe has to travel this far sideways (and more sideways than down) to
 // turn the page, so a tap or a scroll never does.
 const SWIPE_PX = 48;
@@ -137,23 +123,28 @@ type StepVia = "next" | "back" | "swipe" | "key";
  * computer the picture fills the left and the words sit on the right; on a
  * phone it is a bottom sheet with the picture across its top, and the cook
  * swipes or taps Next. Escape and the X close it; there is no Skip (Amelia,
- * 2026-11-17).
+ * 2026-11-17). The last step has no picture: it is the cook's recipes, to
+ * choose or import, across the whole panel.
  */
 export function CookbookWelcomeDialog({
   open,
+  suspended = false,
   price,
   fullPrice,
   discount = fullPrice ? "pro_first" : null,
-  hasRecipes,
   partner = false,
   pro = false,
   studio,
-  onStart,
-  onLookAround,
+  recipes,
+  onDone,
   onClose,
 }: {
   open: boolean;
-  cover: CoverConfig;
+  /** Stepped aside for a dialog an import on the last step opened (a link
+      that found several recipes, the upgrade dialog): hidden, but where it
+      was, and back when that closes. */
+  suspended?: boolean;
+  cover?: CoverConfig;
   price: string;
   /** The regular price, when `price` is discounted. A sale shows it struck
       through; the Pro first-cookbook price doesn't, since its label says why
@@ -161,28 +152,35 @@ export function CookbookWelcomeDialog({
   fullPrice?: string;
   /** Why the price is lower (lib/cookbookProduct.ts `cookbookOfferFor`). */
   discount?: CookbookDiscount | null;
-  /** The book already holds a recipe (one still importing counts): the cook
-      got here by importing from the homepage, so `onStart` shows them the book
-      instead of asking for a first recipe, and the button says so. */
-  hasRecipes: boolean;
-  /** A partner's books are free: no price on the last step. */
+  /** A partner's books are free: no price on the price step. */
   partner?: boolean;
   /** A Pro member: their book has no preview cap, so the rule says so. */
   pro?: boolean;
-  /** With Studio live, which last step this book gets. */
+  /** With Studio live, which price step this book gets. */
   studio?: StudioWelcome;
-  onStart: () => void;
-  /** Close onto the empty book without opening Add recipes. */
-  onLookAround: () => void;
-  /** Dismiss and stay in the book: the X, Escape and the backdrop. */
-  onClose: () => void;
+  /** The book and the ways into it, for the last step. */
+  recipes?: WelcomeRecipesConfig;
+  /** The last step was answered: recipes added, imported, or not yet. */
+  onDone?: (outcome: WelcomeRecipesOutcome) => void;
+  /** Dismiss and stay in the book: the X, Escape and the backdrop. With the
+      last step's version, when the cook had reached it. */
+  onClose: (recipeStep?: "pick" | "import") => void;
 }) {
   const { label: local } = useVisitorPrices();
   const [step, setStep] = useState(0);
+  const [arrivedVia, setArrivedVia] = useState<"next" | "swipe" | "key">("next");
   const swipeFrom = useRef<{ x: number; y: number } | null>(null);
   const atEnd = step === LAST;
+  const welcomeRecipes = useWelcomeRecipes({
+    config: recipes,
+    active: open,
+    shown: open && !suspended && atEnd,
+    shownVia: arrivedVia,
+    onDone: (outcome) => onDone?.(outcome),
+  });
 
-  // Every opening starts at the beginning.
+  // Every opening starts at the beginning. Stepping aside for another
+  // dialog and coming back is not an opening.
   useEffect(() => {
     if (open) setStep(0);
   }, [open]);
@@ -191,14 +189,21 @@ export function CookbookWelcomeDialog({
     const next = Math.max(0, Math.min(LAST, to));
     if (next === step) return;
     setStep(next);
+    // The last step is counted once its version is known (useWelcomeRecipes).
+    if (next === LAST && via !== "back") {
+      setArrivedVia(via);
+      return;
+    }
     track("cookbook_tour_step", { step: next + 1, via });
   };
 
-  // Arrow keys turn the page.
+  // Arrow keys turn the page, but not on the last step, where they move
+  // through a list or a field, and never out of a field.
   useEffect(() => {
-    if (!open) return;
+    if (!open || suspended || atEnd) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]")) return;
       if (event.key === "ArrowRight") go(step + 1, "key");
       else if (event.key === "ArrowLeft") go(step - 1, "key");
     };
@@ -207,7 +212,9 @@ export function CookbookWelcomeDialog({
   });
 
   const onPointerDown = (event: ReactPointerEvent) => {
-    if (event.pointerType === "mouse") return;
+    // The last step scrolls a list and takes typing: a drag there is not a
+    // page turn.
+    if (event.pointerType === "mouse" || atEnd) return;
     swipeFrom.current = { x: event.clientX, y: event.clientY };
   };
   const onPointerUp = (event: ReactPointerEvent) => {
@@ -220,9 +227,9 @@ export function CookbookWelcomeDialog({
     go(step + (dx < 0 ? 1 : -1), "swipe");
   };
 
-  const studioEnd = atEnd && STUDIO_LIVE && !partner;
+  const close = () => onClose(welcomeRecipes.version ?? undefined);
+
   const studioMode = studio?.mode ?? "pitch";
-  const pitch = studioEnd && studioMode === "pitch";
   const studioMonthly = local(STUDIO_PRICE_FALLBACKS.monthly);
   const discounted = Boolean(fullPrice && fullPrice !== price);
   // A sale shows its regular price struck through and says why. The Pro
@@ -230,76 +237,87 @@ export function CookbookWelcomeDialog({
   // its label already says why it's lower (Amelia, 2026-11-30).
   const sale = discounted && isSaleDiscount(discount ?? null);
 
-  function renderWords(at: number) {
-    const end = at === LAST;
-    const sEnd = end && STUDIO_LIVE && !partner;
-    const member = sEnd && studioMode === "included";
-    const words = member ? STUDIO_MEMBER_LAST_STEP : sEnd ? STUDIO_LAST_STEP : TOUR_STEPS[at];
+  /** What the book costs, or that it's included or free: under the design
+      step's words (see `PRICE_STEP`). */
+  function renderPrice() {
+    if (partner) return <PartnerCookbookPrice />;
+    if (!STUDIO_LIVE) {
+      return (
+        <div className="cookbook-tour__price">
+          <p className="cookbook-tour__amount">
+            {sale && (
+              <>
+                <s className="cookbook-tour__was">
+                  <span className="sr-only">Was </span>
+                  {local(fullPrice ?? price)}
+                </s>{" "}
+                <span className="sr-only">now </span>
+              </>
+            )}
+            {local(price)} <span className="cookbook-tour__per">{cookbookPriceLabel(discounted ? discount : null, { withPro: true })}</span>
+          </p>
+          <p>{[sale && discount ? cookbookDiscountNote(discount) : "", pro ? PRO_PREVIEW_RULE : PREVIEW_RULE].filter(Boolean).join(" ")}</p>
+        </div>
+      );
+    }
+    if (studioMode === "included") {
+      return (
+        <>
+          <div className="cookbook-tour__unlocked">
+            <ul>
+              {STUDIO_MEMBER_HAS.map((line) => (
+                <li key={line}>
+                  <CheckIcon size={ICON_SIZE.xs} className="mt-[4px] shrink-0" aria-hidden />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="cookbook-tour__note">{STUDIO_MEMBER_PRINT}</p>
+        </>
+      );
+    }
     return (
       <>
-            <p className="cookbook-tour__count">
-              Step {at + 1} of {TOUR_STEPS.length}
-            </p>
-            <h2 id="cookbook-tour-title">{words.title}</h2>
-            <p className="cookbook-tour__body">{words.body}</p>
+        <div className="cookbook-tour__price">
+          <p className="cookbook-tour__amount">
+            {studioMonthly} <span className="cookbook-tour__per">/ month</span>
+          </p>
+          <p>{STUDIO_INCLUDES}</p>
+          {studioMode === "grandfathered" && <p>Or buy this cookbook once for {local(price)}.</p>}
+        </div>
+        <p className="cookbook-tour__note">{STUDIO_REMINDER}</p>
+      </>
+    );
+  }
 
-            {end && partner && <PartnerCookbookPrice />}
-            {member && (
-              <div className="cookbook-tour__unlocked">
-                <ul>
-                  {STUDIO_MEMBER_HAS.map((line) => (
-                    <li key={line}>
-                      <CheckIcon size={ICON_SIZE.xs} className="mt-[4px] shrink-0" aria-hidden />
-                      <span>{line}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {member && <p className="cookbook-tour__note">{STUDIO_MEMBER_PRINT}</p>}
-            {sEnd && !member && (
-              <div className="cookbook-tour__price">
-                <p className="cookbook-tour__amount">
-                  {studioMonthly} <span className="cookbook-tour__per">/ month</span>
-                </p>
-                <p>{STUDIO_INCLUDES}</p>
-                {studioMode === "grandfathered" && <p>Or buy this cookbook once for {local(price)}.</p>}
-              </div>
-            )}
-            {sEnd && studioMode !== "included" && <p className="cookbook-tour__note">{STUDIO_REMINDER}</p>}
-            {end && !partner && !STUDIO_LIVE && (
-              <div className="cookbook-tour__price">
-                <p className="cookbook-tour__amount">
-                  {sale && (
-                    <>
-                      <s className="cookbook-tour__was">
-                        <span className="sr-only">Was </span>
-                        {local(fullPrice ?? price)}
-                      </s>{" "}
-                      <span className="sr-only">now </span>
-                    </>
-                  )}
-                  {local(price)} <span className="cookbook-tour__per">{cookbookPriceLabel(discounted ? discount : null, { withPro: true })}</span>
-                </p>
-                <p>{[sale && discount ? cookbookDiscountNote(discount) : "", pro ? PRO_PREVIEW_RULE : PREVIEW_RULE].filter(Boolean).join(" ")}</p>
-              </div>
-            )}
+  function renderWords(at: number) {
+    const words = at === LAST ? welcomeRecipes.renderWords() : TOUR_STEPS[at]!;
+    return (
+      <>
+        <p className="cookbook-tour__count">
+          Step {at + 1} of {STEP_COUNT}
+        </p>
+        <h2 id="cookbook-tour-title">{words.title}</h2>
+        {words.body && <p className="cookbook-tour__body">{words.body}</p>}
+        {at === PRICE_STEP && renderPrice()}
+        {at === LAST && welcomeRecipes.renderBody()}
       </>
     );
   }
 
   return (
     <Dialog
-      open={open}
-      onClose={onClose}
+      open={open && !suspended}
+      onClose={close}
       labelledBy="cookbook-tour-title"
       className="cookbook-tour no-print"
       backdropClassName="cookbook-tour__backdrop"
-      panelClassName="cookbook-tour__panel mobile-sheet-panel"
+      panelClassName={`cookbook-tour__panel mobile-sheet-panel${atEnd ? " cookbook-tour__panel--recipes" : ""}`}
       portal
     >
       <div
-        className="cookbook-tour__stage"
+        className={`cookbook-tour__stage${atEnd ? " cookbook-tour__stage--recipes" : ""}`}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={() => {
@@ -307,15 +325,18 @@ export function CookbookWelcomeDialog({
         }}
       >
         {/* On a phone the X sits over the top of the picture; the one beside
-            the progress bar is the computer's. */}
-        <button
-          type="button"
-          className="cookbook-tour__close cookbook-tour__close--over icon-close-btn"
-          aria-label="Close"
-          onClick={onClose}
-        >
-          <XIcon size={ICON_SIZE.md} />
-        </button>
+            the progress bar is the computer's, and the phone's on the last
+            step, which has no picture. */}
+        {!atEnd && (
+          <button
+            type="button"
+            className="cookbook-tour__close cookbook-tour__close--over icon-close-btn"
+            aria-label="Close"
+            onClick={close}
+          >
+            <XIcon size={ICON_SIZE.md} />
+          </button>
+        )}
         <div className="cookbook-tour__pictures" aria-hidden>
           {TOUR_STEPS.map((item, index) => (
             <div key={item.image.name} className={`cookbook-tour__picture${index === step ? " is-active" : ""}`}>
@@ -327,7 +348,7 @@ export function CookbookWelcomeDialog({
         <div className="cookbook-tour__copy">
           <div className="cookbook-tour__top">
             <div className="cookbook-tour__top-actions">
-              <button type="button" className="cookbook-tour__close cookbook-tour__close--top icon-close-btn" aria-label="Close" onClick={onClose}>
+              <button type="button" className="cookbook-tour__close cookbook-tour__close--top icon-close-btn" aria-label="Close" onClick={close}>
                 <XIcon size={ICON_SIZE.md} />
               </button>
             </div>
@@ -335,46 +356,24 @@ export function CookbookWelcomeDialog({
 
           {/* Keyed by step so each one's words fade in fresh. Each step is
               its own height (Amelia, 2026-12-12). */}
-          <div key={step} className="cookbook-tour__words" aria-live="polite">
+          <div key={step} className="cookbook-tour__words" aria-live={atEnd ? undefined : "polite"}>
             {renderWords(step)}
           </div>
 
           <div className="cookbook-tour__actions">
+            {step > 0 && (
+              <button type="button" className="btn btn-secondary cookbook-tour__back" onClick={() => go(step - 1, "back")}>
+                <ChevronLeftIcon size={ICON_SIZE.md} />
+                Back
+              </button>
+            )}
             {atEnd ? (
-              <>
-                <button
-                  type="button"
-                  className="btn btn-primary cookbook-tour__start"
-                  onClick={() => {
-                    track("cookbook_onboarding_started", { price, hasRecipes });
-                    onStart();
-                  }}
-                >
-                  {hasRecipes ? "Take a look" : "Start adding recipes"}
-                </button>
-                {!hasRecipes && (
-                  <button type="button" className={`btn ${pitch ? "btn-secondary" : "btn-ghost"}`} onClick={onLookAround}>
-                    Look around first
-                  </button>
-                )}
-              </>
+              welcomeRecipes.renderActions()
             ) : (
-              <>
-                {step > 0 && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary cookbook-tour__back"
-                    onClick={() => go(step - 1, "back")}
-                  >
-                    <ChevronLeftIcon size={ICON_SIZE.md} />
-                    Back
-                  </button>
-                )}
-                <button type="button" className="btn btn-primary cookbook-tour__next" onClick={() => go(step + 1, "next")}>
-                  Next
-                  <ChevronRightIcon size={ICON_SIZE.md} />
-                </button>
-              </>
+              <button type="button" className="btn btn-primary cookbook-tour__next" onClick={() => go(step + 1, "next")}>
+                Next
+                <ChevronRightIcon size={ICON_SIZE.md} />
+              </button>
             )}
           </div>
         </div>

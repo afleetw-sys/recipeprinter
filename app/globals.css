@@ -639,6 +639,76 @@
   font-weight: 600;
 }
 
+/* The last step (components/CookbookWelcomeRecipes.tsx): the cook's recipes
+   to choose from, or the ways to import some, across the whole panel with no
+   picture. Its height is fixed, so a long list scrolls between the words and
+   the buttons rather than growing the panel or pushing the buttons away. */
+.cookbook-tour__stage--recipes {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cookbook-tour__stage--recipes .cookbook-tour__pictures {
+  display: none;
+}
+.cookbook-tour__stage--recipes .cookbook-tour__copy {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: min(720px, calc(100dvh - 48px));
+  overflow: hidden;
+}
+.cookbook-tour__stage--recipes .cookbook-tour__words {
+  align-self: stretch;
+  min-height: 0;
+  overflow-y: auto;
+  /* Room for a focused row's ring inside the scroller. */
+  margin-inline: calc(-1 * var(--cp-space-1));
+  padding: var(--cp-space-3) var(--cp-space-1) var(--cp-space-4);
+}
+.cookbook-tour__recipes {
+  margin-top: var(--cp-space-5);
+}
+.cookbook-tour__note--lead {
+  margin: 0 0 var(--cp-space-3);
+}
+.cookbook-tour__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cp-space-2);
+  min-height: 160px;
+  margin-top: var(--cp-space-5);
+  border: 1px dashed var(--cp-line-strong);
+  border-radius: var(--cp-radius-xl);
+  color: var(--cp-ink-soft);
+}
+/* What the book holds so far, under the import panel. */
+.cookbook-tour__in-book {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cp-space-2);
+  margin-top: var(--cp-space-5);
+}
+.cookbook-tour__in-book ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cp-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cookbook-tour__in-book li {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-2);
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+}
+.cookbook-tour__in-book li.is-failed {
+  color: var(--cp-error);
+}
+.cookbook-tour__in-book-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Free cards' "Add more": a paywall of two plans, recipe cards (Pro) or a
    cookbook (components/print/AddMoreChoiceDialog). Flat cards on a hairline,
    side by side from sm up, stacked on a phone. */
@@ -970,6 +1040,9 @@
 .cookbook-tour__start {
   order: 2;
 }
+.cookbook-tour__skip {
+  order: 1;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .cookbook-tour__picture {
@@ -1058,6 +1131,30 @@
   }
   /* The last step's two buttons sit side by side like Back and Next, so the
      sheet keeps its height on every step. */
+  /* The recipe step has no picture: the sheet is as tall as it goes, the list
+     scrolls inside it, and its X is the one in the top bar. */
+  .cookbook-tour__stage--recipes {
+    grid-template-rows: auto;
+    max-height: var(--cp-sheet-max-h);
+  }
+  .cookbook-tour__stage--recipes .cookbook-tour__copy {
+    height: var(--cp-sheet-max-h);
+  }
+  .cookbook-tour__stage--recipes .cookbook-tour__close--top {
+    display: grid;
+  }
+  .cookbook-tour__stage--recipes .cookbook-tour__words {
+    padding-top: var(--cp-space-1);
+  }
+  /* Three buttons don't fit one row: the way in takes its own, above Back
+     and Start empty. */
+  .cookbook-tour__actions:has(.cookbook-tour__skip) {
+    flex-wrap: wrap;
+  }
+  .cookbook-tour__actions:has(.cookbook-tour__skip) .cookbook-tour__start {
+    flex-basis: 100%;
+    order: -1;
+  }
 }
 
 /* A confirm's heading and message name things (a recipe, a project, a link a

@@ -46,9 +46,11 @@ export function useSavedRecipesSource(): SavedRecipesSourceConfig | null {
   return useContext(SavedRecipesContext);
 }
 
-interface Row extends ImportSummary {
+/** One recipe in the list: what the list shows, and the library row behind it. */
+export interface SavedRecipeRow extends ImportSummary {
   row: LibraryRow;
 }
+type Row = SavedRecipeRow;
 
 /** A few projects at a time: a cook with many books isn't one burst of reads. */
 async function loadProjects(uid: string, ids: string[]): Promise<PrintProject[]> {
@@ -63,30 +65,28 @@ async function loadProjects(uid: string, ids: string[]): Promise<PrintProject[]>
   return out;
 }
 
-export function SavedRecipesSource({
+/**
+ * The rows "Your recipes" lists for this cook: the account's kept imports and
+ * saved projects, or signed out this browser's own imports, one row per recipe
+ * (lib/recipeLibrary), less the ones already in `currentProjectId`. Shared by
+ * the picker below and the new cookbook's welcome (CookbookWelcomeDialog), so
+ * both offer the same recipes.
+ *
+ * `loading` is the picker's: the saved projects haven't arrived. `settled` is
+ * stricter, for a caller that decides something from whether the list is
+ * empty: the kept imports have answered too, which can come after.
+ */
+export function useSavedRecipeRows({
   uid,
   currentProjectId,
-  onAdd,
   items,
-  commitLabel,
-  commitRef,
-  locked = false,
-  singleSelect = false,
-  onLockedTap,
+  enabled = true,
 }: {
-  /** Null signed out: the list is this browser's own imports. */
   uid: string | null;
-  /** The project being added to, left out of the list, when there is one. */
   currentProjectId?: string | null;
-  /** Adds the copies. */
-  onAdd: (items: QueueItem[]) => number | Promise<number>;
   items: QueueItem[];
-  commitLabel: string;
-  commitRef?: LibraryCommitRef;
-  /** The same plan limits CookPilot's list has, where they apply. */
-  locked?: boolean;
-  singleSelect?: boolean;
-  onLockedTap?: () => void;
+  /** False reads nothing: for a surface that is mounted before it is shown. */
+  enabled?: boolean;
 }) {
   const [projects, setProjects] = useState<PrintProject[] | null>(null);
   // The recipes kept from their imports (lib/recipeLibrary), including ones
@@ -96,16 +96,22 @@ export function SavedRecipesSource({
   // Signed out (or not yet moved into the account): this browser's imports.
   const localHistory = useLocalHistory();
   const [error, setError] = useState<string | null>(null);
-  const [queryText, setQueryText] = useState("");
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [committing, setCommitting] = useState(false);
+  // Whether the kept imports have answered (or failed): until then a list
+  // that looks empty may only be early.
+  const [keptSettled, setKeptSettled] = useState(false);
 
   useEffect(() => {
     let live = true;
+    if (!enabled) return;
+    setKeptSettled(false);
+    setError(null);
     if (!uid) {
+      setKept([]);
       setProjects([]);
+      setKeptSettled(true);
       return;
     }
+    setProjects(null);
     void (async () => {
       try {
         const { loadPrintProjectSummaries } = await import("@/lib/printProjects");
@@ -114,19 +120,23 @@ export function SavedRecipesSource({
         // projects still list.
         void loadLibraryRecipes(uid)
           .then((docs) => live && setKept(docs))
-          .catch(() => undefined);
+          .catch(() => undefined)
+          .finally(() => live && setKeptSettled(true));
         const summaries = await loadPrintProjectSummaries(uid);
         const ids = summaries.filter((summary) => summary.id !== currentProjectId).map((summary) => summary.id);
         const loaded = await loadProjects(uid, ids);
         if (live) setProjects(loaded);
       } catch {
-        if (live) setError("We couldn't load your projects. Please try again.");
+        if (live) {
+          setError("We couldn't load your projects. Please try again.");
+          setKeptSettled(true);
+        }
       }
     })();
     return () => {
       live = false;
     };
-  }, [uid, currentProjectId]);
+  }, [uid, currentProjectId, enabled]);
 
   // One row per recipe, however many projects or copies it is in, by the same
   // rule as Your recipes on /projects (lib/recipeLibrary).
@@ -170,6 +180,42 @@ export function SavedRecipesSource({
     const linked = new Set(items.flatMap((item) => (item.link ? [item.link.id] : [])));
     return new Set(rows.flatMap((entry) => (entry.row.linkIds.some((id) => linked.has(id)) ? [entry.queueId] : [])));
   }, [items, rows]);
+
+  return { rows, addedIds, error, loading: projects === null && !error, settled: (projects !== null || Boolean(error)) && keptSettled };
+}
+
+export function SavedRecipesSource({
+  uid,
+  currentProjectId,
+  onAdd,
+  items,
+  commitLabel,
+  commitRef,
+  locked = false,
+  singleSelect = false,
+  onLockedTap,
+}: {
+  /** Null signed out: the list is this browser's own imports. */
+  uid: string | null;
+  /** The project being added to, left out of the list, when there is one. */
+  currentProjectId?: string | null;
+  /** Adds the copies. */
+  onAdd: (items: QueueItem[]) => number | Promise<number>;
+  items: QueueItem[];
+  commitLabel: string;
+  commitRef?: LibraryCommitRef;
+  /** The same plan limits CookPilot's list has, where they apply. */
+  locked?: boolean;
+  singleSelect?: boolean;
+  onLockedTap?: () => void;
+}) {
+  const { rows, addedIds, error: loadError, loading } = useSavedRecipeRows({ uid, currentProjectId, items });
+  const [commitError, setError] = useState<string | null>(null);
+  const error = commitError ?? loadError;
+  const [queryText, setQueryText] = useState("");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [committing, setCommitting] = useState(false);
+
   const visibleRows = useMemo(() => filterImportSummaries(rows, queryText), [rows, queryText]);
   const allVisibleSelected = allSelectableSelectedIn(visibleRows, addedIds, selectedIds);
 
@@ -203,7 +249,7 @@ export function SavedRecipesSource({
   return (
     <RecipeSourceList
       heading="Your recipes"
-      countLabel={projects ? `(${rows.length})` : undefined}
+      countLabel={!loading ? `(${rows.length})` : undefined}
       summaries={visibleRows}
       showMeta={false}
       addedIds={addedIds}
@@ -239,7 +285,7 @@ export function SavedRecipesSource({
       onQueryChange={setQueryText}
       searchId="saved-recipe-search"
       searchLabel="Search your recipes"
-      loading={projects === null && !error}
+      loading={loading}
       loadingLabel="Loading your recipes…"
       error={error}
       emptyState={

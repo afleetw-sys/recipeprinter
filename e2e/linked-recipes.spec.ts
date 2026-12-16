@@ -2,7 +2,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { untilHydrated } from "./hydrated";
 import { firestoreRunning, returningUser, savedProjectIds, signIn } from "./account";
-import { LINK, RECIPE_TITLE, deckSettled, openRecipePage, saved, selectedPage, startAddingRecipes } from "./workspace";
+import { LINK, RECIPE_TITLE, deckSettled, openRecipePage, saved, selectedPage, addFirstRecipe } from "./workspace";
 
 /**
  * Print as recipe cards, end to end: the one part of linked recipes that needs
@@ -42,10 +42,7 @@ test("a book's recipe printed as a card stays the same recipe, and the cards are
   await untilHydrated(newCookbook);
   await newCookbook.click();
   await expect(page).toHaveURL(/\/print$/);
-  await startAddingRecipes(page);
-  const link = page.getByPlaceholder("Paste a recipe link").filter({ visible: true }).first();
-  await link.fill(LINK);
-  await link.press("Enter");
+  await addFirstRecipe(page);
   await expect(page.getByText(RECIPE_TITLE).filter({ visible: true }).first()).toBeVisible();
   let projectId = "";
   await expect(async () => {
