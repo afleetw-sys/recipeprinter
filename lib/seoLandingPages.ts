@@ -506,7 +506,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "Skip the ads, pop-ups and life story. Paste the link and get a clean page with only the ingredients and steps. It's free, with nothing to install.",
     h1: "Print a recipe from a website",
     lede:
-      "Paste a link from a food blog or recipe site. RecipePrinter pulls out the recipe and sets it as a clean printable card, full page, or PDF.",
+      "Turn your favorite online recipes into printable pages and recipe cards. Just paste a recipe link and RecipePrinter takes care of the formatting for you.",
     howTo: [
       {
         name: "Copy the recipe link",
