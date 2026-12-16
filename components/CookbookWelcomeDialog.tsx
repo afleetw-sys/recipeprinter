@@ -267,6 +267,20 @@ export function CookbookWelcomeDialog({
                 </p>
                 <p>{STUDIO_INCLUDES}</p>
                 {studioMode === "grandfathered" && <p>Or buy this cookbook once for {local(price)}.</p>}
+                {/* Studio is offered with its price, not beside Start adding
+                    recipes, which leads (Amelia, 2026-12-15). */}
+                {studioMode === "pitch" && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary cookbook-tour__get-studio"
+                    onClick={() => {
+                      track("cookbook_onboarding_get_studio", { hasRecipes });
+                      onGetStudio?.();
+                    }}
+                  >
+                    Get Studio
+                  </button>
+                )}
               </div>
             )}
             {sEnd && studioMode !== "included" && <p className="cookbook-tour__note">{STUDIO_REMINDER}</p>}
@@ -343,25 +357,7 @@ export function CookbookWelcomeDialog({
           </div>
 
           <div className="cookbook-tour__actions">
-            {pitch ? (
-              <>
-                {/* Looking around is the way on, Studio the offer beside it
-                    (Amelia, 2026-12-14). */}
-                <button type="button" className="btn btn-primary cookbook-tour__start" onClick={onLookAround}>
-                  Look around first
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => {
-                    track("cookbook_onboarding_get_studio", { hasRecipes });
-                    onGetStudio?.();
-                  }}
-                >
-                  Get Studio
-                </button>
-              </>
-            ) : atEnd ? (
+            {atEnd ? (
               <>
                 <button
                   type="button"
@@ -374,7 +370,7 @@ export function CookbookWelcomeDialog({
                   {hasRecipes ? "Take a look" : "Start adding recipes"}
                 </button>
                 {!hasRecipes && (
-                  <button type="button" className="btn btn-ghost" onClick={onLookAround}>
+                  <button type="button" className={`btn ${pitch ? "btn-secondary" : "btn-ghost"}`} onClick={onLookAround}>
                     Look around first
                   </button>
                 )}
