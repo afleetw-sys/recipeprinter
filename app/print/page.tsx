@@ -7,7 +7,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { SignInToSaveHint } from "@/components/print/SignInToSaveHint";
 import { FeedbackDialog } from "@/components/FeedbackButton";
 import { PrintDialogs } from "@/components/PrintDialogs";
-import { CookbookWelcomeDialog } from "@/components/CookbookWelcomeDialog";
 import type { CoverSheetSpec } from "@/types/export";
 import { BookUploadsProvider } from "@/components/ImagePicker";
 import { loadingLabels, PrintLoadingScreen, useBookOpening, useWaitingSince } from "@/app/print/state/bookOpening";
@@ -46,7 +45,7 @@ import { cookbookOfferFor } from "@/lib/cookbookProduct";
 import { wasProBeforeBlackFriday } from "@/lib/blackFriday";
 import { useSaleLive } from "@/lib/useSaleLive";
 import { getCookbookPreset, presetCardDims } from "@/lib/cookbookPresets";
-import { track, type ChangeRecipeSource } from "@/lib/analytics";
+import { type ChangeRecipeSource } from "@/lib/analytics";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { useAccountProfile } from "@/app/print/state/accountProfile";
 import { PrintStoresProvider, useBookSettingsStore, usePendingDeleteStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useToastStore, useBookIdentityStore, useSaveStateStore, useCookbookExportStore, usePrintOutputStore, useAddDialogStore, usePageDialogsStore, useDeckFocusStore } from "@/app/print/state/stores";
@@ -91,6 +90,7 @@ import { CardsCookbookDialogs } from "@/app/print/features/cookbook/CardsCookboo
 import { useCookbookInstead } from "@/app/print/features/upgrade/useCookbookInstead";
 import { useRecipeEdit } from "@/app/print/state/recipeEdit";
 import { CookbookReadyDialogs } from "@/app/print/features/cookbook/CookbookReadyDialogs";
+import { CookbookWelcomePane } from "@/app/print/features/cookbook/CookbookWelcomePane";
 import { ConfigPane, useSettingsOverlay } from "@/app/print/features/config/ConfigPane";
 import { HeaderPane } from "@/app/print/features/header/HeaderPane";
 import { DeckPane, useChangeRecipeTip, useDeckModel, useDeckNavigation, usePageDeletion } from "@/app/print/features/deck";
@@ -183,7 +183,7 @@ function PrintPage() {
   // Which dialogs are up, the Add dialog's purpose, and where the deck moves
   // next (app/print/state/uiState.ts).
   const {
-    showDonateDialog, setShowDonateDialog, showCookbookOfferDialog, setShowCookbookOfferDialog,
+    showDonateDialog, setShowDonateDialog, showCookbookOfferDialog,
     showFeedbackDialog, setShowFeedbackDialog, showCookPilotLogin, setShowCookPilotLogin,
     cookPilotLoginReason, setCookPilotLoginReason, cookbookPurchaseThenRef,
   } = usePageDialogsStore();
@@ -1510,44 +1510,7 @@ function PrintPage() {
         onConfirmDeleteRecipe={() => { changeRecipeTip.noteDelete(pendingDelete); confirmDelete(); }}
         onConfirmDeleteSectionRecipes={confirmDeleteWithSectionRecipes}
       />
-      <CookbookWelcomeDialog
-        open={showCookbookOfferDialog}
-        cover={projectMeta.meta.cover ?? defaultCover()}
-        price={cookbookPrice}
-        fullPrice={cookbookFullPrice !== cookbookPrice ? cookbookFullPrice : undefined}
-        discount={cookbookOffer.discount}
-        hasRecipes={recipeCount > 0}
-        partner={isPartner && !partnerAllowanceUsed}
-        pro={proBookMember} studio={studioWelcome} onGetStudio={() => { setShowCookbookOfferDialog(false); studioWelcome.getStudio(); }}
-        onClose={() => {
-          // The X, Escape and the backdrop only dismiss the panel. The cook
-          // just watched this book get built; closing the thing sitting on top
-          // of it is not a decision to throw it away.
-          track("cookbook_onboarding_dismissed", { price: cookbookPrice, via: "close" });
-          setShowCookbookOfferDialog(false);
-        }}
-        onLookAround={() => {
-          // Same as closing, but chosen: told apart so the funnel can show
-          // whether people who look first come back to add a recipe.
-          track("cookbook_onboarding_dismissed", { price: cookbookPrice, via: "look_around" });
-          setShowCookbookOfferDialog(false);
-        }}
-        onStart={() => {
-          setShowCookbookOfferDialog(false);
-          // The button says "Start adding recipes", so it does: straight into
-          // Add recipes. Only closing left a new cook in an empty book with no
-          // idea where adding happens. No page is aimed at, so the recipe goes
-          // where an unplaced one always does (see `addRecipeTarget`).
-          //
-          // Only an empty book, though. A cook who arrived here by importing a
-          // recipe (still parsing counts) is already started, and lands on the
-          // book that recipe began rather than on "Add your first recipe". The
-          // button reads "Take a look" for them (`hasRecipes`).
-          if (recipeCount > 0) return;
-          setAddingFirstRecipe(true);
-          openAddRecipeBelow(null);
-        }}
-      />
+      <CookbookWelcomePane {...{ cookbookPrice, cookbookFullPrice, discount: cookbookOffer.discount, partner: isPartner && !partnerAllowanceUsed, pro: proBookMember, studio: studioWelcome, recipeCount, cookbookMode, cookbookProjectId, cookPilotUser, cookPilotAuthReady, savedRecipesSource, recipeChoiceAnchorPresent, bookCapOpen: bookCapDialog !== null, showProUpgradeDialog }} />
       <ProUpgradePane {...{ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered: cookbookInstead.makeOffered, openMakeCookbook: cookbookInstead.openMake, takeFreeWay, beginCookbookBuild, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio }} />
       <CookbookReadyDialogs {...{ giftCreditPrompt, answerGiftCreditPrompt, exportCookbookAs, downloadCookbookCover, activePreset, studioDone }} />
       {/* More than three recipes in a book nobody has signed in to keep: point

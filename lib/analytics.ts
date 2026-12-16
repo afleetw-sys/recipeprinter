@@ -105,7 +105,8 @@ type ProFeature =
  * `dialog` its Add-recipe dialog. The pair that matters is rail against home:
  * one is adding in place, the other is the round trip this work exists to end.
  */
-export type ImportSurface = "home" | "capture" | "rail" | "dialog";
+/** `welcome`: the new cookbook welcome's last step (CookbookWelcomeRecipes). */
+export type ImportSurface = "home" | "capture" | "rail" | "dialog" | "welcome";
 
 /**
  * Which kind of project an import fills, on the import events. Both products
@@ -904,13 +905,47 @@ type EventProps = {
   cookbook_workspace_entered: { recipeCount: number; template: RecipePrintTemplate };
   /** The offer dialog was dismissed without building — the price-reveal back-out
       at the offer stage, before any cookbook is built. */
-  cookbook_onboarding_dismissed: { price?: string; via?: "close" | "look_around" };
+  cookbook_onboarding_dismissed: {
+    price?: string;
+    /** `skip`: Start empty, with saved recipes offered; `later`: Add recipes
+        later, with importing offered. */
+    via?: "close" | "look_around" | "skip" | "later";
+    /** Which last step they had reached, if they had (lib/welcomeRecipes). */
+    recipeStep?: "pick" | "import";
+    /** Recipes in the book as the welcome closed: imports made on the last
+        step stay in the book whichever way it closes. */
+    recipeCount?: number;
+  };
   /** The cookbook walkthrough moved to `step` (1-based). `via` says how:
       the buttons, a swipe, the arrow keys, a progress bar, or Skip (which
       jumps to the last step, where the price is). */
-  cookbook_tour_step: { step: number; via: "next" | "back" | "skip" | "swipe" | "key" | "dot" };
-  /** "Start adding recipes" (or "Take a look") on the walkthrough's last step. */
-  cookbook_onboarding_started: { price?: string; hasRecipes: boolean };
+  cookbook_tour_step: {
+    step: number;
+    via: "next" | "back" | "skip" | "swipe" | "key" | "dot";
+    /** On the last step, which version it showed: choosing saved recipes or
+        importing (lib/welcomeRecipes). Sent once that is known. */
+    recipeStep?: "pick" | "import";
+    /** With `pick`: how many saved recipes were offered. */
+    savedCount?: number;
+  };
+  /** The walkthrough's last step put recipes in the book: saved ones added, or imports made there. */
+  cookbook_onboarding_started: {
+    price?: string;
+    hasRecipes: boolean;
+    /** The last step's version, and what the cook did on it: added saved
+        recipes, or opened the book after importing some. */
+    recipeStep?: "pick" | "import";
+    choice?: "picked" | "imported";
+    /** Recipes the book opens with. */
+    recipeCount?: number;
+    /** With `picked`: how many were offered and how many chosen. */
+    savedCount?: number;
+    picked?: number;
+  };
+  /** A cookbook reached 1, 5 or 10 recipes from recipes added in this visit
+      (every cookbook buyer had at least 10). `recipeStep` when this visit's
+      welcome showed its last step for this book. */
+  cookbook_recipes_reached: { count: 1 | 5 | 10; cookbookId?: string; recipeStep?: "pick" | "import" };
   /** The welcome's last step, with Studio live: Get Studio pressed. */
   cookbook_onboarding_get_studio: { hasRecipes: boolean };
   /** Switched back from a cookbook to plain recipe cards — how sticky the mode

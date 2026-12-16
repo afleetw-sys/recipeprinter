@@ -22,19 +22,41 @@ export async function closeCookbookWalkthrough(page: Page): Promise<void> {
   await expect(tour).toHaveCount(0);
 }
 
-/**
- * Into Add recipes from a new, empty cookbook: every new book opens under the
- * walkthrough, which ends on Start adding recipes (Next until then; there is
- * no Skip).
- */
-export async function startAddingRecipes(page: Page): Promise<void> {
+/** Next through a new cookbook's welcome to its last step, the recipes. */
+export async function reachWelcomeRecipeStep(page: Page): Promise<Locator> {
   const tour = page.locator(".cookbook-tour");
   await expect(tour).toBeVisible();
-  const start = page.getByRole("button", { name: "Start adding recipes" });
-  for (let i = 0; i < 4 && !(await start.isVisible()); i++) {
+  for (let i = 0; i < 3 && (await page.locator(".cookbook-tour__next").isVisible()); i++) {
     await page.locator(".cookbook-tour__next").click();
   }
-  await start.click();
+  await expect(tour.getByText("Step 3 of 3")).toBeVisible();
+  return tour;
+}
+
+/**
+ * A new cookbook's first recipe, from one link, as a cook adds it: the
+ * welcome ends on the recipe step, which imports right there for a cook with
+ * no saved recipes ("Let's add your recipes"). One who has some is offered
+ * those instead, so this starts empty and adds the link from Add recipes.
+ * Leaves the book open with the recipe on its way in.
+ */
+export async function addFirstRecipe(page: Page, link: string = LINK): Promise<void> {
+  const tour = await reachWelcomeRecipeStep(page);
+  const field = tour.getByPlaceholder("Paste a recipe link");
+  const saved = tour.getByText("Choose which recipes you'd like to include");
+  await expect(field.or(saved)).toBeVisible({ timeout: 15_000 });
+  if (await saved.isVisible()) {
+    await tour.getByRole("button", { name: /^Start (empty|with an empty cookbook)$/ }).click();
+    await expect(tour).toHaveCount(0);
+    await page.getByRole("button", { name: /Add (more )?recipes?/ }).filter({ visible: true }).first().click();
+    const addField = page.getByPlaceholder("Paste a recipe link").filter({ visible: true }).first();
+    await addField.fill(link);
+    await addField.press("Enter");
+    return;
+  }
+  await field.fill(link);
+  await field.press("Enter");
+  await tour.getByRole("button", { name: "Open my cookbook" }).click();
   await expect(tour).toHaveCount(0);
 }
 
@@ -59,13 +81,8 @@ export async function startCookbook(
   // the recipe goes in from inside it, as a cook's first one does.
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
-  // A first book's walkthrough ends on Start adding recipes, the way into Add
-  // at every width; a
-  // later book opens Add itself.
-  await startAddingRecipes(page);
-  const field = page.getByPlaceholder("Paste a recipe link").filter({ visible: true }).first();
-  await field.fill(LINK);
-  await field.press("Enter");
+  // A first book's welcome ends on its recipes, imported right there.
+  await addFirstRecipe(page);
   await expect(page.locator("#recipe-add-dialog-title")).toHaveCount(0);
   // The first match can be the page rail, which a phone keeps hidden.
   await expect(page.getByText(RECIPE_TITLE).filter({ visible: true }).first()).toBeVisible();

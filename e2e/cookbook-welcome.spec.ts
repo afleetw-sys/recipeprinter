@@ -1,23 +1,70 @@
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough, startAddingRecipes } from "./workspace";
+import { LINK, RECIPE_TITLE, closeCookbookWalkthrough, reachWelcomeRecipeStep } from "./workspace";
 
 /**
- * The welcome a new cookbook opens with ends on "Start adding recipes". It used
- * to just close itself, leaving a cook with an empty book and no idea where
- * adding happens. Pressing it has to put them in the Add recipes dialog.
- *
- * Started empty from a cookbook landing page, so nothing is imported.
+ * A new cookbook's welcome ends on its recipes (Amelia, 2026-12-16: of 86
+ * people who opened an empty cookbook none bought, and every buyer had ten or
+ * more). A cook with nothing saved imports right there, and the book opens
+ * with the recipe in it. Started empty from a cookbook landing page.
  */
-test("the new-cookbook welcome's Start adding recipes opens Add recipes", async ({ page }) => {
+test("the new-cookbook welcome imports the first recipes into the book", async ({ page }) => {
   await page.goto("/cookbook-maker");
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
 
-  await startAddingRecipes(page);
+  const tour = await reachWelcomeRecipeStep(page);
+  await expect(tour.getByRole("heading", { name: "Let's add your recipes" })).toBeVisible();
+  await tour.getByRole("button", { name: "Back" }).click();
+  await tour.locator(".cookbook-tour__next").click();
+  const field = tour.getByPlaceholder("Paste a recipe link");
+  await field.fill(LINK);
+  await field.press("Enter");
+  await expect(tour.getByText("1 recipe in your cookbook")).toBeVisible();
+  await tour.getByRole("button", { name: "Open my cookbook" }).click();
+  await expect(tour).toHaveCount(0);
+  // In the book, once: the contents page names it. (The rail's thumbnail of
+  // that page draws a second copy of the list.)
+  await expect(page.getByText(RECIPE_TITLE).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole("list", { name: "Contents entries" }).first().getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("list", { name: "Contents entries" }).first().getByText(RECIPE_TITLE)).toHaveCount(1);
+});
 
-  // The Add dialog by its heading, not its words: from here it's titled for
-  // the first recipe.
-  await expect(page.locator("#recipe-add-dialog-title")).toBeVisible();
+/**
+ * A cook who has imported before chooses which of those recipes start the
+ * book, every one ticked to begin with. Signed out, they are this browser's
+ * own imports (lib/localRecipeHistory). What isn't ticked stays out, and none
+ * of them is imported again.
+ */
+test("the new-cookbook welcome starts the book with the saved recipes chosen", async ({ page }) => {
+  const recipe = (id: string, title: string, importedAt: number) => ({
+    id,
+    title,
+    method: "text",
+    source: "Pasted text",
+    importedAt,
+    recipe: { title, ingredients: [{ raw: "1 cup flour" }], instructions: [{ step: 1, text: "Mix and bake." }] },
+  });
+  await page.addInitScript((entries) => {
+    if (!localStorage.getItem("recipeprinter:recipe-history:v1")) {
+      localStorage.setItem("recipeprinter:recipe-history:v1", JSON.stringify(entries));
+    }
+  }, [recipe("h1", "Grandma's Banana Bread", 3), recipe("h2", "Sunday Pot Roast", 2), recipe("h3", "Lemon Bars", 1)]);
+  await page.goto("/cookbook-maker");
+  await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
+  await expect(page).toHaveURL(/\/print$/);
+
+  const tour = await reachWelcomeRecipeStep(page);
+  await expect(tour.getByRole("heading", { name: "Start with your recipes" })).toBeVisible();
+  await expect(tour.getByText("3 selected")).toBeVisible();
+  await tour.getByRole("checkbox", { name: "Don't add Sunday Pot Roast" }).click();
+  await tour.getByRole("button", { name: "Add 2 recipes" }).click();
+  await expect(tour).toHaveCount(0);
+
+  const contents = page.getByRole("list", { name: "Contents entries" }).first();
+  await expect(contents.getByRole("listitem")).toHaveCount(2);
+  await expect(contents.getByText("Grandma's Banana Bread")).toHaveCount(1);
+  await expect(contents.getByText("Lemon Bars")).toHaveCount(1);
+  await expect(contents.getByText("Sunday Pot Roast")).toHaveCount(0);
 });
 
 /**
@@ -75,8 +122,10 @@ test("the new-cookbook welcome shows every picture whole", async ({ page, isMobi
 
   const cut: string[] = [];
   for (let step = 1; ; step++) {
-    // Measured once the step's words have settled.
+    // Measured once the step's words have settled. The last step, the
+    // recipes, has no picture.
     await page.waitForTimeout(400);
+    if ((await page.locator(".cookbook-tour__picture.is-active").count()) === 0) break;
     const shown = await page.locator(".cookbook-tour__picture.is-active img").evaluate((img: HTMLImageElement) => {
       const box = img.getBoundingClientRect();
       const boxRatio = box.width / box.height;
