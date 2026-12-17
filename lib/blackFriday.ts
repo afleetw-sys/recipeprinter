@@ -1,6 +1,5 @@
 import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { DEFAULT_PRO_CYCLE, RECIPEPRINTER_PRO_ENTITLEMENT_ID, type ProBillingCycle } from "@/lib/proProduct";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 
 /**
  * Black Friday 2026 (Amelia, 2026-11-24): Tue Nov 24 5pm Eastern to the end of
@@ -102,7 +101,7 @@ export function proCycleToOpenOn(nowMs: number = Date.now()): ProBillingCycle {
 
 /** What the upgrade buttons say to someone not on Pro. */
 export function upgradeButtonLabel(nowMs: number = Date.now()): string {
-  return isBlackFridayLive(nowMs) ? "Claim offer" : STUDIO_LIVE ? "Upgrade" : "Upgrade to Pro";
+  return isBlackFridayLive(nowMs) ? "Claim offer" : "Upgrade";
 }
 
 /** The account's place in the sale, cached for the inline script so the right

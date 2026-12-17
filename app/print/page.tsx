@@ -1027,7 +1027,7 @@ function PrintPage() {
   const { savedRecipesSource } = useSavedRecipesSource({ cookPilotUser, cookbookProjectId });
 
   const { setPrintCardsInitialIds, setPrintCardsOpen, makeCookbookFromCards, printCardsOpen, printCardsInitialIds, printRecipesAsCards, printOneOnItsOwn } = useCardsAndCookbook({ cookPilotUser, cookbookMode, recipeCount, fieldSwitches, proBookMember, savedToProfile, cookbookProjectId, ownPhotosOnly, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, leavingHomeRef, router, openBookBought });
-  const cookbookInstead = useCookbookInstead({ cookbookMode, recipeCount, signedIn: Boolean(cookPilotUser), makeCookbook: makeCookbookFromCards, proBusy, setProUpgradeTrigger, continueProCheckout, setShowProUpgradeDialog, price: cookbookPrice, fullPrice: cookbookFullPrice, discount: cookbookOffer.discount, partner: isPartner, pro: proBookMember });
+  const cookbookInstead = useCookbookInstead({ cookbookMode, recipeCount, signedIn: Boolean(cookPilotUser), makeCookbook: makeCookbookFromCards, proBusy, setProUpgradeTrigger, continueProCheckout, setShowProUpgradeDialog, price: cookbookPrice, fullPrice: cookbookFullPrice, discount: cookbookOffer.discount, partner: isPartner });
 
   /** Opens "Print as recipe cards" with these recipes ticked: the rail's
       selection, or the recipe on screen. */
@@ -1137,7 +1137,7 @@ function PrintPage() {
   // in a cookbook there's nothing behind this trigger and it stays hidden.
   const hasPrintSettingsFields =
     !projectMeta.meta.cookbookMode && (hasRecipeBackSide || cardSize === "card-6x4");
-  const { signInIntro, renderProUpgradeButton, renderSaveControl, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, onPaidPlan, currentPlan: planOf(owned), place, saleLive, openProUpgradeDialog });
+  const { signInIntro, renderProUpgradeButton, renderSaveControl, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, currentPlan: planOf(owned), place, saleLive, openProUpgradeDialog });
 
 
   // "New cookbook" was chosen back in the library. Honour it here, on arrival —
@@ -1510,8 +1510,8 @@ function PrintPage() {
         onConfirmDeleteRecipe={() => { changeRecipeTip.noteDelete(pendingDelete); confirmDelete(); }}
         onConfirmDeleteSectionRecipes={confirmDeleteWithSectionRecipes}
       />
-      <CookbookWelcomePane {...{ cookbookPrice, cookbookFullPrice, discount: cookbookOffer.discount, partner: isPartner && !partnerAllowanceUsed, pro: proBookMember, studio: studioWelcome, recipeCount, cookbookMode, cookbookProjectId, cookPilotUser, cookPilotAuthReady, savedRecipesSource, recipeChoiceAnchorPresent, bookCapOpen: bookCapDialog !== null, showProUpgradeDialog }} />
-      <ProUpgradePane {...{ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, cookbookMode, proUpgradeTrigger, makeCookbookOffered: cookbookInstead.makeOffered, openMakeCookbook: cookbookInstead.openMake, takeFreeWay, beginCookbookBuild, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio }} />
+      <CookbookWelcomePane {...{ cookbookPrice, partner: isPartner && !partnerAllowanceUsed, studio: studioWelcome, recipeCount, cookbookMode, cookbookProjectId, cookPilotUser, cookPilotAuthReady, savedRecipesSource, recipeChoiceAnchorPresent, bookCapOpen: bookCapDialog !== null, showProUpgradeDialog }} />
+      <ProUpgradePane {...{ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, proUpgradeTrigger, takeFreeWay, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio }} />
       <CookbookReadyDialogs {...{ giftCreditPrompt, answerGiftCreditPrompt, exportCookbookAs, downloadCookbookCover, activePreset, studioDone }} />
       {/* More than three recipes in a book nobody has signed in to keep: point
           at the avatar once, dismissable. Not over a dialog or the build. */}

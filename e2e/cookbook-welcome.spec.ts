@@ -150,3 +150,26 @@ test("the new-cookbook welcome shows every picture whole", async ({ page, isMobi
   }
   expect(cut).toEqual([]);
 });
+
+// Step 3 scrolled sideways on a phone: the importer's container reaches 12px
+// past the words, as on the home page, and the scroller left it 4px.
+test("the recipe step scrolls up and down only, on a phone and a computer", async ({ page }) => {
+  for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/cookbook-maker");
+    await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
+    await expect(page).toHaveURL(/\/print$/);
+    const tour = await reachWelcomeRecipeStep(page);
+    const field = tour.getByPlaceholder("Paste a recipe link");
+    await field.fill(LINK);
+    await field.press("Enter");
+    await tour.getByRole("button", { name: /View recipes/ }).click();
+    const words = tour.locator(".cookbook-tour__words");
+    await expect(tour.getByRole("button", { name: /Hide recipes/ })).toBeVisible();
+    const sideways = await words.evaluate((el) => {
+      el.scrollLeft = 50;
+      return el.scrollLeft;
+    });
+    expect(sideways, `${size.width}px`).toBe(0);
+  }
+});

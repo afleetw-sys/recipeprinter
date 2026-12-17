@@ -58,6 +58,9 @@ export class CookbookPdfError extends Error {
  * - `invalid_response`: an OK answer without a usable download URL.
  * - `photos`: a browser-local photo could not be uploaded before rendering.
  * - `no_cover`: a cover was asked for on a format that has none.
+ * - `connection`: the wait for the render was cut short (a hidden phone page,
+ *   a dropped network) and its status could not be read back before the
+ *   deadline.
  * - `unexpected`: anything that was not a CookbookPdfError, e.g. the request
  *   never reaching the route at all.
  */
@@ -68,12 +71,21 @@ export type CookbookExportFailureStage =
   | "invalid_response"
   | "photos"
   | "no_cover"
+  | "connection"
   | "unexpected";
 
 /** What `cookbook_export_failed` records about a caught export error. Never the
     message: it can quote the route's error body. */
-export function cookbookExportFailure(error: unknown): { stage: CookbookExportFailureStage; status?: number } {
-  if (!(error instanceof CookbookPdfError)) return { stage: "unexpected" };
+export function cookbookExportFailure(
+  error: unknown,
+): { stage: CookbookExportFailureStage; status?: number; errorName?: string } {
+  // The error's NAME (TypeError, Error), never its message: two of Maggie's
+  // exports failed in exactly 15 s as `unexpected` with nothing else to go on
+  // (2026-12-16).
+  if (!(error instanceof CookbookPdfError)) {
+    const errorName = error instanceof Error ? error.name : typeof error;
+    return { stage: "unexpected", errorName };
+  }
   return error.status === undefined ? { stage: error.stage } : { stage: error.stage, status: error.status };
 }
 
@@ -140,15 +152,152 @@ export function coverWrapProject(project: PrintProject): PrintProject {
   return { ...project, sections: [], itemPlacements: undefined, stashedCookbook: undefined };
 }
 
-async function postRender(request: RenderRequest, idToken: string | null): Promise<Response> {
+async function postRender(request: RenderRequest, idToken: string | null, exportId: string): Promise<Response> {
   return fetch("/api/cookbook-pdf", {
     method: "POST",
     headers: {
       "content-type": "application/json",
+      // The render's own id, so a page that loses the answer can still ask
+      // after the file (`collectDroppedExport`).
+      "x-export-id": exportId,
       ...(idToken ? { authorization: `Bearer ${idToken}` } : {}),
     },
     body: JSON.stringify(request),
   });
+}
+
+/**
+ * How long a page that lost its render's answer keeps asking after it.
+ *
+ * A large book renders for minutes, and on a phone the wait is easy to cut
+ * short: iOS suspends a page seconds after the cook switches apps or the
+ * screen locks, and drops its connection. The renderer carries on regardless
+ * (2026-12-16: Maggie's 359-page book finished two minutes after her page had
+ * already said it failed). `deadlineMs` sits above the renderer's own 300 s
+ * limit, so a render still going is always waited out. `missingMs` is how
+ * long "no such export" is believed before the request is taken never to have
+ * arrived and is sent once more.
+ */
+export const DROPPED_EXPORT_TIMING = { pollMs: 4_000, missingMs: 20_000, deadlineMs: 6 * 60_000 };
+
+type ExportStatus =
+  | { state: "done"; downloadUrl: string; pageCount: number }
+  | { state: "failed"; error?: string; status?: number }
+  | { state: "rendering" | "missing" };
+
+function newExportId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  // Old Safari has no randomUUID; the id only has to be unguessable and unique.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** Resolves once the page is on screen: a hidden page's requests are the ones
+    iOS drops, so the asking waits for the cook to come back. */
+function pageVisible(): Promise<void> {
+  if (typeof document === "undefined" || document.visibilityState !== "hidden") return Promise.resolve();
+  return new Promise((resolve) => {
+    const onChange = () => {
+      if (document.visibilityState === "hidden") return;
+      document.removeEventListener("visibilitychange", onChange);
+      resolve();
+    };
+    document.addEventListener("visibilitychange", onChange);
+  });
+}
+
+async function readExportStatus(exportId: string): Promise<ExportStatus | null> {
+  try {
+    const idToken = await currentIdToken();
+    if (!idToken) return null;
+    const response = await fetch(`/api/cookbook-pdf?exportId=${encodeURIComponent(exportId)}`, {
+      headers: { authorization: `Bearer ${idToken}` },
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { state?: unknown };
+    return typeof body?.state === "string" ? (body as ExportStatus) : null;
+  } catch {
+    // Dropped again (hidden again, say): the next round asks again.
+    return null;
+  }
+}
+
+/**
+ * The render's answer, from its status, after the wait for it was cut short.
+ * Returns a route Response only when the request has to be sent once more
+ * because it never arrived.
+ */
+async function collectDroppedExport(
+  request: RenderRequest,
+  exportId: string,
+  startedAt: number,
+): Promise<Response | RenderedPdf> {
+  const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  let missingSince: number | null = null;
+  let sentAgain = false;
+  for (;;) {
+    await pageVisible();
+    const status = await readExportStatus(exportId);
+    if (status?.state === "done") {
+      if (typeof status.downloadUrl === "string" && status.downloadUrl && Number.isSafeInteger(status.pageCount) && status.pageCount >= 1) {
+        return { downloadUrl: status.downloadUrl, pageCount: status.pageCount };
+      }
+      throw new CookbookPdfError("We couldn't finish your cookbook PDF. Try again in a moment.", { stage: "invalid_response" });
+    }
+    if (status?.state === "failed") {
+      throw new CookbookPdfError(status.error || "The cookbook couldn't be rendered. Try again in a moment.", {
+        stage: "server",
+      });
+    }
+    if (status?.state === "missing") {
+      missingSince ??= Date.now();
+      if (!sentAgain && Date.now() - missingSince >= DROPPED_EXPORT_TIMING.missingMs) {
+        sentAgain = true;
+        try {
+          return await postRender(request, await currentIdToken(), exportId);
+        } catch (error) {
+          if (!(error instanceof TypeError)) throw error;
+          missingSince = null;
+        }
+      }
+    } else {
+      missingSince = null;
+    }
+    if (Date.now() - startedAt >= DROPPED_EXPORT_TIMING.deadlineMs) {
+      throw new CookbookPdfError(
+        "We lost the connection while your cookbook was being made. Keep this page open and try again.",
+        { stage: "connection" },
+      );
+    }
+    await sleep(DROPPED_EXPORT_TIMING.pollMs);
+  }
+}
+
+/**
+ * One render request, collected by its status when the wait for the answer is
+ * cut short: a dropped connection, or the route giving up (504) while the
+ * renderer carries on. Signed out there is no status to read (the route only
+ * answers an account), so a dropped request fails as it always has.
+ */
+async function sendRender(
+  request: RenderRequest,
+  idToken: string | null,
+  exportId: string,
+): Promise<Response | RenderedPdf> {
+  const startedAt = Date.now();
+  let response: Response;
+  try {
+    response = await postRender(request, idToken, exportId);
+  } catch (error) {
+    if (!(error instanceof TypeError) || !idToken) throw error;
+    return collectDroppedExport(request, exportId, startedAt);
+  }
+  if (response.status === 504 && idToken) return collectDroppedExport(request, exportId, startedAt);
+  return response;
 }
 
 type ErrorBody = { error?: string; needsAuth?: boolean; needsAccount?: boolean };
@@ -176,14 +325,21 @@ export interface CookbookDownloadAccess {
 
 async function renderPdf(request: RenderRequest, access: CookbookDownloadAccess = {}): Promise<RenderedPdf> {
   const idToken = await currentIdToken();
-  let response = await postRender(request, idToken);
+  const exportId = newExportId();
+  let sent = await sendRender(request, idToken, exportId);
+  if (!(sent instanceof Response)) return sent;
+  let response = sent;
   let body: ErrorBody = {};
 
   // A token the server turned away is often just a stale one. Get a fresh one
   // and ask once more before telling anybody anything about their account.
   if (response.status === 401 && idToken) {
     const refreshed = await currentIdToken(true);
-    if (refreshed) response = await postRender(request, refreshed);
+    if (refreshed) {
+      sent = await sendRender(request, refreshed, exportId);
+      if (!(sent instanceof Response)) return sent;
+      response = sent;
+    }
   }
 
   // Bought on this device minutes ago, or Studio in the browser, and refused:
@@ -197,7 +353,9 @@ async function renderPdf(request: RenderRequest, access: CookbookDownloadAccess 
   ) {
     for (const delay of JUST_BOUGHT_RETRY_DELAYS_MS) {
       await new Promise((resolve) => setTimeout(resolve, delay));
-      response = await postRender(request, (await currentIdToken()) ?? idToken);
+      sent = await sendRender(request, (await currentIdToken()) ?? idToken, exportId);
+      if (!(sent instanceof Response)) return sent;
+      response = sent;
       if (response.status !== 403) break;
     }
   }
@@ -306,13 +464,16 @@ export interface PreparedCookbookPages {
  */
 async function materializeBookPhotos(project: PrintProject): Promise<PrintProject> {
   try {
-    const { collectProjectPhotoUrls, hasAccountSession, materializeProjectPhotos } = await import(
-      "@/lib/photoStorage"
-    );
+    const { collectProjectPhotoUrls, dropDeadLocalPhotos, hasAccountSession, materializeProjectPhotos } =
+      await import("@/lib/photoStorage");
     // Signed out, the export route answers with its sign-in prompt whatever
     // the photos are, so nothing is uploaded for a render that will not run:
     // only an account ever stores a photo.
     if (!hasAccountSession()) return project;
+    // A `blob:` link saved by an earlier visit points at nothing, and no retry
+    // changes that: the photo is gone, so the book exports without it rather
+    // than not at all (see `dropDeadLocalPhotos`).
+    project = await dropDeadLocalPhotos(project);
     // The renderer is on a server and fetches every image by URL, so a chapter
     // collage or a hero's photo history left holding `blob:` strings renders as
     // a hole in the printed book. Same field list as the save — see

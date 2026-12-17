@@ -13,7 +13,7 @@
  * them equal.
  */
 import type { PricedProduct } from "@/lib/priceCurrency";
-import { GIFT_STUDIO_TWO_MONTHS_PRODUCT_ID, STUDIO_LIVE } from "@/lib/studioProduct";
+import { GIFT_STUDIO_TWO_MONTHS_PRODUCT_ID } from "@/lib/studioProduct";
 
 /**
  * `studio_2mo`: once Studio is on sale, "Gift a Cookbook" is two months of
@@ -40,10 +40,9 @@ export function giftOfferingFor(kind: GiftKind): string {
   return kind === "studio_2mo" ? RECIPEPRINTER_GIFT_2027_OFFERING_ID : RECIPEPRINTER_GIFT_OFFERING_ID;
 }
 
-/** What "Gift a Cookbook" sells today: a cookbook credit before Studio, two
-    months of Studio after. */
-export function cookbookGiftKind(studioLive = STUDIO_LIVE): "cookbook" | "studio_2mo" {
-  return studioLive ? "studio_2mo" : "cookbook";
+/** What "Gift a Cookbook" sells: two months of Studio. */
+export function cookbookGiftKind(): "cookbook" | "studio_2mo" {
+  return "studio_2mo";
 }
 
 /** How a gift's checkout is logged: as a sale of the product it gives, flagged

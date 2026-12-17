@@ -4,10 +4,8 @@
  * and what opened it, rather than a Pro dialog and a Studio dialog).
  *
  * Every door into `ProUpgradeDialog` asks this with its trigger and the plan
- * the customer is on. Before Studio is live the answer is always Pro alone,
- * for everyone, exactly as today.
+ * the customer is on.
  *
- * Once it's live:
  * - A general door (the header's Upgrade, Settings, a sale) offers both
  *   plans as a pricing TABLE: a card each, side by side.
  * - Anything both plans unlock (a premium theme, 4×6 cards, several recipes,
@@ -22,7 +20,6 @@
  * - A Studio member is offered nothing: every door stays shut.
  */
 import type { PlanId, Place } from "@/lib/access/plans";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { isStudioTrigger } from "@/lib/studioUpgradeCopy";
 
 export type PaidPlan = "pro" | "studio";
@@ -56,7 +53,6 @@ const GENERAL_TRIGGERS = new Set<string>([
   "upgrade_general",
 ]);
 
-const PRO_ONLY: UpgradeOffer = { plans: ["pro"], start: "pro", layout: "single" };
 const STUDIO_ONLY: UpgradeOffer = { plans: ["studio"], start: "studio", layout: "single" };
 
 /** What a door opened by `trigger` offers someone on `current`; null when
@@ -64,13 +60,9 @@ const STUDIO_ONLY: UpgradeOffer = { plans: ["studio"], start: "studio", layout: 
 export function upgradeOfferFor(
   trigger: string,
   current: PlanId,
-  studioLive: boolean = STUDIO_LIVE,
   /** The customer is working on a cookbook: a choice opens on Studio. */
   inCookbook = false,
 ): UpgradeOffer | null {
-  // Before Studio: Pro, as today, whoever opens it (a member's checkout
-  // answers "already active", as it always has).
-  if (!studioLive) return PRO_ONLY;
   if (current === "studio") return null;
   const cookbook = isStudioTrigger(trigger);
   if (current === "pro") return cookbook || GENERAL_TRIGGERS.has(trigger) ? STUDIO_ONLY : null;
@@ -93,16 +85,10 @@ export function isGeneralUpgradeTrigger(trigger: string): boolean {
  * member anywhere, a Pro member on cards, and anyone inside a book they have
  * bought (Amelia, 2026-12-14). A bought book already includes everything used
  * inside it (lib/access/plans.ts), so an Upgrade there only offers what they
- * just paid for. Before Studio, any book or any paid plan hides it.
+ * just paid for.
  */
-export function headerUpgradeShown(
-  current: PlanId,
-  place: Place,
-  onPaidPlan: boolean,
-  studioLive: boolean = STUDIO_LIVE,
-): boolean {
+export function headerUpgradeShown(current: PlanId, place: Place): boolean {
   const inBook = place.kind === "book";
-  if (!studioLive) return !inBook && !onPaidPlan;
   if (current === "studio") return false;
   if (inBook && place.bought) return false;
   return !(current === "pro" && !inBook);

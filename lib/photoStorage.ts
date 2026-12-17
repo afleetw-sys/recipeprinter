@@ -41,6 +41,33 @@ export function hasAccountSession(): boolean {
   }
 }
 
+/** How long a photo waits for a saved session to come back before it is
+    treated as signed out. Restoring takes well under a second normally; this
+    only bounds a session that never settles. */
+const SESSION_RESTORE_WAIT_MS = 10_000;
+
+/**
+ * `hasAccountSession`, asked once Firebase has finished restoring a saved
+ * session. Asked any earlier, a signed-in cook reads as signed out: photo
+ * imports start as /print loads, so every photo of hers was kept in one
+ * phone's browser instead of uploaded, and some were saved as links that died
+ * with that tab (2026-12-16).
+ */
+async function accountSessionSettled(): Promise<boolean> {
+  if (hasAccountSession()) return true;
+  try {
+    const ready = getFirebaseAuth().authStateReady?.();
+    if (ready) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([ready, new Promise((resolve) => (timer = setTimeout(resolve, SESSION_RESTORE_WAIT_MS)))]);
+      clearTimeout(timer);
+    }
+  } catch {
+    // No auth to wait for: signed out.
+  }
+  return hasAccountSession();
+}
+
 /**
  * How long a browser may keep a photo without asking again. Every photo path
  * is written once and never overwritten (a new photo gets a new path), so a
@@ -155,7 +182,7 @@ export async function uploadPhotoFile(file: File): Promise<string> {
  */
 export async function storePickedPhotoFile(file: File): Promise<string> {
   const blob = await fileToCoverBlob(file);
-  if (!hasAccountSession()) {
+  if (!(await accountSessionSettled())) {
     const { putPickedPhoto } = await import("@/lib/localPhotos");
     // Where this browser cannot hold it (Safari private mode, a full quota),
     // the photo lives for this visit only rather than being uploaded.
@@ -480,6 +507,41 @@ export async function collectProjectPhotoUrls(project: ProjectPhotos): Promise<s
     return url;
   });
   return urls;
+}
+
+/** Whether this page can still read a browser-local image. A `data:` URL is
+    its own bytes; a `blob:` URL from an earlier document reads as nothing
+    ("TypeError: Load failed" on iPhone Safari), and nothing ever will. */
+async function canReadLocalImage(url: string): Promise<boolean> {
+  if (!url.startsWith("blob:")) return true;
+  try {
+    await (await fetch(url)).blob();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The book without its dead `blob:` links: photos that already vanished with
+ * the page that made them, wherever in the book they sit. A list loses the
+ * entry; a single slot is left empty, which is what the editor already shows.
+ *
+ * For the export, which used to refuse the whole book over them, on every
+ * press, with "check your connection" (2026-12-16: five of them in a saved
+ * book). Live local photos are kept, so a real upload failure still refuses.
+ */
+export async function dropDeadLocalPhotos<T extends ProjectPhotos>(project: T): Promise<T> {
+  const readable = new Map<string, Promise<boolean>>();
+  return mapProjectPhotoUrls(project, async (url) => {
+    if (!url.startsWith("blob:")) return url;
+    let check = readable.get(url);
+    if (!check) {
+      check = canReadLocalImage(url);
+      readable.set(url, check);
+    }
+    return (await check) ? url : undefined;
+  });
 }
 
 /**

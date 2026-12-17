@@ -12,6 +12,33 @@ export const LINK = "https://www.wikipedia.org/recipes/lemon-herb-chicken";
 export const RECIPE_TITLE = reply.recipe.title;
 
 /**
+ * Runs the page's clock from the day before Studio went on sale
+ * (lib/studioProduct.ts STUDIO_LAUNCHED_AT_MS), still ticking, so a book the
+ * test starts is one started before Studio: it keeps the free design tools
+ * (chapters, themes, layouts, page editing) for good, as such books do for
+ * customers (lib/access/plans.ts isGrandfatheredBook). For specs about those
+ * tools themselves; a book started today is Studio's, and the specs about
+ * buying test that. Call before the first `goto`; it holds for every tab the
+ * test opens.
+ */
+export async function bookStartedBeforeStudio(page: Page): Promise<void> {
+  await page.context().addInitScript((startMs) => {
+    const RealDate = Date;
+    const shift = startMs - RealDate.now();
+    class ShiftedDate extends RealDate {
+      constructor(...args: unknown[]) {
+        if (args.length === 0) super(RealDate.now() + shift);
+        else super(...(args as [string]));
+      }
+      static now() {
+        return RealDate.now() + shift;
+      }
+    }
+    (globalThis as { Date: DateConstructor }).Date = ShiftedDate as DateConstructor;
+  }, Date.UTC(2026, 11, 11, 12, 0, 0));
+}
+
+/**
  * Every new cookbook opens under its walkthrough; this closes it as a cook
  * would (Escape, or the X).
  */

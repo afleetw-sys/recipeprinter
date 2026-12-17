@@ -1,5 +1,4 @@
 import { formatGiftCode, GIFT_FROM_MAX, GIFT_TO_MAX, type GiftKind } from "@/lib/giftProduct";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 import type { GiftCardDesignId, GiftCardFaceContent, Recipe } from "@/types/recipe";
 
 /**
@@ -59,9 +58,8 @@ export const COOKBOOK_GIFT_NOTE = "They can redeem it whenever they're ready to 
 export const GIFT_TERMS =
   "Their access begins when they redeem their gift. Gift codes never expire, and no payment information is required.";
 export const STUDIO_GIFT_NOTE = "Their two months start the day they redeem it, and gifts never expire.";
-export const PRO_YEAR_TERMS = STUDIO_LIVE
-  ? "Their year starts the day they redeem it. If they already pay for RecipePrinter, it's added to their plan, so their next payment moves later."
-  : "Starts the day they redeem it. If they already have Pro, it adds a year to their plan.";
+export const PRO_YEAR_TERMS =
+  "Their year starts the day they redeem it. If they already pay for RecipePrinter, it's added to their plan, so their next payment moves later.";
 
 function clip(text: string | null | undefined, max: number): string {
   return (text ?? "").replace(/\s+/g, " ").trim().slice(0, max).trim();

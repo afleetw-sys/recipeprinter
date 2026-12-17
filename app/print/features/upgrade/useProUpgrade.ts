@@ -87,7 +87,7 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
   // (lib/upgradeOffer.ts). With nothing to offer (a Studio member) the
   // dialog never opens; Pro alone is only a fallback for the type.
   const upgradeOffer: UpgradeOffer =
-    upgradeOfferFor(proUpgradeTrigger, currentPlan, undefined, inCookbook) ?? { plans: ["pro"], start: "pro", layout: "single" };
+    upgradeOfferFor(proUpgradeTrigger, currentPlan, inCookbook) ?? { plans: ["pro"], start: "pro", layout: "single" };
   const upgradePlan = upgradeOffer.start;
   const upgradeGeneral = isGeneralUpgradeTrigger(proUpgradeTrigger);
   /** The dialog's words, given what the page knows about which free ways

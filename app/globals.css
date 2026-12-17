@@ -675,10 +675,13 @@
 .cookbook-tour__stage--recipes .cookbook-tour__words {
   align-self: stretch;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
-  /* Room for a focused row's ring inside the scroller. */
-  margin-inline: calc(-1 * var(--cp-space-1));
-  padding: 0 var(--cp-space-1) var(--cp-space-4);
+  /* Room inside the scroller for the importer's container, which reaches
+     12px past the words on a phone as it does on the home page, and for a
+     focused row's ring. It scrolls up and down only. */
+  margin-inline: calc(-1 * var(--cp-space-3));
+  padding: 0 var(--cp-space-3) var(--cp-space-4);
 }
 .cookbook-tour__stage--recipes .cookbook-tour__count {
   padding-right: calc(var(--cp-space-6) * 2);
@@ -691,14 +694,8 @@
 /* Padding, outward margin and corners are the home page's own (set on
    the panel in ImportPanel), so the container matches it exactly. */
 .cookbook-tour__recipes .rp-import-panel {
-  border: 0;
   background: var(--cp-page);
   box-shadow: none;
-}
-@media (min-width: 1024px) {
-  .cookbook-tour__recipes .rp-import-panel {
-    border-radius: 18px;
-  }
 }
 /* The four ways in on one row once the dialog has the room; a phone keeps
    the 2×2 grid. */

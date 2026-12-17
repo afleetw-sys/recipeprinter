@@ -36,7 +36,6 @@ import {
 import {
   RECIPEPRINTER_STUDIO_ENTITLEMENT_ID,
   RECIPEPRINTER_STUDIO_OFFERING_ID,
-  STUDIO_LIVE,
   studioPackageId,
   studioProductId,
   type StudioBillingCycle,
@@ -48,7 +47,7 @@ import {
 } from "@/lib/blackFriday";
 import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 import { revenueCatIdentityTransition } from "@/lib/purchaseAccess";
-import { localCurrenciesLive, tableAmountsFor, type PricedProduct, type PriceSheet } from "@/lib/priceCurrency";
+import { localCurrenciesLive, type PricedProduct, type PriceSheet } from "@/lib/priceCurrency";
 import { GIFT_PRODUCT_IDS, giftOfferingFor, type GiftKind } from "@/lib/giftProduct";
 import { setLivePriceSheet, visitorCurrency } from "@/lib/visitorCurrency";
 import { prefillsDiscountCode } from "@/lib/discountCode";
@@ -506,9 +505,6 @@ let pricesRequested = false;
  * the dollars the customer will really be charged. Once per visit, and a
  * failure just leaves the built-in table showing.
  */
-/** Placeholder in the live sheet for a Studio price the table supplies. */
-const STUDIO_FROM_TABLE = Symbol("studio price from the table");
-
 async function loadRecipePrinterPrices(purchases: Purchases, userId: string): Promise<void> {
   if (!localCurrenciesLive() || pricesRequested) return;
   pricesRequested = true;
@@ -516,9 +512,9 @@ async function loadRecipePrinterPrices(purchases: Purchases, userId: string): Pr
     const { all } = await cachedOfferings(purchases, userId);
     const price = (offeringId: string, packageId: string, productId: string) =>
       findPackage(all[offeringId] ?? null, packageId, productId)?.webBillingProduct.price;
-    const prices: Record<PricedProduct, ReturnType<typeof price> | typeof STUDIO_FROM_TABLE> = {
-      studio_monthly: STUDIO_FROM_TABLE,
-      studio_annual: STUDIO_FROM_TABLE,
+    const prices: Record<PricedProduct, ReturnType<typeof price>> = {
+      studio_monthly: price(RECIPEPRINTER_STUDIO_OFFERING_ID, studioPackageId("monthly"), studioProductId("monthly")),
+      studio_annual: price(RECIPEPRINTER_STUDIO_OFFERING_ID, studioPackageId("annual"), studioProductId("annual")),
       pro_monthly: price(RECIPEPRINTER_PRO_OFFERING_ID, proPackageId("monthly"), proProductId("monthly")),
       pro_annual: price(RECIPEPRINTER_PRO_OFFERING_ID, proPackageId("annual"), proProductId("annual")),
       cookbook: price(
@@ -532,26 +528,18 @@ async function loadRecipePrinterPrices(purchases: Purchases, userId: string): Pr
         RECIPEPRINTER_COOKBOOK_DISCOUNT_PRODUCT_ID,
       ),
     };
-    // Studio is read from RevenueCat only once it's on sale; before that the
-    // production offering doesn't carry it, and the table stands in for it.
-    if (STUDIO_LIVE) {
-      prices.studio_monthly = price(RECIPEPRINTER_STUDIO_OFFERING_ID, studioPackageId("monthly"), studioProductId("monthly"));
-      prices.studio_annual = price(RECIPEPRINTER_STUDIO_OFFERING_ID, studioPackageId("annual"), studioProductId("annual"));
-    }
-    const found = Object.values(prices).filter((entry) => entry !== STUDIO_FROM_TABLE);
+    const found = Object.values(prices);
     const currency = found[0]?.currency;
     // All or nothing, and all in one currency: a sheet that mixed
     // RevenueCat's numbers with the table's could quote a saving or a discount
     // that neither side actually offers.
     if (!currency || found.some((entry) => entry?.currency !== currency)) return;
-    const table = tableAmountsFor(currency);
-    if (!STUDIO_LIVE && !table) return;
     const sheet: PriceSheet = {
       currency,
       amounts: Object.fromEntries(
         Object.entries(prices).map(([product, entry]) => [
           product,
-          entry === STUDIO_FROM_TABLE ? table![product as PricedProduct] : Math.round(entry!.amountMicros / 10_000),
+          Math.round(entry!.amountMicros / 10_000),
         ]),
       ) as Record<PricedProduct, number>,
     };

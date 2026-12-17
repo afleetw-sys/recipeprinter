@@ -13,15 +13,9 @@
  *   everything used inside it; a book not bought yet is a preview; cards are
  *   never held to a book's size (`placeIncludes`).
  *
- * `studioLive` is STUDIO_LIVE (lib/studioProduct.ts), a parameter so tests
- * pin both sides. It changes only what a place gives for free: while it's
- * off every rule is today's, and a book preview includes the design tools
- * and everything but the download and the size cap. Once it's on, a preview
- * is for choosing and paging through recipes, a book made before launch is
- * grandfathered into today's design tools, and designing or downloading a
- * book is Studio's. A plan's row never depends on the flag: an account
- * holding `studio` has every Studio capability whatever the flag says, so
- * turning pricing off never takes away what someone paid for.
+ * A book preview is for choosing and paging through recipes, a book made
+ * before Studio launched is grandfathered into the design tools it had, and
+ * designing or downloading a book is Studio's.
  *
  * A new plan or a changed rule is a change to these tables, not new logic.
  *
@@ -36,7 +30,7 @@
 import { entitlementForTemplate, isPremiumTemplate, PREMIUM_TEMPLATE_ENTITLEMENTS } from "@/lib/premiumTemplates";
 import { isProOnlyCardSize } from "@/lib/printTemplates";
 import { RECIPEPRINTER_PRO_ENTITLEMENT_ID } from "@/lib/proProduct";
-import { RECIPEPRINTER_STUDIO_ENTITLEMENT_ID, STUDIO_LAUNCHED_AT_MS, STUDIO_LIVE } from "@/lib/studioProduct";
+import { RECIPEPRINTER_STUDIO_ENTITLEMENT_ID, STUDIO_LAUNCHED_AT_MS } from "@/lib/studioProduct";
 import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 
 /** Something an account may or may not be able to do. */
@@ -95,42 +89,28 @@ export const PLANS: readonly PlanDefinition[] = [
   },
 ];
 
-/** Plans on sale. Studio is sold only once it's live; until then nobody is
-    offered it, though anyone who holds it keeps it (`PLANS`). */
-export function plansOnSale(studioLive: boolean = STUDIO_LIVE): readonly PlanDefinition[] {
-  return studioLive ? PLANS : PLANS.filter((plan) => plan.id !== "studio");
+/** Plans on sale: every plan. */
+export function plansOnSale(): readonly PlanDefinition[] {
+  return PLANS;
 }
 
 const ALL_CAPABILITIES: readonly Capability[] = [...PRO_INCLUDES, "book_design", "book_download"];
 
 const except = (...left: Capability[]) => ALL_CAPABILITIES.filter((capability) => !left.includes(capability));
 
-/** Inside a cookbook not bought yet, before Studio: everything to build and
-    preview it, design tools included. Downloading it, and growing it past the
-    preview, is what buying it is for. Also what a grandfathered book keeps. */
-const TODAY_BOOK_PREVIEW_INCLUDES: readonly Capability[] = except("book_download", "large_books");
-
-/** What each place gives an account with no plan, before and after Studio. */
-const PLACE_RULES: Record<"off" | "live", Record<PlaceKind, readonly Capability[]>> = {
-  off: {
-    cards: ["large_books"],
-    bought: ALL_CAPABILITIES,
-    preview: TODAY_BOOK_PREVIEW_INCLUDES,
-    grandfathered: TODAY_BOOK_PREVIEW_INCLUDES,
-  },
-  live: {
-    // A book's size never applies to a card project.
-    cards: ["large_books"],
-    // Bought, credited or partner-unlocked: that book works as if on Studio.
-    bought: ALL_CAPABILITIES,
-    // Choose recipes and page through the book; no recipe cap, no design
-    // tools, no download, and Pro's own features stay Pro's (D13).
-    preview: ["several_recipes", "large_books"],
-    // Made before launch: today's tools stay, untagged. Downloading still
-    // takes Studio, a gift credit or a partner unlock (D2, D3), and imports
-    // count on the meter as everywhere else.
-    grandfathered: except("book_download", "unlimited_imports"),
-  },
+/** What each place gives an account with no plan. */
+const PLACE_RULES: Record<PlaceKind, readonly Capability[]> = {
+  // A book's size never applies to a card project.
+  cards: ["large_books"],
+  // Bought, credited or partner-unlocked: that book works as if on Studio.
+  bought: ALL_CAPABILITIES,
+  // Choose recipes and page through the book; no recipe cap, no design
+  // tools, no download, and Pro's own features stay Pro's (D13).
+  preview: ["several_recipes", "large_books"],
+  // Made before launch: today's tools stay, untagged. Downloading still
+  // takes Studio, a gift credit or a partner unlock (D2, D3), and imports
+  // count on the meter as everywhere else.
+  grandfathered: except("book_download", "unlimited_imports"),
 };
 
 /** What an account owns, from RevenueCat in the browser or the server's
@@ -195,19 +175,18 @@ function placeKind(place: Place): PlaceKind {
 }
 
 /** The capabilities a place gives on its own, whatever the account holds. */
-export function placeIncludes(place: Place, studioLive: boolean = STUDIO_LIVE): readonly Capability[] {
-  return PLACE_RULES[studioLive ? "live" : "off"][placeKind(place)];
+export function placeIncludes(place: Place): readonly Capability[] {
+  return PLACE_RULES[placeKind(place)];
 }
 
 /**
  * Whether a book was made before Studio went on sale (D2): no stored creation
- * date counts as before, and so does every book while no launch date is set.
+ * date counts as before.
  * A project keeps the creation date it was first saved with (lib/printProjects.ts),
  * so reopening, recovering or adopting a book keeps the answer; only a new
  * project is a new book.
  */
-export function isGrandfatheredBook(createdAtMs: number | null | undefined, launchedAtMs: number | null = STUDIO_LAUNCHED_AT_MS): boolean {
-  if (launchedAtMs === null) return true;
+export function isGrandfatheredBook(createdAtMs: number | null | undefined, launchedAtMs: number = STUDIO_LAUNCHED_AT_MS): boolean {
   if (typeof createdAtMs !== "number" || !Number.isFinite(createdAtMs) || createdAtMs <= 0) return true;
   return createdAtMs < launchedAtMs;
 }
@@ -220,7 +199,7 @@ export function bookPlace({
 }: {
   bought: boolean;
   createdAtMs: number | null | undefined;
-  launchedAtMs?: number | null;
+  launchedAtMs?: number;
 }): Place {
   return { kind: "book", bought, grandfathered: !bought && isGrandfatheredBook(createdAtMs, launchedAtMs) };
 }
@@ -228,15 +207,14 @@ export function bookPlace({
 /**
  * What a locked book's Download sells (Amelia, 2026-12-10):
  *
- * - `book`: this one book, once, at the cookbook price. Every book before
- *   Studio is live; and whenever a gift credit or a partner unlock can pay
- *   for it instead (decisions D3, D7), whose flow starts at the same place.
+ * - `book`: this one book, once, at the cookbook price, whenever a gift
+ *   credit or a partner unlock can pay for it instead (decisions D3, D7),
+ *   whose flow starts at the same place.
  * - `book_or_studio`: a book started before Studio launched (D2) and not
  *   bought: its original one-time price, or Studio if they'd rather. Tied to
  *   this project and its first creation date, which reopening, recovering
  *   and adopting keep and a new or copied book doesn't.
- * - `studio`: every other book once Studio is live. Never the one-time
- *   purchase.
+ * - `studio`: every other book. Never the one-time purchase.
  *
  * Only asked about a locked book: a bought, credited or partner-unlocked book
  * and a Studio member's books are never locked.
@@ -246,9 +224,8 @@ export type DownloadOffer = "book" | "book_or_studio" | "studio";
 export function downloadOffer(
   place: Place,
   { hasGiftCredit, isPartner }: { hasGiftCredit: boolean; isPartner: boolean },
-  studioLive: boolean = STUDIO_LIVE,
 ): DownloadOffer {
-  if (!studioLive || hasGiftCredit || isPartner) return "book";
+  if (hasGiftCredit || isPartner) return "book";
   if (place.kind === "book" && !place.bought && place.grandfathered && !place.pending) return "book_or_studio";
   return "studio";
 }
@@ -304,21 +281,20 @@ export function planOf(owned: Ownership): PlanId {
   return [...PLANS].reverse().find((plan) => plan.id === "free" || owned.plans.has(plan.id))!.id;
 }
 
-/** The smallest plan on sale that includes a feature; null when Free has it
-    or no plan on sale sells it (before Studio, a book's download is bought
-    with the book). The upgrade dialog selects this plan first. */
-export function planFor(feature: Feature, studioLive: boolean = STUDIO_LIVE): PlanId | null {
+/** The smallest plan on sale that includes a feature; null when Free has it.
+    The upgrade dialog selects this plan first. */
+export function planFor(feature: Feature): PlanId | null {
   const capability = capabilityFor(feature);
   if (capability === null) return null;
-  return plansOnSale(studioLive).find((plan) => plan.id !== "free" && plan.includes.includes(capability))?.id ?? null;
+  return plansOnSale().find((plan) => plan.id !== "free" && plan.includes.includes(capability))?.id ?? null;
 }
 
-export function canUse(owned: Ownership, feature: Feature, place: Place, studioLive: boolean = STUDIO_LIVE): boolean {
+export function canUse(owned: Ownership, feature: Feature, place: Place): boolean {
   const capability = capabilityFor(feature);
   if (capability === null) return true;
   if (plansInclude(owned, capability)) return true;
   if (feature.kind === "theme" && owned.ownsTheme(feature.template)) return true;
-  return placeIncludes(place, studioLive).includes(capability);
+  return placeIncludes(place).includes(capability);
 }
 
 /** An account's access where it's working, for callers that ask often. */
@@ -329,6 +305,6 @@ export interface Access {
   can: (feature: Feature) => boolean;
 }
 
-export function accessFor(owned: Ownership, place: Place, studioLive: boolean = STUDIO_LIVE): Access {
-  return { owned, place, plan: planOf(owned), can: (feature) => canUse(owned, feature, place, studioLive) };
+export function accessFor(owned: Ownership, place: Place): Access {
+  return { owned, place, plan: planOf(owned), can: (feature) => canUse(owned, feature, place) };
 }

@@ -60,8 +60,8 @@ export type ProLockReason = "theme" | "card_size" | "font_size" | "multi_recipe"
 
 /**
  * The locks on a job: each feature the job uses that this account can't use
- * here (lib/access/plans.ts). In a cookbook that's never a lock: a book being
- * built previews every theme and look, and its own unlock gates the download.
+ * here (lib/access/plans.ts), where the job is: on cards, or in a book that's
+ * bought, made before Studio, or a preview.
  */
 export function cardJobLocks({
   owned,
@@ -82,9 +82,8 @@ export function cardJobLocks({
   recipeCount: number;
   customized: boolean;
 }): ProLocks {
-  // Before Studio a book's preview is the most it may need to be, and buying
-  // it never changes a card lock; once Studio is live a bought or
-  // grandfathered book gives more than a preview, so the page passes its place.
+  // A bought or grandfathered book gives more than a preview, so the page
+  // passes its place.
   const place: Place = cookbookMode ? knownPlace ?? { kind: "book", bought: false } : ON_CARDS;
   const themeLocked = !canUse(owned, { kind: "theme", template }, place);
   const cardSizeLocked = !canUse(owned, { kind: "card_size", cardSize }, place);

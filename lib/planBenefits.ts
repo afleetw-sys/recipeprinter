@@ -10,7 +10,6 @@
  * behind it first.
  */
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 
 // ── Free ────────────────────────────────────────────────────────────────────
@@ -58,9 +57,8 @@ export const UNLIMITED_IMPORTS_BENEFIT = "Unlimited imports";
 /**
  * Pro's full list. Ordered by how many people hit each one at the paywall
  * (PostHog, distinct people, 30 days to 2026-11-17): several recipes,
- * imports, 4×6 cards, themes, branding, Customize. The cookbook discount
- * opens no paywall, so it ends the list, and goes once Studio is live
- * (decision D3): cookbooks are Studio then.
+ * imports, 4×6 cards, themes, branding, Customize. Cookbooks are Studio's
+ * (decision D3), so Pro's cookbook discount isn't listed.
  */
 export const PRO_BENEFITS = [
   PRO_BENEFIT_BY_REASON.multi_recipe,
@@ -69,7 +67,6 @@ export const PRO_BENEFITS = [
   PRO_BENEFIT_BY_REASON.theme,
   NO_BRANDING_BENEFIT,
   PRO_BENEFIT_BY_REASON.font_size,
-  ...(STUDIO_LIVE ? [] : [COOKBOOK_DISCOUNT_BENEFIT]),
 ];
 
 /** Pro in four lines, beside Studio's list in an upgrade dialog that shows

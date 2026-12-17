@@ -3,14 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { User } from "firebase/auth";
 import type { CustomerInfo } from "@revenuecat/purchases-js";
-import { CheckIcon, ClockIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
+import { CheckIcon, CrownIcon, ICON_SIZE } from "@/components/icons";
 import { Badge } from "@/components/Controls";
 import { hasPartnerEntitlement } from "@/lib/partner";
 import { usePartnerMenuRow } from "@/lib/partnerMenu";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
-import { BASIC_BENEFITS, PRO_BENEFITS, STUDIO_BENEFITS } from "@/lib/planBenefits";
-import { STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
-import { FreePlanCards } from "@/components/FreePlanCards";
+import { PRO_BENEFITS, STUDIO_BENEFITS } from "@/lib/planBenefits";
+import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 import { FreePlanSummary, PlanHeading } from "@/components/AccountPlanCard";
 import { isGeneralUpgradeTrigger, upgradeOfferFor } from "@/lib/upgradeOffer";
 import { planOf } from "@/lib/access/plans";
@@ -65,7 +64,7 @@ export function AccountProStatus({ user }: { user: User }) {
   const [proMirrorSyncedAtMs, setProMirrorSyncedAtMs] = useState<number | null>(null);
   const [proInfoLoading, setProInfoLoading] = useState(false);
   const [proMessage, setProMessage] = useState<string | null>(null);
-  const { label: price, format: formatPaid, currency, free } = useVisitorPrices();
+  const { label: price, format: formatPaid, currency } = useVisitorPrices();
 
   const refreshProCustomerInfo = useCallback(async () => {
     const [liveResult, mirrorResult] = await Promise.allSettled([
@@ -148,8 +147,6 @@ export function AccountProStatus({ user }: { user: User }) {
   const paidPrice = proPaidPrice(effectiveProInfo.customerInfo);
   const proManagementLink = proManagementUrl(effectiveProInfo.customerInfo);
   const [openingPortal, setOpeningPortal] = useState(false);
-  /** Resubscribing from Pro with no subscription behind it: pick a cycle. */
-  const [showProUpgradeDialog, setShowProUpgradeDialog] = useState(false);
 
   /**
    * Straight into the billing portal, already signed in.
@@ -190,7 +187,7 @@ export function AccountProStatus({ user }: { user: User }) {
     onFreshPurchase: () => undefined,
   });
 
-  // With Studio live (Amelia, 2026-12-10): one card for the plan you're on,
+  // One card for the plan you're on (Amelia, 2026-12-10),
   // and the upgrade dialog for anything new.
   const [dialog, setDialog] = useState<"upgrade" | "resubscribe" | null>(null);
   const currentPlan = planOf(ownershipFromCustomerInfo(effectiveProInfo.customerInfo));
@@ -377,7 +374,7 @@ export function AccountProStatus({ user }: { user: User }) {
             their cookbooks (Amelia, 2026-11-30); "Plans & purchases" as a free
             plan isn't a purchase (2026-12-10). */}
         <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plans &amp; purchases</h2>
-        {STUDIO_LIVE ? <PlanHeading /> : <h3 className="mb-cp-2 text-cp-body font-extrabold text-ink">Plan</h3>}
+        <PlanHeading />
         {proInfoLoading ? (
           <p className="rounded-xl border border-line bg-card p-cp-4 text-cp-small text-ink-soft sm:p-cp-5">Loading…</p>
         ) : effectiveProInfo.source === "none" && effectiveProInfo.stale ? (
@@ -394,170 +391,24 @@ export function AccountProStatus({ user }: { user: User }) {
               Retry
             </button>
           </div>
-        ) : STUDIO_LIVE ? (
-          proDetails.active ? (
-            paidPlanCard()
-          ) : (
-            <FreePlanSummary
-              busy={proBusy}
-              onUpgrade={() => {
-                track("paywall_viewed", { trigger: "account_menu" });
-                setDialog("upgrade");
-              }}
-            />
-          )
         ) : proDetails.active ? (
-          <div>
-
-            {/* Same two cards a not-yet-subscriber sees, kept on purpose —
-                the benefit lists are still the reminder of what this plan is
-                worth, not just a receipt. The Pro card gets a low-opacity
-                tint so the active plan is the one your eye lands on, and it's
-                now the only place a subscription action lives: renewal date
-                and price sit right there, and the one button links straight
-                out to actually manage or cancel it — no "Downgrade" button of
-                ours that just opens a page where you press cancel again.
-                Free goes back to being a plain comparison card with nothing
-                to click, since there's no action to start from that side
-                while you're on Pro. */}
-            <div className="grid gap-cp-3 sm:grid-cols-2">
-              {/* On a phone the cards stack, and the Free one, read first, looked
-                  like the plan you're on ("10 free recipe imports"). There it's
-                  left out: a Pro member's plan is the one card. Side by side
-                  from 640px up, where the comparison reads as one. */}
-              <div className="hidden h-full flex-col rounded-xl border border-line bg-card p-cp-5 sm:flex">
-                <h3 className="text-cp-body font-extrabold text-ink">Free</h3>
-                <p className="mt-1 text-cp-body font-bold text-ink-soft">{free}</p>
-                <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">
-                  {BASIC_BENEFITS.map((benefit) => (
-                    <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">
-                      <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
-                      {benefit}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="flex h-full flex-col rounded-xl border border-line bg-[color-mix(in_srgb,var(--cp-premium-soft)_30%,var(--cp-card))] p-cp-4 sm:p-cp-5">
-                <div className="flex items-center gap-2">
-                  <CrownIcon size={ICON_SIZE.md} className="text-[var(--cp-premium-bright)]" />
-                  <h3 className="text-cp-body font-extrabold text-ink">{planName}</h3>
-                  <Badge tone="success">Your plan</Badge>
-                  {isRealPartner && <Badge>Partner</Badge>}
-                </div>
-                {isPartner && (
-                  <p className="mt-1 text-cp-small font-bold text-ink">
-                    Free cookbooks are included too.
-                  </p>
-                )}
-                {/* What they pay, not today's price list. When RevenueCat
-                    does not say, the dollar price is only a safe guess for
-                    someone still quoted in dollars; with neither, no line
-                    (the badge above already says it's theirs). */}
-                {(paidPrice && proDetails.cycle) || (proDetails.cycle && currency === "USD") ? (
-                  <p className="mt-1 text-cp-body font-bold text-ink-soft">
-                    {paidPrice && proDetails.cycle
-                      ? `${formatPaid(paidPrice.amount, paidPrice.currency)}${proDetails.cycle === "annual" ? "/yr" : "/mo"}`
-                      : price((proDetails.plan === "studio" ? STUDIO_PRICE_FALLBACKS : PRO_PRICE_FALLBACKS)[proDetails.cycle!])}
-                  </p>
-                ) : null}
-                {proEndsFarOff ? null : proDetails.willRenew ? (
-                  <p className="mt-1 text-cp-small font-bold text-ink">
-                    Renews {formatDate(proDetails.expiresAtMs) ?? "soon"}
-                  </p>
-                ) : (
-                  // Its own bordered notice rather than one more line in the
-                  // card: Pro ending is the one thing here that needs noticing.
-                  <div className="mt-cp-2 flex items-start gap-cp-2 rounded-lg border border-[var(--cp-premium-bright)] bg-[var(--cp-card)] px-cp-3 py-cp-2">
-                    <ClockIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0 text-[var(--cp-premium)]" />
-                    <div>
-                      <p className="text-cp-small font-bold text-ink">
-                        Ends {formatDate(proDetails.expiresAtMs) ?? "at the end of your paid period"}
-                      </p>
-                      <p className="text-cp-small text-ink-soft">
-                        You can pick {planName} back up any time before then.
-                      </p>
-                    </div>
-                  </div>
-                )}
-                <ul className="mt-cp-2 flex flex-1 flex-col gap-cp-1">
-                  <li className="flex items-start gap-cp-2 text-cp-small font-semibold text-ink">
-                    <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
-                    Everything in Free
-                  </li>
-                  {(proDetails.plan === "studio" ? STUDIO_BENEFITS : PRO_BENEFITS).map((benefit) => (
-                    <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink-soft">
-                      <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0" />
-                      <div className="min-w-0 flex-1">{benefit}</div>
-                    </li>
-                  ))}
-                </ul>
-
-                {proEndsFarOff ? null : proDetails.willRenew ? (
-                  // Opens RevenueCat's own hosted billing portal, where
-                  // canceling actually happens — there's no separate
-                  // "Downgrade" step of ours in front of it anymore.
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-compact mt-cp-3 w-full"
-                    disabled={openingPortal}
-                    onClick={() => {
-                      track("manage_subscription_clicked", {});
-                      void openBillingPortal();
-                    }}
-                  >
-                    {openingPortal ? "Opening…" : "Manage subscription"}
-                  </button>
-                ) : (
-                  // Canceled, but Pro is still running. A canceled web
-                  // subscription is resumed in RevenueCat's billing portal
-                  // (renewal back on, access never lapses). Pro with no
-                  // subscription behind it — a promotional grant — has no
-                  // portal, so it goes straight to checkout instead; the
-                  // server has confirmed there is nothing to double-charge.
-                  // This used to always start a checkout, which
-                  // `useProPurchase` refuses while Pro is active, so the
-                  // button did nothing at all.
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-compact mt-cp-3 w-full"
-                    disabled={openingPortal || proBusy}
-                    onClick={() => {
-                      track("resubscribe_clicked", {});
-                      void openBillingPortal(() => setShowProUpgradeDialog(true));
-                    }}
-                  >
-                    {openingPortal || proBusy ? "Opening…" : "Resubscribe"}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
+          paidPlanCard()
         ) : (
-          // A flat "Free plan" line with nothing under it answered the
-          // status question honestly but sold nothing — the one place in the
-          // app that should make the case for Pro to someone who hasn't
-          // bought it yet was the quietest screen about it. Side by side so
-          // the difference is what's on the Pro card, not a claim to take on
-          // faith; the Pro list opens with "Everything in Free" rather than
-          // repeating the same three lines, and then the real benefit list
-          // `ProUpgradeDialog` itself leads with, so this and the dialog it
-          // opens never disagree about what Pro includes.
-          <FreePlanCards
+          <FreePlanSummary
             busy={proBusy}
-            onUpgrade={(cycle, plan) => {
+            onUpgrade={() => {
               track("paywall_viewed", { trigger: "account_menu" });
-              track("pro_continue_clicked", { cycle, plan });
-              void purchaseProAndContinue(cycle, () => undefined, { plan });
+              setDialog("upgrade");
             }}
           />
         )}
         {proMessage && <p className="mt-1 text-cp-small text-ink-soft">{proMessage}</p>}
         <AccountAvailableGifts uid={uid} />
-        <AccountCookbookPurchases uid={uid} onlyIfBought={isPartner || STUDIO_LIVE} />
+        <AccountCookbookPurchases uid={uid} onlyIfBought />
         <AccountGiftPurchases uid={uid} />
       </div>
 
-      {STUDIO_LIVE && dialog && (dialog === "resubscribe" || upgradeOffer) && (
+      {dialog && (dialog === "resubscribe" || upgradeOffer) && (
         // The upgrade dialog every other door opens: both plans for Free,
         // Studio for Pro (its switch made in the billing portal, D16), or
         // the plan you had, to subscribe to again.
@@ -593,18 +444,6 @@ export function AccountProStatus({ user }: { user: User }) {
               { plan, allowWhileActive: dialog === "resubscribe" },
             );
           }}
-        />
-      )}
-      {!STUDIO_LIVE && showProUpgradeDialog && (
-        <ProUpgradeDialog
-          busy={proBusy}
-          cookPilotUser={user}
-          onClose={() => setShowProUpgradeDialog(false)}
-          onChoose={(cycle) =>
-            void purchaseProAndContinue(cycle, () => setShowProUpgradeDialog(false), {
-              allowWhileActive: true,
-            })
-          }
         />
       )}
     </section>
