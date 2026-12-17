@@ -11,6 +11,8 @@ import {
 } from "@/components/seo/LandingFrame";
 import { SeoCapture } from "@/components/seo/SeoCapture";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
+import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
+import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { GiftLinkTracker } from "@/components/seo/GiftLinkTracker";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { giftCardFace, giftCardQrDataUrl } from "@/lib/giftCard";
@@ -189,9 +191,18 @@ function withLinks(
     if (hit.at < from) continue;
     parts.push(<Fragment key={`run-${from}`}>{wrap(text.slice(from, hit.at))}</Fragment>);
     parts.push(
-      <Link key={hit.href} href={hit.href} className="font-bold text-ink hover:underline">
-        {hit.phrase}
-      </Link>,
+      // Another site (a printer's price calculator) opens in a new tab, the
+      // way the comparison table's sources do.
+      hit.href.startsWith("http") ? (
+        <a key={hit.href} href={hit.href} target="_blank" rel="noopener noreferrer" className="font-bold text-ink hover:underline">
+          {hit.phrase}
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      ) : (
+        <Link key={hit.href} href={hit.href} className="font-bold text-ink hover:underline">
+          {hit.phrase}
+        </Link>
+      ),
     );
     from = hit.at + hit.phrase.length;
   }
@@ -447,7 +458,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.startsCookbook && !page.proofAfterFeatures && proof}
+      {page.startsCookbook && !page.proofAfterFeatures && !page.proofAfterPlainSections && proof}
 
       {page.howTo && page.howTo.length > 0 && (
         <section aria-labelledby="howto-heading">
@@ -474,11 +485,25 @@ export default async function SeoLandingPage({ params }: PageProps) {
 
       {page.giveWays && <GiveCookbookWays images={page.giveWaysImages} />}
 
-      {features.length > 0 && (
-        <section aria-label="Features">
-          <FeatureRows features={features} />
-        </section>
-      )}
+      {features.length > 0 &&
+        (page.featuresHeading ? (
+          <section
+            id={page.featuresHeading.id}
+            className="scroll-mt-24"
+            aria-labelledby={`${page.featuresHeading.id}-heading`}
+          >
+            <div id={`${page.featuresHeading.id}-heading`}>
+              <SectionHeading>{page.featuresHeading.heading}</SectionHeading>
+            </div>
+            <div className="mt-cp-6">
+              <FeatureRows features={features} />
+            </div>
+          </section>
+        ) : (
+          <section aria-label="Features">
+            <FeatureRows features={features} />
+          </section>
+        ))}
 
       {page.startsCookbook && page.proofAfterFeatures && proof}
 
@@ -533,19 +558,65 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.plainSections?.map((section, index) => (
-        <section key={section.heading} aria-labelledby={`plain-section-${index}`}>
-          <div id={`plain-section-${index}`}>
-            <SectionHeading>{section.heading}</SectionHeading>
-          </div>
-          <div className="mt-cp-3 flex max-w-[46rem] flex-col gap-cp-3 text-cp-body leading-relaxed text-ink-soft">
-            {section.paragraphs.map((paragraph) => (
-              <p key={paragraph}>{withLinks(paragraph, section.links)}</p>
-            ))}
-          </div>
-          {section.cta && <div className="mt-cp-5">{startButton}</div>}
-        </section>
-      ))}
+      {page.plainSections?.map((section, index) => {
+        // The page's start button, and under it what a cookbook costs.
+        const action = section.cta && (
+          <>
+            {startButton}
+            {section.price && STUDIO_LIVE && (
+              <p className="mt-cp-3 text-cp-small leading-relaxed text-ink-soft">
+                <StudioCookbookPrice variant="line" />
+              </p>
+            )}
+          </>
+        );
+        // With a photo it is a feature row, the same as the rows above it.
+        if (section.image) {
+          const [first = "", ...rest] = section.paragraphs;
+          return (
+            <section key={section.heading} aria-label={section.heading}>
+              <FeatureRows
+                features={[
+                  {
+                    heading: section.heading,
+                    image: section.image,
+                    imageAlt: section.imageAlt,
+                    body: withLinks(first, section.links),
+                    afterBody: rest.map((paragraph) => withLinks(paragraph, section.links)),
+                    action: action || undefined,
+                  },
+                ]}
+              />
+            </section>
+          );
+        }
+        return (
+          <section key={section.heading} aria-labelledby={`plain-section-${index}`}>
+            <div id={`plain-section-${index}`}>
+              <SectionHeading>{section.heading}</SectionHeading>
+            </div>
+            <div className="mt-cp-3 flex max-w-[46rem] flex-col gap-cp-3 text-cp-body leading-relaxed text-ink-soft">
+              {section.paragraphs.map((paragraph) => (
+                <p key={paragraph}>{withLinks(paragraph, section.links)}</p>
+              ))}
+            </div>
+            {/* Things to weigh, not steps: a list led by bold labels, the
+                same as an answer list's. */}
+            {section.items && (
+              <ul className="mt-cp-4 flex max-w-[46rem] list-disc flex-col gap-cp-2 pl-[1.25em] text-cp-body leading-relaxed text-ink-soft marker:text-ink-soft">
+                {section.items.map((item) => (
+                  <li key={item.lead}>
+                    <span className="font-bold text-ink">{item.lead}</span> {withLinks(item.text, section.links)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {action && <div className="mt-cp-5">{action}</div>}
+          </section>
+        );
+      })}
+
+      {page.startsCookbook && page.proofAfterPlainSections && proof}
 
       {page.otherWays && (
         <section aria-labelledby="other-ways-heading">

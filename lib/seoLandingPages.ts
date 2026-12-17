@@ -265,6 +265,12 @@ export type SeoLandingPage = {
   /** Show the customer quote (or proof block) after the feature rows
       instead of before the how-to. */
   proofAfterFeatures?: boolean;
+  /** Show the customer quote (or proof block) straight after the plain
+      sections, for a page whose last plain section is its pitch. */
+  proofAfterPlainSections?: boolean;
+  /** A section heading over the feature rows, with an id to link to.
+      Without it the rows stand on their own headings. */
+  featuresHeading?: { id: string; heading: string };
   /** Show `guideSteps` after the feature rows (and any proof placed there)
       instead of straight after the hero, so the page sells before it
       instructs. */
@@ -341,8 +347,19 @@ export type SeoLandingPage = {
     heading: string;
     paragraphs: string[];
     links?: { phrase: string; href: string }[];
+    /** Things to weigh, after `paragraphs`: a bulleted list, each led by a
+        bold label ("Page size."), as `answerList` sets its options. Not
+        numbered, because they are not steps. */
+    items?: { lead: string; text: string }[];
+    /** A FEATURE_IMAGES key: the section is then a feature row, its copy
+        beside the photo, instead of text alone. */
+    image?: string;
+    imageAlt?: string;
     /** Ends the section with the page's own start button (cookbook pages). */
     cta?: boolean;
+    /** Under that button, what a cookbook costs (StudioCookbookPrice), once
+        Studio is live. */
+    price?: boolean;
   }[];
   /** 2–3 deep-dive sections, each targeting a secondary keyword, with a proof
       visual. `caption` labels that row's visual; omit it when the image already
@@ -3132,6 +3149,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "print your own cookbook",
       "print a recipe book",
       "print cookbook PDF",
+      "cost to print a cookbook",
     ],
     shortLabel: "A printed cookbook",
     intent: "Organization SEO",
@@ -3147,26 +3165,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     anchor: "How to print a cookbook",
     lede:
       "You can print your own cookbook at home, at a local print shop or through an online book printer. Whether you're making a copy for yourself or one for everyone in your family, RecipePrinter helps you create a cookbook that's ready to print.",
-    howToHeading: "Getting your cookbook ready to print",
-    intro: "There are a few things to consider before designing your cookbook, especially if you're having it professionally printed.",
-    howTo: [
-      {
-        name: "Page size",
-        text: "Choose your book size before laying out your recipes. Standard 8.5 × 11-inch pages work well for home printing and recipe binders, while professional book printers offer other sizes.",
-      },
-      {
-        name: "Margins and binding",
-        text: "Leave enough space along the binding edge so you can easily read your recipes once the book is put together.",
-      },
-      {
-        name: "Photos",
-        text: "Use high-quality photos and allow for bleed if you want your images to extend all the way to the edge of the printed page.",
-      },
-      {
-        name: "Cover and recipe pages",
-        text: "Some book printers require separate PDF files for your cover and interior pages. Your cover dimensions may also depend on the thickness of your finished book.",
-      },
-    ],
+    // Where to print, straight after the hero: what someone who searched
+    // this came to find out. Each row says which export to choose; checked
+    // against components/CookbookReadyDialog.tsx on 2026-12-16 ("Fill in
+    // for", the binding pills, the cover-size step).
+    featuresHeading: { id: "where-to-print", heading: "Where to print your cookbook" },
     featureSections: [
       {
         heading: "At home",
@@ -3174,7 +3177,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         body:
           "If you have a printer at home, all you need is some paper and a three-ring binder. This is a great option if you want to keep adding recipes to your cookbook over time.",
         afterBody:
-          "Download your cookbook as a standard letter-size PDF, print your pages and add them to your binder.",
+          "When you download, choose \"My own printer\" under \"Fill in for\" and \"Spiral, comb or 3-ring\" for the binding. You'll get one standard letter-size PDF with the cover as its first page, ready to print and add to your binder.",
         links: [{ phrase: "three-ring binder", href: "/recipe-binder" }],
       },
       {
@@ -3182,15 +3185,21 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "printed-cookbook",
         body:
           "Take your cookbook PDF to a local print shop and have it printed and bound. We love spiral binding for cookbooks because the pages stay open on the counter while you're cooking.",
-        afterBody: "Ask your print shop about paper thickness, color printing and binding options.",
+        afterBody: [
+          "Choose \"A copy shop\" under \"Fill in for\" when you download, and you'll get the same single letter-size PDF. Upload it through the shop's website or bring the file in.",
+          "Ask your print shop about paper thickness, color printing and binding options. Copy shops bind documents rather than books, so for a hardcover, use an online book printer.",
+        ],
       },
       {
         heading: "Through an online book printer",
         image: "print-cookbook",
         body:
           "If you'd like a hardcover or professionally bound cookbook, printing services like Lulu and Blurb can print your book and ship it to you. You can order a single copy or enough for the whole family.",
-        afterBody:
+        afterBody: [
+          "Lulu makes coil-bound and hardcover cookbooks at 8.5 × 11 inches, and Blurb makes an 8 × 10 hardcover. Choose the printer under \"Fill in for\" when you download, and RecipePrinter sizes the pages for the book you pick.",
+          "Book printers take the cover as its own file. A Lulu coil cover is one fixed size and downloads right after the pages. For a hardcover, upload the pages first, then copy the cover size and spine width the printer shows you into RecipePrinter and download a cover made to fit.",
           "Choose your book size and binding, upload your print-ready files and review your book before ordering.",
+        ],
       },
     ],
     plainSections: [
@@ -3199,20 +3208,53 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         paragraphs: [
           "The cost depends on the number of pages in your cookbook, whether you're printing in color and the type of binding you choose.",
           "Printing at home can be an inexpensive option if you already have a printer. Local print shops can give you a quote based on your page count and binding preferences.",
-          "If you're ordering a book online, you can use Lulu's or Blurb's pricing calculator to get an estimate before you finish designing your cookbook.",
+          "If you're ordering a book online, you can use Lulu's pricing calculator or Blurb's pricing calculator to get an estimate before you finish designing your cookbook.",
           "You don't need to order in bulk to make your own cookbook.",
+        ],
+        // The printers' own calculators: their prices change, so the page
+        // links to them rather than quoting a number.
+        links: [
+          { phrase: "Lulu's pricing calculator", href: "https://www.lulu.com/pricing" },
+          { phrase: "Blurb's pricing calculator", href: "https://www.blurb.com/pricing" },
+        ],
+      },
+      {
+        heading: "Getting your cookbook ready to print",
+        paragraphs: [
+          "There are a few things to consider before designing your cookbook, especially if you're having it professionally printed.",
+        ],
+        items: [
+          {
+            lead: "Page size.",
+            text: "Choose your book size before laying out your recipes. Standard 8.5 × 11-inch pages work well for home printing and recipe binders, while professional book printers offer other sizes.",
+          },
+          {
+            lead: "Margins and binding.",
+            text: "Leave enough space along the binding edge so you can easily read your recipes once the book is put together.",
+          },
+          {
+            lead: "Photos.",
+            text: "Use high-quality photos and allow for bleed if you want your images to extend all the way to the edge of the printed page. Choose \"Edge to edge\" photos when you download, and RecipePrinter adds the bleed for you.",
+          },
+          {
+            lead: "Cover and recipe pages.",
+            text: "Some book printers require separate PDF files for your cover and interior pages. Your cover dimensions may also depend on the thickness of your finished book.",
+          },
         ],
       },
       {
         heading: "All you need are your recipes",
+        image: "addrecipes-cookbook",
         paragraphs: [
           "You don't have to figure out all the formatting yourself. RecipePrinter automatically imports your recipes, lays out your cookbook and takes care of everything from the cover to the page numbers.",
           "Add recipes from your favorite websites, handwritten recipe cards, screenshots or recipe apps. Personalize your cookbook and download the files you need for your chosen printing method.",
         ],
         cta: true,
+        price: true,
       },
     ],
     proofQuoteOnly: true,
+    proofAfterPlainSections: true,
     faqHeading: "Questions about printing your own cookbook",
     faqs: [
       {
