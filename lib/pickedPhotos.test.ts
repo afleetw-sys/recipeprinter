@@ -94,5 +94,12 @@ describe("picked photos", () => {
       cover: { imageUrl: "https://storage/a.jpg", gridImages: ["https://storage/a.jpg", "https://x/y.jpg"] },
       sections: [{ photoUrl: "blob:http://localhost/b" }],
     });
+    // A whole link only, never the start of a longer one.
+    expect(
+      withRevivedUrls(
+        { a: "https://site.example/pie.jpg", b: "https://site.example/pie.jpg?w=2" },
+        new Map([["https://site.example/pie.jpg", "https://storage/pie.jpg"]]),
+      ),
+    ).toEqual({ a: "https://storage/pie.jpg", b: "https://site.example/pie.jpg?w=2" });
   });
 });

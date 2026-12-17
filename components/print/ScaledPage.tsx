@@ -402,7 +402,7 @@ function ScaledPageBody({
                   onError={(event) => {
                     if (fallBackFromPreview(event.currentTarget, imageSlot.imageUrl)) return;
                     setImageCanReposition(false);
-                    markImageUnavailable(event.currentTarget);
+                    markImageUnavailable(event.currentTarget, imageSlot.imageUrl);
                   }}
                   onPointerDown={
                     repositionable && imageEdit

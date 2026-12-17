@@ -209,13 +209,14 @@ export function blobUrlsIn(value: unknown): string[] {
   return Array.from(new Set(json.match(/blob:[^"\\]+/g) ?? []));
 }
 
-/** `value` with every revived URL swapped for its fresh one. Blob URLs are
-    unique strings, so a plain replacement cannot touch anything else. */
+/** `value` with every revived URL swapped for its fresh one, wherever it is
+    a whole string. Whole strings only: a website's photo link (lib/websitePhotoCopy)
+    can be the start of another, longer link, which must stay as it is. */
 export function withRevivedUrls<T>(value: T, revived: ReadonlyMap<string, string>): T {
   if (revived.size === 0) return value;
   let json = JSON.stringify(value);
   revived.forEach((next, old) => {
-    json = json.split(old).join(next);
+    json = json.split(JSON.stringify(old)).join(JSON.stringify(next));
   });
   return JSON.parse(json) as T;
 }

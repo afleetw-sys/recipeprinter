@@ -122,6 +122,40 @@ export async function normalizePhotoBlob(source: Blob): Promise<Blob> {
   }
 }
 
+/**
+ * `source` as a JPEG capped at `max` on its long edge, or a throw. For the
+ * upload's second tries (lib/photoStorage `uploadablePhotoBlob`), when the
+ * full-size encode failed and the photo is too big to store as it is.
+ *
+ * Tries `createImageBitmap` first: a different decoder from `<img>`, which can
+ * read a photo the image element could not (a huge phone original under memory
+ * pressure), and the image element after it.
+ */
+export async function encodePhotoJpeg(source: Blob, max: number): Promise<Blob> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bitmap = await createImageBitmap(source);
+      try {
+        const { width, height } = fitWithin(bitmap.width, bitmap.height, max);
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Canvas unavailable");
+        context.drawImage(bitmap, 0, 0, width, height);
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", JPEG_QUALITY));
+        canvas.width = canvas.height = 0;
+        if (blob && blob.size > 0) return blob;
+      } finally {
+        bitmap.close();
+      }
+    } catch {
+      // The image element below is the other decoder.
+    }
+  }
+  return encodeScaledJpeg(source, max);
+}
+
 /** A small copy of a photo for page miniatures (lib/photoPreview), capped at
     `max` on its long edge. Throws when the photo can't be drawn; the caller
     then stores the photo without one. */

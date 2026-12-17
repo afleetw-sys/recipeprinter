@@ -472,7 +472,7 @@ export function usePhotoFocus(): (name: string, url: string | undefined) => Phot
       ...(editable ? { "data-photo-drag": "true" as const } : {}),
       onLoad: (event) => markImageAvailable(event.currentTarget),
       onError: (event) => {
-        if (!fallBackFromPreview(event.currentTarget, url)) markImageUnavailable(event.currentTarget);
+        if (!fallBackFromPreview(event.currentTarget, url)) markImageUnavailable(event.currentTarget, url);
       },
       onPointerDown: editable
         ? (event) => {

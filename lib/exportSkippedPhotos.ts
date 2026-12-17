@@ -9,8 +9,9 @@ import type { PrintProject } from "@/types/recipe";
  * picture while the cook's own browser sees it fine, so retrying never helps.
  * A card download then has two honest answers: no file, or the cards with that
  * recipe drawn the way any recipe without a photo is drawn. Cards take the
- * second (see `skipUnavailablePhotos`); a cookbook, which is printed and paid
- * for, still refuses rather than print a blank.
+ * second (see `skipUnavailablePhotos`). A cookbook does too for a photo that
+ * never left the cook's browser (`cookbookSkippedPhotosMessage`): refusing
+ * left a 248-photo book unexportable over five of them (2026-12-17).
  *
  * The photo comes off the recipe before layout, not off the page after it, so
  * the card is measured and laid out as a photo-less card rather than keeping
@@ -57,4 +58,25 @@ export function skippedPhotosMessage(titles: readonly string[]): string | null {
   const named = titles.slice(0, NAMED_TITLES).join(", ");
   const more = titles.length > NAMED_TITLES ? ` and ${titles.length - NAMED_TITLES} more` : "";
   return `${titles.length} cards downloaded without their photos because their websites wouldn't let us load them: ${named}${more}. Replace those photos to include them.`;
+}
+
+/**
+ * What the cook is told when a cookbook downloaded without photos that could
+ * not leave their browser. Names the recipes, since those are what they would
+ * fix; art (a cover, a collage) has no name, so it is only counted.
+ */
+export function cookbookSkippedPhotosMessage(skipped: { count: number; recipeTitles: readonly string[] } | undefined): string | null {
+  if (!skipped || skipped.count === 0) return null;
+  const titles = skipped.recipeTitles;
+  if (titles.length === 0) {
+    return skipped.count === 1
+      ? "Your cookbook downloaded without one photo we couldn't load. Add it again to include it."
+      : `Your cookbook downloaded without ${skipped.count} photos we couldn't load. Add them again to include them.`;
+  }
+  if (titles.length === 1 && skipped.count === 1) {
+    return `"${titles[0]}" is in your cookbook without its photo because we couldn't load it. Add the photo again to include it.`;
+  }
+  const named = titles.slice(0, NAMED_TITLES).join(", ");
+  const more = titles.length > NAMED_TITLES ? ` and ${titles.length - NAMED_TITLES} more` : "";
+  return `Your cookbook downloaded without ${skipped.count} photos we couldn't load, including ${titles.length === 1 ? "the one for" : "those for"} ${named}${more}. Add them again to include them.`;
 }

@@ -71,7 +71,7 @@ For every fix:
 1. **One test, at one layer.** The cheapest layer that can actually fail: a unit test in `lib/` for
    logic; a jsdom `renderHook` / component test for React state; Playwright (`e2e/`) only for what
    needs a real browser (navigation, reloads, sign-in, real layout, printing). Not the same bug at
-   two layers. Never live imports (they bill ScraperAPI) and never production.
+   two layers. Never live imports (they bill Scrapfly and OpenAI) and never production.
 2. **Write it first and watch it fail** against the current code, for the reason reported. A test
    that passes before the fix proves nothing.
 3. **Cover the rule, not just the reported case**, inside that one test: if one theme clipped, loop
@@ -138,7 +138,7 @@ kept being wrong.
 - **A Print change ships only when** `lib/printAttempt.test.ts` passes (it replays every recording)
   and the change has been pressed on the real `/print` page in the simulator and emulator. Load a
   deck with a hand-off link (`/print?handoff=1#rp=…`, see `lib/printHandoff.ts`), never by
-  importing (imports bill ScraperAPI).
+  importing (imports bill Scrapfly and OpenAI).
 - **A rule no recording needs gets deleted, not kept "just in case".** If a new rule is needed,
   the recording that needs it goes in first and fails without it.
 - One `print_attempt` event per press is the only print telemetry. It must never change what the
@@ -171,23 +171,38 @@ baseline that later measurements compare against.
 ## Releasing
 
 - **Every change ships as a PR against `claude/wizardly-brahmagupta-w9htl1`** (production's branch),
-  from a fresh branch in its own worktree. Work branches get no Vercel preview (see Deployment);
-  check the change on staging by merging it into `staging`. Never commit straight to that branch,
-  and never push it.
+  from a fresh branch in its own worktree. Work branches get no Vercel preview (see Deployment).
+  Never commit straight to that branch, and never push it. Branch protection requires the PR to be
+  up to date and CI green, admins included.
+- **Develop locally; use staging on purpose.** Iterate with `npm run dev` or `npm run dev:staging`.
+  Put a change on staging with `scripts/stage.sh <branch> [<branch>…]`, which makes staging exactly
+  production plus those branches in one build; never merge into `staging` by hand. Whether a change
+  needs staging is judged by its risk: a new way of writing or deleting stored data, purchases or
+  entitlements, Print or export behaviour on real devices, sign-in, rules, or a CookPilot contract
+  change earn a rehearsal; a small, fully tested fix in those areas, copy, marketing, isolated UI,
+  docs and tooling don't. Each PR says in one line whether it was staged and why.
 - **Merging is a production deploy, under Amelia's standing approval rules**
   ([docs/workstreams.md](docs/workstreams.md), 2026-12-14). Fixes, docs, tooling and work she has
   already approved merge without asking once `npm run verify` and CI are green and any staging check
-  the change needs is done; then the 2-hour report. A new feature or design direction, pricing,
+  the change needs is done. A new feature or design direction, pricing,
   credentials, configuration, deleting anything, and customer emails still need her. Never
   `gh pr merge --auto`: auto-merge would merge before e2e finishes.
 - **Which work is whose:** [docs/workstreams.md](docs/workstreams.md). Pick one workstream, claim it
   through its branch and roadmap row, and record where it stands before stopping. No workstream
   depends on a particular conversation.
-- **One production release at a time.** Check `gh pr list` and any session running a release
-  queue before merging. Wait for the deploy to go live, then check the change in the live
-  JavaScript with curl (never a browser on production) before the next merge.
-- **After a release:** `node scripts/reliability-report.mjs 1` about 2 hours after and the next
-  day, with `POSTHOG_PERSONAL_API_KEY` in the environment. PostHog alerts from `recipeprinter-monitor` page
+- **One merge at a time, no cadence** (Amelia, 2026-12-15). Merge ready PRs one after another: check
+  `gh pr list` and any session running a release queue, wait for each deploy to go live, then check
+  the change in the live JavaScript with curl before the next merge. No waiting period between
+  releases.
+- **After a deploy, checks run themselves** (`.github/workflows/after-deploy.yml`): every production
+  deploy checks its pages and `/print`'s scripts, and a deploy that changed export or sign-in code
+  starts that monitor check. A red run emails Amelia.
+- **Production in a browser, only when a change needs it** (Amelia, 2026-12-17): designated test
+  accounts only, analytics opted out (`?optout`, and no PostHog request leaves), no customer data,
+  no paid APIs (paste imports only, no link or photo imports, no purchases), and anything created
+  is deleted in the same run. The production guard still asks Amelia first.
+- **After a release:** `node scripts/reliability-report.mjs 1` the next day, and a few hours after
+  a risky one, with `POSTHOG_PERSONAL_API_KEY` in the environment. PostHog alerts from `recipeprinter-monitor` page
   urgent failures once its secret is set. Risky changes (saves, purchases, stored data) get a staging
   rehearsal first.
 - **Recovery:** production Firestore has 7-day point-in-time recovery, daily backups kept 14 days
@@ -216,4 +231,5 @@ Vercel deploys production when a PR merges into `claude/wizardly-brahmagupta-w9h
 Work branches (`claude/**`) never build on Vercel (`vercel.json` `git.deploymentEnabled`); only
 production (`claude/wizardly-brahmagupta-w9htl1`) and `staging` do. The account allows 100 builds
 per rolling day, and on 2026-12-14 preview builds of work branches used it up, so staging and
-production builds were refused as "rate limited". Check work on staging, not on a branch preview.
+production builds were refused as "rate limited". `scripts/stage.sh` makes one staging build per
+batch; don't re-stage per tweak.

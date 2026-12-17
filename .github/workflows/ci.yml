@@ -4,12 +4,12 @@ name: CI
 # failing on `main` for long enough that the failure itself went unnoticed,
 # which is roughly the whole argument for having this file.
 #
-# Pull requests only. Since 2026-12-09 the default branch requires these checks
-# and requires a pull request to be up to date with it before merging, so a
-# merge lands exactly the commit its pull request tested; running it again
-# after the merge tested the same code twice. A commit pushed straight to the
-# default branch (an admin can) gets no run: run it by hand from the Actions
-# tab. Any other branch can be run by hand the same way.
+# Pull requests only. The default branch requires these checks and requires a
+# pull request to be up to date with it before merging, admins included (the
+# up-to-date rule was claimed here from 2026-12-09 but only switched on
+# 2026-12-17, integrity audit release A). So a merge lands exactly the commit
+# its pull request tested, and running it again after the merge would test the
+# same code twice. Any branch can be run by hand from the Actions tab.
 on:
   pull_request:
   workflow_dispatch:

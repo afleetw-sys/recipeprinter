@@ -7,14 +7,16 @@
  * when the tab is hidden. Moved out of the page unchanged, as one block: its
  * effects run in the same order, at the same point in the page, as before.
  */
-import { MutableRefObject, useEffect } from "react";
+import { MutableRefObject, useEffect, useRef } from "react";
+import { createPhotoUploadRetry, type PhotoUploadRetry } from "@/lib/photoUploadRetry";
+import { track } from "@/lib/analytics";
 import { deletePrintProject, PrintLayoutSettings } from "@/lib/printProjects";
 import { forgetWorkingBase, markWorkingCopyEdited } from "@/lib/workingBase";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { autosaveVerdict, hasSomethingToSave, LOADED_BASELINE, shouldFlushOnHide } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
-import { useBookIdentityStore, useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useSaveStateStore } from "./stores";
+import { useBookIdentityStore, useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useSaveStateStore } from "./stores";
 
 export interface AutosaveDeps {
   cookbookMode: boolean;
@@ -217,6 +219,90 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saveStatus, autosaveEnabledForCurrentMode]);
+  // Photos a save could not upload are tried again until they are in Storage
+  // (lib/photoUploadRetry). Reads the book and the save state through a ref, so
+  // the retry outlives renders and always sees the current book.
+  const photoRetryState = useRef({ items, meta: projectMeta.meta, canSave: false, save: handleSaveProject });
+  photoRetryState.current = {
+    items,
+    meta: projectMeta.meta,
+    canSave:
+      Boolean(cookPilotUser) &&
+      autosaveEnabledForCurrentMode &&
+      projectAttachChecked &&
+      !projectLoading &&
+      saveStatus !== "conflict" &&
+      saveStatus !== "saving",
+    save: handleSaveProject,
+  };
+  const photoRetry = useRef<PhotoUploadRetry | null>(null);
+  useEffect(() => {
+    const retry = createPhotoUploadRetry({
+      pendingPhotos: async () => {
+        if (!photoRetryState.current.canSave && !saveInFlightRef.current) return 0;
+        const { uploadableLocalPhotosIn } = await import("@/lib/photoStorage");
+        return uploadableLocalPhotosIn({ items: photoRetryState.current.items, meta: photoRetryState.current.meta });
+      },
+      canSave: () => photoRetryState.current.canSave && !saveInFlightRef.current && !queuedSaveRef.current,
+      save: () => void photoRetryState.current.save(),
+      onGiveUp: (count) => track("photo_upload_gave_up", { count }),
+    });
+    photoRetry.current = retry;
+    const nudge = () => {
+      if (document.visibilityState === "visible") void retry.nudge();
+    };
+    window.addEventListener("online", nudge);
+    document.addEventListener("visibilitychange", nudge);
+    return () => {
+      window.removeEventListener("online", nudge);
+      document.removeEventListener("visibilitychange", nudge);
+      retry.stop();
+      photoRetry.current = null;
+    };
+    // Built once; everything it reads goes through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (saveStatus === "saved" || saveStatus === "error") void photoRetry.current?.settled();
+  }, [saveStatus]);
+
+  // Website photos get a copy in the cook's own Storage, a pass at a time after
+  // each save lands (lib/websitePhotoCopy). The book then points at the copy and
+  // the next autosave writes it, which lands, which runs the next pass.
+  const queue = useQueueStore();
+  const websiteCopyRunning = useRef(false);
+  useEffect(() => {
+    if (saveStatus !== "saved" || websiteCopyRunning.current) return;
+    if (!photoRetryState.current.canSave) return;
+    const user = cookPilotUser;
+    if (!user) return;
+    websiteCopyRunning.current = true;
+    void (async () => {
+      try {
+        const [{ copyWebsitePhotosPass, copiedRecipePhotos, websitePhotosToCopy }, { storePhotoBlob }] = await Promise.all([
+          import("@/lib/websitePhotoCopy"),
+          import("@/lib/photoStorage"),
+        ]);
+        const items = photoRetryState.current.items;
+        if (websitePhotosToCopy(items).length === 0) return;
+        const pass = await copyWebsitePhotosPass(items, { idToken: () => user.getIdToken(), store: storePhotoBlob });
+        if (pass.copied.size > 0 || pass.refused.length > 0) {
+          track("website_photos_copied", { copied: pass.copied.size, refused: pass.refused.length });
+        }
+        if (pass.copied.size === 0) return;
+        // The live book, which may have changed while the pass ran.
+        queue.adoptUploadedPhotos(copiedRecipePhotos(photoRetryState.current.items, pass.copied));
+        projectMeta.adoptUploadedPhotoUrls(pass.copied);
+      } catch (error) {
+        console.warn("RecipePrinter: could not copy website photos", error);
+      } finally {
+        websiteCopyRunning.current = false;
+      }
+    })();
+    // Runs when a save lands; everything else is read through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saveStatus]);
+
   // Flush a pending save when the tab goes away. `pagehide` is the reliable
   // teardown signal (fires on close/navigation, and on mobile bfcache freeze);
   // `visibilitychange` → hidden covers backgrounding the tab/app, which on
