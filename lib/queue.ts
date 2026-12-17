@@ -55,7 +55,7 @@ import {
   type ImportTiming,
 } from "@/lib/importTiming";
 import { keepImportedRecipes } from "@/lib/recipeLibrary";
-import { completenessFields, completenessOf, partialImportNote, takeCompleteness } from "@/lib/importCompleteness";
+import { completenessFields, takeCompleteness } from "@/lib/importCompleteness";
 import { tryInsteadFor } from "@/lib/importFailureReason";
 
 // The print queue is session-based for the MVP, no accounts, no saved library.
@@ -665,7 +665,6 @@ export function useQueueState() {
   const bookCapRef = useRef<number | null>(null);
   const onBookCapReachedRef = useRef<((info: BookCapInfo) => void) | undefined>(undefined);
   const onBatchAddedRef = useRef<((count: number) => void) | undefined>(undefined);
-  const onPartialImportRef = useRef<((note: string) => void) | undefined>(undefined);
   const onProjectFullRef = useRef<((info: ProjectFullInfo) => void) | undefined>(undefined);
   const onRecipesFoundRef = useRef<((choice: RecipeChoice) => void) | undefined>(undefined);
   /** How many more recipes the book can take right now; null for no cap. */
@@ -677,12 +676,6 @@ export function useQueueState() {
       import's own placeholder) (lib/projectCapacity.ts). */
   const usedBytes = (except?: string): number =>
     projectItemBytes(except ? itemsRef.current.filter((item) => item.id !== except) : itemsRef.current);
-  /** A partial recipe among those that just landed: said once, for the first
-      (one note at a time; a roundup's others are on the event). */
-  const notePartial = (landed: Recipe[]) => {
-    const note = landed.map((recipe) => partialImportNote(completenessOf(recipe))).find(Boolean);
-    if (note) onPartialImportRef.current?.(note);
-  };
   /** Adding stopped at the project's capacity: said once per add. */
   const reportProjectFull = (found: number, kept: number) => {
     track("project_capacity_reached", { found, kept, cookbook: cookbookModeRef.current });
@@ -733,9 +726,6 @@ export function useQueueState() {
           multi-recipe photo, a library pick) and all of them landed. Not
           called when `onBookCapReached` already said how many were kept. */
       onBatchAdded?: (count: number) => void;
-      /** A link import landed that the parser thought incomplete (CookPilot
-          release 3): said once, as it lands (`partialImportNote`). */
-      onPartialImport?: (note: string) => void;
       /** Adding stopped because the project's saved copy is full
           (lib/projectCapacity.ts): nothing landed, or some of a batch. */
       onProjectFull?: (info: ProjectFullInfo) => void;
@@ -752,7 +742,6 @@ export function useQueueState() {
       bookCapRef.current = config.bookCap ?? null;
       onBookCapReachedRef.current = config.onBookCapReached;
       onBatchAddedRef.current = config.onBatchAdded;
-      onPartialImportRef.current = config.onPartialImport;
       onProjectFullRef.current = config.onProjectFull;
       importContextRef.current = config.importContext;
     },
@@ -1201,7 +1190,6 @@ export function useQueueState() {
             ...completenessFields(recipe),
           }),
         );
-        notePartial(kept);
         // Kept in Your recipes for a signed-in cook (lib/recipeLibrary).
         const landed = itemsRef.current.find((it) => it.id === id);
         if (landed) void keepImportedRecipes([{ ...landed, status: "ready", recipe: first }, ...extras]);
@@ -1747,7 +1735,6 @@ export function useQueueState() {
       rest.forEach((recipe) =>
         track("recipe_imported", { ...fields, extra: true, ...languageOf(recipe), ...completenessFields(recipe) }),
       );
-      notePartial(landing);
       void keepImportedRecipes(chosenItems);
       return landing.length;
     },
