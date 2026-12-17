@@ -216,6 +216,13 @@ export function isLocalImage(value: string | undefined | null): value is string 
     file people download. `normalizePhotoBlob` is the tolerant encoder on
     purpose: this runs mid-save and mid-export, where a photo that fails to
     re-encode must still reach Storage rather than vanish from the book. */
+/** Stores a photo's bytes the way every swept photo is stored (normalized,
+    in this account's folder) and returns its download URL. For a website's
+    photo fetched through /api/website-photo (lib/websitePhotoCopy). */
+export async function storePhotoBlob(blob: Blob): Promise<string> {
+  return uploadBlob(await uploadablePhotoBlob(blob));
+}
+
 export async function materializeDataUrl(value: string | undefined): Promise<string | undefined> {
   if (!isLocalImage(value)) return value;
   const blob = await (await fetch(value)).blob();

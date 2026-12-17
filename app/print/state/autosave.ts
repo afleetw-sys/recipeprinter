@@ -16,7 +16,7 @@ import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
 import { printProjectFingerprint } from "@/lib/printSave";
 import { autosaveVerdict, hasSomethingToSave, LOADED_BASELINE, shouldFlushOnHide } from "@/lib/printAutosave";
 import { User } from "firebase/auth";
-import { useBookIdentityStore, useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useSaveStateStore } from "./stores";
+import { useBookIdentityStore, useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore, useSaveStateStore } from "./stores";
 
 export interface AutosaveDeps {
   cookbookMode: boolean;
@@ -282,6 +282,43 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
   }, []);
   useEffect(() => {
     if (saveStatus === "saved" || saveStatus === "error") void photoRetry.current?.settled();
+  }, [saveStatus]);
+
+  // Website photos get a copy in the cook's own Storage, a pass at a time after
+  // each save lands (lib/websitePhotoCopy). The book then points at the copy and
+  // the next autosave writes it, which lands, which runs the next pass.
+  const queue = useQueueStore();
+  const websiteCopyRunning = useRef(false);
+  useEffect(() => {
+    if (saveStatus !== "saved" || websiteCopyRunning.current) return;
+    if (!photoRetryState.current.canSave) return;
+    const user = cookPilotUser;
+    if (!user) return;
+    websiteCopyRunning.current = true;
+    void (async () => {
+      try {
+        const [{ copyWebsitePhotosPass, copiedRecipePhotos, websitePhotosToCopy }, { storePhotoBlob }] = await Promise.all([
+          import("@/lib/websitePhotoCopy"),
+          import("@/lib/photoStorage"),
+        ]);
+        const items = photoRetryState.current.items;
+        if (websitePhotosToCopy(items).length === 0) return;
+        const pass = await copyWebsitePhotosPass(items, { idToken: () => user.getIdToken(), store: storePhotoBlob });
+        if (pass.copied.size > 0 || pass.refused.length > 0) {
+          track("website_photos_copied", { copied: pass.copied.size, refused: pass.refused.length });
+        }
+        if (pass.copied.size === 0) return;
+        // The live book, which may have changed while the pass ran.
+        queue.adoptUploadedPhotos(copiedRecipePhotos(photoRetryState.current.items, pass.copied));
+        projectMeta.adoptUploadedPhotoUrls(pass.copied);
+      } catch (error) {
+        console.warn("RecipePrinter: could not copy website photos", error);
+      } finally {
+        websiteCopyRunning.current = false;
+      }
+    })();
+    // Runs when a save lands; everything else is read through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saveStatus]);
 
   // Flush a pending save when the tab goes away. `pagehide` is the reliable
