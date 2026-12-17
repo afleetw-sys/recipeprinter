@@ -8,7 +8,7 @@
  * effects run in the same order, at the same point in the page, as before.
  */
 import { MutableRefObject, useEffect, useRef } from "react";
-import { createPhotoUploadRetry, type PhotoUploadRetry } from "@/lib/photoUploadRetry";
+import type { PhotoUploadRetry } from "@/lib/photoUploadRetry";
 import { track } from "@/lib/analytics";
 import { deletePrintProject, PrintLayoutSettings } from "@/lib/printProjects";
 import { forgetWorkingBase, markWorkingCopyEdited } from "@/lib/workingBase";
@@ -237,27 +237,45 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
   };
   const photoRetry = useRef<PhotoUploadRetry | null>(null);
   useEffect(() => {
-    const retry = createPhotoUploadRetry({
-      pendingPhotos: async () => {
-        if (!photoRetryState.current.canSave && !saveInFlightRef.current) return 0;
-        const { uploadableLocalPhotosIn } = await import("@/lib/photoStorage");
-        return uploadableLocalPhotosIn({ items: photoRetryState.current.items, meta: photoRetryState.current.meta });
-      },
-      canSave: () => photoRetryState.current.canSave && !saveInFlightRef.current && !queuedSaveRef.current,
-      save: () => void photoRetryState.current.save(),
-      onGiveUp: (count) => track("photo_upload_gave_up", { count }),
+    let cancelled = false;
+    let stopListening = () => {};
+    // Loaded on first need, not with the page: /print's bundle is budgeted.
+    void import("@/lib/photoUploadRetry").then(({ createPhotoUploadRetry }) => {
+      if (cancelled) return;
+      const retry = createPhotoUploadRetry({
+        pendingPhotos: async () => {
+          if (!photoRetryState.current.canSave && !saveInFlightRef.current) return 0;
+          try {
+            const { uploadableLocalPhotosIn } = await import("@/lib/photoStorage");
+            return await uploadableLocalPhotosIn({ items: photoRetryState.current.items, meta: photoRetryState.current.meta });
+          } catch {
+            // Couldn't load or read: nothing to retry now; the next save asks again.
+            return 0;
+          }
+        },
+        canSave: () => photoRetryState.current.canSave && !saveInFlightRef.current && !queuedSaveRef.current,
+        save: () => void photoRetryState.current.save(),
+        onGiveUp: (count) => track("photo_upload_gave_up", { count }),
+      });
+      photoRetry.current = retry;
+      const nudge = () => {
+        if (document.visibilityState === "visible") void retry.nudge();
+      };
+      window.addEventListener("online", nudge);
+      document.addEventListener("visibilitychange", nudge);
+      stopListening = () => {
+        window.removeEventListener("online", nudge);
+        document.removeEventListener("visibilitychange", nudge);
+        retry.stop();
+        photoRetry.current = null;
+      };
+    }).catch(() => {
+      // Left before it loaded, or offline: the next visit loads it. Caught so
+      // the chunk-error recovery doesn't take this for a broken release and reload.
     });
-    photoRetry.current = retry;
-    const nudge = () => {
-      if (document.visibilityState === "visible") void retry.nudge();
-    };
-    window.addEventListener("online", nudge);
-    document.addEventListener("visibilitychange", nudge);
     return () => {
-      window.removeEventListener("online", nudge);
-      document.removeEventListener("visibilitychange", nudge);
-      retry.stop();
-      photoRetry.current = null;
+      cancelled = true;
+      stopListening();
     };
     // Built once; everything it reads goes through refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
