@@ -208,3 +208,55 @@ test("a recipe found by search can be dragged into a chapter with no match", asy
   await expect(page.locator('[data-rail-recipe="r3"]')).toBeVisible();
   await expect(page.locator(".recipe-page-rail__section-group--collapsed")).toHaveCount(0);
 });
+
+/**
+ * Clicking a recipe in the organizer used to mark it current behind the
+ * organizer and leave you there, with the deck still folded away (Amelia,
+ * 2026-12-17). A plain click is "take me to it": the organizer closes and the
+ * deck shows that recipe. Cmd/Ctrl- and Shift-click still select, in place.
+ */
+test("a plain click on a recipe closes the organizer and shows it", async ({ page }) => {
+  const book = [
+    ...BOOK,
+    recipe("r5", "Tomato Soup"),
+    recipe("r6", "Apple Crumble"),
+    recipe("r7", "Pea Risotto"),
+    recipe("r8", "Fig Tart"),
+  ];
+  await openOrganizer(page, [{ id: "s1", title: "Dinners", itemIds: book.map((item) => item.id) }], book);
+  const tile = (id: string) => page.locator(`[data-rail-recipe="${id}"] .recipe-page-rail__item-main`);
+
+  // Selecting stays in the organizer.
+  await tile("r2").click({ modifiers: ["ControlOrMeta"] });
+  await tile("r4").click({ modifiers: ["Shift"] });
+  await expect(page.locator(".recipe-organize-bar")).toBeVisible();
+  await expect(tile("r3")).toHaveAttribute("aria-pressed", "true");
+
+  // A plain click goes to the recipe, wherever it is in the book.
+  for (const [id, title] of [["r8", "Fig Tart"], ["r1", "Lemon Chicken"]] as const) {
+    if (!(await page.locator(".recipe-organize-bar").isVisible())) {
+      await page.locator(".recipe-page-rail__organize").click();
+      await expect(page.locator(".recipe-organize-bar")).toBeVisible();
+      await expect(page.locator(".recipe-print-shell--organize-animating")).toHaveCount(0);
+    }
+    await tile(id).click();
+    await expect(page.locator(".recipe-organize-bar"), `${id}: organizer closed`).toHaveCount(0);
+    await expect(page.locator(".recipe-print-shell--organize-animating")).toHaveCount(0);
+    const active = page.locator(".recipe-page-deck .recipe-page-slide.is-active");
+    await expect(active, `${id}: its spread is current`).toContainText(title);
+    // And the deck has scrolled to it: its middle is inside the deck's view.
+    await expect
+      .poll(
+        () =>
+          active.evaluate((slide) => {
+            const deck = slide.closest(".recipe-page-deck")!.getBoundingClientRect();
+            const box = slide.getBoundingClientRect();
+            const middle = box.top + box.height / 2;
+            return middle > deck.top && middle < deck.bottom;
+          }),
+        { message: `${id}: on screen` },
+      )
+      .toBe(true);
+    await expect(page.locator(`[data-rail-recipe="${id}"] .recipe-page-rail__item-main`).first()).toHaveAttribute("aria-current", "true");
+  }
+});

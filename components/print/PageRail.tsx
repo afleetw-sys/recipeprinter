@@ -1938,6 +1938,8 @@ export function PageRail(props: PageRailProps) {
                           }
                           if (selectedRailIds.size) clearRailSelection();
                           setRailAnchorId(recipeNav?.recipeId ?? null);
+                          // The organizer hides the deck: going to a page leaves it.
+                          if (organizeMode) exitOrganizeMode();
                           focusSheetInSpread(unit.index, unit.focusSheet);
                         }}
                       >
