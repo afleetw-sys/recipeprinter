@@ -808,6 +808,10 @@ type EventProps = {
   /** The download finished, but the renderer could not load these photos and
       left them off their cards (a website refusing our server). */
   card_download_photos_skipped: { output: "pdf" | "png" | "jpg"; count: number };
+  /** A photo in the book showed "photo unavailable". Once per link per page,
+      at most ten a page, online only (lib/photoUnavailableReport). `host` only
+      for a website's photo. */
+  photo_unavailable: { kind: "phone_only" | "inline" | "our_storage" | "website" | "other"; host?: string };
   /** A cookbook downloaded without photos that could not leave the browser.
       `reasons`: the uploads' Storage error codes or error names, comma-joined. */
   cookbook_export_photos_skipped: { preset: CookbookPresetId; count: number; recipeCount: number; reasons: string };
