@@ -3145,8 +3145,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     primaryKeyword: "how to print a cookbook",
     // Facts about each destination come from lib/printDestinations.ts and
     // lib/cookbookPresets.ts (what the export dialog builds) and are phrased
-    // from RecipePrinter's side. No bleed or spine numbers, and no printer
-    // prices: those are the printers' to set and would go stale here.
+    // from RecipePrinter's side. No bleed or spine numbers. The one printer
+    // price is Lulu's "starting at", in the cost section (Amelia,
+    // 2026-12-16), with where it came from: recheck it when you edit this.
     secondaryKeywords: [
       "print your own cookbook",
       "print a recipe book",
@@ -3191,11 +3192,19 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     plainSections: [
       {
         heading: "How much does it cost to print a cookbook?",
+        // Lulu's figures are its own "Starting at" prices for US Letter,
+        // 6.86 USD coil and 13.45 USD hardcover, on lulu.com/create/cookbooks
+        // (checked 2026-12-16). Lulu sets them: recheck before they go stale.
+        // Not ours, so PriceText leaves them in dollars.
         paragraphs: [
-          "Printing costs depend on your page count, paper and binding. Ask your local print shop for a quote or use Lulu's or Blurb's pricing calculator to estimate the cost.",
+          "The cost of printing depends on your cookbook's size, page count, paper and binding. Lulu offers spiral-bound cookbooks starting at around $7 and hardcover cookbooks starting at around $14.",
+          whenStudio(
+            `With RecipePrinter, all you need are your recipes. We'll build your entire cookbook for you, ready to personalize and print, for ${COOKBOOK_PRICE_FALLBACK} per cookbook.`,
+            `With RecipePrinter Studio, all you need are your recipes. We'll build your entire cookbook for you, ready to personalize and print, for just ${STUDIO_MONTHLY_PRICE} a month. You can cancel once you've finished your book.`,
+          ),
+          "Use Lulu's or Blurb's pricing calculator to estimate your printing costs.",
         ],
-        // The printers' own calculators: their prices change, so the page
-        // links to them rather than quoting a number.
+        // The printers' own calculators, for the cook's own page count.
         links: [
           { phrase: "Lulu's", href: "https://www.lulu.com/pricing" },
           { phrase: "Blurb's pricing calculator", href: "https://www.blurb.com/pricing" },
