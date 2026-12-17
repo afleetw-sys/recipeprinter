@@ -268,9 +268,9 @@ export type SeoLandingPage = {
   /** Show the customer quote (or proof block) straight after the plain
       sections, for a page whose last plain section is its pitch. */
   proofAfterPlainSections?: boolean;
-  /** A section heading over the feature rows, with an id to link to.
-      Without it the rows stand on their own headings. */
-  featuresHeading?: { id: string; heading: string };
+  /** Short options side by side straight after the hero, each with a glyph
+      (components/seo/OverviewGrid): "Where to print your cookbook". */
+  iconCards?: { heading: string; items: { icon: IconCardIcon; title: string; body: string }[] };
   /** Show `guideSteps` after the feature rows (and any proof placed there)
       instead of straight after the hero, so the page sells before it
       instructs. */
@@ -347,10 +347,9 @@ export type SeoLandingPage = {
     heading: string;
     paragraphs: string[];
     links?: { phrase: string; href: string }[];
-    /** Things to weigh, after `paragraphs`: a bulleted list, each led by a
-        bold label ("Page size."), as `answerList` sets its options. Not
-        numbered, because they are not steps. */
-    items?: { lead: string; text: string }[];
+    /** Things to check, after `paragraphs` (which may be empty): short
+        titled cards with no numbers, because they are not steps. */
+    items?: { title: string; body: string }[];
     /** A FEATURE_IMAGES key: the section is then a feature row, its copy
         beside the photo, instead of text alone. */
     image?: string;
@@ -472,6 +471,9 @@ export const COOKBOOK_LINK_TEXT = {
 } as const;
 
 export type CookbookSlug = keyof typeof COOKBOOK_LINK_TEXT;
+
+/** The glyphs an `iconCards` item can use (mapped in app/[slug]/page.tsx). */
+export type IconCardIcon = "print" | "storefront" | "globe";
 
 /** "More ways" links to cookbook pages, in their own link text. */
 function cookbookLinks(...slugs: CookbookSlug[]): { href: string; label: string }[] {
@@ -3165,89 +3167,55 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     anchor: "How to print a cookbook",
     lede:
       "You can print your own cookbook at home, at a local print shop or through an online book printer. Whether you're making a copy for yourself or one for everyone in your family, RecipePrinter helps you create a cookbook that's ready to print.",
-    // Where to print, straight after the hero: what someone who searched
-    // this came to find out. Each row says which export to choose; checked
-    // against components/CookbookReadyDialog.tsx on 2026-12-16 ("Fill in
-    // for", the binding pills, the cover-size step).
-    featuresHeading: { id: "where-to-print", heading: "Where to print your cookbook" },
-    featureSections: [
-      {
-        heading: "At home",
-        image: "binder-cover",
-        body:
-          "If you have a printer at home, all you need is some paper and a three-ring binder. This is a great option if you want to keep adding recipes to your cookbook over time.",
-        afterBody:
-          "When you download, choose \"My own printer\" under \"Fill in for\" and \"Spiral, comb or 3-ring\" for the binding. You'll get one standard letter-size PDF with the cover as its first page, ready to print and add to your binder.",
-        links: [{ phrase: "three-ring binder", href: "/recipe-binder" }],
-      },
-      {
-        heading: "At a local print shop",
-        image: "printed-cookbook",
-        body:
-          "Take your cookbook PDF to a local print shop and have it printed and bound. We love spiral binding for cookbooks because the pages stay open on the counter while you're cooking.",
-        afterBody: [
-          "Choose \"A copy shop\" under \"Fill in for\" when you download, and you'll get the same single letter-size PDF. Upload it through the shop's website or bring the file in.",
-          "Ask your print shop about paper thickness, color printing and binding options. Copy shops bind documents rather than books, so for a hardcover, use an online book printer.",
-        ],
-      },
-      {
-        heading: "Through an online book printer",
-        image: "print-cookbook",
-        body:
-          "If you'd like a hardcover or professionally bound cookbook, printing services like Lulu and Blurb can print your book and ship it to you. You can order a single copy or enough for the whole family.",
-        afterBody: [
-          "Lulu makes coil-bound and hardcover cookbooks at 8.5 × 11 inches, and Blurb makes an 8 × 10 hardcover. Choose the printer under \"Fill in for\" when you download, and RecipePrinter sizes the pages for the book you pick.",
-          "Book printers take the cover as its own file. A Lulu coil cover is one fixed size and downloads right after the pages. For a hardcover, upload the pages first, then copy the cover size and spine width the printer shows you into RecipePrinter and download a cover made to fit.",
-          "Choose your book size and binding, upload your print-ready files and review your book before ordering.",
-        ],
-      },
-    ],
+    // Copy and order are Amelia's, word for word (2026-12-16).
+    iconCards: {
+      heading: "Where to print your cookbook",
+      items: [
+        {
+          icon: "print",
+          title: "At home",
+          body: "Print your cookbook at home and keep the pages in a three-ring binder so you can add recipes over time.",
+        },
+        {
+          icon: "storefront",
+          title: "At a local print shop",
+          body: "Have your cookbook printed and spiral bound so it stays open on the counter while you cook.",
+        },
+        {
+          icon: "globe",
+          title: "Through an online book printer",
+          body: "Order a professionally printed cookbook from a service like Lulu or Blurb.",
+        },
+      ],
+    },
     plainSections: [
       {
         heading: "How much does it cost to print a cookbook?",
         paragraphs: [
-          "The cost depends on the number of pages in your cookbook, whether you're printing in color and the type of binding you choose.",
-          "Printing at home can be an inexpensive option if you already have a printer. Local print shops can give you a quote based on your page count and binding preferences.",
-          "If you're ordering a book online, you can use Lulu's pricing calculator or Blurb's pricing calculator to get an estimate before you finish designing your cookbook.",
-          "You don't need to order in bulk to make your own cookbook.",
+          "Printing costs depend on your page count, paper and binding. Ask your local print shop for a quote or use Lulu's or Blurb's pricing calculator to estimate the cost.",
         ],
         // The printers' own calculators: their prices change, so the page
         // links to them rather than quoting a number.
         links: [
-          { phrase: "Lulu's pricing calculator", href: "https://www.lulu.com/pricing" },
+          { phrase: "Lulu's", href: "https://www.lulu.com/pricing" },
           { phrase: "Blurb's pricing calculator", href: "https://www.blurb.com/pricing" },
         ],
       },
       {
         heading: "Getting your cookbook ready to print",
-        paragraphs: [
-          "There are a few things to consider before designing your cookbook, especially if you're having it professionally printed.",
-        ],
+        paragraphs: [],
         items: [
-          {
-            lead: "Page size.",
-            text: "Choose your book size before laying out your recipes. Standard 8.5 × 11-inch pages work well for home printing and recipe binders, while professional book printers offer other sizes.",
-          },
-          {
-            lead: "Margins and binding.",
-            text: "Leave enough space along the binding edge so you can easily read your recipes once the book is put together.",
-          },
-          {
-            lead: "Photos.",
-            text: "Use high-quality photos and allow for bleed if you want your images to extend all the way to the edge of the printed page. Choose \"Edge to edge\" photos when you download, and RecipePrinter adds the bleed for you.",
-          },
-          {
-            lead: "Cover and recipe pages.",
-            text: "Some book printers require separate PDF files for your cover and interior pages. Your cover dimensions may also depend on the thickness of your finished book.",
-          },
+          { title: "Page size", body: "Choose a size supported by your printer." },
+          { title: "Binding margins", body: "Leave enough room for your chosen binding." },
+          { title: "Photos", body: "Use high-resolution photos for the best print quality." },
+          { title: "Cover files", body: "Check whether your printer requires separate PDFs for the cover and interior pages." },
         ],
       },
       {
         heading: "All you need are your recipes",
         image: "addrecipes-cookbook",
         paragraphs: [
-          "You don't have to figure out all the formatting yourself. RecipePrinter automatically imports your recipes, lays out your cookbook and takes care of everything from the cover to the page numbers.",
-          "Add recipes from your favorite websites, handwritten recipe cards, screenshots or recipe apps. Personalize your cookbook and download the files you need for your chosen printing method.",
+          "RecipePrinter automatically imports your recipes and takes care of everything from the cover to the page numbers. Personalize your cookbook and download it in the right format for your printer.",
         ],
         cta: true,
         price: true,
@@ -3259,36 +3227,38 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     faqs: [
       {
         question: "Can I print just one copy of my cookbook?",
-        answer:
-          "Yes. You can make a single cookbook for your kitchen or print additional copies to share with friends and family.",
+        answer: "Yes! You can print a single copy for yourself or make copies for friends and family.",
       },
       {
         question: "What's the best binding for a cookbook?",
         answer:
-          "We recommend spiral binding if you plan to cook from your book regularly because it lies flat on the counter. A binder is great for a growing recipe collection, while a hardcover makes a lovely gift.",
+          "We love spiral binding because the cookbook stays open while you're cooking. A binder is great for adding recipes over time, while a hardcover makes a lovely gift.",
+      },
+      {
+        question: "How do I download my cookbook for printing?",
+        answer:
+          "Select where you're printing your cookbook when you download it. RecipePrinter prepares the PDF files for your chosen printing method.",
       },
       {
         question: "How much does RecipePrinter cost?",
         answer: whenStudio(
           `You can build and preview a cookbook with up to ${FREE_COOKBOOK_RECIPES} recipes free. ${COOKBOOK_PRICE_FALLBACK} per cookbook unlocks the PDF download and more than ${FREE_COOKBOOK_RECIPES} recipes. Printing costs are separate.`,
-          `RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, full cookbook customization and PDF downloads. You only need to subscribe for as long as you're working on your cookbook. Printing costs are separate.`,
+          `RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, full cookbook customization and PDF downloads. Printing costs are separate.`,
         ),
       },
       {
         question: "Does RecipePrinter print and ship cookbooks?",
-        answer:
-          "RecipePrinter gives you the files you need to print your cookbook wherever you like. You can print it yourself or choose a printing service that works for your budget.",
+        answer: "No. RecipePrinter prepares your cookbook for printing so you can choose where to have it printed.",
       },
       {
         question: "Can I print more copies later?",
-        answer:
-          "Yes. Once you've downloaded your cookbook, you can print as many copies as you'd like without paying RecipePrinter again.",
+        answer: "Yes! You can print as many copies of your downloaded cookbook as you'd like.",
       },
       {
         question: "Can I add more recipes to my cookbook later?",
         answer: whenStudio(
-          "Yes. Your cookbook stays saved in RecipePrinter, so you can return to it, add recipes and download an updated version.",
-          "Yes. Your cookbook stays saved in RecipePrinter, so you can return to it, add recipes and download an updated version with Studio.",
+          "Yes. Your cookbook stays saved in RecipePrinter. You can return to it and download an updated version.",
+          "Yes. Your cookbook stays saved in RecipePrinter. You can return to it and download an updated version with Studio.",
         ),
       },
     ],

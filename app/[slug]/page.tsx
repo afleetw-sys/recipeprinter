@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppsIcon, ArrowRightIcon, BookIcon, ICON_SIZE, PencilIcon, PrintIcon, UsersIcon } from "@/components/icons";
+import { AppsIcon, ArrowRightIcon, BookIcon, GlobeIcon, ICON_SIZE, PencilIcon, PrintIcon, StorefrontIcon, UsersIcon } from "@/components/icons";
+import { OverviewGrid } from "@/components/seo/OverviewGrid";
 import { Fragment, type ReactNode } from "react";
 import {
   LandingCta,
@@ -39,6 +40,7 @@ import {
   seoCaptureProps,
   seoLandingPageMetadata,
   type CookbookGuideIcon,
+  type IconCardIcon,
   type SeoLandingPage,
 } from "@/lib/seoLandingPages";
 import { absoluteUrl, breadcrumbNode, howToNode } from "@/lib/seo";
@@ -74,6 +76,12 @@ const GUIDE_ICONS: Record<CookbookGuideIcon, typeof BookIcon> = {
   pencil: PencilIcon,
   apps: AppsIcon,
   print: PrintIcon,
+};
+
+const ICON_CARD_ICONS: Record<IconCardIcon, typeof BookIcon> = {
+  print: PrintIcon,
+  storefront: StorefrontIcon,
+  globe: GlobeIcon,
 };
 
 function breadcrumbTrail(page: SeoLandingPage): Crumb[] {
@@ -378,6 +386,22 @@ export default async function SeoLandingPage({ params }: PageProps) {
         }
       />
 
+      {/* Short options side by side, each with a glyph (OverviewGrid, as on
+          /how-it-works), straight after the hero. */}
+      {page.iconCards && (
+        <section aria-labelledby="icon-cards-heading">
+          <div id="icon-cards-heading">
+            <SectionHeading>{page.iconCards.heading}</SectionHeading>
+          </div>
+          <div className="mt-cp-5">
+            <OverviewGrid
+              columns={page.iconCards.items.length === 4 ? 4 : page.iconCards.items.length === 2 ? 2 : 3}
+              items={page.iconCards.items.map((item) => ({ icon: ICON_CARD_ICONS[item.icon], title: item.title, body: item.body }))}
+            />
+          </div>
+        </section>
+      )}
+
       {page.answerList && (
         <section aria-labelledby="answer-list-heading">
           <div id="answer-list-heading">
@@ -485,25 +509,11 @@ export default async function SeoLandingPage({ params }: PageProps) {
 
       {page.giveWays && <GiveCookbookWays images={page.giveWaysImages} />}
 
-      {features.length > 0 &&
-        (page.featuresHeading ? (
-          <section
-            id={page.featuresHeading.id}
-            className="scroll-mt-24"
-            aria-labelledby={`${page.featuresHeading.id}-heading`}
-          >
-            <div id={`${page.featuresHeading.id}-heading`}>
-              <SectionHeading>{page.featuresHeading.heading}</SectionHeading>
-            </div>
-            <div className="mt-cp-6">
-              <FeatureRows features={features} />
-            </div>
-          </section>
-        ) : (
-          <section aria-label="Features">
-            <FeatureRows features={features} />
-          </section>
-        ))}
+      {features.length > 0 && (
+        <section aria-label="Features">
+          <FeatureRows features={features} />
+        </section>
+      )}
 
       {page.startsCookbook && page.proofAfterFeatures && proof}
 
@@ -595,21 +605,22 @@ export default async function SeoLandingPage({ params }: PageProps) {
             <div id={`plain-section-${index}`}>
               <SectionHeading>{section.heading}</SectionHeading>
             </div>
-            <div className="mt-cp-3 flex max-w-[46rem] flex-col gap-cp-3 text-cp-body leading-relaxed text-ink-soft">
-              {section.paragraphs.map((paragraph) => (
-                <p key={paragraph}>{withLinks(paragraph, section.links)}</p>
-              ))}
-            </div>
-            {/* Things to weigh, not steps: a list led by bold labels, the
-                same as an answer list's. */}
-            {section.items && (
-              <ul className="mt-cp-4 flex max-w-[46rem] list-disc flex-col gap-cp-2 pl-[1.25em] text-cp-body leading-relaxed text-ink-soft marker:text-ink-soft">
-                {section.items.map((item) => (
-                  <li key={item.lead}>
-                    <span className="font-bold text-ink">{item.lead}</span> {withLinks(item.text, section.links)}
-                  </li>
+            {section.paragraphs.length > 0 && (
+              <div className="mt-cp-3 flex max-w-[46rem] flex-col gap-cp-3 text-cp-body leading-relaxed text-ink-soft">
+                {section.paragraphs.map((paragraph) => (
+                  <p key={paragraph}>{withLinks(paragraph, section.links)}</p>
                 ))}
-              </ul>
+              </div>
+            )}
+            {/* Things to check, not steps: short titled cards with no
+                numbers (OverviewGrid without glyphs). */}
+            {section.items && (
+              <div className="mt-cp-5">
+                <OverviewGrid
+                  columns={section.items.length === 4 ? 4 : section.items.length === 2 ? 2 : 3}
+                  items={section.items}
+                />
+              </div>
             )}
             {action && <div className="mt-cp-5">{action}</div>}
           </section>
