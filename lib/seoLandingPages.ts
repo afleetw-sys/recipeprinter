@@ -3240,39 +3240,42 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     faqHeading: "Questions about printing your own cookbook",
     faqs: [
       {
-        question: "Can I print just one copy of my cookbook?",
-        answer: "Yes! You can print a single copy for yourself or make copies for friends and family.",
-      },
-      {
-        question: "What's the best binding for a cookbook?",
+        question: "Do I need to decide where to print my cookbook before I start?",
         answer:
-          "We love spiral binding because the cookbook stays open while you're cooking. A binder is great for adding recipes over time, while a hardcover makes a lovely gift.",
+          "No. You can start putting your recipes together and decide how you'd like to print your cookbook when you're ready.",
       },
       {
-        question: "How do I download my cookbook for printing?",
+        question: "Will I need to format my cookbook for printing myself?",
         answer:
-          "Select where you're printing your cookbook when you download it. RecipePrinter prepares the PDF files for your chosen printing method.",
+          "RecipePrinter takes care of the page sizes, layouts and binding margins based on your chosen printing method.",
       },
       {
-        question: "How much does RecipePrinter cost?",
+        question: "Can I order my printed cookbook through RecipePrinter?",
+        answer:
+          "RecipePrinter prepares your cookbook for printing, but you choose where to have it printed. This gives you more control over the cost, quality and type of book you receive.",
+      },
+      {
+        question: "How do I print my cookbook through Lulu or Blurb?",
+        answer:
+          "Choose your printing service when downloading your cookbook. RecipePrinter prepares the interior pages and cover files you'll need to upload to your printer.",
+      },
+      {
+        question: "How much will my finished cookbook cost?",
         answer: whenStudio(
-          `You can build and preview a cookbook with up to ${FREE_COOKBOOK_RECIPES} recipes free. ${COOKBOOK_PRICE_FALLBACK} per cookbook unlocks the PDF download and more than ${FREE_COOKBOOK_RECIPES} recipes. Printing costs are separate.`,
-          `RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, full cookbook customization and PDF downloads. Printing costs are separate.`,
+          `${COOKBOOK_PRICE_FALLBACK} per cookbook unlocks the PDF download, plus the cost of printing your book.`,
+          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month, plus the cost of printing your book. You can cancel your subscription once you've downloaded your finished cookbook.`,
         ),
       },
       {
-        question: "Does RecipePrinter print and ship cookbooks?",
-        answer: "No. RecipePrinter prepares your cookbook for printing so you can choose where to have it printed.",
+        question: "Can I print more copies without paying for another subscription?",
+        answer:
+          "Of course! Once you've downloaded your cookbook, it's yours to keep. Print a copy for yourself now or order more copies for friends and family later.",
       },
       {
-        question: "Can I print more copies later?",
-        answer: "Yes! You can print as many copies of your downloaded cookbook as you'd like.",
-      },
-      {
-        question: "Can I add more recipes to my cookbook later?",
+        question: "What if I want to add more recipes after I've printed my cookbook?",
         answer: whenStudio(
-          "Yes. Your cookbook stays saved in RecipePrinter. You can return to it and download an updated version.",
-          "Yes. Your cookbook stays saved in RecipePrinter. You can return to it and download an updated version with Studio.",
+          "Your cookbook stays saved in RecipePrinter. You can come back whenever you'd like to add recipes or make changes and download a new version.",
+          "Your cookbook stays saved in RecipePrinter. You can come back whenever you'd like to add recipes or make changes and download a new version with Studio.",
         ),
       },
     ],
