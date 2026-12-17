@@ -594,6 +594,39 @@ async function canReadLocalImage(url: string): Promise<boolean> {
   }
 }
 
+/** Each `blob:` link's readability, once per page: a link that reads now
+    reads for the page's life, and a dead one never comes back (a revived
+    photo gets a new link). */
+const localPhotoReadable = new Map<string, Promise<boolean>>();
+
+/**
+ * How many photos anywhere inside `value` (a book's items and meta) are held by
+ * this browser, readable here, and not yet in Storage: the ones a save on this
+ * page could still upload. A `blob:` link from another device or an earlier
+ * page is not counted; nothing here can upload it.
+ */
+export async function uploadableLocalPhotosIn(value: unknown): Promise<number> {
+  let json: string;
+  try {
+    json = JSON.stringify(value) ?? "";
+  } catch {
+    return 0;
+  }
+  const inline = (json.match(/"data:/g) ?? []).length;
+  const blobs = Array.from(new Set(json.match(/blob:[^"\\]+/g) ?? []));
+  const readable = await Promise.all(
+    blobs.map((url) => {
+      let check = localPhotoReadable.get(url);
+      if (!check) {
+        check = canReadLocalImage(url);
+        localPhotoReadable.set(url, check);
+      }
+      return check;
+    }),
+  );
+  return inline + readable.filter(Boolean).length;
+}
+
 /**
  * The book without its dead `blob:` links: photos that already vanished with
  * the page that made them, wherever in the book they sit. A list loses the

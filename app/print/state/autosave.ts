@@ -7,7 +7,9 @@
  * when the tab is hidden. Moved out of the page unchanged, as one block: its
  * effects run in the same order, at the same point in the page, as before.
  */
-import { MutableRefObject, useEffect } from "react";
+import { MutableRefObject, useEffect, useRef } from "react";
+import { createPhotoUploadRetry, type PhotoUploadRetry } from "@/lib/photoUploadRetry";
+import { track } from "@/lib/analytics";
 import { deletePrintProject, PrintLayoutSettings } from "@/lib/printProjects";
 import { forgetWorkingBase, markWorkingCopyEdited } from "@/lib/workingBase";
 import { isCookbookProjectUnlocked } from "@/lib/cookbookUnlocks";
@@ -217,6 +219,53 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saveStatus, autosaveEnabledForCurrentMode]);
+  // Photos a save could not upload are tried again until they are in Storage
+  // (lib/photoUploadRetry). Reads the book and the save state through a ref, so
+  // the retry outlives renders and always sees the current book.
+  const photoRetryState = useRef({ items, meta: projectMeta.meta, canSave: false, save: handleSaveProject });
+  photoRetryState.current = {
+    items,
+    meta: projectMeta.meta,
+    canSave:
+      Boolean(cookPilotUser) &&
+      autosaveEnabledForCurrentMode &&
+      projectAttachChecked &&
+      !projectLoading &&
+      saveStatus !== "conflict" &&
+      saveStatus !== "saving",
+    save: handleSaveProject,
+  };
+  const photoRetry = useRef<PhotoUploadRetry | null>(null);
+  useEffect(() => {
+    const retry = createPhotoUploadRetry({
+      pendingPhotos: async () => {
+        if (!photoRetryState.current.canSave && !saveInFlightRef.current) return 0;
+        const { uploadableLocalPhotosIn } = await import("@/lib/photoStorage");
+        return uploadableLocalPhotosIn({ items: photoRetryState.current.items, meta: photoRetryState.current.meta });
+      },
+      canSave: () => photoRetryState.current.canSave && !saveInFlightRef.current && !queuedSaveRef.current,
+      save: () => void photoRetryState.current.save(),
+      onGiveUp: (count) => track("photo_upload_gave_up", { count }),
+    });
+    photoRetry.current = retry;
+    const nudge = () => {
+      if (document.visibilityState === "visible") void retry.nudge();
+    };
+    window.addEventListener("online", nudge);
+    document.addEventListener("visibilitychange", nudge);
+    return () => {
+      window.removeEventListener("online", nudge);
+      document.removeEventListener("visibilitychange", nudge);
+      retry.stop();
+      photoRetry.current = null;
+    };
+    // Built once; everything it reads goes through refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (saveStatus === "saved" || saveStatus === "error") void photoRetry.current?.settled();
+  }, [saveStatus]);
+
   // Flush a pending save when the tab goes away. `pagehide` is the reliable
   // teardown signal (fires on close/navigation, and on mobile bfcache freeze);
   // `visibilitychange` → hidden covers backgrounding the tab/app, which on
