@@ -3242,7 +3242,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           {
             heading: "Import your recipes",
             body: "Add recipes from websites, photos, handwritten cards and recipe apps.",
-            image: "handwritten-to-printed",
+            image: "addrecipes-cookbook",
           },
           {
             heading: "Personalize your cookbook",
