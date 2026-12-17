@@ -1,6 +1,6 @@
 import { getFirebaseAuth, firebaseConfigured } from "./firebase/client";
 import { holdWork } from "@/lib/workInProgress";
-import { encodePreviewJpeg, fileToCoverBlob, normalizePhotoBlob } from "./coverPhoto";
+import { encodePhotoJpeg, encodePreviewJpeg, fileToCoverBlob, normalizePhotoBlob } from "./coverPhoto";
 import { HAS_PREVIEW_SUFFIX, PREVIEW_MAX_DIMENSION, PREVIEW_TOKEN_PARAM, previewPathFor } from "./photoPreview";
 import type {
   CookbookFrontMatter,
@@ -155,7 +155,7 @@ async function uploadBlobNow(blob: Blob): Promise<string> {
     }
   }
   const objectRef = ref(storage, path);
-  await uploadBytes(objectRef, blob, { contentType: blob.type || "image/jpeg", cacheControl: PHOTO_CACHE_CONTROL });
+  await uploadBytes(objectRef, blob, { contentType: await imageContentType(blob), cacheControl: PHOTO_CACHE_CONTROL });
   const url = await getDownloadURL(objectRef);
   return previewToken ? withPreviewToken(url, previewToken) : url;
 }
@@ -219,7 +219,59 @@ export function isLocalImage(value: string | undefined | null): value is string 
 export async function materializeDataUrl(value: string | undefined): Promise<string | undefined> {
   if (!isLocalImage(value)) return value;
   const blob = await (await fetch(value)).blob();
-  return uploadBlob(await normalizePhotoBlob(blob));
+  return uploadBlob(await uploadablePhotoBlob(blob));
+}
+
+/** The largest photo Storage accepts: storage.rules `validImage`. */
+const STORAGE_MAX_BYTES = 12 * 1024 * 1024;
+
+/** Long edges tried, in order, for a photo still too big to store. The first
+    is lib/coverPhoto `PHOTO_MAX_DIMENSION` again, through the other decoder. */
+const SMALLER_EDGES = [2560, 2048, 1600, 1200];
+
+/**
+ * A readable photo in a form Storage's rule accepts: an image type, under
+ * 12 MB. `normalizePhotoBlob` hands back the original when it can't re-encode
+ * it at full size, and a large phone original then stayed over the limit and
+ * was refused on every save and export (2026-12-17: five photos of a 248-photo
+ * book). Smaller sizes and the other decoder are tried before giving up.
+ */
+async function uploadablePhotoBlob(source: Blob): Promise<Blob> {
+  let photo = await normalizePhotoBlob(source);
+  if (photo.size >= STORAGE_MAX_BYTES) {
+    for (const max of SMALLER_EDGES) {
+      try {
+        const smaller = await encodePhotoJpeg(source, max);
+        if (smaller.size > 0 && smaller.size < STORAGE_MAX_BYTES) {
+          photo = smaller;
+          break;
+        }
+      } catch {
+        // Next size down.
+      }
+    }
+  }
+  return photo;
+}
+
+/**
+ * The image type for `blob`'s bytes when its own type isn't one. Storage only
+ * takes an image/* type, and a photo fetched back from a `data:` or `blob:` URL
+ * can come typed application/octet-stream, or untyped.
+ */
+async function imageContentType(blob: Blob): Promise<string> {
+  if (/^image\//i.test(blob.type)) return blob.type;
+  try {
+    const head = new Uint8Array(await new Response(blob.slice(0, 12)).arrayBuffer());
+    const text = String.fromCharCode(...head);
+    if (head[0] === 0x89 && text.slice(1, 4) === "PNG") return "image/png";
+    if (text.startsWith("GIF8")) return "image/gif";
+    if (text.startsWith("RIFF") && text.slice(8, 12) === "WEBP") return "image/webp";
+    if (text.slice(4, 8) === "ftyp") return "image/heic";
+  } catch {
+    // Unreadable header: the JPEG default below.
+  }
+  return "image/jpeg";
 }
 
 /**
