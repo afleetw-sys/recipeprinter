@@ -245,8 +245,13 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
       const retry = createPhotoUploadRetry({
         pendingPhotos: async () => {
           if (!photoRetryState.current.canSave && !saveInFlightRef.current) return 0;
-          const { uploadableLocalPhotosIn } = await import("@/lib/photoStorage");
-          return uploadableLocalPhotosIn({ items: photoRetryState.current.items, meta: photoRetryState.current.meta });
+          try {
+            const { uploadableLocalPhotosIn } = await import("@/lib/photoStorage");
+            return await uploadableLocalPhotosIn({ items: photoRetryState.current.items, meta: photoRetryState.current.meta });
+          } catch {
+            // Couldn't load or read: nothing to retry now; the next save asks again.
+            return 0;
+          }
         },
         canSave: () => photoRetryState.current.canSave && !saveInFlightRef.current && !queuedSaveRef.current,
         save: () => void photoRetryState.current.save(),
@@ -264,6 +269,9 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
         retry.stop();
         photoRetry.current = null;
       };
+    }).catch(() => {
+      // Left before it loaded, or offline: the next visit loads it. Caught so
+      // the chunk-error recovery doesn't take this for a broken release and reload.
     });
     return () => {
       cancelled = true;
