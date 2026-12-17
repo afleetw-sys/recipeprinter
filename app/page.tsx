@@ -1,7 +1,7 @@
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { PrinterWorkspace } from "@/components/PrinterWorkspace";
-import { HomeHeadline, HomeHighlights, HomeKindHeaderTabs, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
+import { HomeHeadline, HomeHighlights, HomeKindHeaderTabs, HomeKindPhoneTabs, HomeKindProvider, HomeKindTabs, HomeSubhead } from "@/components/HomeKind";
 import { homeJsonLd } from "@/lib/seo";
 
 // The homepage is a focused utility: understand what RecipePrinter does and
@@ -31,7 +31,7 @@ export default function Home() {
           under it: the subhead and the photo strip follow it too, and the
           header carries a small copy of the tabs once they scroll away. */}
       <HomeKindProvider>
-      <SiteHeader sticky chrome="page" center={<HomeKindHeaderTabs />} />
+      <SiteHeader sticky chrome="page" center={<HomeKindHeaderTabs />} phoneCenter={<HomeKindPhoneTabs />} />
 
       <main id="rp-main" className="flex-1 px-cp-6">
         {/* One measure for every section (Amelia, 2026-12-14): the front door,
@@ -52,8 +52,10 @@ export default function Home() {
           <div className="rp-landing-hero w-full text-center">
             {/* What kind of project this starts, first on the page (Amelia,
                 2026-12-04): it changes the headline's subhead, the panel and
-                the photos below, so it is chosen before any of them is read. */}
-            <div className="mb-cp-5">
+                the photos below, so it is chosen before any of them is read.
+                On a phone they sit in the top bar instead (Amelia,
+                2026-12-16), so these hide where the bar shows its own. */}
+            <div className="mb-cp-5 max-[820px]:hidden">
               <HomeKindTabs />
             </div>
             {/* No max-width of its own: the column above is the measure, so a

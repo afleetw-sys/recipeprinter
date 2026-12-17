@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough, deckSettled } from "./workspace";
+import { closeCookbookWalkthrough, deckSettled, bookStartedBeforeStudio } from "./workspace";
+
+// About the design tools themselves, on a book that keeps them free.
+test.beforeEach(({ page }) => bookStartedBeforeStudio(page));
 
 /**
  * A chapter made from anywhere opens on its own page with its name ready to

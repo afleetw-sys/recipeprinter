@@ -6,8 +6,8 @@
 //
 // It records as a Studio member (account.mjs: an emulator account, never a
 // real one), so it shows what a member sees, with nothing locked. Needs a
-// local dev server with Studio launched:
-//   NEXT_PUBLIC_STUDIO_LIVE=true NEXT_PUBLIC_STUDIO_LAUNCHED_AT=2026-12-01T00:00:00Z npm run dev -- -p 3330
+// local dev server:
+//   npm run dev -- -p 3330
 //
 //   DEMO_AUTH=9197 DEMO_FIRESTORE=8181 node tools/cookbook-demo/record.mjs [origin]
 //

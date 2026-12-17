@@ -115,13 +115,9 @@ describe("a plan granted for years shows no end date", () => {
     { plan: "pro" as const, expiresInMs: 2 * YEAR, ends: "in 2 years" },
     { plan: "studio" as const, expiresInMs: null, ends: "never" },
   ])("$plan, ending $ends", async ({ plan, expiresInMs }) => {
-    vi.stubEnv("NEXT_PUBLIC_STUDIO_LIVE", "true");
-    vi.resetModules();
-    const { AccountProStatus: LiveStatus } = await import("@/components/AccountProStatus");
     live.result = granted(plan, expiresInMs);
-    const { container, findByText } = render(<LiveStatus user={user} />);
+    const { container, findByText } = render(<AccountProStatus user={user} />);
     await findByText(plan === "studio" ? "Studio" : "Pro", { selector: "p" });
     expect(container.textContent).not.toMatch(/Included until|Lifetime access|Ends |Renews /);
-    vi.unstubAllEnvs();
   });
 });

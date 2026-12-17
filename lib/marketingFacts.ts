@@ -1,9 +1,9 @@
-import { COOKBOOK_DISCOUNT_PRICE_FALLBACK, COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
-import { FREE_COOKBOOK_RECIPES, FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
+import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
+import { FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 import { isPremiumTemplate } from "@/lib/premiumTemplates";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
 import { PRO_ANNUAL_PRICE_FALLBACK, PRO_MONTHLY_PRICE_FALLBACK } from "@/lib/proProduct";
-import { STUDIO_LIVE, STUDIO_MONTHLY_PROMISE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
+import { STUDIO_MONTHLY_PROMISE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 
 /**
  * Product facts the marketing pages state, worded once and read from the
@@ -24,15 +24,8 @@ export const PRO_ANNUAL_PRICE = bare(PRO_ANNUAL_PRICE_FALLBACK);
 /** "$4.99 a month or $39.99 a year" */
 export const PRO_PRICE_SENTENCE = `${PRO_MONTHLY_PRICE} a month or ${PRO_ANNUAL_PRICE} a year`;
 
-export const COOKBOOK_PRICE = COOKBOOK_PRICE_FALLBACK;
-export const COOKBOOK_PREVIEW_RECIPES = FREE_COOKBOOK_RECIPES;
-/**
- * Studio (pricing plan 2027). Every sentence below that differs once Studio
- * is live reads `STUDIO_LIVE`, so the pages switch with the product and go
- * back if the flag is turned off. Before launch nothing here mentions Studio
- * (docs/marketing-accuracy.md: a flagged feature doesn't exist yet for copy).
- */
-export { STUDIO_LIVE, STUDIO_MONTHLY_PROMISE };
+/** Studio (pricing plan 2027), on sale since 2026-12-12. */
+export { STUDIO_MONTHLY_PROMISE };
 export const STUDIO_MONTHLY_PRICE = STUDIO_PRICE_FALLBACKS.monthly;
 export const STUDIO_ANNUAL_PRICE = STUDIO_PRICE_FALLBACKS.annual;
 /** "$9.99 a month or $79.99 a year" */
@@ -53,21 +46,11 @@ export const SIMPLER_PLANS_TITLE = "A simpler way to use RecipePrinter";
 
 /**
  * What a cookbook costs, in one sentence, for the cost FAQs and pricing
- * paragraphs: per book before Studio, Studio after (with monthly's promise).
+ * paragraphs: Studio, with monthly's promise.
  */
-export const COOKBOOK_COST_SENTENCE = STUDIO_LIVE
-  ? `RecipePrinter Studio is the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month. You can start a cookbook and preview your own pages before you subscribe. ${STUDIO_MONTHLY_PROMISE}`
-  : `Previewing a cookbook is free with up to ${FREE_COOKBOOK_RECIPES} recipes. ${COOKBOOK_PRICE_FALLBACK} for that book lets you download it and add more.`;
+export const COOKBOOK_COST_SENTENCE = `RecipePrinter Studio is the full cookbook designer: covers, chapters, page layouts and print-ready downloads, for ${STUDIO_MONTHLY_PRICE} a month. You can start a cookbook and preview your own pages before you subscribe. ${STUDIO_MONTHLY_PROMISE}`;
 /** The same, short, for a table cell or a heading's neighbour. */
-export const COOKBOOK_COST_SHORT = STUDIO_LIVE
-  ? `With RecipePrinter Studio (${STUDIO_MONTHLY_PRICE}/mo)`
-  : `${FREE_COOKBOOK_RECIPES}-recipe preview free; ${COOKBOOK_PRICE_FALLBACK} to download or add more`;
-
-/** The Pro first-cookbook discount, as a whole percent (20), from the two prices. */
-const dollars = (price: string) => Number(price.replace(/[^0-9.]/g, ""));
-export const COOKBOOK_PRO_DISCOUNT_PERCENT = Math.round(
-  (1 - dollars(COOKBOOK_DISCOUNT_PRICE_FALLBACK) / dollars(COOKBOOK_PRICE_FALLBACK)) * 100,
-);
+export const COOKBOOK_COST_SHORT = `With RecipePrinter Studio (${STUDIO_MONTHLY_PRICE}/mo)`;
 
 /**
  * What RecipePrinter Pro adds over Free, for sentences that say "Pro adds …".

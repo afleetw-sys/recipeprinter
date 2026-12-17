@@ -13,7 +13,6 @@ import {
 import { SeoCapture } from "@/components/seo/SeoCapture";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
 import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { GiftLinkTracker } from "@/components/seo/GiftLinkTracker";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { giftCardFace, giftCardQrDataUrl } from "@/lib/giftCard";
@@ -573,7 +572,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         const action = section.cta && (
           <>
             {startButton}
-            {section.price && STUDIO_LIVE && (
+            {section.price && (
               <p className="mt-cp-3 text-cp-small leading-relaxed text-ink-soft">
                 <StudioCookbookPrice variant="line" />
               </p>

@@ -3,34 +3,16 @@
  * cookbooks ("Free, Pro and Studio: consolidated plan", the Claude Doc;
  * docs/engineering-roadmap.md row 32).
  *
- * Built behind `STUDIO_LIVE`. While it's off, every rule a customer meets and
- * everything they see is today's: nothing sells Studio, books keep their free
- * preview and the one-time cookbook purchase. It's turned on only with
- * Amelia's approval, per environment, by setting NEXT_PUBLIC_STUDIO_LIVE=true
- * (staging first) together with NEXT_PUBLIC_STUDIO_LAUNCHED_AT.
- *
- * One thing never waits for the flag: an active `studio` entitlement always
- * grants everything Studio includes (lib/access/plans.ts). Turning the flag
- * back off stops selling Studio; it never takes away what someone paid for.
+ * Studio is on sale everywhere, for good, since 2026-12-12. An active
+ * `studio` entitlement grants everything Studio includes
+ * (lib/access/plans.ts).
  */
-export const STUDIO_LIVE = process.env.NEXT_PUBLIC_STUDIO_LIVE === "true";
-
 /**
  * When Studio went on sale, in epoch ms. A cookbook created before it (or with
  * no stored creation date) keeps today's free design tools: it's
- * grandfathered (decision D2). Read from NEXT_PUBLIC_STUDIO_LAUNCHED_AT, an
- * ISO date set once at launch and never moved. Null while it isn't set: then
- * every existing book counts as made before launch, which can only ever give
- * someone more, never less (lib/environmentGuard.mjs refuses a build with
- * the flag on and no date).
+ * grandfathered (decision D2). Set once at launch and never moved.
  */
-export const STUDIO_LAUNCHED_AT_MS: number | null = parseLaunchDate(process.env.NEXT_PUBLIC_STUDIO_LAUNCHED_AT);
-
-export function parseLaunchDate(value: string | undefined): number | null {
-  if (!value) return null;
-  const ms = Date.parse(value);
-  return Number.isFinite(ms) ? ms : null;
-}
+export const STUDIO_LAUNCHED_AT_MS: number = Date.parse("2026-12-12T05:00:00Z");
 
 /** The RevenueCat entitlement, mirrored by CookPilot's webhook into
     `recipePrinterEntitlements` like `pro`. Studio products are attached to
@@ -73,11 +55,10 @@ export const DEFAULT_STUDIO_CYCLE: StudioBillingCycle = "monthly";
     of Studio from the day it's redeemed. */
 export const GIFT_STUDIO_TWO_MONTHS_PRODUCT_ID = "gift_studio_2mo";
 
-/** Whether a locked book's Download sells Studio rather than one book: Studio
-    is on sale and there's no gift credit or partner unlock to spend
-    (decisions D3, D7). */
-export function downloadSellsStudio(hasGiftCredit: boolean, isPartner: boolean, studioLive = STUDIO_LIVE): boolean {
-  return studioLive && !hasGiftCredit && !isPartner;
+/** Whether a locked book's Download sells Studio rather than one book: there's
+    no gift credit or partner unlock to spend (decisions D3, D7). */
+export function downloadSellsStudio(hasGiftCredit: boolean, isPartner: boolean): boolean {
+  return !hasGiftCredit && !isPartner;
 }
 
 /**

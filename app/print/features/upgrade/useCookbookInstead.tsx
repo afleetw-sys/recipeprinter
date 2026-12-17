@@ -2,7 +2,6 @@ import { useRef } from "react";
 import { AddMoreChoiceDialog } from "@/components/print/AddMoreChoiceDialog";
 import { MakeCookbookDialog } from "@/components/print/MakeCookbookDialog";
 import { track } from "@/lib/analytics";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { isBookPage } from "@/lib/bookPages";
 import type { CookbookDiscount } from "@/lib/cookbookProduct";
 import type { ProBillingCycle } from "@/lib/proProduct";
@@ -31,7 +30,6 @@ export function useCookbookInstead({
   fullPrice,
   discount,
   partner,
-  pro,
 }: {
   cookbookMode: boolean;
   recipeCount: number;
@@ -45,7 +43,6 @@ export function useCookbookInstead({
   fullPrice: string;
   discount: CookbookDiscount | null | undefined;
   partner: boolean;
-  pro: boolean;
 }) {
   /** Add more's free way on (`ProFreeWay` "swap"): Change recipe. Set by
       useFreeWays, which runs once the add flow it needs exists. */
@@ -61,10 +58,10 @@ export function useCookbookInstead({
   /** Add more's cookbook. Signed out too: a free cook's cards hold fewer
       recipes than a free book, so none are left waiting in a card project
       nobody saved. */
-  // With Studio live, Add more opens the same upgrade dialog as every other
-  // lock (Amelia, 2026-12-10), Pro or Studio; a partner's books are free,
-  // so theirs still offers a cookbook beside Pro.
-  const addMoreOffered = offeredOnCards && (!STUDIO_LIVE || partner);
+  // Add more opens the same upgrade dialog as every other lock (Amelia,
+  // 2026-12-10), Pro or Studio; a partner's books are free, so theirs still
+  // offers a cookbook beside Pro.
+  const addMoreOffered = offeredOnCards && partner;
   const { cookbookInsteadOpen: open, setCookbookInsteadOpen: setOpen, setProSignInCycle: setSignInCycle } = usePageDialogsStore();
   const close = () => setOpen(null);
   const shownFullPrice = fullPrice !== price ? fullPrice : undefined;
@@ -104,10 +101,7 @@ export function useCookbookInstead({
           onClose={close}
           recipeCount={(items ?? []).filter((item) => item.recipe && item.status === "ready" && !isBookPage(item)).length}
           price={price}
-          fullPrice={shownFullPrice}
-          discount={discount}
           partner={partner}
-          pro={pro}
           onMake={makeCookbook}
         />
       )}

@@ -184,7 +184,7 @@ test("no page scrolls sideways at any width", async ({ page, isMobile }) => {
   }
 });
 
-test("the phone Themes sheet: half the screen, three across, Customize inside its tile", async ({ page, isMobile }) => {
+test("the phone Themes sheet: full height, three across, Customize inside its tile", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the Themes sheet is the phone layout's");
   await openDeck(page);
   await page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: /^Themes$/ }).tap();
@@ -196,7 +196,7 @@ test("the phone Themes sheet: half the screen, three across, Customize inside it
     const firstRow = cells.filter((c) => Math.abs(c.top - cells[0].top) < 2);
     return { height: el.getBoundingClientRect().height, screen: innerHeight, across: firstRow.length };
   });
-  expect(m.height, "the card stays in view above the sheet").toBeLessThanOrEqual(m.screen * 0.53);
+  expect(m.height, "the sheet fills the screen, as other phone sheets do").toBeGreaterThanOrEqual(m.screen * 0.9);
   expect(m.across).toBe(3);
   const chip = sheet.locator(".recipe-template-customize").filter({ visible: true });
   const [c, tile] = await chip.evaluate((el) => [el.getBoundingClientRect().toJSON(), el.parentElement!.getBoundingClientRect().toJSON()]);

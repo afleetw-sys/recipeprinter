@@ -18,6 +18,7 @@ export function SiteHeader({
   onSave,
   lead,
   center,
+  phoneCenter,
   wordmark = true,
   onNavigateHome,
 }: {
@@ -37,6 +38,10 @@ export function SiteHeader({
       are looking at, which belong in the middle rather than queued up with the
       controls that act on it. */
   center?: ReactNode;
+  /** The phone's middle, at 820px and under: centred on the bar both ways,
+      kept clear of the logo and the account on either side. The homepage's
+      tabs go here. */
+  phoneCenter?: ReactNode;
   /** Drop the wordmark, keeping just the mark as the home link. For surfaces
       that put something more useful than the product's own name in that
       corner. */
@@ -76,14 +81,17 @@ export function SiteHeader({
          to run 56px and 62px respectively (`compact`), which is the sizing
          mismatch this component now avoids on purpose — every route gets the
          same chrome. On desktop it is 4px shorter than on a phone (Amelia,
-         2026-10-11): a little less air above and below the 32px controls. */
+         2026-10-11): a little less air above and below the 32px controls.
+         At 820px and under it is /print's phone bar exactly (Amelia,
+         2026-12-16): 6px above its 38px buttons and 7 below, /print's 6 plus
+         its 1px hairline (globals.css has the rest). */
       /* The surface the bar sits on, for anything drawn over its edge that has
          to cut itself out of it (the usage badge on the avatar). */
       style={{
         ["--rp-header-surface" as string]:
           sticky && chrome === true ? "var(--cp-chrome-ground)" : "var(--cp-page)",
       }}
-      className={`rp-site-header no-print relative flex items-center justify-between gap-cp-3 sm:gap-cp-4 px-cp-4 sm:px-cp-6 flex-nowrap min-h-[59px] sm:min-h-[55px] ${
+      className={`rp-site-header no-print relative flex items-center justify-between gap-cp-3 sm:gap-cp-4 px-cp-4 sm:px-cp-6 flex-nowrap min-h-[59px] sm:min-h-[55px] max-[820px]:pt-1.5 max-[820px]:pb-[7px] ${
         sticky
           ? /* `--z-sticky` (globals.css), not a bare Tailwind number — this
                header is what establishes the account dropdown's own stacking
@@ -148,11 +156,23 @@ export function SiteHeader({
           </div>
         </div>
       )}
+      {/* Over the bar's full width, not between its neighbours, so the
+          middle is the bar's middle: 58px clear each side is the widest the
+          account ever reaches in (16px padding, 38px button, 4px over) and so
+          more than the logo needs. Top to the hairline's line, as /print's
+          bar centres its buttons (6px above, 7 below). */}
+      {phoneCenter && (
+        <div className="pointer-events-none absolute inset-x-0 top-0 bottom-px hidden px-[58px] max-[820px]:flex justify-center">
+          <div className="pointer-events-auto flex h-full w-full min-w-0 justify-center">{phoneCenter}</div>
+        </div>
+      )}
       <div className="relative z-[1] flex items-center gap-cp-2 sm:gap-cp-3 flex-nowrap justify-end shrink-0">
         {actions && !centerActions ? actions : null}
         {/* The phone's place for the default upgrade: after the page's own
-            button, beside the account (see the left group's note). */}
-        {lead === undefined && (
+            button, beside the account (see the left group's note). Not
+            beside a `phoneCenter` (the homepage's tabs): no crown in a bar
+            that carries the tabs (Amelia, 2026-12-16). */}
+        {lead === undefined && !phoneCenter && (
           <div className="hidden max-[820px]:contents">
             <FrontDoorUpgradeButton />
           </div>

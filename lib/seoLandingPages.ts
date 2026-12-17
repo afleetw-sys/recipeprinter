@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import { pageMetadata, SITE_NAME } from "@/lib/seo";
 import type { ImportTab } from "@/types/recipe";
 import type { FeatureCard } from "@/lib/seoAssets";
-import { COOKBOOK_PRICE_FALLBACK } from "@/lib/cookbookProduct";
 import { PAPRIKA_EXPORT_GROUPS, PAPRIKA_EXPORT_SENTENCE } from "@/lib/paprikaExportSteps";
-import { FREE_COOKBOOK_RECIPES, FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
+import { FREE_IMPORTS_PER_WINDOW, FREE_IMPORT_WINDOW_DAYS } from "@/lib/freeImports";
 import {
   CARD_DOWNLOAD_FORMATS_PHRASE,
   CARD_DOWNLOAD_STEP,
@@ -17,20 +16,11 @@ import {
   PRO_PRICE_SENTENCE,
   PRO_SHORT_PHRASE,
   GIFT_COOKBOOK_PRICE,
-  STUDIO_LIVE,
   STUDIO_ANY_SIZE_SENTENCE,
   STUDIO_MONTHLY_PRICE,
   STUDIO_MONTHLY_PROMISE,
   STUDIO_PRICE_SENTENCE,
 } from "@/lib/marketingFacts";
-
-/**
- * A sentence as it reads today, then once Studio is live (lib/marketingFacts.ts
- * `STUDIO_LIVE`), so every page switches with the product and goes back if the
- * flag is turned off. Each page keeps its own words; monthly Studio's promise
- * is said once per page, in the answer about what it costs.
- */
-const whenStudio = (before: string, after: string) => (STUDIO_LIVE ? after : before);
 
 /** Icon slugs a value-prop chip can use, resolved to real icons in the template. */
 export type SeoIconKey =
@@ -355,8 +345,7 @@ export type SeoLandingPage = {
     cards?: { heading: string; body: string; image: string }[];
     /** Ends the section with the page's own start button (cookbook pages). */
     cta?: boolean;
-    /** Under that button, what a cookbook costs (StudioCookbookPrice), once
-        Studio is live. */
+    /** Under that button, what a cookbook costs (StudioCookbookPrice). */
     price?: boolean;
   }[];
   /** 2–3 deep-dive sections, each targeting a secondary keyword, with a proof
@@ -758,7 +747,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     cookbookPitchHeading: "Gather your favorites into a cookbook",
     cookbookPitchBody:
-      whenStudio(`If you want to combine many recipes into something more permanent, you can also put them in a cookbook: sort them into chapters and choose a cover, and RecipePrinter builds the table of contents. Preview up to ${FREE_COOKBOOK_RECIPES} recipes free, then buying that cookbook lets you download it and add more recipes.`, `If you want to combine many recipes into something more permanent, you can also put them in a cookbook: sort them into chapters and choose a cover, and RecipePrinter builds the table of contents. RecipePrinter Studio, the full cookbook designer, lets you finish it and download it ready to print.`),
+      `If you want to combine many recipes into something more permanent, you can also put them in a cookbook: sort them into chapters and choose a cover, and RecipePrinter builds the table of contents. RecipePrinter Studio, the full cookbook designer, lets you finish it and download it ready to print.`,
     faqHeading: "Recipe PDF questions",
     faqs: [
       {
@@ -2488,12 +2477,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does a recipe binder cost?",
         answer:
-          whenStudio(`Previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. ${COOKBOOK_PRICE_FALLBACK} for that binder lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. After that, add recipes and download updated copies anytime at no extra cost. You don't need RecipePrinter Pro.`, `RecipePrinter Studio designs the whole binder, with its cover and section pages, and downloads it ready to print, for ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} You can see your own recipes as binder pages before you subscribe. ${STUDIO_MONTHLY_PROMISE}`),
+          `RecipePrinter Studio designs the whole binder, with its cover and section pages, and downloads it ready to print, for ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} You can see your own recipes as binder pages before you subscribe. ${STUDIO_MONTHLY_PROMISE}`,
       },
       {
         question: "Can I make a recipe binder for free?",
         answer:
-          whenStudio(`Yes. Print each recipe as a full page, free and with no account, and file them yourself. The cover, section pages, table of contents, and page numbers come with a binder made as a cookbook, for ${COOKBOOK_PRICE_FALLBACK}.`, `Yes. Print each recipe as a full page, free and with no account, and file them yourself. The cover, section pages, table of contents, and page numbers come with a binder made as a cookbook on RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month.`),
+          `Yes. Print each recipe as a full page, free and with no account, and file them yourself. The cover, section pages, table of contents, and page numbers come with a binder made as a cookbook on RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month.`,
       },
       {
         question: "Can I make a family recipe binder from handwritten cards?",
@@ -2620,7 +2609,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     cookbookPitch: true,
     cookbookPitchHeading: "Turn handwritten family recipes into a cookbook",
     cookbookPitchBody:
-      whenStudio(`Once you have digitized the recipes worth keeping, you can bring them together into a family cookbook. Organize them into chapters, add a cover and table of contents, and preview up to ${FREE_COOKBOOK_RECIPES} recipes free. Buying that cookbook lets you download it and add more recipes.`, `Once you have digitized the recipes worth keeping, you can bring them together into a family cookbook. Organize them into chapters, add a cover and table of contents, and download it ready to print with RecipePrinter Studio, the full cookbook designer.`),
+      `Once you have digitized the recipes worth keeping, you can bring them together into a family cookbook. Organize them into chapters, add a cover and table of contents, and download it ready to print with RecipePrinter Studio, the full cookbook designer.`,
     faqHeading: "Recipe card digitizing questions",
     faqs: [
       {
@@ -2751,7 +2740,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Do these have to become a cookbook?",
         answer:
-          whenStudio(`No. Printing one card and stopping there is enough. If you make a bound cookbook with a cover and chapters, you can preview up to ${FREE_COOKBOOK_RECIPES} recipes free; ${COOKBOOK_PRICE_FALLBACK} unlocks downloads and unlimited recipes for that cookbook.`, `No. Printing one card and stopping there is enough. When you want a bound cookbook with a cover and chapters, RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month) is the full cookbook designer. ${STUDIO_MONTHLY_PROMISE}`),
+          `No. Printing one card and stopping there is enough. When you want a bound cookbook with a cover and chapters, RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month) is the full cookbook designer. ${STUDIO_MONTHLY_PROMISE}`,
       },
     ],
     links: [
@@ -2854,7 +2843,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What does a cookbook cost?",
         answer:
-          whenStudio(`You can preview a cookbook with up to ${FREE_COOKBOOK_RECIPES} recipes free. ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. Editing is free before and after. Paper, ink, professional printing, and binding cost extra.`, `A cookbook is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month: the full cookbook designer, with print-ready downloads. ${STUDIO_ANY_SIZE_SENTENCE} You can start one and preview your own pages before you subscribe. ${STUDIO_MONTHLY_PROMISE} Paper, ink, professional printing, and binding cost extra.`),
+          `A cookbook is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month: the full cookbook designer, with print-ready downloads. ${STUDIO_ANY_SIZE_SENTENCE} You can start one and preview your own pages before you subscribe. ${STUDIO_MONTHLY_PROMISE} Paper, ink, professional printing, and binding cost extra.`,
       },
       {
         question: "Can I use my own cover or chapter page designs?",
@@ -2945,7 +2934,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         heading: "Getting your cookbook printed",
         body:
-          whenStudio(`Print at home on US Letter paper, send the PDF to a print shop for spiral binding, or order a hardcover from Lulu or Blurb. Preview your cookbook free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay ${COOKBOOK_PRICE_FALLBACK} to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes, and download updated copies anytime at no extra cost.`, `Print at home on US Letter paper, send the PDF to a print shop for spiral binding, or order a hardcover from Lulu or Blurb. RecipePrinter Studio lets you download your cookbook as often as you like.`),
+          `Print at home on US Letter paper, send the PDF to a print shop for spiral binding, or order a hardcover from Lulu or Blurb. RecipePrinter Studio lets you download your cookbook as often as you like.`,
         image: "spiral-and-binder",
       },
     ],
@@ -2975,7 +2964,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does it cost?",
         answer:
-          whenStudio(`Previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} per cookbook to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Printing and binding at a print shop are separate.`, `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month, and you can preview your own pages before you subscribe. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing and binding at a print shop are separate.`),
+          `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month, and you can preview your own pages before you subscribe. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing and binding at a print shop are separate.`,
       },
       {
         question: "Can I use my own cover or chapter page designs?",
@@ -3197,10 +3186,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         // Not ours, so PriceText leaves them in dollars.
         paragraphs: [
           "The cost of printing depends on your cookbook's size, page count, paper and binding. Lulu offers spiral-bound cookbooks starting at around $7 and hardcover cookbooks starting at around $14.",
-          whenStudio(
-            `With RecipePrinter, all you need are your recipes. We'll build your entire cookbook for you, ready to personalize and print, for ${COOKBOOK_PRICE_FALLBACK} per cookbook.`,
-            `With RecipePrinter Studio, all you need are your recipes. We'll build your entire cookbook for you, ready to personalize and print, for just ${STUDIO_MONTHLY_PRICE} a month. You can cancel once you've finished your book.`,
-          ),
+          `With RecipePrinter Studio, all you need are your recipes. We'll build your entire cookbook for you, ready to personalize and print, for just ${STUDIO_MONTHLY_PRICE} a month. You can cancel once you've finished your book.`,
           "Use Lulu's or Blurb's pricing calculator to estimate your printing costs.",
         ],
         // The printers' own calculators, for the cook's own page count.
@@ -3285,10 +3271,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "How much will my finished cookbook cost?",
-        answer: whenStudio(
-          `${COOKBOOK_PRICE_FALLBACK} per cookbook unlocks the PDF download, plus the cost of printing your book.`,
-          `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month, plus the cost of printing your book. You can cancel your subscription once you've downloaded your finished cookbook.`,
-        ),
+        answer: `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} per month, plus the cost of printing your book. You can cancel your subscription once you've downloaded your finished cookbook.`,
       },
       {
         question: "Can I print more copies without paying for another subscription?",
@@ -3297,10 +3280,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "What if I want to add more recipes after I've printed my cookbook?",
-        answer: whenStudio(
-          "Your cookbook stays saved in RecipePrinter. You can come back whenever you'd like to add recipes or make changes and download a new version.",
+        answer:
           "Your cookbook stays saved in RecipePrinter. You can come back whenever you'd like to add recipes or make changes and download a new version with Studio.",
-        ),
       },
     ],
     links: cookbookLinks("printable-cookbook-pdf", "cookbook-maker", "make-your-own-cookbook", "family-recipe-book", "homemade-cookbook-gift"),
@@ -3327,7 +3308,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importSubmitLabel: "Start a cookbook",
     title: "Printable Cookbook PDF: Make It Once, Print It Anywhere | RecipePrinter",
     description:
-      whenStudio("Turn your recipes into a cookbook PDF you keep, and print it at home or at a print shop as often as you like. Build and preview it free.", "Turn your recipes into a cookbook PDF you keep, and print it at home or at a print shop as often as you like. Design it with RecipePrinter Studio."),
+      "Turn your recipes into a cookbook PDF you keep, and print it at home or at a print shop as often as you like. Design it with RecipePrinter Studio.",
     h1: "A cookbook PDF you can print anywhere",
     anchor: "Make a printable cookbook PDF",
     lede:
@@ -3359,7 +3340,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "A finished cookbook downloads as a PDF with a cover, a dedication if you add one, a table of contents, chapter openers, and a page for every recipe, with page numbers throughout. Your theme carries through every page.",
         afterBody: [
           "For printing at home or at a copy shop, it's one US Letter (8.5 × 11 in) PDF with the cover as its first page. For a print service like Lulu or Blurb, RecipePrinter sizes the pages for the book you pick and makes a separate cover file to fit its spine.",
-          whenStudio("Change something later and download it again. Updated copies of a cookbook you've bought cost nothing extra.", `Change something later and download it again. With Studio, updated copies cost nothing extra.`),
+          `Change something later and download it again. With Studio, updated copies cost nothing extra.`,
         ],
       },
       {
@@ -3412,12 +3393,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Yes. Keep the PDF and print it whenever you like, or download it again from your cookbook.",
       },
       {
-        question: whenStudio("Can I add recipes after I buy?", `Can I keep changing my cookbook?`),
-        answer: whenStudio(`Yes. Once you've bought a cookbook you can add more than the ${FREE_COOKBOOK_RECIPES} recipes in the free preview, make changes, and download the updated PDF at no extra cost.`, `Yes. It's always saved, and you can add recipes and fix mistakes whenever you like. Rearranging chapters, changing the design or downloading an updated PDF takes RecipePrinter Studio.`),
+        question: `Can I keep changing my cookbook?`,
+        answer: `Yes. It's always saved, and you can add recipes and fix mistakes whenever you like. Rearranging chapters, changing the design or downloading an updated PDF takes RecipePrinter Studio.`,
       },
       {
         question: "How much does it cost?",
-        answer: whenStudio(`Building and previewing is free with up to ${FREE_COOKBOOK_RECIPES} recipes. You pay ${COOKBOOK_PRICE_FALLBACK} once per cookbook to download the PDF and add more than ${FREE_COOKBOOK_RECIPES} recipes. Printing is separate and set by whoever prints it.`, `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing is separate and set by whoever prints it.`),
+        answer: `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing is separate and set by whoever prints it.`,
       },
     ],
     links: cookbookLinks("how-to-print-a-cookbook", "cookbook-maker", "make-your-own-cookbook", "paprika-to-cookbook", "family-recipe-book"),
@@ -3504,7 +3485,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "bound-cookbook",
         imageAlt: "A finished family cookbook made from collected recipes.",
         body:
-          whenStudio(`You can preview a cookbook with up to ${FREE_COOKBOOK_RECIPES} recipes free. ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. Editing, correcting, rearranging, and downloading it again later are free.`, `RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month, lets you design and download your cookbook as often as you change it. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE}`),
+          `RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month, lets you design and download your cookbook as often as you change it. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE}`,
       },
     ],
     faqHeading: "Handwritten recipe cookbook questions",
@@ -3542,12 +3523,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "How much does it cost to make the cookbook?",
         answer:
-          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download it and add more than ${FREE_COOKBOOK_RECIPES} recipes. You can preview it free with up to ${FREE_COOKBOOK_RECIPES} recipes first.`, `RecipePrinter Studio is ${STUDIO_PRICE_SENTENCE}. That's where you design the book, with its cover, chapters and page layouts, and download it ready to print. ${STUDIO_ANY_SIZE_SENTENCE}`),
+          `RecipePrinter Studio is ${STUDIO_PRICE_SENTENCE}. That's where you design the book, with its cover, chapters and page layouts, and download it ready to print. ${STUDIO_ANY_SIZE_SENTENCE}`,
       },
       {
-        question: whenStudio("Can I keep editing the cookbook after I buy it?", `Can I keep editing the cookbook later?`),
+        question: `Can I keep editing the cookbook later?`,
         answer:
-          whenStudio("Yes. The purchase belongs to that cookbook, so you can continue editing it and download updated versions later.", `Yes. It's saved in your account, so you can add and fix recipes any time. Changing its design or downloading an updated version takes Studio.`),
+          `Yes. It's saved in your account, so you can add and fix recipes any time. Changing its design or downloading an updated version takes Studio.`,
       },
       {
         question: "Does RecipePrinter print and ship the cookbook?",
@@ -3782,10 +3763,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         // Not `bound-cookbook`: the hero already shows that photo.
-        heading: whenStudio("Preview it free, pay to download or add more", "Keep changing it, download a fresh copy"),
+        heading: "Keep changing it, download a fresh copy",
         image: "printed-cookbook",
         body:
-          whenStudio(`Preview the cookbook free with up to ${FREE_COOKBOOK_RECIPES} recipes. Pay ${COOKBOOK_PRICE_FALLBACK} to download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. After that every change to that cookbook is free: add recipes, fix mistakes, and rearrange chapters whenever you like, and download updated copies at no extra cost.`, `RecipePrinter Studio lets you download the PDF, and every change is saved: add recipes, fix mistakes, and rearrange chapters whenever you like, then download an updated copy.`),
+          `RecipePrinter Studio lets you download the PDF, and every change is saved: add recipes, fix mistakes, and rearrange chapters whenever you like, then download an updated copy.`,
       },
     ],
     faqHeading: "Homemade cookbook gift questions",
@@ -3826,15 +3807,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I keep editing before I give it?",
         answer:
-          whenStudio(
-            "Yes. Editing is always free, before and after you download, and downloading an updated copy costs nothing extra.",
-            "Yes. It stays saved, so you can keep adding recipes until you're ready to give it, and download an updated copy with Studio as often as you like.",
-          ),
+          "Yes. It stays saved, so you can keep adding recipes until you're ready to give it, and download an updated copy with Studio as often as you like.",
       },
       {
         question: "How much does a homemade cookbook cost?",
         answer:
-          whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download the PDF or add more than ${FREE_COOKBOOK_RECIPES} recipes. Printing and binding at a print shop are separate.`, `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing and binding at a print shop are separate.`),
+          `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing and binding at a print shop are separate.`,
       },
       {
         question: "Can I make the cookbook as a Christmas or holiday gift?",
@@ -4135,7 +4113,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Print it and give it",
-        text: whenStudio("Download the finished cookbook as a PDF and print it at home or with the printer of your choice. You can keep editing the cookbook if more recipes come in later.", "Download the finished cookbook as a PDF with Studio and print it at home or with the printer of your choice. If more recipes come in later, add them and download it again."),
+        text: "Download the finished cookbook as a PDF with Studio and print it at home or with the printer of your choice. If more recipes come in later, add them and download it again.",
       },
     ],
     featureSections: [
@@ -4155,7 +4133,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Make the finished book feel like theirs. Add the couple's names and wedding date to the cover, include a note from the hosts, and organize recipes into chapters like breakfasts, dinners, desserts, or family favorites.",
         afterBody: [
           "If it fits the shower, give each side of the family its own section of the wedding recipe book.",
-          whenStudio(`Preview up to ${FREE_COOKBOOK_RECIPES} recipes free. ${COOKBOOK_PRICE_FALLBACK} lets you download that cookbook and add more recipes. You can keep editing after you pay, so recipes that arrive late can still go in.`, `Add recipes as they arrive. RecipePrinter Studio lets you download it, and you can keep editing, so recipes that arrive late can still go in.`),
+          `Add recipes as they arrive. RecipePrinter Studio lets you download it, and you can keep editing, so recipes that arrive late can still go in.`,
         ],
       },
       {
@@ -4205,7 +4183,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "How much does it cost?",
-        answer: whenStudio(`You can preview your cookbook free with up to ${FREE_COOKBOOK_RECIPES} recipes. ${COOKBOOK_PRICE_FALLBACK} per cookbook lets you download or print it or add more than ${FREE_COOKBOOK_RECIPES} recipes, and it doesn't need RecipePrinter Pro. Printing and binding are paid to your printer.`, `Designing and downloading your cookbook is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing and binding are paid to your printer.`),
+        answer: `Designing and downloading your cookbook is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing and binding are paid to your printer.`,
       },
       {
         question: "Can I give everyone at the shower a copy?",
@@ -4251,33 +4229,24 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "Give them the cookbook they've always meant to make. A RecipePrinter gift card lets them gather their favorite recipes from wherever they keep them (recipe sites, apps, photos, handwritten cards) into a cookbook to print and keep, or into recipe cards for the box by the stove.",
     answerList: {
       heading: "Two gifts to choose from",
-      intro: whenStudio(
-        "Each costs the same as buying it for yourself.",
-        "Each is paid once, with nothing to renew, and they redeem it without entering any payment details.",
-      ),
+      intro: "Each is paid once, with nothing to renew, and they redeem it without entering any payment details.",
       items: [
         {
-          lead: whenStudio("A cookbook.", "Gift a Cookbook."),
-          text: whenStudio(
-            "They gather their recipes into a book with a cover, chapters and a dedication, and the gift unlocks the whole book and its print-ready PDF.",
-            "Two months to make as many cookbooks as they like, each with its own cover, chapters and dedication, ready to print. One for the family, one for the holidays, one for a friend.",
-          ),
+          lead: "Gift a Cookbook.",
+          text: "Two months to make as many cookbooks as they like, each with its own cover, chapters and dedication, ready to print. One for the family, one for the holidays, one for a friend.",
         },
         {
-          lead: whenStudio("A year of Pro.", "Gift a Year of Pro."),
+          lead: "Gift a Year of Pro.",
           text: "4×6 recipe cards, every premium theme and unlimited recipe imports, so they can give each favorite a card of its own.",
         },
       ],
-      outro: whenStudio(`The cookbook is ${COOKBOOK_PRICE_FALLBACK} and a year of Pro is ${PRO_ANNUAL_PRICE}. Gift cards never expire, so they can redeem theirs whenever they're ready.`, `Gift a Cookbook is ${GIFT_COOKBOOK_PRICE} and Gift a Year of Pro is ${PRO_ANNUAL_PRICE}. Gift cards never expire, so they can redeem theirs whenever they're ready.`),
+      outro: `Gift a Cookbook is ${GIFT_COOKBOOK_PRICE} and Gift a Year of Pro is ${PRO_ANNUAL_PRICE}. Gift cards never expire, so they can redeem theirs whenever they're ready.`,
     },
     howToHeading: "How giving RecipePrinter works",
     howTo: [
       {
         name: "Pick the gift and the card",
-        text: whenStudio(
-          "Choose a cookbook or a year of Pro, pick a card design and write their name on it.",
-          "Choose Gift a Cookbook or Gift a Year of Pro, pick a card design and write their name on it.",
-        ),
+        text: "Choose Gift a Cookbook or Gift a Year of Pro, pick a card design and write their name on it.",
       },
       {
         name: "Get the card right away",
@@ -4330,30 +4299,21 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "No. RecipePrinter makes the cookbook and its print-ready file but doesn't print or ship books. A copy shop can print and bind it, often within a day or two, or an online printer like Lulu can make a hardcover.",
         links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
       },
-      STUDIO_LIVE
-        ? {
-            question: "What if they already pay for RecipePrinter?",
-            answer:
-              "The gift is added to their plan, so their next payment moves later. For anyone else, it starts the day they redeem it.",
-          }
-        : {
-            question: "What if they already have Pro?",
-            answer: "A gifted year adds a year to their plan. For anyone else, it starts the day they redeem it.",
-          },
-      ...(STUDIO_LIVE
-        ? [
-            {
-              question: "Will the gift renew or charge them later?",
-              answer:
-                "No. Both gifts are paid once, with nothing to renew, and they never enter any payment details to redeem one. When it ends, they're back on the free plan unless they choose to subscribe.",
-            },
-            {
-              question: "Can they make more than one cookbook?",
-              answer:
-                "Yes. Gift a Cookbook gives them two months to make and download as many cookbooks as they like.",
-            },
-          ]
-        : []),
+      {
+        question: "What if they already pay for RecipePrinter?",
+        answer:
+          "The gift is added to their plan, so their next payment moves later. For anyone else, it starts the day they redeem it.",
+      },
+      {
+        question: "Will the gift renew or charge them later?",
+        answer:
+          "No. Both gifts are paid once, with nothing to renew, and they never enter any payment details to redeem one. When it ends, they're back on the free plan unless they choose to subscribe.",
+      },
+      {
+        question: "Can they make more than one cookbook?",
+        answer:
+          "Yes. Gift a Cookbook gives them two months to make and download as many cookbooks as they like.",
+      },
       {
         question: "What size is the printed gift card?",
         answer:
@@ -4454,7 +4414,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           title: "Keeping them",
           rows: [
             { feature: "Saving recipes to come back to", us: "Unlimited with a free account", them: "20 free, then paid" },
-            { feature: "Cookbook with a cover and chapters", us: whenStudio(`${FREE_COOKBOOK_RECIPES}-recipe preview free; ${COOKBOOK_PRICE_FALLBACK} to download or add more`, `With RecipePrinter Studio (${STUDIO_MONTHLY_PRICE}/mo)`), them: false },
+            { feature: "Cookbook with a cover and chapters", us: `With RecipePrinter Studio (${STUDIO_MONTHLY_PRICE}/mo)`, them: false },
           ],
         },
         {
@@ -4475,7 +4435,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "What does each one cost?",
         answer:
-          whenStudio(`Just the Recipe is free to read recipes and to save up to 20; printing, unlimited saves and serving adjustments are on Premium. RecipePrinter is free to print full-page recipes, with no account and ${FREE_IMPORTS_PHRASE}. ${FREE_THEMES_PHRASE} are free themes. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. Cookbooks are separate: preview up to ${FREE_COOKBOOK_RECIPES} recipes free, then pay ${COOKBOOK_PRICE_FALLBACK} per book to download it or add more recipes.`, `Just the Recipe is free to read recipes and to save up to 20; printing, unlimited saves and serving adjustments are on Premium. RecipePrinter is free to print full-page recipes, with no account and ${FREE_IMPORTS_PHRASE}. ${FREE_THEMES_PHRASE} are free themes. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. RecipePrinter Studio (${STUDIO_PRICE_SENTENCE}) adds cookbooks.`),
+          `Just the Recipe is free to read recipes and to save up to 20; printing, unlimited saves and serving adjustments are on Premium. RecipePrinter is free to print full-page recipes, with no account and ${FREE_IMPORTS_PHRASE}. ${FREE_THEMES_PHRASE} are free themes. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. RecipePrinter Studio (${STUDIO_PRICE_SENTENCE}) adds cookbooks.`,
       },
       {
         question: "Can I bring my saved Just the Recipe recipes over?",
@@ -4561,7 +4521,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         {
           title: "Making a cookbook",
           rows: [
-            { feature: "A cookbook you print or download yourself", us: whenStudio(`${FREE_COOKBOOK_RECIPES}-recipe preview free; ${COOKBOOK_PRICE_FALLBACK} to download or add more`, `With RecipePrinter Studio (${STUDIO_MONTHLY_PRICE}/mo)`), them: "PDF download for subscribers" },
+            { feature: "A cookbook you print or download yourself", us: `With RecipePrinter Studio (${STUDIO_MONTHLY_PRICE}/mo)`, them: "PDF download for subscribers" },
             { feature: "Spiral or hardcover layout", us: "US Letter spiral or hardcover, 8 × 10 hardcover", them: "Coil, saddle stitch, perfect bound, hardcover, all 6 × 9" },
           ],
         },
@@ -4586,7 +4546,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         // ReciScan's $4.99 carries a word joiner so only ours is shown in the
         // visitor's currency (see localizePriceText).
         answer:
-          whenStudio(`ReciScan is free to start, with a $\u20604.99 monthly subscription for covers and extras, and printed books priced by binding and page count. RecipePrinter is free to print full-page recipes, with no account. ${FREE_THEMES_PHRASE} are free themes. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. A cookbook is separate: preview up to ${FREE_COOKBOOK_RECIPES} recipes free, then pay ${COOKBOOK_PRICE_FALLBACK} per cookbook to download it or add more recipes.`, `ReciScan is free to start, with a $\u20604.99 monthly subscription for covers and extras, and printed books priced by binding and page count. RecipePrinter is free to print full-page recipes, with no account. ${FREE_THEMES_PHRASE} are free themes. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. RecipePrinter Studio (${STUDIO_PRICE_SENTENCE}) adds cookbooks you design and download yourself.`),
+          `ReciScan is free to start, with a $\u20604.99 monthly subscription for covers and extras, and printed books priced by binding and page count. RecipePrinter is free to print full-page recipes, with no account. ${FREE_THEMES_PHRASE} are free themes. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. RecipePrinter Studio (${STUDIO_PRICE_SENTENCE}) adds cookbooks you design and download yourself.`,
       },
       {
         question: "Can RecipePrinter send me a printed cookbook?",
@@ -4709,7 +4669,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "What does each one cost?",
-        answer: whenStudio(`Canva has a free plan and paid Canva Pro plans; current pricing is on Canva's site. RecipePrinter prints full-page recipes free, with no account. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. A cookbook is free to preview with up to ${FREE_COOKBOOK_RECIPES} recipes, then ${COOKBOOK_PRICE_FALLBACK} to download it.`, `Canva has a free plan and paid Canva Pro plans; current pricing is on Canva's site. RecipePrinter prints full-page recipes free, with no account. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. RecipePrinter Studio (${STUDIO_PRICE_SENTENCE}) is the full cookbook designer.`),
+        answer: `Canva has a free plan and paid Canva Pro plans; current pricing is on Canva's site. RecipePrinter prints full-page recipes free, with no account. RecipePrinter Pro (${PRO_PRICE_SENTENCE}) adds ${PRO_INCLUDES_PHRASE}. RecipePrinter Studio (${STUDIO_PRICE_SENTENCE}) is the full cookbook designer.`,
       },
       {
         question: "Can I make a whole cookbook instead of single cards?",
@@ -4777,9 +4737,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Move a recipe to another chapter or add a new one, and the page numbers and table of contents update on their own. Every page shares one theme, so recipes from a dozen different places still look like one book.",
       },
       {
-        heading: whenStudio("Pay once for the files, then print as many copies as you like", `Make the files once, then print as many copies as you like`),
+        heading: `Make the files once, then print as many copies as you like`,
         image: "print-cookbook",
-        body: whenStudio(`Canva's printed photo books are priced per copy and hold 20 to 98 inside pages. RecipePrinter is ${COOKBOOK_PRICE_FALLBACK} once per cookbook for the print-ready files, and you can reuse that PDF for as many copies as you like. You pay the printer for each copy.`, `Canva's printed photo books are priced per copy and hold 20 to 98 inside pages. With RecipePrinter Studio you download print-ready files and reuse that PDF for as many copies as you like. You pay the printer for each copy.`),
+        body: `Canva's printed photo books are priced per copy and hold 20 to 98 inside pages. With RecipePrinter Studio you download print-ready files and reuse that PDF for as many copies as you like. You pay the printer for each copy.`,
         afterBody:
           "Print at home, at a copy shop, or with Lulu or Blurb, which bind the book and ship it to you.",
         links: [{ phrase: "Lulu or Blurb", href: "/how-to-print-a-cookbook" }],
@@ -4822,9 +4782,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           title: "Printing and price",
           rows: [
             { feature: "Printed and shipped to you", us: false, them: "Photo books, 20 to 98 inside pages" },
-            ...(STUDIO_LIVE ? [{ feature: "Recipes per book", us: "As many as you like, same Studio price", them: "As many as fit in 20 to 98 inside pages" }] : []),
+            { feature: "Recipes per book", us: "As many as you like, same Studio price", them: "As many as fit in 20 to 98 inside pages" },
             { feature: "Print-ready PDF", us: "Included with the cookbook", them: true },
-            { feature: "What you pay", us: whenStudio(`${COOKBOOK_PRICE_FALLBACK} per cookbook, plus your printer`, `Studio, ${STUDIO_MONTHLY_PRICE} a month, plus your printer`), them: "Free or Pro (US$144 a year); photo books from US$19.50 a copy" },
+            { feature: "What you pay", us: `Studio, ${STUDIO_MONTHLY_PRICE} a month, plus your printer`, them: "Free or Pro (US$144 a year); photo books from US$19.50 a copy" },
           ],
         },
       ],
@@ -4843,7 +4803,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "What does each one cost?",
-        answer: whenStudio(`Building and previewing a RecipePrinter cookbook is free with up to ${FREE_COOKBOOK_RECIPES} recipes, and ${COOKBOOK_PRICE_FALLBACK} once per cookbook lets you download it and add more. Canva has a free plan and Canva Pro at US$144 a year, and its printed photo books start at US$19.50 a copy. Check Canva's site for current prices.`, `RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month) is the full cookbook designer, and you can preview your own pages before you subscribe. ${STUDIO_MONTHLY_PROMISE} Canva has a free plan and Canva Pro at US$144 a year, and its printed photo books start at US$19.50 a copy. Check Canva's site for current prices.`),
+        answer: `RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month) is the full cookbook designer, and you can preview your own pages before you subscribe. ${STUDIO_MONTHLY_PROMISE} Canva has a free plan and Canva Pro at US$144 a year, and its printed photo books start at US$19.50 a copy. Check Canva's site for current prices.`,
       },
       {
         question: "Does RecipePrinter print and ship the book?",
@@ -4853,7 +4813,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "Do I need RecipePrinter Pro?",
-        answer: whenStudio(`No. A cookbook is its own one-time purchase. Pro is for printing recipes: ${PRO_SHORT_PHRASE}.`, `Not for a cookbook: cookbooks are RecipePrinter Studio, which includes everything in Pro. Pro is for printing recipes: ${PRO_SHORT_PHRASE}.`),
+        answer: `Not for a cookbook: cookbooks are RecipePrinter Studio, which includes everything in Pro. Pro is for printing recipes: ${PRO_SHORT_PHRASE}.`,
       },
       {
         question: "Can I use a cover or chapter pages I made in Canva?",
@@ -4888,14 +4848,14 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     layout: "capture-first",
     heroImage: "printed-cookbook",
     importSubmitLabel: "Start a cookbook",
-    captureReassurance: whenStudio(`Try it with ${FREE_COOKBOOK_RECIPES} recipes free. ${COOKBOOK_PRICE_FALLBACK} once to download the finished book.`, `See your own recipes as cookbook pages, then design and download the book with Studio.`),
+    captureReassurance: `See your own recipes as cookbook pages, then design and download the book with Studio.`,
     title: "CreateMyCookbook Alternative for Family Cookbooks | RecipePrinter",
     description:
-      whenStudio(`CreateMyCookbook charges for each printed copy. RecipePrinter is ${COOKBOOK_PRICE_FALLBACK} once per cookbook for a print-ready PDF you can print as often as you like, and nobody retypes a thing.`, `CreateMyCookbook charges for each printed copy. With RecipePrinter Studio you download a print-ready PDF you can print as often as you like, and nobody retypes a thing.`),
+      `CreateMyCookbook charges for each printed copy. With RecipePrinter Studio you download a print-ready PDF you can print as often as you like, and nobody retypes a thing.`,
     h1: "A CreateMyCookbook alternative that does the typing for you",
     anchor: "CreateMyCookbook alternative",
     lede:
-      whenStudio(`Paste a link from any recipe site, Instagram or TikTok, or snap a photo of a handwritten card, and RecipePrinter lays the recipe out on the page, ready to edit. Pick a theme and it builds the cover, chapters and contents. It's ${COOKBOOK_PRICE_FALLBACK} once per cookbook for a print-ready file you can print anywhere.`, `Paste a link from any recipe site, Instagram or TikTok, or snap a photo of a handwritten card, and RecipePrinter lays the recipe out on the page, ready to edit. Pick a theme and it builds the cover, chapters and contents. With RecipePrinter Studio you download a print-ready file you can print anywhere.`),
+      `Paste a link from any recipe site, Instagram or TikTok, or snap a photo of a handwritten card, and RecipePrinter lays the recipe out on the page, ready to edit. Pick a theme and it builds the cover, chapters and contents. With RecipePrinter Studio you download a print-ready file you can print anywhere.`,
     featureSections: [
       {
         heading: "Recipes go in without anyone typing them",
@@ -4922,7 +4882,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         body:
           "Your download is a print-ready PDF sized for the binding you pick: a lay-flat spiral, a hardcover, or loose pages for a binder. Print a few copies at home, take it to a copy shop, or order bound copies from Lulu or Blurb.",
         afterBody:
-          whenStudio("Keep editing after you buy and download a new version whenever you like, at no extra cost. Printing is paid to whoever prints it.", `Your cookbook stays saved, and you can download a new version with Studio as often as you like. Printing is paid to whoever prints it.`),
+          `Your cookbook stays saved, and you can download a new version with Studio as often as you like. Printing is paid to whoever prints it.`,
       },
     ],
     comparison: {
@@ -4958,8 +4918,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         {
           title: "What you pay",
           rows: [
-            { feature: "Price", us: whenStudio(`${COOKBOOK_PRICE_FALLBACK} once for the PDF; printing paid to your printer`, `Studio, ${STUDIO_MONTHLY_PRICE} a month, for the PDF; printing paid to your printer`), them: "From $19.95 per printed copy" },
-            ...(STUDIO_LIVE ? [{ feature: "Recipes per book", us: "As many as you like, same Studio price", them: "Extra pages cost more on every copy" }] : []),
+            { feature: "Price", us: `Studio, ${STUDIO_MONTHLY_PRICE} a month, for the PDF; printing paid to your printer`, them: "From $19.95 per printed copy" },
+            { feature: "Recipes per book", us: "As many as you like, same Studio price", them: "Extra pages cost more on every copy" },
             { feature: "Shipping", us: "Set by your printer", them: "Extra, by weight" },
             { feature: "Book without the maker's logo", us: true, them: "25% extra" },
           ],
@@ -4968,9 +4928,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           title: "Printing and after",
           rows: [
             { feature: "A printed, bound book", us: "Order copies from Lulu or Blurb, or a copy shop", them: "They print and ship it" },
-            { feature: "Print-ready PDF", us: whenStudio("Download it right after you buy", `Download it whenever you're ready`), them: "eCookbook for reading, $9.94" },
+            { feature: "Print-ready PDF", us: `Download it whenever you're ready`, them: "eCookbook for reading, $9.94" },
             { feature: "Time to a printed book", us: "Today on your own printer; Lulu or Blurb add their print time and shipping", them: "3 to 7 business days for most bindings, plus shipping" },
-            { feature: whenStudio("Edit after you buy", `Edit any time`), us: true, them: true },
+            { feature: `Edit any time`, us: true, them: true },
           ],
         },
       ],
@@ -4984,7 +4944,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         question: "What does each one cost?",
-        answer: whenStudio(`RecipePrinter is ${COOKBOOK_PRICE_FALLBACK} once per cookbook, and you can try it with ${FREE_COOKBOOK_RECIPES} recipes before you pay. Printing is separate: paper and ink at home, or a print service's price for a bound copy. CreateMyCookbook's designer is free, and each printed copy starts at $19.95 for a softcover, $24.95 for spiral, and $39.95 for a hardcover, more with extra or color pages, plus shipping. It discounts orders of 20 or more.`, `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} a month, and you can preview your own cookbook pages before you subscribe. ${STUDIO_MONTHLY_PROMISE} Printing is separate: paper and ink at home, or a print service's price for a bound copy. CreateMyCookbook's designer is free, and each printed copy starts at $19.95 for a softcover, $24.95 for spiral, and $39.95 for a hardcover, more with extra or color pages, plus shipping. It discounts orders of 20 or more.`),
+        answer: `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} a month, and you can preview your own cookbook pages before you subscribe. ${STUDIO_MONTHLY_PROMISE} Printing is separate: paper and ink at home, or a print service's price for a bound copy. CreateMyCookbook's designer is free, and each printed copy starts at $19.95 for a softcover, $24.95 for spiral, and $39.95 for a hardcover, more with extra or color pages, plus shipping. It discounts orders of 20 or more.`,
       },
       {
         question: "Is it hard to get the book printed myself?",
@@ -5000,10 +4960,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I change the book after I've paid?",
         answer:
-          whenStudio(
-            "Yes, with both. RecipePrinter lets you keep editing the cookbook and download a new version whenever you like. CreateMyCookbook lets you edit the book and order more copies for 90 days after an order.",
-            "Yes, with both. With RecipePrinter Studio you can change the book and download a new version whenever you like. CreateMyCookbook lets you edit the book and order more copies for 90 days after an order.",
-          ),
+          "Yes, with both. With RecipePrinter Studio you can change the book and download a new version whenever you like. CreateMyCookbook lets you edit the book and order more copies for 90 days after an order.",
       },
       {
         question: "What about Heritage Cookbook?",

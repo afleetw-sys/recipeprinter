@@ -7,7 +7,6 @@ vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 // The FAQ's ask bar signs in; its words aren't what this checks.
 vi.mock("@/components/seo/FaqAskBar", () => ({ FaqAskBar: () => null }));
 vi.mock("@/components/AccountImportAllowanceUsage", () => ({ AccountImportAllowanceUsage: () => null }));
-vi.mock("@/components/seo/PricingProButton", () => ({ PricingProButton: () => null }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/",
@@ -18,11 +17,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 /**
- * Once Studio is live, no marketing page or in-app cookbook price may still
- * sell a cookbook by the book: the old per-book price, the 10-recipe free preview, the Pro
+ * With Studio, no marketing page or in-app cookbook price may still sell a
+ * cookbook by the book: the old per-book price, the 10-recipe free preview, the Pro
  * first-cookbook discount or "pay once" (pricing plan, "SEO and marketing
- * pages: pricing pass"). Every page reads STUDIO_LIVE when it's imported, so
- * this turns the flag on and imports them fresh.
+ * pages: pricing pass").
  *
  * $19.99 is still a real price after launch in two places, and both are
  * allowed: Gift a Cookbook keeps it, and a sentence about what books cost
@@ -52,7 +50,6 @@ let inApp: Record<string, () => ReactNode> = {};
 let dataText = "";
 
 beforeAll(async () => {
-  vi.stubEnv("NEXT_PUBLIC_STUDIO_LIVE", "true");
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal("matchMedia", (media: string) => ({ matches: false, media, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
@@ -92,12 +89,11 @@ beforeAll(async () => {
 
 afterAll(() => {
   cleanup();
-  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.resetModules();
 });
 
-describe("with Studio live, marketing never sells a cookbook by the book", () => {
+describe("with Studio, marketing never sells a cookbook by the book", () => {
   it("in the page data, the FAQ and llms.txt", () => {
     expect(stale(dataText)).toEqual([]);
   });

@@ -1,6 +1,5 @@
 "use client";
 
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 import type { CSSProperties } from "react";
 import { CrownIcon, ICON_SIZE, PlusIcon, TrashIcon } from "@/components/icons";
 import { PageToolbar, PageToolbarItem } from "@/components/print/PageToolbar";
@@ -64,7 +63,7 @@ export function FailedImportCard({
         {onUpgrade && (
           <button type="button" className="btn btn-primary btn-compact" onClick={onUpgrade}>
             <CrownIcon size={ICON_SIZE.md} />
-            {STUDIO_LIVE ? "Upgrade" : "Upgrade to Pro"}
+            Upgrade
           </button>
         )}
         <button
