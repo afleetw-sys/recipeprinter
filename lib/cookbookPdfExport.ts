@@ -451,29 +451,62 @@ export interface PreparedCookbookPages {
   pageCount: number;
   /** The covers are already in `file`, so there is no wrap to make. */
   coversInline?: boolean;
+  /** Photos that could not leave this browser and are not in the book. */
+  skippedPhotos?: SkippedExportPhotos;
 }
 
+/** The photos an export left out because they could not leave this browser. */
+export interface SkippedExportPhotos {
+  /** Distinct photos left out, from anywhere in the book. */
+  count: number;
+  /** The recipes that lost their own photo, in book order. Art (a cover, a
+      collage, a chapter opener) is counted but has no recipe to name. */
+  recipeTitles: string[];
+  /** Why their uploads failed (a Storage error code or error name), for telemetry. */
+  reasons: string[];
+}
+
+const LOCAL_PHOTO = /^(?:blob:|data:)/i;
+
 /**
- * A copy of the book with every browser-local image uploaded, or the book
- * unchanged when there weren't any (the normal case, and a no-op that costs
- * one pass over the sections).
+ * A copy of the book with every browser-local image uploaded, and any that
+ * still could not be uploaded left out.
+ *
+ * Left out, not refused. Until 2026-12-17 one photo that would not upload
+ * stopped the whole cookbook with "check your connection", on every press: a
+ * cook with 248 photos had the same five refused each time, so no press could
+ * ever work. The renderer is on a server and cannot reach a photo held in this
+ * browser, so the honest answers were no book or the book without those
+ * photos, and the cook is told which recipes lost one.
  *
  * `lib/photoStorage` is loaded lazily for the same reason the auth token above
  * is: it pulls in Firebase Storage, and the export is reachable from a page
  * that may never need it.
  */
-async function materializeBookPhotos(project: PrintProject): Promise<PrintProject> {
+async function materializeBookPhotos(
+  project: PrintProject,
+): Promise<{ project: PrintProject; skipped?: SkippedExportPhotos }> {
+  let storage: typeof import("@/lib/photoStorage");
   try {
-    const { collectProjectPhotoUrls, dropDeadLocalPhotos, hasAccountSession, materializeProjectPhotos } =
-      await import("@/lib/photoStorage");
-    // Signed out, the export route answers with its sign-in prompt whatever
-    // the photos are, so nothing is uploaded for a render that will not run:
-    // only an account ever stores a photo.
-    if (!hasAccountSession()) return project;
+    storage = await import("@/lib/photoStorage");
+  } catch (error) {
+    console.warn("RecipePrinter: could not load photo storage before export", error);
+    throw new CookbookPdfError(
+      "We couldn't prepare your photos for export. Check your connection and try again.",
+      { stage: "photos" },
+    );
+  }
+  const { collectProjectPhotoUrls, dropDeadLocalPhotos, hasAccountSession, materializeProjectPhotos } = storage;
+  // Signed out, the export route answers with its sign-in prompt whatever
+  // the photos are, so nothing is uploaded for a render that will not run:
+  // only an account ever stores a photo.
+  if (!hasAccountSession()) return { project };
+  let materialized = project;
+  try {
     // A `blob:` link saved by an earlier visit points at nothing, and no retry
     // changes that: the photo is gone, so the book exports without it rather
     // than not at all (see `dropDeadLocalPhotos`).
-    project = await dropDeadLocalPhotos(project);
+    materialized = await dropDeadLocalPhotos(materialized);
     // The renderer is on a server and fetches every image by URL, so a chapter
     // collage or a hero's photo history left holding `blob:` strings renders as
     // a hole in the printed book. Same field list as the save — see
@@ -495,44 +528,47 @@ async function materializeBookPhotos(project: PrintProject): Promise<PrintProjec
       // without an intervening save pays one upload; the next save settles it.
       return { ...book, ...photos };
     };
-    let materialized = await sweep(project);
-    if ((await collectProjectPhotoUrls(materialized)).some((url) => /^(?:blob:|data:)/i.test(url))) {
+    materialized = await sweep(materialized);
+    if ((await collectProjectPhotoUrls(materialized)).some((url) => LOCAL_PHOTO.test(url))) {
       // Some uploads were refused, most often with stale credentials in a tab
       // that just woke (2026-12-10: ten photos, then fine on a second press).
-      // Fresh credentials and one more pass, before telling the cook.
+      // Fresh credentials and one more pass, before leaving any out.
       const { refreshCredentials } = await import("@/lib/firebase/refreshCredentials");
       await refreshCredentials();
       materialized = await sweep(materialized);
     }
-    await assertExportPhotosAreRemote(materialized, collectProjectPhotoUrls);
-    return materialized;
   } catch (error) {
-    console.warn("RecipePrinter: could not upload local photos before export", error);
-    if (error instanceof CookbookPdfError) throw error;
-    throw new CookbookPdfError(
-      "We couldn't prepare your photos for export. Check your connection and try again.",
-      { stage: "photos" },
-    );
+    // The sweep isolates each photo, so this is the walk itself or the
+    // credential refresh. Whatever got uploaded is kept; the rest is left out below.
+    console.warn("RecipePrinter: photo upload before export did not finish", error);
   }
+  return withoutLocalPhotos(materialized, storage);
 }
 
-/** Exported for the narrow regression test: server-side rendering cannot ever
-    resolve a browser-local URL, so this is an explicit precondition rather than
-    something left for Chromium to discover after an expensive request. */
-export async function assertExportPhotosAreRemote(
+/** The book with every photo still held in this browser taken out, and what went. */
+async function withoutLocalPhotos(
   project: PrintProject,
-  collect: (project: PrintProject) => Promise<string[]> = async (value) => {
-    const { collectProjectPhotoUrls } = await import("@/lib/photoStorage");
-    return collectProjectPhotoUrls(value);
-  },
-): Promise<void> {
-  const localPhotos = (await collect(project)).filter((url) => /^(?:blob:|data:)/i.test(url));
-  if (localPhotos.length > 0) {
-    throw new CookbookPdfError(
-      `We couldn't prepare ${localPhotos.length === 1 ? "one photo" : `${localPhotos.length} photos`} for export. Check your connection and try again.`,
-      { stage: "photos" },
-    );
-  }
+  storage: Pick<typeof import("@/lib/photoStorage"), "mapProjectPhotoUrls" | "localPhotoFailureReason">,
+): Promise<{ project: PrintProject; skipped?: SkippedExportPhotos }> {
+  const skippedUrls = new Set<string>();
+  const skippedItems = new Set<string>();
+  const next = await storage.mapProjectPhotoUrls(project, (url, site) => {
+    if (!LOCAL_PHOTO.test(url)) return url;
+    skippedUrls.add(url);
+    if (site.kind === "recipeImage") skippedItems.add(site.itemId);
+    return undefined;
+  });
+  if (skippedUrls.size === 0) return { project };
+  const recipeTitles = project.sections.flatMap((section) =>
+    section.items
+      .filter((item) => skippedItems.has(item.id))
+      .map((item) => item.recipe?.title?.trim() || "Untitled recipe"),
+  );
+  const reasons = Array.from(
+    new Set(Array.from(skippedUrls, (url) => storage.localPhotoFailureReason(url) ?? "unknown")),
+  );
+  console.warn(`RecipePrinter: ${skippedUrls.size} photos left out of the export`, reasons);
+  return { project: next, skipped: { count: skippedUrls.size, recipeTitles, reasons } };
 }
 
 export async function prepareCookbookPages(
@@ -555,7 +591,7 @@ export async function prepareCookbookPages(
   // outside this document — it goes to Storage now, on its way out. Saving a
   // project runs the same sweep; a book exported without an intervening save
   // would otherwise print with holes where its photos are.
-  const project = await materializeBookPhotos(book);
+  const { project, skipped } = await materializeBookPhotos(book);
   onProgress?.("rendering-pages");
   const inline = coversInline && getCookbookPreset(preset).wrapRequired;
   const interior = await renderPdf({
@@ -571,6 +607,7 @@ export async function prepareCookbookPages(
     file: { name: fileName, downloadUrl: interior.downloadUrl, role: "pages" },
     pageCount: interior.pageCount,
     coversInline: inline,
+    ...(skipped ? { skippedPhotos: skipped } : {}),
   };
 }
 

@@ -241,13 +241,33 @@ export async function materializeDataUrl(value: string | undefined): Promise<str
  */
 async function materializeOrKeep(value: string | undefined): Promise<string | undefined> {
   try {
-    return await materializeDataUrl(value);
+    const next = await materializeDataUrl(value);
+    if (value) uploadFailureReasons.delete(value);
+    return next;
   } catch (error) {
     if (isLocalImage(value)) {
       console.warn("RecipePrinter: could not upload a local photo; keeping the local copy", error);
+      uploadFailureReasons.set(value, failureReason(error));
     }
     return value;
   }
+}
+
+/** Why each local photo's latest upload failed, for the page's life. Read by
+    the export's telemetry when it has to leave a photo out. */
+const uploadFailureReasons = new Map<string, string>();
+
+/** A Storage error's code (`storage/unauthorized`), else the error's name:
+    never its message, which can carry the photo's path. */
+function failureReason(error: unknown): string {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code === "string" && code) return code.slice(0, 60);
+  return error instanceof Error ? error.name : typeof error;
+}
+
+/** Why `url`'s latest upload in this page failed, if it did. */
+export function localPhotoFailureReason(url: string): string | undefined {
+  return uploadFailureReasons.get(url);
 }
 
 /**

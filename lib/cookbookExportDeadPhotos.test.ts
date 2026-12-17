@@ -9,8 +9,10 @@ import type { PrintProject } from "@/types/recipe";
  * Load failed" on iPhone Safari), the upload keeps the local copy, and the
  * export refused the whole book over photos that no longer exist anywhere.
  * Retrying can never fix that. A dead link is a photo already gone: the
- * export leaves it out, wherever in the book it sits, and still refuses for a
- * photo this page CAN read but could not upload (a retry may well work). */
+ * export leaves it out, wherever in the book it sits. A photo this page CAN
+ * read but could not upload once refused the book instead; the same cook then
+ * had five of those refused on every press (2026-12-17), so it is left out
+ * and counted too (see lib/cookbookPdfExport.test.ts "photos that won't upload"). */
 
 vi.mock("@/lib/firebase/client", () => ({ getFirebaseAuth: () => ({ currentUser: null }) }));
 vi.mock("@/lib/cookbookUnlocks", () => ({ cookbookBoughtHereRecently: () => false }));
@@ -69,7 +71,7 @@ function book(extra: string[] = []): PrintProject {
 }
 
 describe("exporting a book that holds photo links from an earlier visit", () => {
-  it("leaves the dead links out wherever they are, and still refuses a readable photo it could not upload", async () => {
+  it("leaves the dead links out wherever they are, and a readable photo it could not upload", async () => {
     const requests: string[] = [];
     stubNetwork(requests);
 
@@ -80,9 +82,9 @@ describe("exporting a book that holds photo links from an earlier visit", () => 
     expect(requests[0]!.split(REMOTE).length - 1).toBe(3);
     expect(pages.project.sections[0]!.items[0]!.recipe?.image).toBeUndefined();
 
-    await expect(prepareCookbookPages(book([LIVE]), "us-letter", "book.pdf")).rejects.toMatchObject({
-      stage: "photos",
-    });
-    expect(requests).toHaveLength(1);
+    const withLive = await prepareCookbookPages(book([LIVE]), "us-letter", "book.pdf");
+    expect(requests).toHaveLength(2);
+    expect(requests[1]).not.toContain("blob:");
+    expect(withLive.skippedPhotos?.count).toBe(1);
   });
 });
