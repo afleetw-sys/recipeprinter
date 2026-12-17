@@ -4,7 +4,7 @@ import { publicHttpUrlProblem } from "@/lib/server/publicUrl";
 import { rateLimit } from "@/lib/server/rateLimit";
 import { isFromAnotherSite } from "@/lib/server/requestOrigin";
 import { requestDeadline, type Deadline } from "@/lib/server/requestDeadline";
-import { sniffImageType } from "@/lib/imageSniff";
+import { MAX_WEBSITE_PHOTO_BYTES, sniffImageType } from "@/lib/imageSniff";
 
 /**
  * A recipe website's photo, fetched from here so the cook's browser can store
@@ -25,7 +25,6 @@ export const maxDuration = 30;
 const REQUEST_BUDGET_MS = 25_000;
 const HOP_TIMEOUT_MS = 15_000;
 const MAX_REDIRECTS = 5;
-export const MAX_WEBSITE_PHOTO_BYTES = 15 * 1024 * 1024;
 /** Per account: a 400-recipe library copies in a few minutes, a little at a time. */
 const LIMIT = 600;
 const WINDOW_MS = 10 * 60 * 1000;

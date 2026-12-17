@@ -1,3 +1,6 @@
+/** The largest website photo /api/website-photo fetches. */
+export const MAX_WEBSITE_PHOTO_BYTES = 15 * 1024 * 1024;
+
 /**
  * The image type a file's first bytes say it is, or null when they aren't one
  * of the raster formats a photo can be. Never SVG: an SVG is a document that

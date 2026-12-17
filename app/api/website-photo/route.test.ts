@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MAX_WEBSITE_PHOTO_BYTES, POST } from "./route";
+import { POST } from "./route";
+import { MAX_WEBSITE_PHOTO_BYTES } from "@/lib/imageSniff";
 import { __resetRateLimitsForTest } from "@/lib/server/rateLimit";
 
 /* The server half of copying a website's photo into the cook's own Storage.
