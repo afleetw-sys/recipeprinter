@@ -815,6 +815,9 @@ type EventProps = {
   /** Photos this page could read but no save managed to upload, after every
       retry (lib/photoUploadRetry). */
   photo_upload_gave_up: { count: number };
+  /** One pass of copying recipe websites' photos into the cook's Storage
+      (lib/websitePhotoCopy): how many copied, how many the sites refused. */
+  website_photos_copied: { copied: number; refused: number };
   /** A cookbook downloaded without photos that could not leave the browser.
       `reasons`: the uploads' Storage error codes or error names, comma-joined. */
   cookbook_export_photos_skipped: { preset: CookbookPresetId; count: number; recipeCount: number; reasons: string };
