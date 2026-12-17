@@ -141,7 +141,31 @@ async function shutdown() {
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
 
+/** Each render's outcome by its request id, as the deployed function keeps
+    in Storage (exportStorage.ts in CookPilot), so a page whose wait was cut
+    short can read it back through GET ?status=<id>. */
+const renderStatuses = new Map();
+function recordStatus(requestId, status) {
+  if (!requestId) return;
+  renderStatuses.set(requestId, status);
+  setTimeout(() => renderStatuses.delete(requestId), FILE_TTL_MS).unref();
+}
+
 createServer(async (req, res) => {
+  const statusId = req.method === "GET" ? new URL(req.url ?? "/", "http://dev").searchParams.get("status") : null;
+  if (statusId) {
+    if (req.headers.authorization !== AUTH) {
+      res.writeHead(401).end("Unauthorized.");
+      return;
+    }
+    const status = renderStatuses.get(statusId.toLowerCase());
+    if (!status) {
+      res.writeHead(404).end("No such export.");
+      return;
+    }
+    res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(status));
+    return;
+  }
   if (req.method === "GET" && req.url?.startsWith("/files/")) {
     const id = req.url.slice("/files/".length).replace(/\.[a-z]+$/, "");
     const entry = renderedFiles.get(id);
@@ -184,6 +208,9 @@ createServer(async (req, res) => {
   }
 
   const started = Date.now();
+  const suppliedId = String(req.headers["x-recipeprinter-request-id"] ?? "").toLowerCase();
+  const requestId = /^[0-9a-f-]{36}$/.test(suppliedId) ? suppliedId : "";
+  if (!payload.healthCheck) recordStatus(requestId, { state: "rendering" });
   const browser = await getBrowser();
   const page = await browser.newPage();
   page.on("console", (msg) => console.log(`  [page console] ${msg.text()}`));
@@ -275,11 +302,14 @@ createServer(async (req, res) => {
         : pathFilename,
     );
     const id = storeFile(Buffer.from(pdf), downloadFilename);
+    const downloadUrl = `http://localhost:${PORT}/files/${id}.pdf`;
+    recordStatus(requestId, { state: "done", downloadUrl, pageCount });
     res
       .writeHead(200, { "content-type": "application/json" })
-      .end(JSON.stringify({ downloadUrl: `http://localhost:${PORT}/files/${id}.pdf`, pageCount }));
+      .end(JSON.stringify({ downloadUrl, pageCount }));
   } catch (error) {
     console.error("render failed:", error.message);
+    recordStatus(requestId, { state: "failed", status: 500 });
     res.writeHead(500).end("Could not render the cookbook.");
   } finally {
     await page.close().catch(() => undefined);

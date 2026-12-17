@@ -90,8 +90,20 @@ function projectIdFromBody(rawBody: string): string | null | undefined {
   return projectIdFromPayload(payload);
 }
 
+const EXPORT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** What a cook reads when the renderer failed, by the renderer's status. */
+function renderFailureCopy(rendererStatus: number | undefined): string {
+  return rendererStatus === 422
+    ? "Some cookbook photos couldn't be loaded, so we stopped instead of downloading an incomplete book. Check your connection and try again."
+    : "The cookbook couldn't be rendered.";
+}
+
 export async function POST(request: Request) {
-  const requestId = randomUUID();
+  // The page's own id for this render, when it sent one, so a page whose wait
+  // was cut short can read the result back (GET below).
+  const suppliedExportId = request.headers.get("x-export-id") ?? "";
+  const requestId = EXPORT_ID.test(suppliedExportId) ? suppliedExportId.toLowerCase() : randomUUID();
   const limit = rateLimit(`cookbook-pdf:${callerKey(request)}`, EXPORT_LIMIT, EXPORT_WINDOW_MS);
   if (!limit.ok) {
     return NextResponse.json(
@@ -238,14 +250,9 @@ export async function POST(request: Request) {
     // copy anyone wrote for a reader.
     const detail = await response.text().catch(() => "");
     console.warn(`cookbook-pdf: renderer failed requestId=${requestId} status=${response.status} body=${detail.slice(0, 2000)}`);
-    if (response.status === 422) {
-      return jsonError(
-        "Some cookbook photos couldn't be loaded, so we stopped instead of downloading an incomplete book. Check your connection and try again.",
-        502,
-      );
-    }
+    if (response.status === 422) return jsonError(renderFailureCopy(422), 502);
     const devDetail = process.env.NODE_ENV === "development" && detail ? ` (dev: ${detail})` : "";
-    return jsonError(`The cookbook couldn't be rendered.${devDetail}`, 502);
+    return jsonError(`${renderFailureCopy(response.status)}${devDetail}`, 502);
   }
 
   // The renderer no longer streams the PDF back in this response — Cloud Run
@@ -289,4 +296,78 @@ export async function POST(request: Request) {
     {downloadUrl, pageCount},
     {status: 200, headers: {"cache-control": "no-store"}},
   );
+}
+
+const STATUS_LIMIT = 300;
+const STATUS_TIMEOUT_MS = 20_000;
+
+/**
+ * How a render is going, by the id the page gave it.
+ *
+ * A large book renders for minutes, and a phone drops the page's connection
+ * seconds after the cook switches apps (2026-12-16: the renderer finished
+ * Maggie's book two minutes after her page said it had failed). The renderer
+ * carries on and records the outcome under the export id; the page asks here
+ * once it is back. Signed in only, like the render itself. The id is a random
+ * UUID only that page ever held, so knowing it is what proves the export is
+ * yours, the same way the download URL's token does.
+ */
+export async function GET(request: Request) {
+  const limit = rateLimit(`cookbook-pdf-status:${callerKey(request)}`, STATUS_LIMIT, EXPORT_WINDOW_MS);
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Too many requests." },
+      { status: 429, headers: { "retry-after": String(limit.retryAfterSeconds) } },
+    );
+  }
+  const exportId = new URL(request.url).searchParams.get("exportId") ?? "";
+  if (!EXPORT_ID.test(exportId)) return jsonError("Malformed request.", 400);
+
+  const endpoint = process.env.RECIPEPRINTER_PDF_URL?.trim();
+  const secret = process.env.RECIPEPRINTER_PDF_AUTH?.trim();
+  if (!endpoint || !secret) return jsonError("PDF export isn't configured on this deployment.", 503);
+
+  const idToken = bearerToken(request);
+  if (!idToken) return jsonError("Sign in to download your cookbook.", 401);
+  const check = await checkIdToken(idToken);
+  if (!check.ok) return jsonError("We couldn't confirm your sign-in just now.", check.kind === "unavailable" ? 503 : 401);
+
+  let response: Response;
+  try {
+    const url = new URL(endpoint);
+    url.searchParams.set("status", exportId.toLowerCase());
+    response = await fetch(url, {
+      headers: { authorization: secret },
+      signal: AbortSignal.timeout(STATUS_TIMEOUT_MS),
+    });
+  } catch (error) {
+    console.warn(`cookbook-pdf: status unreachable requestId=${exportId}`, error);
+    return jsonError("The cookbook renderer didn't respond.", 502);
+  }
+  const noStore = { headers: { "cache-control": "no-store" } };
+  if (response.status === 404) return NextResponse.json({ state: "missing" }, noStore);
+  if (!response.ok) {
+    console.warn(`cookbook-pdf: status read failed requestId=${exportId} status=${response.status}`);
+    return jsonError("The cookbook renderer didn't respond.", 502);
+  }
+  const status = (await response.json().catch(() => null)) as
+    | { state?: unknown; downloadUrl?: unknown; pageCount?: unknown; status?: unknown }
+    | null;
+  if (status?.state === "rendering") return NextResponse.json({ state: "rendering" }, noStore);
+  if (status?.state === "failed") {
+    const rendererStatus = typeof status.status === "number" ? status.status : undefined;
+    return NextResponse.json({ state: "failed", error: renderFailureCopy(rendererStatus) }, noStore);
+  }
+  if (
+    status?.state === "done" &&
+    typeof status.downloadUrl === "string" &&
+    status.downloadUrl &&
+    typeof status.pageCount === "number" &&
+    Number.isSafeInteger(status.pageCount) &&
+    status.pageCount >= 1
+  ) {
+    return NextResponse.json({ state: "done", downloadUrl: status.downloadUrl, pageCount: status.pageCount }, noStore);
+  }
+  console.warn(`cookbook-pdf: status unreadable requestId=${exportId}`);
+  return jsonError("The cookbook renderer didn't respond.", 502);
 }
