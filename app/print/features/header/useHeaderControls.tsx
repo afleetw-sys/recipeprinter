@@ -167,30 +167,28 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
     );
   }
   /**
-   * The phone bar: the same save cloud as the desktop header, then the "⋯".
-   * When the Upgrade crown is in the bar too, a saved (or saving) project's
-   * cloud folds into the "⋯" instead (Amelia, 2026-12-14): the bar has no
-   * room for both. Save and a failed save stay out, since they need pressing.
+   * The phone bar's save: inside the "⋯", for recipe cards and cookbooks
+   * (Amelia, 2026-12-16), as Save (or Sign in to save) until there is a copy
+   * in Projects, then "Changes saved" and Rename. A failed save stays in the
+   * bar beside it, because it has to be read without pressing.
    */
   function renderPhoneSaveControl(historyFolded: boolean) {
     const failed = Boolean(saveStatus && SAVE_FAILURES.has(saveStatus));
-    const saving = saveStatus === "saving";
-    if (headerUpgradeShown(currentPlan, place) && !failed && (saving || savedToProfile)) {
-      return (
-        <>
-          {renderMoreMenu("compact", historyFolded, {
-            saving,
-            savedAt: lastSavedAt,
-            name: projectName(),
-            onRename: renameProject,
-          })}
-        </>
-      );
-    }
+    const state = saveStatus === "saving" ? "saving" : savedToProfile ? "saved" : "unsaved";
     return (
       <>
-        {renderSaveControl("compact")}
-        {renderMoreMenu("compact", historyFolded)}
+        {failed && renderSaveControl("compact")}
+        {renderMoreMenu("compact", historyFolded, failed ? undefined : {
+          state,
+          onSave: () => void handleSaveProject(),
+          signedIn: Boolean(cookPilotUser),
+          // As the cloud: signed out, an empty job still gets its door to
+          // sign-in; signed in, an empty card job has nothing to write.
+          disabled: Boolean(cookPilotUser) && !cookbookMode && !items?.length,
+          savedAt: lastSavedAt,
+          name: projectName(),
+          onRename: renameProject,
+        })}
       </>
     );
   }

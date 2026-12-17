@@ -878,6 +878,8 @@ type EventProps = {
     role: "pages" | "cover";
     stage: CookbookExportFailureStage;
     status?: number;
+    /** `unexpected` only: the thrown error's name, never its message. */
+    errorName?: string;
   };
   /** An export held back because photo placeholders were still empty
       (books of the cook's own photos). Not a fault: the cook is told which. */

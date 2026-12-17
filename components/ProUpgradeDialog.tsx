@@ -656,8 +656,13 @@ export function ProUpgradeDialog({
               it, below. */}
           {studioOnly ? (
             // Sized like the plan cards it stands in for (globals.css, "Compact density").
+            // On a phone the switch goes inside the card, under the word
+            // "Studio" (Amelia, 2026-12-16): above the card it read as the
+            // first thing to decide. One switch shows at a time.
             <div className="flex flex-col gap-cp-3 [container:plan-choice_/_inline-size]">
-              <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
+              <div className="max-sm:hidden">
+                <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
+              </div>
               {(() => {
                 const { amount, note, onSale } = planPrice("studio");
                 return (
@@ -665,13 +670,21 @@ export function ProUpgradeDialog({
                     id="studio-plan-name"
                     className="plan-choice__card--summary"
                     name={PLAN_NAME.studio}
+                    underName={
+                      <div className="sm:hidden">
+                        <BillingToggle small cycle={selectedCycle} onCycle={selectCycle} />
+                      </div>
+                    }
                     price={amount}
                     was={onSale ? monthlyAmount : undefined}
                     billing={note}
                   >
                     <PlanCardList items={STUDIO_ADDS} />
                     <hr className="plan-choice__rule" />
-                    <div className="text-cp-small">
+                    {/* What Studio adds is the larger text, the Pro it includes
+                        the smaller (Amelia, 2026-12-16: the other way round
+                        before). */}
+                    <div className="text-cp-caption">
                       <p className="font-bold text-ink">{STUDIO_PRO_PART.heading}</p>
                       <p className="text-ink-soft">{STUDIO_PRO_PART.summary}</p>
                     </div>
@@ -755,11 +768,12 @@ export function ProUpgradeDialog({
       </div>
       {/* The picture (Amelia, 2026-11-16): on the right since 2026-12-10, after
           Canva's (it was the left half), on a computer, for
-          every step so the dialog never changes size. None on a phone
-          (2026-11-17): at a phone's width it was a strip too small to show
-          anything, and it made the sheet scroll. After the text in the page so
-          the dialog's first focus lands there, not on an arrow. */}
-      <ProDialogArt images={view.images} className="hidden sm:block sm:w-[44%] sm:shrink-0" />
+          every step so the dialog never changes size. On a phone a short band
+          across the top of the sheet (Amelia, 2026-12-16: bring the pictures
+          back, shorter; it had been left out since 2026-11-17). After the text
+          in the page so the dialog's first focus lands there, not on an
+          arrow; `order-first` draws it on top. */}
+      <ProDialogArt images={view.images} className="order-first h-[160px] shrink-0 sm:order-none sm:h-auto sm:w-[44%]" />
     </Dialog>
   );
 }

@@ -293,7 +293,9 @@ export default function AccountAvatarButton({
       <IconButton
         data-rp-avatar={compact === "header" ? "header" : compact ? "compact" : "full"}
         className={
-          user ? SIGNED_IN_AVATAR_CLASS : "bg-transparent text-ink"
+          // `rp-avatar--signed-in` marks the bar's button alone, not the
+          // menu's own avatar, for the phone's smaller fill (globals.css).
+          user ? `rp-avatar--signed-in ${SIGNED_IN_AVATAR_CLASS}` : "bg-transparent text-ink"
         }
         // Signed out it keeps the placeholder's name (see `AccountControl`), so
         // the control is not renamed under someone as this chunk arrives.
