@@ -3202,13 +3202,27 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         ],
       },
       {
-        heading: "Getting your cookbook ready to print",
+        heading: "What to consider before printing your cookbook",
         paragraphs: [],
+        // Both sizes are the ones the export makes (lib/cookbookPresets.ts),
+        // and the binding-edge inset follows the binding chosen there.
         items: [
-          { title: "Page size", body: "Choose a size supported by your printer." },
-          { title: "Binding margins", body: "Leave enough room for your chosen binding." },
-          { title: "Photos", body: "Use high-resolution photos for the best print quality." },
-          { title: "Cover files", body: "Check whether your printer requires separate PDFs for the cover and interior pages." },
+          {
+            title: "Book size",
+            body: "An 8.5 × 11-inch cookbook is great for printing at home or keeping in a binder. An 8 × 10-inch cookbook is a nice option if you want something closer to a traditional cookbook.",
+          },
+          {
+            title: "Binding",
+            body: "We love spiral binding for cookbooks because you don't have to hold the pages open while cooking. If you're making a gift, consider a hardcover.",
+          },
+          {
+            title: "Paper",
+            body: "Matte paper is easier to read under kitchen lighting, while glossy paper can make your food photos stand out. Consider a slightly thicker paper if you're printing photos on both sides.",
+          },
+          {
+            title: "Page layouts",
+            body: "Leave extra space along the binding edge so your recipes aren't difficult to read once the book is bound. RecipePrinter adjusts your page layouts based on how you plan to print your cookbook.",
+          },
         ],
       },
       {
