@@ -580,23 +580,23 @@ export default async function SeoLandingPage({ params }: PageProps) {
             )}
           </>
         );
-        // With a photo it is a feature row, the same as the rows above it.
-        if (section.image) {
-          const [first = "", ...rest] = section.paragraphs;
+        // With cards it is a centred pitch: heading and line, three photo
+        // cards (FeatureCards), then the button and price, centred.
+        if (section.cards) {
           return (
-            <section key={section.heading} aria-label={section.heading}>
-              <FeatureRows
-                features={[
-                  {
-                    heading: section.heading,
-                    image: section.image,
-                    imageAlt: section.imageAlt,
-                    body: withLinks(first, section.links),
-                    afterBody: rest.map((paragraph) => withLinks(paragraph, section.links)),
-                    action: action || undefined,
-                  },
-                ]}
-              />
+            <section key={section.heading} aria-labelledby={`plain-section-${index}`}>
+              <div id={`plain-section-${index}`} className="mx-auto max-w-[52rem] text-center">
+                <SectionHeading>{section.heading}</SectionHeading>
+                {section.paragraphs.map((paragraph) => (
+                  <p key={paragraph} className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
+                    {withLinks(paragraph, section.links)}
+                  </p>
+                ))}
+              </div>
+              <div className="mt-cp-6">
+                <FeatureCards items={section.cards} columns={3} />
+              </div>
+              {action && <div className="mt-cp-7 flex flex-col items-center text-center">{action}</div>}
             </section>
           );
         }

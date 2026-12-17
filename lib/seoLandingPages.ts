@@ -350,10 +350,9 @@ export type SeoLandingPage = {
     /** Things to check, after `paragraphs` (which may be empty): short
         titled cards with no numbers, because they are not steps. */
     items?: { title: string; body: string }[];
-    /** A FEATURE_IMAGES key: the section is then a feature row, its copy
-        beside the photo, instead of text alone. */
-    image?: string;
-    imageAlt?: string;
+    /** Photo cards (FeatureCards, three across) under a centred heading and
+        line, with the button and price centred below: a closing pitch. */
+    cards?: { heading: string; body: string; image: string }[];
     /** Ends the section with the page's own start button (cookbook pages). */
     cta?: boolean;
     /** Under that button, what a cookbook costs (StudioCookbookPrice), once
@@ -3235,10 +3234,26 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         ],
       },
       {
-        heading: "All you need are your recipes",
-        image: "addrecipes-cookbook",
+        heading: "Make your cookbook with RecipePrinter",
         paragraphs: [
-          "RecipePrinter automatically imports your recipes and takes care of everything from the cover to the page numbers. Personalize your cookbook and download it in the right format for your printer.",
+          "All you need are your recipes. RecipePrinter automatically builds your cookbook and takes care of everything from the cover to the page numbers.",
+        ],
+        cards: [
+          {
+            heading: "Import your recipes",
+            body: "Add recipes from websites, photos, handwritten cards and recipe apps.",
+            image: "addrecipes-cookbook",
+          },
+          {
+            heading: "Personalize your cookbook",
+            body: "Customize your cover, chapters, designs and page layouts.",
+            image: "organize-cookbook",
+          },
+          {
+            heading: "Get your cookbook ready to print",
+            body: "Choose where you're printing and we'll prepare the files for you.",
+            image: "print-cookbook",
+          },
         ],
         cta: true,
         price: true,
