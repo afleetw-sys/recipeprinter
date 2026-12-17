@@ -20,15 +20,12 @@ test("no cookbook dialog quotes a partner a price", () => {
           open
           cover={{} as CoverConfig}
           price="$15.99"
-          hasRecipes={false}
           partner
-          onStart={vi.fn()}
-          onLookAround={vi.fn()}
           onClose={vi.fn()}
         />,
       );
-      // The price is on the tour's last step.
-      for (let i = 0; i < 3; i++) fireEvent.click(document.querySelector(".cookbook-tour__next")!);
+      // The price is on the tour's design step, before the recipes.
+      fireEvent.click(document.querySelector(".cookbook-tour__next")!);
     },
     () => {
       render(

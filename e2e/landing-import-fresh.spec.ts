@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { LINK, RECIPE_TITLE, deckSettled, startAddingRecipes } from "./workspace";
+import { LINK, RECIPE_TITLE, deckSettled, addFirstRecipe } from "./workspace";
 
 /**
  * A printing landing page's import box opens a printable page, even when the
@@ -34,10 +34,7 @@ test("a printing page's import opens a printable page, not the open cookbook", a
   await page.goto("/cookbook-maker");
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
-  await startAddingRecipes(page);
-  const addField = page.getByPlaceholder("Paste a recipe link").filter({ visible: true }).first();
-  await addField.fill(LINK);
-  await addField.press("Enter");
+  await addFirstRecipe(page);
   await expect(page.getByText(RECIPE_TITLE).filter({ visible: true }).first()).toBeVisible();
   await expect.poll(async () => (await workingCopy(page)).cookbook).toBe(true);
   const book = await workingCopy(page);

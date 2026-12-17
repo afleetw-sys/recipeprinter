@@ -639,6 +639,181 @@
   font-weight: 600;
 }
 
+/* The last step (components/CookbookWelcomeRecipes.tsx): the cook's recipes
+   to choose from, or the ways to import some, across the whole panel with no
+   picture. Its height is fixed, so a long list scrolls between the words and
+   the buttons rather than growing the panel or pushing the buttons away. */
+.cookbook-tour__stage--recipes {
+  grid-template-columns: minmax(0, 1fr);
+}
+.cookbook-tour__stage--recipes .cookbook-tour__pictures {
+  display: none;
+}
+/* As tall as what it holds, up to the window: the list scrolls inside it
+   once it's longer. */
+/* The X rides level with the first line, not in a row of its own above
+   it, so the words start at the top. */
+.cookbook-tour__stage--recipes .cookbook-tour__copy {
+  position: relative;
+  grid-template-rows: minmax(0, 1fr) auto;
+  max-height: min(720px, calc(100dvh - 48px));
+  overflow: hidden;
+}
+/* The buttons on a hairline of their own, with room above it, as the list
+   scrolls under. */
+.cookbook-tour__stage--recipes .cookbook-tour__actions {
+  margin-top: var(--cp-space-2);
+  padding-top: var(--cp-space-5);
+  border-top: 1px solid var(--cp-line);
+}
+.cookbook-tour__stage--recipes .cookbook-tour__top {
+  position: absolute;
+  z-index: 1;
+  top: 18px;
+  right: 26px;
+}
+.cookbook-tour__stage--recipes .cookbook-tour__words {
+  align-self: stretch;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* Room inside the scroller for the importer's container, which reaches
+     12px past the words on a phone as it does on the home page, and for a
+     focused row's ring. It scrolls up and down only. */
+  margin-inline: calc(-1 * var(--cp-space-3));
+  padding: 0 var(--cp-space-3) var(--cp-space-4);
+}
+.cookbook-tour__stage--recipes .cookbook-tour__count {
+  padding-right: calc(var(--cp-space-6) * 2);
+}
+.cookbook-tour__recipes {
+  margin-top: var(--cp-space-5);
+}
+/* The import options sit on the page colour, no outline: inside a white
+   dialog that fill is what sets a group apart (Amelia, 2026-12-16). */
+/* Padding, outward margin and corners are the home page's own (set on
+   the panel in ImportPanel), so the container matches it exactly. */
+.cookbook-tour__recipes .rp-import-panel {
+  background: var(--cp-page);
+  box-shadow: none;
+}
+/* The four ways in on one row once the dialog has the room; a phone keeps
+   the 2×2 grid. */
+@media (min-width: 640px) {
+  .cookbook-tour__recipes .mode-toggle.mode-toggle--expanded {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.cookbook-tour__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cp-space-2);
+  min-height: 160px;
+  margin-top: var(--cp-space-5);
+  border: 1px dashed var(--cp-line-strong);
+  border-radius: var(--cp-radius-xl);
+  color: var(--cp-ink-soft);
+}
+/* The last import, a line under the panel: a settled state, so neutral
+   (docs/color-roles.md). */
+.cookbook-tour__added {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-2);
+  margin: var(--cp-space-4) 0 0;
+  min-height: 1.5em;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.cookbook-tour__added--failed {
+  color: var(--cp-error);
+}
+/* Every recipe the book will start with, behind one line that opens it. */
+.cookbook-tour__picked {
+  margin-top: var(--cp-space-4);
+  border: 1px solid var(--cp-line);
+  border-radius: var(--cp-radius-xl);
+}
+/* Before any recipe: where they'll be, quietly. */
+.cookbook-tour__picked--empty {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-3);
+  padding: var(--cp-space-3) var(--cp-space-4);
+  border-color: transparent;
+  background: var(--cp-page);
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.cookbook-tour__picked--empty .cookbook-tour__picked-icon {
+  background: var(--cp-card);
+}
+.cookbook-tour__picked--loading {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-2);
+  /* The summary's height, so the step holds still as the recipes arrive. */
+  min-height: 66px;
+  padding: 0 var(--cp-space-4);
+  color: var(--cp-ink-soft);
+}
+.cookbook-tour__picked-head {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--cp-space-3) var(--cp-space-4);
+  border-radius: inherit;
+  text-align: left;
+  color: var(--cp-ink);
+}
+.cookbook-tour__picked-head:focus-visible {
+  outline: none;
+  box-shadow: var(--cp-focus-ring);
+}
+.cookbook-tour__picked-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--cp-radius-lg);
+  background: var(--cp-surface-muted);
+  color: var(--cp-ink-soft);
+}
+.cookbook-tour__picked-text {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+}
+.cookbook-tour__picked-text strong {
+  font-weight: 800;
+}
+.cookbook-tour__picked-text span {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.cookbook-tour__picked-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--cp-space-1);
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.cookbook-tour__picked-toggle svg {
+  transition: transform 150ms ease;
+}
+.cookbook-tour__picked-head[aria-expanded="true"] .cookbook-tour__picked-toggle svg {
+  transform: rotate(180deg);
+}
+.cookbook-tour__picked-list {
+  padding: 0 var(--cp-space-4) var(--cp-space-4);
+}
+
 /* Free cards' "Add more": a paywall of two plans, recipe cards (Pro) or a
    cookbook (components/print/AddMoreChoiceDialog). Flat cards on a hairline,
    side by side from sm up, stacked on a phone. */
@@ -975,7 +1150,6 @@
 .cookbook-tour__start {
   order: 2;
 }
-
 @media (prefers-reduced-motion: reduce) {
   .cookbook-tour__picture {
     transition: none;
@@ -1075,6 +1249,25 @@
   }
   /* The last step's two buttons sit side by side like Back and Next, so the
      sheet keeps its height on every step. */
+  /* The recipe step has no picture: the sheet is as tall as it goes, the list
+     scrolls inside it, and its X is the one in the top bar. */
+  .cookbook-tour__stage--recipes {
+    grid-template-rows: auto;
+    max-height: var(--cp-sheet-max-h);
+  }
+  .cookbook-tour__stage--recipes .cookbook-tour__copy {
+    max-height: var(--cp-sheet-max-h);
+  }
+  .cookbook-tour__stage--recipes .cookbook-tour__close--top {
+    display: grid;
+  }
+  .cookbook-tour__stage--recipes .cookbook-tour__copy {
+    padding-top: var(--cp-space-6);
+  }
+  .cookbook-tour__stage--recipes .cookbook-tour__top {
+    top: 12px;
+    right: 14px;
+  }
 }
 
 /* A confirm's heading and message name things (a recipe, a project, a link a

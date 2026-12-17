@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { deckSettled, startAddingRecipes, bookStartedBeforeStudio } from "./workspace";
+import { deckSettled, addFirstRecipe, bookStartedBeforeStudio } from "./workspace";
 
 // About the design tools themselves, on a book that keeps them free.
 test.beforeEach(({ page }) => bookStartedBeforeStudio(page));
@@ -231,11 +231,8 @@ test("a cookbook page's bar stays on a phone's screen, whichever side of the spr
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
   // Every new book opens with its welcome, the Cookbook tab's included, and
-  // its Start adding recipes is the way into Add at every width.
-  await startAddingRecipes(page);
-  const field = page.getByPlaceholder("Paste a recipe link").filter({ visible: true }).first();
-  await field.fill(LINK);
-  await field.press("Enter");
+  // its last step imports the first recipe at every width.
+  await addFirstRecipe(page);
   await expect(page.locator("#recipe-add-dialog-title")).toHaveCount(0);
   // The contents page is in the book once the recipe is.
   await expect(page.getByRole("list", { name: "Contents entries" })).toHaveCount(1);
@@ -271,10 +268,7 @@ test("a phone's page name stands clear of the bar's edge, on every kind of page"
   }).toPass();
   await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
   await expect(page).toHaveURL(/\/print$/);
-  await startAddingRecipes(page);
-  const field = page.getByPlaceholder("Paste a recipe link").filter({ visible: true }).first();
-  await field.fill(LINK);
-  await field.press("Enter");
+  await addFirstRecipe(page);
   await expect(page.locator("#recipe-add-dialog-title")).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Contents entries" })).toHaveCount(1);
 

@@ -169,6 +169,7 @@ const RecipeAppsPanel = dynamic(() => loadRecipeApps().then((mod) => mod.RecipeA
 export function ImportPanel({
   items,
   workspace = false,
+  homeSpacing = false,
   mostSites = false,
   initialMode = "url",
   submitLabel = "Add",
@@ -181,6 +182,7 @@ export function ImportPanel({
   onPdfAttachedChange,
   onLibraryError,
   autoFocusUrl = true,
+  submitVariant = "primary",
   onAddUrl,
   onAddImageFiles,
   onAddText,
@@ -196,6 +198,10 @@ export function ImportPanel({
 }: {
   items: QueueItem[];
   workspace?: boolean;
+  /** The home page's spacing and control sizes without its front-door
+      behaviour: the cookbook welcome shows the same importer and must match
+      it to the pixel (Amelia, 2026-12-16). */
+  homeSpacing?: boolean;
   /** The landing pages' link box says "most recipe sites": a page about
       one way in is read as a promise, and some sites refuse every reader.
       The homepage keeps its open-ended line. */
@@ -239,6 +245,9 @@ export function ImportPanel({
   /** Autofocus the URL input on mount. Off on SEO capture blocks, where the panel
       can sit below the fold and stealing focus would scroll the page on load. */
   autoFocusUrl?: boolean;
+  /** The Add button's weight. Secondary where the panel isn't the screen's
+      main action (the cookbook welcome, whose own button finishes it). */
+  submitVariant?: "primary" | "secondary";
   onAddUrl: (url: string) => void;
   onAddImageFiles: (files: File[], label: string) => void;
   onAddText: (text: string) => void;
@@ -659,7 +668,7 @@ export function ImportPanel({
       // above them and the photographs below. Written here rather than in
       // globals.css because the padding utility on this element would win.
       className={`rp-import-panel panel -mx-3 p-3 lg:mx-0 lg:p-cp-6 animate-fade-up ${
-        workspace ? "rp-import-panel--workspace" : ""
+        workspace || homeSpacing ? "rp-import-panel--workspace" : ""
       } ${mode === "apps" ? "rp-import-panel--apps" : ""}`}
       // The visible "Add a recipe" heading is gone: the mode buttons, the
       // field and its own button say what the panel is for, and on a front
@@ -726,7 +735,7 @@ export function ImportPanel({
       )}
 
       {mode === "apps" ? (
-        <div className={workspace ? "mt-cp-5" : "mt-cp-4"}>
+        <div className={workspace || homeSpacing ? "mt-cp-5" : "mt-cp-4"}>
           <RecipeAppsPanel
             items={items}
             onAddRecipes={onAddReadyRecipes}
@@ -752,7 +761,7 @@ export function ImportPanel({
         </div>
       ) : (
       <form
-        className={`flex flex-col ${workspace ? "gap-cp-5 mt-cp-5" : "gap-cp-4 mt-cp-4"}`}
+        className={`flex flex-col ${workspace || homeSpacing ? "gap-cp-5 mt-cp-5" : "gap-cp-4 mt-cp-4"}`}
         onSubmit={(e) => {
           if (handleSubmit(e)) onSubmitted?.();
         }}
@@ -846,7 +855,7 @@ export function ImportPanel({
                   ref={submitRef}
                   type="submit"
                   aria-busy={submitBusy || undefined}
-                  className="btn btn-primary rp-import-submit mt-cp-2 w-full lg:mt-0 lg:w-auto lg:shrink-0"
+                  className={`btn ${submitVariant === "secondary" ? "btn-secondary" : "btn-primary"} rp-import-submit mt-cp-2 w-full lg:mt-0 lg:w-auto lg:shrink-0`}
                 >
                   {submitFace}
                 </button>
@@ -967,7 +976,7 @@ export function ImportPanel({
             ref={submitRef}
             type="submit"
             aria-busy={submitBusy || undefined}
-            className="btn btn-primary rp-import-submit w-full"
+            className={`btn ${submitVariant === "secondary" ? "btn-secondary" : "btn-primary"} rp-import-submit w-full`}
           >
             {submitFace}
           </button>
