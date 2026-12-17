@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   accessFor,
   bookPlace,
@@ -22,13 +22,13 @@ import { isPremiumTemplate } from "@/lib/premiumTemplates";
 import { isProOnlyCardSize } from "@/lib/printTemplates";
 import type { RecipePrintTemplate } from "@/types/recipe";
 
-/* Every feature gate now asks lib/access/plans.ts. Before it, each gate was
- * its own function (hasTemplateOrProEntitlement, canUseCardSize,
+/* Every feature gate asks lib/access/plans.ts. Before it, each gate was its
+ * own function (hasTemplateOrProEntitlement, canUseCardSize,
  * hasMultiRecipeEntitlement, the cookbook unlock, the book cap's Pro
- * exception), and this test freezes what those answered on 2026-12-07 for
- * every kind of account, feature and place, so moving them changed nothing a
- * customer meets. Purchases are where a mistake takes away something paid
- * for, so all of it is pinned. */
+ * exception). What those answered on 2026-12-07 is written out in `before`,
+ * and launching Studio is checked against it so nobody already here lost
+ * anything. Purchases are where a mistake takes away something paid for, so
+ * all of it is pinned. */
 
 const owns = (plans: PlanId[] = [], themes: RecipePrintTemplate[] = []): Ownership => ({
   plans: new Set(plans),
@@ -107,57 +107,25 @@ function before(account: { owned: Ownership; pro: boolean }, feature: Feature, p
   }
 }
 
-describe("what each plan includes, with Studio not live (today's rules)", () => {
-  it("every gate answers what the separate gates answered, for every account, feature and place", () => {
-    const differences: string[] = [];
-    for (const account of ACCOUNTS) {
-      for (const { name: where, place } of PLACES) {
-        for (const feature of FEATURES) {
-          const actual = canUse(account.owned, feature, place, false);
-          if (actual !== before(account, feature, place)) differences.push(`${account.name}, ${label(feature)} ${where}: ${actual}`);
-        }
-      }
-    }
-    expect(differences).toEqual([]);
-  });
-
-  it("a bought book keeps everything with no plan, and a book's download is never a plan's to give", () => {
+describe("what each plan includes", () => {
+  it("a bought book keeps everything with no plan, and a book's download is never Pro's to give", () => {
     for (const feature of FEATURES) {
-      expect(canUse(OWNS_NOTHING, feature, { kind: "book", bought: true }, false), label(feature)).toBe(true);
+      expect(canUse(OWNS_NOTHING, feature, { kind: "book", bought: true }), label(feature)).toBe(true);
     }
-    expect(canUse(owns(["pro"]), { kind: "book_download" }, { kind: "book", bought: false }, false)).toBe(false);
+    expect(canUse(owns(["pro"]), { kind: "book_download" }, { kind: "book", bought: false })).toBe(false);
   });
 
-  it("plans come from live entitlement ids, and the dialog offers the smallest plan with the feature", () => {
+  it("plans come from live entitlement ids", () => {
     expect(Array.from(plansFromEntitlementIds(["pro", "template_heirloom"]))).toEqual(["pro"]);
     expect(Array.from(plansFromEntitlementIds(["template_heirloom", "cookbook"]))).toEqual([]);
     expect(ACCOUNTS.map(({ owned }) => planOf(owned))).toEqual(["free", "free", "pro", "pro"]);
-    expect(FEATURES.map((feature) => `${label(feature)}: ${planFor(feature, false)}`)).toEqual([
-      "theme document: null",
-      "theme heirloom: pro",
-      "theme poster: pro",
-      "size letter: null",
-      "size card-6x4: pro",
-      "customize: pro",
-      "several_recipes: pro",
-      "unlimited_imports: pro",
-      "no_branding: pro",
-      "large_book: pro",
-      "book_design cover: null",
-      "book_design chapters: null",
-      "book_design layout: null",
-      "book_download: null",
-    ]);
-    expect(plansOnSale(false).map((plan) => plan.id)).toEqual(["free", "pro"]);
   });
 
   it("an Access answers as canUse does where it was made", () => {
-    for (const studioLive of [false, true]) {
-      for (const account of [...ACCOUNTS, ...STUDIO_ACCOUNTS]) {
-        for (const { place } of PLACES) {
-          const access = accessFor(account.owned, place, studioLive);
-          for (const feature of FEATURES) expect(access.can(feature)).toBe(canUse(account.owned, feature, place, studioLive));
-        }
+    for (const account of [...ACCOUNTS, ...STUDIO_ACCOUNTS]) {
+      for (const { place } of PLACES) {
+        const access = accessFor(account.owned, place);
+        for (const feature of FEATURES) expect(access.can(feature)).toBe(canUse(account.owned, feature, place));
       }
     }
   });
@@ -174,34 +142,30 @@ const STUDIO_ACCOUNTS: { name: string; owned: Ownership }[] = [
 ];
 
 describe("Studio", () => {
-  it("holding studio grants every capability everywhere, with the flag on or off", () => {
+  it("holding studio grants every capability everywhere", () => {
     const missing: string[] = [];
-    for (const studioLive of [false, true]) {
-      for (const account of STUDIO_ACCOUNTS) {
-        expect(planOf(account.owned)).toBe("studio");
-        for (const { name: where, place } of PLACES) {
-          for (const feature of FEATURES) {
-            if (!canUse(account.owned, feature, place, studioLive)) missing.push(`${account.name}, ${label(feature)} ${where}, live=${studioLive}`);
-          }
+    for (const account of STUDIO_ACCOUNTS) {
+      expect(planOf(account.owned)).toBe("studio");
+      for (const { name: where, place } of PLACES) {
+        for (const feature of FEATURES) {
+          if (!canUse(account.owned, feature, place)) missing.push(`${account.name}, ${label(feature)} ${where}`);
         }
       }
     }
     expect(missing).toEqual([]);
   });
 
-  it("adding an entitlement never removes a capability, anywhere, with the flag on or off", () => {
+  it("adding an entitlement never removes a capability, anywhere", () => {
     const pieces = ["pro", "studio", "template_heirloom"];
     const subsets = pieces.reduce<string[][]>((all, piece) => [...all, ...all.map((set) => [...set, piece])], [[]]);
     const lost: string[] = [];
-    for (const studioLive of [false, true]) {
-      for (const smaller of subsets) {
-        for (const larger of subsets.filter((set) => smaller.every((id) => set.includes(id)))) {
-          for (const { name: where, place } of PLACES) {
-            for (const feature of FEATURES) {
-              const before = canUse(ownershipFromEntitlementIds(smaller), feature, place, studioLive);
-              const after = canUse(ownershipFromEntitlementIds(larger), feature, place, studioLive);
-              if (before && !after) lost.push(`[${smaller}] -> [${larger}], ${label(feature)} ${where}, live=${studioLive}`);
-            }
+    for (const smaller of subsets) {
+      for (const larger of subsets.filter((set) => smaller.every((id) => set.includes(id)))) {
+        for (const { name: where, place } of PLACES) {
+          for (const feature of FEATURES) {
+            const before = canUse(ownershipFromEntitlementIds(smaller), feature, place);
+            const after = canUse(ownershipFromEntitlementIds(larger), feature, place);
+            if (before && !after) lost.push(`[${smaller}] -> [${larger}], ${label(feature)} ${where}`);
           }
         }
       }
@@ -209,9 +173,10 @@ describe("Studio", () => {
     expect(lost).toEqual([]);
   });
 
-  // D11, the no-loss check in code: turning Studio on takes nothing from
-  // anyone already here, on cards or in any book that exists at launch
-  // (bought, or made before launch and so grandfathered). The one change is
+  // D11, the no-loss check in code: Studio took nothing from anyone already
+  // here (what the gates answered before it, `before`), on cards or in any
+  // book that existed at launch (bought, or made before launch and so
+  // grandfathered). The one change is
   // the plan's own: imports into a book that isn't bought count against the
   // free allowance once Studio is live, as they do everywhere else (the
   // consolidated plan, "Cookbook previews"); nothing was bought or promised
@@ -223,7 +188,7 @@ describe("Studio", () => {
     for (const account of [...ACCOUNTS, { name: "Studio", owned: owns(["studio"]), pro: true }]) {
       for (const { name: where, place } of existing) {
         for (const feature of FEATURES) {
-          if (canUse(account.owned, feature, place, false) && !canUse(account.owned, feature, place, true)) {
+          if (before(account, feature, place) && !canUse(account.owned, feature, place)) {
             const key = `${account.name}|${label(feature)}|${where}`;
             if (!decided.has(key)) lost.push(key);
           }
@@ -233,12 +198,12 @@ describe("Studio", () => {
     expect(lost).toEqual([]);
   });
 
-  it("once live, a place gives only what the plan settled (D2, D13)", () => {
+  it("a place gives only what the plan settled (D2, D13)", () => {
     const table = (owned: Ownership) =>
       Object.fromEntries(
         PLACES.map(({ name, place }) => [
           name,
-          FEATURES.filter((feature) => canUse(owned, feature, place, true)).map(label),
+          FEATURES.filter((feature) => canUse(owned, feature, place)).map(label),
         ]),
       );
     const proFeatures = [
@@ -269,11 +234,11 @@ describe("Studio", () => {
       "in a bought book": [...proFeatures, ...design, "book_download"],
     });
     // A legacy theme stays its owner's in a book as on cards.
-    expect(canUse(owns([], ["heirloom"]), { kind: "theme", template: "heirloom" }, { kind: "book", bought: false }, true)).toBe(true);
+    expect(canUse(owns([], ["heirloom"]), { kind: "theme", template: "heirloom" }, { kind: "book", bought: false })).toBe(true);
   });
 
-  it("once live, the dialog offers Studio for book design and downloads, and Pro for the rest", () => {
-    expect(FEATURES.map((feature) => `${label(feature)}: ${planFor(feature, true)}`)).toEqual([
+  it("the dialog offers Studio for book design and downloads, and Pro for the rest", () => {
+    expect(FEATURES.map((feature) => `${label(feature)}: ${planFor(feature)}`)).toEqual([
       "theme document: null",
       "theme heirloom: pro",
       "theme poster: pro",
@@ -289,7 +254,7 @@ describe("Studio", () => {
       "book_design layout: studio",
       "book_download: studio",
     ]);
-    expect(plansOnSale(true).map((plan) => plan.id)).toEqual(["free", "pro", "studio"]);
+    expect(plansOnSale().map((plan) => plan.id)).toEqual(["free", "pro", "studio"]);
     expect(Array.from(plansFromEntitlementIds(["studio", "pro"])).sort()).toEqual(["pro", "studio"]);
   });
 });
@@ -313,34 +278,33 @@ describe("grandfathered books (D2)", () => {
     const place = bookPlace({ bought, createdAtMs, launchedAtMs: LAUNCH });
     expect(place).toEqual({ kind: "book", bought, grandfathered });
     // A bought book never needs the date: it keeps everything either way.
-    if (bought) expect(canUse(OWNS_NOTHING, { kind: "book_download" }, place, true)).toBe(true);
+    if (bought) expect(canUse(OWNS_NOTHING, { kind: "book_download" }, place)).toBe(true);
   });
 
-  it("every book counts as made before launch while no launch date is set", () => {
-    expect(isGrandfatheredBook(Date.now(), null)).toBe(true);
+  it("the launch date is the one production launched with", () => {
+    expect(isGrandfatheredBook(Date.parse("2026-12-12T04:59:59Z"))).toBe(true);
+    expect(isGrandfatheredBook(Date.parse("2026-12-12T05:00:00Z"))).toBe(false);
   });
 });
 
 /* Amelia, 2026-12-10: a book started before Studio can still be bought once
    at the original price, or finished with Studio; a book started after is
-   Studio's. A gift credit or a partner unlock always pays for the book itself,
-   and with Studio off every book is bought once, as before. */
+   Studio's. A gift credit or a partner unlock always pays for the book itself. */
 describe("what a locked book's Download sells", () => {
   const LAUNCH = Date.parse("2026-12-21T15:00:00Z");
   const before = bookPlace({ bought: false, createdAtMs: LAUNCH - 1, launchedAtMs: LAUNCH });
   const after = bookPlace({ bought: false, createdAtMs: LAUNCH + 1, launchedAtMs: LAUNCH });
   const stillReading: Place = { ...before, pending: true } as Place;
-  const ROWS: { name: string; place: Place; credit?: boolean; partner?: boolean; live: boolean; offer: string }[] = [
-    { name: "started before launch: the book once, or Studio", place: before, live: true, offer: "book_or_studio" },
-    { name: "started after launch, or a copy made after: Studio only", place: after, live: true, offer: "studio" },
-    { name: "creation date not read yet: nothing sold on a guess", place: stillReading, live: true, offer: "studio" },
-    { name: "started before, with a gift credit: the credit pays for it", place: before, credit: true, live: true, offer: "book" },
-    { name: "started after, with a gift credit: the credit pays for it", place: after, credit: true, live: true, offer: "book" },
-    { name: "a partner's book: unlocked, never sold", place: after, partner: true, live: true, offer: "book" },
-    { name: "Studio not live: every book is bought once", place: after, live: false, offer: "book" },
+  const ROWS: { name: string; place: Place; credit?: boolean; partner?: boolean; offer: string }[] = [
+    { name: "started before launch: the book once, or Studio", place: before, offer: "book_or_studio" },
+    { name: "started after launch, or a copy made after: Studio only", place: after, offer: "studio" },
+    { name: "creation date not read yet: nothing sold on a guess", place: stillReading, offer: "studio" },
+    { name: "started before, with a gift credit: the credit pays for it", place: before, credit: true, offer: "book" },
+    { name: "started after, with a gift credit: the credit pays for it", place: after, credit: true, offer: "book" },
+    { name: "a partner's book: unlocked, never sold", place: after, partner: true, offer: "book" },
   ];
-  it.each(ROWS)("$name", ({ place, credit = false, partner = false, live, offer }) => {
-    expect(downloadOffer(place, { hasGiftCredit: credit, isPartner: partner }, live)).toBe(offer);
+  it.each(ROWS)("$name", ({ place, credit = false, partner = false, offer }) => {
+    expect(downloadOffer(place, { hasGiftCredit: credit, isPartner: partner })).toBe(offer);
   });
 });
 
@@ -352,19 +316,12 @@ describe("the mirrored entitlement list", () => {
 });
 
 describe("card locks inside a book", () => {
-  it("a bought or grandfathered book never locks what it gives, with Studio live or not; a live preview does", async () => {
-    for (const live of ["false", "true"]) {
-      vi.resetModules();
-      vi.stubEnv("NEXT_PUBLIC_STUDIO_LIVE", live);
-      const { cardJobLocks } = await import("@/lib/access/cardJob");
-      const { OWNS_NOTHING: nothing } = await import("@/lib/access/plans");
-      const job = { owned: nothing, cookbookMode: true, template: "heirloom" as const, cardSize: "card-6x4" as const, recipeCount: 3, customized: true };
-      for (const place of [{ kind: "book", bought: true }, { kind: "book", bought: false, grandfathered: true }] as Place[]) {
-        expect(cardJobLocks({ ...job, place }).proLocked, `${JSON.stringify(place)} live=${live}`).toBe(false);
-      }
-      expect(cardJobLocks({ ...job, place: { kind: "book", bought: false } }).proLocked, `preview live=${live}`).toBe(live === "true");
+  it("a bought or grandfathered book never locks what it gives; a preview does", async () => {
+    const { cardJobLocks } = await import("@/lib/access/cardJob");
+    const job = { owned: OWNS_NOTHING, cookbookMode: true, template: "heirloom" as const, cardSize: "card-6x4" as const, recipeCount: 3, customized: true };
+    for (const place of [{ kind: "book", bought: true }, { kind: "book", bought: false, grandfathered: true }] as Place[]) {
+      expect(cardJobLocks({ ...job, place }).proLocked, JSON.stringify(place)).toBe(false);
     }
-    vi.unstubAllEnvs();
-    vi.resetModules();
+    expect(cardJobLocks({ ...job, place: { kind: "book", bought: false } }).proLocked, "preview").toBe(true);
   });
 });

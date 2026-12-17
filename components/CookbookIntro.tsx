@@ -2,13 +2,7 @@
 
 import { useState } from "react";
 import { ArrowRightIcon, ICON_SIZE, PlayIcon, XIcon } from "@/components/icons";
-import { PREVIEW_RULE } from "@/components/CookbookWelcomeDialog";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
-import { useCookbookOffer } from "@/components/HolidayCookbookBanner";
-import { cookbookPriceLabel, isSaleDiscount } from "@/lib/cookbookProduct";
-import { SalePrice } from "@/components/SalePrice";
-import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { CookbookDemo } from "@/components/CookbookDemo";
 import { Dialog } from "@/components/Dialog";
 
@@ -23,8 +17,6 @@ import { Dialog } from "@/components/Dialog";
  * cover, chapters and a contents page that recipes go into over time.
  */
 export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () => void }) {
-  const { label: local } = useVisitorPrices();
-  const offer = useCookbookOffer();
   const [demoOpen, setDemoOpen] = useState(false);
   return (
     // Pulled up a step so the buttons sit 24px under the subhead rather than
@@ -77,14 +69,7 @@ export function CookbookIntro({ busy, onStart }: { busy: boolean; onStart: () =>
       </section>
       {/* Last, and small: what it costs. */}
       <p className="rp-cookbook-page__price text-center text-cp-small text-ink-soft">
-        {STUDIO_LIVE ? <StudioCookbookPrice variant="line" /> : (<>
-        <b className="font-semibold text-ink">
-          {/* The Pro price is 20% off the FIRST cookbook only, never every one. */}
-          <SalePrice price={local(offer.price)} was={isSaleDiscount(offer.discount) ? local(offer.fullPrice) : null} wasClassName="font-normal text-ink-soft" />{" "}
-          {cookbookPriceLabel(offer.discount, { withPro: true })}.
-        </b>{" "}
-        <span>{PREVIEW_RULE}</span>
-        </>)}
+        <StudioCookbookPrice variant="line" />
       </p>
     </div>
   );

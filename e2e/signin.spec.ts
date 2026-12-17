@@ -61,7 +61,7 @@ test("a wrong password is refused with a message that doesn't blame anyone", asy
 test("a Pro sign-in comes back on its code step in a new tab", async ({ page, context }) => {
   const email = `new-${crypto.randomUUID()}@example.test`;
   await page.goto("/print-recipe-from-website");
-  const upgrade = page.getByRole("button", { name: /Upgrade to Pro|Claim offer/ }).first();
+  const upgrade = page.getByRole("button", { name: /^(Upgrade|Claim offer)$/ }).first();
   await untilHydrated(upgrade);
   await upgrade.click();
   await page.getByRole("dialog").filter({ has: page.locator("#pro-upgrade-title") }).getByRole("button", { name: "Get Pro" }).click();

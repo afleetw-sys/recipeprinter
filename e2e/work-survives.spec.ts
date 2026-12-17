@@ -1,7 +1,10 @@
 import type { APIRequestContext, Browser, Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { firestoreRunning, savedProjectIds, savedProjectText, signIn } from "./account";
-import { deckSettled, openRecipePage, selectedPage, showBookSettings, startCookbook } from "./workspace";
+import { deckSettled, openRecipePage, selectedPage, showBookSettings, startCookbook, bookStartedBeforeStudio } from "./workspace";
+
+// About the design tools themselves, on a book that keeps them free.
+test.beforeEach(({ page }) => bookStartedBeforeStudio(page));
 
 /**
  * A cook's work is still there when they come back to it: after a reload,

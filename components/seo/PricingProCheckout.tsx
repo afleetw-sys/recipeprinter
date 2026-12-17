@@ -11,7 +11,7 @@ import { GENERAL_UPGRADE_COPY } from "@/lib/studioUpgradeCopy";
  * The /pricing page's way into checkout: the same Pro upgrade dialog and
  * purchase flow the home page's Recipe apps picker uses (choose a plan, sign
  * in if needed, RevenueCat checkout), so this page never grows a second,
- * slightly different checkout of its own. Loaded by `PricingProButton` only
+ * slightly different checkout of its own. Loaded by `PricingPlans` only
  * when it's needed, because it starts sign-in.
  */
 export default function PricingProCheckout({
@@ -19,14 +19,14 @@ export default function PricingProCheckout({
   request,
 }: {
   openOnMount?: boolean;
-  /** With Studio live, /pricing's own cards hold the buttons: each press
+  /** /pricing's own cards hold the buttons: each press
       (a new `n`) opens the dialog on the plan and period chosen there. */
   request?: { plan: PaidPlan; cycle: ProBillingCycle; n: number } | null;
 }) {
   const { openProUpgrade, proUpgradeDialog, proMessage, proJustActivated } =
     useStandaloneProUpgrade(
     "pricing_page",
-    // With Studio live the page's cards choose either plan, so the dialog
+    // The page's cards choose either plan, so the dialog
     // names neither.
     request !== undefined ? GENERAL_UPGRADE_COPY : undefined,
   );

@@ -43,9 +43,9 @@ test("a free account asking for a second recipe is offered Pro", async ({ page, 
   await printOneRecipe(page);
 
   await askForAnotherRecipe(page);
-  // The Add more paywall offers Pro itself; its Get Pro goes straight to
-  // checkout, so it isn't pressed here.
-  await expect(addMoreChoice(page).getByRole("button", { name: "Get Pro" })).toBeVisible();
+  // Add more opens the upgrade dialog; choosing a plan goes straight to
+  // checkout, so nothing is pressed here.
+  await expect(proDialog(page)).toBeVisible();
   await expect(addRecipeDialog(page)).toHaveCount(0);
 });
 

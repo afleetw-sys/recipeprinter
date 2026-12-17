@@ -16,11 +16,11 @@ type Checkout = ComponentType<{ request: Request | null }>;
 const loadCheckout = () => import("@/components/seo/PricingProCheckout").then((mod) => mod.default as Checkout);
 
 /**
- * /pricing's plans with Studio live (Amelia, 2026-12-10): Free, Pro and
+ * /pricing's plans (Amelia, 2026-12-10): Free, Pro and
  * Studio under one Yearly / Monthly switch, each paid plan with its own
  * Get button that opens the upgrade dialog on that plan and period. The
  * checkout behind it (sign-in, App Check) loads on the first press, or on
- * arrival only when it has work to do, as `PricingProButton` did.
+ * arrival only when it has work to do.
  */
 export function PricingPlans() {
   const [cycle, setCycle] = useState<ProBillingCycle>(proCycleToOpenOn);

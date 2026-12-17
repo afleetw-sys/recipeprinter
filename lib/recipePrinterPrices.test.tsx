@@ -16,9 +16,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 // A stand-in for the RevenueCat backend: every product priced per currency,
 // answering in dollars for a currency it has no price for, as the real one does.
 const BACKEND: Record<string, Record<string, number>> = {
-  USD: { pro_monthly: 4.99, pro_annual: 39.99, cookbook: 19.99, cookbook_pro_first: 15.99 },
-  CAD: { pro_monthly: 7.49, pro_annual: 59.99, cookbook: 29.99, cookbook_pro_first: 23.99 },
-  JPY: { pro_monthly: 850, pro_annual: 6600, cookbook: 3300, cookbook_pro_first: 2640 },
+  USD: { pro_monthly: 4.99, pro_annual: 39.99, cookbook: 19.99, cookbook_pro_first: 15.99, studio_monthly: 9.99, studio_annual: 79.99 },
+  CAD: { pro_monthly: 7.49, pro_annual: 59.99, cookbook: 29.99, cookbook_pro_first: 23.99, studio_monthly: 13.99, studio_annual: 109.99 },
+  JPY: { pro_monthly: 850, pro_annual: 6600, cookbook: 3300, cookbook_pro_first: 2640, studio_monthly: 1500, studio_annual: 12000 },
 };
 
 function offeringsIn(requested: string | undefined, prices = BACKEND) {
@@ -42,6 +42,7 @@ function offeringsIn(requested: string | undefined, prices = BACKEND) {
     all: {
       pro: offering(["pro_monthly", "pro_annual"]),
       cookbook: offering(["cookbook", "cookbook_pro_first"]),
+      plans_2027: offering(["studio_monthly", "studio_annual"]),
     },
   };
 }

@@ -25,7 +25,9 @@ test("a gift card shows every name whole, in every design", async ({ page }) => 
   for (let index = 0; index < count; index++) {
     const design = designs.nth(index);
     const label = (await design.getAttribute("aria-label")) ?? String(index);
-    await design.check({ force: true });
+    // As a customer picks one: the card picture, not the hidden radio under it.
+    await page.locator(".rp-gift-design-tile").nth(index).click();
+    await expect(design).toBeChecked();
     const clipped = await page.locator(".rp-gift-canvas .rp-gift-card").evaluate((card) => {
       const lines = Array.from(card.querySelectorAll<HTMLElement>(".rp-gift-card__to, .rp-gift-card__value"));
       return lines.flatMap((line) => {

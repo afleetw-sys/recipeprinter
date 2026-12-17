@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { bookPlace, ON_CARDS, type Place } from "@/lib/access/plans";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 
 /**
  * Where the cook is working, for every feature gate (lib/access/plans.ts):
@@ -15,8 +14,7 @@ import { STUDIO_LIVE } from "@/lib/studioProduct";
  * than from the page's book session. A book with no saved copy anywhere is
  * new. While the read is out, the book counts as grandfathered: the answer
  * can only ever give an old book its tools a moment early, never take them
- * from it. Before Studio is live, no read is made: both kinds of book get the
- * same rules then.
+ * from it.
  *
  * Answers are kept per account and book: a book first read before sign-in
  * finished (this browser's copy only) is read again for the account. A read
@@ -41,13 +39,11 @@ export function useBookPlace({
   projectId,
   uid,
   bought,
-  studioLive = STUDIO_LIVE,
 }: {
   cookbookMode: boolean;
   projectId: string | null | undefined;
   uid: string | null | undefined;
   bought: boolean;
-  studioLive?: boolean;
 }): Place {
   const key = projectId ? `${uid ?? ""}/${projectId}` : null;
   const [createdAt, setCreatedAt] = useState<{ key: string | null; value: number | undefined }>(() => ({
@@ -55,7 +51,7 @@ export function useBookPlace({
     value: key ? createdAtByBook.get(key) : undefined,
   }));
 
-  const needed = studioLive && cookbookMode && !bought && key !== null;
+  const needed = cookbookMode && !bought && key !== null;
   useEffect(() => {
     if (!needed || key === null) return;
     if (createdAtByBook.has(key)) {
