@@ -7,6 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const uploadBytes = vi.fn(async () => undefined);
 let currentUser: { uid: string; isAnonymous: boolean } | null = null;
 let localStoreWorks = true;
+// Firebase restores a saved session after the page loads; until then
+// `currentUser` is null even for a signed-in cook.
+let authStateReady: (() => Promise<void>) | undefined;
 
 vi.mock("firebase/storage", () => ({
   ref: () => ({}),
@@ -16,7 +19,7 @@ vi.mock("firebase/storage", () => ({
 vi.mock("@/lib/firebase/storage", () => ({ getFirebaseStorage: () => ({}) }));
 vi.mock("@/lib/firebase/client", () => ({
   firebaseConfigured: () => true,
-  getFirebaseAuth: () => ({ currentUser }),
+  getFirebaseAuth: () => ({ currentUser, authStateReady }),
 }));
 vi.mock("@/lib/coverPhoto", () => ({
   fileToCoverBlob: async () => new Blob(["photo"], { type: "image/jpeg" }),
@@ -30,6 +33,7 @@ beforeEach(() => {
   uploadBytes.mockClear();
   currentUser = null;
   localStoreWorks = true;
+  authStateReady = undefined;
   globalThis.URL.createObjectURL = vi.fn(() => "blob:http://localhost/this-visit");
 });
 
@@ -58,6 +62,20 @@ describe("photos picked without an account", () => {
 
   it("upload once there is an account", async () => {
     currentUser = { uid: "u1", isAnonymous: false };
+    const { storePickedPhotoFile } = await import("@/lib/photoStorage");
+    expect(await storePickedPhotoFile(file())).toBe("https://storage.example/photo.jpg");
+    expect(uploadBytes).toHaveBeenCalledTimes(1);
+  });
+
+  // A signed-in cook's photo imports start as /print loads, before Firebase has
+  // restored her session. Read at that moment, she looked signed out, so 274
+  // photos of hers were kept in one phone's browser instead of uploaded, and
+  // five of them ended up saved as links that died with that tab (2026-12-16).
+  it("upload for an account whose session is still being restored", async () => {
+    authStateReady = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      currentUser = { uid: "u1", isAnonymous: false };
+    };
     const { storePickedPhotoFile } = await import("@/lib/photoStorage");
     expect(await storePickedPhotoFile(file())).toBe("https://storage.example/photo.jpg");
     expect(uploadBytes).toHaveBeenCalledTimes(1);

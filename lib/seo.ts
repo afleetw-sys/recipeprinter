@@ -243,7 +243,6 @@ export function pageMetadata({
 
 /** The sections /faq is split into, in page order. */
 export type FaqGroup =
-  | "compare"
   | "start"
   | "cards"
   | "printing"
@@ -268,35 +267,23 @@ export interface FaqItem {
    * plain prose Google may quote, not as prose with a link list stapled on.
    */
   guides?: string[];
-  /**
-   * Which section this sits under on /faq. "compare" is the one question
-   * drawn as the Cookbook / Pro side-by-side near the top of the page rather
-   * than as a card: customers kept mixing the two purchases up (Amelia,
-   * 2026-11-19), and a paragraph buried in a list didn't stop that.
-   */
+  /** Which section this sits under on /faq. */
   group: FaqGroup;
 }
 
 /** Section headings on /faq, and the short label each has in the jump list. */
-export const FAQ_GROUPS: { id: Exclude<FaqGroup, "compare">; heading: string; nav: string }[] = [
+export const FAQ_GROUPS: { id: FaqGroup; heading: string; nav: string }[] = [
   { id: "start", heading: "Getting started and importing", nav: "Getting started" },
   { id: "cards", heading: "Recipe cards", nav: "Recipe cards" },
   { id: "printing", heading: "Printing and PDFs", nav: "Printing and PDFs" },
   { id: "cookbooks", heading: "Cookbooks", nav: "Cookbooks" },
-  { id: "pro", heading: "RecipePrinter Pro", nav: "Pro" },
+  { id: "pro", heading: "Pro and Studio", nav: "Pro and Studio" },
   { id: "account", heading: "Account, privacy and billing", nav: "Account and billing" },
   { id: "about", heading: "About RecipePrinter", nav: "About" },
 ];
 
 
 export const FAQ: FaqItem[] = [
-  // ── Pro or Studio ──
-  {
-    question: "Pro or Studio: which do I need?",
-    group: "compare",
-    answer: `Printing one full-page recipe at a time is free. RecipePrinter Pro is for recipe cards: ${PRO_SHORT_PHRASE}, ${PRO_PRICE_SENTENCE}. RecipePrinter Studio is for cookbooks: ${STUDIO_INCLUDES_PHRASE}, ${STUDIO_PRICE_SENTENCE}. Studio includes everything in Pro. ${STUDIO_MONTHLY_PROMISE}`,
-  },
-
   // ── Getting started and importing ──
   {
     // Was two questions with one answer between them: "How do I print a recipe
@@ -496,6 +483,12 @@ export const FAQ: FaqItem[] = [
   },
 
   // ── RecipePrinter Pro ──
+  {
+    question: "Do I need Pro or Studio?",
+    group: "pro",
+    answer: `Not to print one full-page recipe at a time. That's free. Pro is for faster, personalized printing. It adds ${PRO_SHORT_PHRASE}, for ${PRO_PRICE_SENTENCE}. Studio is for making a cookbook, and it includes everything in Pro. It adds ${STUDIO_INCLUDES_PHRASE}, for ${STUDIO_PRICE_SENTENCE}. ${STUDIO_MONTHLY_PROMISE}`,
+  },
+
   {
     // The same benefits, in the same order, as PRO_BENEFITS in
     // lib/planBenefits.ts.

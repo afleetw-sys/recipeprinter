@@ -70,7 +70,7 @@ export function HomeHeadline() {
 export function HomeSubhead() {
   const { kind } = useHomeKind();
   return kind === "cookbook"
-    ? <>Automatically turn recipes from anywhere into a cookbook you can personalize, print and share.</>
+    ? <>All you need are your recipes. RecipePrinter automatically imports them and designs your cookbook for you.</>
     : (
       <>
         Automatically import recipes from anywhere and have them ready to print in seconds.
