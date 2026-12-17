@@ -123,8 +123,6 @@ afterEach(() => {
 
 describe("who the meter sees", () => {
   test.each([
-    { name: "cookbook mode", gates: { cookbookMode: true }, opts: undefined },
-    { name: "the homepage replay into a new book", gates: {}, opts: { meterExempt: true } },
     { name: "a visitor this browser knows is Pro", gates: { clientPro: true }, opts: undefined },
   ])("never meters $name, for any import method", async ({ gates, opts }) => {
     for (const { start, parser } of METHODS) {
@@ -602,19 +600,15 @@ describe("recipe-app picks count; copies of your own recipes don't", () => {
   });
 });
 
-describe("which imports the meter counts, before and after Studio", () => {
-  test("before Studio a book is never metered; once live the 10 count everywhere but a bought book or a plan", () => {
+describe("which imports the meter counts", () => {
+  test("the 10 count everywhere but a bought book or a plan", () => {
     const gate = (over: Partial<Parameters<typeof meterGateFor>[0]>) =>
       meterGateFor({ method: "url", cookbookMode: false, clientPro: false, deployed: true, ...over });
-    for (const studioLive of [false, true]) {
-      expect(gate({ studioLive }), `cards, live=${studioLive}`).toBe("reserve");
-      expect(gate({ studioLive, clientPro: true }), `plan, live=${studioLive}`).toBe("skip");
-      expect(gate({ studioLive, cookbookMode: true, bookBought: true }), `bought book, live=${studioLive}`).toBe("skip");
-      expect(gate({ studioLive, method: "pdf" as never }), `unmetered method, live=${studioLive}`).toBe("skip");
-    }
-    expect(gate({ studioLive: false, cookbookMode: true })).toBe("skip");
-    expect(gate({ studioLive: false, override: true })).toBe("skip");
-    expect(gate({ studioLive: true, cookbookMode: true })).toBe("reserve");
-    expect(gate({ studioLive: true, override: true })).toBe("reserve");
+    expect(gate({}), "cards").toBe("reserve");
+    expect(gate({ clientPro: true }), "plan").toBe("skip");
+    expect(gate({ cookbookMode: true, bookBought: true }), "bought book").toBe("skip");
+    expect(gate({ method: "pdf" as never }), "unmetered method").toBe("skip");
+    expect(gate({ cookbookMode: true })).toBe("reserve");
+    expect(gate({ override: true })).toBe("reserve");
   });
 });

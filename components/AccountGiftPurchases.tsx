@@ -1,6 +1,5 @@
 "use client";
 
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { giftTitle } from "@/lib/giftProduct";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -89,7 +88,7 @@ export function AccountGiftPurchases({ uid }: { uid: string }) {
             <p className="mt-cp-4 text-cp-body font-bold text-ink">Know someone who loves to cook?</p>
             {/* They make the book; the gift is what lets them (Amelia, 2026-12-02). */}
             <p className="mt-cp-1 max-w-[28rem] text-cp-small text-ink-soft">
-              {STUDIO_LIVE ? "Give them cookbooks of their own or a year of recipe cards, paid once with nothing to renew." : "Gift a cookbook they can make or a year of Pro."} You get a gift card to print or text right away.
+              Give them cookbooks of their own or a year of recipe cards, paid once with nothing to renew. You get a gift card to print or text right away.
             </p>
             <Link href="/gift" className="btn btn-secondary btn-compact mt-cp-4">
               Gift RecipePrinter

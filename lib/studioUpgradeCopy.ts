@@ -14,7 +14,6 @@ import {
   STUDIO_DESIGNER_BENEFIT,
   STUDIO_DOWNLOAD_BENEFIT,
 } from "@/lib/planBenefits";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 
 /** What opened a Studio dialog. The page passes these as the upgrade trigger,
     so `paywall_viewed` names them like every other trigger. */
@@ -36,10 +35,10 @@ export function isStudioTrigger(trigger: string): trigger is StudioTrigger {
   return STUDIO_TRIGGER_SET.has(trigger);
 }
 
-/** The plan a dialog opened by `trigger` sells. Only ever Studio once Studio
-    is on sale; until then every trigger sells Pro, as today. */
-export function planForTrigger(trigger: string, studioLive = STUDIO_LIVE): "pro" | "studio" {
-  return studioLive && isStudioTrigger(trigger) ? "studio" : "pro";
+/** The plan a dialog opened by `trigger` sells: Studio for Studio's
+    triggers, Pro for every other. */
+export function planForTrigger(trigger: string): "pro" | "studio" {
+  return isStudioTrigger(trigger) ? "studio" : "pro";
 }
 
 /** Each Studio paywall's title, and the lines of Studio's list (lib/planBenefits)

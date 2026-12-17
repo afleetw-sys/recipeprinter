@@ -73,8 +73,8 @@ test("the new-cookbook welcome starts the book with the saved recipes chosen", a
  * A signed-out cook's way to keep a book is Save, which signs them in. The
  * phone's top bar offered it from the start, but the desktop header held it
  * back until the first recipe, so an empty book on a computer had no Save at
- * all. Every width offers it on a book that hasn't had a recipe yet, as the
- * same save cloud in the header and the phone's top bar.
+ * all. Every width offers it on a book that hasn't had a recipe yet: the save
+ * cloud in the header, and a row of the "⋯" in the phone's top bar.
  */
 test("a new signed-out cookbook offers Save at every width", async ({ page }) => {
   const missing: string[] = [];
@@ -94,13 +94,19 @@ test("a new signed-out cookbook offers Save at every width", async ({ page }) =>
     // Every new book opens with its welcome, the Cookbook tab's included.
     await closeCookbookWalkthrough(page);
 
-    // The same save cloud on every layout (Amelia, 2026-11-22).
-    const save = page.getByRole("button", { name: "Sign in to save to Projects" });
+    // The save cloud on a computer; in the phone layout, a row of the bar's
+    // "⋯" (Amelia, 2026-12-16). By the layout shown, not the width: a phone
+    // keeps the phone layout in a wide window.
+    const phoneBar = page.locator(".recipe-mobile-topbar");
+    const phone = await phoneBar.isVisible();
+    if (phone) await phoneBar.getByRole("button", { name: "More", exact: true }).click();
+    const save = page.getByRole(phone ? "menuitem" : "button", { name: "Sign in to save to Projects" });
     await save
       .filter({ visible: true })
       .first()
       .waitFor({ state: "visible", timeout: 5_000 })
       .catch(() => missing.push(name));
+    if (phone) await page.keyboard.press("Escape");
   }
   expect(missing).toEqual([]);
 });

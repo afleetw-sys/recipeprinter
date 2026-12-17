@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough } from "./workspace";
+import { closeCookbookWalkthrough, bookStartedBeforeStudio } from "./workspace";
+
+// About the design tools themselves, on a book that keeps them free.
+test.beforeEach(({ page }) => bookStartedBeforeStudio(page));
 
 /**
  * Dragging in the page rail, outside the organizer: a recipe card dragged up

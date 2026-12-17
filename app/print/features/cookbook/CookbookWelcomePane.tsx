@@ -12,7 +12,6 @@ import type { User } from "firebase/auth";
 import { CookbookWelcomeDialog, type StudioWelcome } from "@/components/CookbookWelcomeDialog";
 import type { WelcomeRecipesConfig, WelcomeRecipesOutcome } from "@/components/CookbookWelcomeRecipes";
 import type { SavedRecipesSourceConfig } from "@/components/import/SavedRecipesSource";
-import type { CookbookDiscount } from "@/lib/cookbookProduct";
 import { isRecipeEntry } from "@/lib/bookPages";
 import { track } from "@/lib/analytics";
 import type { QueueItem } from "@/types/recipe";
@@ -21,10 +20,7 @@ import { usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useQueueSto
 
 export interface CookbookWelcomePaneProps {
   cookbookPrice: string;
-  cookbookFullPrice: string;
-  discount: CookbookDiscount | null;
   partner: boolean;
-  pro: boolean;
   studio?: StudioWelcome;
   recipeCount: number;
   cookbookMode: boolean;
@@ -39,7 +35,7 @@ export interface CookbookWelcomePaneProps {
   showProUpgradeDialog: boolean;
 }
 
-export function CookbookWelcomePane({ cookbookPrice, cookbookFullPrice, discount, partner, pro, studio, recipeCount, cookbookMode, cookbookProjectId, cookPilotUser, cookPilotAuthReady, savedRecipesSource, recipeChoiceAnchorPresent, bookCapOpen, showProUpgradeDialog }: CookbookWelcomePaneProps): ReactNode {
+export function CookbookWelcomePane({ cookbookPrice, partner, studio, recipeCount, cookbookMode, cookbookProjectId, cookPilotUser, cookPilotAuthReady, savedRecipesSource, recipeChoiceAnchorPresent, bookCapOpen, showProUpgradeDialog }: CookbookWelcomePaneProps): ReactNode {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { showCookbookOfferDialog, setShowCookbookOfferDialog, showCookPilotLogin } = usePageDialogsStore();
   const { recipeChoice } = useRecipeChoiceStore();
@@ -93,10 +89,7 @@ export function CookbookWelcomePane({ cookbookPrice, cookbookFullPrice, discount
       // Drawn under the welcome, so it steps aside while one is up.
       suspended={Boolean(recipeChoice && recipeChoiceAnchorPresent) || bookCapOpen || showProUpgradeDialog || showCookPilotLogin}
       price={cookbookPrice}
-      fullPrice={cookbookFullPrice !== cookbookPrice ? cookbookFullPrice : undefined}
-      discount={discount}
       partner={partner}
-      pro={pro}
       studio={studio}
       recipes={recipes}
       onClose={(recipeStep) => {

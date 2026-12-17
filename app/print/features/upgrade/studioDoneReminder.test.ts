@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { accessFor, type Ownership, type Place } from "@/lib/access/plans";
 import { RECIPEPRINTER_STUDIO_ENTITLEMENT_ID, studioProductId } from "@/lib/studioProduct";
 
-vi.mock("@/lib/studioProduct", async (original) => ({ ...(await original<object>()), STUDIO_LIVE: true }));
 const track = vi.fn();
 vi.mock("@/lib/analytics", () => ({ track: (...args: unknown[]) => track(...args) }));
 
@@ -42,7 +41,7 @@ function downloadAndClose(plan: Plan, place: Place, bookId = "book-1"): boolean 
   track.mockClear();
   const { result } = renderHook(() => useStudioGate());
   const { studioDone } = result.current.bind({
-    access: accessFor(plan === "none" ? nothing : studio, place, true),
+    access: accessFor(plan === "none" ? nothing : studio, place),
     cookbookMode: true,
     openUpgrade: vi.fn(),
     bookId,

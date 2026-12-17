@@ -1045,6 +1045,11 @@
   font-size: var(--cp-fs-caption);
   line-height: 1.4;
 }
+/* The Studio-only dialog's summary card: what Studio adds leads, a size up
+   from the Pro it includes (Amelia, 2026-12-16). */
+.plan-choice__card--summary .plan-choice__list li {
+  font-size: var(--cp-fs-small);
+}
 
 /* Compact density: a card no wider than a phone (the cards stacked in a
    sheet, or a narrow window). Same parts in the same order, with the
@@ -1177,6 +1182,18 @@
   /* The phone's band is drawn for its own 180px slot and fills it. */
   .cookbook-tour__img {
     object-fit: cover;
+  }
+  /* The first step's book, zoomed out inside the band (Amelia, 2026-12-16):
+     drawn to the band's edges it felt cramped. Its edges fade into the
+     band, which is within 3 of the picture's edge colour and would otherwise
+     show as a faint box, as would the card's shadow where the picture cuts
+     it off at the bottom. */
+  .cookbook-tour__picture[data-picture="recipes"] .cookbook-tour__img {
+    transform: scale(0.8);
+    mask-image:
+      linear-gradient(to right, transparent, var(--cp-ink) 4%, var(--cp-ink) 96%, transparent),
+      linear-gradient(to bottom, transparent, var(--cp-ink) 8%, var(--cp-ink) 92%, transparent);
+    mask-composite: intersect;
   }
   .cookbook-tour__copy {
     padding: 16px 24px max(24px, env(safe-area-inset-bottom));
@@ -2256,6 +2273,57 @@
       width: 18px;
       height: 18px;
     }
+    /* Signed in, the initials' fill is drawn at 28px inside the 38px target,
+       the size the bar's glyphs read at: filling the whole target it looked
+       a size up from every other button (Amelia, 2026-12-16), and so is the
+       crown's gold on hover. The usage
+       badge moves in with it, to stay on its corner. /print's phone bar does
+       the same (print.css). */
+    .rp-site-header .rp-avatar--signed-in,
+    .rp-site-header .rp-upgrade-collapsible {
+      padding: var(--cp-space-1);
+      background-clip: content-box;
+      border-radius: 12px;
+    }
+    .rp-site-header .rp-avatar--signed-in {
+      font-size: var(--cp-fs-caption);
+    }
+    .rp-site-header .rp-account-box:has(.rp-avatar--signed-in) .rp-usage-badge {
+      top: -1px;
+      right: -1px;
+    }
+  }
+
+  /* The phone layout's bar is /print's phone bar (`.recipe-mobile-topbar`,
+     print.css), measure for measure, so going from one page to the other
+     doesn't move it (Amelia, 2026-12-16): the same side padding and gap,
+     closing up at the same widths, and the same buttons. Above and below,
+     in SiteHeader's classes. `header.` to outrank the Tailwind sizes on the
+     element. 820px, where this bar takes its phone form (the
+     crown by the account, the buttons above). e2e/phone-top-bar.spec.ts. */
+  @media (max-width: 820px) {
+    header.rp-site-header {
+      min-height: 0;
+      padding-inline: var(--cp-space-4);
+      gap: var(--cp-space-3);
+    }
+    @media (max-width: 440px) {
+      header.rp-site-header {
+        gap: var(--cp-space-2);
+        padding-inline: var(--cp-space-3);
+      }
+    }
+    @media (max-width: 374.98px) {
+      header.rp-site-header {
+        padding-inline: var(--cp-space-2);
+      }
+      .rp-site-header .icon-button,
+      .rp-site-header .rp-upgrade-collapsible {
+        width: 36px;
+        height: 36px;
+        min-height: 36px;
+      }
+    }
   }
 
   .icon-button:hover:not(:disabled),
@@ -2290,12 +2358,12 @@
       padding: 0;
       border-color: transparent;
       border-radius: 10px;
-      background: transparent;
+      background-color: transparent;
       box-shadow: none;
     }
     .rp-upgrade-collapsible:hover:not(:disabled) {
       border-color: transparent;
-      background: var(--cp-premium-soft);
+      background-color: var(--cp-premium-soft);
     }
     .rp-upgrade-collapsible svg {
       width: 20px;
@@ -2701,6 +2769,13 @@
     padding-top: var(--cp-space-4);
     border-top: 1px solid var(--cp-line);
   }
+  /* No rule on a phone (Amelia, 2026-12-16): straight under the button. */
+  @media (max-width: 639.98px) {
+    .plan-fine-print {
+      padding-top: 0;
+      border-top: 0;
+    }
+  }
   .plan-pick {
     display: flex;
     flex-direction: column;
@@ -2964,6 +3039,24 @@
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-caption);
     font-weight: 500;
+  }
+  /* A size down inside a plan card, under its name (the Studio dialog on a
+     phone, Amelia, 2026-12-16), so it reads as part of the price rather than
+     a control of its own. */
+  .billing-toggle--small {
+    gap: var(--cp-space-1);
+    font-size: var(--cp-fs-caption);
+  }
+  .billing-toggle--small .control-switch {
+    width: 24px;
+    height: 14px;
+  }
+  .billing-toggle--small .control-switch__knob {
+    width: 10px;
+    height: 10px;
+  }
+  .billing-toggle--small .control-switch[aria-checked="true"] .control-switch__knob {
+    transform: translateX(10px);
   }
   /* A track round every option, not only the picked one (Amelia,
      2026-12-10): the plan pickers' Yearly / Monthly. */

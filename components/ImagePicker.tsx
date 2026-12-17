@@ -57,6 +57,7 @@ export function ImagePicker({
   openSignal,
   onOpenSignalConsumed,
   onOpenChange,
+  allowAdd,
   label = "Choose photo",
   title,
   className = "",
@@ -118,6 +119,12 @@ export function ImagePicker({
       or this picker was unmounted while open (the deck unmounts pages it
       scrolls away from), so every open is matched by exactly one close. */
   onOpenChange?: (open: boolean) => void;
+  /** Asked before a photo comes in (the file chooser opening, a file
+      dropped): false means it doesn't, and whoever said no shows why (a
+      cookbook cover without Studio opens the Studio dialog; Amelia,
+      2026-12-16). Photos already on file still go through `onSelect` /
+      `onGridChange`, which ask for themselves. */
+  allowAdd?: () => boolean;
   label?: string;
   /** The dialog's heading: which page's photo this is ("Front cover photo"). */
   title?: string;
@@ -346,8 +353,10 @@ export function ImagePicker({
      anywhere is both the forgiving target and the guard against that, which is
      why they stay attached even when `addFiles` will refuse the file. */
   const addFilesRef = useRef(addFiles);
+  const allowAddRef = useRef(allowAdd);
   useEffect(() => {
     addFilesRef.current = addFiles;
+    allowAddRef.current = allowAdd;
   });
   useEffect(() => {
     if (!open) {
@@ -381,6 +390,7 @@ export function ImagePicker({
       depth = 0;
       setDragging(false);
       if (!carriesFiles(event)) return;
+      if (allowAddRef.current && !allowAddRef.current()) return;
       void addFilesRef.current(event.dataTransfer?.files ?? null);
     };
     window.addEventListener("dragenter", onEnter);
@@ -436,6 +446,10 @@ export function ImagePicker({
       hidden
       disabled={uploading}
       multiple={gridMode}
+      // Ask before the chooser opens, not after a photo is picked.
+      onClick={(event) => {
+        if (allowAddRef.current && !allowAddRef.current()) event.preventDefault();
+      }}
       onChange={(event) => {
         // Read the selection before clearing: `value = ""` empties the
         // live FileList too. `addFiles` copies it out synchronously,

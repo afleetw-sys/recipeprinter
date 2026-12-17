@@ -1,6 +1,5 @@
 "use client";
 
-import { cookbookDiscountNote, cookbookPriceLabel, isSaleDiscount, type CookbookDiscount } from "@/lib/cookbookProduct";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { getImageProps } from "next/image";
 import { Dialog } from "@/components/Dialog";
@@ -9,20 +8,8 @@ import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "
 import type { CoverConfig } from "@/types/recipe";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { track } from "@/lib/analytics";
-import { FREE_COOKBOOK_RECIPES, IMPORT_ALLOWANCE_LIVE } from "@/lib/freeImports";
-import { STUDIO_LIVE, STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
+import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 import { useWelcomeRecipes, type WelcomeRecipesConfig, type WelcomeRecipesOutcome } from "@/components/CookbookWelcomeRecipes";
-
-// The cookbook's own rule, stated before the first recipe so the cap is never
-// a surprise. Always shown under the price, which is what says the preview is
-// not the whole book.
-export const PREVIEW_RULE = IMPORT_ALLOWANCE_LIVE
-  ? `Free to build and preview with up to ${FREE_COOKBOOK_RECIPES} recipes.`
-  : "Pay when you download.";
-
-/** The same rule for a Pro member, whose book has no preview cap
-    (lib/cookbookFreeSize.ts): what they pay for is the finished book. */
-export const PRO_PREVIEW_RULE = "Build with as many recipes as you like. Pay when you download.";
 
 interface TourStep {
   title: string;
@@ -129,10 +116,7 @@ export function CookbookWelcomeDialog({
   open,
   suspended = false,
   price,
-  fullPrice,
-  discount = fullPrice ? "pro_first" : null,
   partner = false,
-  pro = false,
   studio,
   recipes,
   onDone,
@@ -145,17 +129,9 @@ export function CookbookWelcomeDialog({
   suspended?: boolean;
   cover?: CoverConfig;
   price: string;
-  /** The regular price, when `price` is discounted. A sale shows it struck
-      through; the Pro first-cookbook price doesn't, since its label says why
-      it's lower. */
-  fullPrice?: string;
-  /** Why the price is lower (lib/cookbookProduct.ts `cookbookOfferFor`). */
-  discount?: CookbookDiscount | null;
   /** A partner's books are free: no price on the price step. */
   partner?: boolean;
-  /** A Pro member: their book has no preview cap, so the rule says so. */
-  pro?: boolean;
-  /** With Studio live, which price step this book gets. */
+  /** Which price step this book gets. */
   studio?: StudioWelcome;
   /** The book and the ways into it, for the last step. */
   recipes?: WelcomeRecipesConfig;
@@ -230,35 +206,11 @@ export function CookbookWelcomeDialog({
 
   const studioMode = studio?.mode ?? "pitch";
   const studioMonthly = local(STUDIO_PRICE_FALLBACKS.monthly);
-  const discounted = Boolean(fullPrice && fullPrice !== price);
-  // A sale shows its regular price struck through and says why. The Pro
-  // first-book price is one line, "$15.99 for your first cookbook with Pro":
-  // its label already says why it's lower (Amelia, 2026-11-30).
-  const sale = discounted && isSaleDiscount(discount ?? null);
 
   /** What the book costs, or that it's included or free: under the design
       step's words (see `PRICE_STEP`). */
   function renderPrice() {
     if (partner) return <PartnerCookbookPrice />;
-    if (!STUDIO_LIVE) {
-      return (
-        <div className="cookbook-tour__price">
-          <p className="cookbook-tour__amount">
-            {sale && (
-              <>
-                <s className="cookbook-tour__was">
-                  <span className="sr-only">Was </span>
-                  {local(fullPrice ?? price)}
-                </s>{" "}
-                <span className="sr-only">now </span>
-              </>
-            )}
-            {local(price)} <span className="cookbook-tour__per">{cookbookPriceLabel(discounted ? discount : null, { withPro: true })}</span>
-          </p>
-          <p>{[sale && discount ? cookbookDiscountNote(discount) : "", pro ? PRO_PREVIEW_RULE : PREVIEW_RULE].filter(Boolean).join(" ")}</p>
-        </div>
-      );
-    }
     if (studioMode === "included") {
       return (
         <>
@@ -337,7 +289,7 @@ export function CookbookWelcomeDialog({
         )}
         <div className="cookbook-tour__pictures" aria-hidden>
           {TOUR_STEPS.map((item, index) => (
-            <div key={item.image.name} className={`cookbook-tour__picture${index === step ? " is-active" : ""}`}>
+            <div key={item.image.name} data-picture={item.image.name} className={`cookbook-tour__picture${index === step ? " is-active" : ""}`}>
               <TourPicture name={item.image.name} first={index === 0} />
             </div>
           ))}

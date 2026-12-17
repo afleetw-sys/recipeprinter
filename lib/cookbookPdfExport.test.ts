@@ -172,6 +172,7 @@ describe("one-file export (no print service)", () => {
   vi.doMock("@/lib/photoStorage", () => ({
     materializeProjectPhotos: async (photos: unknown) => ({ photos }),
     collectProjectPhotoUrls: async () => [],
+    dropDeadLocalPhotos: async (book: unknown) => book,
     hasAccountSession: () => true,
   }));
 
@@ -268,7 +269,7 @@ describe("cookbook_export_failed classification", () => {
     vi.stubGlobal("fetch", vi.fn(async () => {
       throw new TypeError("Failed to fetch");
     }));
-    expect(await failureOf(() => prepareCookbookCover(pages))).toEqual({ stage: "unexpected" });
+    expect(await failureOf(() => prepareCookbookCover(pages))).toEqual({ stage: "unexpected", errorName: "TypeError" });
   });
 
   it("a photo left in the browser is `photos`", async () => {
@@ -323,5 +324,93 @@ describe("export straight after buying", () => {
     const refused = prepareCookbookCover(pages).catch((error: unknown) => error);
     await vi.runAllTimersAsync();
     expect(await refused).toMatchObject({ needsAuth: false, status: 403 });
+  });
+});
+
+// Maggie's 248-photo book took three minutes to render. Nine seconds out of
+// Safari dropped the page's connection (iOS suspends a hidden page), so the
+// page said the export failed while the renderer went on to finish the book,
+// a file nobody was left to collect (PostHog replay + renderer logs,
+// 2026-12-16). Whatever drops the wait, the page now asks after the export
+// by its id and collects the finished file.
+describe("a dropped connection while the book renders", () => {
+  const pages = {
+    project: { id: "book-1", sections: [], settings: {} } as unknown as import("@/types/recipe").PrintProject,
+    preset: "hardcover-8x10" as const,
+    file: { name: "pages.pdf", downloadUrl: "https://storage.example/pages.pdf", role: "pages" as const },
+    pageCount: 128,
+  };
+  const done = { state: "done", downloadUrl: "https://storage.example/cover.pdf", pageCount: 1 };
+
+  type Answer = "drop" | { status: number; body: unknown };
+  /** The route as the page sees it: each POST and each status read answered in turn. */
+  function route(posts: Answer[], statuses: Answer[]) {
+    const sent = { posts: [] as string[], statuses: [] as string[] };
+    const reply = (answer: Answer | undefined) => {
+      if (!answer || answer === "drop") throw new TypeError("Load failed");
+      return new Response(JSON.stringify(answer.body), { status: answer.status });
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if ((init?.method ?? "GET") === "POST") {
+          sent.posts.push(new Headers(init?.headers).get("x-export-id") ?? "");
+          return reply(posts.shift());
+        }
+        sent.statuses.push(new URL(url, "https://app.example").searchParams.get("exportId") ?? "");
+        return reply(statuses.shift());
+      }),
+    );
+    return sent;
+  }
+
+  async function run() {
+    const result = prepareCookbookCover(pages).then(
+      (value) => ({ value }),
+      (error: unknown) => ({ error }),
+    );
+    await vi.runAllTimersAsync();
+    return result;
+  }
+
+  it("collects the finished book by its export id, whatever cut the wait short", async () => {
+    vi.useFakeTimers();
+    session.user = { getIdToken: async () => "token" };
+    const rendering = { status: 200, body: { state: "rendering" } };
+
+    // The connection drops (the page was hidden), and the book finishes later.
+    let sent = route(["drop"], [rendering, "drop", { status: 200, body: done }]);
+    expect(await run()).toMatchObject({ value: { downloadUrl: done.downloadUrl } });
+    expect(sent.posts).toHaveLength(1);
+    expect(sent.posts[0]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(new Set(sent.statuses)).toEqual(new Set([sent.posts[0]]));
+
+    // The route gave up waiting (504) while the renderer carried on.
+    sent = route([{ status: 504, body: { error: "Too long." } }], [rendering, { status: 200, body: done }]);
+    expect(await run()).toMatchObject({ value: { downloadUrl: done.downloadUrl } });
+    expect(sent.posts).toHaveLength(1);
+
+    // The request never arrived: it is sent once more, under the same id.
+    const missing = { status: 200, body: { state: "missing" } };
+    sent = route(
+      ["drop", { status: 200, body: { downloadUrl: done.downloadUrl, pageCount: 1 } }],
+      Array.from({ length: 20 }, () => missing),
+    );
+    expect(await run()).toMatchObject({ value: { downloadUrl: done.downloadUrl } });
+    expect(sent.posts).toHaveLength(2);
+    expect(sent.posts[1]).toBe(sent.posts[0]);
+  });
+
+  it("says so when the render failed or the connection never comes back", async () => {
+    vi.useFakeTimers();
+    session.user = { getIdToken: async () => "token" };
+
+    route(["drop"], [{ status: 200, body: { state: "failed", error: "The cookbook couldn't be rendered." } }]);
+    const failed = await run();
+    expect("error" in failed && cookbookExportFailure(failed.error)).toEqual({ stage: "server" });
+
+    route(["drop"], []);
+    const lost = await run();
+    expect("error" in lost && cookbookExportFailure(lost.error)).toEqual({ stage: "connection" });
   });
 });

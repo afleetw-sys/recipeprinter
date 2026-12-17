@@ -16,6 +16,7 @@ export function PlanCard({
   name,
   tag,
   tagline,
+  underName,
   price,
   per = "month",
   was,
@@ -31,6 +32,8 @@ export function PlanCard({
   tag?: string;
   /** What the plan is for, under its name. */
   tagline?: string;
+  /** A control under the name (the Studio dialog's Monthly/Yearly switch on a phone). */
+  underName?: ReactNode;
   price: ReactNode;
   /** What the price is per; null for a one-time price. */
   per?: "month" | null;
@@ -53,6 +56,7 @@ export function PlanCard({
             {tag && <span className="pro-plan-save-tag ml-cp-2">{tag}</span>}
           </h3>
           {tagline && <p className="plan-choice__tagline">{tagline}</p>}
+          {underName && <div className="mt-cp-2">{underName}</div>}
         </div>
         <div className="plan-card__pricing">
           <p className="plan-choice__price whitespace-nowrap">

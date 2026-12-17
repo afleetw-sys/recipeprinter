@@ -179,7 +179,7 @@ Need Amelia's input: see "Decisions for Amelia" in the staging review above.
   - `--cp-space-*` values equal the old literals, so printed cards that use `cp-*` utilities are unchanged in value.
   - The server-rendered cookbook PDF (headless Chrome, fine pointer) only sees desktop rules.
   - The print-untouched check passed on 2026-12-12 (see "Verified" for what it does and doesn't cover).
-- **The e2e server runs with `NEXT_PUBLIC_STUDIO_LIVE` unset.** `tools/responsive/playwright.config.ts` turns Studio on (production's launch time); `RESPONSIVE_STUDIO=0` turns it off. The 8-device baseline in `out/` was taken with Studio **off**, so its upgrade and pricing states are pre-Studio. Only the plan-card captures (`out/*/plans`) had Studio on.
+- **The 8-device baseline in `out/` predates Studio**, so its upgrade and pricing states are pre-Studio. Only the plan-card captures (`out/*/plans`) show Studio.
 - **Not run on real devices.** CLAUDE.md asks for iOS Simulator and Android emulator presses on `/print` for Print changes. The CSS doesn't change what Print does, but its size and position changed on tablets.
 - **Not run:** the desktop Chromium and WebKit e2e projects (no mouse-side change was intended).
 - **Baseline heading/control lists are noisy** (rail thumbnails render in varying order). Trust the pixel diffs over `compare.mjs` heading moves.

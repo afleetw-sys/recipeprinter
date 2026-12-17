@@ -70,7 +70,7 @@ The combined run waits until A-7 is in production. A trial of it ran locally on 
 | `migrate:legacy-data --apply` | script | Refuses production | Allowed against `recipeprinter-staging` (`RP_AUDIT_PROJECT`) for the rehearsal | Needs environments' `productionWriteGate.mjs` and Amelia's go-ahead |
 | `IMPORT_ALLOWANCE_LIVE`, `IMPORT_METER_DEPLOYED`, `COVER_WRAP_ENABLED` | `lib/` constants | On | On (production's state) | Unchanged |
 | `PAGE_SETTINGS_TAB_ENABLED` | constant | Off | Off | Unchanged |
-| `STUDIO_LIVE` | branch `claude/studio` only | Not on this branch | | Paused |
+| Studio | always on (permanent since 2026-12-12; no flag) | On | On | Unchanged |
 | App environment | `NEXT_PUBLIC_APP_ENV` from `VERCEL_ENV` (E-1) | Arrives with E-1 | `preview` = staging | `production` |
 
 ## Already checked locally (2026-12-08)

@@ -44,7 +44,6 @@ const printCalls = (page: Page) =>
   page.evaluate(() => (window as unknown as { __printCalls: number[] }).__printCalls.length);
 // Dialogs by what they are (their title's id), not their words.
 const proDialog = (page: Page) => page.getByRole("dialog").filter({ has: page.locator("#pro-upgrade-title") });
-const addMoreChoice = (page: Page) => page.getByRole("dialog").filter({ has: page.locator("#add-more-choice-title") });
 
 test("a Pro card size stops Print, and the free way prints on the next press", async ({ page }) => {
   await openDeck(page, "card-6x4");
@@ -64,9 +63,9 @@ test("a Pro card size stops Print, and the free way prints on the next press", a
 test("Add more's Change recipe swaps the recipe instead of adding one", async ({ page }) => {
   await openDeck(page, "letter");
   await page.getByRole("button", { name: /^Add more\b/ }).filter({ visible: true }).first().click();
-  await expect(addMoreChoice(page)).toBeVisible();
+  await expect(proDialog(page)).toBeVisible();
 
-  await addMoreChoice(page).locator('[data-free-way="swap"]').click();
+  await proDialog(page).locator('[data-free-way="swap"]').click();
   const link = page.getByRole("dialog").getByPlaceholder("Paste a recipe link");
   await link.fill("https://www.wikipedia.org/recipes/lemon-herb-chicken");
   await link.press("Enter");

@@ -75,7 +75,7 @@ describe("a gift chosen signed out", () => {
       render(createElement(GiftPage));
       fireEvent.change(screen.getByPlaceholderText("Their name"), { target: { value: "Grandma June" } });
       fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Amelia" } });
-      fireEvent.click(screen.getByRole("button", { name: /^Gift a cookbook for/ }));
+      fireEvent.click(screen.getByRole("button", { name: /^Gift a Cookbook for/ }));
       // Signed out: sign-in opens, and nothing is bought yet.
       expect(screen.getByRole("button", { name: "Finish sign-in" })).toBeTruthy();
       expect(purchases.purchaseRecipePrinterGift).not.toHaveBeenCalled();
@@ -83,7 +83,7 @@ describe("a gift chosen signed out", () => {
       act(() => authStore.set({ user: alice }));
     } else {
       // What the page saved before the phone left for the sign-in redirect.
-      rememberPendingGift({ action: "buy", kind: "cookbook", toName: "Grandma June", fromName: "Amelia" });
+      rememberPendingGift({ action: "buy", kind: "studio_2mo", toName: "Grandma June", fromName: "Amelia" });
       // The page comes back from the redirect; the account arrives after it loads.
       render(createElement(GiftPage));
       act(() => authStore.set({ user: alice }));
@@ -91,7 +91,7 @@ describe("a gift chosen signed out", () => {
 
     await waitFor(() => expect(purchases.purchaseRecipePrinterGift).toHaveBeenCalledTimes(1));
     expect(purchases.purchaseRecipePrinterGift).toHaveBeenCalledWith(
-      expect.objectContaining({ userId: "alice", kind: "cookbook", toName: "Grandma June", fromName: "Amelia" }),
+      expect.objectContaining({ userId: "alice", kind: "studio_2mo", toName: "Grandma June", fromName: "Amelia" }),
     );
   });
 });
@@ -102,7 +102,7 @@ describe("a gift chosen signed out", () => {
    events carry its everyday product, flagged `gift`. */
 describe("a gift's purchase events", () => {
   it.each([
-    ["cookbook", { product: "cookbook" }],
+    ["studio_2mo", { product: "studio" }],
     ["pro_year", { product: "pro", cycle: "annual" }],
   ] as const)("count a %s gift under its everyday product", async (kind, expected) => {
     purchases.purchaseRecipePrinterGift.mockResolvedValueOnce({ cancelled: false } as never);
@@ -111,7 +111,7 @@ describe("a gift's purchase events", () => {
     fireEvent.click(container.querySelector(`input[name="gift-kind"][value="${kind}"]`)!);
     fireEvent.change(screen.getByPlaceholderText("Their name"), { target: { value: "Grandma June" } });
     fireEvent.change(screen.getByPlaceholderText("Your name"), { target: { value: "Amelia" } });
-    fireEvent.click(screen.getByRole("button", { name: /^Gift a (cookbook|year of Pro) for/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Gift a (Cookbook|Year of Pro) for/ }));
 
     await waitFor(() => expect(vi.mocked(track)).toHaveBeenCalledWith("purchase_completed", expect.anything()));
     for (const name of ["purchase_started", "purchase_completed"] as const) {

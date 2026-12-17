@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough } from "./workspace";
+import { closeCookbookWalkthrough, bookStartedBeforeStudio } from "./workspace";
+
+// About the design tools themselves, on a book that keeps them free.
+test.beforeEach(({ page }) => bookStartedBeforeStudio(page));
 
 /**
  * The cookbook organizer, on a book opened straight from session storage (no

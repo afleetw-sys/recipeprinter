@@ -1,12 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import * as seo from "@/lib/seo";
+import { SEO_LANDING_PAGES } from "@/lib/seoLandingPages";
 
 /**
  * A question about cost gets a price. "Downloading it is RecipePrinter Studio"
  * answered "How much does it cost to make the cookbook?" on the live site
  * (2026-12-13): it named the plan and never said what the plan costs.
- *
- * Both sides of the Studio flag, since STUDIO_LIVE is read when the modules
- * load and turning the flag off is the rollback.
  */
 
 type Faq = { where: string; question: string; answer: string };
@@ -26,17 +25,7 @@ const NAMES_PAID_PLAN = /\b(Pro|Studio)\b|cookbook|binder|recipe book/i;
 const HAS_PRICE = /\$⁠?\d/;
 
 describe("cost questions", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.resetModules();
-  });
-
-  it.each(["true", "false"])("name a price whenever the answer names a paid plan (Studio live: %s)", async (studioLive) => {
-    vi.stubEnv("NEXT_PUBLIC_STUDIO_LIVE", studioLive);
-    vi.resetModules();
-    const seo = await import("@/lib/seo");
-    const { SEO_LANDING_PAGES } = await import("@/lib/seoLandingPages");
-
+  it("name a price whenever the answer names a paid plan", () => {
     const faqs: Faq[] = [];
     for (const [name, value] of Object.entries(seo)) collectFaqs(`lib/seo ${name}`, value, faqs);
     for (const page of SEO_LANDING_PAGES) collectFaqs(`/${page.slug}`, page, faqs);

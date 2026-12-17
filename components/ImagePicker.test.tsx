@@ -234,3 +234,60 @@ describe("ImagePicker keeps the cook's uploads", () => {
     expect(tile("upload.jpg")?.getAttribute("aria-pressed")).toBe("false");
   });
 });
+
+/**
+ * A picker whose page needs a plan to take a photo (a cookbook cover without
+ * Studio) asks before the file chooser opens, not after a photo is picked
+ * (Amelia, 2026-12-16: "you shouldn't even be able to add it"). Covers every
+ * way a photo comes in: the Upload tile, the empty-state box and a dropped file.
+ */
+describe("ImagePicker asks before a photo is added", () => {
+  function openPicker(props: { allowAdd: () => boolean; gridImages?: string[]; images?: string[] }) {
+    const onGridChange = vi.fn();
+    render(
+      <ImagePicker
+        current={undefined}
+        images={props.images ?? []}
+        gridImages={props.gridImages ?? []}
+        onSelect={() => {}}
+        onGridChange={onGridChange}
+        openSignal={1}
+        allowAdd={props.allowAdd}
+      />,
+    );
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    return { input, onGridChange };
+  }
+
+  for (const shape of [
+    { name: "the Upload tile", images: ["https://example.com/a.jpg"] },
+    { name: "the empty-state box", images: [] as string[] },
+  ]) {
+    it(`refused: ${shape.name} never opens the file chooser`, () => {
+      const allowAdd = vi.fn(() => false);
+      const { input } = openPicker({ allowAdd, images: shape.images });
+      const opened = fireEvent.click(input);
+      expect(allowAdd).toHaveBeenCalledTimes(1);
+      // `fireEvent` returns false when the default (the chooser) was prevented.
+      expect(opened).toBe(false);
+    });
+  }
+
+  it("allowed: the file chooser opens as before", () => {
+    const allowAdd = vi.fn(() => true);
+    const { input } = openPicker({ allowAdd, images: ["https://example.com/a.jpg"] });
+    expect(fireEvent.click(input)).toBe(true);
+    expect(allowAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it("refused: a dropped file is not added", () => {
+    const allowAdd = vi.fn(() => false);
+    const { onGridChange } = openPicker({ allowAdd });
+    const file = new File(["x"], "a.jpg", { type: "image/jpeg" });
+    const drop = new Event("drop", { bubbles: true, cancelable: true }) as Event & { dataTransfer: unknown };
+    drop.dataTransfer = { types: ["Files"], files: [file] };
+    window.dispatchEvent(drop);
+    expect(allowAdd).toHaveBeenCalled();
+    expect(onGridChange).not.toHaveBeenCalled();
+  });
+});

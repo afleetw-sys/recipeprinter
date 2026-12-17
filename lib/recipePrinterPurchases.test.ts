@@ -347,6 +347,7 @@ describe("proSubscriptionDetails", () => {
 });
 
 describe("computeProLocks — the print page's Pro-gate matrix", () => {
+  const BOUGHT_BOOK = { kind: "book", bought: true } as const;
   const baseArgs = {
     cookbookMode: false,
     template: "classic" as const,
@@ -435,7 +436,7 @@ describe("computeProLocks — the print page's Pro-gate matrix", () => {
     expect(computeProLocks({ ...baseArgs, customerInfo: owner }).proLocked).toBe(false);
   });
 
-  test("any text size but Normal locks Print on cards for a free account, never in a cookbook or for Pro", () => {
+  test("any text size but Normal locks Print on cards for a free account, never in a bought cookbook or for Pro", () => {
     const free = { ...baseArgs, customerInfo: NO_ENTITLEMENTS, template: "document" as const, cardSize: "letter" as const };
     const pro = { ...free, customerInfo: customerWith({ pro: { productIdentifier: "pro_monthly" } }) };
     for (const fontScale of FONT_SCALES) {
@@ -443,7 +444,7 @@ describe("computeProLocks — the print page's Pro-gate matrix", () => {
       const customized = customizedWith({ fontScale });
       expect(computeProLocks({ ...free, customized }).fontScaleLocked, `free at ${fontScale}`).toBe(changed);
       expect(computeProLocks({ ...free, customized }).proLocked, `free at ${fontScale}`).toBe(changed);
-      expect(computeProLocks({ ...free, customized, cookbookMode: true }).proLocked, `cookbook at ${fontScale}`).toBe(false);
+      expect(computeProLocks({ ...free, customized, cookbookMode: true, place: BOUGHT_BOOK }).proLocked, `cookbook at ${fontScale}`).toBe(false);
       expect(computeProLocks({ ...pro, customized }).proLocked, `Pro at ${fontScale}`).toBe(false);
     }
   });
@@ -451,20 +452,20 @@ describe("computeProLocks — the print page's Pro-gate matrix", () => {
   // A photo size other than Normal wore the Pro crown on a free card but was
   // never part of the lock, so it printed without Pro. Every size the panel
   // crowns locks Print, on cards only, and never for Pro.
-  test("any photo size but Normal locks Print on cards for a free account, never in a cookbook or for Pro", () => {
+  test("any photo size but Normal locks Print on cards for a free account, never in a bought cookbook or for Pro", () => {
     const free = { ...baseArgs, customerInfo: NO_ENTITLEMENTS, template: "document" as const, cardSize: "letter" as const };
     const pro = { ...free, customerInfo: customerWith({ pro: { productIdentifier: "pro_monthly" } }) };
     for (const photoScale of PHOTO_SCALES) {
       const changed = photoScale !== 1;
       const customized = customizedWith({ photoScale });
       expect(computeProLocks({ ...free, customized }).proLocked, `free at ${photoScale}`).toBe(changed);
-      expect(computeProLocks({ ...free, customized, cookbookMode: true }).proLocked, `cookbook at ${photoScale}`).toBe(false);
+      expect(computeProLocks({ ...free, customized, cookbookMode: true, place: BOUGHT_BOOK }).proLocked, `cookbook at ${photoScale}`).toBe(false);
       expect(computeProLocks({ ...pro, customized }).proLocked, `Pro at ${photoScale}`).toBe(false);
     }
   });
 
-  test("cookbook mode exempts every lock regardless of entitlement", () => {
-    const locks = computeProLocks({ ...baseArgs, customerInfo: NO_ENTITLEMENTS, cookbookMode: true, recipeCount: 5 });
+  test("a bought cookbook exempts every lock regardless of entitlement", () => {
+    const locks = computeProLocks({ ...baseArgs, customerInfo: NO_ENTITLEMENTS, cookbookMode: true, place: BOUGHT_BOOK, recipeCount: 5 });
     expect(locks.proLocked).toBe(false);
     expect(locks.multiRecipeLocked).toBe(false);
   });
