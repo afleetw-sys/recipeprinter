@@ -14,7 +14,7 @@ import { isRecipeEntry } from "@/lib/bookPages";
 import { buildSections, type ProjectMeta } from "@/lib/project";
 import { assemblePrintProject, PrintLayoutSettings, projectContentFromMeta } from "@/lib/printProjects";
 import { CardExportError, cardDownloadProject, downloadCards } from "@/lib/cardExport";
-import { skippedPhotosMessage } from "@/lib/exportSkippedPhotos";
+import { cookbookSkippedPhotosMessage, skippedPhotosMessage } from "@/lib/exportSkippedPhotos";
 import type { ExportOutput } from "@/types/export";
 import { PRINT_ACTION_LABEL, PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { getCookbookPreset } from "@/lib/cookbookPresets";
@@ -183,6 +183,19 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
         ...(cookbookProjectId ? { cookbookId: cookbookProjectId } : {}),
       });
       track("cookbook_export_download_started", { preset: presetId, role: "pages" });
+      // Photos that could not leave this browser are left out rather than
+      // stopping the book (lib/cookbookPdfExport `materializeBookPhotos`).
+      const skippedMessage = cookbookSkippedPhotosMessage(pages.skippedPhotos);
+      if (skippedMessage && pages.skippedPhotos) {
+        track("cookbook_export_photos_skipped", {
+          preset: presetId,
+          count: pages.skippedPhotos.count,
+          recipeCount: pages.skippedPhotos.recipeTitles.length,
+          reasons: pages.skippedPhotos.reasons.join(","),
+        });
+        setToastTone("info");
+        setToastMessage(skippedMessage);
+      }
       const coverStep = coverStepAfterInterior(getCookbookPreset(presetId), pages.coversInline);
       if (coverStep !== "none") dispatchExport({ type: "cover_awaited", pages });
       // A spiral book's cover is one size, so it follows the interior with

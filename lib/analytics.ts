@@ -808,6 +808,9 @@ type EventProps = {
   /** The download finished, but the renderer could not load these photos and
       left them off their cards (a website refusing our server). */
   card_download_photos_skipped: { output: "pdf" | "png" | "jpg"; count: number };
+  /** A cookbook downloaded without photos that could not leave the browser.
+      `reasons`: the uploads' Storage error codes or error names, comma-joined. */
+  cookbook_export_photos_skipped: { preset: CookbookPresetId; count: number; recipeCount: number; reasons: string };
   /** A card download the cook asked for did not produce a file. `status` is
       the route's answer, absent when the request never got one; `reason` says
       which failure it was (`CardExportFailureReason` in

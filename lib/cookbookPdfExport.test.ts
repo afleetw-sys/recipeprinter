@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  assertExportPhotosAreRemote,
   cookbookExportFailure,
   cookbookPdfFileName,
   coverWrapProject,
@@ -108,22 +107,6 @@ describe("coverWrapProject", () => {
   });
 });
 
-describe("export photo preflight", () => {
-  const project = { id: "book-1", sections: [] } as unknown as import("@/types/recipe").PrintProject;
-
-  it("stops before rendering when even one browser-local photo remains", async () => {
-    await expect(
-      assertExportPhotosAreRemote(project, async () => ["https://cdn.example/a.jpg", "blob:failed"]),
-    ).rejects.toThrow(/couldn't prepare one photo/i);
-  });
-
-  it("accepts a fully remote photo set", async () => {
-    await expect(
-      assertExportPhotosAreRemote(project, async () => ["https://cdn.example/a.jpg"]),
-    ).resolves.toBeUndefined();
-  });
-});
-
 describe("cover-only retry", () => {
   it("requests only the cover from an already prepared interior", async () => {
     const requests: Array<Record<string, unknown>> = [];
@@ -173,6 +156,8 @@ describe("one-file export (no print service)", () => {
     materializeProjectPhotos: async (photos: unknown) => ({ photos }),
     collectProjectPhotoUrls: async () => [],
     dropDeadLocalPhotos: async (book: unknown) => book,
+    mapProjectPhotoUrls: async (book: unknown) => book,
+    localPhotoFailureReason: () => undefined,
     hasAccountSession: () => true,
   }));
 
@@ -270,13 +255,6 @@ describe("cookbook_export_failed classification", () => {
       throw new TypeError("Failed to fetch");
     }));
     expect(await failureOf(() => prepareCookbookCover(pages))).toEqual({ stage: "unexpected", errorName: "TypeError" });
-  });
-
-  it("a photo left in the browser is `photos`", async () => {
-    const project = { id: "book-1", sections: [] } as unknown as import("@/types/recipe").PrintProject;
-    expect(
-      await failureOf(() => assertExportPhotosAreRemote(project, async () => ["blob:failed"])),
-    ).toEqual({ stage: "photos" });
   });
 });
 
@@ -412,5 +390,69 @@ describe("a dropped connection while the book renders", () => {
     route(["drop"], []);
     const lost = await run();
     expect("error" in lost && cookbookExportFailure(lost.error)).toEqual({ stage: "connection" });
+  });
+});
+
+// 2026-12-17: a cook's 248-photo book refused to export, on every press, with
+// "We couldn't prepare 5 photos for export. Check your connection and try
+// again." The same five photos failed to upload each time, so no press could
+// ever work. A photo that cannot leave the browser now leaves the book instead:
+// the cookbook downloads without it, and the cook is told which recipes lost
+// one. Covers every place a photo sits (a recipe's photo, cover art, a
+// collage), and both kinds of local photo (`blob:` and `data:`).
+describe("photos that won't upload", () => {
+  afterEach(() => {
+    vi.doUnmock("@/lib/photoStorage");
+    vi.doUnmock("@/lib/firebase/refreshCredentials");
+  });
+
+  it("are left out of the book rather than stopping the export, and named", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/photoStorage")>("@/lib/photoStorage");
+    vi.doMock("@/lib/firebase/refreshCredentials", () => ({ refreshCredentials: async () => undefined }));
+    // Every upload is refused: the sweep hands back what it was given, which
+    // is what `materializeOrKeep` does when Storage says no.
+    vi.doMock("@/lib/photoStorage", () => ({
+      materializeProjectPhotos: async (photos: unknown) => ({ photos }),
+      collectProjectPhotoUrls: actual.collectProjectPhotoUrls,
+      mapProjectPhotoUrls: actual.mapProjectPhotoUrls,
+      dropDeadLocalPhotos: async (book: unknown) => book,
+      hasAccountSession: () => true,
+      localPhotoFailureReason: () => "storage/unauthorized",
+    }));
+    const requests: Record<string, unknown>[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        requests.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        return new Response(JSON.stringify({ downloadUrl: "https://storage.example/book.pdf", pageCount: 40 }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+    const project = {
+      id: "book-1",
+      cover: { title: "Family Table", imageUrl: "data:image/jpeg;base64,AAAA", gridImages: ["blob:grid", "https://cdn.example/g.jpg"] },
+      sections: [
+        {
+          id: "s1",
+          title: "Mains",
+          items: [
+            { id: "r1", recipe: { title: "Pie", image: "blob:pie" } },
+            { id: "r2", recipe: { title: "Soup", image: "https://cdn.example/soup.jpg" } },
+            { id: "r3", recipe: { title: "Stew", image: "data:image/png;base64,BBBB" } },
+          ],
+        },
+      ],
+      settings: { template: "classic" },
+    } as unknown as import("@/types/recipe").PrintProject;
+
+    const pages = await prepareCookbookPages(project, "us-letter", "book.pdf");
+
+    const sent = JSON.stringify(requests[0]?.project);
+    expect(sent).not.toMatch(/blob:|data:/);
+    expect(sent).toContain("https://cdn.example/soup.jpg");
+    expect(sent).toContain("https://cdn.example/g.jpg");
+    expect(pages.skippedPhotos).toEqual({ count: 4, recipeTitles: ["Pie", "Stew"], reasons: ["storage/unauthorized"] });
   });
 });
