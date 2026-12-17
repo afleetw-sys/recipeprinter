@@ -318,7 +318,7 @@ export function CookbookWelcomeDialog({
         </button>
         <div className="cookbook-tour__pictures" aria-hidden>
           {TOUR_STEPS.map((item, index) => (
-            <div key={item.image.name} className={`cookbook-tour__picture${index === step ? " is-active" : ""}`}>
+            <div key={item.image.name} data-picture={item.image.name} className={`cookbook-tour__picture${index === step ? " is-active" : ""}`}>
               <TourPicture name={item.image.name} first={index === 0} />
             </div>
           ))}

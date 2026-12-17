@@ -82,11 +82,14 @@ export function HomeSubhead() {
 /** Three photo cards for whichever thing the tab makes (lib/homeUseCases.ts).
     No heading: the titles carry it. Each title stays on one line (Amelia,
     2026-12-14): the longest wants about 14 of its own em, so in three
-    columns its size follows the row's width (2.2cqi) below 1.1rem. */
+    columns its size follows the row's width (2.2cqi) below 1.1rem.
+    On a phone they run the full width of the column, not bleeding past it,
+    with more room between the cards (Amelia, 2026-12-16: overwhelming
+    edge to edge and close together). */
 export function HomeHighlights() {
   const { kind } = useHomeKind();
   return (
-    <ul key={kind} className="-mx-3 grid gap-cp-6 [container-type:inline-size] md:grid-cols-3 md:gap-cp-5 lg:mx-0" aria-label="What RecipePrinter does">
+    <ul key={kind} className="grid gap-12 [container-type:inline-size] md:-mx-3 md:grid-cols-3 md:gap-cp-5 lg:mx-0" aria-label="What RecipePrinter does">
       {HOME_HIGHLIGHTS[kind].map(({ title, body, src, alt }) => (
         <li key={title} className="flex flex-col gap-cp-2">
           <div className="relative aspect-[16/9] md:aspect-[4/3] overflow-hidden rounded-2xl bg-line">
@@ -111,7 +114,13 @@ export function HomeHighlights() {
  * `SegmentedControl`'s thumb (components/Controls.tsx); not reused directly
  * because these tabs carry their own padding and dimming.
  */
-export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
+export function HomeKindTabs({ variant = "hero" }: {
+  /** `hero` above the headline; `header` the desktop header's small copy;
+      `bar` the phone's top bar (`HomeKindPhoneTabs`). */
+  variant?: "hero" | "header" | "bar";
+} = {}) {
+  const compact = variant !== "hero";
+  const bar = variant === "bar";
   const { kind, setKind } = useHomeKind();
   const tabListRef = useRef<HTMLDivElement | null>(null);
   const [tabFill, setTabFill] = useState<{ left: number; width: number } | null>(null);
@@ -171,10 +180,14 @@ export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
 
   const tabClass = (selected: boolean) =>
     `relative z-10 flex items-center gap-1 whitespace-nowrap font-bold text-ink transition-opacity duration-200 ease-out ${
-      compact ? "px-cp-1 py-cp-1 text-cp-body" : "px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg"
+      variant === "bar"
+        /* Full height to tap; the label rides up by half the underline's
+           drop so label and line together sit centred on the bar. */
+        ? "h-full pb-[0.55em]"
+        : compact ? "px-cp-1 py-cp-1 text-cp-body" : "px-cp-2 pb-cp-2 pt-cp-1 text-cp-body-lg"
     } ${selected ? "opacity-100" : "opacity-45 hover:opacity-70"}`;
 
-  // In the header (compact), a tab also takes you back up to the hero: the
+  // In a top bar (compact), a tab also takes you back up to the hero: the
   // whole page changes with it, and what changes first is up there.
   const choose = (next: ImportKind) => {
     setKind(next);
@@ -184,23 +197,32 @@ export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
   return (
     <div
       ref={tabListRef}
-      className={`relative isolate mx-auto flex w-fit ${compact ? "gap-cp-3" : "gap-cp-4"}`}
+      className={`relative isolate mx-auto flex w-fit ${variant === "bar" ? "h-full gap-cp-5" : compact ? "gap-cp-3" : "gap-cp-4"}`}
+      /* In the phone's bar, the small size (Amelia, 2026-12-16), shrinking
+         only if the room between the logo and the account runs out: both
+         labels at 1px of type are about 10.8px wide, plus the 20px between
+         them (no padding: the line is the label's width), which no phone of 320px or more does. */
+      style={bar ? { fontSize: "min(var(--cp-fs-small), calc((100cqi - 20px) / 11))" } : undefined}
       role="tablist"
       aria-label="What you're printing"
       data-home-kind-tabs={compact ? undefined : ""}
     >
+      {/* In the phone's bar the line sits just under the label, not at the
+          bar's foot (Amelia, 2026-12-16: closer to the text). */}
       {tabFill && (
         <span
           aria-hidden
-          className={`absolute bottom-0 left-0 z-0 bg-[var(--cp-accent)] transition-[transform,width] duration-200 ease-out ${compact ? "h-[2px]" : "h-[3px]"}`}
+          className={`absolute ${bar ? "top-[calc(50%+0.75em)]" : "bottom-0"} left-0 z-0 bg-[var(--cp-accent)] transition-[transform,width] duration-200 ease-out ${compact ? "h-[2px]" : "h-[3px]"}`}
           style={{ transform: `translateX(${tabFill.left}px)`, width: `${tabFill.width}px` }}
         />
       )}
       <button type="button" role="tab" aria-selected={kind === "cards"} onClick={() => choose("cards")} className={tabClass(kind === "cards")}>
-        Print recipes
+        {variant === "bar" ? "Recipe cards" : "Print recipes"}
       </button>
       <button type="button" role="tab" aria-selected={kind === "cookbook"} onClick={() => choose("cookbook")} onPointerEnter={preloadCookbookDemo} onPointerDown={preloadCookbookDemo} onFocus={preloadCookbookDemo} className={tabClass(kind === "cookbook")}>
-        Make a cookbook
+        {/* In the phone's bar the tabs name the two things (Amelia,
+            2026-12-16): "Recipe cards" and "Cookbook". */}
+        {variant === "bar" ? "Cookbook" : "Make a cookbook"}
       </button>
     </div>
   );
@@ -209,9 +231,8 @@ export function HomeKindTabs({ compact = false }: { compact?: boolean } = {}) {
 /**
  * The same two tabs, small, in the middle of the sticky header once the hero's
  * tabs have scrolled up under it (Amelia, 2026-12-14), so the choice stays in
- * reach further down the page. Desktop only (lg and up): a phone's bar has no
- * room beside the logo and the Upgrade crown, and Amelia wanted it on desktop
- * alone. Same labels as the hero's tabs. Hidden (and out of the
+ * reach further down the page. Desktop only (lg and up): a phone's bar carries
+ * its own, always shown (`HomeKindPhoneTabs`). Same labels as the hero's tabs. Hidden (and out of the
  * tab order) while the hero's own tabs are on screen, so there is only ever
  * one pair to see.
  */
@@ -274,7 +295,22 @@ export function HomeKindHeaderTabs() {
       aria-hidden={!shown || undefined}
       inert={!shown || undefined}
     >
-      <HomeKindTabs compact />
+      <HomeKindTabs variant="header" />
+    </div>
+  );
+}
+
+/**
+ * The tabs in a phone's top bar (Amelia, 2026-12-16), in place of the hero's,
+ * which the phone layout hides. Always there, unlike the desktop header's
+ * copy: a phone has no hero tabs to hand over from. SiteHeader centres this
+ * on the bar at 820px and under (`phoneCenter`); this fills the room it is
+ * given, which sizes the labels.
+ */
+export function HomeKindPhoneTabs() {
+  return (
+    <div className="flex h-full w-full min-w-0 justify-center [container-type:inline-size]">
+      <HomeKindTabs variant="bar" />
     </div>
   );
 }
