@@ -11,8 +11,6 @@ import {
 } from "@/components/seo/LandingFrame";
 import { SeoCapture } from "@/components/seo/SeoCapture";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
-import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
-import { STUDIO_LIVE } from "@/lib/studioProduct";
 import { GiftLinkTracker } from "@/components/seo/GiftLinkTracker";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { giftCardFace, giftCardQrDataUrl } from "@/lib/giftCard";
@@ -319,19 +317,8 @@ export default async function SeoLandingPage({ params }: PageProps) {
         note={page.statusNote}
         asideAlign="center-once"
         asideWidth="narrow"
-        panel={page.heroPanel}
         actions={
-          page.heroPanel ? (
-            // The start, then what a cookbook costs, small, under it.
-            <>
-              {startButton}
-              {STUDIO_LIVE && (
-                <p className="mt-cp-3 text-cp-small leading-relaxed text-ink-soft">
-                  <StudioCookbookPrice variant="line" />
-                </p>
-              )}
-            </>
-          ) : isGuide ? (
+          isGuide ? (
             // No "See how it works" link beside it. On a guide-first page the
             // how-to section is the next thing on the screen, with nothing
             // between it and the hero, so the link scrolled you to something

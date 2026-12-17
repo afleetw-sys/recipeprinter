@@ -131,9 +131,6 @@ export type SeoLandingPage = {
    */
   heroGiftCard?: { to: string; design: "classic" | "heirloom" | "winter" | "christmas" };
   statusNote?: string;
-  /** The hero is one panel: heading, lede, the start button and what a
-      cookbook costs, with no photo (LandingHero's `panel`). */
-  heroPanel?: boolean;
   initialImportMode?: ImportTab;
   /** The capture opens on this app's export as a drop zone, with the other
       sources as quiet text buttons under it (see ImportPanel's own
@@ -3140,7 +3137,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     intent: "Organization SEO",
     startsCookbook: true,
     layout: "guide-first",
-    heroPanel: true,
+    heroImage: "bound-cookbook",
     importSubmitLabel: "Start a cookbook",
     captureHeading: "Start your cookbook",
     title: "How to Print a Cookbook | At Home, Print Shop, Lulu or Blurb",
@@ -3215,6 +3212,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         cta: true,
       },
     ],
+    proofQuoteOnly: true,
     faqHeading: "Questions about printing your own cookbook",
     faqs: [
       {
