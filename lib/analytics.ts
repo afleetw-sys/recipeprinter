@@ -812,6 +812,9 @@ type EventProps = {
       at most ten a page, online only (lib/photoUnavailableReport). `host` only
       for a website's photo. */
   photo_unavailable: { kind: "phone_only" | "inline" | "our_storage" | "website" | "other"; host?: string };
+  /** Photos this page could read but no save managed to upload, after every
+      retry (lib/photoUploadRetry). */
+  photo_upload_gave_up: { count: number };
   /** A cookbook downloaded without photos that could not leave the browser.
       `reasons`: the uploads' Storage error codes or error names, comma-joined. */
   cookbook_export_photos_skipped: { preset: CookbookPresetId; count: number; recipeCount: number; reasons: string };
