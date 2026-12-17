@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppsIcon, ArrowRightIcon, BookIcon, ICON_SIZE, PencilIcon, PrintIcon, UsersIcon } from "@/components/icons";
+import { AppsIcon, ArrowRightIcon, BookIcon, GlobeIcon, ICON_SIZE, PencilIcon, PrintIcon, StorefrontIcon, UsersIcon } from "@/components/icons";
+import { OverviewGrid } from "@/components/seo/OverviewGrid";
 import { Fragment, type ReactNode } from "react";
 import {
   LandingCta,
@@ -11,6 +12,7 @@ import {
 } from "@/components/seo/LandingFrame";
 import { SeoCapture } from "@/components/seo/SeoCapture";
 import { CookbookStartButton } from "@/components/seo/CookbookStartButton";
+import { StudioCookbookPrice } from "@/components/StudioCookbookPrice";
 import { GiftLinkTracker } from "@/components/seo/GiftLinkTracker";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { giftCardFace, giftCardQrDataUrl } from "@/lib/giftCard";
@@ -37,6 +39,7 @@ import {
   seoCaptureProps,
   seoLandingPageMetadata,
   type CookbookGuideIcon,
+  type IconCardIcon,
   type SeoLandingPage,
 } from "@/lib/seoLandingPages";
 import { absoluteUrl, breadcrumbNode, howToNode } from "@/lib/seo";
@@ -72,6 +75,12 @@ const GUIDE_ICONS: Record<CookbookGuideIcon, typeof BookIcon> = {
   pencil: PencilIcon,
   apps: AppsIcon,
   print: PrintIcon,
+};
+
+const ICON_CARD_ICONS: Record<IconCardIcon, typeof BookIcon> = {
+  print: PrintIcon,
+  storefront: StorefrontIcon,
+  globe: GlobeIcon,
 };
 
 function breadcrumbTrail(page: SeoLandingPage): Crumb[] {
@@ -189,9 +198,18 @@ function withLinks(
     if (hit.at < from) continue;
     parts.push(<Fragment key={`run-${from}`}>{wrap(text.slice(from, hit.at))}</Fragment>);
     parts.push(
-      <Link key={hit.href} href={hit.href} className="font-bold text-ink hover:underline">
-        {hit.phrase}
-      </Link>,
+      // Another site (a printer's price calculator) opens in a new tab, the
+      // way the comparison table's sources do.
+      hit.href.startsWith("http") ? (
+        <a key={hit.href} href={hit.href} target="_blank" rel="noopener noreferrer" className="font-bold text-ink hover:underline">
+          {hit.phrase}
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      ) : (
+        <Link key={hit.href} href={hit.href} className="font-bold text-ink hover:underline">
+          {hit.phrase}
+        </Link>
+      ),
     );
     from = hit.at + hit.phrase.length;
   }
@@ -367,6 +385,22 @@ export default async function SeoLandingPage({ params }: PageProps) {
         }
       />
 
+      {/* Short options side by side, each with a glyph (OverviewGrid, as on
+          /how-it-works), straight after the hero. */}
+      {page.iconCards && (
+        <section aria-labelledby="icon-cards-heading">
+          <div id="icon-cards-heading">
+            <SectionHeading>{page.iconCards.heading}</SectionHeading>
+          </div>
+          <div className="mt-cp-5">
+            <OverviewGrid
+              columns={page.iconCards.items.length === 4 ? 4 : page.iconCards.items.length === 2 ? 2 : 3}
+              items={page.iconCards.items.map((item) => ({ icon: ICON_CARD_ICONS[item.icon], title: item.title, body: item.body }))}
+            />
+          </div>
+        </section>
+      )}
+
       {page.answerList && (
         <section aria-labelledby="answer-list-heading">
           <div id="answer-list-heading">
@@ -447,7 +481,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.startsCookbook && !page.proofAfterFeatures && proof}
+      {page.startsCookbook && !page.proofAfterFeatures && !page.proofAfterPlainSections && proof}
 
       {page.howTo && page.howTo.length > 0 && (
         <section aria-labelledby="howto-heading">
@@ -533,19 +567,66 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.plainSections?.map((section, index) => (
-        <section key={section.heading} aria-labelledby={`plain-section-${index}`}>
-          <div id={`plain-section-${index}`}>
-            <SectionHeading>{section.heading}</SectionHeading>
-          </div>
-          <div className="mt-cp-3 flex max-w-[46rem] flex-col gap-cp-3 text-cp-body leading-relaxed text-ink-soft">
-            {section.paragraphs.map((paragraph) => (
-              <p key={paragraph}>{withLinks(paragraph, section.links)}</p>
-            ))}
-          </div>
-          {section.cta && <div className="mt-cp-5">{startButton}</div>}
-        </section>
-      ))}
+      {page.plainSections?.map((section, index) => {
+        // The page's start button, and under it what a cookbook costs.
+        const action = section.cta && (
+          <>
+            {startButton}
+            {section.price && (
+              <p className="mt-cp-3 text-cp-small leading-relaxed text-ink-soft">
+                <StudioCookbookPrice variant="line" />
+              </p>
+            )}
+          </>
+        );
+        // With cards it is a centred pitch: heading and line, three photo
+        // cards (FeatureCards), then the button and price, centred.
+        if (section.cards) {
+          return (
+            <section key={section.heading} aria-labelledby={`plain-section-${index}`}>
+              <div id={`plain-section-${index}`} className="mx-auto max-w-[52rem] text-center">
+                <SectionHeading>{section.heading}</SectionHeading>
+                {section.paragraphs.map((paragraph) => (
+                  <p key={paragraph} className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
+                    {withLinks(paragraph, section.links)}
+                  </p>
+                ))}
+              </div>
+              <div className="mt-cp-6">
+                <FeatureCards items={section.cards} columns={3} />
+              </div>
+              {action && <div className="mt-cp-7 flex flex-col items-center text-center">{action}</div>}
+            </section>
+          );
+        }
+        return (
+          <section key={section.heading} aria-labelledby={`plain-section-${index}`}>
+            <div id={`plain-section-${index}`}>
+              <SectionHeading>{section.heading}</SectionHeading>
+            </div>
+            {section.paragraphs.length > 0 && (
+              <div className="mt-cp-3 flex max-w-[46rem] flex-col gap-cp-3 text-cp-body leading-relaxed text-ink-soft">
+                {section.paragraphs.map((paragraph) => (
+                  <p key={paragraph}>{withLinks(paragraph, section.links)}</p>
+                ))}
+              </div>
+            )}
+            {/* Things to check, not steps: short titled cards with no
+                numbers (OverviewGrid without glyphs). */}
+            {section.items && (
+              <div className="mt-cp-5">
+                <OverviewGrid
+                  columns={section.items.length === 4 ? 4 : section.items.length === 2 ? 2 : 3}
+                  items={section.items}
+                />
+              </div>
+            )}
+            {action && <div className="mt-cp-5">{action}</div>}
+          </section>
+        );
+      })}
+
+      {page.startsCookbook && page.proofAfterPlainSections && proof}
 
       {page.otherWays && (
         <section aria-labelledby="other-ways-heading">
