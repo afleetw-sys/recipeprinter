@@ -23,8 +23,9 @@ export type StudioTool = "cover" | "chapters" | "layout";
  * move to a chapter, Amelia 2026-12-11, a28eff32). What a book already has
  * stays and shows.
  *
- * With Studio not live every book tool is allowed, exactly as today
- * (`canUse` with the flag off), so this is inert until launch.
+ * Studio is live and permanent (2026-12-14), so this decides on every press.
+ * Which plan unlocks a tool is lib/access/plans.ts's answer (`canUse`), never
+ * this file's.
  *
  * `bind` also hands back "Switch to Studio" for a paying Pro member
  * (./planSwitch.ts) and monthly Studio's reminder after a book's download

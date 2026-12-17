@@ -1,0 +1,87 @@
+name: After deploy
+
+# Checks after each production deploy, sized to cost (docs/engineering-roadmap.md,
+# integrity audit release A, row 57):
+#
+# - every deploy: the pages customers land on answer and every script /print
+#   loads is there (scripts/deploy-check.mjs). Plain GETs: no browser, no
+#   analytics, no sign-in, no paid API.
+# - only when the deploy changed their area: the monitor's export and sign-in
+#   checks (scripts/deploy-areas.mjs), started in afleetw-sys/recipeprinter-monitor.
+#   That needs the MONITOR_DISPATCH_TOKEN secret (a fine-grained token with
+#   Actions: write on the monitor repository only); without it this step says
+#   so and passes.
+#
+# The monitor's daily run still checks everything once a day. A failed run
+# emails whoever last edited this file, like the monitor's.
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+  deployments: read
+
+jobs:
+  pages:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/deploy-check.mjs https://www.recipeprinter.com
+
+  areas:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Which checks this deploy needs
+        id: areas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.deployment.sha }}
+          DEPLOYMENT_ID: ${{ github.event.deployment.id }}
+        run: |
+          # The production deploy before this one, by GitHub's deployment list.
+          previous=$(gh api "repos/$REPO/deployments?environment=Production&per_page=30" \
+            --jq "[.[] | select(.id < $DEPLOYMENT_ID and .sha != \"$SHA\")][0].sha // empty")
+          files=""
+          if [ -n "$previous" ]; then
+            files=$(gh api "repos/$REPO/compare/$previous...$SHA" --jq '.files[].filename' 2>/dev/null || true)
+          fi
+          echo "previous deploy: ${previous:-unknown}"
+          # No list (first deploy, a very large compare) means run every check.
+          flows=$(FILES="$files" node --input-type=module -e '
+            import { checksFor } from "./scripts/deploy-areas.mjs";
+            const raw = process.env.FILES.trim();
+            const paths = raw ? raw.split("\n") : null;
+            console.log(checksFor(paths).join(","));
+          ')
+          echo "checks: ${flows:-none}"
+          echo "flows=$flows" >> "$GITHUB_OUTPUT"
+      - name: Start them in the monitor
+        if: steps.areas.outputs.flows != ''
+        env:
+          GH_TOKEN: ${{ secrets.MONITOR_DISPATCH_TOKEN }}
+          FLOWS: ${{ steps.areas.outputs.flows }}
+          SHA: ${{ github.event.deployment.sha }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::MONITOR_DISPATCH_TOKEN isn't set, so $FLOWS waits for the daily run."
+            exit 0
+          fi
+          gh workflow run after-deploy.yml -R afleetw-sys/recipeprinter-monitor \
+            -f flows="$FLOWS" -f deployed="${SHA:0:8}"
+          echo "started: $FLOWS"
