@@ -2602,6 +2602,18 @@
     object-fit: contain;
     padding: var(--cp-space-2);
   }
+  /* On a phone the band is short, so a whole mockup read as a thumbnail:
+     zoom in, the band cropping the backdrop round it
+     (Amelia, 2026-12-18). */
+  @media (max-width: 639.98px) {
+    .pro-dialog-art__image.is-whole {
+      padding: 0;
+      transform: scale(1.45);
+      /* Anchored above the middle, so a tall mockup keeps its top (Add
+         more's button) in the band. */
+      transform-origin: 50% 18%;
+    }
+  }
   /* Plain white dots and arrows over the picture: no pill, disc or shadow
      (Amelia, 2026-11-17). */
   .pro-dialog-art__dots {
