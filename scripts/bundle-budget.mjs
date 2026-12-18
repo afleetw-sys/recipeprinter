@@ -81,9 +81,14 @@ import { gzipSync } from "node:zlib";
  * Production measured 503 on CI; the PR measured /print 505 and /account 281 on CI, about 1.5 kB of
  * copy and the count. A live picture of the cook's recipes was tried and removed (it didn't match
  * the brand), which took about 1 kB back out. Plus 1 kB.
+ *
+ * /print 506 -> 508 on 2026-12-18 for the Add more paywall from Amelia's mockup (PR 610): Pro's
+ * list inside its plan option on a phone (PlanPicker details, kept beside the computer's list
+ * under the plans), Add more's own Pro lines and Studio's line, and the phone picture's zoom.
+ * CI measured 507. Plus 1 kB.
  */
 const BUDGETS_KB = {
-  "/print/page": 506,
+  "/print/page": 508,
   "/projects/page": 282,
   "/page": 238,
   "/account/page": 282,
