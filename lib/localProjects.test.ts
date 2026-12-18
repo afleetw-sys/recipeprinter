@@ -359,3 +359,89 @@ describe("a filed book keeps the date it was first filed", () => {
     expect(loadLocalProject("book-a")?.createdAt).toBe(1_000);
   });
 });
+
+/* Going home files the open project here and starts a new one, but only once
+   it is filed: a project that can't be written is kept rather than lost
+   (components/PrinterWorkspace.tsx). The shelf lives in the same localStorage
+   as everything else, and it is what fills it: up to forty whole projects,
+   and one Paprika library is megabytes on its own. Once it was full, every
+   filing failed, every visit home kept the old project, and the next import
+   landed in it (Amelia, 2026-12-18: a paid account's new recipe joined the
+   last project's). Free accounts hid it, because /print starts a free
+   import's deck fresh; the project id still carried over. */
+describe("filing on a device the shelf has filled", () => {
+  /** localStorage with a browser's quota: a write that doesn't fit throws. */
+  class QuotaStorage extends MemoryStorage {
+    constructor(private readonly limit: number) {
+      super();
+    }
+    used(except?: string) {
+      let total = 0;
+      for (let i = 0; i < this.length; i++) {
+        const key = this.key(i)!;
+        if (key !== except) total += key.length + (this.getItem(key)?.length ?? 0);
+      }
+      return total;
+    }
+    setItem(key: string, value: string) {
+      if (this.used(key) + key.length + value.length > this.limit) throw new DOMException("full", "QuotaExceededError");
+      super.setItem(key, value);
+    }
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const recipes = (prefix: string, count: number) =>
+    Array.from({ length: count }, (_, i) => recipeItem(`${prefix}-r${i}`, `${prefix} recipe ${i} ${"x".repeat(400)}`));
+
+  it("still files the project, making room by dropping the oldest filed copies", () => {
+    for (const kind of ["cards", "cookbook"] as const) {
+      for (const paid of [false, true]) {
+        const label = `${kind}, ${paid ? "paid" : "free"}`;
+        const storage = new QuotaStorage(60_000);
+        Object.defineProperty(globalThis, "window", { configurable: true, value: { localStorage: storage } });
+        vi.useFakeTimers();
+        // Older projects filed on earlier visits, until there's no room for
+        // another. A paid account's include a book it bought.
+        let filed = 0;
+        let step = 0;
+        while (storage.used() + step < 60_000) {
+          const at = filed + 1;
+          vi.setSystemTime(at * 1_000);
+          const id = `older-${at}`;
+          if (paid && at === 2) markCookbookProjectUnlockedLocal(id);
+          const before = storage.used();
+          expect(fileProjectLocally(recipes(id, 4), cookbookMeta({ projectId: id, cover: undefined, sections: [] }))).toBe(id);
+          step = storage.used() - before;
+          filed = at;
+        }
+        expect(filed, label).toBeGreaterThan(3);
+        // And whatever else the site keeps, up to the brim.
+        storage.setItem("other", "x".repeat(60_000 - storage.used() - 2_000));
+
+        // The project open when the cook goes home.
+        vi.setSystemTime(100_000);
+        const id = `open-${kind}`;
+        if (paid && kind === "cookbook") markCookbookProjectUnlockedLocal(id);
+        const meta = kind === "cookbook"
+          ? cookbookMeta({ projectId: id, sections: [] })
+          : { projectId: id, sections: [] };
+        const open = recipes(id, 5);
+
+        expect(fileProjectLocally(open, meta), label).toBe(id);
+        const shelved = loadLocalProject(id);
+        expect(shelved?.sections.flatMap((section) => section.items).map((item) => item.id), label).toEqual(
+          open.map((item) => item.id),
+        );
+        // Room came from the oldest copies, never a book somebody paid for
+        // while an unpaid one could go instead.
+        const ids = loadLocalProjects().map((entry) => entry.id);
+        expect(ids, label).toContain(`older-${filed}`);
+        expect(ids, label).not.toContain("older-1");
+        if (paid) expect(ids, label).toContain("older-2");
+      }
+    }
+  });
+});
