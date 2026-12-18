@@ -26,11 +26,11 @@ export function layoutChange(choice: RecipeLayoutChoice): Pick<ResolvedThemeLook
 }
 
 /**
- * What Auto did, for the line under the Layout tiles. Auto used to say only
- * "Automatic" while most recipes came out stacked, so switching between it
- * and Stacked changed nothing on the page and read as broken (a customer
- * switched eight times, 2026-12-18). The line says which way the recipes
- * went and why, so Auto never looks like it isn't working.
+ * What Auto did with the recipes on screen. Auto's tile pictures what most of
+ * them got, so picking it never shows one layout and prints the other: it
+ * used to picture side by side while most recipes came out stacked, and
+ * switching between it and Stacked changed nothing on the page (a customer
+ * switched eight times, 2026-12-18).
  */
 export type AutoLayoutOutcome =
   /** Every recipe fits on one page, side by side. */

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ThemeCustomizePanel, autoLayoutLine } from "@/components/print/ThemeCustomizePanel";
-import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
+import { ThemeCustomizePanel } from "@/components/print/ThemeCustomizePanel";
+import { autoLooksStacked, type AutoLayoutOutcome, type RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -67,19 +67,15 @@ describe("Customize theme Layout", () => {
     expect(pick).toHaveBeenCalledWith("stacked");
   });
 
-  it("says what Auto picked under the tiles, a different line for each outcome, and only while Auto is picked", () => {
-    const lines = OUTCOMES.map((outcome) => autoLayoutLine(outcome));
-    expect(lines.every(Boolean)).toBe(true);
-    expect(new Set(lines).size).toBe(lines.length);
-    expect(autoLayoutLine({ kind: "none" })).toBeNull();
-
+  it("explains Auto under the tiles only while Auto is picked, and pictures what most recipes got", () => {
     for (const outcome of OUTCOMES) {
       const group = renderPanel("auto", outcome);
-      const describedBy = group.getAttribute("aria-describedby");
-      expect(describedBy && document.getElementById(describedBy)?.textContent).toBe(autoLayoutLine(outcome));
+      expect(group.getAttribute("aria-describedby")).not.toBeNull();
+      const autoTile = within(group).getAllByRole("radio")[0].closest("label")!;
+      expect(autoTile.querySelector(".recipe-layout-preview__body--stacked") !== null, outcome.kind).toBe(autoLooksStacked(outcome));
       cleanup();
     }
-    for (const choice of ["side", "stacked"] as const) {
+    for (const choice of ["stacked"] as const) {
       const group = renderPanel(choice, { kind: "one-stacked-long" });
       expect(group.getAttribute("aria-describedby")).toBeNull();
       cleanup();

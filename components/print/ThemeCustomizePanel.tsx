@@ -314,27 +314,11 @@ const LAYOUT_OPTIONS: { id: RecipeLayoutChoice; label: string }[] = [
   { id: "stacked", label: "Stacked" },
 ];
 
-/** The line under the tiles while Auto is picked: which way the recipes on
-    screen went and why (lib/recipeLayoutChoice.ts `AutoLayoutOutcome`). */
-export function autoLayoutLine(outcome: AutoLayoutOutcome): string | null {
-  const rule = "Auto puts a recipe side by side when it fits on one page and has no notes.";
-  switch (outcome.kind) {
-    case "all-side":
-      return outcome.count === 1
-        ? "This recipe fits on one page, so it's side by side."
-        : "Every recipe fits on one page, so they're side by side.";
-    case "one-stacked-long":
-      return "This recipe doesn't fit on one page side by side, so it's stacked.";
-    case "one-stacked-notes":
-      return "This recipe has notes, so it's stacked.";
-    case "all-stacked":
-      return `All ${outcome.count} recipes are stacked. ${rule}`;
-    case "mixed":
-      return `${outcome.side} side by side, ${outcome.stacked} stacked. ${rule}`;
-    case "none":
-      return null;
-  }
-}
+/** The line under the tiles while Auto is picked. One line for one recipe
+    or many (Amelia, 2026-12-18): Auto used to say only "Automatic" while most
+    recipes came out stacked, which read as broken. What each recipe got is
+    on its page, and Auto's tile pictures what most of them got. */
+export const AUTO_LAYOUT_LINE = "We pick the layout that works best for each recipe, based on how long it is.";
 
 function LayoutControl({
   value,
@@ -349,7 +333,7 @@ function LayoutControl({
   proMarked: boolean;
 }) {
   const name = useId();
-  const line = value === "auto" ? autoLayoutLine(autoLayout) : null;
+  const line = value === "auto" ? AUTO_LAYOUT_LINE : null;
   return (
     <div className="recipe-config-section">
       <div className="recipe-text-size__head">
