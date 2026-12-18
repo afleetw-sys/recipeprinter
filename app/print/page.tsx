@@ -1008,7 +1008,7 @@ function PrintPage() {
   const moveProjectItem = projectMeta.moveItem;
   const { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, projectContentPending } = useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject });
   // Pro checkout from the dialog, the Add more choice and a resumed sign-in (features/upgrade).
-  const { switchToStudio, studioDone, studioWelcome } = studioGate.bind({ access, cookbookMode, bookId: cookbookProjectId ?? null, openUpgrade: openProUpgradeDialog, cookPilotUser, customerInfo: effectiveCustomerInfo.customerInfo, closeDialog: () => setShowProUpgradeDialog(false), showErrorToast });
+  const { switchToStudio, studioDone, studioWelcome, studioAddonOffered } = studioGate.bind({ access, cookbookMode, bookId: cookbookProjectId ?? null, openUpgrade: openProUpgradeDialog, cookPilotUser, customerInfo: effectiveCustomerInfo.customerInfo, closeDialog: () => setShowProUpgradeDialog(false), showErrorToast });
   const continueProCheckout = useProCheckout({ purchaseProAndContinue, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, cookPilotUser, autosaveEnabledForCurrentMode, handleSaveProject, handlePrint });
 
 
@@ -1511,7 +1511,7 @@ function PrintPage() {
         onConfirmDeleteSectionRecipes={confirmDeleteWithSectionRecipes}
       />
       <CookbookWelcomePane {...{ cookbookPrice, partner: isPartner && !partnerAllowanceUsed, studio: studioWelcome, recipeCount, cookbookMode, cookbookProjectId, cookPilotUser, cookPilotAuthReady, savedRecipesSource, recipeChoiceAnchorPresent, bookCapOpen: bookCapDialog !== null, showProUpgradeDialog }} />
-      <ProUpgradePane {...{ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, proUpgradeTrigger, takeFreeWay, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio }} />
+      <ProUpgradePane {...{ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, proUpgradeTrigger, takeFreeWay, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio, studioAddonOffered }} />
       <CookbookReadyDialogs {...{ giftCreditPrompt, answerGiftCreditPrompt, exportCookbookAs, downloadCookbookCover, activePreset, studioDone }} />
       {/* More than three recipes in a book nobody has signed in to keep: point
           at the avatar once, dismissable. Not over a dialog or the build. */}

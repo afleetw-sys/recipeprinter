@@ -55,7 +55,7 @@ export type ProDeclineReason =
  *  happen (see lib/premiumTemplates.ts), but old PostHog data stays readable
  *  under that value. New purchases are "pro" or "cookbook". A gift bought for
  *  someone else is the product it gives, flagged `gift` (lib/giftProduct.ts). */
-type PurchasedProduct = "premium_template" | "cookbook" | "pro" | "studio";
+type PurchasedProduct = "premium_template" | "cookbook" | "pro" | "studio" | "studio_addon";
 
 /** The Pro-only capability a Free user ran into. Named narrowly enough to be
  *  useful in a funnel ("which feature drives upgrades") without carrying any
@@ -593,7 +593,8 @@ type EventProps = {
       side and nothing was toggled. `surface`: where, when not the dialog. */
   pro_continue_clicked: {
     cycle: "monthly" | "annual";
-    plan?: "pro" | "studio";
+    /** "studio_addon": Studio added to Pro Annual (lib/studioAddon.ts). */
+    plan?: "pro" | "studio" | "studio_addon";
     switchPlan?: boolean;
     led?: "pro" | "studio";
     surface?: "pricing_page";

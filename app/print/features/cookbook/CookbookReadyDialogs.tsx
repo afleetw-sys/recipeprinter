@@ -27,6 +27,8 @@ export interface CookbookReadyDialogsProps {
   studioDone: {
     open: boolean;
     busy: boolean;
+    /** Studio added to Pro Annual (lib/studioAddon.ts). */
+    addon?: boolean;
     downloaded: () => void;
     readyClosed: () => void;
     choose: (choice: StudioDoneChoice) => void;
@@ -106,7 +108,7 @@ export function CookbookReadyDialogs({ giftCreditPrompt, answerGiftCreditPrompt,
           window.open(url, "_blank", "noopener,noreferrer");
         }}
       />
-      <StudioDoneReminder open={studioDone.open} busy={studioDone.busy} onChoose={studioDone.choose} />
+      <StudioDoneReminder open={studioDone.open} busy={studioDone.busy} addon={studioDone.addon} onChoose={studioDone.choose} />
     </>
   );
 }

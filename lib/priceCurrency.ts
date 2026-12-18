@@ -93,6 +93,38 @@ function amountsFor(currency: PriceCurrency): Record<PricedProduct, number> {
   };
 }
 
+/**
+ * Studio added to Pro Annual (lib/studioAddon.ts), a month, in main units.
+ * Kept out of `PricedProduct` on purpose: the live sheet is all or nothing, so
+ * a product only some accounts can buy must never be able to blank it. USD is
+ * Amelia's $5 (2026-12-18). The rest are PROPOSED, at about Studio Monthly
+ * less Pro Monthly in each currency, and change to whatever she sets in the
+ * RevenueCat dashboard.
+ */
+const STUDIO_ADDON_DASHBOARD_PRICES: Record<PriceCurrency, number> = {
+  USD: 5,
+  CAD: 7.49,
+  GBP: 3.99,
+  EUR: 4.49,
+  AUD: 7.49,
+  NZD: 9.49,
+  CNY: 34.99,
+  JPY: 850,
+  HKD: 39.99,
+  SGD: 6.69,
+  PLN: 20.49,
+  CHF: 4.39,
+  BRL: 25.99,
+};
+
+/** The add-on's price in hundredths of `currency`, or null for a currency the
+    table doesn't have (checkout then states it). */
+export function studioAddonAmountFor(currency: string): number | null {
+  return currency in STUDIO_ADDON_DASHBOARD_PRICES
+    ? Math.round(STUDIO_ADDON_DASHBOARD_PRICES[currency as PriceCurrency] * 100)
+    : null;
+}
+
 /** The built-in table's amounts for a currency RevenueCat answered in, when
     the table has it. */
 export function tableAmountsFor(currency: string): Record<PricedProduct, number> | null {
