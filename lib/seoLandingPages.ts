@@ -2855,7 +2855,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "make-your-own-cookbook",
-    contentUpdated: "2026-11-12",
+    contentUpdated: "2026-12-18",
     copyReviewed: "2026-10-06",
     imagesReviewed: "2026-10-06",
     primaryKeyword: "make your own cookbook",
@@ -2875,17 +2875,21 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     shortLabel: "Your own cookbook",
     intent: "Organization SEO",
     startsCookbook: true,
-    // A how-to search: the guide comes before the button.
-    layout: "guide-first",
+    // The hero is the button and its free-preview line (capture-first);
+    // the how-to guide follows straight after it.
+    layout: "capture-first",
+    // The card guide-first pages show, kept when the layout changed.
+    heroCardKey: "pesto",
     heroImage: "printed-cookbook",
     heroImageAlt: "A homemade cookbook open to a recipe page beside a full-page photo of the finished dish.",
     importSubmitLabel: "Start a cookbook",
+    importHint: "Preview your cookbook for free.",
     title: "How to Make Your Own Cookbook, Step by Step | RecipePrinter",
     description:
-      "A step-by-step guide to making your own cookbook: choosing the recipes, organizing chapters, adding a dedication and family stories, and getting it printed.",
+      "Learn how to make your own cookbook from recipes you already have. RecipePrinter automatically imports your recipes and designs your cookbook for you.",
     h1: "How to make your own cookbook",
     lede:
-      "A little planning makes a cookbook much easier to finish. This guide walks through choosing your recipes, organizing them into chapters, adding the personal touches, and getting the book printed. RecipePrinter takes care of the layout along the way.",
+      "All you need are your favorite recipes. RecipePrinter automatically brings them together into a cookbook you can personalize and print, taking care of everything from the recipe layouts to the table of contents.",
     howToHeading: "Make your cookbook in four steps",
     howTo: [
       {
