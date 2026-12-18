@@ -162,7 +162,7 @@ function PrintPage() {
     themeLooks, setThemeLooks, themeLook, brandHidden, artRootStyle,
     applySaved: applySavedSettings,
   } = bookSettings;
-  const { fontScale, photoScale, artScale, accent, posterColor, utensil, stacked, titleFont, textFont } = themeLook;
+  const { fontScale, photoScale, artScale, accent, posterColor, utensil, stacked, sideBySide, titleFont, textFont } = themeLook;
   const accentRoot = accentRootProps(accent, template);
   // A font under the pointer in Customize theme's Fonts lists, worn by the
   // pages only while it's there. Drawn on the root and nowhere else: it saves
@@ -475,7 +475,7 @@ function PrintPage() {
     template,
     fontScale,
     photoScale, artScale,
-    stacked,
+    stacked, sideBySide,
     fieldSwitches,
     titleFont,
     textFont,
@@ -929,7 +929,7 @@ function PrintPage() {
       recipeCount,
       customized: cardsCustomized, place,
     });
-  const { upgradePlan, upgradeOffer, upgradeGeneral, revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopyFor, openImageLimitPaywall, imageLimitFailedIdRef, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, fontScale, elementTextSized, photoScale, artScale, pickTemplate, currentPlan: planOf(owned), inCookbook: cookbookMode });
+  const { upgradePlan, upgradeOffer, upgradeGeneral, revertToFree, setProUpgradeTrigger, openProUpgradeDialogRef, openProUpgradeDialog, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, showProUpgradeDialog, proUpgradeDialogCopyFor, openImageLimitPaywall, imageLimitFailedIdRef, handleProSignInRequired } = useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, multiRecipeLocked, accent, posterColor, utensil, stacked, sideBySide, fontScale, elementTextSized, photoScale, artScale, pickTemplate, currentPlan: planOf(owned), inCookbook: cookbookMode });
 
   // A free, non-cookbook account can never hold more than one recipe — see
   // "several_recipes" in lib/access/plans.ts (nothing to preview or
@@ -1464,7 +1464,7 @@ function PrintPage() {
 
         <DeckPane {...{ renderPhoneSaveControl, historyControls, renderProUpgradeButton, access, singleRecipePrintView, cookbookView, previewMeasuring, previewDims, spreadWidth, stackSpreads, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, twoPerSheetOffered, setBookShowSourceUrl, fieldSwitches, setFieldShown, recipeHasPhoto, cookbookMode, photoStyle, singleRecipeOnly, sheets, navItems, spreads, sections, navIndexForSheet, firstNavIndexBySheet, activeNavIndex, activeNavItem, activeRecipeItem, focusedSheet, focusSheetInSpread, canvasSide, setCanvasSide, deckScale, deckZoom, requestDeleteNavItem, missingBookPages, addBookPage, togglePagesPanel, pagesPanelOpen, closePagesPanel, goToPageSlide, bookRoom, bookStatusLine, bookCapReached, recipeCount, hasGiftCredit, addBlankPage, itemIdsForSection, buyBookThenAdd, openAddRecipeBelow, requestDeleteSection, openChapterPhoneMenu, sectionForNavItem, renameSectionEverywhere, removeRecipesFromChapter, moveRecipesToSection, makeSectionFromSelection, setPendingDelete, addStructureSection, moveRecipeToSection, moveRecipeToNewSection, openPhotoDialog, stepDeckZoom, setDeckZoom, deckRef, slideRefs, goToSlide, showEmptyFields, toggleShowEmptyFields, restoreHeadings, addField, activeInlineEdit, editingSectionId, setEditingSectionId, editingSectionTitle, newSectionTitleId, setEditingSectionTitle, editSectionTitle, commitSectionEdit, startSectionEdit, coverSideFromNavItem, coverForSide, defaultCover, setCoverForSide, coverPhotoCandidates, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, bookSectionImages, renderCoverPhotoControl, renderImagePagePhotoControl, deckPendingImports, replacingRecipe, printDifferentRecipe, activeImportId, selectImport, failedImports, tryAnotherImportWay, importsUnlimited, openProUpgradeDialog, openImageLimitPaywall, cardDeckDrawn }} />
 
-        <ConfigPane {...{ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, stacked, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderPageSettings }} />
+        <ConfigPane {...{ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderPageSettings }} />
 
         <MobileToolbar {...{ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", handleDownloadCards }} />
 

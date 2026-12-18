@@ -1,5 +1,6 @@
 "use client";
 
+import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { Access } from "@/lib/access/plans";
 import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { ChevronLeftIcon, ICON_SIZE, XIcon } from "@/components/icons";
@@ -45,8 +46,11 @@ interface PrintConfigPanelProps {
   setPosterColor: (value: number | null) => void;
   utensil: SupperUtensil | null;
   setUtensil: (value: SupperUtensil | null) => void;
-  stacked: boolean;
-  setStacked: (value: boolean) => void;
+  /** Customize theme's Layout (lib/recipeLayoutChoice.ts), and what Auto
+      picked for the recipes on screen. */
+  recipeLayout: RecipeLayoutChoice;
+  setRecipeLayout: (choice: RecipeLayoutChoice) => void;
+  autoLayout: AutoLayoutOutcome;
   background: boolean;
   setBackground: (value: boolean) => void;
   titleFont: ThemeFont | null;
@@ -125,8 +129,9 @@ export function PrintConfigPanel({
   setPosterColor,
   utensil,
   setUtensil,
-  stacked,
-  setStacked,
+  recipeLayout,
+  setRecipeLayout,
+  autoLayout,
   background,
   setBackground,
   titleFont,
@@ -277,8 +282,9 @@ export function PrintConfigPanel({
             setPosterColor={setPosterColor}
             utensil={utensil}
             setUtensil={setUtensil}
-            stacked={stacked}
-            setStacked={setStacked}
+            recipeLayout={recipeLayout}
+            setRecipeLayout={setRecipeLayout}
+            autoLayout={autoLayout}
             background={background}
             setBackground={setBackground}
             titleFont={titleFont}

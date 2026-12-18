@@ -32,6 +32,10 @@ interface Run {
   scale: number;
   font: FontScale;
   book: boolean;
+  /** Customize theme's Side by side layout, which carries its columns onto
+      later pages instead of stacking: every text size on cards, and the
+      extremes on cookbook pages. */
+  side?: boolean;
 }
 
 const EXTREMES: FontScale[] = [FONT_SCALES[0], DEFAULT_FONT_SCALE, FONT_SCALES[FONT_SCALES.length - 1]];
@@ -39,6 +43,8 @@ const RUNS: Run[] = [
   ...FONT_SCALES.map((font) => ({ scale: 1, font, book: false })),
   ...[0.47, 1.4].flatMap((scale) => EXTREMES.map((font) => ({ scale, font, book: false }))),
   ...FONT_SCALES.map((font) => ({ scale: 1, font, book: true })),
+  ...FONT_SCALES.map((font) => ({ scale: 1, font, book: false, side: true })),
+  ...EXTREMES.map((font) => ({ scale: 1, font, book: true, side: true })),
 ];
 
 interface HarnessReport {
@@ -47,6 +53,7 @@ interface HarnessReport {
   renderScale: number;
   fontScales: number[];
   book: boolean;
+  sideBySide: boolean;
   summary: Record<string, number>;
   inv1Failures: { id: string; overflowPx: number }[];
   structuralFailures: { id: string; incomplete: boolean; emptyFace: boolean; outOfOrder: boolean }[];
@@ -57,16 +64,16 @@ const report = (page: import("@playwright/test").Page) =>
   page.evaluate(() => {
     const harness = (window as unknown as { __layoutHarness?: HarnessReport }).__layoutHarness;
     if (!harness) return null;
-    const { complete, envHealthy, renderScale, fontScales, book, summary, inv1Failures, structuralFailures, timedOut } =
+    const { complete, envHealthy, renderScale, fontScales, book, sideBySide, summary, inv1Failures, structuralFailures, timedOut } =
       harness;
-    return { complete, envHealthy, renderScale, fontScales, book, summary, inv1Failures, structuralFailures, timedOut };
+    return { complete, envHealthy, renderScale, fontScales, book, sideBySide, summary, inv1Failures, structuralFailures, timedOut };
   });
 
-for (const { scale, font, book } of RUNS) {
-  const what = book ? "cookbook page" : "card";
+for (const { scale, font, book, side = false } of RUNS) {
+  const what = `${book ? "cookbook page" : "card"}${side ? " side by side" : ""}`;
   test(`every recipe fits its ${what} at text size ${font}, rendered at ${scale}×`, async ({ page }, testInfo) => {
     test.setTimeout(20 * 60_000);
-    await page.goto(`/print/harness?scale=${scale}&font=${font}${book ? "&book=1" : ""}`);
+    await page.goto(`/print/harness?scale=${scale}&font=${font}${book ? "&book=1" : ""}${side ? "&layout=side" : ""}`);
 
     // The harness refuses to run when print.css hasn't applied, because every
     // face would then measure as fitting and the sweep would pass on nothing.
@@ -75,6 +82,7 @@ for (const { scale, font, book } of RUNS) {
     // A typo'd or dropped parameter would sweep Normal cards and pass.
     expect((await report(page))?.fontScales).toEqual([font]);
     expect((await report(page))?.book).toBe(book);
+    expect((await report(page))?.sideBySide).toBe(side);
 
     await page.getByRole("button", { name: "Run all" }).click();
     await expect
@@ -82,7 +90,7 @@ for (const { scale, font, book } of RUNS) {
       .toBe(true);
 
     const result = (await report(page))!;
-    await testInfo.attach(`layout-${book ? "book-" : ""}f${font}-${scale}x.json`, {
+    await testInfo.attach(`layout-${book ? "book-" : ""}${side ? "side-" : ""}f${font}-${scale}x.json`, {
       body: JSON.stringify(result, null, 2),
       contentType: "application/json",
     });

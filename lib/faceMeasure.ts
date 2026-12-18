@@ -14,7 +14,14 @@ export const INSTRUCTION_ITEM_SELECTOR = ".recipe-card__method li";
 export const TAIL_ITEM_SELECTOR = ".recipe-card__tail-item";
 
 export function blankStackedFace(): RecipeFace {
-  return { ingredients: [], instructions: [], layout: "stacked" };
+  return blankFace("stacked");
+}
+
+/** An empty face in this layout: where the measurer moves lines that don't fit
+    onto a face that doesn't exist yet. A side-by-side recipe's next page stays
+    side by side. */
+export function blankFace(layout: RecipeFace["layout"]): RecipeFace {
+  return { ingredients: [], instructions: [], layout };
 }
 
 export function isEmptyFace(face: RecipeFace): boolean {
@@ -134,15 +141,33 @@ function screenScale(el: HTMLElement): number {
 
 export function colsOverflowPx(cardEl: HTMLElement): number {
   const cols = cardEl.querySelector<HTMLElement>(".recipe-card__cols");
-  const footer = cardEl.querySelector<HTMLElement>(".recipe-card__footer");
   if (!cols) return 0;
-  const colsTop = cols.getBoundingClientRect().top;
+  return overflowWithinPx(cardEl, cols, cols.getBoundingClientRect().top);
+}
+
+/**
+ * One column's own overflow: how far the lowest line of the ingredients (or
+ * the steps) runs past the card's limit, read exactly as `colsOverflowPx`
+ * reads the whole face. Side by side, the two columns end at different
+ * heights, and the measurer has to know which one is over (and how much room
+ * the shorter one has) to move the right lines. 0 when the face has no such
+ * column; negative is that column's slack.
+ */
+export function sectionOverflowPx(cardEl: HTMLElement, sectionSelector: ".recipe-card__ingredients" | ".recipe-card__method"): number {
+  const cols = cardEl.querySelector<HTMLElement>(".recipe-card__cols");
+  const section = realContentElements(cardEl, sectionSelector)[0];
+  if (!cols || !section) return 0;
+  return overflowWithinPx(cardEl, section, cols.getBoundingClientRect().top);
+}
+
+function overflowWithinPx(cardEl: HTMLElement, root: HTMLElement, colsTop: number): number {
+  const footer = cardEl.querySelector<HTMLElement>(".recipe-card__footer");
   const corner = keepOutCorner(cardEl);
   let contentBottom = colsTop;
   // How far the lowest line reaching into the keep-out corner runs past the
   // corner's top (it only matters when positive).
   let cornerOverrun = Number.NEGATIVE_INFINITY;
-  for (const leaf of realContentElements(cols, CONTENT_LEAF_SELECTOR)) {
+  for (const leaf of realContentElements(root, CONTENT_LEAF_SELECTOR)) {
     const rect = leaf.getBoundingClientRect();
     contentBottom = Math.max(contentBottom, rect.bottom);
     if (corner && rect.right > corner.left && rect.left < corner.right && rect.bottom > corner.top) {

@@ -81,9 +81,13 @@ import { gzipSync } from "node:zlib";
  * Production measured 503 on CI; the PR measured /print 505 and /account 281 on CI, about 1.5 kB of
  * copy and the count. A live picture of the cook's recipes was tried and removed (it didn't match
  * the brand), which took about 1 kB back out. Plus 1 kB.
+ *
+ * /print 506 -> 509 on 2026-12-18: production already measured 508 (0acd132b, after PRs 598-609),
+ * so every PR failed. PR 611 (Auto's layout line, Side by side readers) measured the same build
+ * plus 0.04 kB, compared against a production build with this script's sum. Plus 1 kB.
  */
 const BUDGETS_KB = {
-  "/print/page": 506,
+  "/print/page": 509,
   "/projects/page": 282,
   "/page": 238,
   "/account/page": 282,

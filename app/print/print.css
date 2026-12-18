@@ -4262,7 +4262,14 @@ textarea.recipe-page-fields__input {
    tiles, two across, each a page with a title bar and the ingredients
    (tinted) beside or above the steps. */
 .recipe-layout-style {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* What Auto picked, under the tiles (ThemeCustomizePanel `autoLayoutLine`). */
+.recipe-layout-style__line {
+  margin: 8px 0 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+  line-height: 1.4;
 }
 .recipe-layout-preview__page {
   width: 40px;
