@@ -27,7 +27,7 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { swapRef, cancelSwap } = useAddTargetStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { showAddRecipeDialog, setShowAddRecipeDialog, setAddDialogFrom, setAddingFirstRecipe, setAddDialogPrimarySource, setSwapDialogOpen, addingFirstRecipe, swapDialogOpen, addDialogPrimarySource, addDialogFrom } = useAddDialogStore();
+  const { showAddRecipeDialog, setShowAddRecipeDialog, setAddDialogFrom, setSwapDialogOpen, swapDialogOpen, addDialogFrom } = useAddDialogStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const queue = useQueueStore();
   const projectMeta = useProjectMetaStore();
@@ -41,15 +41,12 @@ export function AddRecipePane({ savedRecipesSource, armSwap, multiRecipeAddLocke
         onClose={() => {
           setShowAddRecipeDialog(false);
           setAddDialogFrom("new");
-          setAddingFirstRecipe(false);
-          setAddDialogPrimarySource(null);
           setSwapDialogOpen(false);
           // Closed without adding anything: the swap never happened.
           if (swapRef.current && !swapRef.current.baseline) cancelSwap();
         }}
-        title={addingFirstRecipe ? "Add your first recipe" : swapDialogOpen ? "Print a different recipe" : undefined}
-        replacing={swapDialogOpen && !addingFirstRecipe}
-        primarySource={swapDialogOpen ? undefined : addDialogPrimarySource ?? undefined}
+        title={swapDialogOpen ? "Print a different recipe" : undefined}
+        replacing={swapDialogOpen}
         items={queue.items}
         onAddUrl={(url) => {
           armSwap();

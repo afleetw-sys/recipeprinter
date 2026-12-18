@@ -242,7 +242,7 @@ export type SeoLandingPage = {
       Either one left out keeps the section's default. */
   giveWaysImages?: { make?: string; gift?: string };
   /** Added to /print by every "start a cookbook" button on a `startsCookbook`
-      page, e.g. `?add=paprika` to open the new book's Add recipes on the
+      page, e.g. `?add=paprika` for the new book's welcome to end on the
       Paprika export (see app/print/page.tsx). */
   cookbookStartQuery?: string;
   /** Replaces the first of the three "Why RecipePrinter" reasons on a
@@ -3571,8 +3571,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroImage: "cookbook-cover-wide",
     importSubmitLabel: "Start a cookbook",
     importHint: "Preview your cookbook for free.",
-    // Every start button opens the new book's Add recipes on the Paprika
-    // export, with no other app in it.
+    // Every start button's new book gets the usual welcome, its last step
+    // open on the Paprika export with no other app in it.
     cookbookStartQuery: "?add=paprika",
     proofQuoteOnly: true,
     proofAfterFeatures: true,
