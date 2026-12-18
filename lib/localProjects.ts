@@ -171,7 +171,39 @@ export function saveLocalProject(project: PrintProject): boolean {
   // "filed" would be a lie the caller then acts on by clearing the original.
   if (!next[project.id]) return false;
 
-  return writeAll(next);
+  if (writeAll(next)) return true;
+  return writeWithRoomFor(project.id, next);
+}
+
+/**
+ * The write didn't fit: make room by dropping filed copies, oldest first,
+ * until it does.
+ *
+ * The shelf shares localStorage with everything else on the origin and is what
+ * fills it: forty whole projects, and one Paprika library runs to megabytes.
+ * Once it was full every filing failed, so going home kept the open project
+ * (the homepage keeps what it can't file), and the next import landed in it
+ * (2026-12-18). The cap above already drops the oldest copy to make room for
+ * the newest, and a full device is the same choice. Copies holding something
+ * that exists nowhere else go last: a book somebody bought, and edits the
+ * account never received.
+ *
+ * Nothing is dropped unless a write succeeds: a failed write leaves the stored
+ * shelf as it was. Still false when the project doesn't fit on its own.
+ */
+function writeWithRoomFor(projectId: string, map: LocalProjectMap): boolean {
+  const precious = (entry: PrintProject) =>
+    isCookbookProjectUnlocked(entry.id) || Number(entry.revision ?? 0) > 0;
+  const droppable = byNewest(Object.values(map))
+    .filter((entry) => entry.id !== projectId)
+    .reverse()
+    .sort((a, b) => Number(precious(a)) - Number(precious(b)));
+  const next: LocalProjectMap = { ...map };
+  for (const entry of droppable) {
+    delete next[entry.id];
+    if (writeAll(next)) return true;
+  }
+  return false;
 }
 
 export function loadLocalProjects(): PrintProject[] {
