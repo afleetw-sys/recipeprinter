@@ -295,6 +295,9 @@ export interface ProDialogImage {
   /** A mockup on a flat colour is shown whole on that colour, since cropping
       it to the panel cuts off half of what it shows; a photo fills. */
   backdrop?: string;
+  /** How far the zoomed mockup sits down the phone's short band, when its
+      top would otherwise crowd the band's edge (Amelia, 2026-12-18). */
+  phoneShift?: string;
 }
 
 /** The flat colour the dialog's mockups are drawn on: they show whole on
@@ -318,6 +321,8 @@ export const PRO_DIALOG_IMAGES = {
   several: {
     src: "/images/dialog-several-recipes-flat.jpg",
     backdrop: DIALOG_BACKDROP,
+    // Room above the Add more button; the list runs off the bottom instead.
+    phoneShift: "18px",
     alt: "A list of recipes in one print, each with its photo, under an Add more recipes button",
     width: 1600,
     height: 2400,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE } from "@/components/icons";
 import type { ProDialogImage } from "@/lib/proUpgradeCopy";
@@ -23,7 +23,11 @@ export function ProDialogArt({ images, className }: { images: ProDialogImage[]; 
         <div
           key={image.src}
           className={i === index ? "pro-dialog-art__slide is-active" : "pro-dialog-art__slide"}
-          style={image.backdrop ? { background: image.backdrop } : undefined}
+          style={
+            image.backdrop
+              ? ({ background: image.backdrop, "--pro-art-phone-shift": image.phoneShift } as CSSProperties)
+              : undefined
+          }
           aria-hidden={i === index ? undefined : true}
         >
           <Image
