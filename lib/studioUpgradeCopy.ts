@@ -138,6 +138,14 @@ export const PLAN_CANCEL_NOTE = {
   annual: "Cancel any time from Settings. Your plan stays on to the end of the year you've paid for.",
 } as const;
 
+/** The fine print under an upgrade dialog's plan options (Amelia,
+    2026-12-18, from her Add more mockup): one short line, either period. */
+export const PLAN_PICK_CANCEL_NOTE = "Cancel anytime in Settings.";
+
+/** Studio's one line inside its plan option, under Pro's list (Amelia,
+    2026-12-18): what it adds over the Pro option above it. */
+export const STUDIO_PICK_LINE = "Everything in Pro, plus the full cookbook designer.";
+
 /** Monthly Studio's fine print where Studio is sold alone, at a cookbook
     tool (not its download): the promise in full. Kept out of plan
     comparisons, which use PLAN_CANCEL_NOTE. */

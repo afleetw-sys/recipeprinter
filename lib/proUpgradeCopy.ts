@@ -3,6 +3,7 @@ import {
   COOKBOOK_DISCOUNT_BENEFIT,
   NO_BRANDING_BENEFIT,
   PRO_BENEFIT_BY_REASON,
+  PRO_ADD_MORE_BENEFITS,
   PRO_BENEFITS,
   UNLIMITED_IMPORTS_BENEFIT,
 } from "@/lib/planBenefits";
@@ -155,7 +156,7 @@ function lockTitle(reason: ProLockReason, trigger: string, detail: ProLockDetail
       return `${verb} this as a 4×6 recipe card`;
     case "multi_recipe": {
       if (trigger === "add_more_recipes")
-        return printedOneAtATimeShown(detail) ? "Print the rest all at once" : "Add them all and print once";
+        return printedOneAtATimeShown(detail) ? "Print the rest all at once" : "Print all your recipes at once";
       const count = detail.recipes?.length ?? 0;
       return count > 1 ? `${verb} all ${count} recipes at once` : `${verb} all your recipes at once`;
     }
@@ -193,7 +194,7 @@ function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail)
         const printed = printedOneAtATimeShown(detail);
         return printed
           ? `You've printed ${printed} recipes one at a time today. With Pro, add the rest and print them together.${orSwap}`
-          : `Free prints one recipe at a time. Pro adds as many as you like, so your whole stack prints together.${orSwap}`;
+          : `Add more recipes to your print instead of importing and printing each one separately.${orSwap}`;
       }
       return `The free plan prints one recipe at a time. Get Pro to ${verb} them all together.`;
     case "font_size": {
@@ -228,7 +229,7 @@ function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail)
 function lockFreeWay(reasons: ProLockReason[], trigger: string, detail: ProLockDetail): ProFreeWay | undefined {
   if (reasons.length === 0) return undefined;
   if (reasons.includes("multi_recipe")) {
-    if (trigger === "add_more_recipes") return detail.swappable ? { kind: "swap", label: "Or change this recipe instead" } : undefined;
+    if (trigger === "add_more_recipes") return detail.swappable ? { kind: "swap", label: "Or replace current recipe instead" } : undefined;
     return detail.soloable ? { kind: "solo", label: `Or ${lockVerb(trigger)} just this recipe on its own` } : undefined;
   }
   if (!detail.revertable) return undefined;
@@ -374,6 +375,9 @@ export interface ProUpgradeCopy {
   listHeading: string;
   /** The picture beside the pitch; with several, the cook steps through them. */
   images: ProDialogImage[];
+  /** Pro's lines inside its plan option, where they differ from the
+      dialog's usual four (PRO_BENEFITS_SHORT). */
+  proBenefits?: readonly string[];
   /** The body only says how to get the feature (or how to skip it), which a
       dialog showing the plans and the free way already says: it's left out
       there (Amelia, 2026-12-10: lighter dialogs). */
@@ -513,7 +517,9 @@ export function proUpgradeCopy(
           freeWay ? "." : `, or change those back to ${verb} free.`
         }`,
     freeWay,
-    bodyRestatesOffer: Boolean(single),
+    // Add more's line says what Pro saves them, not how to get it, so it
+    // shows beside the plans (Amelia's mockup, 2026-12-18).
+    bodyRestatesOffer: Boolean(single) && trigger !== "add_more_recipes",
     benefits,
     ...splitBenefits(benefits.filter((benefit) => triggered.has(benefit)), alreadySaid),
     ctaLabel:
@@ -526,6 +532,8 @@ export function proUpgradeCopy(
             : "Get Pro and continue",
     listHeading: single ? ALSO_GET : PRO_INCLUDES,
     images: reasons.map((reason) => IMAGE_BY_REASON[reason]).filter((image, i, all) => all.indexOf(image) === i),
+    // Pro's three lines for what Add more was doing (Amelia, 2026-12-18).
+    ...(trigger === "add_more_recipes" ? { proBenefits: PRO_ADD_MORE_BENEFITS } : {}),
   };
 }
 
