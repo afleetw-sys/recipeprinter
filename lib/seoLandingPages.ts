@@ -2881,6 +2881,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // The card guide-first pages show, kept when the layout changed.
     heroCardKey: "pesto",
     heroImage: "printed-cookbook",
+    proofQuoteOnly: true,
     heroImageAlt: "A homemade cookbook open to a recipe page beside a full-page photo of the finished dish.",
     importSubmitLabel: "Start a cookbook",
     importHint: "Preview your cookbook for free.",
