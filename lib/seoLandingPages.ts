@@ -2886,10 +2886,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importHint: "Preview your cookbook for free.",
     title: "How to Make Your Own Cookbook, Step by Step | RecipePrinter",
     description:
-      "Learn how to make your own cookbook from recipes you already have. RecipePrinter automatically imports your recipes and designs your cookbook for you.",
+      "Learn how to make your own cookbook, from choosing recipes to organizing chapters and printing your book. RecipePrinter takes care of the design for you.",
     h1: "How to make your own cookbook",
     lede:
-      "All you need are your favorite recipes. RecipePrinter automatically brings them together into a cookbook you can personalize and print, taking care of everything from the recipe layouts to the table of contents.",
+      "Making your own cookbook is easier than you might think. Start with the recipes you've collected over the years and let RecipePrinter put your cookbook together for you, ready to personalize and print.",
     howToHeading: "Make your cookbook in four steps",
     howTo: [
       {
