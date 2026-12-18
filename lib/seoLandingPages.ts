@@ -258,6 +258,9 @@ export type SeoLandingPage = {
   /** Show the customer quote (or proof block) straight after the plain
       sections, for a page whose last plain section is its pitch. */
   proofAfterPlainSections?: boolean;
+  /** Show the customer quote (or proof block) straight after the how-to
+      steps. */
+  proofAfterHowTo?: boolean;
   /** Short options side by side straight after the hero, each with a glyph
       (components/seo/OverviewGrid): "Where to print your cookbook". */
   iconCards?: { heading: string; items: { icon: IconCardIcon; title: string; body: string }[] };
@@ -2882,6 +2885,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     heroCardKey: "pesto",
     heroImage: "printed-cookbook",
     proofQuoteOnly: true,
+    proofAfterHowTo: true,
     heroImageAlt: "A homemade cookbook open to a recipe page beside a full-page photo of the finished dish.",
     importSubmitLabel: "Start a cookbook",
     importHint: "Preview your cookbook for free.",
@@ -2891,23 +2895,23 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     h1: "How to make your own cookbook",
     lede:
       "Making your own cookbook is easier than you might think. Start with the recipes you've collected over the years and let RecipePrinter put your cookbook together for you, ready to personalize and print.",
-    howToHeading: "Make your cookbook in four steps",
+    howToHeading: "How to make your own cookbook",
     howTo: [
       {
-        name: "Choose your recipes",
-        text: "Pick the recipes you make and want to keep, and gather them from wherever they live: websites, screenshots, handwritten cards, or recipe apps.",
+        name: "Gather your recipes",
+        text: "Start with your favorite recipes from websites, handwritten cards, screenshots or recipe apps. RecipePrinter automatically imports and formats them for you.",
       },
       {
-        name: "Plan your chapters",
-        text: "Group the recipes in a way that suits the book, by course, season, holiday, or the person each recipe came from.",
+        name: "Organize your cookbook",
+        text: "Group your recipes into chapters. RecipePrinter creates your table of contents and keeps your page numbers up to date.",
       },
       {
-        name: "Add the personal touches",
-        text: "Write a dedication, add a note to the recipes that have a story, and choose a cover photo that sets the tone.",
+        name: "Make it personal",
+        text: "Choose a design, create your own cover and add personal photos, notes or a dedication.",
       },
       {
-        name: "Get it printed",
-        text: "Download the PDF when it's ready, then make copies at home or have a print shop bind it into a book.",
+        name: "Get your cookbook printed",
+        text: "Download your finished cookbook as a PDF and print it at home or have it professionally printed.",
       },
     ],
     featureSections: [
