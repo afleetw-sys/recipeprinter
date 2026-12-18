@@ -66,6 +66,7 @@ export function revertProChoices({
     posterColor: null,
     utensil: null,
     stacked: false,
+    sideBySide: false,
     titleFont: null,
     textFont: null,
   };

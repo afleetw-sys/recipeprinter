@@ -82,13 +82,17 @@ import { gzipSync } from "node:zlib";
  * copy and the count. A live picture of the cook's recipes was tried and removed (it didn't match
  * the brand), which took about 1 kB back out. Plus 1 kB.
  *
- * /print 506 -> 508 on 2026-12-18 for the Add more paywall from Amelia's mockup (PR 610): Pro's
+ * /print 506 -> 509 on 2026-12-18: production already measured 508 (0acd132b, after PRs 598-609),
+ * so every PR failed. PR 611 (Auto's layout line, Side by side readers) measured the same build
+ * plus 0.04 kB, compared against a production build with this script's sum. Plus 1 kB.
+ *
+ * /print 509 -> 510 on 2026-12-18 for the Add more paywall from Amelia's mockup (PR 610): Pro's
  * list inside its plan option on a phone (PlanPicker details, kept beside the computer's list
  * under the plans), Add more's own Pro lines and Studio's line, and the phone picture's zoom.
- * CI measured 507. Plus 1 kB.
+ * About 1 kB on top of 611's production. Plus 1 kB.
  */
 const BUDGETS_KB = {
-  "/print/page": 508,
+  "/print/page": 510,
   "/projects/page": 282,
   "/page": 238,
   "/account/page": 282,

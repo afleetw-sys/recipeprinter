@@ -258,6 +258,7 @@ const CUSTOMIZED_PART: Record<string, string> = {
   "band color": "one band color",
   utensil: "one utensil",
   layout: "the stacked layout",
+  "side by side": "the side-by-side layout",
   "text size": "a custom text size",
   "photo size": "a custom photo size",
 };
