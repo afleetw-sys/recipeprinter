@@ -58,12 +58,14 @@ const OUTCOMES: AutoLayoutOutcome[] = [
 ];
 
 describe("Customize theme Layout", () => {
-  it("offers Auto and Stacked, and picks the one pressed", () => {
+  it("offers Auto, Side by side and Stacked, and picks the one pressed", () => {
     const pick = vi.fn();
     const group = renderPanel("auto", { kind: "none" }, pick);
     const radios = within(group).getAllByRole("radio");
-    expect(radios).toHaveLength(2);
+    expect(radios).toHaveLength(3);
     fireEvent.click(radios[1]);
+    expect(pick).toHaveBeenCalledWith("side");
+    fireEvent.click(radios[2]);
     expect(pick).toHaveBeenCalledWith("stacked");
   });
 
@@ -75,7 +77,7 @@ describe("Customize theme Layout", () => {
       expect(autoTile.querySelector(".recipe-layout-preview__body--stacked") !== null, outcome.kind).toBe(autoLooksStacked(outcome));
       cleanup();
     }
-    for (const choice of ["stacked"] as const) {
+    for (const choice of ["side", "stacked"] as const) {
       const group = renderPanel(choice, { kind: "one-stacked-long" });
       expect(group.getAttribute("aria-describedby")).toBeNull();
       cleanup();
