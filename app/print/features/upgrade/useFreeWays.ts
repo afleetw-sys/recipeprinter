@@ -15,7 +15,7 @@ import { forgetProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import { openCookbookExample } from "@/components/print/BookDesigner";
 import { hasLocalHistory } from "@/lib/localRecipeHistory";
 import { IMPORT_LIMIT_TRIGGER, type ProFreeWay, type ProLockDetail, type ProUpgradeCopy } from "@/lib/proUpgradeCopy";
-import { bookOrStudioCopy, STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
+import { bookOrStudioCopy, isBookOrStudioTrigger, STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 import { useChangeRecipeTipStore, usePageDialogsStore, usePrintJobStore } from "@/app/print/state/stores";
 
 export function useFreeWays({
@@ -33,8 +33,10 @@ export function useFreeWays({
   jobSaved,
   cookbookMode,
   bookOrStudio = false,
+  startedThisBook = true,
   bookPrice = "",
   buyThisBook,
+  keepThisBook,
   reuseRecipes,
 }: {
   /** Add more's Change recipe (useCookbookInstead). */
@@ -52,13 +54,19 @@ export function useFreeWays({
   /** This job is saved in Projects (and in this mode), so leaving it loses nothing. */
   jobSaved: boolean;
   cookbookMode: boolean;
-  /** A book started before Studio, not bought: Download's Studio dialog also
-      sells this book once (lib/access/plans downloadOffer). */
+  /** A book that can still be bought once, not bought (lib/access/plans
+      downloadOffer "book_or_studio"): Download's Studio dialog, and the
+      design tools' (a book started after Studio by a cook who started one
+      before), also sell this book once. */
   bookOrStudio?: boolean;
+  /** This book itself was started before Studio, for the dialog's words. */
+  startedThisBook?: boolean;
   /** The visitor's cookbook price, for that choice's words. */
   bookPrice?: string;
   /** Buys this book once and downloads it (usePrintActions). */
   buyThisBook?: () => void;
+  /** Buys this book once and stays on it, from a design tool (useImportGates). */
+  keepThisBook?: () => void;
   /** The import limit's way on: Your recipes, past the paywall (useAddFlow). */
   reuseRecipes?: () => void;
 }) {
@@ -77,7 +85,7 @@ export function useFreeWays({
     forgetProUpgradeIntent();
     setShowProUpgradeDialog(false);
     setCookbookInsteadOpen(null);
-    if (way.kind === "buy_book") buyThisBook?.();
+    if (way.kind === "buy_book") (from === STUDIO_TRIGGERS.download ? buyThisBook : keepThisBook)?.();
     else if (way.kind === "reuse") reuseRecipes?.();
     else if (way.kind === "example") openCookbookExample();
     else if (way.kind === "swap") {
@@ -104,8 +112,11 @@ export function useFreeWays({
     exampleBook: trigger === IMPORT_LIMIT_TRIGGER && cookbookMode && !(signedIn || hasLocalHistory()),
   });
 
+  const sellsBookHere = trigger === STUDIO_TRIGGERS.download ? Boolean(buyThisBook) : Boolean(keepThisBook);
   const proUpgradeDialogCopy =
-    bookOrStudio && buyThisBook && trigger === STUDIO_TRIGGERS.download ? bookOrStudioCopy(bookPrice) : lockCopy;
+    bookOrStudio && sellsBookHere && isBookOrStudioTrigger(trigger)
+      ? bookOrStudioCopy(bookPrice, { trigger, startedThisBook })
+      : lockCopy;
 
   return { takeFreeWay, proUpgradeDialogCopy };
 }
