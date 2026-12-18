@@ -16,12 +16,13 @@ import {
   INSTRUCTION_ITEM_SELECTOR,
   OVERFLOW_TOLERANCE_PX,
   TAIL_ITEM_SELECTOR,
-  blankStackedFace,
+  blankFace,
   colsOverflowPx,
   faceMeasureDetail,
   isEmptyFace,
   labelHeightPx,
   realItemHeights,
+  sectionOverflowPx,
 } from "@/lib/faceMeasure";
 import { fontScaleVars, type FontScale } from "@/lib/fontScale";
 import { photoScaleVars, type PhotoScale } from "@/lib/photoScale";
@@ -174,6 +175,41 @@ function prependItems(
   return { ...face, ingredients: [...(items as Recipe["ingredients"]), ...face.ingredients] };
 }
 
+/**
+ * Side by side, the ingredients column ran past the bottom of a face that
+ * also holds steps. Ingredients always finish before steps start (the flow
+ * pop and pull rely on), so the steps can't stay here beside ingredients that
+ * continue: the ingredients that don't fit and every step on this face move
+ * on together, and this face keeps the ingredients that fit. Null when the
+ * ingredients column isn't the one that's over.
+ */
+function moveIngredientOverflow(
+  face: RecipeFace,
+  nextFace: RecipeFace,
+  cardEl: HTMLElement,
+): { shrunk: RecipeFace; grown: RecipeFace } | null {
+  if (face.layout !== "standard" || face.ingredients.length === 0 || face.instructions.length === 0) return null;
+  const overflowPx = sectionOverflowPx(cardEl, ".recipe-card__ingredients");
+  if (overflowPx <= OVERFLOW_TOLERANCE_PX) return null;
+  const heights = realItemHeights(cardEl, INGREDIENT_ITEM_SELECTOR);
+  let cleared = 0;
+  let popCount = 0;
+  for (let i = heights.length - 1; i >= 0 && cleared < overflowPx; i--) {
+    cleared += heights[i] || 0;
+    popCount += 1;
+  }
+  popCount = Math.min(face.ingredients.length, Math.max(1, popCount));
+  const kept = face.ingredients.length - popCount;
+  return {
+    shrunk: { ...face, ingredients: face.ingredients.slice(0, kept), instructions: [] },
+    grown: prependItems(
+      prependItems(nextFace, "instructions", face.instructions),
+      "ingredients",
+      face.ingredients.slice(kept),
+    ),
+  };
+}
+
 // How many of `items` (front-to-back) fit within `slackPx`, using each
 // item's own real height rather than an average.
 function takeLeadingItems<T>(items: T[], slackPx: number, heights: number[]): T[] {
@@ -283,6 +319,7 @@ export function RecipeFaceMeasurer({
   floorScale,
   photoScale,
   forceStacked = false,
+  sideBySide = false,
   tail,
   onSettled,
 }: {
@@ -315,6 +352,10 @@ export function RecipeFaceMeasurer({
   photoScale?: PhotoScale;
   /** Customize theme's Stacked layout: never start side by side. */
   forceStacked?: boolean;
+  /** Customize theme's Side by side layout: keep the columns on every face.
+      A face that doesn't fit moves lines on to the next face, side by side
+      too, instead of the recipe starting over stacked. */
+  sideBySide?: boolean;
   /** What prints after the steps (lib/recipeFields.ts `tailFields`). */
   tail?: string[];
   onSettled: (pages: RecipeFace[]) => void;
@@ -329,9 +370,10 @@ export function RecipeFaceMeasurer({
         template,
         fontScale: budgetScale ?? fontScale,
         forceStacked,
+        sideBySide,
         tail: tailKey ? tailKey.split(",") : undefined,
       }).pages,
-    [recipe, size, template, hasPhoto, showSourceUrl, fontScale, budgetScale, forceStacked, tailKey],
+    [recipe, size, template, hasPhoto, showSourceUrl, fontScale, budgetScale, forceStacked, sideBySide, tailKey],
   );
 
   const [pages, setPages] = useState<RecipeFace[]>(initialPages);
@@ -518,7 +560,7 @@ export function RecipeFaceMeasurer({
       // A side-by-side front whose lines fit and whose tail doesn't keeps its
       // columns: the tail moves on (the pop below) rather than the recipe
       // starting over stacked.
-      if (page.layout === "standard" && !page.tail?.length) {
+      if (page.layout === "standard" && !page.tail?.length && !sideBySide) {
         // The side-by-side front doesn't actually fit after all. Start over
         // with the stacked layout the rest of the split logic already uses
         // whenever anything spills past the front, instead of trying to
@@ -576,7 +618,7 @@ export function RecipeFaceMeasurer({
           const popped = popTrailingItems(page, overflowPx, cardEl);
           if (popped) {
             next[i] = { ...popped.shrunk, contentScale: undefined };
-            next[i + 1] = prependItems(next[i + 1] ?? blankStackedFace(), popped.kind, popped.items);
+            next[i + 1] = prependItems(next[i + 1] ?? blankFace(page.layout), popped.kind, popped.items);
             changed = true;
             continue;
           }
@@ -599,11 +641,24 @@ export function RecipeFaceMeasurer({
         continue;
       }
 
+      // Side by side with notes underneath, the notes go first (the pop
+      // below); without, if it's the ingredients column that's over, they and
+      // the steps beside them move on together.
+      if (sideBySide && !page.tail?.length) {
+        const moved = moveIngredientOverflow(page, next[i + 1] ?? blankFace(page.layout), cardEl);
+        if (moved) {
+          next[i] = moved.shrunk;
+          next[i + 1] = moved.grown;
+          changed = true;
+          continue;
+        }
+      }
+
       const popped = popTrailingItems(page, overflowPx, cardEl);
       if (!popped) continue;
 
       next[i] = popped.shrunk;
-      const nextFace = next[i + 1] ?? blankStackedFace();
+      const nextFace = next[i + 1] ?? blankFace(page.layout);
       next[i + 1] = prependItems(nextFace, popped.kind, popped.items);
       changed = true;
     }
@@ -616,6 +671,7 @@ export function RecipeFaceMeasurer({
           template,
           fontScale: budgetScale ?? fontScale,
           forceStacked: true,
+          sideBySide,
           tail: tailKey ? tailKey.split(",") : undefined,
         }).pages,
       );
@@ -635,8 +691,13 @@ export function RecipeFaceMeasurer({
     // same-pass mutation whose real height hasn't been rendered yet.
     if (!changed) {
       for (let i = 0; i < next.length - 1; i++) {
-        if (next[i].layout === "standard") continue;
+        const sideFace = sideBySide && next[i].layout === "standard";
+        if (next[i].layout === "standard" && !sideFace) continue;
         if (isEmptyFace(next[i + 1])) continue;
+        // A side-by-side face of ingredients alone prints them across the
+        // page; a step pulled onto it would turn it into two columns, which
+        // its measured slack knows nothing about.
+        if (sideFace && next[i].instructions.length === 0 && next[i].ingredients.length > 0 && next[i + 1].ingredients.length === 0) continue;
 
         const cardEl = cardRefs.current[i];
         const nextCardEl = cardRefs.current[i + 1];
@@ -652,7 +713,14 @@ export function RecipeFaceMeasurer({
         // under-filled face pull the next line up. (Banning the pull outright
         // also stopped the cycle, but it stranded content on later faces and
         // left cards half empty.)
-        const slackPx = -colsOverflowPx(cardEl) - OVERFLOW_TOLERANCE_PX - PULL_HYSTERESIS_PX;
+        // Side by side, steps are pulled into the steps column, so its own
+        // room counts, not the (often longer) ingredients beside it. Notes run
+        // under both columns, so with notes the whole face's room counts.
+        const overflowForPull =
+          sideFace && next[i].ingredients.length > 0 && next[i].instructions.length > 0 && !next[i].tail?.length
+            ? sectionOverflowPx(cardEl, ".recipe-card__method")
+            : colsOverflowPx(cardEl);
+        const slackPx = -overflowForPull - OVERFLOW_TOLERANCE_PX - PULL_HYSTERESIS_PX;
         if (slackPx <= 0) continue;
 
         const pulled = pullLeadingItems(next[i], next[i + 1], slackPx, nextCardEl);

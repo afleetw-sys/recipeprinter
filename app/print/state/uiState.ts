@@ -18,17 +18,6 @@ export function useAddDialogState() {
   const [addDialogFrom, setAddDialogFrom] = useState<"new" | "book">("new");
   /** The Add dialog is open for Swap recipe (its title, and its library picks one). */
   const [swapDialogOpen, setSwapDialogOpen] = useState(false);
-  /** Opened from the cookbook welcome's "Start adding recipes": titled for the
-      first recipe. Set by that button only, not by "the book is empty", so a
-      pick from a recipe app (which adds without closing) can't retitle the
-      sheet under the cook. */
-  const [addingFirstRecipe, setAddingFirstRecipe] = useState(false);
-  /** The Add dialog opens on this app's export alone, until it next closes
-      (see the page's `arrivalAddSource`). */
-  const [addDialogPrimarySource, setAddDialogPrimarySource] = useState<"paprika" | null>(null);
-  /** Set by the scaffold, which runs in a timer; the effect that opens the
-      dialog reads this render's gates rather than the timer's stale ones. */
-  const [openAddOnArrival, setOpenAddOnArrival] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const addMenuRef = useRef<HTMLDivElement | null>(null);
   return {
@@ -38,12 +27,6 @@ export function useAddDialogState() {
     setAddDialogFrom,
     swapDialogOpen,
     setSwapDialogOpen,
-    addingFirstRecipe,
-    setAddingFirstRecipe,
-    addDialogPrimarySource,
-    setAddDialogPrimarySource,
-    openAddOnArrival,
-    setOpenAddOnArrival,
     addMenuOpen,
     setAddMenuOpen,
     addMenuRef,
@@ -54,6 +37,10 @@ export function useAddDialogState() {
 export function usePageDialogsState() {
   const [showDonateDialog, setShowDonateDialog] = useState(false);
   const [showCookbookOfferDialog, setShowCookbookOfferDialog] = useState(false);
+  /** The welcome's last step opens on this app's export (see the page's
+      `arrivalAddSource`); null for the usual import tabs. Set with each new
+      book's welcome. */
+  const [welcomeAddSource, setWelcomeAddSource] = useState<"paprika" | null>(null);
   const [showCookbookPrintDialog, setShowCookbookPrintDialog] = useState(false);
   // True only when the cookbook print dialog was reached via a fresh purchase
   // (not a re-export), so it can lead with a one-time "your cookbook is ready"
@@ -93,6 +80,8 @@ export function usePageDialogsState() {
     setShowDonateDialog,
     showCookbookOfferDialog,
     setShowCookbookOfferDialog,
+    welcomeAddSource,
+    setWelcomeAddSource,
     showCookbookPrintDialog,
     setShowCookbookPrintDialog,
     cookbookJustPurchased,

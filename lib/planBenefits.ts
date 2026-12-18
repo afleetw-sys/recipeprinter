@@ -81,6 +81,16 @@ export const PRO_BENEFITS_SHORT = [
   UNLIMITED_IMPORTS_BENEFIT,
 ];
 
+/** Pro in three lines inside its plan option on the Add more paywall, the
+    one a free cook meets adding a second recipe (Amelia, 2026-12-18, from
+    her mockup): printing several together first, since that's what they
+    just pressed. */
+export const PRO_ADD_MORE_BENEFITS = [
+  "Print multiple recipes together",
+  "Unlimited recipe imports",
+  "Access all premium themes",
+];
+
 // ── Studio ──────────────────────────────────────────────────────────────────
 
 export const STUDIO_INCLUDES_PRO_BENEFIT = "Everything in Pro";

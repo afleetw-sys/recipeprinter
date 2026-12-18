@@ -8,6 +8,7 @@
  * history still restores. What a saved project's settings become is
  * lib/book/settings.ts.
  */
+import { layoutChange, type RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import { useCallback, useMemo, useState } from "react";
 import { usePromoCreditSetting } from "@/lib/promoCredit";
 import { settingsFromSaved, type BookSettings } from "@/lib/book/settings";
@@ -61,7 +62,7 @@ export function useBookSettings(params: { get(name: string): string | null }) {
   const setAccent = useCallback((value: AccentColor | null) => setLook({ accent: value }), [setLook]);
   const setPosterColor = useCallback((value: number | null) => setLook({ posterColor: value }), [setLook]);
   const setUtensil = useCallback((value: SupperUtensil | null) => setLook({ utensil: value }), [setLook]);
-  const setStacked = useCallback((value: boolean) => setLook({ stacked: value }), [setLook]);
+  const setRecipeLayout = useCallback((choice: RecipeLayoutChoice) => setLook(layoutChange(choice)), [setLook]);
   const setBackground = useCallback((value: boolean) => setLook({ background: value }), [setLook]);
   const setTitleFont = useCallback((value: ThemeFont | null) => setLook({ titleFont: value }), [setLook]);
   const setTextFont = useCallback((value: ThemeFont | null) => setLook({ textFont: value }), [setLook]);
@@ -98,7 +99,7 @@ export function useBookSettings(params: { get(name: string): string | null }) {
     artRootStyle: artScaleVars(themeLook.artScale),
     brandHidden, setBrandHidden,
     promoCreditOffered, setPromoCreditOffered, promoCreditSetting, setPromoCreditSetting,
-    setFontScale, setArtScale, setPhotoScale, setAccent, setPosterColor, setUtensil, setStacked, setBackground, setTitleFont, setTextFont, resetThemeLook,
+    setFontScale, setArtScale, setPhotoScale, setAccent, setPosterColor, setUtensil, setRecipeLayout, setBackground, setTitleFont, setTextFont, resetThemeLook,
     applySaved,
   };
 }
