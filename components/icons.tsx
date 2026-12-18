@@ -376,12 +376,14 @@ export const CloudCheckIcon = (p: IconProps) => (
   </Base>
 );
 
-// Not saved yet: the same open cloud with an arrow coming down through it.
-export const CloudDownloadIcon = (p: IconProps) => (
+// Not saved yet: the same open cloud with an arrow going UP into it, to put
+// the project in Projects. The arrow pointed down until 2026-12-18, Lucide's
+// cloud-download, and people who wanted a file pressed it as Download.
+export const CloudUploadIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M4.39 15.27A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.44 8.28" />
     <path d="M12 13v8" />
-    <path d="M8 17l4 4 4-4" />
+    <path d="M8 17l4-4 4 4" />
   </Base>
 );
 
