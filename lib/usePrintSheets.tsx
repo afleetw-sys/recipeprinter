@@ -533,6 +533,9 @@ interface UsePrintSheetsOptions {
   /** Customize theme's Stacked layout (lib/themeLooks.ts): ingredients above
       the steps on every recipe, never side by side. */
   stacked?: boolean;
+  /** Customize theme's Side by side layout (lib/themeLooks.ts): ingredients
+      beside the steps on every recipe, carried on to the next page. */
+  sideBySide?: boolean;
   /** The theme's field switches (lib/recipeFields.ts). */
   fieldSwitches?: FieldSwitches;
   /** The cook's fonts in place of the theme's (lib/themeFonts.ts). The page
@@ -590,6 +593,7 @@ export function usePrintSheets({
   pageLooks,
   photoScale = DEFAULT_PHOTO_SCALE,
   stacked = false,
+  sideBySide = false,
   fieldSwitches,
   titleFont = null,
   artScale = DEFAULT_ART_SCALE,
@@ -671,8 +675,8 @@ export function usePrintSheets({
   // arrangement on the same card, and other fonts are other line breaks.
   const stylesKeyFor = useCallback(
     (id: string) =>
-      `${pageStylesKey(pageElements(pageLooks, recipePageAddress(id)))}::${stacked ? "s" : "a"}::${fontsKey(titleFont, textFont)}${photoAboveFor(id) ? "::above" : ""}${artScale === DEFAULT_ART_SCALE ? "" : `::art${artScale}`}`,
-    [pageLooks, stacked, titleFont, textFont, photoAboveFor, artScale],
+      `${pageStylesKey(pageElements(pageLooks, recipePageAddress(id)))}::${stacked ? "s" : sideBySide ? "b" : "a"}::${fontsKey(titleFont, textFont)}${photoAboveFor(id) ? "::above" : ""}${artScale === DEFAULT_ART_SCALE ? "" : `::art${artScale}`}`,
+    [pageLooks, stacked, sideBySide, titleFont, textFont, photoAboveFor, artScale],
   );
   const budgetScaleFor = useCallback(
     (id: string) => recipeBudgetScale(fontScale, recipeTextSizes(pageLooks, id, fontScale)),
@@ -805,10 +809,11 @@ export function usePrintSheets({
           template,
           fontScale: budgetScaleFor(id),
           forceStacked: stacked,
+          sideBySide,
           tail: tailFor(recipe),
         });
       }),
-    [measuredRecipeItems, measuredFacesFor, measuredFaces, faceKeyFor, linkOnFor, template, budgetScaleFor, stacked, tailFor],
+    [measuredRecipeItems, measuredFacesFor, measuredFaces, faceKeyFor, linkOnFor, template, budgetScaleFor, stacked, sideBySide, tailFor],
   );
   // A bound cookbook never uses the front/back "flip" model: a recipe's overflow
   // continues on the NEXT page (a new leaf), not the back of the same sheet.
@@ -902,6 +907,7 @@ export function usePrintSheets({
             template,
             fontScale: budgetScaleFor(item.id),
             forceStacked: stacked,
+            sideBySide,
             tail: tailFor(recipe),
           }).pages;
         queue.push({
@@ -997,6 +1003,7 @@ export function usePrintSheets({
           template,
           fontScale: budgetScaleFor(item.id),
           forceStacked: stacked,
+          sideBySide,
           tail: tailFor(item.recipe),
         }).pages
       );
@@ -1358,7 +1365,7 @@ export function usePrintSheets({
     if (cookbookLayouts) closeSpreadGaps(out);
 
     return out;
-  }, [layoutSettled, sections, allItems, cover, backCover, dedication, tableOfContents, bookTitle, cardSize, continueOnBack, photoOnFor, linkOnFor, photoStyle, template, measuredFacesFor, cookbookMode, cookbookLayouts, cookbookResolution, itemPlacements, bookPreset, ownPhotosOnly, fontScale, pageLooks, budgetScaleFor, stacked, tailFor, photoAboveFor]);
+  }, [layoutSettled, sections, allItems, cover, backCover, dedication, tableOfContents, bookTitle, cardSize, continueOnBack, photoOnFor, linkOnFor, photoStyle, template, measuredFacesFor, cookbookMode, cookbookLayouts, cookbookResolution, itemPlacements, bookPreset, ownPhotosOnly, fontScale, pageLooks, budgetScaleFor, stacked, sideBySide, tailFor, photoAboveFor]);
 
   // What the rail and deck actually browse: one face per item, in physical
   // sheet order, except that a recipe's own faces (front + any continuations)
@@ -1566,6 +1573,7 @@ export function usePrintSheets({
             fontScale={fontScale}
             budgetScale={budgetScaleFor(id)}
             forceStacked={stacked}
+            sideBySide={sideBySide}
             tail={tailFor(recipe)}
             floorScale={recipeFloorScale(fontScale, recipeTextSizes(pageLooks, id, fontScale))}
             photoScale={photoScale}

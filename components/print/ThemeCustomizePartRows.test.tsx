@@ -57,8 +57,9 @@ describe("Customize theme's Fine-tune sizes rows", () => {
           setPosterColor={() => {}}
           utensil={null}
           setUtensil={() => {}}
-          stacked={false}
-          setStacked={() => {}}
+          recipeLayout="auto"
+          setRecipeLayout={() => {}}
+          autoLayout={{ kind: "none" }}
           background
           setBackground={() => {}}
           titleFont={null}

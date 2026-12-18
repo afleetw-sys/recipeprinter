@@ -55,9 +55,11 @@ interface Combo {
   showSourceUrl: boolean;
   fontScale: FontScale;
   book: boolean;
+  /** Customize theme's Side by side layout (`?layout=side`). */
+  sideBySide: boolean;
 }
 
-function combosFor(recipe: HarnessRecipe, fontScales: readonly FontScale[], book: boolean): Combo[] {
+function combosFor(recipe: HarnessRecipe, fontScales: readonly FontScale[], book: boolean, sideBySide = false): Combo[] {
   const combos: Combo[] = [];
   for (const size of book ? (["letter"] as PrintCardSize[]) : SIZES) {
     for (const template of TEMPLATES) {
@@ -69,7 +71,8 @@ function combosFor(recipe: HarnessRecipe, fontScales: readonly FontScale[], book
               id:
                 `${recipe.id}|${size}|${template}|p${hasPhoto ? 1 : 0}|s${showSourceUrl ? 1 : 0}` +
                 (fontScale === DEFAULT_FONT_SCALE ? "" : `|f${fontScale}`) +
-                (book ? "|book" : ""),
+                (book ? "|book" : "") +
+                (sideBySide ? "|side" : ""),
               recipeId: recipe.id,
               size,
               template,
@@ -77,6 +80,7 @@ function combosFor(recipe: HarnessRecipe, fontScales: readonly FontScale[], book
               showSourceUrl,
               fontScale,
               book,
+              sideBySide,
             });
           }
         }
@@ -323,9 +327,10 @@ function ComboRunner({
         showSourceUrl: combo.showSourceUrl,
         template: combo.template,
         fontScale: combo.fontScale,
+        sideBySide: combo.sideBySide,
         tail,
       }).pages,
-    [recipe, combo.size, combo.hasPhoto, combo.showSourceUrl, combo.template, combo.fontScale, tail],
+    [recipe, combo.size, combo.hasPhoto, combo.showSourceUrl, combo.template, combo.fontScale, combo.sideBySide, tail],
   );
 
   const [settledPages, setSettledPages] = useState<RecipeFace[] | null>(null);
@@ -447,6 +452,7 @@ function ComboRunner({
         cardVars={combo.book ? BOOK_CARD_VARS : undefined}
         fontScale={combo.fontScale}
         photoScale={legacyPhotoScale(combo.fontScale)}
+        sideBySide={combo.sideBySide}
         tail={tail}
         onSettled={(pages) => setSettledPages((prev) => prev ?? pages)}
       />
@@ -539,17 +545,21 @@ function LayoutSweep() {
   // `?font=` adds text sizes (see `fontScalesFromUrl`); `?book=1` measures
   // cookbook pages instead of cards. Read once, like `only`: the combo list is
   // what a run walks, and it must not change under it.
-  const [{ flatCombos, fontScales, book }] = useState(() => {
+  const [{ flatCombos, fontScales, book, sideBySide }] = useState(() => {
     const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
     const only = params?.get("only") ?? null;
     const wanted = only ? new Set(only.split(",").map((s) => s.trim())) : null;
     const scales = fontScalesFromUrl(params?.get("font") ?? null);
     const bookPages = params?.get("book") === "1";
+    // `?layout=side` measures every combo with Customize theme's Side by side
+    // layout, which carries columns onto later pages instead of stacking.
+    const sideBySide = params?.get("layout") === "side";
     return {
       fontScales: scales,
       book: bookPages,
+      sideBySide,
       flatCombos: HARNESS_RECIPES.filter((r) => !wanted || wanted.has(r.id)).flatMap((r) =>
-        combosFor(r, scales, bookPages).map((combo) => ({ combo, recipe: r.recipe, fields: r.fields, label: r.label })),
+        combosFor(r, scales, bookPages, sideBySide).map((combo) => ({ combo, recipe: r.recipe, fields: r.fields, label: r.label })),
       ) as FlatCombo[],
     };
   });
@@ -756,6 +766,7 @@ function LayoutSweep() {
       renderScale,
       fontScales,
       book,
+      sideBySide,
       envHealthy,
       summary,
       inv1Failures: inv1Failures.map((r) => ({

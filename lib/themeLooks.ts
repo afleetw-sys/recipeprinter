@@ -35,9 +35,16 @@ export interface ThemeLook {
   posterColor?: number;
   /** Supper: one utensil for every recipe. Absent: they take turns. */
   utensil?: SupperUtensil;
-  /** Ingredients above the steps on every recipe. Absent: side by side
-      whenever the whole recipe fits on the front, stacked otherwise. */
+  /** Ingredients above the steps on every recipe. Absent (and no
+      `sideBySide`): Auto, side by side whenever the whole recipe fits on the
+      front, stacked otherwise. */
   stacked?: true;
+  /** Ingredients beside the steps on every recipe, carried on to the next
+      page when the recipe doesn't fit on one (Amelia, 2026-12-18). Its own
+      key rather than a third value of `stacked`, so a release from before it
+      reads a look that has it as Auto instead of misreading it. Never stored
+      with `stacked`; if both ever are, Stacked wins. */
+  sideBySide?: true;
   /** The theme's full-page background color, on or off, once the cook has
       picked. Absent: the format's default, off on recipe cards and on in a
       cookbook (Amelia, 2026-11-29). See `showsBackground`. */
@@ -59,7 +66,9 @@ export interface ResolvedThemeLook {
   /** null: taking turns. */
   posterColor: number | null;
   utensil: SupperUtensil | null;
+  /** The recipe layout: Stacked, Side by side, or neither (Auto). Never both. */
   stacked: boolean;
+  sideBySide: boolean;
   /** null: the format's default (`showsBackground`). */
   background: boolean | null;
   /** null: the theme's own. */
@@ -75,6 +84,7 @@ export const DEFAULT_THEME_LOOK: ResolvedThemeLook = {
   posterColor: null,
   utensil: null,
   stacked: false,
+  sideBySide: false,
   background: null,
   titleFont: null,
   textFont: null,
@@ -90,6 +100,7 @@ export function lookFor(looks: ThemeLooks, template: RecipePrintTemplate): Resol
     posterColor: look?.posterColor ?? null,
     utensil: look?.utensil ?? null,
     stacked: look?.stacked === true,
+    sideBySide: look?.stacked !== true && look?.sideBySide === true,
     background: hasThemeBackgroundColor(template) && typeof look?.background === "boolean" ? look.background : null,
     titleFont: look?.titleFont ?? null,
     textFont: look?.textFont ?? null,
@@ -122,6 +133,7 @@ export function isProCustomized(look: ResolvedThemeLook): boolean {
     look.posterColor !== null ||
     look.utensil !== null ||
     look.stacked ||
+    look.sideBySide ||
     look.titleFont !== null ||
     look.textFont !== null
   );
@@ -152,6 +164,7 @@ export function withLook(
   if (next.posterColor !== null) look.posterColor = next.posterColor;
   if (next.utensil !== null) look.utensil = next.utensil;
   if (next.stacked) look.stacked = true;
+  else if (next.sideBySide) look.sideBySide = true;
   if (next.background !== null) look.background = next.background;
   if (next.titleFont !== null) look.titleFont = next.titleFont;
   if (next.textFont !== null) look.textFont = next.textFont;
@@ -170,7 +183,7 @@ export function normalizeThemeLooks(stored: unknown, legacy: { fontScale?: unkno
     for (const option of RECIPE_PRINT_TEMPLATE_OPTIONS) {
       const raw = (stored as Record<string, unknown>)[option.id];
       if (!raw || typeof raw !== "object") continue;
-      const { fontScale, photoScale, artScale, accent, posterColor, utensil, stacked, background, titleFont, textFont } = raw as Record<string, unknown>;
+      const { fontScale, photoScale, artScale, accent, posterColor, utensil, stacked, sideBySide, background, titleFont, textFont } = raw as Record<string, unknown>;
       looks = withLook(looks, option.id, {
         fontScale: normalizeFontScale(fontScale),
         photoScale: normalizePhotoScale(photoScale),
@@ -179,6 +192,7 @@ export function normalizeThemeLooks(stored: unknown, legacy: { fontScale?: unkno
         posterColor: option.id === "poster" ? normalizePosterColor(posterColor) : null,
         utensil: option.id === "supper" ? normalizeUtensil(utensil) : null,
         stacked: stacked === true,
+        sideBySide: stacked !== true && sideBySide === true,
         background: typeof background === "boolean" ? background : null,
         titleFont: normalizeTitleFont(titleFont),
         textFont: normalizeTextFont(textFont),
