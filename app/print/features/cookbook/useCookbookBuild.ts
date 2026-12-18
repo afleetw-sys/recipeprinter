@@ -15,7 +15,7 @@ import { reportCookbookCreated } from "@/lib/adTags";
 import { DEFAULT_COOKBOOK_TEMPLATE } from "@/lib/premiumTemplates";
 import type { CookbookFrontMatter, CoverConfig, QueueItem } from "@/types/recipe";
 import { Dispatch, MutableRefObject, SetStateAction } from "react";
-import { useAddDialogStore, useBookSettingsStore, useDeckFocusStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
+import { useBookSettingsStore, useDeckFocusStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore } from "@/app/print/state/stores";
 
 export interface CookbookBuildDeps {
   coverPhotoCandidates: string[];
@@ -28,9 +28,8 @@ export interface CookbookBuildDeps {
 
 export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, activeNavIndexResetRef, setBookHiddenUntilBuilt, arrivalAddSource, cookbookPrice }: CookbookBuildDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { setShowCookbookOfferDialog } = usePageDialogsStore();
+  const { setShowCookbookOfferDialog, setWelcomeAddSource } = usePageDialogsStore();
   const { followImportAfterScaffoldRef, setFollowImportTick, setPendingFocusNavId } = useDeckFocusStore();
-  const { setAddDialogPrimarySource, setOpenAddOnArrival } = useAddDialogStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { template, cardSize, setCardSize, setShowPhoto, setTemplate } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
@@ -219,15 +218,12 @@ export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, ac
       // hanging for a second and a half before anything happened.
       window.setTimeout(() => {
         void untilBookSettled().then(() => {
-          const arrivalSource = arrivalAddSource.current;
-          if (arrivalSource) {
-            // They came to bring a Paprika export in, so that is what opens.
-            arrivalAddSource.current = null;
-            setBookHiddenUntilBuilt(false);
-            setAddDialogPrimarySource(arrivalSource);
-            setOpenAddOnArrival(true);
-            return;
-          }
+          // A Paprika arrival gets the same welcome as everyone (Amelia,
+          // 2026-12-18; it used to skip it and open Add). It shows on the
+          // last step, which opens on the Paprika import. Spent by this
+          // book: a later one on the visit gets the usual import tabs.
+          setWelcomeAddSource(arrivalAddSource.current);
+          arrivalAddSource.current = null;
           track("cookbook_welcome_shown", { price: cookbookPrice, recipeCount: items?.filter(isRecipeEntry).length ?? 0 });
           setBookHiddenUntilBuilt(false);
           setShowCookbookOfferDialog(true);

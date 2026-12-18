@@ -148,9 +148,9 @@ function PrintPage() {
   const idsParam = params.get("ids") ?? "";
   const accountProjectId = params.get("project");
   const shouldPrint = params.get("print") === "1";
-  /** `?add=paprika` from the Paprika cookbook page: the new book opens on Add
-      recipes with the Paprika export ready, in place of the welcome. Read
-      once, and spent by the first book scaffolded on this visit. */
+  /** `?add=paprika` from the Paprika cookbook page: the new book's welcome
+      ends on its recipes step with the Paprika export ready. Read once, and
+      spent by the first book scaffolded on this visit. */
   const arrivalAddSource = useRef<"paprika" | null>(params.get("add") === "paprika" ? "paprika" : null);
   const activeNavIndexResetRef = useRef<((index: number) => void) | null>(null);
   // The book's print settings and every theme's look (app/print/state/bookSettings.ts).
@@ -187,9 +187,7 @@ function PrintPage() {
     showFeedbackDialog, setShowFeedbackDialog, showCookPilotLogin, setShowCookPilotLogin,
     cookPilotLoginReason, setCookPilotLoginReason, cookbookPurchaseThenRef,
   } = usePageDialogsStore();
-  const {
-    showAddRecipeDialog, setAddingFirstRecipe, setAddDialogPrimarySource, openAddOnArrival, setOpenAddOnArrival,
-  } = useAddDialogStore();
+  const { showAddRecipeDialog } = useAddDialogStore();
   const { setPendingFocusRecipeId, railShake, setRailShake } = useDeckFocusStore();
   // A cookbook started from the homepage is built HERE, behind the welcome
   // dialog: the page first renders as recipe cards, then swaps theme and
@@ -1223,22 +1221,6 @@ function PrintPage() {
     root.classList.add(...classes);
     return () => root.classList.remove(...classes);
   }, []);
-  // Opens Add on arrival. `openAddRecipeBelow` comes from useAddFlow further
-  // down (app/print/features/add); this effect is read after render, and stays
-  // here so it runs before the deck's effects, as it always has.
-  useEffect(() => {
-    if (!openAddOnArrival) return;
-    setOpenAddOnArrival(false);
-    // A recipe already on its way in started the book; leave it be.
-    if (recipeCount > 0) {
-      setAddDialogPrimarySource(null);
-      return;
-    }
-    setAddingFirstRecipe(true);
-    openAddRecipeBelow(null);
-    // Once per arrival: the flag is the only trigger.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openAddOnArrival]);
   const { photoDialogSignal, clearPhotoDialogSignal, openPhotoDialog } = usePhotoDialog();
 
   const { bookSheet, setBookSheet, togglePagesPanel, pagesPanelOpen, closePagesPanel, openChapterPhoneMenu, setSizeMenuOpen, sizeMenuOpen, phoneMenu, setPhoneMenu, setPagesPanelOpen } = useMobileSheets();
