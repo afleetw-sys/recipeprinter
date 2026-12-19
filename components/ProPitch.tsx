@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { BillingToggle, PLAN_NAME } from "@/components/PlanPicker";
-import { ArrowRightIcon, CrownIcon, ICON_SIZE, LinkIcon, PlusIcon } from "@/components/icons";
+import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { PRO_PITCH, type ProPitchPointKey } from "@/lib/proPitch";
 import { THEME_PALETTES } from "@/lib/themeAccent";
 import type { ProBillingCycle } from "@/lib/proProduct";
@@ -35,53 +35,64 @@ export function ProPitchHeader({ reason, title = PRO_PITCH.title, titleId, badge
   );
 }
 
-/** A mouse pointer, drawn: the dialogs' mockups show one where you'd click. */
-function Pointer() {
+const PHOTO = {
+  salmon: "/images/pro-pitch/salmon.webp",
+  honey: "/images/pro-pitch/hot-honey.webp",
+  pizza: "/images/pro-pitch/pizza.webp",
+  bread: "/images/pro-pitch/pumpkin-bread.webp",
+  bruschetta: "/images/pro-pitch/bruschetta.webp",
+} as const;
+
+/** A printed recipe in miniature: its photo, a title and a few lines. */
+function Sheet({ photo, className, style }: { photo: string; className: string; style?: CSSProperties }) {
   return (
-    <svg className="pro-pitch__pointer" viewBox="0 0 16 20" aria-hidden>
-      <path d="M2 1.5v14.2l3.6-3.4 2.4 5.6 2.6-1.1-2.4-5.5h5z" />
-    </svg>
+    <span className={className} style={style}>
+      <span className="pp-sheet__photo" style={{ backgroundImage: `url(${photo})` }} />
+      <span className="pp-sheet__title" />
+      <span className="pp-sheet__line" />
+      <span className="pp-sheet__line pp-sheet__line--short" />
+    </span>
   );
 }
 
-// Heirloom's own accent inks: the Customize theme choice, as the cook sees it.
-const SWATCHES = (THEME_PALETTES.heirloom ?? []).slice(0, 5);
+const INK = THEME_PALETTES.heirloom?.[0]?.hex;
+const BLUE = THEME_PALETTES.bistro?.[3]?.hex;
+const GREEN = THEME_PALETTES.classic?.[1]?.hex;
 
 /**
- * Each benefit's picture: one plain piece of the product, nothing else
- * (Amelia, 2026-12-19: "very very simple"). Drawn, not a screenshot, so it
- * stays sharp at any size.
+ * Each benefit's picture: what Pro gets you, small, in the dialogs' flat
+ * mockup style (Amelia, 2026-12-19): printed recipes overlapping, recipes in
+ * different designs, a collection that keeps growing. Drawn, so it stays
+ * sharp; the photos are cut from the dialogs' own mockups.
  */
 function PitchArt({ point }: { point: ProPitchPointKey }) {
   switch (point) {
     case "together":
       return (
-        <span className="pro-pitch__piece pro-pitch__piece--add">
-          <PlusIcon size={ICON_SIZE.sm} />
-          Add more recipes
-          <Pointer />
+        <span className="pp-art pp-art--together">
+          <Sheet className="pp-sheet pp-sheet--back" photo={PHOTO.pizza} />
+          <Sheet className="pp-sheet pp-sheet--mid" photo={PHOTO.honey} />
+          <Sheet className="pp-sheet pp-sheet--front" photo={PHOTO.salmon} />
         </span>
       );
     case "own":
       return (
-        <span className="pro-pitch__piece pro-pitch__piece--swatches">
-          {SWATCHES.map((swatch, i) => (
-            <span
-              key={swatch.id}
-              className={i === 0 ? "pro-pitch__swatch is-picked" : "pro-pitch__swatch"}
-              style={{ background: swatch.hex }}
-            />
-          ))}
+        <span className="pp-art pp-art--own">
+          <Sheet className="pp-card pp-card--checks" photo={PHOTO.bruschetta} style={{ "--pp-ink": BLUE } as CSSProperties} />
+          <Sheet className="pp-card pp-card--plain" photo={PHOTO.bread} style={{ "--pp-ink": GREEN } as CSSProperties} />
+          <Sheet className="pp-card pp-card--framed" photo={PHOTO.salmon} style={{ "--pp-ink": INK } as CSSProperties} />
         </span>
       );
     case "imports":
       return (
-        <span className="pro-pitch__piece pro-pitch__piece--link">
-          <LinkIcon size={ICON_SIZE.sm} />
-          <span className="pro-pitch__link-text">instagram.com/reel/hot-honey</span>
-          <span className="pro-pitch__link-go">
-            <ArrowRightIcon size={ICON_SIZE.xs} />
-          </span>
+        <span className="pp-art pp-art--imports">
+          {[PHOTO.honey, PHOTO.pizza, PHOTO.bread, PHOTO.salmon, PHOTO.bruschetta].map((photo) => (
+            <span key={photo} className="pp-tile">
+              <span className="pp-tile__photo" style={{ backgroundImage: `url(${photo})` }} />
+              <span className="pp-tile__title" />
+            </span>
+          ))}
+          <span className="pp-tile pp-tile--next" />
         </span>
       );
   }
