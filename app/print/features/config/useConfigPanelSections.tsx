@@ -42,7 +42,12 @@ export interface ConfigPanelSectionsDeps {
   requestDeleteNavItem: (navItem: NavItem) => void;
   coverForSide: (side: "front" | "back" | "dedication") => CoverConfig | undefined;
   setCoverForSide: (side: "front" | "back" | "dedication", cover: CoverConfig | undefined) => void;
-  renderPageImagePicker: (key: string, current: string | undefined, onPick: (url: string | undefined) => void) => JSX.Element;
+  renderPageImagePicker: (
+    key: string,
+    page: string,
+    current: string | undefined,
+    onPick: (url: string | undefined) => void,
+  ) => JSX.Element;
   coverPhotoCandidates: string[];
   elementPhotoCrop: (page: string, element: string, url: string, fallbackAspect: number) => { aspect: number; value: { focusX: number; focusY: number; zoom: number; }; onChange: (next: PhotoCrop) => void; };
   photoDialogSignal: (key: string) => number | undefined;
@@ -248,7 +253,12 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
           }}
           lookAction={
             ownImage
-              ? renderPageImagePicker(imageKey, cover.pageImageUrl, (url) => set({ pageImageUrl: url }))
+              ? renderPageImagePicker(
+                  imageKey,
+                  side === "front" ? "cover" : side === "back" ? "backCover" : "dedication",
+                  cover.pageImageUrl,
+                  (url) => set({ pageImageUrl: url }),
+                )
               : look === "photo"
                 ? photoButton(hasPhotos ? "Change photos" : "Choose photos")
                 : null
@@ -297,7 +307,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
           }}
           lookAction={
             ownImage ? (
-              renderPageImagePicker(imageKey, content.pageImageUrl, (url) => set({ pageImageUrl: url }))
+              renderPageImagePicker(imageKey, ownPageAddress(ownPage.id), content.pageImageUrl, (url) => set({ pageImageUrl: url }))
             ) : look === "photo" ? (
               <>
               <button type="button" className="btn btn-secondary btn-compact" onClick={() => openPhotoDialog(photosKey)}>

@@ -527,6 +527,11 @@
 
 .cookbook-tour__copy {
   display: grid;
+  /* One column, never wider than the panel. Left to grow, it took the width
+     of its widest unbreakable line (two button labels side by side), and on a
+     320px phone the words ran off the screen and slid sideways
+     (2026-12-16). */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   align-content: start;
   min-height: 0;
@@ -1246,6 +1251,10 @@
   .cookbook-tour__actions .btn {
     flex: 1 1 0;
     min-width: 0;
+    /* A label longer than half a narrow phone takes two lines rather than
+       running out of its button. */
+    white-space: normal;
+    text-wrap: balance;
   }
   /* The last step's two buttons sit side by side like Back and Next, so the
      sheet keeps its height on every step. */
@@ -1977,6 +1986,18 @@
     color: var(--cp-card);
   }
   .btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
+  }
+
+  /* The primary's lighter shade: a main action that shares the page with a
+     finishing one, so it is found first without the full weight of ink (a
+     cookbook's Add recipes; Amelia, 2026-12-18). 72% ink keeps its white label
+     at 5.5:1. Hover darkens toward the primary. */
+  .btn-primary-soft {
+    background: color-mix(in srgb, var(--cp-ink) 72%, var(--cp-card));
+    color: var(--cp-card);
+  }
+  .btn-primary-soft:hover:not(:disabled) {
     background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
   }
 
