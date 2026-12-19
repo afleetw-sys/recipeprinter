@@ -527,6 +527,11 @@
 
 .cookbook-tour__copy {
   display: grid;
+  /* One column, never wider than the panel. Left to grow, it took the width
+     of its widest unbreakable line (two button labels side by side), and on a
+     320px phone the words ran off the screen and slid sideways
+     (2026-12-16). */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   align-content: start;
   min-height: 0;
@@ -1241,6 +1246,10 @@
   .cookbook-tour__actions .btn {
     flex: 1 1 0;
     min-width: 0;
+    /* A label longer than half a narrow phone takes two lines rather than
+       running out of its button. */
+    white-space: normal;
+    text-wrap: balance;
   }
   /* The last step's two buttons sit side by side like Back and Next, so the
      sheet keeps its height on every step. */
