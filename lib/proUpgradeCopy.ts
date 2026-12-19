@@ -182,7 +182,6 @@ export const ONE_RECIPE_CONTEXT = {
 
 /** A lock's line under the shared headline: what in this job is Pro. */
 function lockContext(reasons: ProLockReason[], trigger: string, detail: ProLockDetail): string {
-  const verb = lockVerb(trigger);
   if (reasons.length > 1) {
     const parts = reasons.flatMap((reason) =>
       reason === "theme" ? ["this theme"] : reason === "multi_recipe" ? ["several recipes"] : lockParts(reason, detail),
