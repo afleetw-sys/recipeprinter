@@ -991,10 +991,10 @@ function PrintPage() {
 
   const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro: hasProEntitlement(effectiveCustomerInfo.customerInfo), offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, browserHasStudio: hasStudioEntitlement(effectiveCustomerInfo.customerInfo) });
 
-  // A cookbook with no recipes yet has nothing worth buying, so Buy & download
-  // steps back to a secondary button until the first one lands. A brand-new
-  // book should point at Add recipes, not at checkout.
-  const printEmphasis = cookbookMode && recipeCount === 0 ? "btn-secondary" : "btn-primary";
+  // A cookbook's Download is never the primary, paid or not and full or empty
+  // (Amelia, 2026-12-18): a book is built by filling it, so Add recipes leads
+  // and Download waits as a secondary until the cook is done.
+  const printEmphasis = cookbookMode ? "btn-secondary" : "btn-primary";
   // `printAwaitingBrowser` is the second or so between asking to print and
   // knowing whether the browser took it. Nothing is on screen during that gap
   // when the answer turns out to be no, and a button that looks untouched is
