@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { User } from "firebase/auth";
 import { Dialog } from "@/components/Dialog";
 import { CookPilotLoginDialog } from "@/components/CookPilotAuth";
-import { CheckIcon, CrownIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { CheckIcon, ICON_SIZE, PlusIcon, XIcon } from "@/components/icons";
 import { track, type ProDeclineReason } from "@/lib/analytics";
 import {
   loadProDeclineAskedOnAccount,
@@ -378,25 +378,38 @@ export function ProUpgradeDialog({
     studio: <p>{STUDIO_PICK_LINE}</p>,
   };
   // Studio's lines are plain; Pro's each a name and one line.
-  const benefitList = (benefits: readonly (string | ProDialogBenefit)[], held?: string | ProDialogBenefit) => (
-    <ul className="flex flex-col gap-cp-3">
-      {benefits.map((benefit) => (
-        <li
-          key={typeof benefit === "string" ? benefit : benefit.title}
-          aria-hidden={benefit === held || undefined}
-          className={`flex items-start gap-cp-2 text-cp-small text-ink${benefit === held ? " invisible" : ""}`}
-        >
-          <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
-          {typeof benefit === "string" ? (
-            benefit
-          ) : (
-            <span>
-              <span className="block font-bold">{benefit.title}</span>
-              <span className="block text-cp-caption text-ink-soft">{benefit.body}</span>
-            </span>
-          )}
-        </li>
-      ))}
+  /** A benefit list. On a phone each named benefit is its name alone, to
+      scan; its line shows from 640px (Amelia, 2026-12-19). `extra` is a
+      row only Studio includes: checked while Studio is picked, and while
+      Pro is, quiet with Studio's name, so switching moves nothing. */
+  const benefitList = (benefits: readonly (string | ProDialogBenefit)[], extra?: { benefit: ProDialogBenefit; included: boolean }) => (
+    <ul className="flex flex-col gap-cp-2 sm:gap-cp-3">
+      {[...benefits, ...(extra ? [extra.benefit] : [])].map((benefit) => {
+        const notIncluded = extra && benefit === extra.benefit && !extra.included;
+        return (
+          <li
+            key={typeof benefit === "string" ? benefit : benefit.title}
+            className={`flex items-start gap-cp-2 text-cp-small ${notIncluded ? "text-ink-soft" : "text-ink"}`}
+          >
+            {notIncluded ? (
+              <PlusIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-ink-soft" />
+            ) : (
+              <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
+            )}
+            {typeof benefit === "string" ? (
+              benefit
+            ) : (
+              <span>
+                <span className="block font-bold">
+                  {benefit.title}
+                  {notIncluded && <span className="ml-cp-2 font-normal">with {PLAN_NAME.studio}</span>}
+                </span>
+                <span className="block text-cp-caption text-ink-soft max-sm:hidden">{benefit.body}</span>
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 
@@ -606,15 +619,10 @@ export function ProUpgradeDialog({
         (() => {
           const { note } = planPrice(selectedPlan);
           return (
-            <div className="flex flex-col gap-cp-7">
-              <div className="flex flex-col gap-cp-4">
+            <div className="flex flex-col gap-cp-5 sm:gap-cp-6">
+              <div className="flex flex-col gap-cp-3 sm:gap-cp-4">
                 {saleLive && <span className="pro-sale-badge self-start">Limited time offer</span>}
-                <div className="flex flex-col gap-cp-2">
-                  {/* The plan over the title, not why it opened (Amelia, 2026-12-19). */}
-                  <p className="flex items-center gap-cp-2 text-cp-body font-bold text-ink-soft">
-                    <CrownIcon size={ICON_SIZE.sm} className="shrink-0 text-[var(--cp-premium-bright)]" />
-                    RecipePrinter {PLAN_NAME[selectedPlan]}
-                  </p>
+                <div className="flex flex-col gap-cp-1 sm:gap-cp-2">
                   <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
                     {shownTitle}
                   </h2>
@@ -622,14 +630,13 @@ export function ProUpgradeDialog({
                       (Amelia, 2026-12-19). */}
                   {context && <p className="text-cp-body text-ink-soft">{context}</p>}
                 </div>
-                {/* Both plans as compact radios; the list below follows the
-                    one picked (Amelia, 2026-12-19). */}
-                <div className="flex flex-col gap-cp-3">
-                  <div className="flex flex-wrap items-center justify-between gap-cp-3">
-                    <p id="plan-tiles-label" className="text-cp-body font-bold text-ink">Choose your plan</p>
+                {/* Both plans as compact radios, the period over them
+                    (Amelia, 2026-12-19); the list below follows the one picked. */}
+                <div className="flex flex-col gap-cp-2 sm:gap-cp-3">
+                  <div className="flex justify-end">
                     <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
                   </div>
-                  <div role="radiogroup" aria-labelledby="plan-tiles-label" className="plan-tiles">
+                  <div role="radiogroup" aria-label="Plan" className="plan-tiles">
                     {(["pro", "studio"] as const).map((plan) => {
                       const tile = planPrice(plan);
                       return (
@@ -660,12 +667,13 @@ export function ProUpgradeDialog({
                 </div>
               </div>
 
-              {/* Pro's three either way, and Studio's cookbooks as a fourth.
-                  Its row keeps its room while Pro is picked, so switching
-                  doesn't resize the dialog (Amelia, 2026-12-19). */}
-              {benefitList([...proBenefits, PRO_DIALOG_STUDIO_BENEFIT], selectedPlan === "studio" ? undefined : PRO_DIALOG_STUDIO_BENEFIT)}
+              {/* Pro's three either way, and Studio's cookbooks as a fourth
+                  (Amelia, 2026-12-19). */}
+              {benefitList(proBenefits, { benefit: PRO_DIALOG_STUDIO_BENEFIT, included: selectedPlan === "studio" })}
 
-              <div className="flex flex-col gap-cp-3">
+              {/* Pinned to the foot of the sheet on a phone, so the button is
+                  always in reach (`.sheet__footer`). */}
+              <div className="sheet__footer">
                 <button
                   type="button"
                   className="btn btn-primary w-full"
@@ -826,20 +834,17 @@ export function ProUpgradeDialog({
               {freeWayAction(freeWay.label)}
             </button>
           )}
-          </div>
-          {/* The reassurance under both choices, set off by a rule. */}
-          <div className="flex-1">
-            {/* Every plan and period's fine print in the same space, so
-                neither picking a plan nor the period moves the dialog. */}
-            <PlanSwap
-              atFoot
-              selected={`${selectedPlan}-${selectedCycle}` as string}
-              parts={Object.fromEntries(
-                offer.plans.flatMap((row) =>
-                  (["annual", "monthly"] as const).map((cycle) => [`${row}-${cycle}`, <div key={`${row}-${cycle}`} className="plan-fine-print">{disclosureFor(row === "studio", cycle)}</div>]),
-                ),
-              )}
-            />
+          {/* The reassurance close under the button (Amelia, 2026-12-19).
+              Every plan and period's in the same space, so neither picking
+              a plan nor the period moves the dialog. */}
+          <PlanSwap
+            selected={`${selectedPlan}-${selectedCycle}` as string}
+            parts={Object.fromEntries(
+              offer.plans.flatMap((row) =>
+                (["annual", "monthly"] as const).map((cycle) => [`${row}-${cycle}`, <div key={`${row}-${cycle}`}>{disclosureFor(row === "studio", cycle)}</div>]),
+              ),
+            )}
+          />
           </div>
         </>
       ) : null}
@@ -851,7 +856,7 @@ export function ProUpgradeDialog({
           back, shorter; it had been left out since 2026-11-17). After the text
           in the page so the dialog's first focus lands there, not on an
           arrow; `order-first` draws it on top. */}
-      <ProDialogArt images={view.images} className="order-first h-[160px] shrink-0 sm:order-none sm:h-auto sm:w-[44%]" />
+      <ProDialogArt images={view.images} className="order-first h-[112px] shrink-0 sm:order-none sm:h-auto sm:w-[44%]" />
     </Dialog>
   );
 }

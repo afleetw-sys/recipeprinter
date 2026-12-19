@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { IMAGE_IMPORTS_PER_HOUR_PRO } from "@/lib/imageImportQuota";
 import { BASIC_BENEFITS, NO_BRANDING_BENEFIT, PRO_BENEFIT_BY_REASON, PRO_BENEFITS } from "@/lib/planBenefits";
 import {
   IMAGE_IMPORT_LIMIT_TRIGGER,
@@ -165,21 +166,21 @@ describe("why the dialog opened, under the shared headline", () => {
     branding: proUpgradeCopy([], REMOVE_BRANDING_TRIGGER),
   };
 
-  test("every door with a cause says it, briefly and without selling", () => {
+  test("every door with a cause says what upgrading lets them do, briefly", () => {
     for (const [door, copy] of Object.entries(doors)) {
-      expect(copy.context, door).toBeTruthy();
-      expect(copy.context!.length, door).toBeLessThanOrEqual(80);
-      expect(copy.context, door).not.toMatch(/\b(Get|Upgrade|Unlock)\b|—/);
+      expect(copy.context, door).toMatch(/^Upgrade to /);
+      expect(copy.context!.length, door).toBeLessThanOrEqual(70);
+      expect(copy.context, door).not.toMatch(/\bGet\b|—/);
     }
   });
 
-  test("a limit's line gives its numbers, and a lock's names what is locked", () => {
-    expect(doors.import_limit.context).toContain("10");
+  test("a limit's line gives its numbers, and a lock's says what the cook was doing", () => {
     expect(doors.import_limit.context).toContain(new Date(usage.nextFreeAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }));
-    expect(doors.image_limit.context).toMatch(/\d/);
+    expect(doors.image_limit.context).toContain(String(IMAGE_IMPORTS_PER_HOUR_PRO));
+    expect(doors.found.context).toContain("3");
     expect(doors.customize_named.context).toContain("text size");
-    expect(doors.several_locks.context).toMatch(/4×6/);
-    expect(doors.several_recipes_download.context).not.toBe(doors.several_recipes.context);
+    expect(doors.several_recipes_download.context).toMatch(/download/);
+    expect(doors.several_recipes.context).toMatch(/print/);
   });
 
   test("a door no one thing opened has no line", () => {

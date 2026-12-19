@@ -2632,55 +2632,6 @@
   }
   /* Plain white dots and arrows over the picture: no pill, disc or shadow
      (Amelia, 2026-11-17). */
-  .pro-dialog-art__dots {
-    position: absolute;
-    left: 50%;
-    bottom: 12px;
-    display: flex;
-    gap: 6px;
-    transform: translateX(-50%);
-  }
-  .pro-dialog-art__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--cp-card);
-    opacity: 0.5;
-  }
-  .pro-dialog-art__dot.is-active {
-    opacity: 1;
-  }
-  .pro-dialog-art__dot:focus-visible {
-    outline: var(--cp-focus-ring);
-    outline-offset: var(--cp-focus-ring-offset);
-  }
-  /* Back and forward between the pictures, at the middle of each side. */
-  .pro-dialog-art__arrow {
-    position: absolute;
-    top: 50%;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 999px;
-    color: var(--cp-card);
-    opacity: 0.85;
-    transform: translateY(-50%);
-    transition: opacity 120ms ease;
-  }
-  .pro-dialog-art__arrow:hover {
-    opacity: 1;
-  }
-  .pro-dialog-art__arrow:focus-visible {
-    outline: var(--cp-focus-ring);
-    outline-offset: var(--cp-focus-ring-offset);
-  }
-  .pro-dialog-art__arrow--prev {
-    left: 4px;
-  }
-  .pro-dialog-art__arrow--next {
-    right: 4px;
-  }
   /* Smaller than the plan name it rides beside (Amelia, 2026-11-17). */
   .pro-plan-save-tag {
     padding: 1px 5px;
@@ -2812,6 +2763,16 @@
   .plan-tile__tagline {
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-caption);
+  }
+  /* Compact on a phone: name and price only, both plans the same size. */
+  @media (max-width: 639px) {
+    .plan-tile {
+      gap: 0;
+      padding: var(--cp-space-2) var(--cp-space-3);
+    }
+    .plan-tile__tagline {
+      display: none;
+    }
   }
   .pro-plan-option__name {
     display: flex;
