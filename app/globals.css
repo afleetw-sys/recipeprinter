@@ -2637,7 +2637,7 @@
      phone the benefits are rows, picture left, so the sheet stays short. */
   /* Doubled, to win over .sheet's own gap, which is declared later. */
   .pro-pitch.pro-pitch {
-    gap: var(--cp-space-6);
+    gap: var(--cp-space-5);
   }
   .pro-pitch__head {
     display: flex;
@@ -2648,9 +2648,18 @@
     text-align: center;
   }
   .pro-pitch__reason {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: var(--cp-space-2);
     font-size: var(--cp-fs-small);
     line-height: 1.4;
     color: var(--cp-ink-soft);
+  }
+  /* Pro's gold crown, as on the header's Upgrade button. */
+  .pro-pitch__crown {
+    flex: 0 0 auto;
+    margin-top: 0.15em;
+    color: var(--cp-premium-bright);
   }
   .pro-pitch__title {
     font-size: var(--cp-fs-offer-title);
@@ -2664,21 +2673,47 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--cp-space-4);
   }
+  /* The benefits support the purchase, not overpower it: short pictures,
+     body-size names, small lines. */
   .pro-pitch__benefit {
     display: flex;
     flex-direction: column;
-    gap: var(--cp-space-3);
+    gap: var(--cp-space-2);
   }
-  /* Each picture one element on the mockups' own flat colour (set from
-     the image data, ProPitch). */
+  /* Each picture one element on the mockups' own flat colour (--pp-bg, set
+     from the image data in ProPitch). Simple, not small (Amelia,
+     2026-12-19): the element that says the benefit stays clear and the rest
+     is ghosted into the backdrop, the Add more button over a faded recipe,
+     the pasted link over a faded import. */
   .pro-pitch__art {
     position: relative;
     aspect-ratio: 5 / 4;
     overflow: hidden;
     border-radius: var(--cp-radius-md);
+    background: var(--pp-bg);
   }
   .pro-pitch__art img {
-    object-fit: cover;
+    object-fit: contain;
+  }
+  .pro-pitch__art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .pro-pitch__benefit--together .pro-pitch__art::after {
+    background: linear-gradient(
+      to bottom,
+      transparent 40%,
+      color-mix(in srgb, var(--pp-bg) 72%, transparent) 52%
+    );
+  }
+  .pro-pitch__benefit--imports .pro-pitch__art::after {
+    background: linear-gradient(
+      to bottom,
+      transparent 30%,
+      color-mix(in srgb, var(--pp-bg) 72%, transparent) 40%
+    );
   }
   .pro-pitch__benefit-text {
     display: flex;
@@ -2687,29 +2722,45 @@
     text-align: center;
   }
   .pro-pitch__benefit-text h3 {
-    font-size: var(--cp-fs-body-lg);
+    font-size: var(--cp-fs-body);
     font-weight: 800;
     line-height: 1.3;
     color: var(--cp-ink);
   }
   .pro-pitch__benefit-text p {
-    font-size: var(--cp-fs-small);
+    font-size: var(--cp-fs-caption);
     line-height: 1.45;
     color: var(--cp-ink-soft);
   }
-  /* The decision: narrow and centred under the three, one offer. */
+  /* The decision: centred under the three, the module then the quiet
+     lines. */
   .pro-pitch__decision {
     width: 100%;
-    max-width: 380px;
+    max-width: 440px;
     margin-inline: auto;
     gap: var(--cp-space-3);
+  }
+  /* One framed piece, flat: a hairline and the muted surface, no shadow. */
+  .pro-pitch__module {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cp-space-4);
+    padding: var(--cp-space-5);
+    border: 1px solid var(--cp-line);
+    border-radius: var(--cp-radius-lg);
+    background: var(--cp-surface-muted);
   }
   .pro-pitch__price-row {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-end;
     justify-content: space-between;
-    gap: var(--cp-space-2) var(--cp-space-3);
+    gap: var(--cp-space-3);
+  }
+  .pro-pitch__plan {
+    font-size: var(--cp-fs-small);
+    font-weight: 800;
+    color: var(--cp-ink);
   }
   .pro-pitch__price {
     display: flex;
@@ -2718,10 +2769,15 @@
     font-size: var(--cp-fs-small);
   }
   .pro-pitch__amount {
-    font-size: var(--cp-fs-price-compact);
+    font-size: var(--cp-fs-price);
     font-weight: 800;
+    line-height: 1.15;
     letter-spacing: -0.01em;
     color: var(--cp-ink);
+  }
+  .pro-pitch__billing {
+    font-size: var(--cp-fs-caption);
+    color: var(--cp-ink-soft);
   }
   .pro-pitch__was {
     color: var(--cp-ink-soft);
@@ -2771,17 +2827,18 @@
       gap: var(--cp-space-4);
     }
     .pro-pitch__art {
-      flex: 0 0 88px;
-      width: 88px;
+      flex: 0 0 96px;
+      width: 96px;
     }
     .pro-pitch__benefit-text {
       text-align: left;
     }
-    .pro-pitch__benefit-text h3 {
-      font-size: var(--cp-fs-body);
-    }
     .pro-pitch__decision {
       max-width: none;
+    }
+    .pro-pitch__module {
+      padding: var(--cp-space-4);
+      gap: var(--cp-space-3);
     }
   }
 

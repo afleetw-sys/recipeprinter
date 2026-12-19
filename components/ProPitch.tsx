@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import type { ReactNode } from "react";
-import { BillingToggle } from "@/components/PlanPicker";
+import type { CSSProperties, ReactNode } from "react";
+import { BillingToggle, PLAN_NAME } from "@/components/PlanPicker";
+import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { PRO_PITCH, type ProPitchPointKey } from "@/lib/proPitch";
 import { PRO_PITCH_IMAGES } from "@/lib/proUpgradeCopy";
 import type { ProBillingCycle } from "@/lib/proProduct";
@@ -22,7 +23,12 @@ export function ProPitchHeader({ reason, title = PRO_PITCH.title, titleId, badge
   return (
     <header className="pro-pitch__head">
       {badge}
-      {reason && <p className="pro-pitch__reason">{reason}</p>}
+      {reason && (
+        <p className="pro-pitch__reason">
+          <CrownIcon size={ICON_SIZE.sm} className="pro-pitch__crown" />
+          <span>{reason}</span>
+        </p>
+      )}
       <h2 id={titleId} className="pro-pitch__title">
         {title}
       </h2>
@@ -49,9 +55,9 @@ export function ProPitchBenefits() {
         const image = PRO_PITCH_IMAGES[point.key];
         return (
           <li key={point.key} className={BENEFIT_CLASS[point.key]}>
-            {/* Every tile on the mockups' flat colour, the themes grid too,
-                so the three read as one set. */}
-            <div className="pro-pitch__art" style={{ background: PRO_PITCH_IMAGES.together.backdrop }} aria-hidden>
+            {/* Every tile on the mockups' flat colour, so the three read as
+                one set; the colour also ghosts what isn't the point. */}
+            <div className="pro-pitch__art" style={{ "--pp-bg": PRO_PITCH_IMAGES.together.backdrop } as CSSProperties} aria-hidden>
               <Image src={image.src} alt="" fill sizes="(max-width: 640px) 96px, 240px" priority />
             </div>
             <div className="pro-pitch__benefit-text">
@@ -108,18 +114,27 @@ export function ProPitchDecision({
   const other: PaidPlan | null = plans.find((plan) => plan !== selected) ?? null;
   return (
     <div className="sheet__footer pro-pitch__decision">
-      <div className="pro-pitch__price-row">
-        <p className="pro-pitch__price" aria-live="polite">
-          {shown.was && <s className="pro-pitch__was">{shown.was}</s>}
-          <span className="pro-pitch__amount">{shown.amount}</span>
-          <span className="text-ink-soft"> / month</span>
-        </p>
-        <BillingToggle small cycle={cycle} onCycle={onCycle} />
+      {/* The purchase as one framed piece (Amelia, 2026-12-19): the plan,
+          its price and period, and the button, so the eye lands here after
+          the benefits. */}
+      <div className="pro-pitch__module">
+        <div className="pro-pitch__price-row">
+          <div aria-live="polite">
+            <p className="pro-pitch__plan">{PLAN_NAME[selected]}</p>
+            <p className="pro-pitch__price">
+              {shown.was && <s className="pro-pitch__was">{shown.was}</s>}
+              <span className="pro-pitch__amount">{shown.amount}</span>
+              <span className="text-ink-soft">/ month</span>
+            </p>
+            <p className="pro-pitch__billing">{shown.note}</p>
+          </div>
+          <BillingToggle small cycle={cycle} onCycle={onCycle} />
+        </div>
+        <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={onCta}>
+          {cta}
+        </button>
+        {freeWay}
       </div>
-      <button type="button" className="btn btn-primary w-full" disabled={busy} onClick={onCta}>
-        {cta}
-      </button>
-      {freeWay}
       <div className="pro-pitch__fine">
         {other && (
           <button type="button" className="pro-pitch__other" disabled={busy} onClick={() => onSelect(other)}>
@@ -128,7 +143,6 @@ export function ProPitchDecision({
               : `Just printing recipes? Get Pro for ${priceOf("pro").amount} a month.`}
           </button>
         )}
-        {cycle === "annual" && <p className="text-center text-cp-label text-ink-soft">{shown.note}.</p>}
         {finePrint}
       </div>
     </div>
