@@ -169,7 +169,7 @@ test("the settings panel: a column when there's room, over the page when there i
 
 test("no page scrolls sideways at any width", async ({ page, isMobile }) => {
   test.skip(isMobile, "widths are swept on chromium");
-  const widths = [360, 390, 600, 640, 768, 820, 821, 1024, 1119, 1120, 1440];
+  const widths = [320, 360, 390, 600, 640, 768, 820, 821, 1024, 1119, 1120, 1440];
   await openDeck(page);
   for (const width of widths) {
     await page.setViewportSize({ width, height: 800 });
