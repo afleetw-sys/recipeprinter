@@ -30,7 +30,7 @@
 import { entitlementForTemplate, isPremiumTemplate, PREMIUM_TEMPLATE_ENTITLEMENTS } from "@/lib/premiumTemplates";
 import { isProOnlyCardSize } from "@/lib/printTemplates";
 import { RECIPEPRINTER_PRO_ENTITLEMENT_ID } from "@/lib/proProduct";
-import { RECIPEPRINTER_STUDIO_ENTITLEMENT_ID, STUDIO_LAUNCHED_AT_MS } from "@/lib/studioProduct";
+import { BOOK_ONCE_WINDOW_ENDS_AT_MS, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID, STUDIO_LAUNCHED_AT_MS } from "@/lib/studioProduct";
 import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 
 /** Something an account may or may not be able to do. */
@@ -214,6 +214,9 @@ export function bookPlace({
  *   bought: its original one-time price, or Studio if they'd rather. Tied to
  *   this project and its first creation date, which reopening, recovering
  *   and adopting keep and a new or copied book doesn't.
+ * - `book_or_studio` too, for any unbought book, while the account started a
+ *   cookbook before Studio and the window is open (`isPastBookMaker`): the
+ *   account decides it, not the book, so a book still being read counts.
  * - `studio`: every other book. Never the one-time purchase.
  *
  * Only asked about a locked book: a bought, credited or partner-unlocked book
@@ -223,11 +226,37 @@ export type DownloadOffer = "book" | "book_or_studio" | "studio";
 
 export function downloadOffer(
   place: Place,
-  { hasGiftCredit, isPartner }: { hasGiftCredit: boolean; isPartner: boolean },
+  { hasGiftCredit, isPartner, pastBookMaker = false }: { hasGiftCredit: boolean; isPartner: boolean; pastBookMaker?: boolean },
 ): DownloadOffer {
   if (hasGiftCredit || isPartner) return "book";
+  if (place.kind === "book" && !place.bought && pastBookMaker) return "book_or_studio";
   if (place.kind === "book" && !place.bought && place.grandfathered && !place.pending) return "book_or_studio";
   return "studio";
+}
+
+/**
+ * Whether an account started a cookbook before Studio, while its window to buy
+ * books once is open (Amelia, 2026-12-18; `downloadOffer`). Started means a
+ * saved cookbook made before launch (no stored date counts as before, as for
+ * `isGrandfatheredBook`), or a cookbook bought before launch, which still
+ * counts if that book was later deleted. Recipe-card projects don't count.
+ */
+export function isPastBookMaker({
+  books,
+  firstCookbookGrantedAtMs,
+  nowMs,
+  launchedAtMs = STUDIO_LAUNCHED_AT_MS,
+  endsAtMs = BOOK_ONCE_WINDOW_ENDS_AT_MS,
+}: {
+  books: readonly { kind?: string; createdAt: number }[];
+  firstCookbookGrantedAtMs: number | null;
+  nowMs: number;
+  launchedAtMs?: number;
+  endsAtMs?: number;
+}): boolean {
+  if (!(nowMs < endsAtMs)) return false;
+  if (typeof firstCookbookGrantedAtMs === "number" && firstCookbookGrantedAtMs > 0 && firstCookbookGrantedAtMs < launchedAtMs) return true;
+  return books.some((book) => book.kind === "cookbook" && isGrandfatheredBook(book.createdAt, launchedAtMs));
 }
 
 /** The capability a feature needs; null when everyone has it. */

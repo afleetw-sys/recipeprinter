@@ -109,18 +109,41 @@ export const BOOK_OR_STUDIO_CARDS = {
   },
 } as const;
 
+/** The book-or-Studio dialog's title, for what opened it. */
+const BOOK_OR_STUDIO_TITLE: Record<BookOrStudioTrigger, string> = {
+  studio_download: "Download your cookbook",
+  studio_cover: "Design your cover",
+  studio_chapters: "Add chapters to your cookbook",
+  studio_layout: "Lay out your pages your way",
+};
+
+/** The Studio dialogs that can also sell the open book once. */
+export type BookOrStudioTrigger = "studio_download" | "studio_cover" | "studio_chapters" | "studio_layout";
+
+export function isBookOrStudioTrigger(trigger: string): trigger is BookOrStudioTrigger {
+  return trigger in BOOK_OR_STUDIO_TITLE;
+}
+
 /**
- * Download on a book started before Studio (lib/access/plans downloadOffer):
- * two cards side by side in weight, buying this book once at its original
- * price and Studio monthly, with no picture (Amelia, 2026-12-12; first built
- * 2026-12-10). `price` is the visitor's localized cookbook price; checkout
+ * A book that can still be bought once (lib/access/plans downloadOffer
+ * "book_or_studio"), at its download or at a design tool: two cards side by
+ * side in weight, buying this book once at its original price and Studio
+ * monthly, with no picture (Amelia, 2026-12-12; first built 2026-12-10).
+ * `startedThisBook`: this book was started before Studio; otherwise the cook
+ * started another one before it and has until January 31 (Amelia,
+ * 2026-12-18). `price` is the visitor's localized cookbook price; checkout
  * states the charged one.
  */
-export function bookOrStudioCopy(price: string): ProUpgradeCopy {
+export function bookOrStudioCopy(
+  price: string,
+  { trigger = STUDIO_TRIGGERS.download, startedThisBook = true }: { trigger?: BookOrStudioTrigger; startedThisBook?: boolean } = {},
+): ProUpgradeCopy {
   return {
-    ...studioUpgradeCopy(STUDIO_TRIGGERS.download),
-    title: "Download your cookbook",
-    body: "You started this cookbook before Studio, so your original one-time purchase option is still available.",
+    ...studioUpgradeCopy(trigger),
+    title: BOOK_OR_STUDIO_TITLE[trigger],
+    body: startedThisBook
+      ? "You started this cookbook before Studio, so your original one-time purchase option is still available."
+      : "You started a cookbook before Studio, so you can still buy this one once, through January 31.",
     freeWay: { kind: "buy_book", label: `Or buy this cookbook once for ${price}` },
     images: [],
     bookOnce: { price },
