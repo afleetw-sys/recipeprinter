@@ -4799,7 +4799,9 @@ textarea.recipe-page-fields__input {
   align-items: center;
   gap: 12px;
   max-width: min(420px, calc(100vw - 36px));
-  padding: 12px 12px 12px 14px;
+  /* 12px round, 16 on the message's side: the X draws no box, so its glyph
+     sits a few px in from the button's edge and reads as 16 too. */
+  padding: var(--cp-space-3) var(--cp-space-3) var(--cp-space-3) var(--cp-space-4);
   border: 1px solid color-mix(in srgb, var(--cp-line-strong) 72%, transparent);
   border-radius: 12px;
   background: var(--cp-card);
@@ -4807,28 +4809,45 @@ textarea.recipe-page-fields__input {
   box-shadow: var(--cp-shadow-lg);
 }
 
+/* The message takes the row, so the X stays at the right edge when the toast
+   is wider than its words (a phone's toast spans the screen). */
 .recipe-toast span {
+  flex: 1 1 auto;
   min-width: 0;
   font-size: var(--cp-fs-small);
   font-weight: 700;
   line-height: 1.35;
 }
 
+/* The X: a bare glyph, no outline (Amelia, 2026-12-19). Its tap area grows
+   to 44px around it (design-system "Tap areas"). */
 .recipe-toast button {
+  position: relative;
   display: grid;
   place-items: center;
   flex: 0 0 auto;
   width: 26px;
   height: 26px;
-  border: 1px solid var(--cp-line);
+  border: 0;
   border-radius: 6px;
-  background: var(--cp-card);
+  background: transparent;
   color: var(--cp-ink-soft);
 }
+.recipe-toast button::after {
+  content: "";
+  position: absolute;
+  inset: var(--cp-hit-inset);
+}
+.recipe-toast button:hover {
+  color: var(--cp-ink);
+}
 
+/* The action (Undo, Try again) keeps its button outline. */
 .recipe-toast .recipe-toast__action {
   width: auto;
   padding: 0 10px;
+  border: 1px solid var(--cp-line);
+  background: var(--cp-card);
   color: var(--cp-accent);
   font-size: var(--cp-fs-caption);
   font-weight: 800;
@@ -4849,15 +4868,15 @@ textarea.recipe-page-fields__input {
   color: var(--cp-error);
 }
 
-/* The dismiss and Try again controls sit ON the tinted surface, so they take
-   the tint too — a `--cp-card` button on a red toast reads as a hole in it. */
 .recipe-toast--error button {
-  border-color: color-mix(in srgb, var(--cp-error) 24%, transparent);
-  background: color-mix(in srgb, var(--cp-error) 4%, var(--cp-card));
   color: var(--cp-error);
 }
 
+/* Try again sits ON the tinted surface, so it takes the tint too — a
+   `--cp-card` button on a red toast reads as a hole in it. */
 .recipe-toast--error .recipe-toast__action {
+  border-color: color-mix(in srgb, var(--cp-error) 24%, transparent);
+  background: color-mix(in srgb, var(--cp-error) 4%, var(--cp-card));
   color: var(--cp-error);
 }
 
