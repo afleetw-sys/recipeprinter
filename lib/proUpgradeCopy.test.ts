@@ -147,3 +147,42 @@ describe("planBenefits", () => {
     expect(PRO_BENEFITS[0]).toBe(PRO_BENEFIT_BY_REASON.multi_recipe);
   });
 });
+
+describe("why the dialog opened, under the shared headline", () => {
+  const usage = { limit: 10, nextFreeAt: new Date(2027, 0, 3).getTime() };
+  const doors: Record<string, ReturnType<typeof proUpgradeCopy>> = {
+    theme: proUpgradeCopy(["theme"], "print_button"),
+    card_size: proUpgradeCopy(["card_size"], "print_button"),
+    several_recipes: proUpgradeCopy(["multi_recipe"], "print_button"),
+    several_recipes_download: proUpgradeCopy(["multi_recipe"], "download_button"),
+    add_more: proUpgradeCopy(["multi_recipe"], "add_more_recipes"),
+    customize: proUpgradeCopy(["font_size"], "print_button"),
+    customize_named: proUpgradeCopy(["font_size"], "print_button", null, null, { customized: ["text size"] }),
+    several_locks: proUpgradeCopy(["theme", "card_size"], "print_button"),
+    import_limit: proUpgradeCopy([], IMPORT_LIMIT_TRIGGER, usage),
+    image_limit: proUpgradeCopy([], IMAGE_IMPORT_LIMIT_TRIGGER),
+    found: proUpgradeCopy([], MULTI_RECIPE_FOUND_TRIGGER, null, { count: 3, source: "url" }),
+    branding: proUpgradeCopy([], REMOVE_BRANDING_TRIGGER),
+  };
+
+  test("every door with a cause says it, briefly and without selling", () => {
+    for (const [door, copy] of Object.entries(doors)) {
+      expect(copy.context, door).toBeTruthy();
+      expect(copy.context!.length, door).toBeLessThanOrEqual(60);
+      expect(copy.context, door).not.toMatch(/\b(Get|Upgrade|Unlock)\b|—/);
+    }
+  });
+
+  test("a limit's line gives its numbers, and a lock's names what is locked", () => {
+    expect(doors.import_limit.context).toContain("10");
+    expect(doors.import_limit.context).toContain(new Date(usage.nextFreeAt).toLocaleDateString(undefined, { month: "short", day: "numeric" }));
+    expect(doors.image_limit.context).toMatch(/\d/);
+    expect(doors.customize_named.context).toContain("text size");
+    expect(doors.several_locks.context).toMatch(/4×6/);
+    expect(doors.several_recipes_download.context).not.toBe(doors.several_recipes.context);
+  });
+
+  test("a door no one thing opened has no line", () => {
+    expect(proUpgradeCopy([], "topbar_button").context).toBeUndefined();
+  });
+});

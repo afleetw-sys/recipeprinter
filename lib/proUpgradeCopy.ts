@@ -173,6 +173,37 @@ function lockVerb(trigger: string): string {
   return trigger === "download_button" ? "download" : "print";
 }
 
+/** The free plan's one-recipe rule, by what was being done. */
+export const ONE_RECIPE_CONTEXT = {
+  print: "The free plan prints one recipe at a time.",
+  download: "The free plan downloads one recipe at a time.",
+  add: "The free plan adds one recipe at a time.",
+} as const;
+
+/** A lock's line under the shared headline: what in this job is Pro. */
+function lockContext(reasons: ProLockReason[], trigger: string, detail: ProLockDetail): string {
+  const verb = lockVerb(trigger);
+  if (reasons.length > 1) {
+    const parts = reasons.flatMap((reason) =>
+      reason === "theme" ? ["this theme"] : reason === "multi_recipe" ? ["several recipes"] : lockParts(reason, detail),
+    );
+    return `${capitalized(listOf(parts))} are part of Pro.`;
+  }
+  switch (reasons[0]) {
+    case "theme":
+      return "This theme is part of Pro.";
+    case "card_size":
+      return "4×6 cards are part of Pro.";
+    case "multi_recipe":
+      return trigger === "download_button" ? ONE_RECIPE_CONTEXT.download : ONE_RECIPE_CONTEXT.print;
+    case "font_size": {
+      const changed = detail.customized ?? [];
+      if (!changed.length || changed.length > 2) return "Customize theme is part of Pro.";
+      return `Your ${listOf(changed)} ${changed.length > 1 ? "are" : "is"} part of Pro.`;
+    }
+  }
+}
+
 function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail): string {
   const verb = lockVerb(trigger);
   const back = !detail.revertable;
@@ -368,6 +399,10 @@ const ALL_DIALOG_IMAGES: ProDialogImage[] = [
 
 export interface ProUpgradeCopy {
   title: string;
+  /** Under the shared headline: why this dialog opened, as plain fact, not a
+      pitch, and as short as it can be (Amelia, 2026-12-19). None where no
+      one thing opened it. */
+  context?: string;
   /** A sentence or two under the title, when the title alone would leave a
       question open (what happened, and what the cook still has). */
   body?: string;
@@ -436,6 +471,7 @@ export function proUpgradeCopy(
     const where = found.source === "image" ? "in that photo" : found.source === "text" ? "in that text" : "on that link";
     return {
       title: `We found ${found.count} recipes ${where}`,
+      context: ONE_RECIPE_CONTEXT.add,
       // Opened from the picker's "Get all with Pro" (components/
       // FoundRecipesDialog). The recipes are held for this session, so
       // upgrading adds them without importing again; closing this goes back
@@ -458,6 +494,7 @@ export function proUpgradeCopy(
       // An invitation, not "that's a lot": nobody should feel told off for
       // using the app (Amelia, 2026-11-16).
       title: "Import as many recipes as you like",
+      context: `You've used your ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.${back}`,
       // What happened and when it comes back, nothing more: "you can still
       // edit…" and "Pro lets you keep importing" read as filler beside a
       // title and a list that already say it (Amelia, 2026-11-18).
@@ -479,6 +516,7 @@ export function proUpgradeCopy(
       // The title is what they get; the body says it's a limit that was
       // reached (Amelia, 2026-12-15).
       title: "Import more photos this hour",
+      context: `You've used this hour's ${IMAGE_IMPORTS_PER_HOUR_FREE} free photo imports.`,
       body: `The free plan imports ${IMAGE_IMPORTS_PER_HOUR_FREE} photos an hour, and this hour's are used. Pro imports up to ${IMAGE_IMPORTS_PER_HOUR_PRO} an hour.`,
       benefits: PRO_BENEFITS,
       ...splitBenefits([]),
@@ -493,6 +531,7 @@ export function proUpgradeCopy(
   if (trigger === REMOVE_BRANDING_TRIGGER) {
     return {
       title: "Print without the RecipePrinter line",
+      context: "The free plan prints with the RecipePrinter line.",
       benefits: [NO_BRANDING_BENEFIT, ...PRO_BENEFITS.filter((b) => b !== NO_BRANDING_BENEFIT)],
       ...splitBenefits([], NO_BRANDING_BENEFIT),
       ctaLabel: "Get Pro and continue",
@@ -513,6 +552,7 @@ export function proUpgradeCopy(
   const freeWay = lockFreeWay(reasons, trigger, detail);
   return {
     title: single ? lockTitle(single, trigger, detail) : `${capitalized(verb)} it exactly as you set it up`,
+    context: lockContext(reasons, trigger, detail),
     body: single
       ? lockBody(single, trigger, detail)
       : `It uses ${listOf(reasons.flatMap((reason) => lockParts(reason, detail)))}. Get Pro to ${verb} it just as you set it up${

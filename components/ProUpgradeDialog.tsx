@@ -89,6 +89,7 @@ export function ProUpgradeDialog({
   ctaLabel = "Get Pro and continue",
   images = GENERIC_COPY.images,
   proBenefits = PRO_DIALOG_BENEFITS,
+  context,
   freeWay,
   onFreeWay,
   bodyRestatesOffer = false,
@@ -120,6 +121,8 @@ export function ProUpgradeDialog({
   ctaLabel?: string;
   /** The product picture beside the pitch (`proUpgradeCopy`); with several, arrows step through them. */
   images?: ProDialogImage[];
+  /** Why it opened, under the shared headline (`ProUpgradeCopy.context`). */
+  context?: string;
   /** Pro's benefits, each a name and one line. */
   proBenefits?: readonly ProDialogBenefit[];
   /** The way to carry on without Pro (`proUpgradeCopy`): small text at the
@@ -607,6 +610,9 @@ export function ProUpgradeDialog({
                   <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
                     {shownTitle}
                   </h2>
+                  {/* Why it opened, as plain fact, under the shared headline
+                      (Amelia, 2026-12-19). Studio's title names it already. */}
+                  {selectedPlan === "pro" && context && <p className="text-cp-body text-ink-soft">{context}</p>}
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-cp-4" aria-live="polite">
                   <div>

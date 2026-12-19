@@ -40,6 +40,7 @@ export function useStandaloneProUpgrade(
   /** What the dialog says, when the trigger has its own wording. */
   copy?: {
     title?: string;
+    context?: string;
     body?: string;
     benefits?: string[];
     ctaLabel?: string;
