@@ -5,10 +5,11 @@ import type { CompletenessHint, CompletenessMissing, Recipe, RecipeCompleteness 
  * all there, what is missing and where the rest may be.
  *
  * A partial recipe still imports (a recipe with ingredients or steps is a
- * recipe). The cook is told once, as it lands, and never again: the queue takes
- * the field off the recipe before storing it (`takeCompleteness`), and keeps the
- * mark only for the import's own event and note. Answers from before release 3,
- * pastes and photos carry no field, and land as they always have.
+ * recipe), and the cook isn't told: the note that said what was missing was
+ * removed (Amelia, 2026-12-17). The queue takes the field off the recipe before
+ * storing it (`takeCompleteness`), and keeps the mark only for the import's own
+ * event. Answers from before release 3, pastes and photos carry no field, and
+ * land as they always have.
  */
 
 const MISSING: readonly CompletenessMissing[] = ["ingredients", "steps", "quantities", "caption-end"];
@@ -68,43 +69,4 @@ export function completenessFields(recipe: Recipe | undefined): Record<string, s
       ? { completenessMissing: mark.missing, completenessHint: mark.hint?.where ?? "none" }
       : {}),
   };
-}
-
-const WHAT_IS_MISSING: Record<CompletenessMissing, string> = {
-  ingredients: "We found the steps for this recipe but no ingredients.",
-  steps: "We found the ingredients for this recipe but no steps.",
-  quantities: "We found the ingredients for this recipe but no amounts.",
-  "caption-end": "The post's caption was cut short, so this recipe may be missing a part.",
-};
-
-const CHECK_THE_ORIGINAL = "Check it against the original before you print.";
-
-function whereTheRestIs(hint: CompletenessHint | null): string {
-  switch (hint?.where) {
-    case "profile":
-      return "The full recipe may be on the creator's profile.";
-    case "comments":
-      return "The full recipe may be in the post's comments.";
-    case "message":
-      return "The creator may send the full recipe by message.";
-    case "photos":
-      return "The full recipe may be on the post's photos.";
-    case "video":
-      return "The full recipe may be in the video.";
-    case "link": {
-      const host = isWebAddress(hint.url) ? new URL(hint.url).hostname.replace(/^www\./, "") : "";
-      if (host) return `The full recipe may be at ${host}.`;
-      return CHECK_THE_ORIGINAL;
-    }
-    default:
-      return CHECK_THE_ORIGINAL;
-  }
-}
-
-/** The one note a partial import gets as it lands, or null for a complete one. */
-export function partialImportNote(mark: RecipeCompleteness | undefined): string | null {
-  if (!mark || mark.status !== "partial") return null;
-  const first = MISSING.find((item) => mark.missing.includes(item));
-  const what = first ? WHAT_IS_MISSING[first] : "This recipe may not be complete.";
-  return `${what} ${whereTheRestIs(mark.hint)}`;
 }

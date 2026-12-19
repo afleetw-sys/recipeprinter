@@ -530,6 +530,7 @@ function InteriorDocument({ payload }: { payload: ExportPayload }) {
     photoScale,
     artScale: look.artScale,
     stacked: look.stacked,
+    sideBySide: look.sideBySide,
     fieldSwitches,
     titleFont: look.titleFont,
     textFont: look.textFont,

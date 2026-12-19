@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
-import { BookIcon, CloudCheckIcon, CloudDownloadIcon, ICON_SIZE, MoreHorizontalIcon, PencilIcon, PrintIcon, RedoIcon, SpinnerIcon, UndoIcon } from "@/components/icons";
+import { BookIcon, CloudCheckIcon, CloudUploadIcon, ICON_SIZE, MoreHorizontalIcon, PencilIcon, PrintIcon, RedoIcon, SpinnerIcon, UndoIcon } from "@/components/icons";
 import { RenameProjectDialog } from "@/components/RenameProjectDialog";
 import { savedAgo } from "@/lib/savedAgo";
 
@@ -99,7 +99,7 @@ export function PrintMoreMenu({
               }}
             >
               <span className="rp-save-menu__label">
-                <CloudDownloadIcon size={ICON_SIZE.md} />
+                <CloudUploadIcon size={ICON_SIZE.md} />
                 {save.signedIn ? "Save to Projects" : "Sign in to save to Projects"}
               </span>
               {save.disabled && <span className="cp-menu__note">Add a recipe first.</span>}

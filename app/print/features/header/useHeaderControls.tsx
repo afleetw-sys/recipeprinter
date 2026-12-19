@@ -84,7 +84,7 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    *
    * - a failure: the words as a button that retries, in the error colour,
    *   in the cloud's place, because it has to be read without pressing;
-   * - not saved: a cloud with an arrow into it. Pressing it saves (signed in)
+   * - not saved: a cloud with an arrow going up into it. Pressing it saves (signed in)
    *   or opens sign-in (signed out); from then on autosave owns the project;
    * - saving: the spinner in the same spot;
    * - saved: a cloud with a check, which says "Changes saved" and when.

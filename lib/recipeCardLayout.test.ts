@@ -435,3 +435,56 @@ describe("a contents page that runs long", () => {
     expect(spreads).toContainEqual(spread(2, null));
   });
 });
+
+describe("Side by side layout (Customize theme)", () => {
+  // The cook chose columns, so every face keeps them, whether the recipe fits
+  // on one page or carries on, with notes or without, and nothing is lost or
+  // reordered on the way.
+  it("keeps every face side by side, complete and in order, across every config", () => {
+    for (const fixture of HARNESS_RECIPES) {
+      for (const combo of COMBOS) {
+        for (const tail of [undefined, ["note:0"]]) {
+          const where = `${fixture.id} | ${combo.size} | ${combo.template} | photo=${combo.hasPhoto} | font=${combo.fontScale} | notes=${Boolean(tail)}`;
+          const { pages } = getRecipeFaces(fixture.recipe, combo.size, {
+            hasPhoto: combo.hasPhoto,
+            showSourceUrl: combo.showSourceUrl,
+            template: combo.template,
+            fontScale: combo.fontScale,
+            sideBySide: true,
+            tail,
+          });
+          expect(pages.every((face) => face.layout === "standard"), `stacked face: ${where}`).toBe(true);
+          const result = checkPageInvariants(
+            pages,
+            fixture.recipe.ingredients.length,
+            fixture.recipe.instructions.length,
+            (item) => fixture.recipe.ingredients.indexOf(item),
+            (item) => fixture.recipe.instructions.indexOf(item),
+            tail,
+          );
+          expect(result.complete, `completeness: ${where}`).toBe(true);
+          expect(result.noEmptyFace, `empty face: ${where}`).toBe(true);
+          expect(result.ingredientsBeforeInstructions, `order: ${where}`).toBe(true);
+          expect(pages.at(-1)?.tail, `notes not on the last face: ${where}`).toEqual(tail);
+        }
+      }
+    }
+  });
+
+  it("prints a recipe that fits on one page exactly as Auto does", () => {
+    for (const fixture of HARNESS_RECIPES) {
+      for (const combo of COMBOS) {
+        const options = { hasPhoto: combo.hasPhoto, showSourceUrl: combo.showSourceUrl, template: combo.template, fontScale: combo.fontScale };
+        const auto = getRecipeFaces(fixture.recipe, combo.size, options);
+        if (auto.pages.length !== 1 || auto.front.layout !== "standard") continue;
+        expect(getRecipeFaces(fixture.recipe, combo.size, { ...options, sideBySide: true }).pages).toEqual(auto.pages);
+      }
+    }
+  });
+
+  it("gives way to the measurer's forced stacking", () => {
+    const fixture = HARNESS_RECIPES.find((f) => f.id === "huge")!;
+    const { pages } = getRecipeFaces(fixture.recipe, "letter", { sideBySide: true, forceStacked: true });
+    expect(pages.every((face) => face.layout === "stacked")).toBe(true);
+  });
+});

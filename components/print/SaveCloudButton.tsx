@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
-import { CloudCheckIcon, CloudDownloadIcon, ICON_SIZE, PencilIcon, SpinnerIcon } from "@/components/icons";
+import { CloudCheckIcon, CloudUploadIcon, ICON_SIZE, PencilIcon, SpinnerIcon } from "@/components/icons";
 import { RenameProjectDialog } from "@/components/RenameProjectDialog";
 import { savedAgo } from "@/lib/savedAgo";
 
@@ -13,7 +13,7 @@ export type SaveCloudState = "unsaved" | "saving" | "saved";
  * phone (Amelia, 2026-11-22). It replaced a "Save" text button, a "✓ Saved"
  * caption and a "⋯" menu that said different things on the two layouts.
  *
- * - Not saved: a cloud with an arrow into it. Pressing it is the explicit
+ * - Not saved: a cloud with an arrow going up into it. Pressing it is the explicit
  *   save: signed out it opens sign-in and the save carries on after, signed in
  *   it writes the project, and from then on autosave owns it.
  * - Saving: the spinner in the same spot, so nothing moves.
@@ -108,7 +108,7 @@ export function SaveCloudButton({
           disabled={disabled}
           onClick={onSave}
         >
-          <CloudDownloadIcon size={ICON_SIZE.lg} />
+          <CloudUploadIcon size={ICON_SIZE.lg} />
         </button>
         {renameDialog}
       </>

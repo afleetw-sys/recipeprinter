@@ -5,12 +5,14 @@
  * a sidebar on desktop, a drawer with its scrim on a phone.
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
-import type { JSX } from "react";
+import { useMemo, type JSX } from "react";
 import { PAGE_SETTINGS_TAB_ENABLED } from "./pageSettingsTab";
 import { PrintConfigPanel } from "@/components/print/PrintConfigPanel";
 import { REPEATED_PART_ADDRESSES } from "@/lib/pageLooks";
 import { legacyPartSizeWrites } from "@/lib/pageLookRules";
 import { isCustomized, lookFor, showsBackground } from "@/lib/themeLooks";
+import { autoLayoutOutcome, layoutChoiceOf } from "@/lib/recipeLayoutChoice";
+import type { PageSheet } from "@/lib/usePrintSheets";
 import { RecipePrintTemplate } from "@/types/recipe";
 import { Dispatch, RefObject, SetStateAction } from "react";
 import { FontRole, ThemeFont } from "@/lib/themeFonts";
@@ -30,7 +32,8 @@ export interface ConfigPaneProps {
   accent: string | null;
   posterColor: number | null;
   utensil: "fork" | "spoon" | "knife" | null;
-  stacked: boolean;
+  /** The sheets on screen, for what Auto layout picked (lib/recipeLayoutChoice.ts). */
+  sheets: readonly PageSheet[];
   background: boolean;
   titleFont: "playfair" | "manrope" | "lora" | "fraunces" | "termes" | "courier-prime" | "dm-sans" | "figtree" | "jost" | "nunito" | "nunito-sans" | "shantell-sans" | "cormorant" | "dm-serif-display" | "caprasimo" | "berkshire-swash" | "anton" | "creepster" | null;
   textFont: "playfair" | "manrope" | "lora" | "fraunces" | "termes" | "courier-prime" | "dm-sans" | "figtree" | "jost" | "nunito" | "nunito-sans" | "shantell-sans" | "cormorant" | "dm-serif-display" | "caprasimo" | "berkshire-swash" | "anton" | "creepster" | null;
@@ -52,11 +55,12 @@ export interface ConfigPaneProps {
   renderPageSettings: () => JSX.Element | null;
 }
 
-export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, stacked, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderPageSettings }: ConfigPaneProps) {
+export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderPageSettings }: ConfigPaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { cardSize, setCardSize, setFontScale, setPhotoScale, setArtScale, setAccent, setPosterColor, setUtensil, setStacked, themeLooks, setBackground, setTitleFont, setTextFont, themeLook, resetThemeLook, showPhoto, showSourceUrl, template } = useBookSettingsStore();
+  const { cardSize, setCardSize, setFontScale, setPhotoScale, setArtScale, setAccent, setPosterColor, setUtensil, setRecipeLayout, themeLooks, setBackground, setTitleFont, setTextFont, themeLook, resetThemeLook, showPhoto, showSourceUrl, template } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
   const { setToastMessage } = useToastStore();
+  const autoLayout = useMemo(() => autoLayoutOutcome(sheets), [sheets]);
   return (
     <>
       {/* Right: print setup */}
@@ -92,8 +96,9 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
         setPosterColor={setPosterColor}
         utensil={utensil}
         setUtensil={setUtensil}
-        stacked={stacked}
-        setStacked={setStacked}
+        recipeLayout={layoutChoiceOf(themeLook)}
+        setRecipeLayout={setRecipeLayout}
+        autoLayout={autoLayout}
         background={background}
         themeBackgroundShown={(id) => showsBackground(lookFor(themeLooks, id), id, cookbookMode)}
         setBackground={setBackground}

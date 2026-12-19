@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ImportTab, QueueItem } from "@/types/recipe";
 import { ImportPanel } from "@/components/ImportPanel";
+import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
 import { RecipeSourceList } from "@/components/import/RecipeSourceList";
 import { SavedRecipesContext, useSavedRecipeRows, type SavedRecipesSourceConfig } from "@/components/import/SavedRecipesSource";
 import { BookIcon, CheckIcon, ChevronDownIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
@@ -46,6 +47,10 @@ export interface WelcomeRecipesConfig {
   onSourceUsed: (source: ImportTab) => void;
   /** The Apps tab's RecipePrinter tile, as the Add dialog has it. */
   savedSource: SavedRecipesSourceConfig | null;
+  /** Opens on this app's export, with the other ways in under it (see
+      ImportPanel's own `primarySource`): a book started from the Paprika
+      cookbook page. */
+  primarySource?: PrimaryImportSource;
 }
 
 /** How the step ended, for the page and `cookbook_onboarding_*`. */
@@ -378,7 +383,8 @@ export function useWelcomeRecipes({
         <SavedRecipesContext.Provider value={config.savedSource}>
           <ImportPanel
             items={config.items}
-            initialMode={config.lastSource}
+            initialMode={config.primarySource ? "apps" : config.lastSource}
+            primarySource={config.primarySource}
             showAllModes
             // The step's own words introduce it; a cursor in the field would
             // pull a phone's keyboard over them.
