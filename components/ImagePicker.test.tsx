@@ -23,6 +23,12 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
+// A picked file is stored as a blob URL; here it's a fixed address.
+vi.mock("@/lib/photoStorage", async (original) => ({
+  ...(await original<typeof import("@/lib/photoStorage")>()),
+  storePickedPhotoFile: async () => "blob:new-photo",
+}));
+
 /**
  * The deck unmounts a page's ImagePicker when it scrolls out of the active
  * window and builds a fresh instance when it scrolls back in (see PrintDeck's
@@ -290,4 +296,72 @@ describe("ImagePicker asks before a photo is added", () => {
     expect(allowAdd).toHaveBeenCalled();
     expect(onGridChange).not.toHaveBeenCalled();
   });
+});
+
+/**
+ * A new photo opens in Edit photo wherever its page can crop it, not only on
+ * a recipe (Amelia, 2026-12-18: "when you add a photo for a cover or whatever
+ * in a cookbook, it should open the edit/crop that it does for add recipes").
+ * A page whose Look is "your own image" (a cover, the dedication, the back
+ * cover, an added page) crops its picture like any other, but its picker
+ * finished the upload without offering the crop, because Edit photo followed
+ * the recipe picker's placement row rather than the crop itself.
+ */
+describe("ImagePicker opens Edit photo for a new photo on every page that crops", () => {
+  const crop = (url: string) => ({ aspect: 0.77, value: { focusX: 50, focusY: 50, zoom: 1 }, onChange: () => {}, url });
+
+  function Single({ recipe }: { recipe: boolean }) {
+    const [current, setCurrent] = useState<string | undefined>(undefined);
+    return (
+      <ImagePicker
+        current={current}
+        images={[]}
+        onSelect={setCurrent}
+        crop={current ? crop(current) : undefined}
+        {...(recipe
+          ? { placement: "page", placementOptions: [{ id: "page", label: "In page" }], onPlacementChange: () => {} }
+          : {})}
+        openSignal={1}
+      />
+    );
+  }
+  function Collage() {
+    const [grid, setGrid] = useState<string[]>([]);
+    return (
+      <ImagePicker
+        current={undefined}
+        images={[]}
+        gridImages={grid}
+        onSelect={() => {}}
+        onGridChange={setGrid}
+        gridCrop={(url) => crop(url)}
+        openSignal={1}
+      />
+    );
+  }
+
+  it("a page with no crop finishes the pick and closes, as before", async () => {
+    function NoCrop() {
+      const [current, setCurrent] = useState<string | undefined>(undefined);
+      return <ImagePicker title="Choose an image" current={current} images={[]} onSelect={setCurrent} openSignal={1} />;
+    }
+    render(<NoCrop />);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+    fireEvent.change(input, { target: { files: [new File(["x"], "photo.jpg", { type: "image/jpeg" })] } });
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  for (const [name, picker] of [
+    ["a recipe's photo", <Single key="r" recipe />],
+    ["a page that is the cook's own image", <Single key="p" recipe={false} />],
+    ["a cover's collage", <Collage key="c" />],
+  ] as const) {
+    it(name, async () => {
+      render(picker);
+      const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+      fireEvent.change(input, { target: { files: [new File(["x"], "photo.jpg", { type: "image/jpeg" })] } });
+      expect(await screen.findByRole("dialog", { name: "Edit photo" })).toBeTruthy();
+    });
+  }
 });
