@@ -79,8 +79,7 @@ export function PrintDialogs({
                 another recipe on its own for free. Feedback stays the quiet
                 link at the bottom. */}
             <h2 id="print-success-title" className="another-recipe__title">Have more recipes to print?</h2>
-            <p className="another-recipe__lede">Save yourself a few trips to the printer</p>
-            <p>With Pro, you can get all your recipes ready and print them together instead of starting over each time.</p>
+            <p className="another-recipe__body">Save yourself a few trips to the printer by printing all your recipes together.</p>
             <div className="another-recipe__actions">
               <button type="button" className="btn btn-primary w-full" onClick={() => {
                   // As "Add more recipes" counts it, with where it came from.
@@ -90,7 +89,7 @@ export function PrintDialogs({
                 Add more recipes with Pro
               </button>
               <button type="button" className="btn btn-secondary w-full" onClick={onSwapRecipe}>
-                Print another recipe
+                Change recipe
               </button>
               <button
                 type="button"
