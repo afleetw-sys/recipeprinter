@@ -80,10 +80,10 @@ export interface ProDialogBenefit {
     2026-12-19). Branding isn't listed here: it stays in PRO_BENEFITS and on
     /pricing. */
 export const PRO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
-  { title: "Print all your recipes at once", body: "Spend less time getting everything ready to print." },
-  { title: "Make every recipe your own", body: "Choose from every theme and customize your designs." },
-  { title: "Unlimited recipe imports", body: "Never worry about reaching your monthly limit." },
-];
+  { title: "Print everything together", body: "Less time preparing recipes, more time cooking." },
+  { title: "Make your recipes your own", body: "Choose from every theme and personalize your designs." },
+  { title: "Unlimited recipe imports", body: "Bring in recipes whenever you find them." },
+]
 
 /** The title of every Pro-led upgrade dialog (Amelia, 2026-12-19). */
 export const PRO_DIALOG_TITLE = "Get more every time you print";

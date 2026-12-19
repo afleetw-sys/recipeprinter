@@ -2797,11 +2797,6 @@
     padding-top: var(--cp-space-4);
     border-top: 1px solid var(--cp-line);
   }
-  /* No rule where Studio is tucked behind a line (Amelia, 2026-12-19). */
-  .plan-fine-print--plain {
-    padding-top: 0;
-    border-top: 0;
-  }
   /* No rule on a phone (Amelia, 2026-12-16): straight under the button. */
   @media (max-width: 639.98px) {
     .plan-fine-print {

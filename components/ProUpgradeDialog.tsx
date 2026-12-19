@@ -591,7 +591,75 @@ export function ProUpgradeDialog({
         <XIcon size={ICON_SIZE.md} />
       </button>
 
-      {step === "plan" ? (
+      {step === "plan" && studioTucked ? (
+        // Three groups, each spaced the same and none stretched to fill the
+        // height (Amelia, 2026-12-19): the headline and price, what Pro
+        // includes, then the button and the subscription's terms.
+        (() => {
+          const { amount, note, onSale } = planPrice(selectedPlan);
+          return (
+            <div className="flex flex-col gap-cp-7">
+              <div className="flex flex-col gap-cp-4">
+                {saleLive && <span className="pro-sale-badge self-start">Limited time offer</span>}
+                <div className="flex flex-col gap-cp-2">
+                  <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
+                    {shownTitle}
+                  </h2>
+                  {selectedPlan === "pro" && reason ? (
+                    <p className="text-cp-body text-ink-soft">{reason}</p>
+                  ) : shownBody && !bodyRestatesOffer ? (
+                    <p className="text-cp-body text-ink-soft">{shownBody}</p>
+                  ) : null}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-cp-4" aria-live="polite">
+                  <div>
+                    <p className="flex items-baseline gap-cp-1">
+                      {onSale && <s className="pro-plan-option__was">{monthlyAmount}</s>}
+                      <span className="text-[length:var(--cp-fs-price-compact)] font-extrabold leading-tight text-ink">{amount}</span>
+                      <span className="text-cp-small text-ink-soft">/mo</span>
+                    </p>
+                    {selectedCycle === "annual" && <p className="text-cp-caption text-ink-soft">{note}</p>}
+                  </div>
+                  <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
+                </div>
+              </div>
+
+              {benefitList(selectedPlan === "studio" ? STUDIO_BENEFITS : proBenefits)}
+
+              <div className="flex flex-col gap-cp-3">
+                <button
+                  type="button"
+                  className="btn btn-primary w-full"
+                  disabled={busy}
+                  onClick={() => handleContinue(selectedCycle)}
+                >
+                  {saleLive && selectedCycle === "monthly" ? "Claim offer" : view.ctaLabel}
+                </button>
+                {freeWay && onFreeWay && (
+                  <button
+                    type="button"
+                    data-free-way={freeWay.kind}
+                    className="btn btn-ghost btn-compact w-full"
+                    disabled={busy}
+                    onClick={() => onFreeWay(freeWay)}
+                  >
+                    {freeWayAction(freeWay.label)}
+                  </button>
+                )}
+                {disclosureFor(selectedPlan === "studio", selectedCycle)}
+                <button
+                  type="button"
+                  className="self-center text-cp-small font-bold text-[var(--cp-accent)] hover:underline"
+                  disabled={busy}
+                  onClick={() => switchPlan(selectedPlan === "pro" ? "studio" : "pro")}
+                >
+                  {selectedPlan === "pro" ? STUDIO_TUCKED_LINE : PRO_TUCKED_LINE}
+                </button>
+              </div>
+            </div>
+          );
+        })()
+      ) : step === "plan" ? (
         <>
           {/* No crown beside the title (Amelia, 2026-11-16): the picture
               and the title carry it. */}
@@ -605,7 +673,7 @@ export function ProUpgradeDialog({
               text; on a computer it's over the picture, and keeping room for
               it wrapped titles that fit (e2e/upgrade-dialog-title.spec.ts).
               Pretty, not balance: balance split a two-word overflow in half. */}
-          <h2 id="pro-upgrade-title" className={`pr-10 sm:pr-0 text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]`}>
+          <h2 id="pro-upgrade-title" className={`text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]`}>
             {saleTitle ? (
               <>
                 Get <span className="text-[var(--cp-accent-warm)]">50% off</span> your first{" "}
@@ -615,14 +683,11 @@ export function ProUpgradeDialog({
               shownTitle
             )}
           </h2>
-          {proLed && selectedPlan === "pro" && reason && !saleTitle ? (
-            // Why it opened, under the one title (Amelia, 2026-12-19).
-            <p className="-mt-cp-3 text-cp-body text-ink-soft">{reason}</p>
-          ) : shownBody && !saleTitle && !bodyRestatesOffer && !(proLed && selectedPlan === "pro") ? (
+          {shownBody && !saleTitle && !bodyRestatesOffer && (
             <p className="text-cp-body text-ink-soft">
               {shownBody}
             </p>
-          ) : null}
+          )}
 
           {/* A long list kept quiet (Amelia, 2026-11-17): a soft lead-in
               rather than a bold heading, small type on an even pitch, and
@@ -675,26 +740,6 @@ export function ProUpgradeDialog({
                 );
               })()}
             </div>
-          ) : studioTucked ? (
-            // One plan, so no plan name or radios: its price and, at the
-            // row's other end, the period switch (Amelia, 2026-12-19).
-            // "Billed monthly" goes; yearly keeps its total under the price.
-            (() => {
-              const { amount, note, onSale } = planPrice(selectedPlan);
-              return (
-                <div className="flex flex-wrap items-center justify-between gap-cp-4" aria-live="polite">
-                  <div>
-                    <p className="flex items-baseline gap-cp-1">
-                      {onSale && <s className="pro-plan-option__was">{monthlyAmount}</s>}
-                      <span className="text-[length:var(--cp-fs-price-compact)] font-extrabold leading-tight text-ink">{amount}</span>
-                      <span className="text-cp-small text-ink-soft">/mo</span>
-                    </p>
-                    {selectedCycle === "annual" && <p className="text-cp-caption text-ink-soft">{note}</p>}
-                  </div>
-                  <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
-                </div>
-              );
-            })()
           ) : (
             <PlanPicker
               plans={offer.plans}
@@ -715,7 +760,7 @@ export function ProUpgradeDialog({
           {/* The selected plan's list under the plans; on a phone, with
               both plans, it is inside each option instead (pickDetails). */}
           {!studioOnly && (
-          <div className={`flex flex-col gap-cp-2${bothPlans && !studioTucked ? " max-sm:hidden" : ""}`}>
+          <div className={`flex flex-col gap-cp-2${bothPlans ? " max-sm:hidden" : ""}`}>
             <PlanSwap
               selected={selectedPlan}
               parts={perPlan((row) => benefitList(row === "studio" ? STUDIO_BENEFITS : proBenefits))}
@@ -757,32 +802,20 @@ export function ProUpgradeDialog({
             </button>
           )}
           </div>
-          {/* The reassurance under both choices, set off by a rule; close
-              under the button where Studio is tucked (Amelia, 2026-12-19). */}
-          <div className={studioTucked ? "-mt-cp-3" : "flex-1"}>
+          {/* The reassurance under both choices, set off by a rule. */}
+          <div className="flex-1">
             {/* Every plan and period's fine print in the same space, so
                 neither picking a plan nor the period moves the dialog. */}
             <PlanSwap
-              atFoot={!studioTucked}
+              atFoot
               selected={`${selectedPlan}-${selectedCycle}` as string}
               parts={Object.fromEntries(
                 offer.plans.flatMap((row) =>
-                  (["annual", "monthly"] as const).map((cycle) => [`${row}-${cycle}`, <div key={`${row}-${cycle}`} className={studioTucked ? "plan-fine-print plan-fine-print--plain" : "plan-fine-print"}>{disclosureFor(row === "studio", cycle)}</div>]),
+                  (["annual", "monthly"] as const).map((cycle) => [`${row}-${cycle}`, <div key={`${row}-${cycle}`} className="plan-fine-print">{disclosureFor(row === "studio", cycle)}</div>]),
                 ),
               )}
             />
           </div>
-          {/* Studio, tucked at the very foot (Amelia, 2026-12-19). */}
-          {studioTucked && (
-            <button
-              type="button"
-              className="self-center text-cp-small font-bold text-[var(--cp-accent)] hover:underline"
-              disabled={busy}
-              onClick={() => switchPlan(selectedPlan === "pro" ? "studio" : "pro")}
-            >
-              {selectedPlan === "pro" ? STUDIO_TUCKED_LINE : PRO_TUCKED_LINE}
-            </button>
-          )}
         </>
       ) : null}
       </div>
