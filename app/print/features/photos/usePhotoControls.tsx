@@ -458,8 +458,14 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
     setPhotoStyleTip(null);
   }
   /** The picker for a page that is the cook's own image: which picture, and
-      nothing else, since the image is the whole page. */
-  function renderPageImagePicker(key: string, current: string | undefined, onPick: (url: string | undefined) => void) {
+      its crop (Edit photo), since the image is the whole page. `page` is the
+      page's address (lib/pageLooks.tsx), where the page keeps that crop. */
+  function renderPageImagePicker(
+    key: string,
+    page: string,
+    current: string | undefined,
+    onPick: (url: string | undefined) => void,
+  ) {
     // The panel's own plain button, like every other button in it; the picker
     // draws no trigger and opens on the signal.
     return (
@@ -472,6 +478,7 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
           current={current}
           images={Array.from(new Set([...(current ? [current] : []), ...coverPhotoCandidates]))}
           onSelect={onPick}
+          crop={current ? elementPhotoCrop(page, "photo", current, previewDims.w / previewDims.h) : undefined}
           openSignal={photoDialogSignal(key)}
           onOpenSignalConsumed={() => clearPhotoDialogSignal(key)}
         />
