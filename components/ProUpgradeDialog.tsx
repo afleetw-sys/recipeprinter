@@ -605,7 +605,7 @@ export function ProUpgradeDialog({
           const { note } = planPrice(selectedPlan);
           return (
             <div className="flex flex-col gap-cp-5 sm:gap-cp-6">
-              <div className="flex flex-col gap-cp-3 sm:gap-cp-4">
+              <div className="flex flex-col gap-cp-4">
                 {saleLive && <span className="pro-sale-badge self-start">Limited time offer</span>}
                 <div className="flex flex-col gap-cp-1 sm:gap-cp-2">
                   <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">

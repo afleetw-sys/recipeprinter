@@ -373,7 +373,7 @@ export const PRO_DIALOG_IMAGES = {
   },
   photo: {
     src: "/images/dialog-photo-import-arrow.jpg",
-    phoneSrc: "/images/dialog-photo-import-phone.jpg",
+    phoneSrc: "/images/dialog-photo-import-band.jpg",
     backdrop: DIALOG_BACKDROP,
     alt: "A photo of a handwritten peanut butter cookie card and the recipe RecipePrinter read from it, 8 ingredients found",
     width: 1600,
