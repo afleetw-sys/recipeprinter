@@ -2803,7 +2803,25 @@
       width: 104px;
       height: 80px;
     }
+    /* On a phone everything left-aligned (Amelia, 2026-12-19). */
+    .pro-pitch__head {
+      align-items: flex-start;
+      padding-inline: 0 var(--cp-space-7);
+      text-align: left;
+    }
     .pro-pitch__benefit-text {
+      text-align: left;
+    }
+    .pro-pitch__art img {
+      object-position: left center;
+    }
+    .pro-pitch__fine {
+      align-items: flex-start;
+    }
+    /* The cancel line under the button is the shared fine print, centred
+       by its own utility class elsewhere. */
+    .pro-pitch__other,
+    .pro-pitch__module .text-center {
       text-align: left;
     }
     .pro-pitch__module {
