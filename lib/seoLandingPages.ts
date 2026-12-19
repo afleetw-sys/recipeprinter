@@ -2950,35 +2950,34 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     faqHeading: "Questions about making your own cookbook",
     faqs: [
       {
-        question: "How do I make my own cookbook?",
-        answer:
-          "Choose your recipes, plan the chapters, add a dedication and any notes, then print the finished PDF at home or through a print shop. RecipePrinter handles the layout, contents page, and page numbers.",
-      },
-      {
-        question: "What should go at the front of a cookbook?",
-        answer:
-          "A dedication, a short introduction about where the recipes came from, or both. RecipePrinter has an opening page for either.",
-      },
-      {
         question: "Can I make a cookbook from recipes I already have?",
         answer:
-          "Yes. Recipes can come from any website, photos and screenshots, handwritten recipe cards, pasted text, or Paprika and CookPilot, and you can edit each one once it's in your cookbook.",
-        links: [{ href: "/paprika-to-cookbook", label: "Make a cookbook from Paprika recipes" }],
+          "Yes! RecipePrinter automatically imports and formats recipes from websites, social media, handwritten recipe cards, photos, screenshots and supported recipe apps.",
       },
       {
-        question: "Can I print the cookbook at home?",
+        question: "Do I need to design every page of my cookbook?",
         answer:
-          "Yes. Download the US Letter version and print it on your own printer, or send the PDF to a print shop for binding.",
+          "RecipePrinter automatically creates your recipe pages, table of contents and page numbers. You can choose your own designs and customize the book without having to lay out each page yourself.",
       },
       {
-        question: "How much does it cost?",
+        question: "How much does it cost to make your own cookbook?",
         answer:
-          `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month, and you can preview your own pages before you subscribe. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing and binding at a print shop are separate.`,
+          `You can preview your cookbook for free. RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, cookbook customization and PDF downloads. You only need Studio while you're making your cookbook. Printing costs are separate.`,
       },
       {
-        question: "Can I use my own cover or chapter page designs?",
+        question: "Can I use my own photos and cover design?",
         answer:
-          "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
+          "Yes! You can upload your own cover design or customize one of ours, add personal photos, and include dedications and custom chapter pages.",
+      },
+      {
+        question: "Can I print just one copy of my cookbook?",
+        answer:
+          "Absolutely. Download your finished cookbook as a PDF and print it at home or through a printing service. You can make one copy for yourself or enough to share with friends and family.",
+      },
+      {
+        question: "Can I add more recipes to my cookbook later?",
+        answer:
+          "Yes. Your recipes and cookbooks stay saved even after you cancel Studio. You can continue adding recipes and resubscribe whenever you're ready to customize or download an updated book.",
       },
     ],
     links: cookbookLinks("cookbook-maker", "family-recipe-book", "handwritten-recipes-to-cookbook", "homemade-cookbook-gift", "how-to-print-a-cookbook", "printable-cookbook-pdf"),
