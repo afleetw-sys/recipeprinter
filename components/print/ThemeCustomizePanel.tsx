@@ -305,12 +305,10 @@ export function ThemeCustomizePanel({
  * it doesn't, drawn as its usual side-by-side page; Stacked always puts them
  * above.
  */
-/** The Layout tiles, in this order. Side by side is read, printed and
-    counted as Pro in this release but not offered yet: a look that has it
-    must be readable everywhere before any page can write one
-    (CLAUDE.md, "Changes to stored data ship readers first"). */
+/** The Layout tiles, in this order. */
 const LAYOUT_OPTIONS: { id: RecipeLayoutChoice; label: string }[] = [
   { id: "auto", label: "Auto" },
+  { id: "side", label: "Side by side" },
   { id: "stacked", label: "Stacked" },
 ];
 

@@ -527,6 +527,11 @@
 
 .cookbook-tour__copy {
   display: grid;
+  /* One column, never wider than the panel. Left to grow, it took the width
+     of its widest unbreakable line (two button labels side by side), and on a
+     320px phone the words ran off the screen and slid sideways
+     (2026-12-16). */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   align-content: start;
   min-height: 0;
@@ -1011,17 +1016,12 @@
   border: 0;
   border-top: 1px solid var(--cp-line);
 }
-/* The Monthly / Yearly switch sets both cards, so from 640px, with the
-   cards side by side, it sits centred over the pair rather than over Pro.
-   On a phone it lines up on the left with the title and the cards. */
+/* The Monthly / Yearly switch sets both cards, so it sits centred over them:
+   over the pair from 640px, and over the stacked cards on a phone (Amelia,
+   2026-12-18). */
 .plan-choice__cycle {
   display: flex;
-  justify-content: flex-start;
-}
-@media (min-width: 640px) {
-  .plan-choice__cycle {
-    justify-content: center;
-  }
+  justify-content: center;
 }
 /* What a plan adds: a small heading, then a quieter list. The price and
    button are the decision; this is the detail behind it. */
@@ -1246,6 +1246,10 @@
   .cookbook-tour__actions .btn {
     flex: 1 1 0;
     min-width: 0;
+    /* A label longer than half a narrow phone takes two lines rather than
+       running out of its button. */
+    white-space: normal;
+    text-wrap: balance;
   }
   /* The last step's two buttons sit side by side like Back and Next, so the
      sheet keeps its height on every step. */
@@ -1980,6 +1984,18 @@
     background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
   }
 
+  /* The primary's lighter shade: a main action that shares the page with a
+     finishing one, so it is found first without the full weight of ink (a
+     cookbook's Add recipes; Amelia, 2026-12-18). 72% ink keeps its white label
+     at 5.5:1. Hover darkens toward the primary. */
+  .btn-primary-soft {
+    background: color-mix(in srgb, var(--cp-ink) 72%, var(--cp-card));
+    color: var(--cp-card);
+  }
+  .btn-primary-soft:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
+  }
+
   /* Filled neutral — a third weight, between the ink primary and the outlined
      secondary. Use it where a control has to be FOUND but is not the page's
      one main action: a filled chip separates from a white surface in a way an
@@ -2602,6 +2618,18 @@
     object-fit: contain;
     padding: var(--cp-space-2);
   }
+  /* On a phone the band is short, so a whole mockup read as a thumbnail:
+     zoom in, the band cropping the backdrop round it
+     (Amelia, 2026-12-18). */
+  @media (max-width: 639.98px) {
+    .pro-dialog-art__image.is-whole {
+      padding: 0;
+      transform: translateY(var(--pro-art-phone-shift, 0px)) scale(1.45);
+      /* Anchored above the middle, so a tall mockup keeps its top (Add
+         more's button) in the band. */
+      transform-origin: 50% 18%;
+    }
+  }
   /* Plain white dots and arrows over the picture: no pill, disc or shadow
      (Amelia, 2026-11-17). */
   .pro-dialog-art__dots {
@@ -2866,6 +2894,37 @@
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-label);
     font-weight: 600;
+  }
+  /* What a plan gets, inside its option under the radio row, on a phone
+     (Amelia, 2026-12-18): Pro's checked lines, Studio's one line. Lined up with the radio, so the option reads
+     as one card. */
+  .plan-pick__detail {
+    margin-top: calc(-1 * var(--cp-space-1));
+    padding: 0 var(--cp-space-4) var(--cp-space-4);
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-body);
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  .plan-pick__detail-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cp-space-3);
+    padding-top: var(--cp-space-1);
+    color: var(--cp-ink);
+  }
+  .plan-pick__detail-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--cp-space-3);
+  }
+  /* On a phone an option with its details is the plan as a card: its name
+     and price a size up, as the first thing to read in it. */
+  @media (max-width: 639.98px) {
+    .plan-pick__option:has(.plan-pick__detail) .plan-pick__name,
+    .plan-pick__option:has(.plan-pick__detail) .plan-pick__price {
+      font-size: var(--cp-fs-body-lg);
+    }
   }
   /* The sale's "Limited time offer" pill over the Pro dialog's title
    (lib/blackFriday.ts). A solid fill is fine here: it's a badge, the one

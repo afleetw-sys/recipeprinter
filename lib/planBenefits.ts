@@ -81,6 +81,16 @@ export const PRO_BENEFITS_SHORT = [
   UNLIMITED_IMPORTS_BENEFIT,
 ];
 
+/** Pro in three lines inside its plan option on the Add more paywall, the
+    one a free cook meets adding a second recipe (Amelia, 2026-12-18, from
+    her mockup): printing several together first, since that's what they
+    just pressed. */
+export const PRO_ADD_MORE_BENEFITS = [
+  "Print multiple recipes together",
+  "Unlimited recipe imports",
+  "Access all premium themes",
+];
+
 // ── Studio ──────────────────────────────────────────────────────────────────
 
 export const STUDIO_INCLUDES_PRO_BENEFIT = "Everything in Pro";
@@ -109,6 +119,19 @@ export const STUDIO_PRO_PART = {
 /** What Studio adds to Pro: its list after "Everything in Pro", for a list
     headed "Everything in Pro, plus". */
 export const STUDIO_ADDS = STUDIO_BENEFITS.filter((benefit) => benefit !== STUDIO_INCLUDES_PRO_BENEFIT);
+
+/** Each plan in three lines on the upgrade dialog's plan cards on a phone
+    (Amelia, 2026-12-18, from her mockup): paired so a line doesn't wrap.
+    Wider screens keep the full lists. Says nothing PRO_BENEFITS or
+    STUDIO_BENEFITS doesn't. */
+export const PLAN_CARD_BENEFITS = {
+  pro: [
+    "Unlimited imports and batch printing",
+    "4×6 recipe cards and all themes",
+    "Full theme customization and no branding",
+  ],
+  studio: [STUDIO_INCLUDES_PRO_BENEFIT, STUDIO_DESIGNER_BENEFIT, "Unlimited cookbooks and PDF downloads"],
+} as const;
 
 /** The heading over a paid plan's list when the plans build on one another. */
 export const PLAN_ADDS_HEADING = {

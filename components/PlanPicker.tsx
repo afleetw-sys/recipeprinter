@@ -26,6 +26,11 @@ export type PlanRowPrice = {
  * plan with what it's for and its price at that period. The same in the
  * upgrade dialog, Add more and Settings, so they can't drift apart.
  *
+ * On a phone, what each plan gets sits inside its own option (`details`,
+ * Amelia 2026-12-18): Pro's list inside Pro, Studio's line inside Studio,
+ * rather than one list under both that read as belonging to neither. A
+ * computer keeps the tagline in the row and the list under the plans.
+ *
  * With only one plan on offer there's nothing to pick (Amelia, 2026-12-11):
  * no radio and no card, just the plan and its price under the same switch.
  */
@@ -36,6 +41,8 @@ export function PlanPicker({
   cycle,
   onCycle,
   priceFor,
+  details,
+  taglines,
   disabled = false,
   inBook = false,
 }: {
@@ -45,6 +52,11 @@ export function PlanPicker({
   cycle: ProBillingCycle;
   onCycle: (cycle: ProBillingCycle) => void;
   priceFor: (plan: PaidPlan) => PlanRowPrice;
+  /** What each plan gets, inside its option under the name and price, on a
+      phone only. There it stands in for the tagline and "Billed monthly". */
+  details?: Partial<Record<PaidPlan, ReactNode>>;
+  /** A plan's line in its row, where the dialog words it its own way. */
+  taglines?: Partial<Record<PaidPlan, string>>;
   disabled?: boolean;
   /** Inside a cookbook (lib/upgradeOffer.ts `inBook`): Studio marked
       "Recommended". */
@@ -64,6 +76,7 @@ export function PlanPicker({
           const picked = plan === selected;
           // Inside a book, Studio is the one we suggest: marked, picked or not.
           const featured = inBook && plan === "studio";
+          const detail = details?.[plan];
           return (
             <div
               key={plan}
@@ -73,6 +86,7 @@ export function PlanPicker({
                 type="button"
                 role="radio"
                 aria-checked={picked}
+                aria-describedby={detail ? `plan-pick-detail-${plan}` : undefined}
                 className="plan-pick__row"
                 disabled={disabled}
                 onClick={() => onSelect(plan)}
@@ -83,7 +97,7 @@ export function PlanPicker({
                     {PLAN_NAME[plan]}
                     {inBook && plan === "studio" && <span className="pro-plan-save-tag ml-cp-2">{STUDIO_BOOK_TAG}</span>}
                   </span>
-                  <span className="plan-pick__tagline">{PLAN_ROW_TAGLINE[plan]}</span>
+                  <span className={`plan-pick__tagline${detail ? " max-sm:hidden" : ""}`}>{taglines?.[plan] ?? PLAN_ROW_TAGLINE[plan]}</span>
                 </span>
                 <span className="plan-pick__cost">
                   <span className="plan-pick__price">
@@ -98,9 +112,18 @@ export function PlanPicker({
                     )}
                     {amount} <span className="plan-pick__per">/ month</span>
                   </span>
-                  <span className="plan-pick__note">{note}</span>
+                  {/* On a phone with details, "/ month" already says Monthly;
+                      only Yearly's total needs saying (Amelia, 2026-12-18). */}
+                  <span className={`plan-pick__note${detail && cycle === "monthly" ? " max-sm:hidden" : ""}`}>{note}</span>
                 </span>
               </button>
+              {detail && (
+                // Part of the option: a tap on it picks the plan too. The
+                // radio carries the name for a screen reader and points here.
+                <div id={`plan-pick-detail-${plan}`} className="plan-pick__detail sm:hidden" onClick={() => !disabled && onSelect(plan)}>
+                  {detail}
+                </div>
+              )}
             </div>
           );
         })}
