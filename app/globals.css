@@ -2669,26 +2669,16 @@
     flex-direction: column;
     gap: var(--cp-space-3);
   }
-  /* Each picture on the mockups' own flat colour (set from the image data,
-     ProPitch), cropped to what it's about: the top of the recipe list, the middle of the import. */
+  /* Each picture one element on the mockups' own flat colour (set from
+     the image data, ProPitch). */
   .pro-pitch__art {
     position: relative;
-    aspect-ratio: 1;
+    aspect-ratio: 5 / 4;
     overflow: hidden;
     border-radius: var(--cp-radius-md);
   }
   .pro-pitch__art img {
     object-fit: cover;
-    object-position: 50% 0%;
-  }
-  .pro-pitch__benefit--together .pro-pitch__art img {
-    transform: scale(1.25);
-    transform-origin: 50% 6%;
-  }
-  .pro-pitch__benefit--imports .pro-pitch__art img {
-    object-position: 50% 50%;
-    transform: scale(1.25);
-    transform-origin: 50% 52%;
   }
   .pro-pitch__benefit-text {
     display: flex;

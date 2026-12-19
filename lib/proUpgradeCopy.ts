@@ -390,10 +390,30 @@ const IMAGE_BY_REASON: Record<ProLockReason, ProDialogImage> = {
 };
 
 /** The Pro pitch's pictures, one for each of its points (lib/proPitch.ts). */
+/* Each cut down from the dialog mockups to its one element, centred on
+   the mockups' flat colour (Amelia, 2026-12-19: simpler pictures). */
 export const PRO_PITCH_IMAGES = {
-  together: PRO_DIALOG_IMAGES.several,
-  own: PRO_DIALOG_IMAGES.themes,
-  imports: PRO_DIALOG_IMAGES.imports,
+  together: {
+    src: "/images/pro-pitch/together.jpg",
+    backdrop: DIALOG_BACKDROP,
+    alt: "A recipe in one print, under an Add more recipes button",
+    width: 750,
+    height: 600,
+  },
+  own: {
+    src: "/images/pro-pitch/own.jpg",
+    backdrop: DIALOG_BACKDROP,
+    alt: "A recipe card in a framed cream theme",
+    width: 750,
+    height: 600,
+  },
+  imports: {
+    src: "/images/pro-pitch/imports.jpg",
+    backdrop: DIALOG_BACKDROP,
+    alt: "A recipe link pasted into RecipePrinter above the recipe it imported",
+    width: 750,
+    height: 600,
+  },
 } as const satisfies Record<ProPitchPointKey, ProDialogImage>;
 
 /** Every picture, for an opening with no one feature to show: they take turns. */
