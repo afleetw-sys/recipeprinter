@@ -120,6 +120,19 @@ export const STUDIO_PRO_PART = {
     headed "Everything in Pro, plus". */
 export const STUDIO_ADDS = STUDIO_BENEFITS.filter((benefit) => benefit !== STUDIO_INCLUDES_PRO_BENEFIT);
 
+/** Each plan in three lines on the upgrade dialog's plan cards on a phone
+    (Amelia, 2026-12-18, from her mockup): paired so a line doesn't wrap.
+    Wider screens keep the full lists. Says nothing PRO_BENEFITS or
+    STUDIO_BENEFITS doesn't. */
+export const PLAN_CARD_BENEFITS = {
+  pro: [
+    "Unlimited imports and batch printing",
+    "4×6 recipe cards and all themes",
+    "Full theme customization and no branding",
+  ],
+  studio: [STUDIO_INCLUDES_PRO_BENEFIT, STUDIO_DESIGNER_BENEFIT, "Unlimited cookbooks and PDF downloads"],
+} as const;
+
 /** The heading over a paid plan's list when the plans build on one another. */
 export const PLAN_ADDS_HEADING = {
   pro: "Everything in Free, plus",
