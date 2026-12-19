@@ -669,15 +669,35 @@ export function ProUpgradeDialog({
                 );
               })()}
             </div>
+          ) : studioTucked ? (
+            // One plan, so no plan name or radios: its price and, at the
+            // row's other end, the period switch (Amelia, 2026-12-19).
+            // "Billed monthly" goes; yearly keeps its total under the price.
+            (() => {
+              const { amount, note, onSale } = planPrice(selectedPlan);
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-cp-4" aria-live="polite">
+                  <div>
+                    <p className="flex items-baseline gap-cp-1">
+                      {onSale && <s className="pro-plan-option__was">{monthlyAmount}</s>}
+                      <span className="text-[length:var(--cp-fs-price-compact)] font-extrabold leading-tight text-ink">{amount}</span>
+                      <span className="text-cp-small text-ink-soft">/mo</span>
+                    </p>
+                    {selectedCycle === "annual" && <p className="text-cp-caption text-ink-soft">{note}</p>}
+                  </div>
+                  <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
+                </div>
+              );
+            })()
           ) : (
             <PlanPicker
-              plans={studioTucked ? [selectedPlan] : offer.plans}
+              plans={offer.plans}
               inBook={offer.inBook}
               selected={selectedPlan}
               onSelect={switchPlan}
               cycle={selectedCycle}
               onCycle={selectCycle}
-              details={bothPlans && !studioTucked ? pickDetails : undefined}
+              details={bothPlans ? pickDetails : undefined}
               taglines={{ studio: STUDIO_PICK_LINE }}
               priceFor={(row) => {
                 const { amount, note, onSale } = planPrice(row);
@@ -696,16 +716,7 @@ export function ProUpgradeDialog({
             />
           </div>
           )}
-          {studioTucked && (
-            <button
-              type="button"
-              className="self-start text-cp-small font-bold text-[var(--cp-accent)] hover:underline"
-              disabled={busy}
-              onClick={() => switchPlan(selectedPlan === "pro" ? "studio" : "pro")}
-            >
-              {selectedPlan === "pro" ? STUDIO_TUCKED_LINE : PRO_TUCKED_LINE}
-            </button>
-          )}
+
 
           {/* The two choices together (Amelia, 2026-12-10): the plan's button
               and, close under it, the free way as a quieter text button.
@@ -749,11 +760,22 @@ export function ProUpgradeDialog({
               selected={`${selectedPlan}-${selectedCycle}` as string}
               parts={Object.fromEntries(
                 offer.plans.flatMap((row) =>
-                  (["annual", "monthly"] as const).map((cycle) => [`${row}-${cycle}`, <div key={`${row}-${cycle}`} className="plan-fine-print">{disclosureFor(row === "studio", cycle)}</div>]),
+                  (["annual", "monthly"] as const).map((cycle) => [`${row}-${cycle}`, <div key={`${row}-${cycle}`} className={studioTucked ? "plan-fine-print plan-fine-print--plain" : "plan-fine-print"}>{disclosureFor(row === "studio", cycle)}</div>]),
                 ),
               )}
             />
           </div>
+          {/* Studio, tucked at the very foot (Amelia, 2026-12-19). */}
+          {studioTucked && (
+            <button
+              type="button"
+              className="self-center text-cp-small font-bold text-[var(--cp-accent)] hover:underline"
+              disabled={busy}
+              onClick={() => switchPlan(selectedPlan === "pro" ? "studio" : "pro")}
+            >
+              {selectedPlan === "pro" ? STUDIO_TUCKED_LINE : PRO_TUCKED_LINE}
+            </button>
+          )}
         </>
       ) : null}
       </div>
