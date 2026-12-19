@@ -2785,9 +2785,10 @@
     .plan-tile__tagline {
       display: none;
     }
-    /* Beside the plan name, not over everything else (Amelia, 2026-12-19). */
+    /* Between the card title and the full compact price: with the plan
+       name, not over everything else (Amelia, 2026-12-19). */
     .plan-tile__price {
-      font-size: var(--cp-fs-h2);
+      font-size: var(--cp-fs-dialog-title);
     }
   }
   .pro-plan-option__name {
