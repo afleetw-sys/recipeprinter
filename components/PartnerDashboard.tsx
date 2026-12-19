@@ -22,8 +22,8 @@ export function dealRows({ perks, cookbooksUsed }: Partner) {
       Icon: CrownIcon,
       title:
         perks.pro === "lifetime"
-          ? "RecipePrinter Pro"
-          : `${perks.pro.months} ${perks.pro.months === 1 ? "month" : "months"} of RecipePrinter Pro`,
+          ? "Pro"
+          : `${perks.pro.months} ${perks.pro.months === 1 ? "month" : "months"} of Pro`,
       body: "Every theme, 4×6 cards, printing several recipes at once and no monthly import limit.",
     });
   }

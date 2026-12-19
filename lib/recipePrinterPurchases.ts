@@ -917,7 +917,7 @@ async function packageForPro(
     onSale ? BLACK_FRIDAY_PRO_MONTHLY_PACKAGE_ID : proPackageId(cycle),
     onSale ? BLACK_FRIDAY_PRO_MONTHLY_PRODUCT_ID : proProductId(cycle),
   );
-  if (!rcPackage) throw new Error("RecipePrinter Pro isn't ready to buy yet.");
+  if (!rcPackage) throw new Error("Pro isn't ready to buy yet.");
   return rcPackage;
 }
 
