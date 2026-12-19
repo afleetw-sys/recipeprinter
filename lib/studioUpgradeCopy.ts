@@ -134,8 +134,8 @@ export function billingNote(cycle: "monthly" | "annual", yearlyTotal: string): s
 /** Said once under a plan comparison, for the period selected: the same
     for every plan. */
 export const PLAN_CANCEL_NOTE = {
-  monthly: "Cancel any time from Settings. Your plan stays on to the end of the month you've paid for.",
-  annual: "Cancel any time from Settings. Your plan stays on to the end of the year you've paid for.",
+  monthly: "Cancel any time from Settings.",
+  annual: "Cancel any time from Settings.",
 } as const;
 
 /** The fine print under an upgrade dialog's plan options (Amelia,
