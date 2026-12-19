@@ -161,8 +161,8 @@ export const STUDIO_BOOK_TAG = "Recommended";
 
 export const PLAN_TAGLINE = {
   pro: "For faster, personalized printing",
-  // What the cook gets: Pro's printing and a book of their own (Amelia,
-  // 2026-12-15).
-  studio: "Everything in Pro, plus your own cookbook",
+  // What the cook gets: Pro's printing and cookbooks, as many as they like.
+  // "Your own cookbook" read as one book (Amelia, 2026-12-18).
+  studio: "Everything in Pro, plus cookbooks",
 } as const;
 
