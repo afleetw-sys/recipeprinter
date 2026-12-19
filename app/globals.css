@@ -2639,15 +2639,15 @@
   .pro-pitch.pro-pitch {
     gap: var(--cp-space-5);
   }
-  /* Left-aligned, like the benefits under it (Amelia, 2026-12-19); clear of
-     the close button on the right. */
+  /* Centred, like the whole dialog (Amelia, 2026-12-19); clear of the
+     close button on both sides. */
   .pro-pitch__head {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--cp-space-2);
-    padding-inline: 0 var(--cp-space-7);
-    text-align: left;
+    padding-inline: var(--cp-space-7);
+    text-align: center;
   }
   .pro-pitch__reason {
     display: inline-flex;
@@ -2682,21 +2682,20 @@
     flex-direction: column;
     gap: var(--cp-space-2);
   }
-  /* Each picture a small crop of the dialogs' own mockups, left-aligned
-     and set in white space (Amelia, 2026-12-19). */
+  /* Each picture a small crop of the dialogs' own mockups, centred and set
+     in white space (Amelia, 2026-12-19). */
   .pro-pitch__art {
     position: relative;
     height: 112px;
   }
   .pro-pitch__art img {
     object-fit: contain;
-    object-position: left center;
   }
   .pro-pitch__benefit-text {
     display: flex;
     flex-direction: column;
     gap: var(--cp-space-1);
-    text-align: left;
+    text-align: center;
   }
   .pro-pitch__benefit-text h3 {
     font-size: var(--cp-fs-body);
@@ -2803,6 +2802,9 @@
       flex: 0 0 104px;
       width: 104px;
       height: 80px;
+    }
+    .pro-pitch__benefit-text {
+      text-align: left;
     }
     .pro-pitch__module {
       padding: var(--cp-space-4);
