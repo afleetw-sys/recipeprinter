@@ -393,20 +393,20 @@ export const PRO_PITCH_IMAGES = {
   together: {
     src: "/images/pro-pitch/together.webp",
     alt: "A recipe in one print, under an Add more recipes button",
-    width: 750,
-    height: 600,
+    width: 524,
+    height: 436,
   },
   own: {
     src: "/images/pro-pitch/own.webp",
     alt: "A recipe card in a framed cream theme",
-    width: 750,
-    height: 600,
+    width: 596,
+    height: 419,
   },
   imports: {
     src: "/images/pro-pitch/imports.webp",
     alt: "A recipe link pasted into RecipePrinter above the recipe it imported",
-    width: 750,
-    height: 600,
+    width: 596,
+    height: 511,
   },
 } as const satisfies Record<ProPitchPointKey, ProDialogImage>;
 

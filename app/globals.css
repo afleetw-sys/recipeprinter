@@ -2691,8 +2691,10 @@
     position: relative;
     aspect-ratio: 5 / 4;
   }
+  /* Left, in line with the names under them (Amelia, 2026-12-19). */
   .pro-pitch__art img {
     object-fit: contain;
+    object-position: left center;
   }
   .pro-pitch__benefit--together .pro-pitch__art img {
     mask-image: linear-gradient(to bottom, var(--cp-ink) 40%, color-mix(in srgb, var(--cp-ink) 30%, transparent) 52%);
@@ -2717,10 +2719,12 @@
     line-height: 1.45;
     color: var(--cp-ink-soft);
   }
-  /* The decision: the gray module the dialog's full width under the
-     three (Amelia, 2026-12-19), then the quiet line. */
+  /* The decision: centred under the three, the module then the quiet
+     line. */
   .pro-pitch__decision {
     width: 100%;
+    max-width: 440px;
+    margin-inline: auto;
     gap: var(--cp-space-3);
   }
   /* One gray piece, flat: the muted surface alone, no outline. */
@@ -2732,10 +2736,11 @@
     border-radius: var(--cp-radius-lg);
     background: var(--cp-surface-muted);
   }
+  /* The period switch level with the plan name, at the top. */
   .pro-pitch__price-row {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: flex-start;
     justify-content: space-between;
     gap: var(--cp-space-3);
   }
