@@ -14,7 +14,6 @@ import {
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
 import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
-import { ProPitchBenefits, ProPitchDecision, ProPitchHeader } from "@/components/ProPitch";
 import { PRO_BENEFITS_SHORT, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_PRO_PART } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import { ReasonQuestionDialog } from "@/components/ReasonQuestionDialog";
@@ -96,7 +95,6 @@ export function ProUpgradeDialog({
   onSwitchPlan,
   atDownload = false,
   bookOnce,
-  reason,
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
@@ -153,8 +151,6 @@ export function ProUpgradeDialog({
       this book once at `price` (bought through `onFreeWay(freeWay)`) and
       Studio monthly. */
   bookOnce?: { price: string };
-  /** Why it opened, in one line over the Pro pitch (`ProUpgradeCopy.reason`). */
-  reason?: string;
 }) {
   // The plan selected: what the plan cards price and the button buys.
   const [selectedPlan, setSelectedPlan] = useState<PaidPlan>(() =>
@@ -200,13 +196,6 @@ export function ProUpgradeDialog({
   // One heading whichever plan is picked (Amelia, 2026-12-10): a general
   // door's names both plans; a feature's says what it's for, for both.
   const bothPlans = offer.plans.length > 1;
-  // Pro sold as a better RecipePrinter (lib/proPitch.ts, Amelia 2026-12-19):
-  // every dialog that leads with Pro, general doors included, makes the same
-  // pitch, with what opened it as one line over it. A Studio-led dialog (a
-  // cookbook, a Pro member's switch) keeps its own words.
-  const pitch = offer.start === "pro" && offer.plans.includes("pro") && !onSwitchPlan;
-  // Said for Pro alone even beside Studio: Studio includes all of it.
-  const pitchReason = reason;
   const shownTitle = general && bothPlans ? GENERAL_UPGRADE_COPY.title : bothPlans ? forBothPlans(title) : title;
   const shownBody = general && bothPlans ? GENERAL_UPGRADE_COPY.body : bothPlans ? forBothPlans(body) : body;
   function switchPlan(next: PaidPlan) {
@@ -476,75 +465,10 @@ export function ProUpgradeDialog({
     );
   }
 
-  // Pro sold as a better RecipePrinter (Amelia, 2026-12-19): one column,
-  // the title, Pro's three benefits side by side as equals, each with its own
-  // picture, then one price and one button. What opened it is a quiet line
-  // over the title, not the headline.
-  if (pitch) {
-    return (
-      <Dialog
-        onClose={handleClose}
-        closeDisabled={closeDisabled}
-        labelledBy="pro-upgrade-title"
-        className="sheet-scrim"
-        panelClassName="sheet sheet--lg pro-pitch"
-        portal
-      >
-        <button
-          type="button"
-          className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
-          aria-label="Close"
-          disabled={closeDisabled}
-          onClick={handleClose}
-        >
-          <XIcon size={ICON_SIZE.md} />
-        </button>
-        <ProPitchHeader
-          titleId="pro-upgrade-title"
-          badge={saleLive ? <span className="pro-sale-badge self-center">Limited time offer</span> : undefined}
-          reason={general ? undefined : pitchReason}
-          title={saleTitle ? (
-            <>
-              Get <span className="text-[var(--cp-accent-warm)]">50% off</span> your first{" "}
-              {BLACK_FRIDAY_PRO_MONTHLY_MONTHS} months of RecipePrinter Pro
-            </>
-          ) : undefined}
-        />
-        <ProPitchBenefits />
-        <ProPitchDecision
-          plans={offer.plans}
-          selected={selectedPlan}
-          onSelect={switchPlan}
-          cycle={selectedCycle}
-          onCycle={selectCycle}
-          priceOf={(row) => {
-            const { amount, note, onSale } = planPrice(row);
-            return { amount, note, was: onSale ? monthlyAmount : null };
-          }}
-          cta={saleLive && selectedCycle === "monthly" ? "Claim offer" : view.ctaLabel}
-          onCta={() => handleContinue(selectedCycle)}
-          busy={busy}
-          freeWay={freeWay && onFreeWay ? (
-            <button
-              type="button"
-              data-free-way={freeWay.kind}
-              className="btn btn-ghost btn-compact w-full"
-              disabled={busy}
-              onClick={() => onFreeWay(freeWay)}
-            >
-              {freeWayAction(freeWay.label)}
-            </button>
-          ) : undefined}
-          finePrint={disclosureFor(studio, selectedCycle)}
-        />
-      </Dialog>
-    );
-  }
-
   // Both plans on offer: a pricing table, each plan its own card with its
   // own button (components/PlanChoiceCards.tsx; Amelia, 2026-12-10). The
   // title, the line under it and the free way stay the opening's own.
-  if (offer.layout === "table" && bothPlans && !pitch) {
+  if (offer.layout === "table" && bothPlans) {
     return (
       <Dialog
         onClose={handleClose}
