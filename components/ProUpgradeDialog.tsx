@@ -14,7 +14,7 @@ import {
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
 import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
-import { PRO_DIALOG_BENEFITS, PRO_DIALOG_TITLE, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_PRO_PART, type ProDialogBenefit } from "@/lib/planBenefits";
+import { PRO_DIALOG_BENEFITS, PRO_DIALOG_STUDIO_BENEFIT, PRO_DIALOG_TITLE, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_PRO_PART, type ProDialogBenefit } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import { ReasonQuestionDialog } from "@/components/ReasonQuestionDialog";
 import {
@@ -378,10 +378,14 @@ export function ProUpgradeDialog({
     studio: <p>{STUDIO_PICK_LINE}</p>,
   };
   // Studio's lines are plain; Pro's each a name and one line.
-  const benefitList = (benefits: readonly (string | ProDialogBenefit)[]) => (
+  const benefitList = (benefits: readonly (string | ProDialogBenefit)[], held?: string | ProDialogBenefit) => (
     <ul className="flex flex-col gap-cp-3">
       {benefits.map((benefit) => (
-        <li key={typeof benefit === "string" ? benefit : benefit.title} className="flex items-start gap-cp-2 text-cp-small text-ink">
+        <li
+          key={typeof benefit === "string" ? benefit : benefit.title}
+          aria-hidden={benefit === held || undefined}
+          className={`flex items-start gap-cp-2 text-cp-small text-ink${benefit === held ? " invisible" : ""}`}
+        >
           <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
           {typeof benefit === "string" ? (
             benefit
@@ -656,7 +660,10 @@ export function ProUpgradeDialog({
                 </div>
               </div>
 
-              {benefitList(selectedPlan === "studio" ? STUDIO_BENEFITS : proBenefits)}
+              {/* Pro's three either way, and Studio's cookbooks as a fourth.
+                  Its row keeps its room while Pro is picked, so switching
+                  doesn't resize the dialog (Amelia, 2026-12-19). */}
+              {benefitList([...proBenefits, PRO_DIALOG_STUDIO_BENEFIT], selectedPlan === "studio" ? undefined : PRO_DIALOG_STUDIO_BENEFIT)}
 
               <div className="flex flex-col gap-cp-3">
                 <button
@@ -731,39 +738,33 @@ export function ProUpgradeDialog({
             // On a phone the switch goes inside the card, under the word
             // "Studio" (Amelia, 2026-12-16): above the card it read as the
             // first thing to decide. One switch shows at a time.
-            <div className="flex flex-col gap-cp-3 [container:plan-choice_/_inline-size]">
-              <div className="max-sm:hidden">
-                <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
-              </div>
-              {(() => {
-                const { amount, note, onSale } = planPrice("studio");
-                return (
-                  <PlanCard
-                    id="studio-plan-name"
-                    className="plan-choice__card--summary"
-                    name={PLAN_NAME.studio}
-                    underName={
-                      <div className="sm:hidden">
-                        <BillingToggle small cycle={selectedCycle} onCycle={selectCycle} />
-                      </div>
-                    }
-                    price={amount}
-                    was={onSale ? monthlyAmount : undefined}
-                    billing={note}
-                  >
-                    <PlanCardList items={STUDIO_ADDS} />
-                    <hr className="plan-choice__rule" />
-                    {/* What Studio adds is the larger text, the Pro it includes
-                        the smaller (Amelia, 2026-12-16: the other way round
-                        before). */}
-                    <div className="text-cp-caption">
-                      <p className="font-bold text-ink">{STUDIO_PRO_PART.heading}</p>
-                      <p className="text-ink-soft">{STUDIO_PRO_PART.summary}</p>
+            // Studio is the only plan, so no card around it (Amelia,
+            // 2026-12-19): its price and the switch, then what it adds.
+            (() => {
+              const { amount, note, onSale } = planPrice("studio");
+              return (
+                <div className="flex flex-col gap-cp-5">
+                  <div className="flex flex-wrap items-center justify-between gap-cp-4" aria-live="polite">
+                    <div>
+                      <p className="flex items-baseline gap-cp-1">
+                        {onSale && <s className="pro-plan-option__was">{monthlyAmount}</s>}
+                        <span className="text-[length:var(--cp-fs-price-compact)] font-extrabold leading-tight text-ink">{amount}</span>
+                        <span className="text-cp-small text-ink-soft">/mo</span>
+                      </p>
+                      {selectedCycle === "annual" && <p className="text-cp-caption text-ink-soft">{note}</p>}
                     </div>
-                  </PlanCard>
-                );
-              })()}
-            </div>
+                    <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
+                  </div>
+                  {benefitList(STUDIO_ADDS)}
+                  {/* What Studio adds is the larger text, the Pro it includes
+                      the smaller (Amelia, 2026-12-16). */}
+                  <div className="text-cp-caption">
+                    <p className="font-bold text-ink">{STUDIO_PRO_PART.heading}</p>
+                    <p className="text-ink-soft">{STUDIO_PRO_PART.summary}</p>
+                  </div>
+                </div>
+              );
+            })()
           ) : (
             <PlanPicker
               plans={offer.plans}

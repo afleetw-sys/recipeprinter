@@ -85,6 +85,14 @@ export const PRO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
   { title: "Unlimited recipe imports", body: "Bring in recipes whenever you find them." },
 ]
 
+/** Studio's line after Pro's three when Studio is picked in the Pro-led
+    dialog: Studio is more of RecipePrinter, not another product (Amelia,
+    2026-12-19). The cookbook dialogs sell the rest in detail. */
+export const PRO_DIALOG_STUDIO_BENEFIT: ProDialogBenefit = {
+  title: "Make personalized cookbooks",
+  body: "Design your own cookbooks, cover to cover.",
+};
+
 /** The title of every Pro-led upgrade dialog (Amelia, 2026-12-19). */
 export const PRO_DIALOG_TITLE = "Print more, personalize more";
 
