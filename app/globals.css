@@ -2630,6 +2630,171 @@
       transform-origin: 50% 18%;
     }
   }
+  /* ── The Pro pitch (components/ProPitch.tsx, lib/proPitch.ts) ───────────
+     One column (Amelia, 2026-12-19): the title centred; Pro's three
+     benefits as equals, each its own picture in the dialogs' flat mockup
+     style with its name and one line; then one price and one button. On a
+     phone the benefits are rows, picture left, so the sheet stays short. */
+  /* Doubled, to win over .sheet's own gap, which is declared later. */
+  .pro-pitch.pro-pitch {
+    gap: var(--cp-space-6);
+  }
+  .pro-pitch__head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--cp-space-2);
+    padding-inline: var(--cp-space-7);
+    text-align: center;
+  }
+  .pro-pitch__reason {
+    font-size: var(--cp-fs-small);
+    line-height: 1.4;
+    color: var(--cp-ink-soft);
+  }
+  .pro-pitch__title {
+    font-size: var(--cp-fs-offer-title);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .pro-pitch__benefits {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--cp-space-4);
+  }
+  .pro-pitch__benefit {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cp-space-3);
+  }
+  /* Each picture on the mockups' own flat colour (set from the image data,
+     ProPitch), cropped to what it's about: the top of the recipe list, the middle of the import. */
+  .pro-pitch__art {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: var(--cp-radius-md);
+  }
+  .pro-pitch__art img {
+    object-fit: cover;
+    object-position: 50% 0%;
+  }
+  .pro-pitch__benefit--together .pro-pitch__art img {
+    transform: scale(1.25);
+    transform-origin: 50% 6%;
+  }
+  .pro-pitch__benefit--imports .pro-pitch__art img {
+    object-position: 50% 50%;
+    transform: scale(1.25);
+    transform-origin: 50% 52%;
+  }
+  .pro-pitch__benefit-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cp-space-1);
+    text-align: center;
+  }
+  .pro-pitch__benefit-text h3 {
+    font-size: var(--cp-fs-body-lg);
+    font-weight: 800;
+    line-height: 1.3;
+    color: var(--cp-ink);
+  }
+  .pro-pitch__benefit-text p {
+    font-size: var(--cp-fs-small);
+    line-height: 1.45;
+    color: var(--cp-ink-soft);
+  }
+  /* The decision: narrow and centred under the three, one offer. */
+  .pro-pitch__decision {
+    width: 100%;
+    max-width: 380px;
+    margin-inline: auto;
+    gap: var(--cp-space-3);
+  }
+  .pro-pitch__price-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--cp-space-2) var(--cp-space-3);
+  }
+  .pro-pitch__price {
+    display: flex;
+    align-items: baseline;
+    gap: var(--cp-space-1);
+    font-size: var(--cp-fs-small);
+  }
+  .pro-pitch__amount {
+    font-size: var(--cp-fs-price-compact);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--cp-ink);
+  }
+  .pro-pitch__was {
+    color: var(--cp-ink-soft);
+  }
+  .pro-pitch__fine {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--cp-space-1);
+  }
+  /* The other plan, offered as a quiet line, not a second card. */
+  .pro-pitch__other {
+    position: relative;
+    font-size: var(--cp-fs-label);
+    font-weight: 700;
+    color: var(--cp-accent);
+    text-align: center;
+  }
+  .pro-pitch__other::after {
+    content: "";
+    position: absolute;
+    inset: var(--cp-hit-inset);
+  }
+  .pro-pitch__other:hover {
+    text-decoration: underline;
+  }
+  .pro-pitch__other:focus-visible {
+    outline: var(--cp-focus-ring);
+    outline-offset: var(--cp-focus-ring-offset);
+  }
+  @media (max-width: 639.98px) {
+    .pro-pitch.pro-pitch {
+      gap: var(--cp-space-5);
+    }
+    .pro-pitch__head {
+      align-items: flex-start;
+      padding-inline: 0 var(--cp-space-7);
+      text-align: left;
+    }
+    .pro-pitch__benefits {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--cp-space-3);
+    }
+    .pro-pitch__benefit {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--cp-space-4);
+    }
+    .pro-pitch__art {
+      flex: 0 0 88px;
+      width: 88px;
+    }
+    .pro-pitch__benefit-text {
+      text-align: left;
+    }
+    .pro-pitch__benefit-text h3 {
+      font-size: var(--cp-fs-body);
+    }
+    .pro-pitch__decision {
+      max-width: none;
+    }
+  }
+
   /* Plain white dots and arrows over the picture: no pill, disc or shadow
      (Amelia, 2026-11-17). */
   .pro-dialog-art__dots {

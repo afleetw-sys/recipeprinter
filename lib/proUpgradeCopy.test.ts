@@ -149,3 +149,44 @@ describe("planBenefits", () => {
     expect(PRO_BENEFITS[0]).toBe(PRO_BENEFIT_BY_REASON.multi_recipe);
   });
 });
+
+// The Pro pitch (lib/proPitch.ts) is the same everywhere; what opened the
+// dialog is one line over it. Which doors get one and that they differ, not
+// their words.
+describe("proUpgradeCopy reason line", () => {
+  const reasonFor = (reasons: ProLockReason[], trigger: string, detail = {}) =>
+    proUpgradeCopy(reasons, trigger, null, { count: 4, source: "url" }, detail).reason;
+
+  test("every door a feature opened says why, and the header's Upgrade says nothing", () => {
+    const doors: [ProLockReason[], string][] = [
+      [["theme"], "print_button"],
+      [["card_size"], "print_button"],
+      [["multi_recipe"], "print_button"],
+      [["font_size"], "print_button"],
+      [["theme", "card_size"], "print_button"],
+      [["multi_recipe"], "add_more_recipes"],
+      [[], IMPORT_LIMIT_TRIGGER],
+      [[], IMAGE_IMPORT_LIMIT_TRIGGER],
+      [[], MULTI_RECIPE_FOUND_TRIGGER],
+      [[], REMOVE_BRANDING_TRIGGER],
+    ];
+    const reasons = doors.map(([locks, trigger]) => reasonFor(locks, trigger));
+    for (const reason of reasons) expect(reason).toBeTruthy();
+    expect(new Set(reasons).size).toBe(doors.length);
+    expect(generic.reason).toBeUndefined();
+  });
+
+  test("a reason line is one short sentence or two, never a sales pitch", () => {
+    for (const reason of REASONS) {
+      const line = reasonFor([reason], "print_button", { recipes: [{ title: "A" }, { title: "B" }, { title: "C" }] })!;
+      expect(line.length).toBeLessThanOrEqual(90);
+      expect(line).not.toMatch(/\bGet Pro\b|—/);
+    }
+  });
+
+  test("with both plans offered, a reason names both", () => {
+    for (const reason of REASONS) {
+      expect(forBothPlans(reasonFor([reason], "print_button"))).toMatch(/Pro and Studio/);
+    }
+  });
+});
