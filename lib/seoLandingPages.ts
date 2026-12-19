@@ -2860,7 +2860,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     slug: "make-your-own-cookbook",
     contentUpdated: "2026-12-18",
     copyReviewed: "2026-10-06",
-    imagesReviewed: "2026-10-06",
+    imagesReviewed: "2026-12-19",
     primaryKeyword: "make your own cookbook",
     // The how-to guide. Tool searches ("create your own cookbook", "make a
     // cookbook online") belong to /cookbook-maker, which this page links to
@@ -2916,35 +2916,30 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     featureSections: [
       {
-        heading: "How many recipes should a cookbook have?",
+        heading: "Choosing recipes for your cookbook",
         image: "addrecipes-cookbook",
         body:
-          "There's no right number. A small gift book can feel complete with 20 or 30 recipes, and a full family collection can run past 100. Start with the recipes you'd be sorry to lose, then add the ones people always ask you for.",
-        afterBody:
-          "In RecipePrinter's online cookbook maker you can keep adding recipes after you start, so the first version doesn't have to be the final one.",
-        links: [{ phrase: "online cookbook maker", href: "/cookbook-maker" }],
+          "Start with the recipes you make time and time again. Whether you have 20 favorites or hundreds of saved recipes, RecipePrinter automatically formats them into cookbook pages as you add them.",
       },
       {
-        heading: "Ways to organize your cookbook",
-        image: "organize-cookbook",
+        heading: "How to organize your cookbook",
+        image: "cookbook-contents",
         body:
-          "Most cookbooks follow the meal: breakfast, mains, sides, desserts. A family cookbook often works better by person, and a holiday book by occasion. Choose the order you'd reach for in the kitchen.",
-        afterBody:
-          "Chapters can be renamed and recipes moved at any time, and the table of contents and page numbers follow along.",
+          "Create chapters for weeknight dinners, Sunday breakfasts, desserts or recipes from different family members. Rearrange your recipes anytime and your table of contents and page numbers will automatically update.",
       },
       {
-        heading: "Make it more than a list of recipes",
+        heading: "Designing your own cookbook",
+        // Stand-in until there's a shot of the cookbook design picker.
         image: "dedication-page",
         body:
-          "The details are what make a cookbook worth keeping: a dedication at the front, a line about who made each dish, a photo of the food the way your family serves it.",
-        afterBody:
-          "Each chapter can open with its own photo and a few words about what's inside.",
+          "Choose from different cookbook designs, personalize your cover and add your own photos. Include a dedication, the stories behind your favorite recipes or even a handwritten note from the original recipe.",
       },
       {
-        heading: "Getting your cookbook printed",
-        body:
-          `Print at home on US Letter paper, send the PDF to a print shop for spiral binding, or order a hardcover from Lulu or Blurb. RecipePrinter Studio lets you download your cookbook as often as you like.`,
+        heading: "A cookbook made for your kitchen",
         image: "spiral-and-binder",
+        body:
+          "Create a recipe binder you can keep adding to, a spiral-bound cookbook that stays open while you cook or a hardcover book to share. Your finished cookbook is yours to download and print.",
+        links: [{ phrase: "Your finished cookbook is yours to download and print", href: "/how-to-print-a-cookbook" }],
       },
     ],
     faqHeading: "Questions about making your own cookbook",
