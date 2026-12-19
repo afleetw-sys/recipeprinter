@@ -8773,6 +8773,13 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 .image-picker__photo.image-picker__photo--current:hover {
   border-color: var(--cp-line);
 }
+/* ...unless the page can crop it: then a click opens Edit photo. */
+button.image-picker__photo.image-picker__photo--current {
+  cursor: pointer;
+}
+button.image-picker__photo.image-picker__photo--current:hover {
+  border-color: var(--cp-line-strong);
+}
 /* A recipe's photo with a crop to edit: larger, in the shape it prints, with
    Replace photo and Edit photo beside it (components/ImagePicker.tsx). */
 .image-picker__current-row {
@@ -8791,6 +8798,16 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   border: 1px solid var(--cp-line);
   border-radius: 10px;
   background: var(--cp-page);
+  /* A button: a click opens Edit photo. */
+  padding: 0;
+  cursor: pointer;
+}
+.image-picker__current:hover {
+  border-color: var(--cp-line-strong);
+}
+.image-picker__current:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
 }
 .image-picker__current img {
   display: block;
@@ -11239,10 +11256,12 @@ textarea.recipe-card__toc-title {
 .recipe-page-slide.is-active .recipe-card__photo,
 .recipe-page-slide.is-active .recipe-card--chapter-with-photo .recipe-card__chapter-photo,
 .recipe-page-slide.is-active .recipe-card__cover-photo,
+.recipe-page-slide.is-active .recipe-card__cover-inset,
 .recipe-page-slide.is-active .recipe-image-spread__photo,
 .recipe-spread__page.is-focused .recipe-card__photo,
 .recipe-spread__page.is-focused .recipe-card--chapter-with-photo .recipe-card__chapter-photo,
 .recipe-spread__page.is-focused .recipe-card__cover-photo,
+.recipe-spread__page.is-focused .recipe-card__cover-inset,
 .recipe-spread__page.is-focused .recipe-image-spread__photo {
   cursor: pointer;
 }
@@ -11250,10 +11269,12 @@ textarea.recipe-card__toc-title {
 .recipe-page-slide.is-active .recipe-card__photo:hover,
 .recipe-page-slide.is-active .recipe-card--chapter-with-photo .recipe-card__chapter-photo:hover,
 .recipe-page-slide.is-active .recipe-card__cover-photo:hover,
+.recipe-page-slide.is-active .recipe-card__cover-inset:hover,
 .recipe-page-slide.is-active .recipe-image-spread__photo:hover,
 .recipe-spread__page.is-focused .recipe-card__photo:hover,
 .recipe-spread__page.is-focused .recipe-card--chapter-with-photo .recipe-card__chapter-photo:hover,
 .recipe-spread__page.is-focused .recipe-card__cover-photo:hover,
+.recipe-spread__page.is-focused .recipe-card__cover-inset:hover,
 .recipe-spread__page.is-focused .recipe-image-spread__photo:hover {
   outline: 1px solid color-mix(in srgb, var(--cp-accent) 40%, transparent);
   outline-offset: 2px;
