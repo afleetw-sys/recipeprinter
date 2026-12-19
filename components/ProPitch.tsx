@@ -124,7 +124,9 @@ export function ProPitchDecision({
               <span className="pro-pitch__amount">{shown.amount}</span>
               <span className="text-ink-soft">/ month</span>
             </p>
-            <p className="pro-pitch__billing">{shown.note}</p>
+            {/* Monthly needs no line: "/ month" says it (Amelia, 2026-12-19).
+                Yearly keeps its total, so the charge is never a surprise. */}
+            {cycle === "annual" && <p className="pro-pitch__billing">{shown.note}</p>}
           </div>
           <BillingToggle small cycle={cycle} onCycle={onCycle} />
         </div>

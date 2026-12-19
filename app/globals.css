@@ -2639,13 +2639,15 @@
   .pro-pitch.pro-pitch {
     gap: var(--cp-space-5);
   }
+  /* Left-aligned, like the benefits under it (Amelia, 2026-12-19); clear of
+     the close button on the right. */
   .pro-pitch__head {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--cp-space-2);
-    padding-inline: var(--cp-space-7);
-    text-align: center;
+    padding-inline: 0 var(--cp-space-7);
+    text-align: left;
   }
   .pro-pitch__reason {
     display: inline-flex;
@@ -2702,7 +2704,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--cp-space-1);
-    text-align: center;
+    text-align: left;
   }
   .pro-pitch__benefit-text h3 {
     font-size: var(--cp-fs-body);
@@ -2715,12 +2717,10 @@
     line-height: 1.45;
     color: var(--cp-ink-soft);
   }
-  /* The decision: centred under the three, the module then the quiet
-     lines. */
+  /* The decision: the gray module the dialog's full width under the
+     three (Amelia, 2026-12-19), then the quiet line. */
   .pro-pitch__decision {
     width: 100%;
-    max-width: 440px;
-    margin-inline: auto;
     gap: var(--cp-space-3);
   }
   /* One gray piece, flat: the muted surface alone, no outline. */
@@ -2794,11 +2794,6 @@
     .pro-pitch.pro-pitch {
       gap: var(--cp-space-5);
     }
-    .pro-pitch__head {
-      align-items: flex-start;
-      padding-inline: 0 var(--cp-space-7);
-      text-align: left;
-    }
     .pro-pitch__benefits {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--cp-space-3);
@@ -2811,12 +2806,6 @@
     .pro-pitch__art {
       flex: 0 0 96px;
       width: 96px;
-    }
-    .pro-pitch__benefit-text {
-      text-align: left;
-    }
-    .pro-pitch__decision {
-      max-width: none;
     }
     .pro-pitch__module {
       padding: var(--cp-space-4);
