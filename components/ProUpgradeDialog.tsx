@@ -633,10 +633,11 @@ export function ProUpgradeDialog({
                 {/* Both plans as compact radios, the period over them
                     (Amelia, 2026-12-19); the list below follows the one picked. */}
                 <div className="flex flex-col gap-cp-2 sm:gap-cp-3">
-                  <div className="flex justify-end">
+                  <div className="flex flex-wrap items-center justify-between gap-cp-3">
+                    <p id="plan-tiles-label" className="text-cp-small font-bold text-ink">Choose a plan</p>
                     <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
                   </div>
-                  <div role="radiogroup" aria-label="Plan" className="plan-tiles">
+                  <div role="radiogroup" aria-labelledby="plan-tiles-label" className="plan-tiles">
                     {(["pro", "studio"] as const).map((plan) => {
                       const tile = planPrice(plan);
                       return (
