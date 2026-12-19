@@ -328,14 +328,14 @@ export function ImagePicker({
         const url = await storePickedPhotoFile(files[0]);
         keepUploads([url, current]);
         onSelect(url);
-        // A recipe photo can be cropped, so a new one opens in Edit photo
-        // and Done closes the picker. Others close as choosing a tile does.
-        if (recipeMode) {
-          setEditing(url);
-          setEditingUpload(true);
-        } else {
-          setOpen(false);
-        }
+        // A new photo opens in Edit photo wherever its page can crop it, and
+        // Done closes the picker: a recipe's, and a page that is the cook's
+        // own image. It follows the crop the page offers for the new photo,
+        // not the kind of picker, so every page that crops asks the same way.
+        // A page with no crop for it closes as choosing a tile does (the
+        // effect after `editTarget`).
+        setEditing(url);
+        setEditingUpload(true);
       }
     } catch (uploadError) {
       console.warn("RecipePrinter: image upload failed", uploadError);
