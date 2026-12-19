@@ -2682,25 +2682,77 @@
     flex-direction: column;
     gap: var(--cp-space-2);
   }
-  /* Each picture one element, straight on the dialog, no tile behind it
-     (Amelia, 2026-12-19). Simple, not small: the element that says the
-     benefit stays clear and the rest fades out, the Add more button over a
-     faded recipe, the pasted link over a faded import. A mask reads only
-     alpha, so its colours are just tokens. */
+  /* Each picture one plain piece of the product, straight on the dialog,
+     left-aligned with the name under it (Amelia, 2026-12-19: "very very
+     simple"). Drawn in the mockups' flat style: white, a hairline, a soft
+     lift. */
   .pro-pitch__art {
+    display: flex;
+    align-items: center;
+    min-height: 64px;
+  }
+  .pro-pitch__piece {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--cp-space-2);
     position: relative;
-    aspect-ratio: 5 / 4;
   }
-  /* Left, in line with the names under them (Amelia, 2026-12-19). */
-  .pro-pitch__art img {
-    object-fit: contain;
-    object-position: left center;
+  .pro-pitch__piece--add,
+  .pro-pitch__piece--link {
+    padding: var(--cp-space-2) var(--cp-space-4);
+    border: 1px solid var(--cp-line);
+    border-radius: var(--cp-radius-md);
+    background: var(--cp-card);
+    box-shadow: var(--cp-shadow-sm);
+    font-size: var(--cp-fs-small);
+    font-weight: 700;
+    color: var(--cp-ink);
+    white-space: nowrap;
   }
-  .pro-pitch__benefit--together .pro-pitch__art img {
-    mask-image: linear-gradient(to bottom, var(--cp-ink) 40%, color-mix(in srgb, var(--cp-ink) 30%, transparent) 52%);
+  .pro-pitch__pointer {
+    position: absolute;
+    right: calc(var(--cp-space-2) * -1);
+    bottom: calc(var(--cp-space-3) * -1);
+    width: 16px;
+    height: 20px;
+    fill: var(--cp-ink);
+    stroke: var(--cp-card);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
   }
-  .pro-pitch__benefit--imports .pro-pitch__art img {
-    mask-image: linear-gradient(to bottom, var(--cp-ink) 30%, color-mix(in srgb, var(--cp-ink) 30%, transparent) 40%);
+  .pro-pitch__piece--link {
+    max-width: 100%;
+    padding-right: var(--cp-space-1);
+    font-weight: 500;
+    color: var(--cp-ink-soft);
+  }
+  .pro-pitch__link-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pro-pitch__link-go {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--cp-radius-sm);
+    background: var(--cp-ink);
+    color: var(--cp-card);
+  }
+  .pro-pitch__piece--swatches {
+    gap: var(--cp-space-2);
+  }
+  .pro-pitch__swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+  }
+  .pro-pitch__swatch.is-picked {
+    outline: 2px solid var(--cp-ink);
+    outline-offset: 2px;
   }
   .pro-pitch__benefit-text {
     display: flex;
@@ -2808,9 +2860,18 @@
       align-items: center;
       gap: var(--cp-space-4);
     }
+    /* Rows, the piece in a narrow column at seven tenths of its size. */
     .pro-pitch__art {
-      flex: 0 0 96px;
-      width: 96px;
+      flex: 0 0 128px;
+      width: 128px;
+      min-height: 0;
+      padding-left: var(--cp-space-1);
+    }
+    .pro-pitch__piece {
+      zoom: 0.68;
+    }
+    .pro-pitch__piece--link {
+      max-width: 180px;
     }
     .pro-pitch__module {
       padding: var(--cp-space-4);

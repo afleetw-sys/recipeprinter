@@ -1,4 +1,3 @@
-import type { ProPitchPointKey } from "@/lib/proPitch";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import {
   COOKBOOK_DISCOUNT_BENEFIT,
@@ -387,28 +386,6 @@ const IMAGE_BY_REASON: Record<ProLockReason, ProDialogImage> = {
 };
 
 /** The Pro pitch's pictures, one for each of its points (lib/proPitch.ts). */
-/* Each cut down from the dialog mockups to its one element, on a clear
-   background so it sits straight on the dialog (Amelia, 2026-12-19). */
-export const PRO_PITCH_IMAGES = {
-  together: {
-    src: "/images/pro-pitch/together.webp",
-    alt: "A recipe in one print, under an Add more recipes button",
-    width: 524,
-    height: 436,
-  },
-  own: {
-    src: "/images/pro-pitch/own.webp",
-    alt: "A recipe card in a framed cream theme",
-    width: 596,
-    height: 419,
-  },
-  imports: {
-    src: "/images/pro-pitch/imports.webp",
-    alt: "A recipe link pasted into RecipePrinter above the recipe it imported",
-    width: 596,
-    height: 511,
-  },
-} as const satisfies Record<ProPitchPointKey, ProDialogImage>;
 
 /** Every picture, for an opening with no one feature to show: they take turns. */
 const ALL_DIALOG_IMAGES: ProDialogImage[] = [

@@ -2,7 +2,7 @@
  * Pro sold as a better RecipePrinter, not as the one feature that was clicked
  * (Amelia, 2026-12-19). Every upgrade dialog that leads with Pro says this
  * same pitch: three benefits of equal weight, each with its own product
- * picture (`PRO_PITCH_IMAGES`) and one line. What opened the dialog is a small
+ * picture (drawn in components/ProPitch.tsx) and one line. What opened the dialog is a small
  * line above the title (`ProUpgradeCopy.reason`), there so nobody wonders why
  * it appeared, never the headline.
  */

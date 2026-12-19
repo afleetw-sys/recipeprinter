@@ -1,11 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import type { ReactNode } from "react";
 import { BillingToggle, PLAN_NAME } from "@/components/PlanPicker";
-import { CrownIcon, ICON_SIZE } from "@/components/icons";
+import { ArrowRightIcon, CrownIcon, ICON_SIZE, LinkIcon, PlusIcon } from "@/components/icons";
 import { PRO_PITCH, type ProPitchPointKey } from "@/lib/proPitch";
-import { PRO_PITCH_IMAGES } from "@/lib/proUpgradeCopy";
+import { THEME_PALETTES } from "@/lib/themeAccent";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 
@@ -36,10 +35,62 @@ export function ProPitchHeader({ reason, title = PRO_PITCH.title, titleId, badge
   );
 }
 
+/** A mouse pointer, drawn: the dialogs' mockups show one where you'd click. */
+function Pointer() {
+  return (
+    <svg className="pro-pitch__pointer" viewBox="0 0 16 20" aria-hidden>
+      <path d="M2 1.5v14.2l3.6-3.4 2.4 5.6 2.6-1.1-2.4-5.5h5z" />
+    </svg>
+  );
+}
+
+// Heirloom's own accent inks: the Customize theme choice, as the cook sees it.
+const SWATCHES = (THEME_PALETTES.heirloom ?? []).slice(0, 5);
+
 /**
- * Pro's three benefits, equally weighted: each its own product picture, in
- * the dialogs' flat mockup style, its name and one line (Amelia,
- * 2026-12-19). Side by side on a computer; rows on a phone, picture left.
+ * Each benefit's picture: one plain piece of the product, nothing else
+ * (Amelia, 2026-12-19: "very very simple"). Drawn, not a screenshot, so it
+ * stays sharp at any size.
+ */
+function PitchArt({ point }: { point: ProPitchPointKey }) {
+  switch (point) {
+    case "together":
+      return (
+        <span className="pro-pitch__piece pro-pitch__piece--add">
+          <PlusIcon size={ICON_SIZE.sm} />
+          Add more recipes
+          <Pointer />
+        </span>
+      );
+    case "own":
+      return (
+        <span className="pro-pitch__piece pro-pitch__piece--swatches">
+          {SWATCHES.map((swatch, i) => (
+            <span
+              key={swatch.id}
+              className={i === 0 ? "pro-pitch__swatch is-picked" : "pro-pitch__swatch"}
+              style={{ background: swatch.hex }}
+            />
+          ))}
+        </span>
+      );
+    case "imports":
+      return (
+        <span className="pro-pitch__piece pro-pitch__piece--link">
+          <LinkIcon size={ICON_SIZE.sm} />
+          <span className="pro-pitch__link-text">instagram.com/reel/hot-honey</span>
+          <span className="pro-pitch__link-go">
+            <ArrowRightIcon size={ICON_SIZE.xs} />
+          </span>
+        </span>
+      );
+  }
+}
+
+/**
+ * Pro's three benefits, equally weighted: each its own plain picture, its
+ * name and one line (Amelia, 2026-12-19). Side by side on a computer; rows on
+ * a phone, picture left.
  */
 // Whole class names, so Tailwind's purge of @layer components finds them.
 const BENEFIT_CLASS: Record<ProPitchPointKey, string> = {
@@ -51,20 +102,17 @@ const BENEFIT_CLASS: Record<ProPitchPointKey, string> = {
 export function ProPitchBenefits() {
   return (
     <ul className="pro-pitch__benefits">
-      {PRO_PITCH.points.map((point) => {
-        const image = PRO_PITCH_IMAGES[point.key];
-        return (
-          <li key={point.key} className={BENEFIT_CLASS[point.key]}>
-            <div className="pro-pitch__art" aria-hidden>
-              <Image src={image.src} alt="" fill sizes="(max-width: 640px) 96px, 240px" priority />
-            </div>
-            <div className="pro-pitch__benefit-text">
-              <h3>{point.title}</h3>
-              <p>{point.body}</p>
-            </div>
-          </li>
-        );
-      })}
+      {PRO_PITCH.points.map((point) => (
+        <li key={point.key} className={BENEFIT_CLASS[point.key]}>
+          <div className="pro-pitch__art" aria-hidden>
+            <PitchArt point={point.key} />
+          </div>
+          <div className="pro-pitch__benefit-text">
+            <h3>{point.title}</h3>
+            <p>{point.body}</p>
+          </div>
+        </li>
+      ))}
     </ul>
   );
 }
