@@ -479,7 +479,7 @@ export const FAQ: FaqItem[] = [
   {
     question: "I bought a cookbook before Studio. What changes?",
     group: "cookbooks",
-    answer: `Nothing. A cookbook you bought keeps editing and downloading for good, with no subscription, and a cookbook you'd started keeps everything you'd made in it. "${SIMPLER_PLANS_TITLE}" on our site explains the change.`,
+    answer: `Nothing. A cookbook you bought keeps editing and downloading for good, with no subscription, and a cookbook you'd started keeps everything you'd made in it. Until January 31, 2027, you can also buy any new cookbook you start once at the original price, instead of with Studio. "${SIMPLER_PLANS_TITLE}" on our site explains the change.`,
   },
 
   // ── RecipePrinter Pro ──

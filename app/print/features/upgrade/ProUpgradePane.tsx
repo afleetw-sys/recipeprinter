@@ -11,6 +11,7 @@ import { Dispatch, SetStateAction } from "react";
 import { ProBillingCycle } from "@/lib/proProduct";
 import { usePageDialogsStore } from "@/app/print/state/stores";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
+import type { PlanChoice } from "@/lib/useProPurchase";
 
 export interface ProUpgradePaneProps {
   showProUpgradeDialog: boolean;
@@ -19,7 +20,7 @@ export interface ProUpgradePaneProps {
   proUpgradeDialogCopy: ProUpgradeCopy;
   setShowProUpgradeDialog: Dispatch<SetStateAction<boolean>>;
   handleProSignInRequired: (cycle: ProBillingCycle, plan?: PaidPlan) => void;
-  continueProCheckout: (cycle: ProBillingCycle, trigger?: string, plan?: PaidPlan) => void;
+  continueProCheckout: (cycle: ProBillingCycle, trigger?: string, plan?: PlanChoice) => void;
   proUpgradeTrigger: string;
   /** The dialog's way on without Pro (`ProFreeWay`), taken by the page. */
   takeFreeWay: (way: ProFreeWay) => void;
@@ -31,9 +32,11 @@ export interface ProUpgradePaneProps {
   upgradeGeneral: boolean;
   /** Set for a paying Pro member: opens the customer portal to change plan. */
   switchToStudio?: () => void;
+  /** A paying Pro Annual member: Studio is offered as an add-on (lib/studioAddon.ts). */
+  studioAddonOffered?: boolean;
 }
 
-export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, proUpgradeTrigger, takeFreeWay, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio }: ProUpgradePaneProps) {
+export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, proUpgradeTrigger, takeFreeWay, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio, studioAddonOffered = false }: ProUpgradePaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { proSignInCycle } = usePageDialogsStore();
   return (
@@ -60,6 +63,7 @@ export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, p
           general={upgradeGeneral}
           // Shown only while Studio is the plan selected (a Pro member).
           onSwitchPlan={upgradeOffer.plans.includes("studio") ? switchToStudio : undefined}
+          onAddStudio={studioAddonOffered ? () => continueProCheckout("monthly", proUpgradeTrigger, "studio_addon") : undefined}
         />
       )}
     </>

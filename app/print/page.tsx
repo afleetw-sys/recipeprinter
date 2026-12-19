@@ -97,7 +97,7 @@ import { DeckPane, useChangeRecipeTip, useDeckModel, useDeckNavigation, usePageD
 import { ProjectUnavailable } from "@/app/print/features/gates";
 import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from "@/app/print/features/rail";
 import { AddRecipePane, useAddFlow, useImportGates, useSavedRecipesSource } from "@/app/print/features/add";
-import { BuyBookOnce, ImportLimitDialogs, ProUpgradePane, useArrivalPass, useBookPlace, useFreeWays, useProCheckout, useProUpgrade, useStudioGate, StudioFieldGateProvider } from "@/app/print/features/upgrade";
+import { BuyBookOnce, ImportLimitDialogs, ProUpgradePane, useArrivalPass, useBookPlace, useFreeWays, usePastBookMaker, useProCheckout, useProUpgrade, useStudioGate, StudioFieldGateProvider } from "@/app/print/features/upgrade";
 import { useOrganizeMode, useOrganizeReplace } from "@/app/print/features/organize";
 
 
@@ -894,7 +894,7 @@ function PrintPage() {
   // (bought, a preview, or made before Studio). lib/access/plans.ts.
   const openBookBought = cookbookAccessStatus === "unlocked" || isCookbookProjectUnlocked(cookbookProjectId);
   const place = useBookPlace({ cookbookMode, projectId: cookbookProjectId, uid: cookPilotUser?.uid, bought: openBookBought });
-  const bookDownloadOffer = downloadOffer(place, { hasGiftCredit, isPartner });
+  const bookDownloadOffer = downloadOffer(place, { hasGiftCredit, isPartner, pastBookMaker: usePastBookMaker(cookPilotUser?.uid, firstCookbookGrantedAt) });
   const access = useMemo(() => accessFor(owned, place), [owned, place]);
 
   // `items` (below) is projected through `jobIds`, which only gains an id
@@ -1006,7 +1006,7 @@ function PrintPage() {
   const moveProjectItem = projectMeta.moveItem;
   const { autosaveEnabledForCurrentMode, savedToProfile, keptOnItsOwnRef, importInbound, projectContentPending } = useOpenProject({ accountProjectId, cookPilotAuthReady, applySavedSettings, cookPilotUser, cookbookProjectId, cookbookMode, idsParam, beginCookbookBuild, effectiveCustomerInfo, customerInfoStatus, cookbookBuilding, handleSaveProject });
   // Pro checkout from the dialog, the Add more choice and a resumed sign-in (features/upgrade).
-  const { switchToStudio, studioDone, studioWelcome } = studioGate.bind({ access, cookbookMode, bookId: cookbookProjectId ?? null, openUpgrade: openProUpgradeDialog, cookPilotUser, customerInfo: effectiveCustomerInfo.customerInfo, closeDialog: () => setShowProUpgradeDialog(false), showErrorToast });
+  const { switchToStudio, studioDone, studioWelcome, studioAddonOffered } = studioGate.bind({ access, cookbookMode, bookId: cookbookProjectId ?? null, openUpgrade: openProUpgradeDialog, cookPilotUser, customerInfo: effectiveCustomerInfo.customerInfo, closeDialog: () => setShowProUpgradeDialog(false), showErrorToast });
   const continueProCheckout = useProCheckout({ purchaseProAndContinue, proUpgradeTrigger, setShowProUpgradeDialog, proLockFeature, cookPilotUser, autosaveEnabledForCurrentMode, handleSaveProject, handlePrint });
 
 
@@ -1068,7 +1068,7 @@ function PrintPage() {
             Buy now
           </button>
         ) : null}
-        {bookRoom === null && cookbookLocked && bookDownloadOffer === "book_or_studio" ? <BuyBookOnce price={cookbookPrice} busy={cookbookPurchaseBusy} onBuy={() => buyCookbookAndStay(source)} /> : null}
+        {bookRoom === null && cookbookLocked && bookDownloadOffer === "book_or_studio" ? <BuyBookOnce price={cookbookPrice} busy={cookbookPurchaseBusy} onBuy={() => buyCookbookAndStay(source)} startedThisBook={place.kind === "book" && Boolean(place.grandfathered) && !place.pending} /> : null}
       </p>
     </div>
   );
@@ -1313,7 +1313,7 @@ function PrintPage() {
     orderedRailSelection,
   } = railSelection;
   const { swapRecipe, openAddRecipeBelow, openYourRecipes, buyBookThenAdd, addBlankPage, makeSectionFromSelection, tryAnotherImportWay, armSwap, addChapterTarget } = useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, addMoreCookbookOffered: cookbookInstead.addMoreOffered, openAddMoreChoice: cookbookInstead.openAddMore, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId });
-  const { takeFreeWay, proUpgradeDialogCopy } = useFreeWays({ changeRecipeRef: cookbookInstead.changeRecipeRef, trigger: proUpgradeTrigger, copyFor: proUpgradeDialogCopyFor, revertToFree, setShowProUpgradeDialog, swapRecipe, tryAnotherImportWay, printOneOnItsOwn, activeRecipeId, imageLimitFailedIdRef, signedIn: Boolean(cookPilotUser), jobSaved: autosaveEnabledForCurrentMode, cookbookMode, bookOrStudio: cookbookLocked && bookDownloadOffer === "book_or_studio", bookPrice: cookbookPrice, buyThisBook: buyBookAndDownload, reuseRecipes: openYourRecipes });
+  const { takeFreeWay, proUpgradeDialogCopy } = useFreeWays({ changeRecipeRef: cookbookInstead.changeRecipeRef, trigger: proUpgradeTrigger, copyFor: proUpgradeDialogCopyFor, revertToFree, setShowProUpgradeDialog, swapRecipe, tryAnotherImportWay, printOneOnItsOwn, activeRecipeId, imageLimitFailedIdRef, signedIn: Boolean(cookPilotUser), jobSaved: autosaveEnabledForCurrentMode, cookbookMode, bookOrStudio: cookbookLocked && bookDownloadOffer === "book_or_studio", startedThisBook: place.kind === "book" && Boolean(place.grandfathered) && !place.pending, bookPrice: cookbookPrice, buyThisBook: buyBookAndDownload, keepThisBook: () => buyCookbookAndStay("studio_tool"), reuseRecipes: openYourRecipes });
   const { railDrag } = useRailDragAndDrop({ railScrollRef, organizeAnimating, effectiveRailSelection, orderedRailSelection, organizeMode, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, itemIdsForSection, sectionAndIndexForItem, cookbookMode, enterOrganizeMode, navItems, pendingImportItems, allowReorder: () => studioGate.ask("chapters") });
   // Editing a recipe, and what the edit reveals on it (app/print/state/recipeEdit.ts).
   const updateRecipeAndRevealPhoto = useRecipeEdit({ cookbookMode, photoStyle, photoModeFor });
@@ -1493,7 +1493,7 @@ function PrintPage() {
         onConfirmDeleteSectionRecipes={confirmDeleteWithSectionRecipes}
       />
       <CookbookWelcomePane {...{ cookbookPrice, partner: isPartner && !partnerAllowanceUsed, studio: studioWelcome, recipeCount, cookbookMode, cookbookProjectId, cookPilotUser, cookPilotAuthReady, savedRecipesSource, recipeChoiceAnchorPresent, bookCapOpen: bookCapDialog !== null, showProUpgradeDialog }} />
-      <ProUpgradePane {...{ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, proUpgradeTrigger, takeFreeWay, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio }} />
+      <ProUpgradePane {...{ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, proUpgradeTrigger, takeFreeWay, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio, studioAddonOffered }} />
       <CookbookReadyDialogs {...{ giftCreditPrompt, answerGiftCreditPrompt, exportCookbookAs, downloadCookbookCover, activePreset, studioDone }} />
       {/* More than three recipes in a book nobody has signed in to keep: point
           at the avatar once, dismissable. Not over a dialog or the build. */}

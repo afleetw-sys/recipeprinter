@@ -9,6 +9,7 @@ import type { StudioDoneChoice } from "@/components/StudioDoneReminder";
 import type { StudioWelcome } from "@/components/CookbookWelcomeDialog";
 import { track } from "@/lib/analytics";
 import { STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
+import { studioAddonStatusOf } from "@/lib/recipePrinterPurchases";
 
 /** A book tool Studio unlocks (lib/access/plans.ts `book_design`). */
 
@@ -65,6 +66,8 @@ export function useStudioGate() {
     const studioDone = {
       open: doneOpen,
       busy: doneBusy,
+      /** Studio added to Pro Annual: the reminder offers cancelling the add-on, Pro untouched. */
+      addon: studioAddonStatusOf(customerInfo) === "has_addon",
       /** A cookbook file was downloaded from the Cookbook ready dialog. */
       downloaded: () => {
         downloaded.current = true;
@@ -120,7 +123,10 @@ export function useStudioGate() {
             : "pitch",
       getStudio: () => openUpgrade(STUDIO_TRIGGERS.general),
     };
-    return { switchToStudio: planSwitch(portal), studioDone, studioWelcome: welcome };
+    // A paying Pro Annual member gets Studio as an add-on beside their year,
+    // or the year switched to Studio Annual (lib/studioAddon.ts).
+    const studioAddonOffered = studioAddonStatusOf(customerInfo) === "eligible";
+    return { switchToStudio: planSwitch(portal), studioDone, studioWelcome: welcome, studioAddonOffered };
   }
   return { ask, gate, bind };
 }

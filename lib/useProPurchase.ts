@@ -15,6 +15,8 @@ import {
   loadStripeEarly,
   purchaseRecipePrinterPro,
   purchaseRecipePrinterStudio,
+  purchaseRecipePrinterStudioAddon,
+  studioAddonStatusOf,
 } from "@/lib/recipePrinterPurchases";
 import { forgetDiscountCode, rememberedDiscountCode } from "@/lib/discountCode";
 import { announceProWelcome } from "@/lib/proWelcome";
@@ -58,7 +60,7 @@ export type ProPurchaseOutcome = "purchased" | "already-active" | "cancelled" | 
 
 /** Which plan a checkout is for. Analytics keeps `product: "pro"` for Pro and
     says `"studio"` for Studio, so saved Pro funnels read as before. */
-export type PlanChoice = "pro" | "studio";
+export type PlanChoice = "pro" | "studio" | "studio_addon";
 
 /**
  * Owns the RecipePrinter Pro subscription purchase. Mirrors
@@ -104,7 +106,13 @@ export function useProPurchase({
      *  the server has confirmed — there is nothing to double-charge against. */
     { allowWhileActive = false, plan = "pro" }: { allowWhileActive?: boolean; plan?: PlanChoice } = {},
   ) {
-    const holds = plan === "studio" ? hasStudioEntitlement : hasProEntitlement;
+    // The add-on is Studio on top of Pro Annual (lib/studioAddon.ts): held
+    // once Studio is, and only ever sold to an account that may add it.
+    const holds = plan === "pro" ? hasProEntitlement : hasStudioEntitlement;
+    if (plan === "studio_addon" && !holds(customerInfo) && studioAddonStatusOf(customerInfo) !== "eligible") {
+      onSettled("failed");
+      return;
+    }
     if (!allowWhileActive && holds(customerInfo)) {
       onSettled("already-active");
       return;
@@ -153,7 +161,9 @@ export function useProPurchase({
       const result =
         plan === "studio"
           ? await purchaseRecipePrinterStudio({ userId: customerId, email: account.email, cycle, discountCode: rememberedDiscountCode() })
-          : await purchaseRecipePrinterPro({ userId: customerId, email: account.email, cycle });
+          : plan === "studio_addon"
+            ? await purchaseRecipePrinterStudioAddon({ userId: customerId, email: account.email })
+            : await purchaseRecipePrinterPro({ userId: customerId, email: account.email, cycle });
       setCustomerInfo(result.customerInfo);
       markCustomerInfoVerified();
 
@@ -172,7 +182,7 @@ export function useProPurchase({
 
       if (!holds(result.customerInfo)) {
         showErrorToast(
-          plan === "studio"
+          plan !== "pro"
             ? "Your purchase went through, but Studio isn't ready yet. Wait a moment, then try again."
             : "Your purchase went through, but Pro isn't ready yet. Wait a moment, then try again.",
         );
@@ -183,7 +193,7 @@ export function useProPurchase({
       // A link's code is spent once it's been used at checkout.
       if ("discountCode" in result && result.discountCode) forgetDiscountCode();
       onFreshPurchase();
-      announceProWelcome({ plan });
+      announceProWelcome({ plan: plan === "pro" ? "pro" : "studio" });
       onSettled("purchased");
     } catch (error) {
       // Checkout's own fresh read found the plan already paid for.
