@@ -3,7 +3,6 @@ import {
   COOKBOOK_DISCOUNT_BENEFIT,
   NO_BRANDING_BENEFIT,
   PRO_BENEFIT_BY_REASON,
-  PRO_ADD_MORE_BENEFITS,
   PRO_BENEFITS,
   UNLIMITED_IMPORTS_BENEFIT,
 } from "@/lib/planBenefits";
@@ -381,9 +380,6 @@ export interface ProUpgradeCopy {
   listHeading: string;
   /** The picture beside the pitch; with several, the cook steps through them. */
   images: ProDialogImage[];
-  /** Pro's lines inside its plan option, where they differ from the
-      dialog's usual four (PRO_BENEFITS_SHORT). */
-  proBenefits?: readonly string[];
   /** The body only says how to get the feature (or how to skip it), which a
       dialog showing the plans and the free way already says: it's left out
       there (Amelia, 2026-12-10: lighter dialogs). */
@@ -539,7 +535,6 @@ export function proUpgradeCopy(
     listHeading: single ? ALSO_GET : PRO_INCLUDES,
     images: reasons.map((reason) => IMAGE_BY_REASON[reason]).filter((image, i, all) => all.indexOf(image) === i),
     // Pro's three lines for what Add more was doing (Amelia, 2026-12-18).
-    ...(trigger === "add_more_recipes" ? { proBenefits: PRO_ADD_MORE_BENEFITS } : {}),
   };
 }
 

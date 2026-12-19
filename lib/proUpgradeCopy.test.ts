@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { BASIC_BENEFITS, NO_BRANDING_BENEFIT, PRO_BENEFIT_BY_REASON, PRO_BENEFITS, PRO_BENEFITS_SHORT } from "@/lib/planBenefits";
+import { BASIC_BENEFITS, NO_BRANDING_BENEFIT, PRO_BENEFIT_BY_REASON, PRO_BENEFITS } from "@/lib/planBenefits";
 import {
   IMAGE_IMPORT_LIMIT_TRIGGER,
   IMPORT_LIMIT_TRIGGER,
@@ -142,9 +142,7 @@ describe("proUpgradeCopy", () => {
 });
 
 describe("planBenefits", () => {
-  test("Pro's short list leads with several recipes and leaves branding to the full list", () => {
-    expect(PRO_BENEFITS_SHORT).toHaveLength(4);
-    expect(PRO_BENEFITS_SHORT).not.toContain(NO_BRANDING_BENEFIT);
+  test("the full list keeps branding and leads with several recipes", () => {
     expect(PRO_BENEFITS).toContain(NO_BRANDING_BENEFIT);
     expect(PRO_BENEFITS[0]).toBe(PRO_BENEFIT_BY_REASON.multi_recipe);
   });

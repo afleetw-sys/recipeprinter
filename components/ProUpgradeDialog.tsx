@@ -14,7 +14,7 @@ import {
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
 import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
-import { PRO_BENEFITS_SHORT, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_PRO_PART } from "@/lib/planBenefits";
+import { PRO_DIALOG_BENEFITS, PRO_DIALOG_TITLE, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_PRO_PART, type ProDialogBenefit } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import { ReasonQuestionDialog } from "@/components/ReasonQuestionDialog";
 import {
@@ -70,6 +70,12 @@ const DECLINE_REASONS: { reason: Exclude<ProDeclineReason, "other">; label: stri
  * the first opening of this dialog on a browser, and it is asked once per
  * person ever (lib/proDeclineAsked.ts).
  */
+
+/** Studio, tucked behind one line under Pro in a Pro-led dialog (Amelia,
+    2026-12-19), and the way back. */
+const STUDIO_TUCKED_LINE = "Making a cookbook? Explore Studio";
+const PRO_TUCKED_LINE = "Just printing recipes? Back to Pro";
+
 export function ProUpgradeDialog({
   onClose,
   onChoose,
@@ -82,7 +88,7 @@ export function ProUpgradeDialog({
   body,
   ctaLabel = "Get Pro and continue",
   images = GENERIC_COPY.images,
-  proBenefits = PRO_BENEFITS_SHORT,
+  proBenefits = PRO_DIALOG_BENEFITS,
   freeWay,
   onFreeWay,
   bodyRestatesOffer = false,
@@ -114,8 +120,8 @@ export function ProUpgradeDialog({
   ctaLabel?: string;
   /** The product picture beside the pitch (`proUpgradeCopy`); with several, arrows step through them. */
   images?: ProDialogImage[];
-  /** Pro's lines inside its plan option (`ProUpgradeCopy.proBenefits`). */
-  proBenefits?: readonly string[];
+  /** Pro's benefits, each a name and one line. */
+  proBenefits?: readonly ProDialogBenefit[];
   /** The way to carry on without Pro (`proUpgradeCopy`): small text at the
       end of the body. Shown only with `onFreeWay`. */
   freeWay?: ProFreeWay;
@@ -196,7 +202,19 @@ export function ProUpgradeDialog({
   // One heading whichever plan is picked (Amelia, 2026-12-10): a general
   // door's names both plans; a feature's says what it's for, for both.
   const bothPlans = offer.plans.length > 1;
-  const shownTitle = general && bothPlans ? GENERAL_UPGRADE_COPY.title : bothPlans ? forBothPlans(title) : title;
+  // A Pro-led dialog sells Pro as a whole, whatever opened it (Amelia,
+  // 2026-12-19); the line under the title still says what opened it.
+  const proLed = offer.start === "pro" && !general && !onSwitchPlan;
+  // In a Pro-led dialog Pro is the one plan shown, no radios; Studio is a
+  // quiet line under it that swaps the dialog over (Amelia, 2026-12-19).
+  const studioTucked = proLed && bothPlans;
+  const shownTitle = proLed && selectedPlan === "pro"
+    ? PRO_DIALOG_TITLE
+    : general && bothPlans
+      ? GENERAL_UPGRADE_COPY.title
+      : bothPlans
+        ? forBothPlans(title)
+        : title;
   const shownBody = general && bothPlans ? GENERAL_UPGRADE_COPY.body : bothPlans ? forBothPlans(body) : body;
   function switchPlan(next: PaidPlan) {
     if (next === selectedPlan) return;
@@ -340,21 +358,32 @@ export function ProUpgradeDialog({
     pro: (
       <ul className="plan-pick__detail-list">
         {proBenefits.map((benefit) => (
-          <li key={benefit}>
+          <li key={benefit.title}>
             <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0 text-brand" />
-            {benefit}
+            <span>
+              <span className="block font-bold text-ink">{benefit.title}</span>
+              <span className="block text-ink-soft">{benefit.body}</span>
+            </span>
           </li>
         ))}
       </ul>
     ),
     studio: <p>{STUDIO_PICK_LINE}</p>,
   };
-  const benefitList = (benefits: readonly string[]) => (
-    <ul className="flex flex-col gap-cp-2">
+  // Studio's lines are plain; Pro's each a name and one line.
+  const benefitList = (benefits: readonly (string | ProDialogBenefit)[]) => (
+    <ul className="flex flex-col gap-cp-3">
       {benefits.map((benefit) => (
-        <li key={benefit} className="flex items-start gap-cp-2 text-cp-small text-ink">
+        <li key={typeof benefit === "string" ? benefit : benefit.title} className="flex items-start gap-cp-2 text-cp-small text-ink">
           <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
-          {benefit}
+          {typeof benefit === "string" ? (
+            benefit
+          ) : (
+            <span>
+              <span className="block font-bold">{benefit.title}</span>
+              <span className="block text-ink-soft">{benefit.body}</span>
+            </span>
+          )}
         </li>
       ))}
     </ul>
@@ -642,13 +671,13 @@ export function ProUpgradeDialog({
             </div>
           ) : (
             <PlanPicker
-              plans={offer.plans}
+              plans={studioTucked ? [selectedPlan] : offer.plans}
               inBook={offer.inBook}
               selected={selectedPlan}
               onSelect={switchPlan}
               cycle={selectedCycle}
               onCycle={selectCycle}
-              details={bothPlans ? pickDetails : undefined}
+              details={bothPlans && !studioTucked ? pickDetails : undefined}
               taglines={{ studio: STUDIO_PICK_LINE }}
               priceFor={(row) => {
                 const { amount, note, onSale } = planPrice(row);
@@ -660,12 +689,22 @@ export function ProUpgradeDialog({
           {/* The selected plan's list under the plans; on a phone, with
               both plans, it is inside each option instead (pickDetails). */}
           {!studioOnly && (
-          <div className={`flex flex-col gap-cp-2${bothPlans ? " max-sm:hidden" : ""}`}>
+          <div className={`flex flex-col gap-cp-2${bothPlans && !studioTucked ? " max-sm:hidden" : ""}`}>
             <PlanSwap
               selected={selectedPlan}
               parts={perPlan((row) => benefitList(row === "studio" ? STUDIO_BENEFITS : proBenefits))}
             />
           </div>
+          )}
+          {studioTucked && (
+            <button
+              type="button"
+              className="self-start text-cp-small font-bold text-[var(--cp-accent)] hover:underline"
+              disabled={busy}
+              onClick={() => switchPlan(selectedPlan === "pro" ? "studio" : "pro")}
+            >
+              {selectedPlan === "pro" ? STUDIO_TUCKED_LINE : PRO_TUCKED_LINE}
+            </button>
           )}
 
           {/* The two choices together (Amelia, 2026-12-10): the plan's button
