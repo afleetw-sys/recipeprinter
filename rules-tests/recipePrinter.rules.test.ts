@@ -121,6 +121,22 @@ describe("Recipe Printer Firestore namespace", () => {
     await assertFails(updateDoc(doc(owner, path), { proDeclineAskedAt: serverTimestamp() }));
   });
 
+  test("the cancel question can be marked asked once, by its owner", async () => {
+    const path = "products/recipePrinter/users/cancel-owner";
+    await environment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), path), { createdAt: new Date(), lastSeenAt: new Date() });
+    });
+    const owner = environment.authenticatedContext("cancel-owner").firestore();
+    const stranger = environment.authenticatedContext("stranger").firestore();
+    await assertFails(updateDoc(doc(stranger, path), { proCancelAskedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(owner, path), { proCancelAskedAt: new Date(0) }));
+    await assertFails(
+      updateDoc(doc(owner, path), { proCancelAskedAt: serverTimestamp(), entitlement: "premium" }),
+    );
+    await assertSucceeds(updateDoc(doc(owner, path), { proCancelAskedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(owner, path), { proCancelAskedAt: serverTimestamp() }));
+  });
+
   test("public users can read published shared cards only", async () => {
     await environment.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "products/recipePrinter/sharedRecipeCards/live"), {
