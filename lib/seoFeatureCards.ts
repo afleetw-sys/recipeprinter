@@ -1,5 +1,4 @@
 import type { FeatureCard } from "@/lib/seoAssets";
-import { CARD_DOWNLOAD_FORMATS_PHRASE, FREE_THEMES_PHRASE } from "@/lib/marketingFacts";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The feature runs /features and /how-it-works are built from.
@@ -48,47 +47,47 @@ export const IMPORT_CARDS: FeatureCard[] = [
   },
 ];
 
+// Each card says what the cook gets to do, in Amelia's words (2026-12-19).
 export const YOURS_CARDS: FeatureCard[] = [
   {
-    heading: "Inline editing",
+    heading: "Make every recipe your own",
     image: "inline-editing",
     body:
-      "The title, ingredients, and steps are editable right on the card. Correct an amount, drop a step you don't need, or reword a line the way you make it.",
+      "Adjust ingredients, change steps and make each recipe reflect the way you actually cook.",
   },
   {
-    heading: "Photos on the card",
+    heading: "Print only what you want",
     image: "show-photo",
     body:
-      "One switch decides whether the recipe cards print with their photos, so a recipe that's mostly method doesn't give half its card to a picture. The recipe link goes on or off the same way.",
+      "Keep the recipe photos you love or leave them out for a simpler printout. Choose whether to include the original recipe link.",
   },
   {
-    heading: "Premium print themes",
+    heading: "Give your recipes a style of their own",
     image: "multi-themes",
     body:
-      `A theme changes a card's type, its border, and how the photo sits, without touching the recipe. Switch themes and every card follows, so a stack printed at once looks like a set. ${FREE_THEMES_PHRASE} are free; every other theme comes with RecipePrinter Pro.`,
+      "Create a collection of matching recipes with your favorite theme. With Pro, customize the colors, layout and text size.",
   },
 ];
 
+// Each card is something the cook ends up with (Amelia, 2026-12-19).
 export const PRINT_CARDS: FeatureCard[] = [
   {
-    heading: "4×6 recipe cards or full pages",
+    heading: "Fill your recipe box",
     image: "card-in-box",
     body:
-      "A full page prints free and goes straight into a binder. A 4×6 card for a recipe box is RecipePrinter Pro, with cut lines to trim by on card stock. A recipe too long for one side continues on the back when Two-sided is on.",
+      "Turn recipes from your favorite websites, screenshots and old handwritten cards into matching 4×6 recipe cards with Pro.",
   },
   {
-    // Batch and PDF were two cards saying the same thing from either end: how
-    // the finished job leaves. One card, both destinations.
     heading: "Print several recipes at once",
     image: "pdf-search",
     body:
-      `Add as many recipes as you like and print them all at once, or download them as one PDF, for a recipe binder or a week of dinners. That's RecipePrinter Pro. One recipe at a time prints or downloads as a ${CARD_DOWNLOAD_FORMATS_PHRASE} free, no account needed.`,
+      "Whether you're preparing for the week or organizing your recipe collection, Pro lets you print everything together instead of one recipe at a time.",
   },
   {
-    heading: "Cookbook builder",
+    heading: "Make your own cookbook",
     image: "bound-cookbook",
     body:
-      `Sort your recipes into chapters and choose a cover, and RecipePrinter builds the table of contents and page numbers. Print it at home for a 3-ring binder, or send it to a print shop for a spiral-bound or hardcover book. RecipePrinter Studio, the full cookbook designer, lets you design it and download it ready to print.`,
+      "Bring your favorite recipes together in a personalized cookbook. RecipePrinter takes care of everything from the cover to the page numbers.",
   },
 ];
 
