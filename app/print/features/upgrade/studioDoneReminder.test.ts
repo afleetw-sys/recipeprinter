@@ -17,14 +17,14 @@ const { useStudioGate } = await import("./studioGate");
  * they have; only a paying monthly Studio member finishing a book Studio
  * unlocked is reminded.
  */
-type Plan = "monthly" | "annual" | "promotional" | "lapsing" | "none";
+type Plan = "monthly" | "annual" | "promotional" | "lapsing" | "addon" | "none";
 function customer(plan: Plan): CustomerInfo | null {
   if (plan === "none") return null;
   const studio = {
     identifier: RECIPEPRINTER_STUDIO_ENTITLEMENT_ID,
     isActive: true,
     store: plan === "promotional" ? "promotional" : "stripe",
-    productIdentifier: studioProductId(plan === "annual" ? "annual" : "monthly"),
+    productIdentifier: plan === "addon" ? "studio_addon_monthly" : studioProductId(plan === "annual" ? "annual" : "monthly"),
     willRenew: plan !== "lapsing",
     expirationDate: new Date(Date.now() + 86_400_000),
   };
@@ -79,5 +79,21 @@ describe("Studio's reminder after a cookbook download", () => {
     expect(downloadAndClose("monthly", newBook)).toBe(false);
     window.localStorage.clear();
     expect(downloadAndClose("monthly", oldUnbought, "book-2")).toBe(true);
+  });
+
+  test("Studio added to Pro Annual is reminded too, offering to cancel the add-on", () => {
+    expect(downloadAndClose("addon", newBook)).toBe(true);
+    const { result } = renderHook(() => useStudioGate());
+    const { studioDone } = result.current.bind({
+      access: accessFor(studio, newBook),
+      cookbookMode: true,
+      openUpgrade: vi.fn(),
+      bookId: "book-1",
+      cookPilotUser: { uid: "cook-1" } as never,
+      customerInfo: customer("addon"),
+      closeDialog: vi.fn(),
+      showErrorToast: vi.fn(),
+    });
+    expect(studioDone.addon).toBe(true);
   });
 });

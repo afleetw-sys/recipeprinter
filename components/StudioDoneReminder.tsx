@@ -16,10 +16,14 @@ export type StudioDoneChoice = "keep" | "switch" | "cancel";
 export function StudioDoneReminder({
   open,
   busy,
+  addon = false,
   onChoose,
 }: {
   open: boolean;
   busy: boolean;
+  /** Studio added to Pro Annual (lib/studioAddon.ts): cancelling the add-on
+      is the one change, and Pro stays as it is. */
+  addon?: boolean;
   onChoose: (choice: StudioDoneChoice) => void;
 }) {
   return (
@@ -39,8 +43,9 @@ export function StudioDoneReminder({
         Your cookbook&rsquo;s ready
       </h2>
       <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft">
-        Making another one? Keep Studio and carry on. If this was the one, you can switch to Pro or cancel your
-        subscription now.
+        {addon
+          ? "Making another one? Keep Studio and carry on. If this was the one, you can cancel the Studio add-on now. Your Pro plan stays as it is."
+          : "Making another one? Keep Studio and carry on. If this was the one, you can switch to Pro or cancel your subscription now."}
       </p>
       <p className="mt-cp-3 text-cp-small leading-relaxed text-ink-soft">
         Your books and cards stay saved either way, and the PDF you downloaded is yours to keep. You&rsquo;ll confirm
@@ -48,11 +53,13 @@ export function StudioDoneReminder({
       </p>
       <div className="mt-cp-6 flex flex-wrap justify-end gap-cp-3">
         <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => onChoose("cancel")}>
-          Cancel subscription
+          {addon ? "Cancel add-on" : "Cancel subscription"}
         </button>
-        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => onChoose("switch")}>
-          Switch to Pro
-        </button>
+        {!addon && (
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => onChoose("switch")}>
+            Switch to Pro
+          </button>
+        )}
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onChoose("keep")}>
           Keep Studio
         </button>

@@ -51,13 +51,14 @@ const PLANS = [
 
 /** What existing customers keep. A cookbook in progress is one started
     before Studio: it can still be bought once at its original price, or
-    finished with Studio (lib/access/plans downloadOffer). */
+    finished with Studio (lib/access/plans downloadOffer), as can any book
+    its cook starts through January 31, 2027 (isPastBookMaker). */
 const KEPT: { who: string; says: string; Icon: typeof BookIcon }[] = [
   { who: "Purchased cookbooks", Icon: DownloadIcon, says: "Continue editing and downloading your purchased cookbooks without a subscription." },
   {
     who: "Cookbooks in progress",
     Icon: BookIcon,
-    says: "Finish your existing cookbook and purchase it at the original one-time price, or choose Studio.",
+    says: "Finish your existing cookbook and purchase it at the original one-time price, or choose Studio. Until January 31, 2027, new cookbooks you start can be bought the same way.",
   },
   { who: "Pro members", Icon: CrownIcon, says: "Your Pro price hasn't changed, and everything Pro does for printing recipes stays the same." },
   { who: "Gifts and credits", Icon: GiftIcon, says: "All previously purchased gifts and credits will be honored under their original terms." },
