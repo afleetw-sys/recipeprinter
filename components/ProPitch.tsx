@@ -1,10 +1,10 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import Image from "next/image";
+import type { ReactNode } from "react";
 import { BillingToggle, PLAN_NAME } from "@/components/PlanPicker";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { PRO_PITCH, type ProPitchPointKey } from "@/lib/proPitch";
-import { THEME_PALETTES } from "@/lib/themeAccent";
 import type { ProBillingCycle } from "@/lib/proProduct";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 
@@ -35,68 +35,17 @@ export function ProPitchHeader({ reason, title = PRO_PITCH.title, titleId, badge
   );
 }
 
-const PHOTO = {
-  salmon: "/images/pro-pitch/salmon.webp",
-  honey: "/images/pro-pitch/hot-honey.webp",
-  pizza: "/images/pro-pitch/pizza.webp",
-  bread: "/images/pro-pitch/pumpkin-bread.webp",
-  bruschetta: "/images/pro-pitch/bruschetta.webp",
-} as const;
-
-/** A printed recipe in miniature: its photo, a title and a few lines. */
-function Sheet({ photo, className, style }: { photo: string; className: string; style?: CSSProperties }) {
-  return (
-    <span className={className} style={style}>
-      <span className="pp-sheet__photo" style={{ backgroundImage: `url(${photo})` }} />
-      <span className="pp-sheet__title" />
-      <span className="pp-sheet__line" />
-      <span className="pp-sheet__line pp-sheet__line--short" />
-    </span>
-  );
-}
-
-const INK = THEME_PALETTES.heirloom?.[0]?.hex;
-const BLUE = THEME_PALETTES.bistro?.[3]?.hex;
-const GREEN = THEME_PALETTES.classic?.[1]?.hex;
-
 /**
- * Each benefit's picture: what Pro gets you, small, in the dialogs' flat
- * mockup style (Amelia, 2026-12-19): printed recipes overlapping, recipes in
- * different designs, a collection that keeps growing. Drawn, so it stays
- * sharp; the photos are cut from the dialogs' own mockups.
+ * Each benefit's picture: a small crop of the dialogs' own product mockups,
+ * showing what Pro gets you (Amelia, 2026-12-19): several recipes ready to
+ * print together, a recipe in a theme of your own, a library that keeps
+ * growing. Their backdrop is cut away so they sit on the white dialog.
  */
-function PitchArt({ point }: { point: ProPitchPointKey }) {
-  switch (point) {
-    case "together":
-      return (
-        <span className="pp-art pp-art--together">
-          <Sheet className="pp-sheet pp-sheet--back" photo={PHOTO.pizza} />
-          <Sheet className="pp-sheet pp-sheet--mid" photo={PHOTO.honey} />
-          <Sheet className="pp-sheet pp-sheet--front" photo={PHOTO.salmon} />
-        </span>
-      );
-    case "own":
-      return (
-        <span className="pp-art pp-art--own">
-          <Sheet className="pp-card pp-card--checks" photo={PHOTO.bruschetta} style={{ "--pp-ink": BLUE } as CSSProperties} />
-          <Sheet className="pp-card pp-card--plain" photo={PHOTO.bread} style={{ "--pp-ink": GREEN } as CSSProperties} />
-          <Sheet className="pp-card pp-card--framed" photo={PHOTO.salmon} style={{ "--pp-ink": INK } as CSSProperties} />
-        </span>
-      );
-    case "imports":
-      return (
-        <span className="pp-art pp-art--imports">
-          {[PHOTO.honey, PHOTO.pizza, PHOTO.bread, PHOTO.salmon, PHOTO.bruschetta].map((photo) => (
-            <span key={photo} className="pp-tile">
-              <span className="pp-tile__photo" style={{ backgroundImage: `url(${photo})` }} />
-              <span className="pp-tile__title" />
-            </span>
-          ))}
-          <span className="pp-tile pp-tile--next" />
-        </span>
-      );
-  }
-}
+const ART: Record<ProPitchPointKey, string> = {
+  together: "/images/pro-pitch/together.webp",
+  own: "/images/pro-pitch/own.webp",
+  imports: "/images/pro-pitch/imports.webp",
+};
 
 /**
  * Pro's three benefits, equally weighted: each its own plain picture, its
@@ -116,7 +65,7 @@ export function ProPitchBenefits() {
       {PRO_PITCH.points.map((point) => (
         <li key={point.key} className={BENEFIT_CLASS[point.key]}>
           <div className="pro-pitch__art" aria-hidden>
-            <PitchArt point={point.key} />
+            <Image src={ART[point.key]} alt="" fill sizes="(max-width: 640px) 120px, 220px" priority />
           </div>
           <div className="pro-pitch__benefit-text">
             <h3>{point.title}</h3>

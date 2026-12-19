@@ -2682,147 +2682,15 @@
     flex-direction: column;
     gap: var(--cp-space-2);
   }
-  /* Each picture what Pro gets you, small and surrounded by white space
-     (Amelia, 2026-12-19): printed recipes overlapping, recipes in different
-     designs, a growing collection. The mockups' flat style: paper, a
-     hairline, a soft lift. Sized in one unit so a phone can shrink it. */
+  /* Each picture a small crop of the dialogs' own mockups, left-aligned
+     and set in white space (Amelia, 2026-12-19). */
   .pro-pitch__art {
-    display: flex;
-    align-items: center;
-    height: 104px;
-  }
-  .pp-art {
-    --u: 1px;
     position: relative;
-    display: block;
-    flex: 0 0 auto;
+    height: 112px;
   }
-  .pp-sheet,
-  .pp-card,
-  .pp-tile {
-    position: absolute;
-    display: flex;
-    flex-direction: column;
-    gap: calc(3 * var(--u));
-    border: 1px solid var(--cp-line);
-    background: var(--cp-card);
-    box-shadow: var(--cp-shadow-xs);
-  }
-  .pp-sheet__photo,
-  .pp-tile__photo {
-    display: block;
-    background-size: cover;
-    background-position: center;
-  }
-  .pp-sheet__title,
-  .pp-sheet__line,
-  .pp-tile__title {
-    display: block;
-    height: calc(3 * var(--u));
-    border-radius: 999px;
-    background: var(--cp-line);
-  }
-  .pp-sheet__title {
-    width: 70%;
-    height: calc(4 * var(--u));
-    background: var(--pp-ink, var(--cp-ink));
-  }
-  .pp-sheet__line--short {
-    width: 55%;
-  }
-
-  /* Print everything together: three printed pages, fanned. */
-  .pp-art--together {
-    width: calc(128 * var(--u));
-    height: calc(96 * var(--u));
-  }
-  .pp-sheet {
-    top: calc(8 * var(--u));
-    width: calc(60 * var(--u));
-    height: calc(78 * var(--u));
-    padding: calc(6 * var(--u));
-    border-radius: calc(3 * var(--u));
-  }
-  .pp-sheet .pp-sheet__photo {
-    height: calc(30 * var(--u));
-    border-radius: calc(2 * var(--u));
-  }
-  .pp-sheet--back {
-    left: 0;
-    transform: rotate(-9deg);
-  }
-  .pp-sheet--mid {
-    left: calc(32 * var(--u));
-    transform: rotate(-1deg);
-  }
-  .pp-sheet--front {
-    left: calc(64 * var(--u));
-    transform: rotate(7deg);
-  }
-
-  /* Make them your own: one recipe in three designs. */
-  .pp-art--own {
-    width: calc(150 * var(--u));
-    height: calc(96 * var(--u));
-  }
-  .pp-card {
-    width: calc(86 * var(--u));
-    height: calc(58 * var(--u));
-    padding: calc(7 * var(--u)) calc(7 * var(--u)) calc(7 * var(--u)) calc(38 * var(--u));
-    border-radius: calc(3 * var(--u));
-  }
-  .pp-card .pp-sheet__photo {
-    position: absolute;
-    top: calc(7 * var(--u));
-    left: calc(7 * var(--u));
-    width: calc(26 * var(--u));
-    height: calc(26 * var(--u));
-    border-radius: calc(2 * var(--u));
-  }
-  .pp-card .pp-sheet__title {
-    width: 90%;
-  }
-  .pp-card--checks {
-    top: 0;
-    left: 0;
-    border-top: calc(6 * var(--u)) solid var(--pp-ink);
-  }
-  .pp-card--plain {
-    top: calc(19 * var(--u));
-    left: calc(32 * var(--u));
-    background: color-mix(in srgb, var(--pp-ink) 8%, var(--cp-card));
-  }
-  .pp-card--framed {
-    top: calc(38 * var(--u));
-    left: calc(64 * var(--u));
-    background: var(--cp-cream);
-    outline: calc(1.5 * var(--u)) solid var(--pp-ink);
-    outline-offset: calc(-4 * var(--u));
-  }
-
-  /* Unlimited recipe imports: a collection that keeps growing. */
-  .pp-art--imports {
-    display: grid;
-    grid-template-columns: repeat(3, calc(40 * var(--u)));
-    gap: calc(6 * var(--u));
-  }
-  .pp-tile {
-    position: relative;
-    height: calc(42 * var(--u));
-    padding: calc(4 * var(--u));
-    border-radius: calc(3 * var(--u));
-  }
-  .pp-tile__photo {
-    height: calc(24 * var(--u));
-    border-radius: calc(2 * var(--u));
-  }
-  .pp-tile__title {
-    width: 80%;
-  }
-  .pp-tile--next {
-    border-style: dashed;
-    background: transparent;
-    box-shadow: none;
+  .pro-pitch__art img {
+    object-fit: contain;
+    object-position: left center;
   }
   .pro-pitch__benefit-text {
     display: flex;
@@ -2932,12 +2800,9 @@
     }
     /* Rows, the picture in a narrow column at three quarters size. */
     .pro-pitch__art {
-      flex: 0 0 116px;
-      width: 116px;
+      flex: 0 0 104px;
+      width: 104px;
       height: 80px;
-    }
-    .pp-art {
-      --u: 0.75px;
     }
     .pro-pitch__module {
       padding: var(--cp-space-4);
