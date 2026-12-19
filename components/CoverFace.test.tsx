@@ -224,3 +224,35 @@ describe("a book page's written lines", () => {
     expect(html()).toContain(kept);
   });
 });
+
+// Amelia, 2026-12-19: every line deleted off the cover, then an In page photo
+// added, and the page stayed empty. The In page photo is drawn inside the
+// words' box, and a page with no words marked itself `data-cover-text="none"`,
+// which hides that whole box (print.css), photo and all.
+describe("an In page photo on a page with every line deleted", () => {
+  const emptied = { title: "", subtitle: "", blurb: "", author: "", edition: "" };
+  const photos: Partial<CoverConfig>[] = [
+    { layout: "photo", imageUrl: "https://example.com/a.jpg" },
+    { layout: "collage", gridImages: ["a.jpg", "b.jpg"] },
+  ];
+  const sides = ["front", "back", "dedication"] as const;
+
+  it("is on the page, on every cover-like page, for a photo or a collage", () => {
+    for (const side of sides) {
+      for (const photo of photos) {
+        const html = renderToStaticMarkup(
+          <CoverFace
+            cover={{ template: "bistro", ...emptied, ...photo, photoPlacement: "card" }}
+            side={side}
+            template="bistro"
+            showDecoration={false}
+          />,
+        );
+        const where = `${side}, ${photo.layout}`;
+        expect(html, where).toContain("recipe-card__cover-inset");
+        // The box holding the photo must not be the one hidden for having no words.
+        expect(html, where).not.toContain('data-cover-text="none"');
+      }
+    }
+  });
+});
