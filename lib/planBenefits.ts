@@ -89,7 +89,7 @@ export const PRO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
     first, then what cookbooks add (Amelia, 2026-12-19). The cookbook
     dialogs sell the rest in detail. */
 export const STUDIO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
-  { title: "Everything included with Pro", body: "Batch printing, unlimited imports and personalized recipe designs." },
+  { title: "Everything included with Pro", body: "Batch printing, unlimited imports and personalized designs." },
   { title: "Create your own cookbooks", body: "Turn your recipes into books worth keeping." },
   { title: "Design every detail", body: "Personalize covers, chapters and page layouts." },
   { title: "Print and keep your cookbooks", body: "Unlimited print-ready PDF downloads." },
