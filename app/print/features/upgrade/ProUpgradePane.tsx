@@ -4,7 +4,7 @@
  * The Pro upgrade dialog (the `upgrade` feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3); calls no hooks.
  */
 import { forgetProUpgradeIntent } from "@/lib/proUpgradeIntent";
-import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
+import dynamic from "next/dynamic";
 import { User } from "firebase/auth";
 import { ProUpgradeCopy, type ProFreeWay } from "@/lib/proUpgradeCopy";
 import { Dispatch, SetStateAction } from "react";
@@ -12,6 +12,10 @@ import { ProBillingCycle } from "@/lib/proProduct";
 import { usePageDialogsStore } from "@/app/print/state/stores";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
 import type { PlanChoice } from "@/lib/useProPurchase";
+
+// Fetched when it first opens, not with /print: most visits never see it
+// (bundle budget, 2026-12-19).
+const ProUpgradeDialog = dynamic(() => import("@/components/ProUpgradeDialog").then((m) => m.ProUpgradeDialog), { ssr: false });
 
 export interface ProUpgradePaneProps {
   showProUpgradeDialog: boolean;
