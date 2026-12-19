@@ -86,7 +86,7 @@ export const PRO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
 ]
 
 /** The title of every Pro-led upgrade dialog (Amelia, 2026-12-19). */
-export const PRO_DIALOG_TITLE = "Get more every time you print";
+export const PRO_DIALOG_TITLE = "Print more, personalize more";
 
 // ── Studio ──────────────────────────────────────────────────────────────────
 
