@@ -89,6 +89,7 @@ export function ProUpgradeDialog({
   ctaLabel = "Get Pro and continue",
   images = GENERIC_COPY.images,
   proBenefits = PRO_DIALOG_BENEFITS,
+  reason,
   freeWay,
   onFreeWay,
   bodyRestatesOffer = false,
@@ -120,6 +121,8 @@ export function ProUpgradeDialog({
   ctaLabel?: string;
   /** The product picture beside the pitch (`proUpgradeCopy`); with several, arrows step through them. */
   images?: ProDialogImage[];
+  /** Why a Pro-led dialog opened, under its title (`ProUpgradeCopy.reason`). */
+  reason?: string;
   /** Pro's benefits, each a name and one line. */
   proBenefits?: readonly ProDialogBenefit[];
   /** The way to carry on without Pro (`proUpgradeCopy`): small text at the
@@ -362,7 +365,7 @@ export function ProUpgradeDialog({
             <CheckIcon size={ICON_SIZE.sm} className="mt-[3px] shrink-0 text-brand" />
             <span>
               <span className="block font-bold text-ink">{benefit.title}</span>
-              <span className="block text-ink-soft">{benefit.body}</span>
+              <span className="block text-cp-caption text-ink-soft">{benefit.body}</span>
             </span>
           </li>
         ))}
@@ -381,7 +384,7 @@ export function ProUpgradeDialog({
           ) : (
             <span>
               <span className="block font-bold">{benefit.title}</span>
-              <span className="block text-ink-soft">{benefit.body}</span>
+              <span className="block text-cp-caption text-ink-soft">{benefit.body}</span>
             </span>
           )}
         </li>
@@ -612,11 +615,14 @@ export function ProUpgradeDialog({
               shownTitle
             )}
           </h2>
-          {shownBody && !saleTitle && !bodyRestatesOffer && (
+          {proLed && selectedPlan === "pro" && reason && !saleTitle ? (
+            // Why it opened, under the one title (Amelia, 2026-12-19).
+            <p className="-mt-cp-3 text-cp-body text-ink-soft">{reason}</p>
+          ) : shownBody && !saleTitle && !bodyRestatesOffer && !(proLed && selectedPlan === "pro") ? (
             <p className="text-cp-body text-ink-soft">
               {shownBody}
             </p>
-          )}
+          ) : null}
 
           {/* A long list kept quiet (Amelia, 2026-11-17): a soft lead-in
               rather than a bold heading, small type on an even pitch, and
@@ -751,12 +757,13 @@ export function ProUpgradeDialog({
             </button>
           )}
           </div>
-          {/* The reassurance under both choices, set off by a rule. */}
-          <div className="flex-1">
+          {/* The reassurance under both choices, set off by a rule; close
+              under the button where Studio is tucked (Amelia, 2026-12-19). */}
+          <div className={studioTucked ? "-mt-cp-3" : "flex-1"}>
             {/* Every plan and period's fine print in the same space, so
                 neither picking a plan nor the period moves the dialog. */}
             <PlanSwap
-              atFoot
+              atFoot={!studioTucked}
               selected={`${selectedPlan}-${selectedCycle}` as string}
               parts={Object.fromEntries(
                 offer.plans.flatMap((row) =>
