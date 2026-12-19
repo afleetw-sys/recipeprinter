@@ -3,7 +3,6 @@ import {
   COOKBOOK_DISCOUNT_BENEFIT,
   NO_BRANDING_BENEFIT,
   PRO_BENEFIT_BY_REASON,
-  PRO_ADD_MORE_BENEFITS,
   PRO_BENEFITS,
   UNLIMITED_IMPORTS_BENEFIT,
 } from "@/lib/planBenefits";
@@ -174,6 +173,30 @@ function lockVerb(trigger: string): string {
   return trigger === "download_button" ? "download" : "print";
 }
 
+/** Recipe apps' lock: this account already has its one free recipe. */
+export const PRINT_ALL_CONTEXT = "Upgrade to print all your recipes at once.";
+
+/** A lock's line under the shared headline: what upgrading lets the cook
+    do here (Amelia, 2026-12-19), not only what the free plan can't. */
+function lockContext(reasons: ProLockReason[], trigger: string, detail: ProLockDetail): string {
+  const verb = lockVerb(trigger);
+  if (reasons.length > 1) return `Upgrade to ${verb} it just as you set it up.`;
+  switch (reasons[0]) {
+    case "theme":
+      return `Upgrade to ${verb} in this theme.`;
+    case "card_size":
+      return `Upgrade to ${verb} 4×6 recipe cards.`;
+    case "multi_recipe":
+      return trigger === "add_more_recipes" ? "Upgrade to add more recipes to this print." : `Upgrade to ${verb} all your recipes at once.`;
+    case "font_size": {
+      const changed = detail.customized ?? [];
+      return changed.length && changed.length <= 2
+        ? `Upgrade to ${verb} with your new ${listOf(changed)}.`
+        : `Upgrade to ${verb} with your custom theme.`;
+    }
+  }
+}
+
 function lockBody(reason: ProLockReason, trigger: string, detail: ProLockDetail): string {
   const verb = lockVerb(trigger);
   const back = !detail.revertable;
@@ -299,6 +322,10 @@ export interface ProDialogImage {
   /** How far the zoomed mockup sits down the phone's short band, when its
       top would otherwise crowd the band's edge (Amelia, 2026-12-18). */
   phoneShift?: string;
+  /** A wide version for the phone's short band, drawn to fill it, so the
+      band shows the whole idea rather than a zoomed slice of the tall
+      picture (Amelia, 2026-12-19). */
+  phoneSrc?: string;
 }
 
 /** The flat colour the dialog's mockups are drawn on: they show whole on
@@ -308,6 +335,7 @@ const DIALOG_BACKDROP = "#e2e8f4";
 export const PRO_DIALOG_IMAGES = {
   cards: {
     src: "/images/dialog-4x6-card.jpg",
+    phoneSrc: "/images/dialog-4x6-card-phone.jpg",
     backdrop: DIALOG_BACKDROP,
     alt: "A recipe card measured 6 inches by 4",
     width: 1600,
@@ -315,6 +343,7 @@ export const PRO_DIALOG_IMAGES = {
   },
   themes: {
     src: "/images/dialog-themes-flat.jpg",
+    phoneSrc: "/images/dialog-themes-phone.jpg",
     alt: "One recipe printed as 4×6 cards in a grid of different themes",
     width: 1600,
     height: 2400,
@@ -344,6 +373,7 @@ export const PRO_DIALOG_IMAGES = {
   },
   photo: {
     src: "/images/dialog-photo-import-arrow.jpg",
+    phoneSrc: "/images/dialog-photo-import-band.jpg",
     backdrop: DIALOG_BACKDROP,
     alt: "A photo of a handwritten peanut butter cookie card and the recipe RecipePrinter read from it, 8 ingredients found",
     width: 1600,
@@ -359,16 +389,13 @@ const IMAGE_BY_REASON: Record<ProLockReason, ProDialogImage> = {
 };
 
 /** Every picture, for an opening with no one feature to show: they take turns. */
-const ALL_DIALOG_IMAGES: ProDialogImage[] = [
-  PRO_DIALOG_IMAGES.cards,
-  PRO_DIALOG_IMAGES.themes,
-  PRO_DIALOG_IMAGES.several,
-  PRO_DIALOG_IMAGES.collection,
-  PRO_DIALOG_IMAGES.photo,
-];
 
 export interface ProUpgradeCopy {
   title: string;
+  /** Under the shared headline: why this dialog opened, as plain fact, not a
+      pitch, and as short as it can be (Amelia, 2026-12-19). None where no
+      one thing opened it. */
+  context?: string;
   /** A sentence or two under the title, when the title alone would leave a
       question open (what happened, and what the cook still has). */
   body?: string;
@@ -381,9 +408,6 @@ export interface ProUpgradeCopy {
   listHeading: string;
   /** The picture beside the pitch; with several, the cook steps through them. */
   images: ProDialogImage[];
-  /** Pro's lines inside its plan option, where they differ from the
-      dialog's usual four (PRO_BENEFITS_SHORT). */
-  proBenefits?: readonly string[];
   /** The body only says how to get the feature (or how to skip it), which a
       dialog showing the plans and the free way already says: it's left out
       there (Amelia, 2026-12-10: lighter dialogs). */
@@ -414,7 +438,8 @@ export const GENERIC_COPY: ProUpgradeCopy = {
   ...splitBenefits([]),
   ctaLabel: "Get Pro",
   listHeading: PRO_INCLUDES,
-  images: ALL_DIALOG_IMAGES,
+  // Pro in one picture: several recipes, printed together.
+  images: [PRO_DIALOG_IMAGES.several],
 };
 
 /**
@@ -440,6 +465,7 @@ export function proUpgradeCopy(
     const where = found.source === "image" ? "in that photo" : found.source === "text" ? "in that text" : "on that link";
     return {
       title: `We found ${found.count} recipes ${where}`,
+      context: `Upgrade to add all ${found.count} recipes at once.`,
       // Opened from the picker's "Get all with Pro" (components/
       // FoundRecipesDialog). The recipes are held for this session, so
       // upgrading adds them without importing again; closing this goes back
@@ -462,6 +488,9 @@ export function proUpgradeCopy(
       // An invitation, not "that's a lot": nobody should feel told off for
       // using the app (Amelia, 2026-11-16).
       title: "Import as many recipes as you like",
+      context: importUsage?.nextFreeAt
+        ? `Upgrade to keep importing. Your free imports reset ${formatImportReturnDate(importUsage.nextFreeAt)}.`
+        : `Upgrade to keep importing. You've used your ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.`,
       // What happened and when it comes back, nothing more: "you can still
       // edit…" and "Pro lets you keep importing" read as filler beside a
       // title and a list that already say it (Amelia, 2026-11-18).
@@ -483,6 +512,7 @@ export function proUpgradeCopy(
       // The title is what they get; the body says it's a limit that was
       // reached (Amelia, 2026-12-15).
       title: "Import more photos this hour",
+      context: `Upgrade to import up to ${IMAGE_IMPORTS_PER_HOUR_PRO} photos an hour.`,
       body: `The free plan imports ${IMAGE_IMPORTS_PER_HOUR_FREE} photos an hour, and this hour's are used. Pro imports up to ${IMAGE_IMPORTS_PER_HOUR_PRO} an hour.`,
       benefits: PRO_BENEFITS,
       ...splitBenefits([]),
@@ -497,12 +527,13 @@ export function proUpgradeCopy(
   if (trigger === REMOVE_BRANDING_TRIGGER) {
     return {
       title: "Print without the RecipePrinter line",
+      context: "Upgrade to print without the RecipePrinter line.",
       benefits: [NO_BRANDING_BENEFIT, ...PRO_BENEFITS.filter((b) => b !== NO_BRANDING_BENEFIT)],
       ...splitBenefits([], NO_BRANDING_BENEFIT),
       ctaLabel: "Get Pro and continue",
       listHeading: ALSO_GET,
-      // No picture of an unbranded print yet: every picture takes a turn.
-      images: ALL_DIALOG_IMAGES,
+      // No picture of an unbranded print yet: a finished card stands in.
+      images: [PRO_DIALOG_IMAGES.cards],
     };
   }
   if (trigger === "topbar_button" || reasons.length === 0) return GENERIC_COPY;
@@ -517,6 +548,7 @@ export function proUpgradeCopy(
   const freeWay = lockFreeWay(reasons, trigger, detail);
   return {
     title: single ? lockTitle(single, trigger, detail) : `${capitalized(verb)} it exactly as you set it up`,
+    context: lockContext(reasons, trigger, detail),
     body: single
       ? lockBody(single, trigger, detail)
       : `It uses ${listOf(reasons.flatMap((reason) => lockParts(reason, detail)))}. Get Pro to ${verb} it just as you set it up${
@@ -539,7 +571,6 @@ export function proUpgradeCopy(
     listHeading: single ? ALSO_GET : PRO_INCLUDES,
     images: reasons.map((reason) => IMAGE_BY_REASON[reason]).filter((image, i, all) => all.indexOf(image) === i),
     // Pro's three lines for what Add more was doing (Amelia, 2026-12-18).
-    ...(trigger === "add_more_recipes" ? { proBenefits: PRO_ADD_MORE_BENEFITS } : {}),
   };
 }
 

@@ -2635,58 +2635,15 @@
          more's button) in the band. */
       transform-origin: 50% 18%;
     }
+    /* A picture with a wide phone version fills the band as drawn. */
+    .pro-dialog-art__image.has-phone {
+      padding: 0;
+      transform: none;
+      object-fit: cover;
+    }
   }
   /* Plain white dots and arrows over the picture: no pill, disc or shadow
      (Amelia, 2026-11-17). */
-  .pro-dialog-art__dots {
-    position: absolute;
-    left: 50%;
-    bottom: 12px;
-    display: flex;
-    gap: 6px;
-    transform: translateX(-50%);
-  }
-  .pro-dialog-art__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--cp-card);
-    opacity: 0.5;
-  }
-  .pro-dialog-art__dot.is-active {
-    opacity: 1;
-  }
-  .pro-dialog-art__dot:focus-visible {
-    outline: var(--cp-focus-ring);
-    outline-offset: var(--cp-focus-ring-offset);
-  }
-  /* Back and forward between the pictures, at the middle of each side. */
-  .pro-dialog-art__arrow {
-    position: absolute;
-    top: 50%;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 999px;
-    color: var(--cp-card);
-    opacity: 0.85;
-    transform: translateY(-50%);
-    transition: opacity 120ms ease;
-  }
-  .pro-dialog-art__arrow:hover {
-    opacity: 1;
-  }
-  .pro-dialog-art__arrow:focus-visible {
-    outline: var(--cp-focus-ring);
-    outline-offset: var(--cp-focus-ring-offset);
-  }
-  .pro-dialog-art__arrow--prev {
-    left: 4px;
-  }
-  .pro-dialog-art__arrow--next {
-    right: 4px;
-  }
   /* Smaller than the plan name it rides beside (Amelia, 2026-11-17). */
   .pro-plan-save-tag {
     padding: 1px 5px;
@@ -2749,6 +2706,90 @@
   }
   .pro-plan-option[aria-checked="true"] .pro-plan-option__radio {
     border: 5px solid var(--cp-accent);
+  }
+  /* The upgrade dialog's two plans as compact radios, side by side
+     (Amelia, 2026-12-19). Single-select, so the shared --cp-selected-*. */
+  .plan-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--cp-space-3);
+  }
+  .plan-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--cp-space-1);
+    min-width: 0;
+    padding: var(--cp-space-3);
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 12px;
+    background: var(--cp-card);
+    color: var(--cp-ink);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+  .plan-tile:hover {
+    border-color: color-mix(in srgb, var(--cp-accent) 45%, var(--cp-line-strong));
+  }
+  .plan-tile[aria-checked="true"] {
+    border-color: var(--cp-selected-border);
+    background: var(--cp-selected-fill);
+  }
+  .plan-tile:focus-visible {
+    outline: var(--cp-focus-ring);
+    outline-offset: 2px;
+  }
+  .plan-tile__name {
+    display: flex;
+    align-items: center;
+    gap: var(--cp-space-2);
+    font-size: var(--cp-fs-body);
+    font-weight: 700;
+  }
+  .plan-tile__radio {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 50%;
+    background: var(--cp-card);
+  }
+  .plan-tile[aria-checked="true"] .plan-tile__radio {
+    border: 5px solid var(--cp-accent);
+  }
+  .plan-tile__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--cp-space-1);
+    font-size: var(--cp-fs-price-compact);
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .plan-tile__per {
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-small);
+    font-weight: 500;
+  }
+  .plan-tile__tagline {
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-caption);
+  }
+  /* Compact on a phone: name and price only, both plans the same size. */
+  @media (max-width: 639px) {
+    .plan-tile {
+      gap: 0;
+      padding: var(--cp-space-2) var(--cp-space-3);
+    }
+    .plan-tile__tagline {
+      display: none;
+    }
+    /* Between the card title and the full compact price: with the plan
+       name, not over everything else (Amelia, 2026-12-19). */
+    .plan-tile__price {
+      font-size: var(--cp-fs-dialog-title);
+    }
   }
   .pro-plan-option__name {
     display: flex;

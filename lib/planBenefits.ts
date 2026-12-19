@@ -69,27 +69,34 @@ export const PRO_BENEFITS = [
   PRO_BENEFIT_BY_REASON.font_size,
 ];
 
-/** Pro in four lines, beside Studio's list in an upgrade dialog that shows
-    both plans: easy to scan there (Amelia, 2026-12-10). Each line is what the
-    cook gets to do, led by the one most people come for (Amelia,
-    2026-12-15). Says nothing PRO_BENEFITS doesn't. Branding isn't listed
-    here: it stays in PRO_BENEFITS and on /pricing. */
-export const PRO_BENEFITS_SHORT = [
-  "Add as many recipes as you like and print once",
-  "4×6 cards for your recipe box",
-  "Customize any premium theme",
-  UNLIMITED_IMPORTS_BENEFIT,
+/** One of Pro's benefits in an upgrade dialog: its name and one line. */
+export interface ProDialogBenefit {
+  title: string;
+  body: string;
+}
+
+/** Pro in three benefits, each a name and one line, in every Pro-led
+    upgrade dialog, beside Studio's list where both plans show (Amelia,
+    2026-12-19). Branding isn't listed here: it stays in PRO_BENEFITS and on
+    /pricing. */
+export const PRO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
+  { title: "Print everything together", body: "Less time preparing recipes, more time cooking." },
+  { title: "Make your recipes your own", body: "Choose from every theme and personalize your designs." },
+  { title: "Unlimited recipe imports", body: "Bring in recipes whenever you find them." },
+]
+
+/** Studio's benefits in the Pro-led dialog when Studio is picked: Pro
+    first, then what cookbooks add (Amelia, 2026-12-19). The cookbook
+    dialogs sell the rest in detail. */
+export const STUDIO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
+  { title: "Everything included with Pro", body: "Batch printing, unlimited imports and personalized designs." },
+  { title: "Create your own cookbooks", body: "Turn your recipes into books worth keeping." },
+  { title: "Design every detail", body: "Personalize covers, chapters and page layouts." },
+  { title: "Print and keep your cookbooks", body: "Unlimited print-ready PDF downloads." },
 ];
 
-/** Pro in three lines inside its plan option on the Add more paywall, the
-    one a free cook meets adding a second recipe (Amelia, 2026-12-18, from
-    her mockup): printing several together first, since that's what they
-    just pressed. */
-export const PRO_ADD_MORE_BENEFITS = [
-  "Print multiple recipes together",
-  "Unlimited recipe imports",
-  "Access all premium themes",
-];
+/** The title of every Pro-led upgrade dialog (Amelia, 2026-12-19). */
+export const PRO_DIALOG_TITLE = "Print more, personalize more";
 
 // ── Studio ──────────────────────────────────────────────────────────────────
 

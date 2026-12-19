@@ -1,6 +1,7 @@
 "use client";
 
 import { PAPRIKA_EXPORT_GROUPS } from "@/lib/paprikaExportSteps";
+import { PRINT_ALL_CONTEXT } from "@/lib/proUpgradeCopy";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useCookPilotAuth } from "@/components/CookPilotAuth";
 import { useLocalHistory } from "@/lib/localRecipeHistory";
@@ -531,7 +532,8 @@ export function RecipeAppsPanel({
   // every other page "upgrade to Pro" opens the same dialog right here, rather
   // than sending the cook off to /account to find it.
   const { openProUpgrade, proUpgradeDialog, proMessage, proJustActivated } =
-    useStandaloneProUpgrade("recipe_apps_upgrade");
+    // Locked rows mean this account already has its one free recipe.
+    useStandaloneProUpgrade("recipe_apps_upgrade", { context: PRINT_ALL_CONTEXT });
   const onUpgradeTap = onLockedTap ?? openProUpgrade;
 
   // Fallback answer for `singleSelect`, used only when the caller didn't
