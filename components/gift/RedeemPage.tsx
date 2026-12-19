@@ -252,7 +252,7 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
                   ? "Two months to turn your favorite recipes into as many printed cookbooks as you like. Start whenever you're ready. There's nothing to pay, and nothing renews."
                   : preview.gift.kind === "cookbook"
                   ? "Turn your favorite recipes into a printed cookbook. Start whenever you're ready, and there's nothing to pay."
-                  : "A year of RecipePrinter Pro: recipe cards in every theme and size, with unlimited recipe imports. There's nothing to pay, and nothing renews."
+                  : "A year of Pro: recipe cards in every theme and size, with unlimited recipe imports. There's nothing to pay, and nothing renews."
                 : "Enter the code from your gift card."}{" "}
               {user ? "It goes on the account you're signed in to." : "You'll sign in or create an account to keep it."}
             </p>

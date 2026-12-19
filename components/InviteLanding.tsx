@@ -52,12 +52,12 @@ type Deal = { perks: PartnerPerks; referralLink: string | null };
 function perkList({ perks, referralLink }: Deal) {
   const list: { Icon: typeof CrownIcon; title: string; body: string }[] = [];
   if (perks.pro === "lifetime") {
-    list.push({ Icon: CrownIcon, title: "RecipePrinter Pro", body: PRO_BODY });
+    list.push({ Icon: CrownIcon, title: "Pro", body: PRO_BODY });
   } else if (perks.pro) {
     const months = perks.pro.months;
     list.push({
       Icon: CrownIcon,
-      title: `${months} ${months === 1 ? "month" : "months"} of RecipePrinter Pro`,
+      title: `${months} ${months === 1 ? "month" : "months"} of Pro`,
       body: PRO_BODY,
     });
   }
