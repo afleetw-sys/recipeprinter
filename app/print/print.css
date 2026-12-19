@@ -1702,16 +1702,16 @@
   background: var(--cp-surface-strong-hover);
 }
 
-/* Beside the ink primary (a cookbook's Add recipes) the chevron is the other
+/* Beside the soft primary (a cookbook's Add recipes) the chevron is the other
    half of the same filled button, with a hairline of the card colour between. */
-.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary + .recipe-page-rail__add-menu-trigger {
-  border-left-color: color-mix(in srgb, var(--cp-card) 28%, var(--cp-ink));
-  background: var(--cp-ink);
+.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary-soft + .recipe-page-rail__add-menu-trigger {
+  border-left-color: color-mix(in srgb, var(--cp-card) 40%, var(--cp-ink));
+  background: color-mix(in srgb, var(--cp-ink) 72%, var(--cp-card));
   color: var(--cp-card);
 }
 
-.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary + .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
-  border-left-color: color-mix(in srgb, var(--cp-card) 28%, var(--cp-ink));
+.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary-soft + .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
+  border-left-color: color-mix(in srgb, var(--cp-card) 40%, var(--cp-ink));
   background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
 }
 
@@ -5152,10 +5152,10 @@ textarea.recipe-page-fields__input {
     background: var(--cp-surface-strong-hover);
   }
 
-  /* A cookbook's Add recipes: the page's main action, so `.btn-primary`'s
+  /* A cookbook's Add recipes: the page's main action, so `.btn-primary-soft`'s
      fill and its pressed shade rather than the grey tile. */
   .recipe-mobile-toolbar__btn--primary {
-    background: var(--cp-ink);
+    background: color-mix(in srgb, var(--cp-ink) 72%, var(--cp-card));
     color: var(--cp-card);
   }
   .recipe-mobile-toolbar__btn--primary:active {
