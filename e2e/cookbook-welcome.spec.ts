@@ -173,3 +173,40 @@ test("the recipe step scrolls up and down only, on a phone and a computer", asyn
     expect(sideways, `${size.width}px`).toBe(0);
   }
 });
+
+/**
+ * On the narrowest phones (320px: an iPhone SE, or any iPhone with Display
+ * Zoom) every step of the welcome fits the screen. On 2026-12-16 a cook's
+ * last-step buttons, whose labels don't wrap, were wider than the sheet's
+ * words column, so the column grew past the screen: the title and price ran
+ * off the right edge and the words slid sideways under her thumb, which read
+ * as the page being zoomed in.
+ */
+test("every step of the new-cookbook welcome fits a 320px phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/cookbook-maker");
+  await page.getByRole("button", { name: /Start a cookbook/ }).first().click();
+  await expect(page).toHaveURL(/\/print$/);
+  const tour = page.locator(".cookbook-tour");
+  await expect(tour).toBeVisible();
+
+  const overflow = () =>
+    page.evaluate(() => {
+      const panel = document.querySelector(".cookbook-tour__panel")!.getBoundingClientRect();
+      const copy = document.querySelector<HTMLElement>(".cookbook-tour__copy")!;
+      const past = [...copy.querySelectorAll<HTMLElement>("*")]
+        .filter((el) => el.getClientRects().length > 0)
+        .map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(({ r }) => r.width > 0 && r.right > panel.right + 0.5)
+        .map(({ el, r }) => `${el.className || el.tagName} ends at ${Math.round(r.right)}`);
+      return { sideways: copy.scrollWidth - copy.clientWidth, past: past.slice(0, 5) };
+    });
+
+  for (let step = 1; ; step++) {
+    await expect(tour.locator(".cookbook-tour__count")).toContainText(`Step ${step} of`);
+    expect(await overflow(), `step ${step} at 320px`).toEqual({ sideways: 0, past: [] });
+    const next = tour.locator(".cookbook-tour__next");
+    if (!(await next.isVisible())) break;
+    await next.click();
+  }
+});
