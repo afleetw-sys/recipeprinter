@@ -577,7 +577,7 @@ export function ProUpgradeDialog({
             {saleTitle ? (
               <>
                 Get <span className="text-[var(--cp-accent-warm)]">50% off</span> your first{" "}
-                {BLACK_FRIDAY_PRO_MONTHLY_MONTHS} months of RecipePrinter Pro
+                {BLACK_FRIDAY_PRO_MONTHLY_MONTHS} months of Pro
               </>
             ) : (
               shownTitle

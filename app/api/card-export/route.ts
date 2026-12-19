@@ -102,7 +102,7 @@ export async function POST(request: Request) {
     if (entitlements === null) {
       return jsonError("We couldn't confirm your plan just now. Try again in a moment.", 503, "plan_unavailable");
     }
-    return jsonError("This download needs RecipePrinter Pro.", 403, "needs_pro", { needsPro: true, reasons: plan.reasons });
+    return jsonError("This download needs Pro.", 403, "needs_pro", { needsPro: true, reasons: plan.reasons });
   }
 
   const startedAt = Date.now();

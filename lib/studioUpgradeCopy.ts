@@ -46,12 +46,12 @@ export function planForTrigger(trigger: string): "pro" | "studio" {
 const DESIGN_LEAD = [STUDIO_DESIGNER_BENEFIT, STUDIO_DESIGN_TOOLS_BENEFIT];
 /** The button says what happens next, for what opened it (Amelia, 2026-12-11). */
 const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; lead: string[]; cta: string }> = {
-  studio_cover: { title: "Design your cover with RecipePrinter Studio", lead: DESIGN_LEAD, cta: "Get Studio and design your cover" },
+  studio_cover: { title: "Design your cover with Studio", lead: DESIGN_LEAD, cta: "Get Studio and design your cover" },
   studio_chapters: { title: "Organize your book into chapters with Studio", lead: DESIGN_LEAD, cta: "Get Studio and add chapters" },
   studio_layout: { title: "Lay out your pages your way with Studio", lead: DESIGN_LEAD, cta: "Get Studio and change the layout" },
-  studio_download: { title: "Download your cookbook with RecipePrinter Studio", lead: [STUDIO_DOWNLOAD_BENEFIT], cta: "Get Studio and download" },
+  studio_download: { title: "Download your cookbook with Studio", lead: [STUDIO_DOWNLOAD_BENEFIT], cta: "Get Studio and download" },
   studio_large_book: { title: "Make your cookbook as big as you like with Studio", lead: [], cta: "Get Studio and add recipes" },
-  studio_general: { title: "Make cookbooks with RecipePrinter Studio", lead: [], cta: "Get Studio" },
+  studio_general: { title: "Make cookbooks with Studio", lead: [], cta: "Get Studio" },
 };
 
 const STUDIO_IMAGE = {
