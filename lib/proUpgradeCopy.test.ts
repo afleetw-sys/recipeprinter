@@ -176,17 +176,13 @@ describe("proUpgradeCopy reason line", () => {
     expect(generic.reason).toBeUndefined();
   });
 
-  test("a reason line is one short sentence or two, never a sales pitch", () => {
+  test("a reason line is one short sentence", () => {
     for (const reason of REASONS) {
       const line = reasonFor([reason], "print_button", { recipes: [{ title: "A" }, { title: "B" }, { title: "C" }] })!;
-      expect(line.length).toBeLessThanOrEqual(90);
+      expect(line.length).toBeLessThanOrEqual(60);
+      expect(line.split(". ").length).toBe(1);
       expect(line).not.toMatch(/\bGet Pro\b|—/);
     }
   });
 
-  test("with both plans offered, a reason names both", () => {
-    for (const reason of REASONS) {
-      expect(forBothPlans(reasonFor([reason], "print_button"))).toMatch(/Pro and Studio/);
-    }
-  });
 });

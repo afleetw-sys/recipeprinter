@@ -175,33 +175,30 @@ function lockVerb(trigger: string): string {
   return trigger === "download_button" ? "download" : "print";
 }
 
-/** A lock's line over the Pro pitch: what in this job is Pro, plainly, with
-    no "get Pro" (the pitch and its button say that) and no free way (the
-    dialog's own button offers it). */
+/** A lock's line over the Pro pitch: what Pro lets you do here, in a few
+    words, "… with Pro." (Amelia, 2026-12-19: simpler). No free way: the
+    dialog's own button offers it. */
 function lockReason(reason: ProLockReason, trigger: string, detail: ProLockDetail): string {
-  const doing = trigger === "download_button" ? "Downloading" : "Printing";
+  const verb = capitalized(lockVerb(trigger));
   switch (reason) {
     case "theme":
-      return "This theme is part of Pro.";
+      return "Use this theme with Pro.";
     case "card_size":
-      return "4×6 cards are part of Pro.";
+      return `${verb} 4×6 cards with Pro.`;
     case "multi_recipe": {
       if (trigger === "add_more_recipes") {
         const printed = printedOneAtATimeShown(detail);
-        return printed
-          ? `You've printed ${printed} recipes one at a time today.`
-          : "Adding more recipes to print together is part of Pro.";
+        return printed ? `You've printed ${printed} recipes one at a time today.` : "Add more recipes with Pro.";
       }
       const count = detail.recipes?.length ?? 0;
       return count > 1
-        ? `${doing} ${count === 2 ? "both" : `all ${count}`} recipes together is part of Pro.`
-        : `${doing} more than one recipe at a time is part of Pro.`;
+        ? `${verb} ${count === 2 ? "both" : `all ${count}`} recipes together with Pro.`
+        : `${verb} several recipes together with Pro.`;
     }
-    case "font_size": {
-      const parts = lockParts("font_size", detail);
-      if (!detail.customized?.length) return "Customize theme is part of Pro.";
-      return `${capitalized(listOf(parts))} ${parts.length > 1 ? "are" : "is"} part of Pro.`;
-    }
+    case "font_size":
+      return detail.customized?.length
+        ? `Keep ${listOf(lockParts("font_size", detail))} with Pro.`
+        : "Customize your theme with Pro.";
   }
 }
 
@@ -390,26 +387,23 @@ const IMAGE_BY_REASON: Record<ProLockReason, ProDialogImage> = {
 };
 
 /** The Pro pitch's pictures, one for each of its points (lib/proPitch.ts). */
-/* Each cut down from the dialog mockups to its one element, centred on
-   the mockups' flat colour (Amelia, 2026-12-19: simpler pictures). */
+/* Each cut down from the dialog mockups to its one element, on a clear
+   background so it sits straight on the dialog (Amelia, 2026-12-19). */
 export const PRO_PITCH_IMAGES = {
   together: {
-    src: "/images/pro-pitch/together.jpg",
-    backdrop: DIALOG_BACKDROP,
+    src: "/images/pro-pitch/together.webp",
     alt: "A recipe in one print, under an Add more recipes button",
     width: 750,
     height: 600,
   },
   own: {
-    src: "/images/pro-pitch/own.jpg",
-    backdrop: DIALOG_BACKDROP,
+    src: "/images/pro-pitch/own.webp",
     alt: "A recipe card in a framed cream theme",
     width: 750,
     height: 600,
   },
   imports: {
-    src: "/images/pro-pitch/imports.jpg",
-    backdrop: DIALOG_BACKDROP,
+    src: "/images/pro-pitch/imports.webp",
     alt: "A recipe link pasted into RecipePrinter above the recipe it imported",
     width: 750,
     height: 600,
@@ -502,7 +496,7 @@ export function proUpgradeCopy(
     const where = found.source === "image" ? "in that photo" : found.source === "text" ? "in that text" : "on that link";
     return {
       title: `We found ${found.count} recipes ${where}`,
-      reason: `We found ${found.count} recipes ${where}. Pro adds them all at once.`,
+      reason: `We found ${found.count} recipes ${where}.`,
       // Opened from the picker's "Get all with Pro" (components/
       // FoundRecipesDialog). The recipes are held for this session, so
       // upgrading adds them without importing again; closing this goes back
@@ -525,7 +519,7 @@ export function proUpgradeCopy(
       // An invitation, not "that's a lot": nobody should feel told off for
       // using the app (Amelia, 2026-11-16).
       title: "Import as many recipes as you like",
-      reason: `You've used your ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.${back}`,
+      reason: `You've used your ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.`,
       // What happened and when it comes back, nothing more: "you can still
       // edit…" and "Pro lets you keep importing" read as filler beside a
       // title and a list that already say it (Amelia, 2026-11-18).
@@ -547,7 +541,7 @@ export function proUpgradeCopy(
       // The title is what they get; the body says it's a limit that was
       // reached (Amelia, 2026-12-15).
       title: "Import more photos this hour",
-      reason: `You've used this hour's ${IMAGE_IMPORTS_PER_HOUR_FREE} free photo imports. Pro imports up to ${IMAGE_IMPORTS_PER_HOUR_PRO} an hour.`,
+      reason: "You've used this hour's free photo imports.",
       body: `The free plan imports ${IMAGE_IMPORTS_PER_HOUR_FREE} photos an hour, and this hour's are used. Pro imports up to ${IMAGE_IMPORTS_PER_HOUR_PRO} an hour.`,
       benefits: PRO_BENEFITS,
       ...splitBenefits([]),
@@ -562,7 +556,7 @@ export function proUpgradeCopy(
   if (trigger === REMOVE_BRANDING_TRIGGER) {
     return {
       title: "Print without the RecipePrinter line",
-      reason: "Printing without the RecipePrinter line is part of Pro.",
+      reason: "Remove the RecipePrinter line with Pro.",
       benefits: [NO_BRANDING_BENEFIT, ...PRO_BENEFITS.filter((b) => b !== NO_BRANDING_BENEFIT)],
       ...splitBenefits([], NO_BRANDING_BENEFIT),
       ctaLabel: "Get Pro and continue",
@@ -583,7 +577,7 @@ export function proUpgradeCopy(
   const freeWay = lockFreeWay(reasons, trigger, detail);
   return {
     title: single ? lockTitle(single, trigger, detail) : `${capitalized(verb)} it exactly as you set it up`,
-    reason: single ? lockReason(single, trigger, detail) : `Your ${verb} uses ${listOf(reasons.flatMap((reason) => lockParts(reason, detail)))}, all part of Pro.`,
+    reason: single ? lockReason(single, trigger, detail) : `${capitalized(verb)} it as you set it up with Pro.`,
     body: single
       ? lockBody(single, trigger, detail)
       : `It uses ${listOf(reasons.flatMap((reason) => lockParts(reason, detail)))}. Get Pro to ${verb} it just as you set it up${

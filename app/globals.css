@@ -2680,40 +2680,23 @@
     flex-direction: column;
     gap: var(--cp-space-2);
   }
-  /* Each picture one element on the mockups' own flat colour (--pp-bg, set
-     from the image data in ProPitch). Simple, not small (Amelia,
-     2026-12-19): the element that says the benefit stays clear and the rest
-     is ghosted into the backdrop, the Add more button over a faded recipe,
-     the pasted link over a faded import. */
+  /* Each picture one element, straight on the dialog, no tile behind it
+     (Amelia, 2026-12-19). Simple, not small: the element that says the
+     benefit stays clear and the rest fades out, the Add more button over a
+     faded recipe, the pasted link over a faded import. A mask reads only
+     alpha, so its colours are just tokens. */
   .pro-pitch__art {
     position: relative;
     aspect-ratio: 5 / 4;
-    overflow: hidden;
-    border-radius: var(--cp-radius-md);
-    background: var(--pp-bg);
   }
   .pro-pitch__art img {
     object-fit: contain;
   }
-  .pro-pitch__art::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
+  .pro-pitch__benefit--together .pro-pitch__art img {
+    mask-image: linear-gradient(to bottom, var(--cp-ink) 40%, color-mix(in srgb, var(--cp-ink) 30%, transparent) 52%);
   }
-  .pro-pitch__benefit--together .pro-pitch__art::after {
-    background: linear-gradient(
-      to bottom,
-      transparent 40%,
-      color-mix(in srgb, var(--pp-bg) 72%, transparent) 52%
-    );
-  }
-  .pro-pitch__benefit--imports .pro-pitch__art::after {
-    background: linear-gradient(
-      to bottom,
-      transparent 30%,
-      color-mix(in srgb, var(--pp-bg) 72%, transparent) 40%
-    );
+  .pro-pitch__benefit--imports .pro-pitch__art img {
+    mask-image: linear-gradient(to bottom, var(--cp-ink) 30%, color-mix(in srgb, var(--cp-ink) 30%, transparent) 40%);
   }
   .pro-pitch__benefit-text {
     display: flex;
@@ -2740,13 +2723,12 @@
     margin-inline: auto;
     gap: var(--cp-space-3);
   }
-  /* One framed piece, flat: a hairline and the muted surface, no shadow. */
+  /* One gray piece, flat: the muted surface alone, no outline. */
   .pro-pitch__module {
     display: flex;
     flex-direction: column;
     gap: var(--cp-space-4);
     padding: var(--cp-space-5);
-    border: 1px solid var(--cp-line);
     border-radius: var(--cp-radius-lg);
     background: var(--cp-surface-muted);
   }

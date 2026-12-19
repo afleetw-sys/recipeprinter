@@ -205,7 +205,8 @@ export function ProUpgradeDialog({
   // pitch, with what opened it as one line over it. A Studio-led dialog (a
   // cookbook, a Pro member's switch) keeps its own words.
   const pitch = offer.start === "pro" && offer.plans.includes("pro") && !onSwitchPlan;
-  const pitchReason = bothPlans ? forBothPlans(reason) : reason;
+  // Said for Pro alone even beside Studio: Studio includes all of it.
+  const pitchReason = reason;
   const shownTitle = general && bothPlans ? GENERAL_UPGRADE_COPY.title : bothPlans ? forBothPlans(title) : title;
   const shownBody = general && bothPlans ? GENERAL_UPGRADE_COPY.body : bothPlans ? forBothPlans(body) : body;
   function switchPlan(next: PaidPlan) {

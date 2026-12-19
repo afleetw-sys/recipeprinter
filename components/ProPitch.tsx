@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { BillingToggle, PLAN_NAME } from "@/components/PlanPicker";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { PRO_PITCH, type ProPitchPointKey } from "@/lib/proPitch";
@@ -55,9 +55,7 @@ export function ProPitchBenefits() {
         const image = PRO_PITCH_IMAGES[point.key];
         return (
           <li key={point.key} className={BENEFIT_CLASS[point.key]}>
-            {/* Every tile on the mockups' flat colour, so the three read as
-                one set; the colour also ghosts what isn't the point. */}
-            <div className="pro-pitch__art" style={{ "--pp-bg": PRO_PITCH_IMAGES.together.backdrop } as CSSProperties} aria-hidden>
+            <div className="pro-pitch__art" aria-hidden>
               <Image src={image.src} alt="" fill sizes="(max-width: 640px) 96px, 240px" priority />
             </div>
             <div className="pro-pitch__benefit-text">
@@ -114,9 +112,9 @@ export function ProPitchDecision({
   const other: PaidPlan | null = plans.find((plan) => plan !== selected) ?? null;
   return (
     <div className="sheet__footer pro-pitch__decision">
-      {/* The purchase as one framed piece (Amelia, 2026-12-19): the plan,
-          its price and period, and the button, so the eye lands here after
-          the benefits. */}
+      {/* The purchase as one gray piece (Amelia, 2026-12-19): the plan, its
+          price and period, the button and the cancel line, so the eye lands
+          here after the benefits. */}
       <div className="pro-pitch__module">
         <div className="pro-pitch__price-row">
           <div aria-live="polite">
@@ -134,6 +132,7 @@ export function ProPitchDecision({
           {cta}
         </button>
         {freeWay}
+        {finePrint}
       </div>
       <div className="pro-pitch__fine">
         {other && (
@@ -143,7 +142,6 @@ export function ProPitchDecision({
               : `Just printing recipes? Get Pro for ${priceOf("pro").amount} a month.`}
           </button>
         )}
-        {finePrint}
       </div>
     </div>
   );
