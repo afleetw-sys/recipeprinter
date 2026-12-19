@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircleIcon, ICON_SIZE, SwapIcon, TrashIcon, XIcon } from "@/components/icons";
+import { ICON_SIZE, TrashIcon, XIcon } from "@/components/icons";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog } from "@/components/Dialog";
+import { track } from "@/lib/analytics";
 
 export function PrintDialogs({
   showDonateDialog,
   onCloseDonateDialog,
   onOpenFeedbackDialog,
   onSwapRecipe,
+  onAddMoreWithPro,
   showDeleteRecipeDialog,
   deleteItemTitle,
   deleteItemDescription,
@@ -25,6 +27,8 @@ export function PrintDialogs({
   onOpenFeedbackDialog: () => void;
   /** The dialog's main action: leave for a fresh recipe. */
   onSwapRecipe: () => void;
+  /** The Pro dialog "Add more recipes" opens, plan and period to choose. */
+  onAddMoreWithPro: () => void;
   showDeleteRecipeDialog: boolean;
   deleteItemTitle: string;
   deleteItemDescription: string;
@@ -70,20 +74,23 @@ export function PrintDialogs({
             >
               <XIcon size={ICON_SIZE.md} />
             </button>
-            {/* After the first card goes out: an invitation to make the next
-                one, so one recipe becomes a habit (Amelia, 2026-11-10). It
-                replaced "Ready for your counter, binder, or fridge door" with
-                its single Leave feedback button; feedback is still here, as
-                the quiet link at the bottom. */}
-            <div className="another-recipe__heading">
-              <CheckCircleIcon size={22} className="another-recipe__check" />
-              <h2 id="print-success-title">Ready to print your next one?</h2>
-            </div>
-            <p>Print a different recipe in the same theme and size.</p>
+            {/* After the first card goes out (Amelia, 2026-12-19): the
+                next recipe, with Pro putting them all in one print, or
+                another recipe on its own for free. Feedback stays the quiet
+                link at the bottom. */}
+            <h2 id="print-success-title" className="another-recipe__title">Have more recipes to print?</h2>
+            <p className="another-recipe__lede">Save yourself a few trips to the printer</p>
+            <p>With Pro, you can get all your recipes ready and print them together instead of starting over each time.</p>
             <div className="another-recipe__actions">
-              <button type="button" className="btn btn-primary w-full" onClick={onSwapRecipe}>
-                <SwapIcon size={ICON_SIZE.md} />
-                Change recipe
+              <button type="button" className="btn btn-primary w-full" onClick={() => {
+                  // As "Add more recipes" counts it, with where it came from.
+                  track("pro_feature_encountered", { feature: "batch_print", source: "next_one_dialog" });
+                  onAddMoreWithPro();
+                }}>
+                Add more recipes with Pro
+              </button>
+              <button type="button" className="btn btn-secondary w-full" onClick={onSwapRecipe}>
+                Print another recipe
               </button>
               <button
                 type="button"
