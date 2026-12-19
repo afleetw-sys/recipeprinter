@@ -9,7 +9,6 @@ import { track } from "@/lib/analytics";
 export function PrintDialogs({
   showDonateDialog,
   onCloseDonateDialog,
-  onOpenFeedbackDialog,
   onSwapRecipe,
   onAddMoreWithPro,
   showDeleteRecipeDialog,
@@ -24,7 +23,6 @@ export function PrintDialogs({
 }: {
   showDonateDialog: boolean;
   onCloseDonateDialog: () => void;
-  onOpenFeedbackDialog: () => void;
   /** The dialog's main action: leave for a fresh recipe. */
   onSwapRecipe: () => void;
   /** The Pro dialog "Add more recipes" opens, plan and period to choose. */
@@ -76,8 +74,8 @@ export function PrintDialogs({
             </button>
             {/* After the first card goes out (Amelia, 2026-12-19): the
                 next recipe, with Pro putting them all in one print, or
-                another recipe on its own for free. Feedback stays the quiet
-                link at the bottom. */}
+                another recipe on its own for free. No feedback link: nobody
+                used it. */}
             <h2 id="print-success-title" className="another-recipe__title">Have more recipes to print?</h2>
             <p className="another-recipe__body">Save yourself a few trips to the printer by printing all your recipes together.</p>
             <div className="another-recipe__actions">
@@ -90,16 +88,6 @@ export function PrintDialogs({
               </button>
               <button type="button" className="btn btn-secondary w-full" onClick={onSwapRecipe}>
                 Change recipe
-              </button>
-              <button
-                type="button"
-                className="another-recipe__feedback"
-                onClick={() => {
-                  onCloseDonateDialog();
-                  onOpenFeedbackDialog();
-                }}
-              >
-                Give feedback
               </button>
             </div>
       </Dialog>

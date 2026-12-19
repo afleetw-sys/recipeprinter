@@ -12046,8 +12046,7 @@ img[data-photo-zoom] {
 }
 
 /* "Have more recipes to print?" (PrintDialogs): title clear of the close
-   button, both actions full width, feedback quiet
-   under them. */
+   button, both actions full width. */
 .another-recipe__title {
   /* Clear of the close button. */
   padding-right: var(--cp-space-7);
@@ -12061,18 +12060,6 @@ img[data-photo-zoom] {
   align-items: center;
   gap: var(--cp-space-3);
   margin-top: var(--cp-space-5);
-}
-.another-recipe__feedback {
-  padding: 2px 4px;
-  border: 0;
-  background: transparent;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.another-recipe__feedback:hover {
-  color: var(--cp-ink);
 }
 
 @keyframes print-success-fade {
