@@ -599,14 +599,14 @@ export function ProUpgradeDialog({
               <div className="flex flex-col gap-cp-4">
                 {saleLive && <span className="pro-sale-badge self-start">Limited time offer</span>}
                 <div className="flex flex-col gap-cp-2">
-                  <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
-                    {shownTitle}
-                  </h2>
-                  {/* The plan, not why it opened (Amelia, 2026-12-19). */}
+                  {/* The plan over the title, not why it opened (Amelia, 2026-12-19). */}
                   <p className="flex items-center gap-cp-2 text-cp-body font-bold text-ink-soft">
                     <CrownIcon size={ICON_SIZE.sm} className="shrink-0 text-[var(--cp-premium-bright)]" />
                     RecipePrinter {PLAN_NAME[selectedPlan]}
                   </p>
+                  <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
+                    {shownTitle}
+                  </h2>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-cp-4" aria-live="polite">
                   <div>
