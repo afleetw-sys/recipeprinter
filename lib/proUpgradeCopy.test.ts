@@ -168,7 +168,7 @@ describe("why the dialog opened, under the shared headline", () => {
   test("every door with a cause says it, briefly and without selling", () => {
     for (const [door, copy] of Object.entries(doors)) {
       expect(copy.context, door).toBeTruthy();
-      expect(copy.context!.length, door).toBeLessThanOrEqual(60);
+      expect(copy.context!.length, door).toBeLessThanOrEqual(80);
       expect(copy.context, door).not.toMatch(/\b(Get|Upgrade|Unlock)\b|—/);
     }
   });

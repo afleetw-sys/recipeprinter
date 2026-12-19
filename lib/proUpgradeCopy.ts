@@ -187,19 +187,19 @@ function lockContext(reasons: ProLockReason[], trigger: string, detail: ProLockD
     const parts = reasons.flatMap((reason) =>
       reason === "theme" ? ["this theme"] : reason === "multi_recipe" ? ["several recipes"] : lockParts(reason, detail),
     );
-    return `${capitalized(listOf(parts))} are part of Pro.`;
+    return `${capitalized(listOf(parts))} are included with Pro and Studio.`;
   }
   switch (reasons[0]) {
     case "theme":
-      return "This theme is part of Pro.";
+      return "This theme is included with Pro and Studio.";
     case "card_size":
-      return "4×6 cards are part of Pro.";
+      return "4×6 cards are included with Pro and Studio.";
     case "multi_recipe":
       return trigger === "download_button" ? ONE_RECIPE_CONTEXT.download : ONE_RECIPE_CONTEXT.print;
     case "font_size": {
       const changed = detail.customized ?? [];
-      if (!changed.length || changed.length > 2) return "Customize theme is part of Pro.";
-      return `Your ${listOf(changed)} ${changed.length > 1 ? "are" : "is"} part of Pro.`;
+      if (!changed.length || changed.length > 2) return "Customize theme is included with Pro and Studio.";
+      return `Your ${listOf(changed)} ${changed.length > 1 ? "are" : "is"} included with Pro and Studio.`;
     }
   }
 }

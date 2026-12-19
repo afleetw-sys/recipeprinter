@@ -2744,6 +2744,75 @@
   .pro-plan-option[aria-checked="true"] .pro-plan-option__radio {
     border: 5px solid var(--cp-accent);
   }
+  /* The upgrade dialog's two plans as compact radios, side by side
+     (Amelia, 2026-12-19). Single-select, so the shared --cp-selected-*. */
+  .plan-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--cp-space-3);
+  }
+  .plan-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--cp-space-1);
+    min-width: 0;
+    padding: var(--cp-space-3);
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 12px;
+    background: var(--cp-card);
+    color: var(--cp-ink);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+  .plan-tile:hover {
+    border-color: color-mix(in srgb, var(--cp-accent) 45%, var(--cp-line-strong));
+  }
+  .plan-tile[aria-checked="true"] {
+    border-color: var(--cp-selected-border);
+    background: var(--cp-selected-fill);
+  }
+  .plan-tile:focus-visible {
+    outline: var(--cp-focus-ring);
+    outline-offset: 2px;
+  }
+  .plan-tile__name {
+    display: flex;
+    align-items: center;
+    gap: var(--cp-space-2);
+    font-size: var(--cp-fs-body);
+    font-weight: 700;
+  }
+  .plan-tile__radio {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 50%;
+    background: var(--cp-card);
+  }
+  .plan-tile[aria-checked="true"] .plan-tile__radio {
+    border: 5px solid var(--cp-accent);
+  }
+  .plan-tile__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--cp-space-1);
+    font-size: var(--cp-fs-price-compact);
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .plan-tile__per {
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-small);
+    font-weight: 500;
+  }
+  .plan-tile__tagline {
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-caption);
+  }
   .pro-plan-option__name {
     display: flex;
     flex-wrap: wrap;

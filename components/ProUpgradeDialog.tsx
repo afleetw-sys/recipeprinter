@@ -73,8 +73,11 @@ const DECLINE_REASONS: { reason: Exclude<ProDeclineReason, "other">; label: stri
 
 /** Studio, tucked behind one line under Pro in a Pro-led dialog (Amelia,
     2026-12-19), and the way back. */
-const STUDIO_TUCKED_LINE = "Making a cookbook? Explore Studio";
-const PRO_TUCKED_LINE = "Just printing recipes? Back to Pro";
+/** Each plan in a word or two, under its price in the compact radios. */
+const PLAN_TILE_TAGLINE: Record<PaidPlan, string> = {
+  pro: "Printing & personalization",
+  studio: "Pro + cookbook designer",
+};
 
 export function ProUpgradeDialog({
   onClose,
@@ -211,7 +214,8 @@ export function ProUpgradeDialog({
   // In a Pro-led dialog Pro is the one plan shown, no radios; Studio is a
   // quiet line under it that swaps the dialog over (Amelia, 2026-12-19).
   const studioTucked = proLed && bothPlans;
-  const shownTitle = proLed && selectedPlan === "pro"
+  // The shared headline stays whichever plan is picked (Amelia, 2026-12-19).
+  const shownTitle = proLed
     ? PRO_DIALOG_TITLE
     : general && bothPlans
       ? GENERAL_UPGRADE_COPY.title
@@ -596,7 +600,7 @@ export function ProUpgradeDialog({
         // height (Amelia, 2026-12-19): the headline and price, what Pro
         // includes, then the button and the subscription's terms.
         (() => {
-          const { amount, note, onSale } = planPrice(selectedPlan);
+          const { note } = planPrice(selectedPlan);
           return (
             <div className="flex flex-col gap-cp-7">
               <div className="flex flex-col gap-cp-4">
@@ -611,19 +615,44 @@ export function ProUpgradeDialog({
                     {shownTitle}
                   </h2>
                   {/* Why it opened, as plain fact, under the shared headline
-                      (Amelia, 2026-12-19). Studio's title names it already. */}
-                  {selectedPlan === "pro" && context && <p className="text-cp-body text-ink-soft">{context}</p>}
+                      (Amelia, 2026-12-19). */}
+                  {context && <p className="text-cp-body text-ink-soft">{context}</p>}
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-cp-4" aria-live="polite">
-                  <div>
-                    <p className="flex items-baseline gap-cp-1">
-                      {onSale && <s className="pro-plan-option__was">{monthlyAmount}</s>}
-                      <span className="text-[length:var(--cp-fs-price-compact)] font-extrabold leading-tight text-ink">{amount}</span>
-                      <span className="text-cp-small text-ink-soft">/mo</span>
-                    </p>
-                    {selectedCycle === "annual" && <p className="text-cp-caption text-ink-soft">{note}</p>}
+                {/* Both plans as compact radios; the list below follows the
+                    one picked (Amelia, 2026-12-19). */}
+                <div className="flex flex-col gap-cp-3">
+                  <div className="flex flex-wrap items-center justify-between gap-cp-3">
+                    <p id="plan-tiles-label" className="text-cp-body font-bold text-ink">Choose your plan</p>
+                    <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
                   </div>
-                  <BillingToggle cycle={selectedCycle} onCycle={selectCycle} />
+                  <div role="radiogroup" aria-labelledby="plan-tiles-label" className="plan-tiles">
+                    {(["pro", "studio"] as const).map((plan) => {
+                      const tile = planPrice(plan);
+                      return (
+                        <button
+                          key={plan}
+                          type="button"
+                          role="radio"
+                          aria-checked={plan === selectedPlan}
+                          className="plan-tile"
+                          disabled={busy}
+                          onClick={() => switchPlan(plan)}
+                        >
+                          <span className="plan-tile__name">
+                            <span className="plan-tile__radio" aria-hidden="true" />
+                            {PLAN_NAME[plan]}
+                          </span>
+                          <span className="plan-tile__price">
+                            {tile.onSale && <s className="pro-plan-option__was">{monthlyAmount}</s>}
+                            {tile.amount}
+                            <span className="plan-tile__per">/mo</span>
+                          </span>
+                          <span className="plan-tile__tagline">{PLAN_TILE_TAGLINE[plan]}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selectedCycle === "annual" && <p className="text-cp-caption text-ink-soft" aria-live="polite">{note}</p>}
                 </div>
               </div>
 
@@ -650,14 +679,6 @@ export function ProUpgradeDialog({
                   </button>
                 )}
                 {disclosureFor(selectedPlan === "studio", selectedCycle)}
-                <button
-                  type="button"
-                  className="self-center text-cp-caption text-[var(--cp-accent)] hover:underline"
-                  disabled={busy}
-                  onClick={() => switchPlan(selectedPlan === "pro" ? "studio" : "pro")}
-                >
-                  {selectedPlan === "pro" ? STUDIO_TUCKED_LINE : PRO_TUCKED_LINE}
-                </button>
               </div>
             </div>
           );
