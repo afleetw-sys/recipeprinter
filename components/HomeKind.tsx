@@ -197,7 +197,10 @@ export function HomeKindTabs({ variant = "hero" }: {
   return (
     <div
       ref={tabListRef}
-      className={`relative isolate mx-auto flex w-fit ${variant === "bar" ? "h-full gap-cp-5" : compact ? "gap-cp-3" : "gap-cp-4"}`}
+      /* In the phone's bar the label sits 2px below the bar's middle, line
+         and all: with the line under it, a label dead centre looked high
+         (Amelia, 2026-12-18). */
+      className={`relative isolate mx-auto flex w-fit ${variant === "bar" ? "h-full translate-y-[2px] gap-cp-5" : compact ? "gap-cp-3" : "gap-cp-4"}`}
       /* In the phone's bar, the small size (Amelia, 2026-12-16), shrinking
          only if the room between the logo and the account runs out: both
          labels at 1px of type are about 10.8px wide, plus the 20px between

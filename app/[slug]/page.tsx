@@ -481,7 +481,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.startsCookbook && !page.proofAfterFeatures && !page.proofAfterPlainSections && proof}
+      {page.startsCookbook && !page.proofAfterFeatures && !page.proofAfterPlainSections && !page.proofAfterHowTo && proof}
 
       {page.howTo && page.howTo.length > 0 && (
         <section aria-labelledby="howto-heading">
@@ -505,6 +505,8 @@ export default async function SeoLandingPage({ params }: PageProps) {
           )}
         </section>
       )}
+
+      {page.startsCookbook && page.proofAfterHowTo && proof}
 
       {page.giveWays && <GiveCookbookWays images={page.giveWaysImages} />}
 

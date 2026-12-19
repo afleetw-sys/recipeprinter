@@ -527,6 +527,11 @@
 
 .cookbook-tour__copy {
   display: grid;
+  /* One column, never wider than the panel. Left to grow, it took the width
+     of its widest unbreakable line (two button labels side by side), and on a
+     320px phone the words ran off the screen and slid sideways
+     (2026-12-16). */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   align-content: start;
   min-height: 0;
@@ -1011,17 +1016,12 @@
   border: 0;
   border-top: 1px solid var(--cp-line);
 }
-/* The Monthly / Yearly switch sets both cards, so from 640px, with the
-   cards side by side, it sits centred over the pair rather than over Pro.
-   On a phone it lines up on the left with the title and the cards. */
+/* The Monthly / Yearly switch sets both cards, so it sits centred over them:
+   over the pair from 640px, and over the stacked cards on a phone (Amelia,
+   2026-12-18). */
 .plan-choice__cycle {
   display: flex;
-  justify-content: flex-start;
-}
-@media (min-width: 640px) {
-  .plan-choice__cycle {
-    justify-content: center;
-  }
+  justify-content: center;
 }
 /* What a plan adds: a small heading, then a quieter list. The price and
    button are the decision; this is the detail behind it. */
@@ -1246,6 +1246,10 @@
   .cookbook-tour__actions .btn {
     flex: 1 1 0;
     min-width: 0;
+    /* A label longer than half a narrow phone takes two lines rather than
+       running out of its button. */
+    white-space: normal;
+    text-wrap: balance;
   }
   /* The last step's two buttons sit side by side like Back and Next, so the
      sheet keeps its height on every step. */
