@@ -322,6 +322,10 @@ export interface ProDialogImage {
   /** How far the zoomed mockup sits down the phone's short band, when its
       top would otherwise crowd the band's edge (Amelia, 2026-12-18). */
   phoneShift?: string;
+  /** A wide version for the phone's short band, drawn to fill it, so the
+      band shows the whole idea rather than a zoomed slice of the tall
+      picture (Amelia, 2026-12-19). */
+  phoneSrc?: string;
 }
 
 /** The flat colour the dialog's mockups are drawn on: they show whole on
@@ -331,6 +335,7 @@ const DIALOG_BACKDROP = "#e2e8f4";
 export const PRO_DIALOG_IMAGES = {
   cards: {
     src: "/images/dialog-4x6-card.jpg",
+    phoneSrc: "/images/dialog-4x6-card-phone.jpg",
     backdrop: DIALOG_BACKDROP,
     alt: "A recipe card measured 6 inches by 4",
     width: 1600,
@@ -338,6 +343,7 @@ export const PRO_DIALOG_IMAGES = {
   },
   themes: {
     src: "/images/dialog-themes-flat.jpg",
+    phoneSrc: "/images/dialog-themes-phone.jpg",
     alt: "One recipe printed as 4×6 cards in a grid of different themes",
     width: 1600,
     height: 2400,
@@ -367,6 +373,7 @@ export const PRO_DIALOG_IMAGES = {
   },
   photo: {
     src: "/images/dialog-photo-import-arrow.jpg",
+    phoneSrc: "/images/dialog-photo-import-phone.jpg",
     backdrop: DIALOG_BACKDROP,
     alt: "A photo of a handwritten peanut butter cookie card and the recipe RecipePrinter read from it, 8 ingredients found",
     width: 1600,

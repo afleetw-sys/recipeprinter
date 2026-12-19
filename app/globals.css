@@ -2629,6 +2629,12 @@
          more's button) in the band. */
       transform-origin: 50% 18%;
     }
+    /* A picture with a wide phone version fills the band as drawn. */
+    .pro-dialog-art__image.has-phone {
+      padding: 0;
+      transform: none;
+      object-fit: cover;
+    }
   }
   /* Plain white dots and arrows over the picture: no pill, disc or shadow
      (Amelia, 2026-11-17). */

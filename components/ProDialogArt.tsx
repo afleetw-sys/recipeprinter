@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import type { ProDialogImage } from "@/lib/proUpgradeCopy";
 
 /**
@@ -23,15 +23,30 @@ export function ProDialogArt({ images, className }: { images: ProDialogImage[]; 
             : undefined
         }
       >
-        <Image
-          src={image.src}
-          alt={image.alt}
-          fill
-          sizes="(max-width: 640px) 100vw, 400px"
-          priority
-          className={image.backdrop ? "pro-dialog-art__image is-whole" : "pro-dialog-art__image"}
-        />
+        {image.phoneSrc ? (
+          <PhoneAndWide image={image} className={className_(image)} />
+        ) : (
+          <Image src={image.src} alt={image.alt} fill sizes="(max-width: 640px) 100vw, 400px" priority className={className_(image)} />
+        )}
       </div>
     </div>
+  );
+}
+
+const className_ = (image: ProDialogImage) =>
+  `pro-dialog-art__image${image.backdrop ? " is-whole" : ""}${image.phoneSrc ? " has-phone" : ""}`;
+
+/** The tall picture beside the plan on a computer; its wide version fills
+    the phone's short band. One <img>, so only the one shown loads. */
+function PhoneAndWide({ image, className }: { image: ProDialogImage; className: string }) {
+  const common = { alt: image.alt, fill: true, priority: true } as const;
+  const { props: phone } = getImageProps({ ...common, src: image.phoneSrc!, sizes: "100vw" });
+  const { props: wide } = getImageProps({ ...common, src: image.src, sizes: "400px" });
+  return (
+    <picture>
+      <source media="(max-width: 639.98px)" srcSet={phone.srcSet} sizes={phone.sizes} />
+      {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- next/image's own props, art-directed */}
+      <img {...wide} className={className} />
+    </picture>
   );
 }
