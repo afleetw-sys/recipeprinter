@@ -365,3 +365,74 @@ describe("ImagePicker opens Edit photo for a new photo on every page that crops"
     });
   }
 });
+
+/**
+ * A photo that is on the page opens Edit photo when it is clicked in the
+ * dialog, in every picker that can crop it (Amelia, 2026-12-19: "if they
+ * click the image we should take them into edit photo"). A collage's only
+ * photo used to do nothing, a single photo closed the dialog, and a recipe's
+ * photo was not a button at all. A photo not on the page still goes on it.
+ */
+describe("ImagePicker: clicking the page's own photo opens Edit photo", () => {
+  const crop = (url: string) => ({ aspect: 0.77, value: { focusX: 50, focusY: 50, zoom: 1 }, onChange: () => {}, url });
+
+  function Single({ recipe }: { recipe: boolean }) {
+    const [current, setCurrent] = useState<string | undefined>("a.jpg");
+    return (
+      <ImagePicker
+        current={current}
+        images={["a.jpg", "b.jpg"]}
+        onSelect={setCurrent}
+        crop={current ? crop(current) : undefined}
+        {...(recipe
+          ? { placement: "page", placementOptions: [{ id: "page", label: "In page" }], onPlacementChange: () => {} }
+          : {})}
+        openSignal={1}
+      />
+    );
+  }
+  function Collage({ start }: { start: string[] }) {
+    const [grid, setGrid] = useState<string[]>(start);
+    return (
+      <ImagePicker
+        current={undefined}
+        images={["a.jpg", "b.jpg", "c.jpg"]}
+        gridImages={grid}
+        onSelect={() => {}}
+        onGridChange={setGrid}
+        gridCrop={(url) => crop(url)}
+        openSignal={1}
+      />
+    );
+  }
+  const imageOf = (src: string) =>
+    [...document.querySelectorAll<HTMLImageElement>(".image-picker img")].find((img) => img.getAttribute("src") === src)!;
+
+  for (const [name, picker] of [
+    ["a recipe's photo", <Single key="r" recipe />],
+    ["a page's single photo", <Single key="p" recipe={false} />],
+    ["a collage's only photo", <Collage key="c1" start={["a.jpg"]} />],
+    ["one photo of a collage", <Collage key="c2" start={["a.jpg", "b.jpg"]} />],
+  ] as const) {
+    it(name, () => {
+      render(picker);
+      fireEvent.click(imageOf("a.jpg"));
+      const editor = screen.getByRole("dialog", { name: "Edit photo" });
+      expect(editor.querySelector('img[src="a.jpg"]')).toBeTruthy();
+    });
+  }
+
+  it("a photo not on the page goes on it rather than opening Edit photo", () => {
+    render(<Collage start={["a.jpg"]} />);
+    fireEvent.click(imageOf("b.jpg"));
+    expect(screen.queryByRole("dialog", { name: "Edit photo" })).toBeNull();
+    expect(screen.getByLabelText("Remove photo 2 from collage")).toBeTruthy();
+  });
+
+  it("a collage photo still comes off, from its own button", () => {
+    render(<Collage start={["a.jpg", "b.jpg"]} />);
+    fireEvent.click(screen.getByLabelText("Remove photo 2 from collage"));
+    expect(screen.queryByLabelText("Remove photo 2 from collage")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "Edit photo" })).toBeNull();
+  });
+});
