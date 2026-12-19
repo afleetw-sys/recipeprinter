@@ -3,7 +3,7 @@
 import { BillingToggle } from "@/components/PlanPicker";
 import { PlanCard, PlanCardList } from "@/components/PlanCard";
 import { PRO_PRICE_FALLBACKS, type ProBillingCycle } from "@/lib/proProduct";
-import { PLAN_ADDS_HEADING, PRO_BENEFITS, STUDIO_ADDS } from "@/lib/planBenefits";
+import { PLAN_ADDS_HEADING, PLAN_CARD_BENEFITS, PRO_BENEFITS, STUDIO_ADDS } from "@/lib/planBenefits";
 import { PLAN_CANCEL_NOTE, PLAN_TAGLINE, billingNote, STUDIO_BOOK_TAG } from "@/lib/studioUpgradeCopy";
 import type { PaidPlan } from "@/lib/upgradeOffer";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
@@ -14,12 +14,12 @@ const PLAN_NAME: Record<PaidPlan, string> = { pro: "Pro", studio: "Studio" };
  * Pro and Studio as a pricing table (Amelia, 2026-12-10, after a reference
  * she liked): each plan its own card with its name, what it's for, its
  * price as the strongest thing in it and its button straight under, then a
- * rule and, quieter, what it adds over the plan below it. Used by
+ * rule and, quieter, what it includes (three lines on a phone). Used by
  * the upgrade dialog whenever it offers both plans (lib/upgradeOffer.ts
  * "choice": the header's Upgrade, Settings, a limit both plans lift).
  *
  * One Monthly / Yearly switch, centred above both cards since it sets both
- * prices (Amelia, 2026-12-10). The two cards look alike, neither greyed out,
+ * prices (Amelia, 2026-12-10), on a phone too (2026-12-18). The two cards look alike, neither greyed out,
  * except inside a cookbook, where Studio's card is marked "Recommended" with
  * a quiet blue edge (Amelia, 2026-12-14): the one we'd suggest for what
  * they're making, without the gold that was off-brand and jarring.
@@ -76,7 +76,18 @@ export function PlanChoiceCards({
               </button>
             }
           >
-            <PlanCardList heading={PLAN_ADDS_HEADING[plan]} items={plan === "studio" ? STUDIO_ADDS : PRO_BENEFITS} />
+            {/* A phone gets each plan in three paired lines, so they don't
+                wrap; wider, the full lists (Amelia, 2026-12-18). Neither has
+                "Everything in Free, plus" over Pro. */}
+            <div className="sm:hidden">
+              <PlanCardList items={PLAN_CARD_BENEFITS[plan]} />
+            </div>
+            <div className="max-sm:hidden">
+              <PlanCardList
+                heading={plan === "studio" ? PLAN_ADDS_HEADING.studio : undefined}
+                items={plan === "studio" ? STUDIO_ADDS : PRO_BENEFITS}
+              />
+            </div>
           </PlanCard>
         ))}
       </div>
