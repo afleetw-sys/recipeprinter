@@ -646,7 +646,7 @@ export function ProUpgradeDialog({
                 {disclosureFor(selectedPlan === "studio", selectedCycle)}
                 <button
                   type="button"
-                  className="self-center text-cp-small font-bold text-[var(--cp-accent)] hover:underline"
+                  className="self-center text-cp-caption text-[var(--cp-accent)] hover:underline"
                   disabled={busy}
                   onClick={() => switchPlan(selectedPlan === "pro" ? "studio" : "pro")}
                 >
