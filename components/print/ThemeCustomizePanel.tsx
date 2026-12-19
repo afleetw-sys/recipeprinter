@@ -1,5 +1,6 @@
 "use client";
 
+import { autoLooksStacked, type AutoLayoutOutcome, type RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { ProBadge } from "@/components/ProBadge";
 import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ICON_SIZE, UndoIcon } from "@/components/icons";
@@ -69,8 +70,9 @@ export function ThemeCustomizePanel({
   setPosterColor,
   utensil,
   setUtensil,
-  stacked,
-  setStacked,
+  recipeLayout,
+  setRecipeLayout,
+  autoLayout,
   background,
   setBackground,
   titleFont,
@@ -106,10 +108,11 @@ export function ThemeCustomizePanel({
   /** Supper's utensil for every recipe, null while they take turns. */
   utensil: SupperUtensil | null;
   setUtensil: (value: SupperUtensil | null) => void;
-  /** Ingredients above the steps on every recipe, rather than side by side
-      whenever a recipe fits on one page (lib/themeLooks.ts). */
-  stacked: boolean;
-  setStacked: (value: boolean) => void;
+  /** Auto, Side by side or Stacked (lib/recipeLayoutChoice.ts), and what Auto
+      picked for the recipes on screen, said under the tiles. */
+  recipeLayout: RecipeLayoutChoice;
+  setRecipeLayout: (choice: RecipeLayoutChoice) => void;
+  autoLayout: AutoLayoutOutcome;
   /** Whether the theme's full-page background color is shown. */
   background: boolean;
   setBackground: (value: boolean) => void;
@@ -206,7 +209,7 @@ export function ThemeCustomizePanel({
         />
       </div>}
 
-      <LayoutControl stacked={stacked} setStacked={setStacked} proMarked={proMarked && stacked} />
+      <LayoutControl value={recipeLayout} onChange={setRecipeLayout} autoLayout={autoLayout} proMarked={proMarked && recipeLayout !== "auto"} />
 
       <FontControl
         template={template}
@@ -302,21 +305,33 @@ export function ThemeCustomizePanel({
  * it doesn't, drawn as its usual side-by-side page; Stacked always puts them
  * above.
  */
+/** The Layout tiles, in this order. */
+const LAYOUT_OPTIONS: { id: RecipeLayoutChoice; label: string }[] = [
+  { id: "auto", label: "Auto" },
+  { id: "side", label: "Side by side" },
+  { id: "stacked", label: "Stacked" },
+];
+
+/** The line under the tiles while Auto is picked. One line for one recipe
+    or many (Amelia, 2026-12-18): Auto used to say only "Automatic" while most
+    recipes came out stacked, which read as broken. What each recipe got is
+    on its page, and Auto's tile pictures what most of them got. */
+export const AUTO_LAYOUT_LINE = "We pick the layout that works best for each recipe, based on how long it is.";
+
 function LayoutControl({
-  stacked,
-  setStacked,
+  value,
+  onChange,
+  autoLayout,
   proMarked,
 }: {
-  stacked: boolean;
-  setStacked: (value: boolean) => void;
-  /** Crown the choice made: true only off the theme's own. */
+  value: RecipeLayoutChoice;
+  onChange: (choice: RecipeLayoutChoice) => void;
+  autoLayout: AutoLayoutOutcome;
+  /** Crown the choice made: true only off Auto. */
   proMarked: boolean;
 }) {
   const name = useId();
-  const options = [
-    { id: "auto", label: "Automatic", on: !stacked },
-    { id: "stacked", label: "Stacked", on: stacked },
-  ] as const;
+  const line = value === "auto" ? AUTO_LAYOUT_LINE : null;
   return (
     <div className="recipe-config-section">
       <div className="recipe-text-size__head">
@@ -325,25 +340,37 @@ function LayoutControl({
         </span>
         {proMarked && (
           <span className="recipe-text-size__name">
-            <ProBadge variant="inline" label={false} tooltip="The stacked layout is Pro" />
+            <ProBadge variant="inline" label={false} tooltip="This layout is Pro" />
           </span>
         )}
       </div>
-      <div className="recipe-photo-style recipe-layout-style" role="radiogroup" aria-labelledby={`${name}-label`}>
-        {options.map((option) => (
-          <SelectTile key={option.id} selected={option.on} className="recipe-photo-style__tile">
+      <div
+        className="recipe-photo-style recipe-layout-style"
+        role="radiogroup"
+        aria-labelledby={`${name}-label`}
+        aria-describedby={line ? `${name}-line` : undefined}
+      >
+        {LAYOUT_OPTIONS.map((option) => (
+          <SelectTile key={option.id} selected={value === option.id} className="recipe-photo-style__tile">
             <input
               type="radio"
               name={name}
               className="sr-only"
-              checked={option.on}
-              onChange={() => setStacked(option.id === "stacked")}
+              checked={value === option.id}
+              onChange={() => onChange(option.id)}
             />
-            <LayoutPreview stacked={option.id === "stacked"} />
+            {/* Auto's picture is what the recipes on screen actually got, so
+                picking it never shows one layout and prints the other. */}
+            <LayoutPreview stacked={option.id === "stacked" || (option.id === "auto" && autoLooksStacked(autoLayout))} />
             <span className="recipe-photo-style__tile-label">{option.label}</span>
           </SelectTile>
         ))}
       </div>
+      {line && (
+        <p className="recipe-layout-style__line" id={`${name}-line`} aria-live="polite">
+          {line}
+        </p>
+      )}
     </div>
   );
 }

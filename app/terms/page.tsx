@@ -317,6 +317,15 @@ export default function TermsPage() {
             preview a cookbook without a subscription.
           </li>
           <li>
+            <strong>Studio added to Pro Annual.</strong> If you pay for Pro
+            Annual, you may add Studio as a separate monthly subscription,
+            billed alongside your Pro plan. It gives you everything in Studio
+            while both are active. You can cancel it at any time. It also stops
+            renewing when your Pro Annual subscription ends or changes to
+            another plan, and it stays on until the end of the month you have
+            already paid for.
+          </li>
+          <li>
             <strong>Cookbooks bought before Studio.</strong> A cookbook you
             bought as a one-time purchase before Studio launched keeps its
             editing and downloading for the life of that cookbook, without a

@@ -30,8 +30,9 @@ function renderPanel(template: RecipePrintTemplate) {
       setPosterColor={() => {}}
       utensil={null}
       setUtensil={() => {}}
-      stacked={false}
-      setStacked={() => {}}
+      recipeLayout="auto"
+      setRecipeLayout={() => {}}
+      autoLayout={{ kind: "none" }}
       background
       setBackground={() => {}}
       titleFont={null}

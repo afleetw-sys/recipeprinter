@@ -138,6 +138,13 @@ interface SplitOptions {
   // front" guess overflows, the recipe needs the same stacked front a normal
   // multi-face recipe gets, not a side-by-side layout with items missing.
   forceStacked?: boolean;
+  // Customize theme's Side by side layout (lib/themeLooks.ts): ingredients
+  // beside the steps even when the recipe doesn't fit on the front. What
+  // doesn't fit carries on to the next page, still side by side: a page with
+  // ingredients and steps left has them in two columns, and once ingredients
+  // are done the steps run across the page. Notes don't change it. Loses to
+  // `forceStacked`, which the measurer never sets on a side-by-side recipe.
+  sideBySide?: boolean;
   // The cook's text size (lib/fontScale.ts). Every budget above is calibrated
   // at Normal; bigger type fits fewer characters per line AND fewer lines, so
   // a budget shrinks by the square (see `budgetScale`).
@@ -714,7 +721,7 @@ function splitRecipe(
   size: PrintCardSize,
   options: SplitOptions = {},
 ): SplitRecipeResult {
-  const { hasPhoto = false, showSourceUrl = false, template, forceStacked = false, fontScale } = options;
+  const { hasPhoto = false, showSourceUrl = false, template, forceStacked = false, sideBySide = false, fontScale } = options;
   const hasSourceUrl = showSourceUrl && Boolean(sourceLabel(recipe));
   const k = budgetScale(fontScale);
   // A card that prints notes is stacked, notes or no spill (Amelia,
@@ -722,6 +729,11 @@ function splitRecipe(
   // three blocks, and a note that spilled left the side-by-side front beside
   // a back holding only notes.
   const hasNotes = Boolean(options.tail?.length);
+
+  // Chosen, not guessed: whatever doesn't fit continues side by side.
+  if (sideBySide && !forceStacked) {
+    return splitStandardFront(recipe, size, hasPhoto, hasSourceUrl, k);
+  }
 
   if (!forceStacked && !hasNotes) {
     const standardSplit = splitStandardFront(recipe, size, hasPhoto, hasSourceUrl, k);

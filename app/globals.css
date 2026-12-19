@@ -2602,6 +2602,18 @@
     object-fit: contain;
     padding: var(--cp-space-2);
   }
+  /* On a phone the band is short, so a whole mockup read as a thumbnail:
+     zoom in, the band cropping the backdrop round it
+     (Amelia, 2026-12-18). */
+  @media (max-width: 639.98px) {
+    .pro-dialog-art__image.is-whole {
+      padding: 0;
+      transform: translateY(var(--pro-art-phone-shift, 0px)) scale(1.45);
+      /* Anchored above the middle, so a tall mockup keeps its top (Add
+         more's button) in the band. */
+      transform-origin: 50% 18%;
+    }
+  }
   /* Plain white dots and arrows over the picture: no pill, disc or shadow
      (Amelia, 2026-11-17). */
   .pro-dialog-art__dots {
@@ -2866,6 +2878,37 @@
     color: var(--cp-ink-soft);
     font-size: var(--cp-fs-label);
     font-weight: 600;
+  }
+  /* What a plan gets, inside its option under the radio row, on a phone
+     (Amelia, 2026-12-18): Pro's checked lines, Studio's one line. Lined up with the radio, so the option reads
+     as one card. */
+  .plan-pick__detail {
+    margin-top: calc(-1 * var(--cp-space-1));
+    padding: 0 var(--cp-space-4) var(--cp-space-4);
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-body);
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  .plan-pick__detail-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--cp-space-3);
+    padding-top: var(--cp-space-1);
+    color: var(--cp-ink);
+  }
+  .plan-pick__detail-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--cp-space-3);
+  }
+  /* On a phone an option with its details is the plan as a card: its name
+     and price a size up, as the first thing to read in it. */
+  @media (max-width: 639.98px) {
+    .plan-pick__option:has(.plan-pick__detail) .plan-pick__name,
+    .plan-pick__option:has(.plan-pick__detail) .plan-pick__price {
+      font-size: var(--cp-fs-body-lg);
+    }
   }
   /* The sale's "Limited time offer" pill over the Pro dialog's title
    (lib/blackFriday.ts). A solid fill is fine here: it's a badge, the one

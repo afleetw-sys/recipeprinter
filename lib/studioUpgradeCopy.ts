@@ -63,6 +63,39 @@ const STUDIO_IMAGE = {
   height: 2400,
 };
 
+/**
+ * A paying Pro Annual member's Studio dialog (lib/studioAddon.ts; Amelia,
+ * 2026-12-18): two cards. Studio added to their Pro by the month, their year
+ * left as it is, or their year switched to Studio Annual in the customer
+ * portal. The add-on's price comes from lib/visitorCurrency.
+ */
+export const STUDIO_ADDON_CARDS = {
+  // Pro's own heading ("Print your recipes faster…") never sells Studio: a
+  // Pro member already has it (Amelia, 2026-12-18).
+  title: "Get unlimited cookbooks and designs with Studio",
+  addon: {
+    name: "Add Studio to your Pro",
+    body: "Keep your Pro year as it is. Add Studio by the month, and cancel it when your cookbook's done.",
+    cta: "Add Studio",
+  },
+  year: {
+    name: "Studio for the year",
+    body: "Switch your Pro year to Studio Annual. The Pro time you haven't used counts toward it.",
+    cta: "Switch to Studio Annual",
+  },
+  note: "Cancel the add-on any time from Settings. It also ends when your Pro plan does.",
+} as const;
+
+/** The add-on dialog's heading: the title of the Studio tool that opened it
+    ("Design your cover…"), else the add-on's own. Settings and the header
+    open it with Pro's default title. */
+export function studioAddonTitle(title: string): string {
+  const feature = Object.values(LEAD_BY_TRIGGER).find(
+    (lead) => lead.title === title && lead !== LEAD_BY_TRIGGER.studio_general,
+  );
+  return feature ? title : STUDIO_ADDON_CARDS.title;
+}
+
 /** The two cards of the before-Studio download dialog (Amelia, 2026-12-12). */
 export const BOOK_OR_STUDIO_CARDS = {
   once: {
@@ -137,6 +170,14 @@ export const PLAN_CANCEL_NOTE = {
   monthly: "Cancel any time from Settings. Your plan stays on to the end of the month you've paid for.",
   annual: "Cancel any time from Settings. Your plan stays on to the end of the year you've paid for.",
 } as const;
+
+/** The fine print under an upgrade dialog's plan options (Amelia,
+    2026-12-18, from her Add more mockup): one short line, either period. */
+export const PLAN_PICK_CANCEL_NOTE = "Cancel anytime in Settings.";
+
+/** Studio's one line inside its plan option, under Pro's list (Amelia,
+    2026-12-18): what it adds over the Pro option above it. */
+export const STUDIO_PICK_LINE = "Everything in Pro, plus the full cookbook designer.";
 
 /** Monthly Studio's fine print where Studio is sold alone, at a cookbook
     tool (not its download): the promise in full. Kept out of plan

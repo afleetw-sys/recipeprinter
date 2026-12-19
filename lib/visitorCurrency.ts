@@ -10,6 +10,14 @@ import {
   type PriceSheet,
 } from "@/lib/priceCurrency";
 import { proAnnualSavingsPercent } from "@/lib/proProduct";
+import { studioAddonAmountFor } from "@/lib/priceCurrency";
+import { STUDIO_ADDON_PRICE_FALLBACK } from "@/lib/studioAddon";
+
+/** The add-on's month in the sheet's currency, whole amounts without ".00". */
+function studioAddonPrice(currency: string, country: string | null): string {
+  const amount = studioAddonAmountFor(currency);
+  return amount === null ? STUDIO_ADDON_PRICE_FALLBACK : formatPrice(amount, currency, country).replace(/[.,]00$/, "");
+}
 import { VISITOR_COUNTRY_COOKIE } from "@/lib/usdPriceLabel";
 
 export function readVisitorCountry(): string | null {
@@ -70,6 +78,8 @@ export interface VisitorPrices {
   studioAnnualTotal: string;
   /** What Studio's annual saves over twelve monthly payments. */
   studioAnnualSavingsPercent: number;
+  /** Studio added to Pro Annual, a month (lib/studioAddon.ts), e.g. "$5". */
+  studioAddonMonthly: string;
 }
 
 /**
@@ -94,5 +104,6 @@ export function useVisitorPrices(): VisitorPrices {
     studioAnnualPerMonth: formatPrice(Math.round(sheet.amounts.studio_annual / 12), sheet.currency, country),
     studioAnnualTotal: formatPrice(sheet.amounts.studio_annual, sheet.currency, country),
     studioAnnualSavingsPercent: proAnnualSavingsPercent(sheet.amounts.studio_monthly, sheet.amounts.studio_annual),
+    studioAddonMonthly: studioAddonPrice(sheet.currency, country),
   };
 }
