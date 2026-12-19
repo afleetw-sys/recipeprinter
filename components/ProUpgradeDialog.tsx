@@ -16,6 +16,7 @@ import {
 import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
 import { PRO_BENEFITS_SHORT, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_PRO_PART } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
+import { ReasonQuestionDialog } from "@/components/ReasonQuestionDialog";
 import {
   PRO_PRICE_FALLBACKS,
   type ProBillingCycle,
@@ -46,7 +47,7 @@ function freeWayAction(label: string): string {
 }
 
 /** The one-tap answers to "Not upgrading today?", in display order. */
-const DECLINE_REASONS: { reason: ProDeclineReason; label: string }[] = [
+const DECLINE_REASONS: { reason: Exclude<ProDeclineReason, "other">; label: string }[] = [
   { reason: "too_expensive", label: "Too expensive" },
   { reason: "no_more_subscriptions", label: "I don't want another subscription" },
   { reason: "free_is_enough", label: "Free does what I need" },
@@ -159,9 +160,6 @@ export function ProUpgradeDialog({
   const [step, setStep] = useState<"plan" | "signin" | "decline">(() =>
     signInFor && !cookPilotUser ? "signin" : "plan",
   );
-  // "Other" on the decline question: opens a box for the cook's own reason.
-  const [otherOpen, setOtherOpen] = useState(false);
-  const [otherText, setOtherText] = useState("");
   // One billing period for both plans, set by one switch above them
   // (Amelia, 2026-12-10). It opens on the default of the plan the dialog
   // opens on: yearly for Pro (monthly during a sale, the deal "Claim offer"
@@ -391,80 +389,7 @@ export function ProUpgradeDialog({
   // 2026-11-22): left beside the product picture, it read as the pitch
   // still holding on after a no.
   if (step === "decline") {
-    return (
-      <Dialog
-        onClose={onClose}
-        labelledBy="pro-decline-title"
-        className="sheet-scrim"
-        panelClassName="sheet sheet--sm"
-        portal
-      >
-        <button type="button" className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10" aria-label="Close" onClick={onClose}>
-          <XIcon size={ICON_SIZE.md} />
-        </button>
-        <div className="pr-8">
-          <h2 id="pro-decline-title" className="text-cp-dialog-title font-extrabold tracking-tight">
-            Not upgrading today?
-          </h2>
-          <p className="mt-1 text-cp-body text-ink-soft">Your feedback helps make RecipePrinter better.</p>
-        </div>
-        <div className="flex flex-col gap-cp-2">
-          {DECLINE_REASONS.map(({ reason, label }) => (
-            <button
-              key={reason}
-              type="button"
-              className="btn btn-secondary w-full"
-              onClick={() => answerDecline(reason)}
-            >
-              {label}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="btn btn-secondary w-full"
-            aria-expanded={otherOpen}
-            aria-controls="pro-decline-other-form"
-            onClick={() => setOtherOpen((open) => !open)}
-            style={
-              otherOpen
-                ? {
-                    borderColor: "var(--cp-selected-border)",
-                    background: "var(--cp-selected-fill)",
-                    color: "var(--cp-selected-text)",
-                  }
-                : undefined
-            }
-          >
-            Other
-          </button>
-          {otherOpen && (
-            <form
-              id="pro-decline-other-form"
-              className="flex flex-col gap-cp-2"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const detail = otherText.trim().slice(0, 500);
-                if (detail) answerDecline("other", detail);
-              }}
-            >
-              <textarea
-                className="field"
-                aria-label="Your reason"
-                placeholder="Your reason"
-                rows={2}
-                maxLength={500}
-                value={otherText}
-                onChange={(event) => setOtherText(event.target.value)}
-                autoFocus
-              />
-              <button type="submit" className="btn btn-primary w-full" disabled={!otherText.trim()}>
-                Send
-              </button>
-            </form>
-          )}
-        </div>
-      </Dialog>
-    );
+    return <ReasonQuestionDialog title="Not upgrading today?" reasons={DECLINE_REASONS} onAnswer={answerDecline} onClose={onClose} />;
   }
 
   // A book started before Studio, at its download (Amelia, 2026-12-12): two

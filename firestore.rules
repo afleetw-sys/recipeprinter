@@ -211,6 +211,13 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["proDeclineAskedAt"])
         && !("proDeclineAskedAt" in resource.data)
         && request.resource.data.proDeclineAskedAt == request.time;
+      // "Why did you cancel?" was asked on this account
+      // (lib/proCancelAsked.ts). Write-once, server clock, so it is asked once
+      // per person across devices.
+      allow update: if owns(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["proCancelAskedAt"])
+        && !("proCancelAskedAt" in resource.data)
+        && request.resource.data.proCancelAskedAt == request.time;
       // The "Leave feedback / Support RecipePrinter" dialog was shown to this
       // account (lib/postPrintDialog.ts). Write-once, server clock, so it is
       // shown once per person across devices.
