@@ -147,33 +147,3 @@ describe("planBenefits", () => {
     expect(PRO_BENEFITS[0]).toBe(PRO_BENEFIT_BY_REASON.multi_recipe);
   });
 });
-
-describe("why a Pro-led dialog opened", () => {
-  const doors = {
-    theme: proUpgradeCopy(["theme"], "print_button"),
-    card_size: proUpgradeCopy(["card_size"], "print_button"),
-    multi_recipe: proUpgradeCopy(["multi_recipe"], "print_button"),
-    add_more: proUpgradeCopy(["multi_recipe"], "add_more_recipes"),
-    font_size: proUpgradeCopy(["font_size"], "print_button"),
-    several: proUpgradeCopy(["theme", "card_size"], "print_button"),
-    import_limit: proUpgradeCopy([], IMPORT_LIMIT_TRIGGER, { limit: 10, nextFreeAt: null }),
-    image_limit: proUpgradeCopy([], IMAGE_IMPORT_LIMIT_TRIGGER),
-    found: proUpgradeCopy([], MULTI_RECIPE_FOUND_TRIGGER, null, { count: 3, source: "url" }),
-    branding: proUpgradeCopy([], REMOVE_BRANDING_TRIGGER),
-  };
-
-  test("every door says why, each its own way, in one short line naming Pro", () => {
-    const lines = Object.values(doors).map((copy) => copy.reason);
-    for (const line of lines) {
-      expect(line).toBeTruthy();
-      expect(line!.length).toBeLessThanOrEqual(70);
-      expect(line).toMatch(/\bPro\b/);
-      expect(line).not.toMatch(/RecipePrinter Pro|—/);
-    }
-    expect(new Set(lines).size).toBe(lines.length);
-  });
-
-  test("the general door has no reason", () => {
-    expect(proUpgradeCopy([], "topbar_button").reason).toBeUndefined();
-  });
-});

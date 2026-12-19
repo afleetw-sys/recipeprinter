@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { User } from "firebase/auth";
 import { Dialog } from "@/components/Dialog";
 import { CookPilotLoginDialog } from "@/components/CookPilotAuth";
-import { CheckIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { CheckIcon, CrownIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { track, type ProDeclineReason } from "@/lib/analytics";
 import {
   loadProDeclineAskedOnAccount,
@@ -89,7 +89,6 @@ export function ProUpgradeDialog({
   ctaLabel = "Get Pro and continue",
   images = GENERIC_COPY.images,
   proBenefits = PRO_DIALOG_BENEFITS,
-  reason,
   freeWay,
   onFreeWay,
   bodyRestatesOffer = false,
@@ -121,8 +120,6 @@ export function ProUpgradeDialog({
   ctaLabel?: string;
   /** The product picture beside the pitch (`proUpgradeCopy`); with several, arrows step through them. */
   images?: ProDialogImage[];
-  /** Why a Pro-led dialog opened, under its title (`ProUpgradeCopy.reason`). */
-  reason?: string;
   /** Pro's benefits, each a name and one line. */
   proBenefits?: readonly ProDialogBenefit[];
   /** The way to carry on without Pro (`proUpgradeCopy`): small text at the
@@ -605,11 +602,11 @@ export function ProUpgradeDialog({
                   <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
                     {shownTitle}
                   </h2>
-                  {selectedPlan === "pro" && reason ? (
-                    <p className="text-cp-body text-ink-soft">{reason}</p>
-                  ) : shownBody && !bodyRestatesOffer ? (
-                    <p className="text-cp-body text-ink-soft">{shownBody}</p>
-                  ) : null}
+                  {/* The plan, not why it opened (Amelia, 2026-12-19). */}
+                  <p className="flex items-center gap-cp-2 text-cp-body font-bold text-ink-soft">
+                    <CrownIcon size={ICON_SIZE.sm} className="shrink-0 text-[var(--cp-premium-bright)]" />
+                    RecipePrinter {PLAN_NAME[selectedPlan]}
+                  </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-cp-4" aria-live="polite">
                   <div>
