@@ -12045,29 +12045,24 @@ img[data-photo-zoom] {
   user-select: none;
 }
 
-/* "Ready for another recipe?" (PrintDialogs): the tick sits on the title's
-   line, the main action spans the panel, and the two quiet ways out stack
-   under it, centred. */
-.another-recipe__heading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  /* Clear of the close button, as the title alone was. */
-  padding-right: 28px;
+/* "Have more recipes to print?" (PrintDialogs): title clear of the close
+   button, a bold line under it, both actions full width, feedback quiet
+   under them. */
+.another-recipe__title {
+  /* Clear of the close button. */
+  padding-right: var(--cp-space-7);
 }
-.another-recipe__heading h2 {
-  padding: 0;
-}
-.another-recipe__check {
-  flex: none;
-  color: var(--cp-accent);
+.print-success-dialog__panel .another-recipe__lede {
+  margin-top: var(--cp-space-3);
+  color: var(--cp-ink);
+  font-weight: 700;
 }
 .another-recipe__actions {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  margin-top: 20px;
+  gap: var(--cp-space-3);
+  margin-top: var(--cp-space-5);
 }
 .another-recipe__feedback {
   padding: 2px 4px;
