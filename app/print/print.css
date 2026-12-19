@@ -5770,12 +5770,12 @@ textarea.recipe-page-fields__input {
      `.recipe-template-option__scaler`) — so at two columns a tablet drew each
      theme half a screen wide, with the card's type blown up past the size it
      prints at. A phone still lands on two, at the same cell width it had. */
-  /* Three to a row on a phone: a cell never needs to be wider than a third of
-     the drawer (less its two 10px gaps), so the 130px floor only decides on
-     wider screens. Three rows of themes fit the half-height sheet below. */
+  /* Two to a row on a phone (Amelia, 2026-12-19; three from 2026-12-13): a
+     cell never needs to be wider than half the drawer (less its 10px gap),
+     so the 130px floor only decides on wider screens. */
   .recipe-template-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(130px, (100% - 20px) / 3), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(130px, (100% - 10px) / 2), 1fr));
   }
 
   /* Themes is a full-height sheet (Amelia, 2026-12-16; half height since
@@ -9047,6 +9047,17 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 .recipe-card--cover-front[data-cover-text="none"] .recipe-card__cover-scrim,
 .recipe-card--cover-front[data-cover-text="none"] .recipe-card__cover-content {
   display: none;
+}
+
+/* No words, but an In page photo: the photo is drawn inside the lockup, so the
+   lockup stays and only what was there for the words goes, along with the gap
+   that kept the photo clear of them. The back cover and opening page do the
+   same (CoverFace's `coverTextMark`). */
+.recipe-card--cover[data-cover-text="photo"] :is(.recipe-card__cover-ornament, .recipe-card__cover-rule) {
+  display: none;
+}
+.recipe-card--cover[data-cover-text="photo"] .recipe-card__cover-inset {
+  margin-top: 0;
 }
 
 /* Photo-free cover — a proper typographic cover on the template's paper in its
