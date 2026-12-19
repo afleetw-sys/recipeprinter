@@ -9049,6 +9049,17 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   display: none;
 }
 
+/* No words, but an In page photo: the photo is drawn inside the lockup, so the
+   lockup stays and only what was there for the words goes, along with the gap
+   that kept the photo clear of them. The back cover and opening page do the
+   same (CoverFace's `coverTextMark`). */
+.recipe-card--cover[data-cover-text="photo"] :is(.recipe-card__cover-ornament, .recipe-card__cover-rule) {
+  display: none;
+}
+.recipe-card--cover[data-cover-text="photo"] .recipe-card__cover-inset {
+  margin-top: 0;
+}
+
 /* Photo-free cover — a proper typographic cover on the template's paper in its
    own colors, NOT a placeholder fill: no scrim, title centered in the accent. */
 .recipe-card--cover-front[data-cover-mode="none"] .recipe-card__cover-photo {

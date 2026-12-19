@@ -3307,6 +3307,14 @@ export const CoverFace = memo(function CoverFace({
   const prompts = (...lines: (string | undefined)[]) =>
     sampleLines && lines.some((line) => line === undefined);
 
+  // A page with no words: "none" takes away the box the words sit in, with
+  // everything there for them (print.css). An In page photo is drawn inside
+  // that box, so a page with one keeps the box and loses only what was for
+  // the words ("photo"); marking it "none" hid the photo the cook had just
+  // added to an emptied page.
+  const coverTextMark = (textEmpty: boolean, photoInPage: boolean) =>
+    textEmpty ? (photoInPage ? "photo" : "none") : undefined;
+
   // A photo "in the page" (CoverConfig.photoPlacement "card"): under the
   // words, on the theme's own designed page, rather than behind them. The same
   // for the front cover, the back cover and the dedication (Amelia,
@@ -3383,7 +3391,7 @@ export const CoverFace = memo(function CoverFace({
         data-cover-mode={dedicationMode}
         data-cover-photo={dedicationInCard ? "card" : undefined}
         data-quiet-theme={quietTheme ? "true" : undefined}
-        data-cover-text={dedicationTextEmpty ? "none" : undefined}
+        data-cover-text={coverTextMark(dedicationTextEmpty, dedicationInCard)}
         data-preview-hidden={previewHidden ? "true" : undefined}
       >
         {dedicationMode === "none" ? (
@@ -3500,7 +3508,7 @@ export const CoverFace = memo(function CoverFace({
         data-cover-mode={backCoverMode}
         data-cover-photo={backInCard ? "card" : undefined}
         data-quiet-theme={quietTheme ? "true" : undefined}
-        data-cover-text={backTextEmpty ? "none" : undefined}
+        data-cover-text={coverTextMark(backTextEmpty, backInCard)}
         data-preview-hidden={previewHidden ? "true" : undefined}
       >
         <div
@@ -3613,7 +3621,7 @@ export const CoverFace = memo(function CoverFace({
       data-cover-mode={coverMode}
       data-cover-photo={photoInCard ? "card" : undefined}
       data-quiet-theme={quietTheme ? "true" : undefined}
-      data-cover-text={coverTextEmpty ? "none" : undefined}
+      data-cover-text={coverTextMark(coverTextEmpty, photoInCard)}
       data-preview-hidden={previewHidden ? "true" : undefined}
     >
       <div
