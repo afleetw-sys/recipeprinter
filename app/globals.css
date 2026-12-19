@@ -1980,6 +1980,18 @@
     background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
   }
 
+  /* The primary's lighter shade: a main action that shares the page with a
+     finishing one, so it is found first without the full weight of ink (a
+     cookbook's Add recipes; Amelia, 2026-12-18). 72% ink keeps its white label
+     at 5.5:1. Hover darkens toward the primary. */
+  .btn-primary-soft {
+    background: color-mix(in srgb, var(--cp-ink) 72%, var(--cp-card));
+    color: var(--cp-card);
+  }
+  .btn-primary-soft:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
+  }
+
   /* Filled neutral — a third weight, between the ink primary and the outlined
      secondary. Use it where a control has to be FOUND but is not the page's
      one main action: a filled chip separates from a white surface in a way an
