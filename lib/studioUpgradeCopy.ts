@@ -63,6 +63,39 @@ const STUDIO_IMAGE = {
   height: 2400,
 };
 
+/**
+ * A paying Pro Annual member's Studio dialog (lib/studioAddon.ts; Amelia,
+ * 2026-12-18): two cards. Studio added to their Pro by the month, their year
+ * left as it is, or their year switched to Studio Annual in the customer
+ * portal. The add-on's price comes from lib/visitorCurrency.
+ */
+export const STUDIO_ADDON_CARDS = {
+  // Pro's own heading ("Print your recipes faster…") never sells Studio: a
+  // Pro member already has it (Amelia, 2026-12-18).
+  title: "Get unlimited cookbooks and designs with Studio",
+  addon: {
+    name: "Add Studio to your Pro",
+    body: "Keep your Pro year as it is. Add Studio by the month, and cancel it when your cookbook's done.",
+    cta: "Add Studio",
+  },
+  year: {
+    name: "Studio for the year",
+    body: "Switch your Pro year to Studio Annual. The Pro time you haven't used counts toward it.",
+    cta: "Switch to Studio Annual",
+  },
+  note: "Cancel the add-on any time from Settings. It also ends when your Pro plan does.",
+} as const;
+
+/** The add-on dialog's heading: the title of the Studio tool that opened it
+    ("Design your cover…"), else the add-on's own. Settings and the header
+    open it with Pro's default title. */
+export function studioAddonTitle(title: string): string {
+  const feature = Object.values(LEAD_BY_TRIGGER).find(
+    (lead) => lead.title === title && lead !== LEAD_BY_TRIGGER.studio_general,
+  );
+  return feature ? title : STUDIO_ADDON_CARDS.title;
+}
+
 /** The two cards of the before-Studio download dialog (Amelia, 2026-12-12). */
 export const BOOK_OR_STUDIO_CARDS = {
   once: {

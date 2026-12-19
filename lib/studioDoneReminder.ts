@@ -1,4 +1,5 @@
 import type { CustomerInfo } from "@revenuecat/purchases-js";
+import { STUDIO_ADDON_PRODUCT_ID } from "@/lib/studioAddon";
 import { hasStudioEntitlement } from "@/lib/recipePrinterPurchases";
 import { RECIPEPRINTER_STUDIO_ENTITLEMENT_ID, studioProductId } from "@/lib/studioProduct";
 
@@ -25,7 +26,8 @@ export function remindsWhenDone(customerInfo: CustomerInfo | null): boolean {
   return (
     Boolean(studio) &&
     studio!.store !== "promotional" &&
-    studio!.productIdentifier === studioProductId("monthly") &&
+    // Monthly Studio, or Studio added to Pro Annual by the month (lib/studioAddon.ts).
+    (studio!.productIdentifier === studioProductId("monthly") || studio!.productIdentifier === STUDIO_ADDON_PRODUCT_ID) &&
     studio!.willRenew
   );
 }
