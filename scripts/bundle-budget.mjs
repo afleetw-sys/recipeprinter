@@ -90,10 +90,14 @@ import { gzipSync } from "node:zlib";
  * list inside its plan option on a phone (PlanPicker details, kept beside the computer's list
  * under the plans), Add more's own Pro lines and Studio's line, and the phone picture's zoom.
  * About 1 kB on top of 611's production. Plus 1 kB.
+ *
+ * /projects 282 -> 284 on 2026-12-19 for the Studio add-on (PR 608) with the pre-Studio book
+ * window (PR 605): Settings and the upgrade dialog on /projects now carry the add-on's offer,
+ * eligibility (lib/studioAddon), status line and checkout. Measured 283 with both. Plus 1 kB.
  */
 const BUDGETS_KB = {
   "/print/page": 510,
-  "/projects/page": 282,
+  "/projects/page": 284,
   "/page": 238,
   "/account/page": 282,
 };
