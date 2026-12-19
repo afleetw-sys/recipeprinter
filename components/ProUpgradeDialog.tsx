@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { User } from "firebase/auth";
 import { Dialog } from "@/components/Dialog";
 import { CookPilotLoginDialog } from "@/components/CookPilotAuth";
-import { CheckIcon, ICON_SIZE, PlusIcon, XIcon } from "@/components/icons";
+import { CheckIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { track, type ProDeclineReason } from "@/lib/analytics";
 import {
   loadProDeclineAskedOnAccount,
@@ -14,7 +14,7 @@ import {
   proPaywallSeenBefore,
 } from "@/lib/proDeclineAsked";
 import { GENERIC_COPY, forBothPlans, type ProDialogImage, type ProFreeWay } from "@/lib/proUpgradeCopy";
-import { PRO_DIALOG_BENEFITS, PRO_DIALOG_STUDIO_BENEFIT, PRO_DIALOG_TITLE, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_PRO_PART, type ProDialogBenefit } from "@/lib/planBenefits";
+import { PRO_DIALOG_BENEFITS, PRO_DIALOG_TITLE, STUDIO_DIALOG_BENEFITS, STUDIO_ADDS, STUDIO_BENEFITS, STUDIO_PRO_PART, type ProDialogBenefit } from "@/lib/planBenefits";
 import { ProDialogArt } from "@/components/ProDialogArt";
 import { ReasonQuestionDialog } from "@/components/ReasonQuestionDialog";
 import {
@@ -379,37 +379,22 @@ export function ProUpgradeDialog({
   };
   // Studio's lines are plain; Pro's each a name and one line.
   /** A benefit list. On a phone each named benefit is its name alone, to
-      scan; its line shows from 640px (Amelia, 2026-12-19). `extra` is a
-      row only Studio includes: checked while Studio is picked, and while
-      Pro is, quiet with Studio's name, so switching moves nothing. */
-  const benefitList = (benefits: readonly (string | ProDialogBenefit)[], extra?: { benefit: ProDialogBenefit; included: boolean }) => (
+      scan; its line shows from 640px (Amelia, 2026-12-19). */
+  const benefitList = (benefits: readonly (string | ProDialogBenefit)[]) => (
     <ul className="flex flex-col gap-cp-2 sm:gap-cp-3">
-      {[...benefits, ...(extra ? [extra.benefit] : [])].map((benefit) => {
-        const notIncluded = extra && benefit === extra.benefit && !extra.included;
-        return (
-          <li
-            key={typeof benefit === "string" ? benefit : benefit.title}
-            className={`flex items-start gap-cp-2 text-cp-small ${notIncluded ? "text-ink-soft" : "text-ink"}`}
-          >
-            {notIncluded ? (
-              <PlusIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-ink-soft" />
-            ) : (
-              <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
-            )}
-            {typeof benefit === "string" ? (
-              benefit
-            ) : (
-              <span>
-                <span className="block font-bold">
-                  {benefit.title}
-                  {notIncluded && <span className="ml-cp-2 font-normal">with {PLAN_NAME.studio}</span>}
-                </span>
-                <span className="block text-cp-caption text-ink-soft max-sm:hidden">{benefit.body}</span>
-              </span>
-            )}
-          </li>
-        );
-      })}
+      {benefits.map((benefit) => (
+        <li key={typeof benefit === "string" ? benefit : benefit.title} className="flex items-start gap-cp-2 text-cp-small text-ink">
+          <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0 text-brand" />
+          {typeof benefit === "string" ? (
+            benefit
+          ) : (
+            <span>
+              <span className="block font-bold">{benefit.title}</span>
+              <span className="block text-cp-caption text-ink-soft max-sm:hidden">{benefit.body}</span>
+            </span>
+          )}
+        </li>
+      ))}
     </ul>
   );
 
@@ -668,9 +653,9 @@ export function ProUpgradeDialog({
                 </div>
               </div>
 
-              {/* Pro's three either way, and Studio's cookbooks as a fourth
+              {/* The picked plan's benefits: Studio's start with Pro's
                   (Amelia, 2026-12-19). */}
-              {benefitList(proBenefits, { benefit: PRO_DIALOG_STUDIO_BENEFIT, included: selectedPlan === "studio" })}
+              {benefitList(selectedPlan === "studio" ? STUDIO_DIALOG_BENEFITS : proBenefits)}
 
               {/* Pinned to the foot of the sheet on a phone, so the button is
                   always in reach (`.sheet__footer`). */}
