@@ -22,7 +22,7 @@ import {
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { DEFAULT_STUDIO_CYCLE } from "@/lib/studioProduct";
-import { BOOK_OR_STUDIO_CARDS, STUDIO_ADDON_CARDS, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, billingNote, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
+import { BOOK_OR_STUDIO_CARDS, STUDIO_ADDON_CARDS, studioAddonTitle, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, billingNote, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
 import { plansOnOffer, type PaidPlan, type UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
 import { PlanCard, PlanCardList } from "@/components/PlanCard";
@@ -474,7 +474,7 @@ export function ProUpgradeDialog({
         </button>
         <div className="pr-10">
           <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
-            {title}
+            {studioAddonTitle(title)}
           </h2>
         </div>
         <div className="plan-choice">

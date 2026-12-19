@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { User } from "firebase/auth";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
-import { studioUpgradeCopy, STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
+import { STUDIO_ADDON_CARDS, studioUpgradeCopy, STUDIO_TRIGGERS } from "@/lib/studioUpgradeCopy";
 
 vi.mock("@/lib/analytics", () => ({ track: () => {} }));
 
@@ -14,13 +14,14 @@ vi.mock("@/lib/analytics", () => ({ track: () => {} }));
  */
 const user = { uid: "u1", email: "cook@example.test" } as unknown as User;
 
-function open({ addStudio = true }: { addStudio?: boolean } = {}) {
+function open({ addStudio = true, from = "cover" }: { addStudio?: boolean; from?: "cover" | "settings" } = {}) {
   const onChoose = vi.fn();
   const onAddStudio = vi.fn();
   const onSwitchPlan = vi.fn();
   render(
     <ProUpgradeDialog
-      {...studioUpgradeCopy(STUDIO_TRIGGERS.cover)}
+      // Settings passes no copy, so the dialog's default (Pro's) title.
+      {...(from === "cover" ? studioUpgradeCopy(STUDIO_TRIGGERS.cover) : {})}
       onClose={() => {}}
       onChoose={onChoose}
       busy={false}
@@ -48,6 +49,14 @@ describe("Studio dialog for a Pro Annual member", () => {
   test("shows the add-on's monthly price", () => {
     open();
     expect(screen.getByText("$5")).toBeTruthy();
+  });
+
+  test("the heading sells Studio: the opening tool's title, never Pro's", () => {
+    open({ from: "settings" });
+    expect(document.getElementById("pro-upgrade-title")!.textContent).toBe(STUDIO_ADDON_CARDS.title);
+    cleanup();
+    open({ from: "cover" });
+    expect(document.getElementById("pro-upgrade-title")!.textContent).toBe(studioUpgradeCopy(STUDIO_TRIGGERS.cover).title);
   });
 
   test("anyone else gets the usual Studio dialog, with no add-on", () => {
