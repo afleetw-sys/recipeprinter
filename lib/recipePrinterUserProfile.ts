@@ -42,6 +42,9 @@ export interface RecipePrinterUserProfile {
    *  this field says nothing about *access* to any specific cookbook,
    *  which stays the separate per-project unlock doc it's always been. */
   firstCookbookGrantedAt: number | null;
+  /** When "Why did you cancel?" was asked on this account (`proCancelAskedAt`,
+   *  write-once; lib/proCancelReason.ts) — null means never. */
+  cancelQuestionAskedAt: number | null;
 }
 
 async function fetchRecipePrinterUserDoc(uid: string): Promise<Record<string, unknown>> {
@@ -119,5 +122,6 @@ export async function loadRecipePrinterUserProfile(uid: string): Promise<RecipeP
     mirroredEntitlements: deriveMirroredEntitlements(data),
     syncedAtMs: deriveSyncedAtMs(data),
     firstCookbookGrantedAt: deriveFirstCookbookGrantedAt(data),
+    cancelQuestionAskedAt: (data.proCancelAskedAt as { toMillis?: () => number } | undefined)?.toMillis?.() ?? null,
   };
 }

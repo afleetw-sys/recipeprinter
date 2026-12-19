@@ -50,6 +50,14 @@ export type ProDeclineReason =
   | "just_looking"
   | "other";
 
+/** Answers to "Why did you cancel?" (components/ProCancelReasonHost.tsx). */
+export type ProCancelReason =
+  | "printed_what_i_needed"
+  | "not_used_enough"
+  | "too_expensive"
+  | "something_didnt_work"
+  | "other";
+
 /** What product a paywall or purchase refers to. "premium_template" is kept
  *  for historical event compatibility — new template purchases no longer
  *  happen (see lib/premiumTemplates.ts), but old PostHog data stays readable
@@ -680,6 +688,13 @@ type EventProps = {
   /** A canceled Pro subscriber, still inside their paid period, pressed
    *  Resubscribe — which opens the billing portal to turn renewal back on. */
   resubscribe_clicked: {};
+  /** "Why did you cancel?" was shown: once per person ever, to anyone whose
+   *  paid plan won't renew (lib/proCancelReason.ts). Compare against
+   *  `pro_cancel_reason_answered` for the skip rate. */
+  pro_cancel_reason_asked: { plan: "pro" | "studio" };
+  /** One tap on "Why did you cancel?". Closing without one sends nothing.
+   *  "other" carries what the cook typed as `detail` (at most 500 characters). */
+  pro_cancel_reason_answered: { plan: "pro" | "studio"; reason: ProCancelReason; detail?: string };
   /**
    * `customerId` is the RevenueCat app user id, and it is the whole point of
    * these three carrying it.
