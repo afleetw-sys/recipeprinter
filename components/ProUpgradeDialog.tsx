@@ -23,7 +23,7 @@ import {
 } from "@/lib/proProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { DEFAULT_STUDIO_CYCLE } from "@/lib/studioProduct";
-import { BOOK_OR_STUDIO_CARDS, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, PLAN_PICK_CANCEL_NOTE, billingNote, STUDIO_PICK_LINE, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
+import { BOOK_OR_STUDIO_CARDS, STUDIO_ADDON_CARDS, studioAddonTitle, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, PLAN_PICK_CANCEL_NOTE, billingNote, STUDIO_PICK_LINE, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
 import { plansOnOffer, type PaidPlan, type UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
 import { PlanCard, PlanCardList } from "@/components/PlanCard";
@@ -105,6 +105,7 @@ export function ProUpgradeDialog({
   onSwitchPlan,
   atDownload = false,
   bookOnce,
+  onAddStudio,
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
@@ -163,6 +164,10 @@ export function ProUpgradeDialog({
       this book once at `price` (bought through `onFreeWay(freeWay)`) and
       Studio monthly. */
   bookOnce?: { price: string };
+  /** A paying Pro Annual member (lib/studioAddon.ts): Studio is sold as an
+      add-on beside their Pro, or as a switch to Studio Annual through
+      `onSwitchPlan`, never as a second full plan. */
+  onAddStudio?: () => void;
 }) {
   // The plan selected: what the plan cards price and the button buys.
   const [selectedPlan, setSelectedPlan] = useState<PaidPlan>(() =>
@@ -428,6 +433,88 @@ export function ProUpgradeDialog({
   // still holding on after a no.
   if (step === "decline") {
     return <ReasonQuestionDialog title="Not upgrading today?" reasons={DECLINE_REASONS} onAnswer={answerDecline} onClose={onClose} />;
+  }
+
+  // A paying Pro Annual member offered Studio (Amelia, 2026-12-18): two
+  // cards, Studio added by the month beside their Pro year, or the year
+  // switched to Studio Annual in the portal, with no picture.
+  if (onAddStudio && offer.plans.includes("studio")) {
+    const { addon, year, note } = STUDIO_ADDON_CARDS;
+    return (
+      <Dialog
+        onClose={handleClose}
+        closeDisabled={closeDisabled}
+        labelledBy="pro-upgrade-title"
+        className="sheet-scrim"
+        panelClassName="sheet sheet--lg"
+        portal
+      >
+        <button
+          type="button"
+          className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
+          aria-label="Close"
+          disabled={closeDisabled}
+          onClick={handleClose}
+        >
+          <XIcon size={ICON_SIZE.md} />
+        </button>
+        <div className="pr-10">
+          <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
+            {studioAddonTitle(title)}
+          </h2>
+        </div>
+        <div className="plan-choice">
+          <PlanCard
+            id="studio-addon-name"
+            name={addon.name}
+            price={visitorPrices.studioAddonMonthly}
+            billing={billingNote("monthly", visitorPrices.studioAnnualTotal)}
+            action={
+              <button
+                type="button"
+                data-studio-addon="add"
+                className="btn btn-primary w-full"
+                disabled={busy}
+                onClick={() => {
+                  track("pro_continue_clicked", { cycle: "monthly", plan: "studio_addon" });
+                  onAddStudio();
+                }}
+              >
+                {addon.cta}
+              </button>
+            }
+          >
+            <hr className="plan-choice__rule" />
+            <p className="plan-choice__tagline">{addon.body}</p>
+          </PlanCard>
+          <PlanCard
+            id="studio-year-name"
+            name={year.name}
+            price={visitorPrices.studioAnnualTotal}
+            per={null}
+            billing={billingNote("annual", visitorPrices.studioAnnualTotal)}
+            action={
+              <button
+                type="button"
+                data-studio-addon="year"
+                className="btn btn-secondary w-full"
+                disabled={busy || !onSwitchPlan}
+                onClick={() => {
+                  track("pro_continue_clicked", { cycle: "annual", plan: "studio", switchPlan: true });
+                  onSwitchPlan?.();
+                }}
+              >
+                {year.cta}
+              </button>
+            }
+          >
+            <hr className="plan-choice__rule" />
+            <p className="plan-choice__tagline">{year.body}</p>
+          </PlanCard>
+        </div>
+        <p className="text-center text-cp-label text-ink-soft">{note}</p>
+      </Dialog>
+    );
   }
 
   // A book started before Studio, at its download (Amelia, 2026-12-12): two
@@ -702,7 +789,7 @@ export function ProUpgradeDialog({
             {saleTitle ? (
               <>
                 Get <span className="text-[var(--cp-accent-warm)]">50% off</span> your first{" "}
-                {BLACK_FRIDAY_PRO_MONTHLY_MONTHS} months of RecipePrinter Pro
+                {BLACK_FRIDAY_PRO_MONTHLY_MONTHS} months of Pro
               </>
             ) : (
               shownTitle

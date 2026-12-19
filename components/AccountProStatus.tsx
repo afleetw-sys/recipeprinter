@@ -24,6 +24,7 @@ import {
   proPaidPrice,
   ownershipFromCustomerInfo,
   proSubscriptionDetails,
+  studioAddonStatusOf,
 } from "@/lib/recipePrinterPurchases";
 import { useProPurchase } from "@/lib/useProPurchase";
 import { openPlanPortal } from "@/lib/planPortal";
@@ -64,7 +65,7 @@ export function AccountProStatus({ user }: { user: User }) {
   const [proMirrorSyncedAtMs, setProMirrorSyncedAtMs] = useState<number | null>(null);
   const [proInfoLoading, setProInfoLoading] = useState(false);
   const [proMessage, setProMessage] = useState<string | null>(null);
-  const { label: price, format: formatPaid, currency } = useVisitorPrices();
+  const { label: price, format: formatPaid, currency, studioAddonMonthly } = useVisitorPrices();
 
   const refreshProCustomerInfo = useCallback(async () => {
     const [liveResult, mirrorResult] = await Promise.allSettled([
@@ -122,7 +123,10 @@ export function AccountProStatus({ user }: { user: User }) {
     [proCustomerInfo, proInfoStatus, proInfoLastVerifiedAtMs, proMirroredEntitlements, proMirrorSyncedAtMs],
   );
   const proDetails = proSubscriptionDetails(effectiveProInfo.customerInfo);
-  const planName = proDetails.plan === "studio" ? "Studio" : "Pro";
+  // Studio added to Pro Annual (lib/studioAddon.ts): still their Pro, with Studio on it.
+  const addon = proDetails.studioAddon;
+  const planName = proDetails.plan === "studio" ? "Studio" : addon ? "Pro with Studio" : "Pro";
+  const addonOffered = studioAddonStatusOf(effectiveProInfo.customerInfo) === "eligible";
   // The free-import count follows the plan this page knows, by the rule
   // /print has: Pro switches it off, and a live answer of "not Pro" (an ended
   // subscription) switches it back on. Without it a Pro member on a phone
@@ -277,7 +281,7 @@ export function AccountProStatus({ user }: { user: User }) {
                       the same portal as Manage, where cancelling is a further
                       step, so a customer pressed it four times thinking it
                       hadn't worked. Manage is the one door to the portal. */}
-                  {proDetails.plan === "pro" && (
+                  {proDetails.plan === "pro" && !addon && (
                     <button
                       type="button"
                       className="btn btn-primary btn-compact"
@@ -345,6 +349,17 @@ export function AccountProStatus({ user }: { user: User }) {
                 </>
               ) : null}
             </div>
+            {addon && (
+              // The add-on is its own subscription beside Pro: cancelled, like
+              // Pro, in the billing portal, and it ends with Pro.
+              <p className="mt-cp-3 text-cp-small text-ink-soft">
+                {`Studio add-on, ${studioAddonMonthly} a month. ${
+                  addon.willRenew
+                    ? `Renews ${formatDate(addon.expiresAtMs) ?? "monthly"}.`
+                    : `Ends ${formatDate(addon.expiresAtMs) ?? "at the end of the month you've paid for"}.`
+                } Cancel it from Manage subscription.`}
+              </p>
+            )}
             {proDetails.willRenew && subscribed && openingPortal && (
               <p className="mt-cp-2 text-cp-small text-ink-soft">Opening your billing page…</p>
             )}
@@ -353,7 +368,7 @@ export function AccountProStatus({ user }: { user: User }) {
         <div>
           <p className="text-cp-small text-ink-soft">Included in your plan</p>
           <ul className="mt-cp-2 flex flex-col gap-cp-1">
-            {(proDetails.plan === "studio" ? STUDIO_BENEFITS : PRO_BENEFITS).map((benefit) => (
+            {(proDetails.plan === "studio" || addon ? STUDIO_BENEFITS : PRO_BENEFITS).map((benefit) => (
               <li key={benefit} className="flex items-start gap-cp-2 text-cp-caption text-ink-soft">
                 <CheckIcon size={ICON_SIZE.sm} className="mt-[2px] shrink-0" />
                 <span className="min-w-0 flex-1">{benefit}</span>
@@ -428,6 +443,13 @@ export function AccountProStatus({ user }: { user: User }) {
                   setDialog(null);
                   track("manage_subscription_clicked", { intent: "change_plan" });
                   void openBillingPortal();
+                }
+              : undefined
+          }
+          onAddStudio={
+            dialog === "upgrade" && addonOffered
+              ? () => {
+                  void purchaseProAndContinue("monthly", () => setDialog(null), { plan: "studio_addon" });
                 }
               : undefined
           }

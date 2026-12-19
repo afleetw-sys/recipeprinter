@@ -11,6 +11,7 @@ import {
   proEntitlementEndsAt,
   ownershipFromCustomerInfo,
   proSubscriptionDetails,
+  studioAddonStatusOf,
 } from "./recipePrinterPurchases";
 import { synthesizeCustomerInfoFromMirror } from "./proAccessFallback";
 import { meterGateFor } from "./importMeter";
@@ -270,6 +271,7 @@ describe("proSubscriptionDetails", () => {
       active: false,
       willRenew: false,
       expiresAtMs: null,
+      studioAddon: null,
     });
     expect(proSubscriptionDetails(NO_ENTITLEMENTS)).toEqual({
       plan: "pro",
@@ -277,6 +279,7 @@ describe("proSubscriptionDetails", () => {
       active: false,
       willRenew: false,
       expiresAtMs: null,
+      studioAddon: null,
     });
   });
 
@@ -291,6 +294,7 @@ describe("proSubscriptionDetails", () => {
       active: true,
       willRenew: true,
       expiresAtMs: expires.getTime(),
+      studioAddon: null,
     });
   });
 
@@ -341,8 +345,43 @@ describe("proSubscriptionDetails", () => {
         active: true,
         willRenew: true,
         expiresAtMs: studioEnds.getTime(),
+        studioAddon: null,
       });
     }
+  });
+
+  test("Pro Annual with Studio added reads as that Pro, with the add-on beside it", () => {
+    const proEnds = new Date("2027-12-01T00:00:00Z");
+    const addonRenews = new Date("2027-01-18T00:00:00Z");
+    const info = customerWith({
+      pro: { productIdentifier: "pro_annual", expirationDate: proEnds, willRenew: true },
+      studio: { productIdentifier: "studio_addon_monthly", expirationDate: addonRenews, willRenew: true },
+    });
+    expect(proSubscriptionDetails(info)).toEqual({
+      plan: "pro",
+      cycle: "annual",
+      active: true,
+      willRenew: true,
+      expiresAtMs: proEnds.getTime(),
+      studioAddon: { willRenew: true, expiresAtMs: addonRenews.getTime() },
+    });
+    // And every Studio feature is open: the add-on is the `studio` entitlement.
+    expect(ownershipFromCustomerInfo(info).plans.has("studio")).toBe(true);
+    expect(studioAddonStatusOf(info)).toBe("has_addon");
+  });
+
+  test("only a paying Pro Annual member is offered the add-on", () => {
+    const later = new Date(Date.now() + 86_400_000 * 100);
+    expect(studioAddonStatusOf(customerWith({ pro: { productIdentifier: "pro_annual", expirationDate: later } }))).toBe("eligible");
+    expect(studioAddonStatusOf(customerWith({ pro: { productIdentifier: "pro_monthly", expirationDate: later } }))).toBe("not_eligible");
+    expect(
+      studioAddonStatusOf(
+        customerWith({
+          pro: { productIdentifier: "studio_annual", expirationDate: later },
+          studio: { productIdentifier: "studio_annual", expirationDate: later },
+        }),
+      ),
+    ).toBe("not_eligible");
   });
 });
 

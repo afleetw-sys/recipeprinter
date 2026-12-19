@@ -51,6 +51,7 @@ import { localCurrenciesLive, type PricedProduct, type PriceSheet } from "@/lib/
 import { GIFT_PRODUCT_IDS, giftOfferingFor, type GiftKind } from "@/lib/giftProduct";
 import { setLivePriceSheet, visitorCurrency } from "@/lib/visitorCurrency";
 import { prefillsDiscountCode } from "@/lib/discountCode";
+import { STUDIO_ADDON_OFFERING_ID, STUDIO_ADDON_PRODUCT_ID, studioAddonStatus, type PlanEntitlementSnapshot, type StudioAddonStatus } from "@/lib/studioAddon";
 
 type PurchasesModule = typeof import("@revenuecat/purchases-js");
 
@@ -275,6 +276,22 @@ function hasLiveEntitlement(customerInfo: CustomerInfo | null, entitlementId: st
   // settled by the server: the meter's own check reads the webhook mirror.
   const expiresAt = entitlement.expirationDate;
   return !expiresAt || expiresAt.getTime() > Date.now();
+}
+
+function snapshotOf(customerInfo: CustomerInfo | null, entitlementId: string): PlanEntitlementSnapshot | null {
+  const held = customerInfo?.entitlements.active[entitlementId];
+  if (!held) return null;
+  return { productIdentifier: held.productIdentifier, store: held.store, expiresAtMs: held.expirationDate?.getTime() ?? null };
+}
+
+/** Whether this account may add Studio to its Pro Annual, already has the
+    add-on, or neither (lib/studioAddon.ts). */
+export function studioAddonStatusOf(customerInfo: CustomerInfo | null): StudioAddonStatus {
+  return studioAddonStatus({
+    pro: snapshotOf(customerInfo, RECIPEPRINTER_PRO_ENTITLEMENT_ID),
+    studio: snapshotOf(customerInfo, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID),
+    nowMs: Date.now(),
+  });
 }
 
 /**
@@ -917,7 +934,7 @@ async function packageForPro(
     onSale ? BLACK_FRIDAY_PRO_MONTHLY_PACKAGE_ID : proPackageId(cycle),
     onSale ? BLACK_FRIDAY_PRO_MONTHLY_PRODUCT_ID : proProductId(cycle),
   );
-  if (!rcPackage) throw new Error("RecipePrinter Pro isn't ready to buy yet.");
+  if (!rcPackage) throw new Error("Pro isn't ready to buy yet.");
   return rcPackage;
 }
 
@@ -1009,6 +1026,35 @@ export async function purchaseRecipePrinterStudio({
 }
 
 /**
+ * Studio added to a paying Pro Annual subscription (lib/studioAddon.ts): a
+ * second, monthly subscription beside Pro, on the `studio` entitlement only.
+ * Read fresh here, as `refuseSecondSubscription` is: only an account that may
+ * add it gets a checkout, so nobody pays for the add-on on top of Studio, or
+ * without the Pro Annual it's for.
+ */
+export async function purchaseRecipePrinterStudioAddon({
+  userId,
+  email,
+}: {
+  userId: string;
+  email?: string | null;
+}): Promise<CheckoutResult> {
+  loadStripeEarly();
+  const purchases = await getPurchases(userId);
+  const [offering, info] = await Promise.all([
+    offeringFor(purchases, userId, STUDIO_ADDON_OFFERING_ID),
+    purchases.getCustomerInfo(),
+    purchases.preload(),
+  ]);
+  const status = studioAddonStatusOf(info);
+  if (status === "has_addon" || hasStudioEntitlement(info)) throw new AlreadySubscribedError("already-active");
+  if (status !== "eligible") throw new Error("Studio can be added only to a Pro Annual plan.");
+  const rcPackage = findPackage(offering, STUDIO_ADDON_PRODUCT_ID, STUDIO_ADDON_PRODUCT_ID);
+  if (!rcPackage) throw new Error("Studio isn't ready to add yet.");
+  return checkout(purchases, rcPackage, email, { product: "recipeprinter", offer: "studio_addon", cycle: "monthly" });
+}
+
+/**
  * A gift for someone else: same checkout, a gift product (attached to no
  * entitlement, so the buyer gets nothing), tagged with this checkout's
  * `giftId` so the buyer's page can find the code CookPilot's webhook makes.
@@ -1097,6 +1143,9 @@ export interface ProSubscriptionDetails {
   active: boolean;
   willRenew: boolean;
   expiresAtMs: number | null;
+  /** Studio added to this Pro Annual (lib/studioAddon.ts): the plan above
+      stays Pro, its own subscription, and this is the add-on's. */
+  studioAddon: { willRenew: boolean; expiresAtMs: number | null } | null;
 }
 
 /** Everything the account menu's Pro section needs to render, derived from
@@ -1110,15 +1159,23 @@ function planEntitlementOf(customerInfo: CustomerInfo | null): { plan: "pro" | "
   const all = customerInfo?.entitlements.all;
   const studio = all?.[RECIPEPRINTER_STUDIO_ENTITLEMENT_ID];
   const pro = all?.[RECIPEPRINTER_PRO_ENTITLEMENT_ID];
-  if (studio && hasStudioEntitlement(customerInfo)) return { plan: "studio", entitlement: studio };
+  // Studio added to Pro (lib/studioAddon.ts) is described by the Pro it sits on.
+  const addon = studio?.productIdentifier === STUDIO_ADDON_PRODUCT_ID;
+  if (studio && hasStudioEntitlement(customerInfo) && !(addon && pro)) return { plan: "studio", entitlement: studio };
   if (pro) return { plan: "pro", entitlement: pro };
   return studio ? { plan: "studio", entitlement: studio } : null;
+}
+
+function addonDetails(customerInfo: CustomerInfo | null): ProSubscriptionDetails["studioAddon"] {
+  const studio = customerInfo?.entitlements.active[RECIPEPRINTER_STUDIO_ENTITLEMENT_ID];
+  if (!studio || studio.productIdentifier !== STUDIO_ADDON_PRODUCT_ID || !hasStudioEntitlement(customerInfo)) return null;
+  return { willRenew: studio.willRenew, expiresAtMs: studio.expirationDate ? studio.expirationDate.getTime() : null };
 }
 
 export function proSubscriptionDetails(customerInfo: CustomerInfo | null): ProSubscriptionDetails {
   const held = planEntitlementOf(customerInfo);
   if (!held) {
-    return { plan: "pro", cycle: null, active: false, willRenew: false, expiresAtMs: null };
+    return { plan: "pro", cycle: null, active: false, willRenew: false, expiresAtMs: null, studioAddon: null };
   }
   const { plan, entitlement } = held;
   const product = entitlement.productIdentifier;
@@ -1136,6 +1193,7 @@ export function proSubscriptionDetails(customerInfo: CustomerInfo | null): ProSu
     active: entitlement.isActive,
     willRenew: entitlement.willRenew,
     expiresAtMs: entitlement.expirationDate ? entitlement.expirationDate.getTime() : null,
+    studioAddon: addonDetails(customerInfo),
   };
 }
 

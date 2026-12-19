@@ -65,7 +65,7 @@ import {
   type useProjectMeta,
 } from "@/lib/project";
 import { useDeckMobile, useFollowOpenNote, type useDeckScroller } from "@/lib/useDeckScroller";
-import { isPhotoOpenClick, photoDialogKey, type PhotoPress } from "@/lib/photoOpenGesture";
+import { PHOTO_SURFACES, isPhotoOpenClick, photoDialogKey, type PhotoPress } from "@/lib/photoOpenGesture";
 import { LineSelectionToolbar } from "@/components/print/LineSelectionToolbar";
 import { TextFieldToolbar } from "@/components/print/TextFieldToolbar"; import { PageStudioCrown } from "@/components/print/StudioFieldGate";
 import { SAMPLE_LINES, lineShown } from "@/lib/bookPageSamples";
@@ -104,31 +104,8 @@ const DECK_WINDOW = 2;
 
 /** What the zoom menu offers. 1 is fit-to-window, which is where the deck sits
     with no zoom applied. */
-/* Every surface that renders a photo: a recipe card's header thumbnail, a
-   chapter opener's band, a cover's artwork (single or collage), and the two
-   full-page art surfaces. Double-clicking any of them opens that page's photo
-   dialog. */
 /** A pointer that moved further than this was dragging, not clicking. */
 const PHOTO_CLICK_SLOP = 4;
-
-const PHOTO_SURFACES = [
-  // A recipe card's header thumbnail.
-  ".recipe-card__photo",
-  // A chapter opener's photo band — but only when the opener is the thing
-  // showing the photo. In "Full page" and "None" the band keeps its SPACE so
-  // chapter titles sit at the same height through the book, and paints nothing
-  // in it. Unqualified, that empty half of the page was a click target with a
-  // hover outline: a box over a picture that is on the facing page, or that
-  // does not exist.
-  ".recipe-card--chapter-with-photo .recipe-card__chapter-photo",
-  // A cover's artwork — the single-photo and collage variants share this class.
-  ".recipe-card__cover-photo",
-  // Both full-page art surfaces: a recipe's facing photo and a chapter's.
-  // There is no `.recipe-image-spread` wrapper, only this element.
-  ".recipe-image-spread__photo",
-  // A photo still waiting to be added: the place the photo goes.
-  ".photo-placeholder",
-].join(", ");
 
 export const DECK_ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
