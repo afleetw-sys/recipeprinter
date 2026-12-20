@@ -56,9 +56,9 @@ export function HolidayCookbookBanner({
       {holiday && (
         <div className="rp-cookbook-offer__copy rp-cookbook-offer__holiday relative z-10 min-w-0 flex-col items-start gap-cp-4">
           <div>
-            <h2 className="rp-cookbook-offer__title text-ink">Still need a gift? Give a cookbook</h2>
-            <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
-              Personalize a gift card, then print it or send it tonight. They&rsquo;ll fill a cookbook with the recipes they love.
+            <h2 className="rp-cookbook-offer__title text-ink">Give the cookbook they&rsquo;ve been meaning to make</h2>
+            <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft [text-wrap:pretty]">
+              A last-minute gift that&rsquo;s ready tonight. Print it for under the tree or send it, and they&rsquo;ll turn the family&rsquo;s recipes into a beautiful book.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-cp-2">
