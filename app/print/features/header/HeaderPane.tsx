@@ -18,7 +18,8 @@ import { usePrintOutputStore } from "@/app/print/state/stores";
 export interface HeaderPaneProps {
   renderProUpgradeButton: (size?: "header" | "compact") => JSX.Element | null;
   cookbookMode: boolean;
-  renderSaveControl: (size?: "header" | "compact") => JSX.Element;
+  /** The project's name and save cloud, centred in the bar (useHeaderControls). */
+  renderProjectCenter: () => JSX.Element;
   historyControls: (size: "header" | "compact") => JSX.Element;
   renderMoreMenu: (size: "header" | "compact", historyFolded?: boolean) => JSX.Element | null;
   printPrimary: PrintPrimaryAction;
@@ -43,7 +44,7 @@ export interface HeaderPaneProps {
   handleNavigateHome: () => void;
 }
 
-export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome }: HeaderPaneProps) {
+export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome }: HeaderPaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { coolPrint, cardDownloadBusy } = usePrintOutputStore();
   return (
@@ -64,28 +65,14 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderSaveCon
             finishes it.
           */
           lead={renderProUpgradeButton("header")}
+          // The project's name and its save cloud, in the middle of the bar
+          // (Amelia, 2026-12-19). The cloud moved here from the right.
+          center={renderProjectCenter()}
           actions={
               <>
-                {/* How this project stands, to the LEFT of the action rather
-                    than out by the avatar — it reads as part of the same
-                    sentence as Print, and the avatar goes back to being only
-                    the account. See `renderSaveControl`'s own doc comment
-                    for why the control and the state are one thing. Shared
-                    with the mobile topbar (PrintDeck.tsx), and gated the same
-                    way: `renderSaveControl` already decides when there is
-                    something to save (a cookbook always, cards from two). An
-                    extra "has a recipe" check here hid Save on an empty book
-                    on desktop only, leaving a signed-out cook no way to keep
-                    it. */}
-                {/* "Saved" is a state, read first, before the undo and redo
-                    that change it: cookbooks since 2026-11-04, and cards too
-                    since 2026-11-13 (Amelia: on every toolbar). The Save
-                    button it replaces sits in the same spot, so pressing it
-                    doesn't move anything. */}
-                {renderSaveControl("header")}
                 {historyControls("header")}
                 {/* Make a cookbook and Print as recipe cards, when there is
-                    one to offer. Saving is the cloud before undo and redo. */}
+                    one to offer. Saving is the cloud in the middle of the bar. */}
                 {renderMoreMenu("header")}
       
                 {/* Print is always here, as it is on a phone's bottom bar:
