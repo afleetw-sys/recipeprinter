@@ -65,18 +65,46 @@ table(["Event", "Product", "Offering shown", "Events", "Revenue"], await hogql(`
   group by 1, 2, 3 order by 1, 4 desc limit 40`));
 
 console.log("\n## Funnel by plan (people)\n");
-// A paywall counts for a plan when it showed that plan, alone or beside the
-// other; `offered` is sent from 2026-12-20, so earlier paywalls count for
-// neither. The later steps name their plan in `plan` / `product`.
+// Which plans a paywall showed. `offered` is sent from 2026-12-20; for older
+// paywalls it follows from what opened them (lib/upgradeOffer.ts): Pro alone
+// before Studio launched, Studio alone for a cookbook trigger or for someone
+// already on Pro, both otherwise. Off for a partner customer's Add more (Pro
+// alone), which events don't mark.
+const STUDIO_LAUNCH = "2026-12-12 05:00:00";
+const STUDIO_TRIGGER_LIST = "'studio_cover', 'studio_chapters', 'studio_layout', 'studio_download', 'studio_large_book', 'studio_general'";
+const OFFERED = `multiIf(
+  p.offered != '', p.offered,
+  p.timestamp < toDateTime('${STUDIO_LAUNCH}'), 'pro',
+  p.trigger in (${STUDIO_TRIGGER_LIST}), 'studio',
+  m.first_pro > toDateTime('2000-01-01') and m.first_pro < p.timestamp, 'studio',
+  'both')`;
+async function sawOffered(label, plan) {
+  const [row] = await hogql(`
+    select
+      count(distinct if(p.timestamp > now() - interval ${days} day, p.person_id, null)),
+      count(distinct if(p.timestamp <= now() - interval ${days} day, p.person_id, null)),
+      countIf(p.timestamp > now() - interval ${days} day)
+    from (select person_id, timestamp, toString(properties.trigger) as trigger, coalesce(toString(properties.offered), '') as offered
+          from events
+          where timestamp > now() - interval ${days * 2} day and ${NOT_INTERNAL} and event = 'paywall_viewed') p
+    left join (select person_id, min(timestamp) as first_pro from events
+          where event = 'purchase_completed' and toString(properties.product) = 'pro' and properties.gift is null
+          group by person_id) m on m.person_id = p.person_id
+    where ${OFFERED} in ('${plan}', 'both')`);
+  return [label, ...row];
+}
 const planSteps = (plan) => [
-  [`Saw ${plan === "studio" ? "Studio" : "Pro"} offered`, `event = 'paywall_viewed' and toString(properties.offered) in ('${plan}', 'both')`],
   ["Pressed Continue on it", `event = 'pro_continue_clicked' and toString(properties.plan) = '${plan}'`],
   ["Checkout opened", `event = 'purchase_started' and toString(properties.product) = '${plan}'`],
   ["Paid (app's purchase_completed)", `event = 'purchase_completed' and toString(properties.product) = '${plan}'`],
 ];
 for (const plan of ["studio", "pro"]) {
-  console.log(`### ${plan === "studio" ? "Studio" : "Pro"}\n`);
-  table(["", "People", "Before", "Events"], await Promise.all(planSteps(plan).map(([label, where]) => counts(label, where))));
+  const name = plan === "studio" ? "Studio" : "Pro";
+  console.log(`### ${name}\n`);
+  table(["", "People", "Before", "Events"], await Promise.all([
+    sawOffered(`Saw ${name} offered`, plan),
+    ...planSteps(plan).map(([label, where]) => counts(label, where)),
+  ]));
   console.log("");
 }
 
