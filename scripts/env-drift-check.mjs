@@ -159,6 +159,28 @@ for (const env of ["production", "staging"]) {
   }
 }
 
+console.log("\nFiles CookPilot keeps a copy of (this checkout vs CookPilot main)");
+/** CookPilot enforces part of the plan model with copies of these (Release E);
+    each repo's own test holds its code to its copy, and this holds the copies
+    to each other. Read through the GitHub CLI with your own login. */
+const SHARED_WITH_COOKPILOT = [
+  ["lib/access/mirroredEntitlements.json", "functions/src/recipePrinterMirroredEntitlements.json"],
+  ["lib/access/entitlementCapabilities.json", "functions/src/recipePrinterEntitlementCapabilities.json"],
+];
+for (const [ours, theirs] of SHARED_WITH_COOKPILOT) {
+  try {
+    const remote = execFileSync(
+      "gh",
+      ["api", "-H", "Accept: application/vnd.github.raw", `repos/afleetw-sys/cookpilot/contents/${theirs}?ref=main`],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    );
+    const same = JSON.stringify(sortDeep(JSON.parse(remote))) === JSON.stringify(sortDeep(JSON.parse(readFileSync(ours, "utf8"))));
+    report(same, `${ours} = CookPilot ${theirs}`);
+  } catch (error) {
+    report(false, `${ours}: couldn't read CookPilot's ${theirs} (${error.message.split("\n")[0]})`);
+  }
+}
+
 console.log("\nRecipePrinter functions (production vs staging)");
 try {
   const [prod, staging] = await Promise.all([liveFunctions(PROJECTS.production), liveFunctions(PROJECTS.staging)]);

@@ -192,7 +192,11 @@ async function serverEntitlements(c: Combination): Promise<string[]> {
 
 /** Whether an entitlement counts. RevenueCat treats one with no end date as
     lifetime; the mirror (server and browser fallback) only trusts that for
-    the retired single themes, since no plan is sold for life. */
+    the retired single themes. A real lifetime plan grant never reaches the
+    mirror without an end: CookPilot's webhook writes a promotional one with a
+    far-future end, so it counts everywhere (Amelia, 2026-12-19: "count
+    everywhere"). A plan with no end that isn't promotional is an upstream
+    error the webhook stores as inactive, which is the `no_end` mirror case. */
 function counts(held: Held, source: "live" | "mirror"): boolean {
   if (held === "live") return true;
   if (held === "no_end") return source === "live";

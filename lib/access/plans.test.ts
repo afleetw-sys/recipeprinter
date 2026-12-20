@@ -8,6 +8,7 @@ import {
   isPastBookMaker,
   MIRRORED_ENTITLEMENT_IDS,
   OWNS_NOTHING,
+  PLANS,
   ownershipFromEntitlementIds,
   planFor,
   planOf,
@@ -19,6 +20,7 @@ import {
   type PlanId,
 } from "@/lib/access/plans";
 import mirroredEntitlements from "@/lib/access/mirroredEntitlements.json";
+import entitlementCapabilities from "@/lib/access/entitlementCapabilities.json";
 import { isPremiumTemplate } from "@/lib/premiumTemplates";
 import { isProOnlyCardSize } from "@/lib/printTemplates";
 import type { RecipePrintTemplate } from "@/types/recipe";
@@ -313,6 +315,15 @@ describe("the mirrored entitlement list", () => {
   it("is every retired theme and every plan, and matches the copy CookPilot checks itself against", () => {
     expect(MIRRORED_ENTITLEMENT_IDS).toEqual(mirroredEntitlements);
     expect(MIRRORED_ENTITLEMENT_IDS).toContain("studio");
+  });
+
+  it("CookPilot's capabilities file is the plan table (lib/access/entitlementCapabilities.json, Release E)", () => {
+    // CookPilot decides unlimited imports, its photo and AI limits and a
+    // partner's commission kind from its copy of this file
+    // (functions/src/recipePrinterEntitlementCapabilities.json), held to it by
+    // its own test; scripts/env-drift-check.mjs compares the two copies.
+    const fromPlans = Object.fromEntries(PLANS.filter((plan) => plan.entitlement).map((plan) => [plan.entitlement, [...plan.includes]]));
+    expect(entitlementCapabilities).toEqual(fromPlans);
   });
 });
 
