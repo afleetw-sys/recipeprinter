@@ -2764,7 +2764,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "family-recipe-book",
-    contentUpdated: "2026-12-01",
+    contentUpdated: "2026-12-19",
     copyReviewed: "2026-10-07",
     imagesReviewed: "2026-10-07",
     // Guide intent, but the input belongs at the top like everywhere else: a
@@ -2773,6 +2773,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     startsCookbook: true,
     layout: "capture-first",
     heroImage: "handwritten-to-printed-hero",
+    // Only the customer quote, straight after the steps: no "Why
+    // RecipePrinter" (Amelia, 2026-12-19).
+    proofQuoteOnly: true,
+    proofAfterHowTo: true,
     primaryKeyword: "family recipe book",
     secondaryKeywords: [
       "create a family cookbook",
@@ -2782,94 +2786,88 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     shortLabel: "A family cookbook",
     pickerGroup: "output",
     intent: "Preservation and Gift SEO",
-    title: "Family Recipe Book: How to Make a Family Cookbook | RecipePrinter",
+    title: "Make Your Own Family Recipe Book | RecipePrinter",
     description:
-      "Turn handwritten cards, recipes sent by text, and favorites saved online into a family cookbook with chapters, a cover, and a printable PDF.",
-    h1: "How to make a family recipe book",
+      "Create a family recipe book from handwritten recipe cards and family favorites. RecipePrinter automatically builds a cookbook you can personalize and print.",
+    h1: "Make your own family recipe book",
     lede:
-      "Turn Grandma's handwritten cards, recipes sent by text, and favorites you've saved online into one family cookbook you can print and give to everyone. RecipePrinter puts every recipe on a clean, matching page and builds the table of contents.",
+      "Turn your family's favorite recipes into a cookbook everyone can have a copy of. RecipePrinter automatically imports recipes from handwritten cards, screenshots and links and puts your book together for you.",
     importSubmitLabel: "Start a cookbook",
+    importHint: "Preview your cookbook for free.",
     howTo: [
       {
-        name: "Gather the recipes",
-        text: "Bring together the recipes you want to keep: paste links, photograph old handwritten cards, upload screenshots, or type in the ones that only live in someone's head.",
+        name: "Gather your family recipes",
+        text: "Ask your family to send their favorite recipes. RecipePrinter automatically imports and formats them from photos, screenshots and links.",
       },
       {
-        name: "Let every page match",
-        text: "RecipePrinter sets every recipe on a clear, consistent page, so a faded card and a link from a group chat end up looking like they belong in the same cookbook.",
+        name: "Organize your recipes",
+        text: "Create chapters for different meals, holidays or family members. We'll take care of the table of contents and page numbers.",
       },
       {
-        name: "Add chapters and a cover",
-        text: "Chapters if you want them, breakfasts and mains or grouped by who they came from. A cover and a dedication go on the front.",
+        name: "Make it personal",
+        text: "Design your cover, add family photos and write a dedication to the people who inspired your cookbook.",
       },
       {
-        name: "Print at home or send to a printer",
-        text: "Print it at home, or send the PDF to a print shop for a bound copy.",
+        name: "Share with your family",
+        text: "Download your finished cookbook and print copies at home or through a professional printing service.",
       },
     ],
     featureSections: [
       {
-        heading: "Every recipe looks like it belongs",
-        image: "addrecipes-cookbook",
+        heading: "Everyone's favorites in one cookbook",
+        image: "organize-cookbook",
         body:
-          "Family recipes arrive in every format: a stained index card, a screenshot from a group chat, a link a cousin sent, a method that only lives in someone's head. RecipePrinter reads each one and sets it on a clean, consistent page, so a card from 1975 and a text from last week look like they belong in the same book.",
+          "From Dad's Sunday pancakes to Grandma's Christmas cookies, collect recipes from across the family. Organize them into chapters and include the name of the person each recipe came from.",
       },
       {
-        heading: "Keep the details that make it yours",
-        image: "handwritten-card-on-page",
+        heading: "Keep the stories behind the recipes",
+        // The dedication page: Amelia's pick (2026-12-19), unlike the hero.
+        image: "dedication-page",
         body:
-          "A good family cookbook is as much about the people as the food. Keep a note about who a recipe came from, the substitution that makes it work, and the holiday it belongs to. Place a photo of the dish, the cook, or the original handwritten card next to the clean typed version, so the story and the exact wording survive alongside the measurements.",
+          "Include photos of family members, memories of cooking together and the little tips that have been passed down over the years. You can even include a photo of the original handwritten recipe alongside the typed version.",
       },
       {
-        heading: "Print one at home, or a bound copy for everyone",
+        heading: "A copy for everyone in the family",
         body:
-          "Print copies on your own printer, or send the PDF to a print shop for a bound book for everyone in the family.",
-        links: [{ phrase: "a print shop", href: "/how-to-print-a-cookbook" }],
+          "Create your cookbook once and print as many copies as you'd like. Keep a copy in your own kitchen, give one to your children or bring copies to your next family reunion.",
+        afterBody: "Read our cookbook printing guide.",
+        links: [{ phrase: "cookbook printing guide", href: "/how-to-print-a-cookbook" }],
         image: "spiral-and-binder",
-      },
-    ],
-    plainSections: [
-      {
-        heading: "Start with the recipes you already have",
-        paragraphs: [
-          "You don't need to retype anything to begin. Take a photo of a handwritten card or a scanned page, or paste the text from a Word doc, and each recipe comes out on the same clean page. Then print the PDF as many times as the whole family needs.",
-        ],
       },
     ],
     faqHeading: "Family recipe book questions",
     faqs: [
       {
-        question: "How do I get copies for everyone in the family?",
+        question: "Can I start my cookbook before I've gathered all the recipes?",
         answer:
-          "Download the PDF and print it at home or take it to a print shop as many times as you need.",
+          "Yes! Start with the recipes you already have and continue adding more as your family sends them to you.",
       },
       {
-        question: "Can other people in the family add theirs?",
+        question: "Can other family members contribute recipes?",
         answer:
-          "Yes, through you. Everyone sends their recipes however they have them, a photo of a card, a screenshot, or a text message, and you add each one to the book. Nobody else needs an account or a new app, so even the relatives who never download anything can be in it.",
+          "Ask them to send their recipes by text or email. You can import their photos, screenshots, links and written recipes directly into your family cookbook.",
       },
       {
-        question: "How do I get it printed and bound?",
+        question: "Can I include old handwritten family recipes?",
         answer:
-          "Print it at home on letter paper, or send the PDF to a print shop or an online printer to have it bound. RecipePrinter makes the files; it doesn't print or ship books itself.",
-        links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
+          "Yes. Photograph or scan the original recipe cards and RecipePrinter will turn them into editable recipes. You can also include the original handwriting as a photo in your cookbook.",
       },
       {
-        question: "What does a cookbook cost?",
+        question: "How much does it cost to make a family recipe book?",
         answer:
-          `A cookbook is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month: the full cookbook designer, with print-ready downloads. ${STUDIO_ANY_SIZE_SENTENCE} You can start one and preview your own pages before you subscribe. ${STUDIO_MONTHLY_PROMISE} Paper, ink, professional printing, and binding cost extra.`,
+          `RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, cookbook customization and PDF downloads. You can preview your cookbook for free and cancel Studio once you've finished your book.`,
       },
       {
-        question: "Can I use my own cover or chapter page designs?",
+        question: "Do I have to pay RecipePrinter for every copy of my cookbook?",
         answer:
-          "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
+          "No. Your downloaded PDF is yours to keep and print as many times as you'd like. If you choose to have it professionally printed, you'll pay the printing service directly.",
       },
     ],
     links: cookbookLinks("cookbook-maker", "make-your-own-cookbook", "handwritten-recipes-to-cookbook", "preserve-family-recipes", "christmas-recipe-book", "how-to-print-a-cookbook"),
   },
   {
     slug: "make-your-own-cookbook",
-    contentUpdated: "2026-12-18",
+    contentUpdated: "2026-12-19",
     copyReviewed: "2026-10-06",
     imagesReviewed: "2026-10-06",
     primaryKeyword: "make your own cookbook",
@@ -2906,7 +2904,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     h1: "How to make your own cookbook",
     lede:
       "Making your own cookbook is easier than you might think. Start with the recipes you've collected over the years and let RecipePrinter put your cookbook together for you, ready to personalize and print.",
-    howToHeading: "How to make your own cookbook",
+    howToHeading: "Make your cookbook in four steps",
     howTo: [
       {
         name: "Gather your recipes",
@@ -2944,52 +2942,51 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Chapters can be renamed and recipes moved at any time, and the table of contents and page numbers follow along.",
       },
       {
-        heading: "Make it more than a list of recipes",
+        heading: "Designing your own cookbook",
         image: "dedication-page",
         body:
-          "The details are what make a cookbook worth keeping: a dedication at the front, a line about who made each dish, a photo of the food the way your family serves it.",
-        afterBody:
-          "Each chapter can open with its own photo and a few words about what's inside.",
+          "Choose your cover and recipe page designs, add personal photos and write a dedication. You can also customize each chapter with its own photos and introduction.",
       },
       {
         heading: "Getting your cookbook printed",
         body:
-          `Print at home on US Letter paper, send the PDF to a print shop for spiral binding, or order a hardcover from Lulu or Blurb. RecipePrinter Studio lets you download your cookbook as often as you like.`,
+          "Print your cookbook at home, have it spiral-bound at a print shop or order a hardcover through an online printing service. Learn more about how to print your cookbook.",
+        links: [{ phrase: "how to print your cookbook", href: "/how-to-print-a-cookbook" }],
         image: "spiral-and-binder",
       },
     ],
     faqHeading: "Questions about making your own cookbook",
     faqs: [
       {
-        question: "How do I make my own cookbook?",
-        answer:
-          "Choose your recipes, plan the chapters, add a dedication and any notes, then print the finished PDF at home or through a print shop. RecipePrinter handles the layout, contents page, and page numbers.",
-      },
-      {
-        question: "What should go at the front of a cookbook?",
-        answer:
-          "A dedication, a short introduction about where the recipes came from, or both. RecipePrinter has an opening page for either.",
-      },
-      {
         question: "Can I make a cookbook from recipes I already have?",
         answer:
-          "Yes. Recipes can come from any website, photos and screenshots, handwritten recipe cards, pasted text, or Paprika and CookPilot, and you can edit each one once it's in your cookbook.",
+          "Yes! RecipePrinter automatically imports and formats recipes from websites, social media, handwritten recipe cards, photos, screenshots and supported recipe apps.",
         links: [{ href: "/paprika-to-cookbook", label: "Make a cookbook from Paprika recipes" }],
       },
       {
-        question: "Can I print the cookbook at home?",
+        question: "Do I need to design every page of my cookbook?",
         answer:
-          "Yes. Download the US Letter version and print it on your own printer, or send the PDF to a print shop for binding.",
+          "No. RecipePrinter automatically lays out your recipes, creates your table of contents and manages your page numbers. You can focus on choosing your designs and personalizing your book.",
       },
       {
-        question: "How much does it cost?",
+        question: "How much does it cost to make your own cookbook?",
         answer:
-          `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month, and you can preview your own pages before you subscribe. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing and binding at a print shop are separate.`,
+          `You can preview your cookbook for free. RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, cookbook customization and PDF downloads. You can cancel once you've finished your cookbook. Printing costs are separate.`,
       },
       {
         question: "Can I use my own cover or chapter page designs?",
         answer:
-          "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
+          "Yes! You can upload your own designs or customize one of ours using your own photos and text.",
+      },
+      {
+        question: "Can I print just one copy of my cookbook?",
+        answer:
+          "Yes. Your finished cookbook is downloaded as a PDF, so you can print one copy for yourself or as many as you'd like to share with others.",
+      },
+      {
+        question: "Can I add more recipes to my cookbook later?",
+        answer:
+          "Yes. Your recipes and cookbooks stay saved even after you cancel Studio. You can continue adding and editing recipes and resubscribe when you're ready to customize or download your updated cookbook.",
       },
     ],
     links: cookbookLinks("cookbook-maker", "family-recipe-book", "handwritten-recipes-to-cookbook", "homemade-cookbook-gift", "how-to-print-a-cookbook", "printable-cookbook-pdf"),
