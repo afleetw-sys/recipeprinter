@@ -309,6 +309,13 @@ export function somePlanIncludes(capability: Capability): boolean {
   return PLANS.some((plan) => plan.includes.includes(capability));
 }
 
+/** The RevenueCat entitlement that puts an account on a paid plan, for the
+    billing questions that read it by plan (which product, which store, when
+    it renews). Deciding what the account may do goes through `canUse`. */
+export function planEntitlementId(plan: Exclude<PlanId, "free">): string {
+  return PLANS.find((definition) => definition.id === plan)!.entitlement!;
+}
+
 /** Every entitlement that puts an account on a plan. */
 export const PLAN_ENTITLEMENTS: readonly string[] = PLANS.flatMap((plan) => (plan.entitlement ? [plan.entitlement] : []));
 

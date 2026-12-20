@@ -1,5 +1,6 @@
 import type { CustomerInfo } from "@revenuecat/purchases-js";
-import { DEFAULT_PRO_CYCLE, RECIPEPRINTER_PRO_ENTITLEMENT_ID, type ProBillingCycle } from "@/lib/proProduct";
+import { DEFAULT_PRO_CYCLE, type ProBillingCycle } from "@/lib/proProduct";
+import { planEntitlementId } from "@/lib/access/plans";
 
 /**
  * Black Friday 2026 (Amelia, 2026-11-24): Tue Nov 24 5pm Eastern to the end of
@@ -78,7 +79,7 @@ export const BLACK_FRIDAY_PRO_MONTHLY_MONTHS = 3;
  * outage never charges a real member the higher price.
  */
 export function wasProBeforeBlackFriday(customerInfo: CustomerInfo | null): boolean {
-  const pro = customerInfo?.entitlements.active[RECIPEPRINTER_PRO_ENTITLEMENT_ID];
+  const pro = customerInfo?.entitlements.active[planEntitlementId("pro")];
   if (!pro) return false;
   if (pro.expirationDate && pro.expirationDate.getTime() <= Date.now()) return false;
   if (pro.productIdentifier === BLACK_FRIDAY_PRO_MONTHLY_PRODUCT_ID) return false;
