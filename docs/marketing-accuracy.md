@@ -76,7 +76,7 @@ and then write to persuade.
 - **Competitor claims need a primary source**: their site, pricing page, help centre or app-store
   listing. Update the table's `checked` month when you re-check. If a claim can't be confirmed,
   remove it rather than guess.
-- Follow [voice.md](voice.md): no em dashes or exclamation marks, "download" not "export", "print
+- Follow [voice.md](voice.md): no em dashes, "download" not "export", "print
   several recipes at once" not "batch" (a page's own keyword in its title, h1 and link text is
   the exception).
 - Keep slugs, titles' search terms and internal links unless the change is the point.
