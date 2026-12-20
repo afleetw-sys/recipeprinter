@@ -4909,7 +4909,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
     ],
     // Checked against createmycookbook.com 2026-12-19: no link or Paprika
-    // import is advertised on it, so those rows say "Not advertised". Photos,
+    // import is advertised on it, so those recipes are typed in by hand
+    // ("Manual entry", Amelia's wording). Photos,
     // handwritten recipes and PDFs go through its paid recipe credits
     // (WeTypeIt), first 10 free (Amelia, 2026-12-19).
     comparison: {
@@ -4925,8 +4926,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         {
           title: "",
           rows: [
-            { feature: "Website and social media recipes", us: "Import directly from links", them: "Not advertised", plain: true },
-            { feature: "Recipes saved in Paprika", us: "Import your collection", them: "Not advertised", plain: true },
+            { feature: "Website and social media recipes", us: "Automatic import from links", them: "Manual entry", plain: true },
+            { feature: "Recipes saved in Paprika", us: "Import your entire collection", them: "Manual entry", plain: true },
             { feature: "Photos, handwritten recipes and PDFs", us: "Unlimited imports with Studio", them: "First 10 free, then pay per recipe", plain: true },
             { feature: "Download your cookbook", us: "Print-ready PDF to keep", them: "Paid eCookbook for digital reading", plain: true },
             { feature: "Printing your cookbook", us: "At home or through your preferred printer", them: "Printed and shipped to you", plain: true },
