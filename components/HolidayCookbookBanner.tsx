@@ -56,15 +56,15 @@ export function HolidayCookbookBanner({
       {holiday && (
         <div className="rp-cookbook-offer__copy rp-cookbook-offer__holiday relative z-10 min-w-0 flex-col items-start gap-cp-4">
           <div>
-            <h2 className="rp-cookbook-offer__title">Still need a gift? Give a cookbook</h2>
-            <p className="rp-cookbook-offer__lede mt-cp-3 text-cp-body-lg leading-relaxed">
+            <h2 className="rp-cookbook-offer__title text-ink">Still need a gift? Give a cookbook</h2>
+            <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">
               Personalize a gift card, then print it or send it tonight. They&rsquo;ll fill a cookbook with the recipes they love.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-cp-2">
             <Link
               href="/gift"
-              className="btn rp-cookbook-offer__gift"
+              className="btn btn-primary"
               onClick={() => track("gift_entry_clicked", { from: "home_banner_holiday" })}
             >
               <GiftIcon size={ICON_SIZE.md} />
@@ -72,7 +72,7 @@ export function HolidayCookbookBanner({
             </Link>
             <button
               type="button"
-              className="btn rp-cookbook-offer__own"
+              className="btn btn-secondary"
               onClick={onStart}
               disabled={busy}
               aria-busy={busy || undefined}
