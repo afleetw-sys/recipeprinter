@@ -128,6 +128,15 @@ const nextConfig = {
         destination: "/recipe-card-printer",
         permanent: true,
       },
+      {
+        // Two gift pages split the same searches ("personalized recipe book",
+        // "personalized cookbook gift"), and Google ranked this one about ten
+        // places lower on them. Its timing advice and keywords moved to the
+        // gift ideas page (2026-12-19).
+        source: "/homemade-cookbook-gift",
+        destination: "/recipe-book-gift",
+        permanent: true,
+      },
       ...socialBioRedirects,
     ];
   },
