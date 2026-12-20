@@ -2859,7 +2859,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Do I have to pay RecipePrinter for every copy of my cookbook?",
         answer:
-          "No. Once you've downloaded your cookbook, the PDF is yours to keep and print as many times as you'd like. You only pay separately for the physical printing.",
+          "No. Your downloaded PDF is yours to keep and print as many times as you'd like. If you choose to have it professionally printed, you'll pay the printing service directly.",
       },
     ],
     links: cookbookLinks("cookbook-maker", "make-your-own-cookbook", "handwritten-recipes-to-cookbook", "preserve-family-recipes", "christmas-recipe-book", "how-to-print-a-cookbook"),
