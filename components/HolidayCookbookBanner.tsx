@@ -68,7 +68,7 @@ export function HolidayCookbookBanner({
               onClick={() => track("gift_entry_clicked", { from: "home_banner_holiday" })}
             >
               <GiftIcon size={ICON_SIZE.md} />
-              Gift a Cookbook
+              Gift a cookbook
             </Link>
             <button
               type="button"
