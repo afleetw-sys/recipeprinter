@@ -2962,7 +2962,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I make a cookbook from recipes I already have?",
         answer:
-          "Yes. RecipePrinter automatically imports and formats recipes from websites, social media, handwritten recipe cards, photos, screenshots and supported recipe apps.",
+          "Yes! RecipePrinter automatically imports and formats recipes from websites, social media, handwritten recipe cards, photos, screenshots and supported recipe apps.",
         links: [{ href: "/paprika-to-cookbook", label: "Make a cookbook from Paprika recipes" }],
       },
       {
@@ -2978,7 +2978,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I use my own cover or chapter page designs?",
         answer:
-          "Yes. You can upload your own designs or customize one of ours using your own photos and text.",
+          "Yes! You can upload your own designs or customize one of ours using your own photos and text.",
       },
       {
         question: "Can I print just one copy of my cookbook?",
