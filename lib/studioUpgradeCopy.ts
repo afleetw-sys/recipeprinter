@@ -73,17 +73,27 @@ export const STUDIO_ADDON_CARDS = {
   // Pro's own heading ("Print your recipes faster…") never sells Studio: a
   // Pro member already has it (Amelia, 2026-12-18).
   title: "Get unlimited cookbooks and designs with Studio",
+  // When this book can still be bought once, the dialog introduces Studio as
+  // what replaces buying books one at a time (Amelia, 2026-12-19).
+  bookTitle: "Introducing RecipePrinter Studio",
+  bookBody: "Instead of purchasing each cookbook individually, you can now create and download unlimited cookbooks with Studio.",
   addon: {
-    name: "Add Studio to your Pro",
-    body: "Keep your Pro year as it is. Add Studio by the month, and cancel it when your cookbook's done.",
+    name: "Add Studio to Pro",
+    body: "Keep your annual Pro plan and add Studio for as long as you'd like.",
     cta: "Add Studio",
+    note: "Cancel your add-on anytime in Settings. It ends when your Pro plan ends.",
   },
   year: {
-    name: "Studio for the year",
-    body: "Switch your Pro year to Studio Annual. The Pro time you haven't used counts toward it.",
+    name: "Switch to Studio Annual",
+    body: "A full year of Studio, with credit for unused Pro time.",
     cta: "Switch to Studio Annual",
   },
-  note: "Cancel the add-on any time from Settings. It also ends when your Pro plan does.",
+  book: {
+    name: "Purchase this cookbook",
+    body: "Unlimited edits and downloads. One-time payment.",
+    cta: "Buy this cookbook",
+    until: (date: string) => `Available through ${date}.`,
+  },
 } as const;
 
 /** The add-on dialog's heading: the title of the Studio tool that opened it
@@ -146,7 +156,8 @@ export function bookOrStudioCopy(
       : "You started a cookbook before Studio, so you can still buy this one once, through January 31.",
     freeWay: { kind: "buy_book", label: `Or buy this cookbook once for ${price}` },
     images: [],
-    bookOnce: { price },
+    // Only the window ends; a book started before Studio keeps its option.
+    bookOnce: startedThisBook ? { price } : { price, until: "January 31" },
   };
 }
 

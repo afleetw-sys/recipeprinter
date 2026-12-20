@@ -423,7 +423,7 @@ export interface ProUpgradeCopy {
   /** A book started before Studio, at its download: the dialog is two cards,
       buying this book once at `price` and Studio (lib/studioUpgradeCopy
       bookOrStudioCopy), with no picture. */
-  bookOnce?: { price: string };
+  bookOnce?: { price: string; until?: string };
 }
 
 export const GENERIC_COPY: ProUpgradeCopy = {
