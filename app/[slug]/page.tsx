@@ -444,13 +444,13 @@ export default async function SeoLandingPage({ params }: PageProps) {
             />
           </div>
           {page.comparison.priceNote && (
-            <div className="mt-cp-5">
-              <p className="text-cp-body font-extrabold text-ink">
+            <div className="mt-cp-6 rounded-2xl border border-line bg-card p-cp-5 sm:p-cp-6">
+              <p className="text-cp-offer-title font-extrabold tracking-[-0.02em] text-ink">
                 <PriceText>{page.comparison.priceNote.title}</PriceText>
               </p>
-              <p className="mt-cp-1 text-cp-body text-ink-soft">{page.comparison.priceNote.body}</p>
-              {page.comparison.priceNote.competitorNote && (
-                <p className="mt-cp-3 text-cp-body text-ink-soft">{page.comparison.priceNote.competitorNote}</p>
+              <p className="mt-cp-2 text-cp-body-lg text-ink">{page.comparison.priceNote.body}</p>
+              {page.comparison.priceNote.note && (
+                <p className="mt-cp-3 text-cp-body text-ink-soft">{page.comparison.priceNote.note}</p>
               )}
             </div>
           )}

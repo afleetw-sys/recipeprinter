@@ -128,16 +128,6 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     alt:
       "One saved PDF holding several printed recipes, a page each, open in a document viewer with the page thumbnails down the side.",
   },
-  // The real cookbook designer (/print, Studio unlocked, Bistro theme, full-
-  // page photos), captured from the app: a comparison shopper wants to see
-  // the software, not only the printed book. 4:3 so the hero shows it whole.
-  "cookbook-designer": {
-    src: "/images/cookbook-designer-spread.jpg",
-    width: 1920,
-    height: 1440,
-    alt:
-      "The RecipePrinter cookbook designer showing a Bruschetta recipe spread, with the photo on one page and the recipe on the other, beside the recipe list and theme choices.",
-  },
   // The designer's Add recipes dialog over a cookbook in progress, captured
   // from the app: link, app, photo and text imports beside the book.
   "cookbook-imports": {

@@ -388,9 +388,9 @@ export type SeoLandingPage = {
     /** The table's heading. Defaults to "RecipePrinter and [competitor],
         side by side". */
     heading?: string;
-    /** Under the table, before the sources: our price in a line, what it
-        covers, and a paragraph on the competitor's own terms. */
-    priceNote?: { title: string; body: string; competitorNote?: string };
+    /** Under the table, before the sources, in its own box: our price as a
+        heading, what it covers, and a smaller line under it. */
+    priceNote?: { title: string; body: string; note?: string };
     /** When the competitor's site and pricing were last read. Rendered under
         the table beside `sources`. It records who the claims were checked
         against and when, the same way `copyReviewed` records a content pass,
@@ -4875,7 +4875,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // Lacey's quote is about Canva; the generic reasons repeat the table.
     noProof: true,
     layout: "capture-first",
-    heroImage: "cookbook-designer",
+    // The finished book first; the designer is in the feature sections.
+    heroImage: "printed-cookbook",
     importSubmitLabel: "Start a cookbook",
     importHint: "Preview your cookbook for free.",
     title: "CreateMyCookbook Alternative: Features & Pricing | RecipePrinter",
@@ -4907,9 +4908,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         links: [{ phrase: "cookbook printing guide", href: "/how-to-print-a-cookbook" }],
       },
     ],
-    // Checked against createmycookbook.com 2026-12-19: no PDF, link or
-    // Paprika import is advertised anywhere on it (WeTypeIt types photos
-    // only), so those rows say "Not advertised".
+    // Checked against createmycookbook.com 2026-12-19: no link or Paprika
+    // import is advertised on it, so those rows say "Not advertised". Photos,
+    // handwritten recipes and PDFs go through its paid recipe credits
+    // (WeTypeIt), first 10 free (Amelia, 2026-12-19).
     comparison: {
       competitor: "CreateMyCookbook",
       heading: "RecipePrinter vs. CreateMyCookbook",
@@ -4925,8 +4927,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           rows: [
             { feature: "Website and social media recipes", us: "Import directly from links", them: "Not advertised", plain: true },
             { feature: "Recipes saved in Paprika", us: "Import your collection", them: "Not advertised", plain: true },
-            { feature: "Handwritten recipe cards and photos", us: "Automatic import, included with Studio", them: "10 free, then paid per recipe", plain: true },
-            { feature: "Recipes in PDFs", us: "Automatic import, included with Studio", them: "Not advertised", plain: true },
+            { feature: "Photos, handwritten recipes and PDFs", us: "Unlimited imports with Studio", them: "First 10 free, then pay per recipe", plain: true },
             { feature: "Download your cookbook", us: "Print-ready PDF to keep", them: "Paid eCookbook for digital reading", plain: true },
             { feature: "Printing your cookbook", us: "At home or through your preferred printer", them: "Printed and shipped to you", plain: true },
             { feature: "Additional printed copies", us: "No additional RecipePrinter fees", them: "Pay per printed copy", plain: true },
@@ -4934,10 +4935,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         },
       ],
       priceNote: {
-        title: `RecipePrinter Studio: ${STUDIO_MONTHLY_PRICE}/month`,
-        body: "Unlimited recipe imports, full cookbook customization and PDF downloads. Cancel once you've finished your cookbook.",
-        competitorNote:
-          "CreateMyCookbook offers a free designer, direct contributions from family members and printed books starting at $19.95 per copy. With RecipePrinter, printing costs are paid directly to your chosen printing service.",
+        title: `Make your cookbook for ${STUDIO_MONTHLY_PRICE}/month`,
+        body: "Import unlimited recipes, personalize your cookbook and download a PDF that is yours to keep. Cancel when you're finished.",
+        note: "Printing costs are paid directly to your chosen printing service.",
       },
     },
     faqHeading: "Questions about RecipePrinter and CreateMyCookbook",
