@@ -208,9 +208,9 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
       "A finished hardcover family cookbook lying open on a counter, a full-page photo facing the typed recipe.",
   },
   "printed-cookbook": {
-    src: "/images/printed-cards/cookbook-wide.jpg",
-    width: 2400,
-    height: 1600,
+    src: "/images/printed-cards/cookbook-open-on-table-close.jpg",
+    width: 1344,
+    height: 896,
     alt:
       "A finished spiral-bound cookbook open to a Greek chicken souvlaki recipe and full-page food photograph.",
   },
