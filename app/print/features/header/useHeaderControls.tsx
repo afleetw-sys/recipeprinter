@@ -14,6 +14,7 @@ import { projectDisplayTitle } from "@/lib/project";
 import { track } from "@/lib/analytics";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { type FoldedSave, PrintMoreMenu } from "@/components/print/PrintMoreMenu";
+import { ProjectTitle } from "@/components/print/ProjectTitle";
 import { SaveCloudButton } from "@/components/print/SaveCloudButton";
 import { User } from "firebase/auth";
 import { useBookIdentityStore, usePageDialogsStore, usePrintJobStore, useProjectMetaStore, useSaveStateStore } from "@/app/print/state/stores";
@@ -128,7 +129,24 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
         // account like any other edit.
         name={projectName()}
         onRename={renameProject}
+        // Beside the name in the header, no box (Amelia, 2026-12-19).
+        bare={size === "header"}
       />
+    );
+  }
+  /**
+   * The middle of the desktop top bar (Amelia, 2026-12-19), for recipe cards
+   * and cookbooks: once the project is in Projects, its name, which a double
+   * click or double tap renames in place (ProjectTitle), and the save cloud
+   * to its right. Before it's saved, only the cloud, in the same spot, so
+   * saving doesn't move it. A failed save's retry words sit there too.
+   */
+  function renderProjectCenter() {
+    return (
+      <div className="rp-project-center">
+        {savedToProfile && <ProjectTitle name={projectName()} onRename={renameProject} />}
+        {renderSaveControl("header")}
+      </div>
     );
   }
   function projectName() {
@@ -251,5 +269,5 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
     );
   }
 
-  return { signInIntro, renderProUpgradeButton, renderSaveControl, renderMoreMenu, renderPhoneSaveControl };
+  return { signInIntro, renderProUpgradeButton, renderSaveControl, renderProjectCenter, renderMoreMenu, renderPhoneSaveControl };
 }
