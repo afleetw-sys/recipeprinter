@@ -1477,7 +1477,7 @@ function PrintPage() {
       <PrintDialogs
         showDonateDialog={showDonateDialog}
         onCloseDonateDialog={() => setShowDonateDialog(false)}
-        onOpenFeedbackDialog={() => setShowFeedbackDialog(true)} onAddMoreWithPro={() => { setShowDonateDialog(false); openProUpgradeDialog("add_more_recipes"); }}
+        onAddMoreWithPro={() => { setShowDonateDialog(false); openProUpgradeDialog("add_more_recipes"); }}
         onSwapRecipe={() => {
           setShowDonateDialog(false);
           printDifferentRecipe(undefined, "next_one_dialog");
