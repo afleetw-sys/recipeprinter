@@ -2764,7 +2764,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "family-recipe-book",
-    contentUpdated: "2026-12-01",
+    contentUpdated: "2026-12-19",
     copyReviewed: "2026-10-07",
     imagesReviewed: "2026-10-07",
     // Guide intent, but the input belongs at the top like everywhere else: a
@@ -2785,10 +2785,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     title: "Family Recipe Book: How to Make a Family Cookbook | RecipePrinter",
     description:
       "Turn handwritten cards, recipes sent by text, and favorites saved online into a family cookbook with chapters, a cover, and a printable PDF.",
-    h1: "How to make a family recipe book",
+    h1: "Make your own family recipe book",
     lede:
-      "Turn Grandma's handwritten cards, recipes sent by text, and favorites you've saved online into one family cookbook you can print and give to everyone. RecipePrinter puts every recipe on a clean, matching page and builds the table of contents.",
+      "Turn your family's favorite recipes into a cookbook everyone can have a copy of. RecipePrinter automatically imports recipes from handwritten cards, screenshots and links and puts your book together for you.",
     importSubmitLabel: "Start a cookbook",
+    importHint: "Preview your cookbook for free.",
     howTo: [
       {
         name: "Gather the recipes",
