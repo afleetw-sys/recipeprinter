@@ -2773,6 +2773,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     startsCookbook: true,
     layout: "capture-first",
     heroImage: "handwritten-to-printed-hero",
+    // Only the customer quote: no "Why RecipePrinter" (Amelia, 2026-12-19).
+    proofQuoteOnly: true,
     primaryKeyword: "family recipe book",
     secondaryKeywords: [
       "create a family cookbook",
@@ -2782,9 +2784,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     shortLabel: "A family cookbook",
     pickerGroup: "output",
     intent: "Preservation and Gift SEO",
-    title: "Family Recipe Book: How to Make a Family Cookbook | RecipePrinter",
+    title: "Make Your Own Family Recipe Book | RecipePrinter",
     description:
-      "Turn handwritten cards, recipes sent by text, and favorites saved online into a family cookbook with chapters, a cover, and a printable PDF.",
+      "Create a personalized family recipe book from handwritten recipes, family favorites and saved recipes online. Automatically import, personalize and print your cookbook.",
     h1: "Make your own family recipe book",
     lede:
       "Turn your family's favorite recipes into a cookbook everyone can have a copy of. RecipePrinter automatically imports recipes from handwritten cards, screenshots and links and puts your book together for you.",
