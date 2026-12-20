@@ -1,7 +1,8 @@
 import type { CustomerInfo } from "@revenuecat/purchases-js";
 import { STUDIO_ADDON_PRODUCT_ID } from "@/lib/studioAddon";
 import { hasStudioEntitlement } from "@/lib/recipePrinterPurchases";
-import { RECIPEPRINTER_STUDIO_ENTITLEMENT_ID, studioProductId } from "@/lib/studioProduct";
+import { studioProductId } from "@/lib/studioProduct";
+import { planEntitlementId } from "@/lib/access/plans";
 
 /**
  * Monthly Studio's promise (pricing plan, "Subscribing with confidence"):
@@ -22,7 +23,7 @@ export const STUDIO_DONE_REMINDER_GAP_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function remindsWhenDone(customerInfo: CustomerInfo | null): boolean {
   if (!hasStudioEntitlement(customerInfo)) return false;
-  const studio = customerInfo?.entitlements.active[RECIPEPRINTER_STUDIO_ENTITLEMENT_ID];
+  const studio = customerInfo?.entitlements.active[planEntitlementId("studio")];
   return (
     Boolean(studio) &&
     studio!.store !== "promotional" &&
