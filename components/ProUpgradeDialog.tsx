@@ -26,6 +26,7 @@ import { DEFAULT_STUDIO_CYCLE } from "@/lib/studioProduct";
 import { BOOK_OR_STUDIO_CARDS, STUDIO_ADDON_CARDS, studioAddonTitle, GENERAL_UPGRADE_COPY, PLAN_CANCEL_NOTE, PLAN_PICK_CANCEL_NOTE, billingNote, STUDIO_PICK_LINE, STUDIO_PICTURE, STUDIO_MONTHLY_DIALOG_NOTE } from "@/lib/studioUpgradeCopy";
 import { plansOnOffer, type PaidPlan, type UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
+import { StudioAddonDialog } from "@/components/StudioAddonDialog";
 import { PlanCard, PlanCardList } from "@/components/PlanCard";
 import { BillingToggle, PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
 import {
@@ -435,85 +436,34 @@ export function ProUpgradeDialog({
     return <ReasonQuestionDialog title="Not upgrading today?" reasons={DECLINE_REASONS} onAnswer={answerDecline} onClose={onClose} />;
   }
 
-  // A paying Pro Annual member offered Studio (Amelia, 2026-12-18): two
-  // cards, Studio added by the month beside their Pro year, or the year
-  // switched to Studio Annual in the portal, with no picture.
+  // A paying Pro Annual member offered Studio (Amelia, 2026-12-18; one list,
+  // 2026-12-19): Studio added by the month beside their Pro year, the year
+  // switched to Studio Annual in the portal, or, when this book can still be
+  // bought once, the book itself. Both offers apply to such a cook, so neither
+  // hides the other. One button acts on the option picked.
   if (onAddStudio && offer.plans.includes("studio")) {
-    const { addon, year, note } = STUDIO_ADDON_CARDS;
     return (
-      <Dialog
-        onClose={handleClose}
+      <StudioAddonDialog
+        title={bookOnce ? STUDIO_ADDON_CARDS.bookTitle : studioAddonTitle(title)}
+        body={bookOnce ? STUDIO_ADDON_CARDS.bookBody : undefined}
+        prices={{ addon: visitorPrices.studioAddonMonthly, year: visitorPrices.studioAnnualTotal }}
+        book={bookOnce && freeWay && onFreeWay ? { ...bookOnce, buy: () => onFreeWay(freeWay) } : undefined}
+        busy={busy}
         closeDisabled={closeDisabled}
-        labelledBy="pro-upgrade-title"
-        className="sheet-scrim"
-        panelClassName="sheet sheet--lg"
-        portal
-      >
-        <button
-          type="button"
-          className="icon-close-btn icon-close-btn--soft absolute right-3 top-3 z-10"
-          aria-label="Close"
-          disabled={closeDisabled}
-          onClick={handleClose}
-        >
-          <XIcon size={ICON_SIZE.md} />
-        </button>
-        <div className="pr-10">
-          <h2 id="pro-upgrade-title" className="text-cp-offer-title font-extrabold leading-tight tracking-tight [text-wrap:pretty]">
-            {studioAddonTitle(title)}
-          </h2>
-        </div>
-        <div className="plan-choice">
-          <PlanCard
-            id="studio-addon-name"
-            name={addon.name}
-            price={visitorPrices.studioAddonMonthly}
-            billing={billingNote("monthly", visitorPrices.studioAnnualTotal)}
-            action={
-              <button
-                type="button"
-                data-studio-addon="add"
-                className="btn btn-primary w-full"
-                disabled={busy}
-                onClick={() => {
-                  track("pro_continue_clicked", { cycle: "monthly", plan: "studio_addon" });
-                  onAddStudio();
-                }}
-              >
-                {addon.cta}
-              </button>
-            }
-          >
-            <hr className="plan-choice__rule" />
-            <p className="plan-choice__tagline">{addon.body}</p>
-          </PlanCard>
-          <PlanCard
-            id="studio-year-name"
-            name={year.name}
-            price={visitorPrices.studioAnnualTotal}
-            per={null}
-            billing={billingNote("annual", visitorPrices.studioAnnualTotal)}
-            action={
-              <button
-                type="button"
-                data-studio-addon="year"
-                className="btn btn-secondary w-full"
-                disabled={busy || !onSwitchPlan}
-                onClick={() => {
-                  track("pro_continue_clicked", { cycle: "annual", plan: "studio", switchPlan: true });
-                  onSwitchPlan?.();
-                }}
-              >
-                {year.cta}
-              </button>
-            }
-          >
-            <hr className="plan-choice__rule" />
-            <p className="plan-choice__tagline">{year.body}</p>
-          </PlanCard>
-        </div>
-        <p className="text-center text-cp-label text-ink-soft">{note}</p>
-      </Dialog>
+        onClose={handleClose}
+        onAddStudio={() => {
+          track("pro_continue_clicked", { cycle: "monthly", plan: "studio_addon" });
+          onAddStudio();
+        }}
+        onSwitchYear={
+          onSwitchPlan
+            ? () => {
+                track("pro_continue_clicked", { cycle: "annual", plan: "studio", switchPlan: true });
+                onSwitchPlan();
+              }
+            : undefined
+        }
+      />
     );
   }
 

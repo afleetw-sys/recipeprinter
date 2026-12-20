@@ -41,10 +41,6 @@ export function useBookSettings(params: { get(name: string): string | null }) {
       size (lib/themeLooks.ts). Each theme keeps its own, so the page shows
       the current theme's. Pro on recipe cards; included in a cookbook. */
   const [themeLooks, setThemeLooks] = useState<ThemeLooks>({});
-  /** Pro prints without the brand line (and without the space it held), on
-      the free themes too. Not saved with the book: it follows the account,
-      and is set once the purchase state loads (features/upgrade/useArrivalPass). */
-  const [brandHidden, setBrandHidden] = useState(false);
   /** "Printed from recipeprinter.com" (lib/promoCredit.tsx): whether this
       account is offered it (set in useArrivalPass), and the box, per device. */
   const [promoCreditOffered, setPromoCreditOffered] = useState(false);
@@ -97,7 +93,6 @@ export function useBookSettings(params: { get(name: string): string | null }) {
     // The art size, drawn from the page root like the accent and fonts, so
     // the deck, rail, measurers and print all take it (lib/artScale.ts).
     artRootStyle: artScaleVars(themeLook.artScale),
-    brandHidden, setBrandHidden,
     promoCreditOffered, setPromoCreditOffered, promoCreditSetting, setPromoCreditSetting,
     setFontScale, setArtScale, setPhotoScale, setAccent, setPosterColor, setUtensil, setRecipeLayout, setBackground, setTitleFont, setTextFont, resetThemeLook,
     applySaved,

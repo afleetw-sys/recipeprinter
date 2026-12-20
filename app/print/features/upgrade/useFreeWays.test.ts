@@ -56,7 +56,7 @@ describe("useFreeWays: buying the book once from a Studio dialog", () => {
   test("every design tool's dialog sells the book, and buying it stays on the book", () => {
     for (const trigger of TOOLS) {
       const { proUpgradeDialogCopy, takeFreeWay, buyThisBook, keepThisBook } = ways(trigger);
-      expect(proUpgradeDialogCopy.bookOnce).toEqual({ price: "$19.99" });
+      expect(proUpgradeDialogCopy.bookOnce).toEqual({ price: "$19.99", until: "January 31" });
       expect(proUpgradeDialogCopy.freeWay?.kind).toBe("buy_book");
       takeFreeWay(proUpgradeDialogCopy.freeWay!);
       expect(keepThisBook).toHaveBeenCalledTimes(1);
@@ -66,7 +66,7 @@ describe("useFreeWays: buying the book once from a Studio dialog", () => {
 
   test("Download's dialog sells the book, and buying it downloads", () => {
     const { proUpgradeDialogCopy, takeFreeWay, buyThisBook, keepThisBook } = ways(STUDIO_TRIGGERS.download);
-    expect(proUpgradeDialogCopy.bookOnce).toEqual({ price: "$19.99" });
+    expect(proUpgradeDialogCopy.bookOnce).toEqual({ price: "$19.99", until: "January 31" });
     takeFreeWay(proUpgradeDialogCopy.freeWay!);
     expect(buyThisBook).toHaveBeenCalledTimes(1);
     expect(keepThisBook).not.toHaveBeenCalled();
