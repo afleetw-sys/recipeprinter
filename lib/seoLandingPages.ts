@@ -2821,7 +2821,9 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "Keep the stories behind the recipes",
-        image: "handwritten-card-on-page",
+        // A different recipe from the hero's oatmeal card (Amelia asked for
+        // a better picture, 2026-12-19).
+        image: "handwritten-card-in-book",
         body:
           "Include photos of family members, memories of cooking together and the little tips that have been passed down over the years. You can even include a photo of the original handwritten recipe alongside the typed version.",
       },
