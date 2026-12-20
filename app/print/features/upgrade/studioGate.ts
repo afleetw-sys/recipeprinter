@@ -33,13 +33,16 @@ export type StudioTool = "cover" | "chapters" | "layout";
  * (`studioDone`, lib/studioDoneReminder.ts), so everything Studio asks of the
  * page is in one call.
  *
- * Kept in a ref because the tools' hooks run before the page has its access
- * and its upgrade dialog: `ask` is stable, and `bind` points it at the
- * current ones each render.
+ * Kept in a ref because the tools' hooks run before the page knows whether
+ * the open book is bought (useCookbookPurchase) and has its upgrade dialog:
+ * `ask` is stable, and `bind` points it at the current ones each render. The
+ * account's ownership itself is read at the top of the page (Release E).
+ * Until the first `bind`, every tool is refused, never allowed: the tools ask
+ * only from a cook's press, which always comes after a render has bound it.
  */
 export function useStudioGate() {
-  const current = useRef<(tool: StudioTool) => boolean>(() => true);
-  const allowed = useRef<(tool: StudioTool) => boolean>(() => true);
+  const current = useRef<(tool: StudioTool) => boolean>(() => false);
+  const allowed = useRef<(tool: StudioTool) => boolean>(() => false);
   const ask = useRef((tool: StudioTool) => current.current(tool)).current;
   /** For the page's context: `ask`, and `has` to mark what is locked
       without opening anything (components/print/StudioFieldGate.tsx). */

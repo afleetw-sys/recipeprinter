@@ -1,7 +1,7 @@
 "use client";
 
 import { cardLooksCustomized, partTextSized } from "@/lib/access/cardJob";
-import { accessFor, canUse, downloadOffer, downloadsEveryBook, holdsPlan, ON_CARDS, planOf } from "@/lib/access/plans";
+import { accessFor, canUse, downloadOffer, downloadsEveryBook, holdsPlan, ON_CARDS, planOf, plansInclude } from "@/lib/access/plans";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SignInToSaveHint } from "@/components/print/SignInToSaveHint";
@@ -159,7 +159,7 @@ function PrintPage() {
     cardSize, setCardSize, template, setTemplate, doubleSided, setDoubleSided,
     showCutLines, setShowCutLines, twoPerSheet, setTwoPerSheet, showPhoto, setShowPhoto,
     showSourceUrl, setShowSourceUrl, showDescription,
-    themeLooks, setThemeLooks, themeLook, brandHidden, artRootStyle,
+    themeLooks, setThemeLooks, themeLook, artRootStyle,
     applySaved: applySavedSettings,
   } = bookSettings;
   const { fontScale, photoScale, artScale, accent, posterColor, utensil, stacked, sideBySide, titleFont, textFont } = themeLook;
@@ -306,6 +306,35 @@ function PrintPage() {
   // The account's profile: the Pro fallback and the first-cookbook marker
   // (app/print/state/accountProfile).
   const { mirroredEntitlements, mirrorSyncedAtMs, profileSettledUid, firstCookbookGrantedAt, setFirstCookbookGrantedAt } = useAccountProfile(cookPilotUser);
+
+  const {
+    linkAccountCustomer,
+    revenueCatUserId,
+    customerInfo,
+    customerInfoStatus,
+    customerInfoLastVerifiedAtMs,
+    setCustomerInfo,
+    markCustomerInfoVerified,
+    selectedPremiumTemplate,
+  } = usePremiumTemplatePurchase({
+    items,
+    cookPilotUser,
+    cookPilotAuthReady,
+    template,
+    readWhenEmpty: Boolean(projectMeta.meta.cookbookMode),
+  });
+
+  // What this account owns, for every gate (app/print/state/access.ts): RevenueCat, else the
+  // server-verified mirror, plus a hand-off's print pass. Read here, before anything that asks.
+  const { effectiveCustomerInfo, owned, onPaidPlan, arrivalPassPending } = useAccountAccess({
+    customerInfo,
+    customerInfoStatus,
+    customerInfoLastVerifiedAtMs,
+    mirroredEntitlements,
+    mirrorSyncedAtMs,
+    arrivedByHandoff: ARRIVED_BY_HANDOFF,
+  });
+  const brandHidden = plansInclude(owned, "no_branding"); // Pro's "no RecipePrinter footer", from the plan model
 
   /**
    * Whose document this is stops being true the moment the account changes.
@@ -698,35 +727,6 @@ function PrintPage() {
   useProCheckoutAfterSignIn(cookPilotUser?.uid ?? null, (intent) => {
     setProUpgradeTrigger(intent.trigger);
     continueProCheckout(intent.cycle, intent.trigger, intent.plan);
-  });
-
-  const {
-    linkAccountCustomer,
-    revenueCatUserId,
-    customerInfo,
-    customerInfoStatus,
-    customerInfoLastVerifiedAtMs,
-    setCustomerInfo,
-    markCustomerInfoVerified,
-    selectedPremiumTemplate,
-  } = usePremiumTemplatePurchase({
-    items,
-    cookPilotUser,
-    cookPilotAuthReady,
-    template,
-    readWhenEmpty: Boolean(projectMeta.meta.cookbookMode),
-  });
-
-  // What this account owns, for every feature gate: the live RevenueCat read,
-  // else the bounded server-verified mirror, plus a hand-off's print pass
-  // (app/print/state/access.ts).
-  const { effectiveCustomerInfo, owned, onPaidPlan, arrivalPassPending } = useAccountAccess({
-    customerInfo,
-    customerInfoStatus,
-    customerInfoLastVerifiedAtMs,
-    mirroredEntitlements,
-    mirrorSyncedAtMs,
-    arrivedByHandoff: ARRIVED_BY_HANDOFF,
   });
   hasProRef.current = onPaidPlan;
   const { importsUnlimited, handoffPassRef } = useArrivalPass({ effectiveCustomerInfo, revenueCatUserId, cookPilotUser, owned, customerInfoStatus });
