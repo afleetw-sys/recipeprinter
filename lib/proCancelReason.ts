@@ -1,6 +1,7 @@
 import { BLACK_FRIDAY_PRO_MONTHLY_PRODUCT_ID } from "@/lib/blackFriday";
-import { RECIPEPRINTER_PRO_ENTITLEMENT_ID, proProductId } from "@/lib/proProduct";
-import { RECIPEPRINTER_STUDIO_ENTITLEMENT_ID, studioProductId } from "@/lib/studioProduct";
+import { proProductId } from "@/lib/proProduct";
+import { studioProductId } from "@/lib/studioProduct";
+import { planEntitlementId } from "@/lib/access/plans";
 import type { RecipePrinterMirroredEntitlement } from "@/lib/recipePrinterUserProfile";
 
 /**
@@ -36,8 +37,8 @@ export function cancelledPlanToAsk(
   mirrored: Record<string, RecipePrinterMirroredEntitlement | undefined>,
 ): CancelledPlan | null {
   const plans: [CancelledPlan, RecipePrinterMirroredEntitlement | undefined][] = [
-    ["studio", mirrored[RECIPEPRINTER_STUDIO_ENTITLEMENT_ID]],
-    ["pro", mirrored[RECIPEPRINTER_PRO_ENTITLEMENT_ID]],
+    ["studio", mirrored[planEntitlementId("studio")]],
+    ["pro", mirrored[planEntitlementId("pro")]],
   ];
   if (plans.some(([, entitlement]) => entitlement?.willRenew === true)) return null;
   for (const [plan, entitlement] of plans) {
