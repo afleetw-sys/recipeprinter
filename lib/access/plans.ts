@@ -316,7 +316,10 @@ export function planEntitlementId(plan: Exclude<PlanId, "free">): string {
   return PLANS.find((definition) => definition.id === plan)!.entitlement!;
 }
 
-/** Every entitlement that puts an account on a plan. */
+/** Every entitlement that puts an account on a plan. What each one includes is
+    also written to lib/access/entitlementCapabilities.json for CookPilot, which
+    enforces some of it server side (Release E); plans.test.ts holds the file
+    to `PLANS`. */
 export const PLAN_ENTITLEMENTS: readonly string[] = PLANS.flatMap((plan) => (plan.entitlement ? [plan.entitlement] : []));
 
 /** Every entitlement CookPilot's webhook mirrors into Firestore, and the one
