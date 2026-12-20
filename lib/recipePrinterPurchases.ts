@@ -8,7 +8,7 @@ import type {
   PurchasesError,
 } from "@revenuecat/purchases-js";
 import { cardJobLocks, proLockReasons, type ProLocks, type ProLockReason } from "@/lib/access/cardJob";
-import { PLANS, type Ownership, type Place } from "@/lib/access/plans";
+import { holdsPlan, PLAN_ENTITLEMENTS, PLANS, type Ownership, type Place } from "@/lib/access/plans";
 import {
   entitlementForTemplate,
   isPremiumTemplate,
@@ -241,12 +241,10 @@ export function hasTemplateEntitlement(
  * "access model" tests for every combination this must hold for.
  */
 export function hasProEntitlement(customerInfo: CustomerInfo | null): boolean {
-  // Studio includes all of Pro, and a promotional Studio grant carries `studio`
-  // alone (RevenueCat sandbox, 2026-12-10), so either one is Pro here.
-  return (
-    hasLiveEntitlement(customerInfo, RECIPEPRINTER_PRO_ENTITLEMENT_ID) ||
-    hasLiveEntitlement(customerInfo, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID)
-  );
+  // From the plan model: any plan that includes everything Pro does is Pro
+  // here. Studio does, and a promotional Studio grant carries `studio` alone
+  // (RevenueCat sandbox, 2026-12-10).
+  return holdsPlan(ownershipFromCustomerInfo(customerInfo), "pro");
 }
 
 /**
@@ -263,7 +261,7 @@ export function hasPaidProSubscription(customerInfo: CustomerInfo | null): boole
 
 /** A live Studio: every book tool and every download (lib/access/plans.ts). */
 export function hasStudioEntitlement(customerInfo: CustomerInfo | null): boolean {
-  return hasLiveEntitlement(customerInfo, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID);
+  return holdsPlan(ownershipFromCustomerInfo(customerInfo), "studio");
 }
 
 function hasLiveEntitlement(customerInfo: CustomerInfo | null, entitlementId: string): boolean {
@@ -300,7 +298,7 @@ export function studioAddonStatusOf(customerInfo: CustomerInfo | null): StudioAd
  */
 export function proEntitlementEndsAt(customerInfo: CustomerInfo | null): Date | null {
   // The first plan to end (Pro or Studio) is when what the page allows changes.
-  const ends = [RECIPEPRINTER_PRO_ENTITLEMENT_ID, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID]
+  const ends = PLAN_ENTITLEMENTS
     .map((id) => customerInfo?.entitlements.active[id]?.expirationDate ?? null)
     .filter((date): date is Date => date !== null);
   return ends.length > 0 ? new Date(Math.min(...ends.map((date) => date.getTime()))) : null;
