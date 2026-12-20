@@ -35,7 +35,7 @@ vi.mock("@/lib/cookbookUnlocks", async (importOriginal) => ({
 }));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn(), truncateReason: (e: unknown) => String(e) }));
 
-function setup(cookPilotUser: User | null, isPartner: boolean | null = false, ownsStudio = false) {
+function setup(cookPilotUser: User | null, isPartner: boolean | null = false, downloadsEveryBook = false) {
   const onSignInRequired = vi.fn();
   const hook = renderHook(() =>
     useCookbookPurchase({
@@ -44,7 +44,7 @@ function setup(cookPilotUser: User | null, isPartner: boolean | null = false, ow
       projectId: "book-1",
       offer: FULL_PRICE_COOKBOOK_OFFER,
       isPartner,
-      ownsStudio,
+      downloadsEveryBook,
       showToast: vi.fn(),
       clearToast: vi.fn(),
       onFreshPurchase: vi.fn(),

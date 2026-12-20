@@ -10,8 +10,7 @@ import {
   currentAccountUser,
   AlreadySubscribedError,
   hasPaidProSubscription,
-  hasProEntitlement,
-  hasStudioEntitlement,
+  ownershipFromCustomerInfo,
   loadStripeEarly,
   purchaseRecipePrinterPro,
   purchaseRecipePrinterStudio,
@@ -21,6 +20,7 @@ import {
 import { forgetDiscountCode, rememberedDiscountCode } from "@/lib/discountCode";
 import { announceProWelcome } from "@/lib/proWelcome";
 import type { ProBillingCycle } from "@/lib/proProduct";
+import { holdsPlan, type PlanId } from "@/lib/access/plans";
 
 interface UseProPurchaseOptions {
   /** Links the account to RevenueCat before checkout when the page's own link
@@ -60,7 +60,7 @@ export type ProPurchaseOutcome = "purchased" | "already-active" | "cancelled" | 
 
 /** Which plan a checkout is for. Analytics keeps `product: "pro"` for Pro and
     says `"studio"` for Studio, so saved Pro funnels read as before. */
-export type PlanChoice = "pro" | "studio" | "studio_addon";
+export type PlanChoice = Exclude<PlanId, "free"> | "studio_addon";
 
 /**
  * Owns the RecipePrinter Pro subscription purchase. Mirrors
@@ -108,7 +108,8 @@ export function useProPurchase({
   ) {
     // The add-on is Studio on top of Pro Annual (lib/studioAddon.ts): held
     // once Studio is, and only ever sold to an account that may add it.
-    const holds = plan === "pro" ? hasProEntitlement : hasStudioEntitlement;
+    const planId: PlanId = plan === "studio_addon" ? "studio" : plan;
+    const holds = (info: CustomerInfo | null) => holdsPlan(ownershipFromCustomerInfo(info), planId);
     if (plan === "studio_addon" && !holds(customerInfo) && studioAddonStatusOf(customerInfo) !== "eligible") {
       onSettled("failed");
       return;

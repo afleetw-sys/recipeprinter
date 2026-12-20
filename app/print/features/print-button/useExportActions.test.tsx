@@ -75,7 +75,7 @@ describe("downloading a cookbook", () => {
         cookbookAccessReady: async () => true,
         cookbookProjectId: "book-1",
         cookPilotUser: null,
-        browserHasStudio: true,
+        downloadsEveryBook: true,
       }),
     );
     await act(() => result.current.exportCookbookAs("us-letter"));
