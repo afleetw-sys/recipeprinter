@@ -62,7 +62,6 @@ export type SeoProofKind =
 export type ComparisonValue = boolean | string;
 
 /** The glyphs a cookbook guide card can wear. */
-export type CookbookGuideIcon = "book" | "users" | "pencil" | "apps" | "print" | "gift" | "swap";
 
 export type SeoLandingPage = {
   slug: string;
@@ -430,12 +429,11 @@ export type SeoLandingPage = {
       Only /cookbook-maker, the hub for the cookbook pages, has one. */
   cookbookGuides?: {
     heading: string;
-    /** The guides in groups by what the visitor is doing: making, giving,
-        printing or comparing. `icon` names the glyph on each guide's card
-        (see GUIDE_ICONS in app/[slug]/page.tsx). */
+    /** Plain text links in groups by what the visitor is doing: making,
+        giving, printing or comparing. `label` is the link's own words here. */
     groups: {
       title: string;
-      items: { slug: CookbookSlug; description: string; icon?: CookbookGuideIcon }[];
+      items: { slug: CookbookSlug; label: string }[];
     }[];
   };
   links: { href: string; label: string }[];
@@ -3048,34 +3046,34 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       // stay in "More ways" below.
       groups: [
         {
-          title: "Make your cookbook",
+          title: "Making a cookbook",
           items: [
-            { slug: "make-your-own-cookbook", description: "Pick the recipes, plan the chapters and finish the book, step by step.", icon: "book" },
-            { slug: "family-recipe-book", description: "Gather recipes from relatives and keep their notes and handwriting with them.", icon: "users" },
-            { slug: "handwritten-recipes-to-cookbook", description: "Photograph a stack of handwritten cards and make them into one book.", icon: "pencil" },
-            { slug: "paprika-to-cookbook", description: "Open your Paprika export and sort those recipes into chapters.", icon: "apps" },
+            { slug: "make-your-own-cookbook", label: "Make your own cookbook" },
+            { slug: "family-recipe-book", label: "Create a family cookbook" },
+            { slug: "handwritten-recipes-to-cookbook", label: "Turn handwritten recipes into a cookbook" },
+            { slug: "paprika-to-cookbook", label: "Make a cookbook from Paprika" },
           ],
         },
         {
-          title: "Give it as a gift",
+          title: "Cookbooks as gifts",
           items: [
-            { slug: "recipe-book-gift", description: "A personalized recipe book for parents, friends, a first home or a wedding.", icon: "gift" },
-            { slug: "christmas-recipe-book", description: "Turn your holiday favorites into a cookbook to give this Christmas.", icon: "gift" },
-            { slug: "bridal-shower-recipe-book", description: "Turn the recipe cards guests bring into a book for the couple.", icon: "gift" },
+            { slug: "recipe-book-gift", label: "Recipe book gift ideas" },
+            { slug: "christmas-recipe-book", label: "Christmas recipe books" },
+            { slug: "bridal-shower-recipe-book", label: "Bridal shower recipe books" },
           ],
         },
         {
-          title: "Print your cookbook",
+          title: "Printing your cookbook",
           items: [
-            { slug: "how-to-print-a-cookbook", description: "Print at home, at a copy shop, or with Lulu or Blurb.", icon: "print" },
-            { slug: "printable-cookbook-pdf", description: "Download the finished book as a PDF and print it wherever you like.", icon: "book" },
+            { slug: "how-to-print-a-cookbook", label: "How to print a cookbook" },
+            { slug: "printable-cookbook-pdf", label: "Printable cookbook PDFs" },
           ],
         },
         {
           title: "Compare cookbook makers",
           items: [
-            { slug: "createmycookbook-alternative", description: "Download a PDF you can print as often as you like, instead of paying per printed copy.", icon: "swap" },
-            { slug: "canva-cookbook-alternative", description: "Skip filling in every page by hand: your recipes come in already laid out.", icon: "swap" },
+            { slug: "createmycookbook-alternative", label: "CreateMyCookbook alternative" },
+            { slug: "canva-cookbook-alternative", label: "Canva alternative" },
           ],
         },
       ],
