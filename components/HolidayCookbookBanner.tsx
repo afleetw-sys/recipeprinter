@@ -54,17 +54,14 @@ export function HolidayCookbookBanner({
       onFocusCapture={onWarm}
     >
       {holiday && (
-        <div className="rp-cookbook-offer__copy rp-cookbook-offer__holiday relative z-10 min-w-0 flex-col items-start gap-cp-5">
+        <div className="rp-cookbook-offer__copy rp-cookbook-offer__holiday relative z-10 min-w-0 flex-col items-start gap-cp-4">
           <div>
-            <h2 className="rp-cookbook-offer__title">
-              <span className="rp-cookbook-offer__title-line">Still need a gift?</span>{" "}
-              <span className="rp-cookbook-offer__title-line">Give a cookbook</span>
-            </h2>
-            <p className="rp-cookbook-offer__lede mt-cp-4 text-cp-body-lg leading-relaxed">
+            <h2 className="rp-cookbook-offer__title">Still need a gift? Give a cookbook</h2>
+            <p className="rp-cookbook-offer__lede mt-cp-3 text-cp-body-lg leading-relaxed">
               Personalize a gift card, then print it or send it tonight. They&rsquo;ll fill a cookbook with the recipes they love.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-cp-3">
+          <div className="flex flex-wrap items-center gap-cp-2">
             <Link
               href="/gift"
               className="btn rp-cookbook-offer__gift"

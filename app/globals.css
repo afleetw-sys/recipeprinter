@@ -106,8 +106,8 @@
      error colour and not for text. */
   --cp-offer-red: #d4382c;
   /* A deep pine, for the homepage cookbook panel at Christmas only
-     (lib/holidayGiftPanel.ts). A ground for cream type, never a word or a
-     button. */
+     (lib/holidayGiftPanel.ts): its title, its gift button and a pale wash
+     behind it. Not an accent anywhere else. */
   --cp-holiday-pine: #1d4535;
   /* A true red, deliberately not a deepened clay: error must not speak in the
      accent's voice. */
@@ -4837,17 +4837,17 @@
     line-height: 1.1;
     letter-spacing: -0.025em;
   }
-  /* Christmas (lib/holidayGiftPanel.ts): the same panel in pine with cream
-     type, leading with the gift. Flat, like the everyday panel: one colour, no
-     pattern, the photograph does the rest. The holiday copy is hidden unless
-     the inline script has marked <html>, so a stale page shows the everyday
-     copy and never flashes. */
+  /* Christmas (lib/holidayGiftPanel.ts): the same panel, quieter than a
+     block of colour (Amelia, 2026-12-19: solid pine was too much). A pale
+     pine wash for the ground, the title in pine, and the gift as the one
+     filled button. The holiday copy is hidden unless the inline script has
+     marked <html>, so a stale page shows the everyday copy and never
+     flashes. */
   .rp-cookbook-offer .rp-cookbook-offer__holiday {
     display: none;
   }
   html[data-holiday-gift] .rp-cookbook-offer {
-    background: var(--cp-holiday-pine);
-    color: var(--cp-cream);
+    background: color-mix(in srgb, var(--cp-holiday-pine) 7%, var(--cp-cream));
   }
   html[data-holiday-gift] .rp-cookbook-offer::before {
     display: none;
@@ -4858,40 +4858,30 @@
   html[data-holiday-gift] .rp-cookbook-offer .rp-cookbook-offer__everyday {
     display: none;
   }
-  /* Larger than the everyday title, set as two lines on purpose: the
-     question, then the answer. */
   .rp-cookbook-offer__holiday .rp-cookbook-offer__title {
-    color: var(--cp-cream);
-    font-size: clamp(1.75rem, 3vw, 2.5rem);
-    line-height: 1.05;
-  }
-  .rp-cookbook-offer__title-line {
-    display: block;
+    color: var(--cp-holiday-pine);
+    text-wrap: balance;
   }
   .rp-cookbook-offer__lede {
     max-width: 30rem;
     text-wrap: pretty;
-    color: color-mix(in srgb, var(--cp-cream) 82%, var(--cp-holiday-pine));
+    color: var(--cp-ink-soft);
   }
-  /* The gift is the one filled button: cream on pine, ink label. */
+  /* The gift is the one filled button: pine, cream label. */
   .rp-cookbook-offer__gift {
-    background: var(--cp-cream);
-    color: var(--cp-ink);
+    background: var(--cp-holiday-pine);
+    color: var(--cp-cream);
   }
   .rp-cookbook-offer__gift:hover {
-    background: var(--cp-card);
+    background: color-mix(in srgb, var(--cp-holiday-pine) 86%, var(--cp-card));
   }
   .rp-cookbook-offer__own {
     background: transparent;
-    color: var(--cp-cream);
-    border: 1px solid color-mix(in srgb, var(--cp-cream) 45%, var(--cp-holiday-pine));
+    color: var(--cp-ink);
+    border: 1px solid var(--cp-line-strong);
   }
   .rp-cookbook-offer__own:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--cp-cream) 10%, var(--cp-holiday-pine));
-  }
-  /* The accent ring disappears into pine; cream reads on it. */
-  .rp-cookbook-offer__holiday :focus-visible {
-    outline-color: var(--cp-cream);
+    background: var(--cp-overlay-hover);
   }
   /* A photograph of a printed book. On a phone it sits above the copy as a
      wide crop; desktop overrides the placement below. */
