@@ -1,7 +1,8 @@
 /**
- * A paid hand-off's print pass, and the account's import and branding status
- * mirrored for the queue and the deck (A-3, out of the print page). Called where
- * its three effects ran in the page, in the same order.
+ * A paid hand-off's print pass, and the account's import status mirrored for
+ * the queue (A-3, out of the print page). Called where its effects ran in the
+ * page, in the same order. Branding isn't copied here any more: the page
+ * derives it from `owned` (Release E).
  */
 import { Ownership, plansInclude } from "@/lib/access/plans";
 import { useEffect, useRef } from "react";
@@ -23,7 +24,7 @@ export interface ArrivalPassDeps {
 }
 
 export function useArrivalPass({ effectiveCustomerInfo, revenueCatUserId, cookPilotUser, owned, customerInfoStatus }: ArrivalPassDeps) {
-  const { setBrandHidden, setPromoCreditOffered } = useBookSettingsStore();
+  const { setPromoCreditOffered } = useBookSettingsStore();
   /**
    * A subscriber's print pass, fetched ahead of the tap for the same
    * reason as the photos, and renewed well inside its 30-minute life.
@@ -48,7 +49,6 @@ export function useArrivalPass({ effectiveCustomerInfo, revenueCatUserId, cookPi
     };
   }, [cookPilotUser, revenueCatUserId, handoffHasPaid]);
   const importsUnlimited = plansInclude(owned, "unlimited_imports");
-  const brandless = plansInclude(owned, "no_branding");
   // The moment this page knows the cook is Pro (a purchase just finished, or
   // their entitlement loaded), the free-import count stops applying: clear it
   // so no banner, ring or paywall goes on treating them as out of imports.
@@ -58,9 +58,6 @@ export function useArrivalPass({ effectiveCustomerInfo, revenueCatUserId, cookPi
     // place that can switch "unlimited" back off (an expired subscription).
     else if (customerInfoStatus === "ok") clearImportsUnlimited();
   }, [importsUnlimited, customerInfoStatus]);
-  useEffect(() => {
-    setBrandHidden(brandless);
-  }, [brandless, setBrandHidden]);
   const promoOffered = promoCreditOfferedTo(cookPilotUser?.email);
   useEffect(() => {
     setPromoCreditOffered(promoOffered);

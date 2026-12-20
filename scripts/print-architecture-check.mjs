@@ -13,11 +13,14 @@
  *    settings panel").
  * 2. Boundaries: the domain imports no React, Firebase, DOM or app code;
  *    features don't reach into each other; nothing imports the page.
+ * 3. Plans are decided in lib/access and the purchase adapter only
+ *    (scripts/entitlementImportRule.mjs, Release E).
  *
  * Run by `npm run verify`.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { entitlementRuleProblems } from "./entitlementImportRule.mjs";
 
 const BUDGETS = {
   "app/print/page.tsx": { lines: 1538, useState: 6, useEffect: 13, useRef: 6 },
@@ -106,6 +109,12 @@ for (const dir of ["app", "components", "lib"]) {
     if (importsOf(readFileSync(file, "utf8")).some((target) => /^@\/app\/print\/page$|^\.\.?\/.*print\/page$/.test(target))) {
       problems.push(`${file} imports the print page: move what it needs to its owner.`);
     }
+  }
+}
+
+for (const dir of ["app", "components", "lib"]) {
+  for (const file of sourceFiles(dir)) {
+    problems.push(...entitlementRuleProblems(file.split(sep).join("/"), readFileSync(file, "utf8")));
   }
 }
 

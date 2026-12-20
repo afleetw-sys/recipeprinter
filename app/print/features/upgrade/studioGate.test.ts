@@ -60,6 +60,14 @@ describe("useStudioGate", () => {
     }
   });
 
+  test("refuses every tool until the page has bound its access, and opens nothing", () => {
+    const { result } = renderHook(() => useStudioGate());
+    for (const tool of TOOLS) {
+      expect(result.current.ask(tool)).toBe(false);
+      expect(result.current.gate.has(tool)).toBe(false);
+    }
+  });
+
   test("recipe cards never ask", () => {
     const { ask } = gate(OWNS_NOTHING, newBook, false);
     for (const tool of TOOLS) expect(ask(tool)).toBe(true);

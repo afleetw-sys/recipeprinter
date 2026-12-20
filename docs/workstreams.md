@@ -241,6 +241,7 @@ against staging: all six seed books whole in the parser-release account, the nea
 
 Feature work owned by whoever Amelia starts it with. Each has a roadmap row or a branch:
 PR 545; `claude/photo-unavailable-crown` (started 2026-12-14, unpushed); the pricing announcement
-(row 32); partner terms (row 23); custom layouts (`claude/layout-poc`); recipe collections
+(row 32); partner terms (row 23); Release E, the access architecture (rows 68 and 69, branch
+`claude/release-e-access`, worktree `rp-release-e`); custom layouts (`claude/layout-poc`); recipe collections
 (`claude/recipe-collections`); gifts; 3×5 cards (`claude/card-3x5`). A feature session reads this
 file's approval rules and doesn't touch workstreams 1 to 7's files without adding a row.

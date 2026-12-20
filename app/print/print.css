@@ -15120,6 +15120,47 @@ img[data-photo-zoom] {
   flex: none;
 }
 
+/* The middle of the desktop top bar (renderProjectCenter): a saved project's
+   name, then its save cloud with no box (Amelia, 2026-12-19). The name
+   shortens with an ellipsis before it reaches the controls either side. */
+.rp-project-center {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-1);
+  min-width: 0;
+}
+.rp-project-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--cp-fs-body);
+  font-weight: 600;
+  color: var(--cp-ink);
+  cursor: default;
+  user-select: none;
+  /* A double tap renames; it must not zoom the page. */
+  touch-action: manipulation;
+  border-radius: var(--cp-radius-control);
+  padding: 4px var(--cp-space-2);
+}
+.rp-project-title:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 1px;
+}
+.rp-project-title__field {
+  width: min(22rem, 100%);
+  border: 1px solid var(--cp-line-strong);
+  background: var(--cp-card);
+  cursor: text;
+  user-select: text;
+}
+.rp-project-title__field:focus {
+  outline: var(--cp-focus-ring);
+  outline-offset: 0;
+  border-color: var(--cp-accent);
+}
+
 /* The saved cloud's popover, and the header's "⋯" (PrintMoreMenu). */
 .rp-save-menu {
   /* As wide as its longest line, so "Changes will save automatically." sits

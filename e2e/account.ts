@@ -91,6 +91,16 @@ export async function grantCookbookUnlock(request: APIRequestContext, uid: strin
 
 /** What the webhook mirrors onto the account for an active Pro subscription. */
 export async function grantPro(request: APIRequestContext, uid: string) {
+  await grantPlan(request, uid, "pro", "recipeprinter_pro_monthly");
+}
+
+/** What the webhook mirrors for an active Studio subscription: `studio` alone,
+    as a promotional grant carries it too (Studio includes everything in Pro). */
+export async function grantStudio(request: APIRequestContext, uid: string) {
+  await grantPlan(request, uid, "studio", "studio_monthly");
+}
+
+async function grantPlan(request: APIRequestContext, uid: string, entitlement: "pro" | "studio", productIdentifier: string) {
   const now = Date.now();
   const response = await request.patch(`${FIRESTORE}/${PRODUCT}/${uid}`, {
     headers: AS_OWNER,
@@ -100,12 +110,12 @@ export async function grantPro(request: APIRequestContext, uid: string) {
         recipePrinterEntitlements: {
           mapValue: {
             fields: {
-              pro: {
+              [entitlement]: {
                 mapValue: {
                   fields: {
                     active: { booleanValue: true },
                     expiresAt: { timestampValue: new Date(now + 30 * 86_400_000).toISOString() },
-                    productIdentifier: { stringValue: "recipeprinter_pro_monthly" },
+                    productIdentifier: { stringValue: productIdentifier },
                     willRenew: { booleanValue: true },
                   },
                 },
