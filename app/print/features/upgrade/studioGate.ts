@@ -116,7 +116,7 @@ export function useStudioGate() {
     const place = access.place;
     const welcome: StudioWelcome = {
       mode:
-        access.owned.plans.has("studio") || (place.kind === "book" && place.bought)
+        access.can({ kind: "book_download" })
           ? "included"
           : downloadOffer(place, { hasGiftCredit: false, isPartner: false }) === "book_or_studio"
             ? "grandfathered"

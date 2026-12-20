@@ -288,11 +288,32 @@ export function plansInclude(owned: Ownership, capability: Capability): boolean 
   return PLANS.some((plan) => owned.plans.has(plan.id) && plan.includes.includes(capability));
 }
 
+/** Whether the account holds everything a plan includes, from whichever of
+    its plans gives it: Studio holds Pro. The one answer to "is this account
+    on Pro" for gates and purchase flows; billing questions about the
+    subscription itself (which product, which store) stay in the adapters. */
+export function holdsPlan(owned: Ownership, plan: PlanId): boolean {
+  return PLANS.find((definition) => definition.id === plan)!.includes.every((capability) => plansInclude(owned, capability));
+}
+
+/** Whether the account's plan downloads every book, bought or not, so the
+    page and the export never ask about a single book's unlock. */
+export function downloadsEveryBook(owned: Ownership): boolean {
+  return plansInclude(owned, "book_download");
+}
+
 /** Whether any plan could grant a capability, so a server that has already
     checked the book's own unlock only looks up the account's plans when
     they could change the answer. */
 export function somePlanIncludes(capability: Capability): boolean {
   return PLANS.some((plan) => plan.includes.includes(capability));
+}
+
+/** The RevenueCat entitlement that puts an account on a paid plan, for the
+    billing questions that read it by plan (which product, which store, when
+    it renews). Deciding what the account may do goes through `canUse`. */
+export function planEntitlementId(plan: Exclude<PlanId, "free">): string {
+  return PLANS.find((definition) => definition.id === plan)!.entitlement!;
 }
 
 /** Every entitlement that puts an account on a plan. */

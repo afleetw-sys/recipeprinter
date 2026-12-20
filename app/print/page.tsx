@@ -1,7 +1,7 @@
 "use client";
 
 import { cardLooksCustomized, partTextSized } from "@/lib/access/cardJob";
-import { accessFor, canUse, downloadOffer, ON_CARDS, planOf } from "@/lib/access/plans";
+import { accessFor, canUse, downloadOffer, downloadsEveryBook, holdsPlan, ON_CARDS, planOf } from "@/lib/access/plans";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SignInToSaveHint } from "@/components/print/SignInToSaveHint";
@@ -33,7 +33,7 @@ import { REMOVE_BRANDING_TRIGGER } from "@/lib/proUpgradeCopy";
 import { type PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
 
-import { computeProLocks, hasProEntitlement, hasStudioEntitlement } from "@/lib/recipePrinterPurchases";
+import { computeProLocks } from "@/lib/recipePrinterPurchases";
 import { useAccountAccess } from "@/app/print/state/access";
 import { useBookHistory } from "@/app/print/state/bookHistory";
 import { usePrintLinkedRecipes } from "@/app/print/state/linkedRecipes";
@@ -774,10 +774,10 @@ function PrintPage() {
     if (customerInfoStatus !== "ok") return;
     if (!hasPendingPrintAfterCheckout()) return;
     forgetPendingPrintAfterCheckout();
-    if (hasProEntitlement(effectiveCustomerInfo.customerInfo)) void handlePrint();
-    // `handlePrint` and `effectiveCustomerInfo` are both defined further
-    // down in this component (a hoisted function declaration and a plain
-    // value respectively); omitted here because effectiveCustomerInfo
+    if (holdsPlan(owned, "pro")) void handlePrint();
+    // `handlePrint` is defined further down in this component (a hoisted
+    // function declaration) and `owned` comes from the Access owner; both
+    // omitted here because `owned` follows effectiveCustomerInfo, which
     // recomputes on every RevenueCat poll and would otherwise refire this
     // effect on each one — `customerInfoStatus` settling to "ok" is the one
     // transition actually worth reacting to.
@@ -794,7 +794,7 @@ function PrintPage() {
   // before the sale and $15.99 for everyone else.
   const saleLive = useSaleLive();
   const cookbookOffer = cookbookOfferFor({
-    hasPro: hasProEntitlement(effectiveCustomerInfo.customerInfo),
+    hasPro: holdsPlan(owned, "pro"),
     proBeforeSale: wasProBeforeBlackFriday(effectiveCustomerInfo.customerInfo),
     firstCookbookGrantedAt,
     saleLive,
@@ -822,7 +822,7 @@ function PrintPage() {
     // Null until RevenueCat has answered for a signed-in cook, so a book settles whether they're
     // a partner while it opens, never after they've started on it.
     isPartner: isPartner || (cookPilotUser && customerInfoStatus === "idle" ? null : false),
-    ownsStudio: hasStudioEntitlement(effectiveCustomerInfo.customerInfo),
+    downloadsEveryBook: downloadsEveryBook(owned),
     showToast,
     showErrorToast,
     clearToast,
@@ -989,7 +989,7 @@ function PrintPage() {
   const printBlocked = proBusy || cookbookPurchaseBusy || nothingToPrint;
   const { handlePrint, handlePrintRef, pressPrint, warmPrint, buyBookAndDownload } = usePrintActions({ arrivedByHandoff: ARRIVED_BY_HANDOFF, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset });
 
-  const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro: hasProEntitlement(effectiveCustomerInfo.customerInfo), offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, browserHasStudio: hasStudioEntitlement(effectiveCustomerInfo.customerInfo) });
+  const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro: holdsPlan(owned, "pro"), offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook: downloadsEveryBook(owned) });
 
   // A cookbook's Download is never the primary, paid or not and full or empty
   // (Amelia, 2026-12-18): a book is built by filling it, so Add recipes leads
