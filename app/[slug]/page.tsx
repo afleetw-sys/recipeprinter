@@ -434,7 +434,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         <section aria-labelledby="comparison-heading">
           <div id="comparison-heading">
             <SectionHeading>
-              RecipePrinter and {page.comparison.competitor}, side by side
+              {page.comparison.heading ?? `RecipePrinter and ${page.comparison.competitor}, side by side`}
             </SectionHeading>
           </div>
           <div className="mt-cp-6">
@@ -443,6 +443,17 @@ export default async function SeoLandingPage({ params }: PageProps) {
               groups={page.comparison.groups}
             />
           </div>
+          {page.comparison.priceNote && (
+            <div className="mt-cp-5">
+              <p className="text-cp-body font-extrabold text-ink">
+                <PriceText>{page.comparison.priceNote.title}</PriceText>
+              </p>
+              <p className="mt-cp-1 text-cp-body text-ink-soft">{page.comparison.priceNote.body}</p>
+              {page.comparison.priceNote.competitorNote && (
+                <p className="mt-cp-3 text-cp-body text-ink-soft">{page.comparison.priceNote.competitorNote}</p>
+              )}
+            </div>
+          )}
           {/* Where the other column came from. A table of claims about someone
               else's product is only as good as the reader's way of checking
               it, so the competitor's own pages are one click away. */}
@@ -481,7 +492,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.startsCookbook && !page.proofAfterFeatures && !page.proofAfterPlainSections && !page.proofAfterHowTo && proof}
+      {page.startsCookbook && !page.noProof && !page.proofAfterFeatures && !page.proofAfterPlainSections && !page.proofAfterHowTo && proof}
 
       {page.howTo && page.howTo.length > 0 && (
         <section aria-labelledby="howto-heading">
@@ -506,7 +517,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.startsCookbook && page.proofAfterHowTo && proof}
+      {page.startsCookbook && !page.noProof && page.proofAfterHowTo && proof}
 
       {page.giveWays && <GiveCookbookWays images={page.giveWaysImages} />}
 
@@ -516,7 +527,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.startsCookbook && page.proofAfterFeatures && proof}
+      {page.startsCookbook && !page.noProof && page.proofAfterFeatures && proof}
 
       {page.guideStepsAfterFeatures && guide}
 
@@ -628,7 +639,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         );
       })}
 
-      {page.startsCookbook && page.proofAfterPlainSections && proof}
+      {page.startsCookbook && !page.noProof && page.proofAfterPlainSections && proof}
 
       {page.otherWays && (
         <section aria-labelledby="other-ways-heading">

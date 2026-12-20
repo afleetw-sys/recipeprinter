@@ -128,6 +128,34 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     alt:
       "One saved PDF holding several printed recipes, a page each, open in a document viewer with the page thumbnails down the side.",
   },
+  // The real cookbook designer (/print, Studio unlocked, Bistro theme, full-
+  // page photos), captured from the app: a comparison shopper wants to see
+  // the software, not only the printed book. 4:3 so the hero shows it whole.
+  "cookbook-designer": {
+    src: "/images/cookbook-designer-spread.jpg",
+    width: 1920,
+    height: 1440,
+    alt:
+      "The RecipePrinter cookbook designer showing a Bruschetta recipe spread, with the photo on one page and the recipe on the other, beside the recipe list and theme choices.",
+  },
+  // The designer's Add recipes dialog over a cookbook in progress, captured
+  // from the app: link, app, photo and text imports beside the book.
+  "cookbook-imports": {
+    src: "/images/cookbook-imports-dialog.jpg",
+    width: 1725,
+    height: 1150,
+    alt:
+      "The Add recipes dialog open over a cookbook, offering a recipe link, apps, a photo or text, and working with Instagram, TikTok, Pinterest, Facebook, YouTube and any recipe site.",
+  },
+  // The designer's Customize theme panel beside a recipe spread, captured
+  // from the app: accent colour, layout, fonts and text size.
+  "cookbook-designer-themes": {
+    src: "/images/cookbook-designer-customize.jpg",
+    width: 1920,
+    height: 1440,
+    alt:
+      "The cookbook designer with the theme's accent color, recipe layout, fonts and text size open beside a Bruschetta recipe spread.",
+  },
   "addrecipes-cookbook": {
     src: "/images/cookbook-add-flat.jpg",
     width: 2400,

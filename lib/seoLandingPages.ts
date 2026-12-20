@@ -252,6 +252,9 @@ export type SeoLandingPage = {
   /** Leave out the "Why RecipePrinter" reasons and photo, keeping only the
       customer quote that follows them. */
   proofQuoteOnly?: boolean;
+  /** Leave out the whole proof section, reasons and customer quote both:
+      for a comparison page whose quote is about a different competitor. */
+  noProof?: boolean;
   /** Show the customer quote (or proof block) after the feature rows
       instead of before the how-to. */
   proofAfterFeatures?: boolean;
@@ -382,6 +385,12 @@ export type SeoLandingPage = {
    */
   comparison?: {
     competitor: string;
+    /** The table's heading. Defaults to "RecipePrinter and [competitor],
+        side by side". */
+    heading?: string;
+    /** Under the table, before the sources: our price in a line, what it
+        covers, and a paragraph on the competitor's own terms. */
+    priceNote?: { title: string; body: string; competitorNote?: string };
     /** When the competitor's site and pricing were last read. Rendered under
         the table beside `sources`. It records who the claims were checked
         against and when, the same way `copyReviewed` records a content pass,
@@ -397,6 +406,7 @@ export type SeoLandingPage = {
         thing readers skim past. Order them by what a visitor is deciding, not
         by where we look best. */
     groups: {
+      /** Empty for a table with no group labels. */
       title: string;
       /** `plain`: the row's values are facts, not answers to a yes-or-no
           question ("Nothing, any browser"), so they show without a tick. */
@@ -4862,132 +4872,98 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // A competitor search wants to try the thing now, like the other
     // alternative pages.
     startsCookbook: true,
+    // Lacey's quote is about Canva; the generic reasons repeat the table.
+    noProof: true,
     layout: "capture-first",
-    heroImage: "printed-cookbook",
+    heroImage: "cookbook-designer",
     importSubmitLabel: "Start a cookbook",
-    captureReassurance: `See your own recipes as cookbook pages, then design and download the book with Studio.`,
-    title: "CreateMyCookbook Alternative for Family Cookbooks | RecipePrinter",
+    importHint: "Preview your cookbook for free.",
+    title: "CreateMyCookbook Alternative: Features & Pricing | RecipePrinter",
     description:
-      `CreateMyCookbook charges for each printed copy. With RecipePrinter Studio you download a print-ready PDF you can print as often as you like, and nobody retypes a thing.`,
-    h1: "A CreateMyCookbook alternative that does the typing for you",
+      "Compare RecipePrinter and CreateMyCookbook. Automatically import your recipes, create a personalized cookbook and download a print-ready PDF with RecipePrinter.",
+    h1: "A CreateMyCookbook alternative",
     anchor: "CreateMyCookbook alternative",
     lede:
-      `Paste a link from any recipe site, Instagram or TikTok, or snap a photo of a handwritten card, and RecipePrinter lays the recipe out on the page, ready to edit. Pick a theme and it builds the cover, chapters and contents. With RecipePrinter Studio you download a print-ready file you can print anywhere.`,
+      "RecipePrinter automatically imports your recipes from websites, social media, handwritten cards and recipe apps, creating a cookbook you can personalize and print wherever you like.",
     featureSections: [
       {
-        heading: "Recipes go in without anyone typing them",
-        image: "handwritten-card",
+        heading: "Your recipes are already written",
+        image: "cookbook-imports",
         body:
-          "Typing is the slow part of a family cookbook. With RecipePrinter, you snap a photo of a handwritten card and it reads it while you wait, at no extra cost. A recipe from a website, Instagram, TikTok or Pinterest comes straight in from its link.",
-        afterBody: [
-          "Check each one against the original and change anything you want before it goes in the book. Every word is editable.",
-          "CreateMyCookbook's answer is WeTypeIt: its team types the recipes you photograph, usually within a few hours. The first 10 are free, then packs cost 60¢ to 79¢ a recipe.",
-        ],
-        links: [{ phrase: "handwritten card", href: "/handwritten-recipes-to-cookbook" }],
+          "Import recipes you've saved from websites, social media, recipe apps, photos and handwritten cards. RecipePrinter automatically turns them into editable recipes and creates your cookbook pages for you.",
       },
       {
-        heading: "A book that looks designed, not filled in",
-        image: "bound-cookbook",
+        heading: "A cookbook designed around your recipes",
+        image: "cookbook-designer-themes",
         body:
-          "Pick a theme and every page follows it: the cover, a chapter opener for each section, and a contents page numbered for you. Give a recipe a full-page photo beside it, or use your own design for the cover.",
-        afterBody:
-          "Move a recipe or a whole chapter and the page numbers keep up. You can edit on your phone or your computer.",
+          "Choose your favorite cookbook design, personalize your cover and organize your recipes into chapters. RecipePrinter takes care of the page layouts, table of contents and page numbering as your cookbook comes together.",
       },
       {
-        heading: "Print it anywhere, as often as you like",
-        image: "convert-to-pdf",
+        heading: "Make your cookbook once, print it anywhere",
+        image: "spiral-and-binder",
         body:
-          "Your download is a print-ready PDF sized for the binding you pick: a lay-flat spiral, a hardcover, or loose pages for a binder. Print a few copies at home, take it to a copy shop, or order bound copies from Lulu or Blurb.",
-        afterBody:
-          `Your cookbook stays saved, and you can download a new version with Studio as often as you like. Printing is paid to whoever prints it.`,
+          "Download your finished cookbook and print it at home, have it spiral-bound or order hardcover copies through an online printing service. Your PDF is yours to keep and print as often as you'd like.",
+        afterBody: "Read our cookbook printing guide.",
+        links: [{ phrase: "cookbook printing guide", href: "/how-to-print-a-cookbook" }],
       },
     ],
+    // Checked against createmycookbook.com 2026-12-19: no PDF, link or
+    // Paprika import is advertised anywhere on it (WeTypeIt types photos
+    // only), so those rows say "Not advertised".
     comparison: {
       competitor: "CreateMyCookbook",
+      heading: "RecipePrinter vs. CreateMyCookbook",
       checked: "December 2026",
       sources: [
         { href: "https://www.createmycookbook.com/books/pricing", label: "its pricing page" },
         { href: "https://www.createmycookbook.com/wetypeit", label: "its WeTypeIt page" },
         { href: "https://www.createmycookbook.com/shipping_policy", label: "its shipping policy" },
       ],
-      // Each row is a question a shopper is asking, and each cell answers it
-      // the way they'd want it answered: yes, no, a price or a number. A
-      // phrase like "Depends on format" answers nothing and still draws a tick.
       groups: [
         {
-          title: "Getting recipes in",
+          title: "",
           rows: [
-            { feature: "Import from a recipe link", us: true, them: false },
-            { feature: "Import from Instagram or TikTok", us: true, them: false },
-            { feature: "Photo of a handwritten card", us: "Read while you wait, included", them: "Their team types it: 10 free, then 60¢ to 79¢ each" },
-            { feature: "Relatives add their own recipes", us: false, them: true },
-          ],
-        },
-        {
-          title: "The book",
-          rows: [
-            { feature: "Cover, chapters, and contents", us: true, them: true },
-            { feature: "Recipe photos", us: "Full-page, beside the recipe", them: "Photo pages priced as color" },
-            { feature: "Binding", us: "Spiral, hardcover, or loose pages", them: "Softcover, spiral, hardcover, or binder" },
-            { feature: "Page size", us: "8.5 × 11 or 8 × 10 in", them: "7.75 × 9.75 or 5.5 × 8.5 in" },
-          ],
-        },
-        {
-          title: "What you pay",
-          rows: [
-            { feature: "Price", us: `Studio, ${STUDIO_MONTHLY_PRICE} a month, for the PDF; printing paid to your printer`, them: "From $19.95 per printed copy" },
-            { feature: "Recipes per book", us: "As many as you like, same Studio price", them: "Extra pages cost more on every copy" },
-            { feature: "Shipping", us: "Set by your printer", them: "Extra, by weight" },
-            { feature: "Book without the maker's logo", us: true, them: "25% extra" },
-          ],
-        },
-        {
-          title: "Printing and after",
-          rows: [
-            { feature: "A printed, bound book", us: "Order copies from Lulu or Blurb, or a copy shop", them: "They print and ship it" },
-            { feature: "Print-ready PDF", us: `Download it whenever you're ready`, them: "eCookbook for reading, $9.94" },
-            { feature: "Time to a printed book", us: "Today on your own printer; Lulu or Blurb add their print time and shipping", them: "3 to 7 business days for most bindings, plus shipping" },
-            { feature: `Edit any time`, us: true, them: true },
+            { feature: "Website and social media recipes", us: "Import directly from links", them: "Not advertised", plain: true },
+            { feature: "Recipes saved in Paprika", us: "Import your collection", them: "Not advertised", plain: true },
+            { feature: "Handwritten recipe cards and photos", us: "Automatic import, included with Studio", them: "10 free, then paid per recipe", plain: true },
+            { feature: "Recipes in PDFs", us: "Automatic import, included with Studio", them: "Not advertised", plain: true },
+            { feature: "Download your cookbook", us: "Print-ready PDF to keep", them: "Paid eCookbook for digital reading", plain: true },
+            { feature: "Printing your cookbook", us: "At home or through your preferred printer", them: "Printed and shipped to you", plain: true },
+            { feature: "Additional printed copies", us: "No additional RecipePrinter fees", them: "Pay per printed copy", plain: true },
           ],
         },
       ],
+      priceNote: {
+        title: `RecipePrinter Studio: ${STUDIO_MONTHLY_PRICE}/month`,
+        body: "Unlimited recipe imports, full cookbook customization and PDF downloads. Cancel once you've finished your cookbook.",
+        competitorNote:
+          "CreateMyCookbook offers a free designer, direct contributions from family members and printed books starting at $19.95 per copy. With RecipePrinter, printing costs are paid directly to your chosen printing service.",
+      },
     },
     faqHeading: "Questions about RecipePrinter and CreateMyCookbook",
     faqs: [
       {
-        question: "How do I choose between them?",
-        answer:
-          "Choose CreateMyCookbook if you want one service to print and ship the books, or relatives to type their own recipes in. Choose RecipePrinter if your recipes are on websites, in photos, and on handwritten cards and you'd rather not type them, or you want the print-ready file to print where you like.",
+        question: "How much does CreateMyCookbook cost compared to RecipePrinter?",
+        answer: `CreateMyCookbook offers a free designer, with printed books starting at $19.95 for softcover, $24.95 for spiral-bound and $39.95 for hardcover. Additional recipe imports and shipping may cost extra. RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} per month and includes unlimited recipe imports, cookbook customization and PDF downloads. You pay your chosen printing service directly.`,
       },
       {
-        question: "What does each one cost?",
-        answer: `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} a month, and you can preview your own cookbook pages before you subscribe. ${STUDIO_MONTHLY_PROMISE} Printing is separate: paper and ink at home, or a print service's price for a bound copy. CreateMyCookbook's designer is free, and each printed copy starts at $19.95 for a softcover, $24.95 for spiral, and $39.95 for a hardcover, more with extra or color pages, plus shipping. It discounts orders of 20 or more.`,
-      },
-      {
-        question: "Is it hard to get the book printed myself?",
-        answer:
-          "No. Choose where you'll print it, and RecipePrinter sizes the pages and cover for that printer. Lulu does coil-bound and hardcover books: you upload the file there, and they print, bind and ship it to you. For a simple copy, a home printer or a local copy shop works too.",
-        links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
+        question: "Can I try RecipePrinter before paying?",
+        answer: "Yes. You can import up to 10 recipes every 30 days and preview how they look in your cookbook for free.",
       },
       {
         question: "Does CreateMyCookbook give you a PDF?",
         answer:
-          "It sells an eCookbook, a PDF for reading on a phone, tablet or computer, for $9.94. It's made for reading. RecipePrinter's download is a print-ready PDF, sized for the printer and binding you choose.",
+          "CreateMyCookbook offers a downloadable eCookbook for digital reading. RecipePrinter Studio provides a print-ready PDF intended for printing at home or through your preferred printing service.",
       },
       {
-        question: "Can I change the book after I've paid?",
+        question: "Can family members contribute recipes?",
         answer:
-          "Yes, with both. With RecipePrinter Studio you can change the book and download a new version whenever you like. CreateMyCookbook lets you edit the book and order more copies for 90 days after an order.",
+          "Yes. Ask your family members to send photos, screenshots, links or written recipes, and RecipePrinter will automatically import them into your collection.",
       },
       {
-        question: "What about Heritage Cookbook?",
+        question: "Can I continue making changes after I cancel Studio?",
         answer:
-          "Heritage Cookbook is a separate company that works in a similar way: you build the book in its online designer, can invite contributors, and order printed copies. RecipePrinter is the better fit when your main job is bringing in recipes from links, photos, or handwritten cards before you build the cookbook.",
-      },
-      {
-        question: "Can I use my own cover or chapter page designs?",
-        answer:
-          "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
+          "Your recipes and cookbooks stay saved, and any PDFs you've downloaded are yours to keep. You can continue adding and editing recipes within the free plan's limits and resubscribe whenever you're ready to customize or download an updated cookbook.",
       },
     ],
     links: cookbookLinks("canva-cookbook-alternative", "cookbook-maker", "family-recipe-book", "handwritten-recipes-to-cookbook", "how-to-print-a-cookbook"),
