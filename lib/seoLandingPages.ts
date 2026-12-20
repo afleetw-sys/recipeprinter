@@ -4929,7 +4929,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
             { feature: "Website and social media recipes", us: "Automatic import from links", them: "Manual entry", plain: true },
             { feature: "Recipes saved in Paprika", us: "Import your entire collection", them: "Manual entry", plain: true },
             { feature: "Photos, handwritten recipes and PDFs", us: "Unlimited imports with Studio", them: "First 10 free, then pay per recipe", plain: true },
-            { feature: "Download your cookbook", us: "Print-ready PDF to keep", them: "Paid eCookbook for digital reading", plain: true },
+            { feature: "Download your cookbook", us: "Print-ready PDF with Studio", them: "Paid eCookbook for digital reading", plain: true },
             { feature: "Printing your cookbook", us: "At home or through your preferred printer", them: "Printed and shipped to you", plain: true },
             { feature: "Additional printed copies", us: "No additional RecipePrinter fees", them: "Pay per printed copy", plain: true },
           ],
