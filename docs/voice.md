@@ -11,7 +11,7 @@ How the app, the site and every error message talk.
   - Marketing pages get more personality than app UI, where labels stay plain. Use SEO keywords where they fit naturally, not in every heading.
 - **Errors: what happened, then what to do.** "We couldn't finish your cookbook PDF. Try again in a moment."
 - **Say what someone still has before what they could buy.**
-- **No exclamation marks, emoji or em dashes.** Buttons stay plain.
+- **No emoji or em dashes.** Buttons stay plain.
 - **Say "free" only where it's true.**
 
 ## Terms
