@@ -556,6 +556,12 @@ type EventProps = {
    *  entry point otherwise (e.g. "account_menu"). */
   paywall_viewed: {
     trigger: string;
+    /** The plans it showed (lib/upgradeOffer `paywallOffer`): a Studio funnel
+     *  starts from `studio` or `both`, a Pro one from `pro` or `both`. Not
+     *  sent before 2026-12-20. */
+    offered: "pro" | "studio" | "both";
+    /** The plan it opened on. */
+    start: "pro" | "studio";
     /** Print presses only: the lock that stopped the print (`card_size` is a
      *  4×6 card, `theme` a premium theme, `multi_recipe` more than one
      *  recipe), or `several` when more than one applied at once. */

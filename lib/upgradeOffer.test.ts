@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlanId, Place } from "@/lib/access/plans";
-import { headerUpgradeShown, plansOnOffer, upgradeOfferFor } from "@/lib/upgradeOffer";
+import { headerUpgradeShown, paywallOffer, plansOnOffer, upgradeOfferFor } from "@/lib/upgradeOffer";
 
 const PLANS: PlanId[] = ["free", "pro", "studio"];
 const BOUGHT: Place = { kind: "book", bought: true };
@@ -40,5 +40,31 @@ describe("plansOnOffer", () => {
       const plan = plansOnOffer(offer);
       expect(plan === "both" ? offer.plans.length > 1 : offer.plans.includes(plan), trigger).toBe(true);
     }
+  });
+});
+
+// `paywall_viewed` carries this so the Studio and Pro funnels each start from
+// the paywalls that showed their plan (scripts/pricing-report.mjs).
+describe("paywallOffer", () => {
+  it("puts every paywall in the funnel of each plan it can sell, opening on one of them", () => {
+    const triggers = ["topbar_button", "topbar_button_cookbook", "account_menu", "theme", "import_limit", "cookbook_design", "print_button"];
+    for (const current of ["free", "pro"] as const) {
+      for (const trigger of triggers) {
+        for (const inCookbook of [false, true]) {
+          const offer = upgradeOfferFor(trigger, current, inCookbook);
+          if (!offer) continue;
+          const { offered, start } = paywallOffer(offer);
+          const label = `${current} ${trigger} ${inCookbook ? "in a book" : ""}`;
+          expect(offer.plans.includes(start), label).toBe(true);
+          for (const plan of ["pro", "studio"] as const) {
+            const inFunnel = offered === plan || offered === "both";
+            expect(inFunnel, `${label}: ${plan}`).toBe(offer.plans.includes(plan));
+          }
+        }
+      }
+    }
+    // A Pro member is only ever sold Studio, so never counts in Pro's funnel.
+    expect(paywallOffer(upgradeOfferFor("topbar_button", "pro")!)).toEqual({ offered: "studio", start: "studio" });
+    expect(paywallOffer(upgradeOfferFor("topbar_button", "free")!)).toEqual({ offered: "both", start: "pro" });
   });
 });

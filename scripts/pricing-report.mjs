@@ -64,6 +64,22 @@ table(["Event", "Product", "Offering shown", "Events", "Revenue"], await hogql(`
   where ${inWindow} and event like 'rc_%' and ${NOT_PROMO}
   group by 1, 2, 3 order by 1, 4 desc limit 40`));
 
+console.log("\n## Funnel by plan (people)\n");
+// A paywall counts for a plan when it showed that plan, alone or beside the
+// other; `offered` is sent from 2026-12-20, so earlier paywalls count for
+// neither. The later steps name their plan in `plan` / `product`.
+const planSteps = (plan) => [
+  [`Saw ${plan === "studio" ? "Studio" : "Pro"} offered`, `event = 'paywall_viewed' and toString(properties.offered) in ('${plan}', 'both')`],
+  ["Pressed Continue on it", `event = 'pro_continue_clicked' and toString(properties.plan) = '${plan}'`],
+  ["Checkout opened", `event = 'purchase_started' and toString(properties.product) = '${plan}'`],
+  ["Paid (app's purchase_completed)", `event = 'purchase_completed' and toString(properties.product) = '${plan}'`],
+];
+for (const plan of ["studio", "pro"]) {
+  console.log(`### ${plan === "studio" ? "Studio" : "Pro"}\n`);
+  table(["", "People", "Before", "Events"], await Promise.all(planSteps(plan).map(([label, where]) => counts(label, where))));
+  console.log("");
+}
+
 console.log("\n## Plan chosen at Continue\n");
 table(["Plan", "Period", "Door led with", "Where", "People", "Presses"], await hogql(`
   select coalesce(toString(properties.plan), '(not sent)'), toString(properties.cycle),
