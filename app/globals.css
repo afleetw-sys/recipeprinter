@@ -4833,6 +4833,22 @@
     line-height: 1.1;
     letter-spacing: -0.025em;
   }
+  /* Christmas (lib/holidayGiftPanel.ts): the same panel and the same look,
+     with the holiday copy and the gift first (Amelia, 2026-12-19: a recoloured
+     panel looked out of place). Hidden unless the inline script has marked
+     <html>, so a stale page shows the everyday copy and never flashes. */
+  .rp-cookbook-offer .rp-cookbook-offer__holiday {
+    display: none;
+  }
+  html[data-holiday-gift] .rp-cookbook-offer .rp-cookbook-offer__holiday {
+    display: flex;
+  }
+  html[data-holiday-gift] .rp-cookbook-offer .rp-cookbook-offer__everyday {
+    display: none;
+  }
+  .rp-cookbook-offer__holiday .rp-cookbook-offer__title {
+    text-wrap: balance;
+  }
   /* A photograph of a printed book. On a phone it sits above the copy as a
      wide crop; desktop overrides the placement below. */
   .rp-cookbook-offer__peek {

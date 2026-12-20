@@ -8,6 +8,7 @@ import { isBlackFridayLive } from "@/lib/blackFriday";
 import { readCookPilotWasSignedIn } from "@/lib/cookPilotSession";
 import { GiftIcon, ICON_SIZE } from "@/components/icons";
 import { track } from "@/lib/analytics";
+import { holidayGiftPanelLive } from "@/lib/holidayGiftPanel";
 
 /**
  * The seasonal nudge under the front door: start the book now so it is done
@@ -42,16 +43,48 @@ export function HolidayCookbookBanner({
   /** Prefetches /print on first touch, same as the import panel. */
   onWarm?: () => void;
 }) {
+  // In the HTML only from builds made before Christmas is over; whether it
+  // shows is the `<html>` attribute (lib/holidayGiftPanel.ts), so a page
+  // served after the end shows the everyday copy instead.
+  const holiday = holidayGiftPanelLive();
   return (
     <section
-      aria-labelledby="rp-holiday-cookbook-heading"
       className="rp-cookbook-offer relative -mx-3 mt-cp-6 overflow-hidden lg:mx-0"
       onPointerDownCapture={onWarm}
       onFocusCapture={onWarm}
     >
-      <div className="rp-cookbook-offer__copy relative z-10 flex min-w-0 flex-col items-start gap-cp-4">
+      {holiday && (
+        <div className="rp-cookbook-offer__copy rp-cookbook-offer__holiday relative z-10 min-w-0 flex-col items-start gap-cp-4">
+          <div>
+            <h2 className="rp-cookbook-offer__title text-ink">Give the cookbook they&rsquo;ve been meaning to make</h2>
+            <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft [text-wrap:pretty]">
+              A last-minute gift that&rsquo;s ready tonight. Print it for under the tree or send it, and they&rsquo;ll turn the family&rsquo;s recipes into a beautiful book.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-cp-2">
+            <Link
+              href="/gift"
+              className="btn btn-primary"
+              onClick={() => track("gift_entry_clicked", { from: "home_banner_holiday" })}
+            >
+              <GiftIcon size={ICON_SIZE.md} />
+              Gift a cookbook
+            </Link>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={onStart}
+              disabled={busy}
+              aria-busy={busy || undefined}
+            >
+              Start your own
+            </button>
+          </div>
+        </div>
+      )}
+      <div className={`rp-cookbook-offer__copy relative z-10 flex min-w-0 flex-col items-start gap-cp-4${holiday ? " rp-cookbook-offer__everyday" : ""}`}>
         <div>
-          <h2 id="rp-holiday-cookbook-heading" className="rp-cookbook-offer__title text-ink">
+          <h2 className="rp-cookbook-offer__title text-ink">
             Make or gift a cookbook this holiday season
           </h2>
           <p className="mt-cp-3 text-cp-body-lg leading-relaxed text-ink-soft">

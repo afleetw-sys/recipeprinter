@@ -788,7 +788,7 @@ type EventProps = {
   // ---- Gifts (lib/gift.ts) ----------------------------------------------
   /** "Gift RecipePrinter" was pressed: where from. */
   gift_entry_clicked: {
-    from: "home_banner" | "profile_menu" | "seo_page" | "pricing" | "top_banner";
+    from: "home_banner" | "home_banner_holiday" | "profile_menu" | "seo_page" | "pricing" | "top_banner";
     /** seo_page only: the page's slug, and the gift path the link opens. */
     page?: string;
     to?: string;
