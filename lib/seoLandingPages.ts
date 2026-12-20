@@ -4895,7 +4895,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "A cookbook designed around your recipes",
-        image: "cookbook-designer-themes",
+        image: "cookbook-contents",
         body:
           "Choose your favorite cookbook design, personalize your cover and organize your recipes into chapters. RecipePrinter takes care of the page layouts, table of contents and page numbering as your cookbook comes together.",
       },

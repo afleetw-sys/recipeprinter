@@ -137,15 +137,6 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     alt:
       "The Add recipes dialog open over a cookbook, offering a recipe link, apps, a photo or text, and working with Instagram, TikTok, Pinterest, Facebook, YouTube and any recipe site.",
   },
-  // The designer's Customize theme panel beside a recipe spread, captured
-  // from the app: accent colour, layout, fonts and text size.
-  "cookbook-designer-themes": {
-    src: "/images/cookbook-designer-customize-clean.jpg",
-    width: 1920,
-    height: 1440,
-    alt:
-      "The cookbook designer with the theme's accent color, recipe layout, fonts and text size open beside a Bruschetta recipe spread.",
-  },
   "addrecipes-cookbook": {
     src: "/images/cookbook-add-flat.jpg",
     width: 2400,
