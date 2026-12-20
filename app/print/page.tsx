@@ -97,7 +97,7 @@ import { DeckPane, useChangeRecipeTip, useDeckModel, useDeckNavigation, usePageD
 import { ProjectUnavailable } from "@/app/print/features/gates";
 import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from "@/app/print/features/rail";
 import { AddRecipePane, useAddFlow, useImportGates, useSavedRecipesSource } from "@/app/print/features/add";
-import { BuyBookOnce, ImportLimitDialogs, ProUpgradePane, useArrivalPass, useBookPlace, useFreeWays, usePastBookMaker, useProCheckout, useProUpgrade, useStudioGate, StudioFieldGateProvider } from "@/app/print/features/upgrade";
+import { ImportLimitDialogs, ProUpgradePane, useArrivalPass, useBookPlace, useFreeWays, usePastBookMaker, useProCheckout, useProUpgrade, useStudioGate, StudioFieldGateProvider } from "@/app/print/features/upgrade";
 import { useOrganizeMode, useOrganizeReplace } from "@/app/print/features/organize";
 
 
@@ -1046,8 +1046,9 @@ function PrintPage() {
    * How many recipes a cookbook holds, at the top of the page rail, above Add
    * recipes. There is no separate name for the book here: its title is the one
    * on its cover, edited on the page itself. Whether it's saved is said in the
-   * header, beside Buy & download, the same as for recipe cards
-   * (`renderSaveControl`).
+   * middle of the header with the project's name, the same as for recipe
+   * cards (`renderProjectCenter`). A book that can still be bought once
+   * offers it in the Studio dialogs, not here.
    */
   const bookStatusLine = (source: "rail" | "pages") => (
     <div className="recipe-page-rail__book">
@@ -1068,7 +1069,6 @@ function PrintPage() {
             Buy now
           </button>
         ) : null}
-        {bookRoom === null && cookbookLocked && bookDownloadOffer === "book_or_studio" ? <BuyBookOnce price={cookbookPrice} busy={cookbookPurchaseBusy} onBuy={() => buyCookbookAndStay(source)} startedThisBook={place.kind === "book" && Boolean(place.grandfathered) && !place.pending} /> : null}
       </p>
     </div>
   );
@@ -1135,7 +1135,7 @@ function PrintPage() {
   // in a cookbook there's nothing behind this trigger and it stays hidden.
   const hasPrintSettingsFields =
     !projectMeta.meta.cookbookMode && (hasRecipeBackSide || cardSize === "card-6x4");
-  const { signInIntro, renderProUpgradeButton, renderSaveControl, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, currentPlan: planOf(owned), place, saleLive, openProUpgradeDialog });
+  const { signInIntro, renderProUpgradeButton, renderProjectCenter, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, currentPlan: planOf(owned), place, saleLive, openProUpgradeDialog });
 
 
   // "New cookbook" was chosen back in the library. Honour it here, on arrival —
@@ -1435,7 +1435,7 @@ function PrintPage() {
     >
       {measurers}
       {bookOpening && <PrintLoadingScreen over {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />}
-      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderSaveControl, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted: access.can({ kind: "unlimited_imports" }), downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", hasGiftCredit, handleDownloadCards, handleNavigateHome }} />
+      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted: access.can({ kind: "unlimited_imports" }), downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", hasGiftCredit, handleDownloadCards, handleNavigateHome }} />
 
       {/* Print preview / printed content */}
     <>
