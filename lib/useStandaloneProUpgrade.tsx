@@ -15,7 +15,7 @@ import type { ProBillingCycle } from "@/lib/proProduct";
 import { loadRecipePrinterCustomerInfo, ownershipFromCustomerInfo } from "@/lib/recipePrinterPurchases";
 import { planOf } from "@/lib/access/plans";
 import { STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
-import { isGeneralUpgradeTrigger, upgradeOfferFor, type PaidPlan } from "@/lib/upgradeOffer";
+import { isGeneralUpgradeTrigger, paywallOffer, upgradeOfferFor, type PaidPlan } from "@/lib/upgradeOffer";
 import { useProPurchase } from "@/lib/useProPurchase";
 
 /**
@@ -159,7 +159,10 @@ export function useStandaloneProUpgrade(
     }
     setChoice(picked ?? null);
     // Coming back to finish a sign-in is not another look at the paywall.
-    if (!signInFor) track("paywall_viewed", { trigger });
+    // It opens on the plan the page picked, when this door sells it.
+    const shown: { plans: readonly PaidPlan[]; start: PaidPlan } = sells ?? { plans: ["pro"], start: "pro" };
+    const start = picked && shown.plans.includes(picked.plan) ? picked.plan : shown.start;
+    if (!signInFor) track("paywall_viewed", { trigger, ...paywallOffer({ plans: shown.plans, start }) });
     setOpen(true);
   }, [trigger, signInFor, signInPlan, current]);
   // Studio chosen on a page whose own door offers a Pro member nothing:

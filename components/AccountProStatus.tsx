@@ -11,7 +11,7 @@ import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { PRO_BENEFITS, STUDIO_BENEFITS } from "@/lib/planBenefits";
 import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
 import { FreePlanSummary, PlanHeading } from "@/components/AccountPlanCard";
-import { isGeneralUpgradeTrigger, upgradeOfferFor } from "@/lib/upgradeOffer";
+import { isGeneralUpgradeTrigger, paywallOffer, upgradeOfferFor } from "@/lib/upgradeOffer";
 import { planOf } from "@/lib/access/plans";
 import { AccountCookbookPurchases } from "@/components/AccountCookbookPurchases";
 import { AccountGiftPurchases } from "@/components/AccountGiftPurchases";
@@ -196,6 +196,9 @@ export function AccountProStatus({ user }: { user: User }) {
   const [dialog, setDialog] = useState<"upgrade" | "resubscribe" | null>(null);
   const currentPlan = planOf(ownershipFromCustomerInfo(effectiveProInfo.customerInfo));
   const upgradeOffer = upgradeOfferFor("account_menu", currentPlan);
+  /** What `paywall_viewed` says this menu's upgrade dialog shows. A Studio
+      member, offered nothing, has no button that sends it. */
+  const accountPaywall = { trigger: "account_menu", ...paywallOffer(upgradeOffer ?? { plans: ["pro"], start: "pro" }) };
   /** A subscription, rather than access given some other way (a gift, a
       promotion, an early buyer's lifetime grant), which has no billing. */
   const subscribed = proDetails.cycle !== null;
@@ -287,7 +290,7 @@ export function AccountProStatus({ user }: { user: User }) {
                       className="btn btn-primary btn-compact"
                       disabled={openingPortal || proBusy}
                       onClick={() => {
-                        track("paywall_viewed", { trigger: "account_menu" });
+                        track("paywall_viewed", accountPaywall);
                         setDialog("upgrade");
                       }}
                     >
@@ -339,7 +342,7 @@ export function AccountProStatus({ user }: { user: User }) {
                       className={`btn btn-compact ${proEndsFarOff ? "btn-primary" : "btn-secondary"}`}
                       disabled={proBusy}
                       onClick={() => {
-                        track("paywall_viewed", { trigger: "account_menu" });
+                        track("paywall_viewed", accountPaywall);
                         setDialog("upgrade");
                       }}
                     >
@@ -412,7 +415,7 @@ export function AccountProStatus({ user }: { user: User }) {
           <FreePlanSummary
             busy={proBusy}
             onUpgrade={() => {
-              track("paywall_viewed", { trigger: "account_menu" });
+              track("paywall_viewed", accountPaywall);
               setDialog("upgrade");
             }}
           />
