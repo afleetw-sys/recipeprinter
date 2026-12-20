@@ -62,7 +62,7 @@ export type SeoProofKind =
 export type ComparisonValue = boolean | string;
 
 /** The glyphs a cookbook guide card can wear. */
-export type CookbookGuideIcon = "book" | "users" | "pencil" | "apps" | "print";
+export type CookbookGuideIcon = "book" | "users" | "pencil" | "apps" | "print" | "gift" | "swap";
 
 export type SeoLandingPage = {
   slug: string;
@@ -430,9 +430,13 @@ export type SeoLandingPage = {
       Only /cookbook-maker, the hub for the cookbook pages, has one. */
   cookbookGuides?: {
     heading: string;
-    /** `icon` names the glyph on the guide's card (see GUIDE_ICONS in
-        app/[slug]/page.tsx). */
-    items: { slug: CookbookSlug; description: string; icon?: CookbookGuideIcon }[];
+    /** The guides in groups by what the visitor is doing: making, giving,
+        printing or comparing. `icon` names the glyph on each guide's card
+        (see GUIDE_ICONS in app/[slug]/page.tsx). */
+    groups: {
+      title: string;
+      items: { slug: CookbookSlug; description: string; icon?: CookbookGuideIcon }[];
+    }[];
   };
   links: { href: string; label: string }[];
 };
@@ -3038,13 +3042,42 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // visitor here most likely needs; the rest are a link away from these.
     cookbookGuides: {
       heading: "Cookbook guides",
-      items: [
-        { slug: "make-your-own-cookbook", description: "Pick the recipes, plan the chapters and finish the book, step by step.", icon: "book" },
-        { slug: "family-recipe-book", description: "Gather recipes from relatives and keep their notes and handwriting with them.", icon: "users" },
-        { slug: "handwritten-recipes-to-cookbook", description: "Photograph a stack of handwritten cards and make them into one book.", icon: "pencil" },
-        { slug: "paprika-to-cookbook", description: "Open your Paprika export and sort those recipes into chapters.", icon: "apps" },
-        { slug: "how-to-print-a-cookbook", description: "Print at home, at a copy shop, or with Lulu or Blurb.", icon: "print" },
-        { slug: "printable-cookbook-pdf", description: "Download the finished book as a PDF and print it wherever you like.", icon: "book" },
+      // Grouped by what the visitor is doing (2026-12-19), and limited to the
+      // cookbook pages with search demand or purchases in Search Console and
+      // PostHog. Recipe cards, binders and digitizing are not cookbook jobs and
+      // stay in "More ways" below.
+      groups: [
+        {
+          title: "Make your cookbook",
+          items: [
+            { slug: "make-your-own-cookbook", description: "Pick the recipes, plan the chapters and finish the book, step by step.", icon: "book" },
+            { slug: "family-recipe-book", description: "Gather recipes from relatives and keep their notes and handwriting with them.", icon: "users" },
+            { slug: "handwritten-recipes-to-cookbook", description: "Photograph a stack of handwritten cards and make them into one book.", icon: "pencil" },
+            { slug: "paprika-to-cookbook", description: "Open your Paprika export and sort those recipes into chapters.", icon: "apps" },
+          ],
+        },
+        {
+          title: "Give it as a gift",
+          items: [
+            { slug: "recipe-book-gift", description: "A personalized recipe book for parents, friends, a first home or a wedding.", icon: "gift" },
+            { slug: "christmas-recipe-book", description: "Turn your holiday favorites into a cookbook to give this Christmas.", icon: "gift" },
+            { slug: "bridal-shower-recipe-book", description: "Turn the recipe cards guests bring into a book for the couple.", icon: "gift" },
+          ],
+        },
+        {
+          title: "Print your cookbook",
+          items: [
+            { slug: "how-to-print-a-cookbook", description: "Print at home, at a copy shop, or with Lulu or Blurb.", icon: "print" },
+            { slug: "printable-cookbook-pdf", description: "Download the finished book as a PDF and print it wherever you like.", icon: "book" },
+          ],
+        },
+        {
+          title: "Compare cookbook makers",
+          items: [
+            { slug: "createmycookbook-alternative", description: "Download a PDF you can print as often as you like, instead of paying per printed copy.", icon: "swap" },
+            { slug: "canva-cookbook-alternative", description: "Skip filling in every page by hand: your recipes come in already laid out.", icon: "swap" },
+          ],
+        },
       ],
     },
     howToHeading: "How the cookbook maker works",

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppsIcon, ArrowRightIcon, BookIcon, GlobeIcon, ICON_SIZE, PencilIcon, PrintIcon, StorefrontIcon, UsersIcon } from "@/components/icons";
+import { AppsIcon, ArrowRightIcon, BookIcon, GiftIcon, GlobeIcon, ICON_SIZE, PencilIcon, PrintIcon, StorefrontIcon, SwapIcon, UsersIcon } from "@/components/icons";
 import { OverviewGrid } from "@/components/seo/OverviewGrid";
 import { Fragment, type ReactNode } from "react";
 import {
@@ -75,6 +75,8 @@ const GUIDE_ICONS: Record<CookbookGuideIcon, typeof BookIcon> = {
   pencil: PencilIcon,
   apps: AppsIcon,
   print: PrintIcon,
+  gift: GiftIcon,
+  swap: SwapIcon,
 };
 
 const ICON_CARD_ICONS: Record<IconCardIcon, typeof BookIcon> = {
@@ -686,32 +688,40 @@ export default async function SeoLandingPage({ params }: PageProps) {
               The link text names each page well enough there. */}
           {/* Each guide is a card with its own icon, so the list reads as pages
               to open and doesn't blend into the FAQ's text boxes above it. On a
-              phone the description drops out to keep five guides short. */}
-          <ul className="mt-cp-4 grid gap-cp-3 sm:grid-cols-2">
-            {page.cookbookGuides.items.map((item) => {
-              const Icon = item.icon ? GUIDE_ICONS[item.icon] : BookIcon;
-              return (
-                <li key={item.slug} className="flex sm:odd:last:col-span-2">
-                  <Link
-                    href={`/${item.slug}`}
-                    className="group flex w-full items-center gap-cp-4 rounded-xl border border-line bg-card p-cp-3 transition-colors hover:border-line-strong sm:p-cp-4"
-                  >
-                    <span
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--cp-accent-soft)] text-[var(--cp-selected-text)]"
-                      aria-hidden
-                    >
-                      <Icon size={22} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-cp-body font-bold leading-snug text-ink">{COOKBOOK_LINK_TEXT[item.slug]}</span>
-                      <span className="mt-cp-1 hidden text-cp-small leading-relaxed text-ink-soft sm:block">{item.description}</span>
-                    </span>
-                    <ArrowRightIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft transition-colors group-hover:text-ink" aria-hidden />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+              phone the description drops out to keep the list short. */}
+          {/* One group per job: making, giving, printing, comparing. */}
+          <div className="mt-cp-4 flex flex-col gap-cp-6">
+            {page.cookbookGuides.groups.map((group) => (
+              <div key={group.title}>
+                <h3 className="text-cp-body font-extrabold">{group.title}</h3>
+                <ul className="mt-cp-3 grid gap-cp-3 sm:grid-cols-2">
+                  {group.items.map((item) => {
+                    const Icon = item.icon ? GUIDE_ICONS[item.icon] : BookIcon;
+                    return (
+                      <li key={item.slug} className="flex sm:odd:last:col-span-2">
+                        <Link
+                          href={`/${item.slug}`}
+                          className="group flex w-full items-center gap-cp-4 rounded-xl border border-line bg-card p-cp-3 transition-colors hover:border-line-strong sm:p-cp-4"
+                        >
+                          <span
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--cp-accent-soft)] text-[var(--cp-selected-text)]"
+                            aria-hidden
+                          >
+                            <Icon size={22} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-cp-body font-bold leading-snug text-ink">{COOKBOOK_LINK_TEXT[item.slug]}</span>
+                            <span className="mt-cp-1 hidden text-cp-small leading-relaxed text-ink-soft sm:block">{item.description}</span>
+                          </span>
+                          <ArrowRightIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft transition-colors group-hover:text-ink" aria-hidden />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
         </section>
       )}
 
