@@ -62,7 +62,6 @@ export type SeoProofKind =
 export type ComparisonValue = boolean | string;
 
 /** The glyphs a cookbook guide card can wear. */
-export type CookbookGuideIcon = "book" | "users" | "pencil" | "apps" | "print";
 
 export type SeoLandingPage = {
   slug: string;
@@ -430,9 +429,12 @@ export type SeoLandingPage = {
       Only /cookbook-maker, the hub for the cookbook pages, has one. */
   cookbookGuides?: {
     heading: string;
-    /** `icon` names the glyph on the guide's card (see GUIDE_ICONS in
-        app/[slug]/page.tsx). */
-    items: { slug: CookbookSlug; description: string; icon?: CookbookGuideIcon }[];
+    /** Plain text links in groups by what the visitor is doing: making,
+        giving, printing or comparing. `label` is the link's own words here. */
+    groups: {
+      title: string;
+      items: { slug: CookbookSlug; label: string }[];
+    }[];
   };
   links: { href: string; label: string }[];
 };
@@ -453,7 +455,6 @@ export const COOKBOOK_LINK_TEXT = {
   "handwritten-recipes-to-cookbook": "Turn handwritten recipes into a cookbook",
   "digitize-recipe-cards": "Digitize recipe cards",
   "preserve-family-recipes": "Preserve family recipes",
-  "homemade-cookbook-gift": "Make a homemade cookbook gift",
   "recipe-book-gift": "Recipe book gift ideas",
   "christmas-recipe-book": "Make a Christmas recipe book",
   "bridal-shower-recipe-book": "Bridal shower recipe book",
@@ -2989,7 +2990,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Yes. Your recipes and cookbooks stay saved even after you cancel Studio. You can continue adding and editing recipes and resubscribe when you're ready to customize or download your updated cookbook.",
       },
     ],
-    links: cookbookLinks("cookbook-maker", "family-recipe-book", "handwritten-recipes-to-cookbook", "homemade-cookbook-gift", "how-to-print-a-cookbook", "printable-cookbook-pdf"),
+    links: cookbookLinks("cookbook-maker", "family-recipe-book", "handwritten-recipes-to-cookbook", "recipe-book-gift", "how-to-print-a-cookbook", "printable-cookbook-pdf"),
   },
   {
     slug: "cookbook-maker",
@@ -3039,13 +3040,42 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     // visitor here most likely needs; the rest are a link away from these.
     cookbookGuides: {
       heading: "Cookbook guides",
-      items: [
-        { slug: "make-your-own-cookbook", description: "Pick the recipes, plan the chapters and finish the book, step by step.", icon: "book" },
-        { slug: "family-recipe-book", description: "Gather recipes from relatives and keep their notes and handwriting with them.", icon: "users" },
-        { slug: "handwritten-recipes-to-cookbook", description: "Photograph a stack of handwritten cards and make them into one book.", icon: "pencil" },
-        { slug: "paprika-to-cookbook", description: "Open your Paprika export and sort those recipes into chapters.", icon: "apps" },
-        { slug: "how-to-print-a-cookbook", description: "Print at home, at a copy shop, or with Lulu or Blurb.", icon: "print" },
-        { slug: "printable-cookbook-pdf", description: "Download the finished book as a PDF and print it wherever you like.", icon: "book" },
+      // Grouped by what the visitor is doing (2026-12-19), and limited to the
+      // cookbook pages with search demand or purchases in Search Console and
+      // PostHog. Recipe cards, binders and digitizing are not cookbook jobs and
+      // stay in "More ways" below.
+      groups: [
+        {
+          title: "Making a cookbook",
+          items: [
+            { slug: "make-your-own-cookbook", label: "Make your own cookbook" },
+            { slug: "family-recipe-book", label: "Create a family cookbook" },
+            { slug: "handwritten-recipes-to-cookbook", label: "Turn handwritten recipes into a cookbook" },
+            { slug: "paprika-to-cookbook", label: "Make a cookbook from Paprika" },
+          ],
+        },
+        {
+          title: "Cookbooks as gifts",
+          items: [
+            { slug: "recipe-book-gift", label: "Recipe book gift ideas" },
+            { slug: "christmas-recipe-book", label: "Christmas recipe books" },
+            { slug: "bridal-shower-recipe-book", label: "Bridal shower recipe books" },
+          ],
+        },
+        {
+          title: "Printing your cookbook",
+          items: [
+            { slug: "how-to-print-a-cookbook", label: "How to print a cookbook" },
+            { slug: "printable-cookbook-pdf", label: "Printable cookbook PDFs" },
+          ],
+        },
+        {
+          title: "Compare cookbook makers",
+          items: [
+            { slug: "createmycookbook-alternative", label: "CreateMyCookbook alternative" },
+            { slug: "canva-cookbook-alternative", label: "Canva alternative" },
+          ],
+        },
       ],
     },
     howToHeading: "How the cookbook maker works",
@@ -3301,7 +3331,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Your cookbook stays saved in RecipePrinter. You can come back whenever you'd like to add recipes or make changes and download a new version with Studio.",
       },
     ],
-    links: cookbookLinks("printable-cookbook-pdf", "cookbook-maker", "make-your-own-cookbook", "family-recipe-book", "homemade-cookbook-gift"),
+    links: cookbookLinks("printable-cookbook-pdf", "cookbook-maker", "make-your-own-cookbook", "family-recipe-book", "recipe-book-gift"),
   },
   {
     slug: "printable-cookbook-pdf",
@@ -3389,7 +3419,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         image: "binder-dedication",
         body:
           "Print it at home and you can have the book the same day. A local print shop may be just as quick, so ask when you drop off the file. That makes it a good fit for a last-minute gift.",
-        links: [{ phrase: "last-minute gift", href: "/homemade-cookbook-gift" }],
+        links: [{ phrase: "last-minute gift", href: "/recipe-book-gift" }],
       },
     ],
     faqHeading: "Questions about printable cookbook PDFs",
@@ -3699,159 +3729,6 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
   },
   {
-    slug: "homemade-cookbook-gift",
-    contentUpdated: "2026-12-02",
-    copyReviewed: "2026-10-06",
-    imagesReviewed: "2026-10-06",
-    primaryKeyword: "homemade cookbook gift",
-    secondaryKeywords: [
-      "DIY cookbook gift",
-      "personalized cookbook gift",
-      "make a cookbook as a gift",
-      "recipe book gift",
-    ],
-    shortLabel: "A cookbook gift",
-    intent: "Preservation and Gift SEO",
-    startsCookbook: true,
-    layout: "capture-first",
-    // Not `bound-cookbook`, which opens /cookbook-maker: the cover, titled for
-    // one family, is the gift.
-    heroImage: "cookbook-cover-wide",
-    heroImageAlt: "A printed homemade cookbook titled Our Family Cookbook, ready to give as a gift.",
-    importSubmitLabel: "Start a cookbook",
-    title: "Homemade Cookbook Gift | Make a Personalized Recipe Book",
-    description:
-      "Turn family recipes, handwritten cards, and favorite dishes into a personalized cookbook gift you can edit, print at home, or download as a PDF.",
-    h1: "Make a homemade cookbook as a gift",
-    lede:
-      "Collect family recipes, handwritten cards, and favorite dishes, then turn them into a personalized cookbook gift you can edit, print at home, or send to a professional printer.",
-    howToHeading: "How to make a personalized cookbook gift",
-    howTo: [
-      {
-        name: "Start a cookbook",
-        text: "Open a new cookbook. The cover, contents, and page numbers are set up for you.",
-      },
-      {
-        name: "Add the family recipes",
-        text: "Add handwritten recipe cards, links, screenshots, or pasted text. Each one becomes a recipe you can edit.",
-      },
-      {
-        name: "Make it personal",
-        text: "Sort recipes into chapters, then add a cover photo, a dedication, and notes for the person receiving it.",
-      },
-      {
-        name: "Print the gift",
-        text: "Download the PDF to print at home or send to a print shop for binding.",
-      },
-    ],
-    howToAfter: {
-      text: "Short on time? Give them the cookbook to make themselves, with a printable gift card.",
-      links: [{ phrase: "Give them the cookbook to make themselves", href: "/gift" }],
-    },
-    featureSections: [
-      {
-        heading: "Make a cookbook gift from family recipes",
-        image: "handwritten-card",
-        body:
-          "The most personal cookbook gifts are built from recipes that already mean something: a parent's favorite dinner, a grandparent's handwritten recipe, or the dish everyone asks for at holidays. Bringing those recipes together turns the gift into something useful as well as personal.",
-      },
-      {
-        heading: "Combine handwritten recipes and online favorites",
-        image: "addrecipes-cookbook",
-        body:
-          "Recipes don't need to begin in the same format. Photograph an index card, paste a recipe link, upload a screenshot, or add recipe text manually. RecipePrinter turns those different sources into editable recipes so the finished cookbook feels consistent.",
-        afterBody:
-          "Review difficult handwriting and imported measurements before adding each recipe to the book.",
-      },
-      {
-        heading: "Ideas for making the cookbook feel personal",
-        image: "dedication-page",
-        body:
-          "Organize chapters around the person receiving the gift instead of following a traditional cookbook. You might group recipes by family member, holidays, childhood favorites, weeknight dinners, or desserts everyone requests.",
-        afterBody:
-          "A dedication, family notes, photos, and recipe names can make the book feel more personal without turning it into a scrapbook.",
-      },
-      {
-        heading: "Plan around the date",
-        body:
-          "Start a few weeks before you need it. Collecting recipes from relatives usually takes the longest, and a print shop needs time to print, bind, and ship the book, so check their turnaround before you set a deadline.",
-        afterBody:
-          "If time runs short, print a copy at home for the day and order the bound version after.",
-      },
-      {
-        // Not `bound-cookbook`: the hero already shows that photo.
-        heading: "Keep changing it, download a fresh copy",
-        image: "printed-cookbook",
-        body:
-          `RecipePrinter Studio lets you download the PDF, and every change is saved: add recipes, fix mistakes, and rearrange chapters whenever you like, then download an updated copy.`,
-      },
-    ],
-    faqHeading: "Homemade cookbook gift questions",
-    faqs: [
-      {
-        question: "What recipes should go in a cookbook gift?",
-        answer:
-          "Choose recipes connected to the person receiving it: dishes they request, family favorites, meals tied to holidays or traditions, and recipes from people they care about. A smaller focused collection can feel more personal than a large generic cookbook.",
-      },
-      {
-        question: "Can I use handwritten recipe cards?",
-        answer:
-          "Yes. Photograph or scan handwritten recipe cards, then check the ingredients and instructions RecipePrinter types up before adding the recipe to the cookbook.",
-        links: [
-          { href: "/handwritten-recipes-to-cookbook", label: "Turn handwritten recipes into a cookbook" },
-        ],
-      },
-      {
-        question: "Can I add a cover and dedication?",
-        answer:
-          "Yes. Cookbooks can include a customizable cover and opening dedication, along with chapter pages and recipe notes.",
-      },
-      {
-        question: "Can I print the cookbook gift myself?",
-        answer:
-          "Yes. Print it at home, or send it to a print service that binds it and ships it to you. RecipePrinter makes the files; it doesn't print or ship books itself. A copy for each person on your list costs only the printing.",
-      },
-      {
-        question: "When should I start making a cookbook gift?",
-        answer:
-          "A few weeks ahead is comfortable. Gathering recipes from family takes the most time, and a print shop needs time to print, bind, and ship, so check their turnaround before the date.",
-      },
-      {
-        question: "How do I collect recipes from family?",
-        answer:
-          "Ask for photos of handwritten cards, screenshots, or links to the recipes they make most, and add them as they arrive. You don't need everything before you start.",
-      },
-      {
-        question: "Can I keep editing before I give it?",
-        answer:
-          "Yes. It stays saved, so you can keep adding recipes until you're ready to give it, and download an updated copy with Studio as often as you like.",
-      },
-      {
-        question: "How much does a homemade cookbook cost?",
-        answer:
-          `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing and binding at a print shop are separate.`,
-      },
-      {
-        question: "Can I make the cookbook as a Christmas or holiday gift?",
-        answer:
-          "Yes. The finished cookbook downloads as a PDF, so you can print it at home or send it to a printer whenever you're ready.",
-        links: [{ href: "/christmas-recipe-book", label: "Christmas recipe book ideas" }],
-      },
-      {
-        question: "Can I make a cookbook gift for Mom or Grandma?",
-        answer:
-          "Yes. Family recipes, handwritten cards, and favorite dishes can all be combined into a cookbook built around one person or one side of the family.",
-        links: [{ href: "/family-recipe-book", label: "Create a family recipe book" }],
-      },
-      {
-        question: "Can I use my own cover or chapter page designs?",
-        answer:
-          "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
-      },
-    ],
-    links: [...cookbookLinks("recipe-book-gift", "christmas-recipe-book", "bridal-shower-recipe-book", "family-recipe-book", "cookbook-maker", "how-to-print-a-cookbook"), { href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
-  },
-  {
     slug: "recipe-book-gift",
     contentUpdated: "2026-12-15",
     copyReviewed: "2026-10-02",
@@ -3861,13 +3738,17 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       "personalized recipe book gift",
       "cookbook gift",
       "custom recipe book gift",
+      // From /homemade-cookbook-gift, folded in here 2026-12-19: Google
+      // ranked the two pages for the same gift searches.
+      "homemade cookbook gift",
+      "DIY cookbook gift",
     ],
     shortLabel: "A recipe book gift",
     intent: "Preservation and Gift SEO",
     startsCookbook: true,
     layout: "capture-first",
-    // Not `cookbook-cover` (/homemade-cookbook-gift) or `printed-cookbook`
-    // (/make-your-own-cookbook): the dedication is what makes it a gift.
+    // Not `printed-cookbook` (/make-your-own-cookbook): the dedication is
+    // what makes it a gift.
     heroImage: "dedication-page",
     heroImageAlt: "A printed recipe book open to its dedication page, made as a gift.",
     importSubmitLabel: "Start a cookbook",
@@ -3944,7 +3825,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         question: "Can I collect recipes from other people?",
         answer:
           "Absolutely! Ask friends and family to send you recipe links, photos, screenshots or handwritten recipes. They don't need a RecipePrinter account or have to type anything into a template.",
-        links: [{ href: "/family-recipe-book", label: "Create a family recipe book" }],
+        links: [
+          { href: "/family-recipe-book", label: "Create a family recipe book" },
+          { href: "/handwritten-recipes-to-cookbook", label: "Turn handwritten recipes into a cookbook" },
+        ],
       },
       {
         question: "How much does it cost to make a personalized recipe book?",
@@ -3955,6 +3839,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         question: "How long does it take to make a recipe book?",
         answer:
           "RecipePrinter handles the recipe formatting and page layouts automatically, so you can spend your time choosing recipes and personalizing your book. Smaller cookbooks can be created in a single sitting, depending on how much customization you'd like to do.",
+      },
+      {
+        question: "When should I start making a cookbook gift?",
+        answer:
+          "A few weeks ahead is comfortable. Gathering recipes from family usually takes the longest, and a print shop needs time to print, bind and ship, so check their turnaround before the date. If time runs short, print a copy at home for the day and order the bound version after.",
       },
       {
         question: "Where can I get my recipe book printed?",
@@ -3974,7 +3863,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         links: [{ href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
       },
     ],
-    links: [...cookbookLinks("homemade-cookbook-gift", "christmas-recipe-book", "bridal-shower-recipe-book", "family-recipe-book", "cookbook-maker"), { href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
+    links: [...cookbookLinks("christmas-recipe-book", "bridal-shower-recipe-book", "family-recipe-book", "cookbook-maker"), { href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
   },
   {
     slug: "christmas-recipe-book",
@@ -4079,7 +3968,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         links: [{ href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
       },
     ],
-    links: [...cookbookLinks("homemade-cookbook-gift", "recipe-book-gift", "family-recipe-book", "cookbook-maker", "how-to-print-a-cookbook"), { href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
+    links: [...cookbookLinks("recipe-book-gift", "family-recipe-book", "cookbook-maker", "how-to-print-a-cookbook"), { href: "/gift-for-someone-who-loves-to-cook", label: "Gift for someone who loves to cook" }],
   },
   {
     slug: "bridal-shower-recipe-book",
@@ -4213,11 +4102,11 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
       },
     ],
-    links: cookbookLinks("recipe-book-gift", "homemade-cookbook-gift", "handwritten-recipes-to-cookbook", "digitize-recipe-cards", "cookbook-maker"),
+    links: cookbookLinks("recipe-book-gift", "handwritten-recipes-to-cookbook", "digitize-recipe-cards", "cookbook-maker"),
   },
   {
     // Giving RecipePrinter itself (a gift card), not making a cookbook as a
-    // gift (/homemade-cookbook-gift) or ideas for one (/recipe-book-gift).
+    // gift (/recipe-book-gift).
     // The head searches ("gift for mom who loves to cook") belong to big
     // publishers' gift guides; this page wins on the angle none of them
     // has, the cook's own recipes, and on "cookbook gift card", which almost
@@ -4344,7 +4233,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     links: [
       { href: "/gift", label: "Gift RecipePrinter" },
       { href: "/redeem", label: "Redeem a gift card" },
-      ...cookbookLinks("recipe-book-gift", "homemade-cookbook-gift", "family-recipe-book"),
+      ...cookbookLinks("recipe-book-gift", "family-recipe-book"),
     ],
   },
   {
