@@ -176,7 +176,9 @@ export function ComparisonTable({
             </tr>
           </thead>
           {groups.map((group, groupIndex) => (
-            <tbody key={group.title}>
+            <tbody key={group.title || groupIndex}>
+              {/* A table with one unlabelled group (title "") has no label row. */}
+              {group.title && (
               <tr>
                 {/* No wrapping: the label runs on over the empty cells beside
                     it rather than breaking onto two lines. On a phone it is
@@ -198,6 +200,7 @@ export function ComparisonTable({
                 <td className={ours} aria-hidden />
                 <td aria-hidden />
               </tr>
+              )}
               {group.rows.map((row) => (
                 <tr key={row.feature} className="border-t border-line">
                   <th
