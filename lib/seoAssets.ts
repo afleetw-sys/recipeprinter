@@ -140,7 +140,7 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
   // The designer's Customize theme panel beside a recipe spread, captured
   // from the app: accent colour, layout, fonts and text size.
   "cookbook-designer-themes": {
-    src: "/images/cookbook-designer-customize.jpg",
+    src: "/images/cookbook-designer-customize-clean.jpg",
     width: 1920,
     height: 1440,
     alt:
