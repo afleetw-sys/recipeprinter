@@ -10,13 +10,13 @@ import { usePartnerMenuRow } from "@/lib/partnerMenu";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { PRO_BENEFITS, STUDIO_BENEFITS } from "@/lib/planBenefits";
 import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
-import { FreePlanSummary, PlanHeading } from "@/components/AccountPlanCard";
+import { PlanHeading, RecipeImportsCard } from "@/components/AccountPlanCard";
 import { isGeneralUpgradeTrigger, paywallOffer, upgradeOfferFor } from "@/lib/upgradeOffer";
 import { planOf } from "@/lib/access/plans";
 import { AccountCookbookPurchases } from "@/components/AccountCookbookPurchases";
 import { AccountGiftPurchases } from "@/components/AccountGiftPurchases";
 import { AccountAvailableGifts } from "@/components/AccountAvailableGifts";
-import { AccountExtraImports } from "@/components/AccountExtraImports";
+import { AccountSavedExtraImports } from "@/components/AccountExtraImports";
 import { useImportPackPurchase } from "@/lib/useImportPackPurchase";
 import { track } from "@/lib/analytics";
 import {
@@ -406,7 +406,9 @@ export function AccountProStatus({ user }: { user: User }) {
             their cookbooks (Amelia, 2026-11-30); "Plans & purchases" as a free
             plan isn't a purchase (2026-12-10). */}
         <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plans &amp; purchases</h2>
-        <PlanHeading />
+        {/* The Plan heading only over a plan card: Free has none, just the
+            Recipe imports card (Amelia, 2026-12-21). */}
+        {proDetails.active && !proInfoLoading && <PlanHeading />}
         {proInfoLoading ? (
           <p className="rounded-xl border border-line bg-card p-cp-4 text-cp-small text-ink-soft sm:p-cp-5">Loading…</p>
         ) : effectiveProInfo.source === "none" && effectiveProInfo.stale ? (
@@ -424,9 +426,12 @@ export function AccountProStatus({ user }: { user: User }) {
             </button>
           </div>
         ) : proDetails.active ? (
-          paidPlanCard()
+          <>
+            {paidPlanCard()}
+            <AccountSavedExtraImports />
+          </>
         ) : (
-          <FreePlanSummary
+          <RecipeImportsCard
             busy={proBusy}
             importPack={importPack}
             onUpgrade={() => {
@@ -435,7 +440,6 @@ export function AccountProStatus({ user }: { user: User }) {
             }}
           />
         )}
-        {!proInfoLoading && <AccountExtraImports onPaidPlan={proDetails.active} />}
         {proMessage && <p className="mt-1 text-cp-small text-ink-soft">{proMessage}</p>}
         <AccountAvailableGifts uid={uid} />
         <AccountCookbookPurchases uid={uid} onlyIfBought />

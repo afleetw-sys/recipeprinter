@@ -7,8 +7,8 @@ import { useImportUsage } from "@/lib/useImportUsage";
  * This 30 days' free imports. The count is CookPilot's, not this browser's.
  * Renders nothing while the allowance isn't live.
  *
- * - `inline`: straight into Settings' Free plan card (Amelia, 2026-12-10): a
- *   "Recipe imports" line with the count beside it, the bar, the reset date.
+ * - `inline`: straight into Settings' Recipe imports card, under its heading
+ *   (Amelia, 2026-12-21): "10 of 10 used, resets Jan 9", then the bar.
  * - otherwise inset in its own box under the allowance line (the Free plan
  *   card before Studio, `AccountProStatus`).
  */
@@ -41,13 +41,15 @@ export function AccountImportAllowanceUsage({ inline = false }: { inline?: boole
 
   if (inline) {
     return (
-      <div>
-        <p className="flex items-baseline justify-between gap-cp-3 text-cp-small">
-          <span className="font-bold text-ink">Recipe imports</span>
-          <span className="text-ink-soft">{usage ? `${used} of ${limit} used` : "None used yet"}</span>
+      <div data-import-allowance="">
+        <p className="text-cp-small text-ink">
+          {!usage
+            ? "None used yet"
+            : usage.nextFreeAt !== null
+              ? `${used} of ${limit} used, resets ${formatImportReturnDate(usage.nextFreeAt)}`
+              : `${used} of ${limit} used`}
         </p>
         {bar}
-        {resets}
       </div>
     );
   }

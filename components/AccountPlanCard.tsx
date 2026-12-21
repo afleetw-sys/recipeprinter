@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 import { AccountImportAllowanceUsage } from "@/components/AccountImportAllowanceUsage";
+import { rememberedExtraImports, subscribeImportUsage } from "@/lib/importMeter";
 import type { ImportPackOffer } from "@/lib/useImportPackPurchase";
 
+const NO_EXTRA = { left: 0, onAccount: false };
+
 /**
- * Settings' Plan section with Studio live (Amelia, 2026-12-10): the plan
- * you're on, in one compact card, and how to manage it. Comparing plans is
+ * Settings' Plan section with Studio live (Amelia, 2026-12-10): a paid plan
+ * in one compact card, and how to manage it. Comparing plans is
  * /pricing's job, a link beside the heading, so Settings never turns into a
  * second pricing page.
  */
@@ -25,56 +29,72 @@ export function PlanHeading({ level = 3 }: { level?: 2 | 3 }) {
   );
 }
 
-/** The Free plan: its name, Upgrade, and the import meter with its reset
-    date, all in the one card. No "Your plan" badge or tagline: the whole
-    card is their plan, and Settings isn't for selling (Amelia, 2026-12-10). */
-export function FreePlanSummary({
+/**
+ * Settings on the Free plan (Amelia, 2026-12-21): no Plan card, one card
+ * about the thing Free limits. The meter, any bought imports, and the two
+ * ways past it: Upgrade, which answers the meter with unlimited imports, and a
+ * pack. Pro stays the primary button. Compare plans is the quieter link
+ * beside them.
+ */
+export function RecipeImportsCard({
   onUpgrade,
   busy = false,
   importPack,
+  level = 3,
 }: {
   onUpgrade: () => void;
   busy?: boolean;
-  /** Extra imports, bought once (docs/import-packs.md): on the Free plan
-      whether or not the free ones are used up (Amelia, 2026-12-21). */
+  /** The pack (docs/import-packs.md). Signed out there's none: buying needs
+      an account, and Upgrade already asks for one. */
   importPack?: ImportPackOffer;
+  level?: 2 | 3;
 }) {
+  const extra = useSyncExternalStore(subscribeImportUsage, rememberedExtraImports, () => NO_EXTRA);
+  const Heading = level === 2 ? "h2" : "h3";
   return (
-    <div className="flex flex-col gap-cp-3 rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
-      <div className="flex items-center justify-between gap-cp-3">
-        <p className="text-cp-body font-extrabold text-ink">Free</p>
-        <button type="button" className="btn btn-primary btn-compact shrink-0" disabled={busy} onClick={onUpgrade}>
-          Upgrade
-        </button>
+    <div className="flex flex-col gap-cp-3 rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5" data-recipe-imports="">
+      <Heading className={`${level === 2 ? "text-cp-h2" : "text-cp-body"} font-extrabold text-ink`}>Recipe imports</Heading>
+      <div className="flex flex-col gap-cp-1">
+        <AccountImportAllowanceUsage inline />
+        {extra.left > 0 && (
+          <p className="text-cp-small text-ink" data-extra-imports="">
+            {extra.left} extra {extra.left === 1 ? "import" : "imports"}
+          </p>
+        )}
       </div>
-      <AccountImportAllowanceUsage inline />
-      {importPack && <ImportPackLine offer={importPack} disabled={busy} />}
-    </div>
-  );
-}
-
-/** "Get 25 more imports" under the free count: a link, then what it is. */
-function ImportPackLine({ offer, disabled }: { offer: ImportPackOffer; disabled: boolean }) {
-  if (offer.pending) {
-    return (
-      <p className="text-cp-small text-ink-soft" role="status" data-import-pack="">
-        Your {offer.imports} extra imports are on their way.
-      </p>
-    );
-  }
-  return (
-    <div className="flex flex-col items-start" data-import-pack="">
-      {/* The ghost's own padding is pulled back so the words line up with
-          the count above; the tap area stays. */}
-      <button
-        type="button"
-        className="btn btn-ghost btn-ghost--accent btn-compact -ml-cp-3"
-        disabled={disabled || offer.busy}
-        onClick={offer.onBuy}
-      >
-        Get {offer.imports} more imports for {offer.price}
-      </button>
-      <p className="text-cp-label text-ink-soft">One-time purchase. Used after your free imports, and they never expire.</p>
+      <div className="flex flex-col gap-cp-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <button type="button" className="btn btn-primary btn-compact" disabled={busy} onClick={onUpgrade}>
+          Upgrade for unlimited imports
+        </button>
+        {importPack && !importPack.pending && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-compact"
+            disabled={busy || importPack.busy}
+            onClick={importPack.onBuy}
+            data-import-pack=""
+          >
+            Buy {importPack.imports} imports
+          </button>
+        )}
+        <Link
+          href="/pricing"
+          className="self-center text-cp-small font-semibold text-ink underline underline-offset-2 hover:text-accent-ink sm:ml-cp-2"
+        >
+          Compare plans
+        </Link>
+      </div>
+      {importPack &&
+        (importPack.pending ? (
+          <p className="text-cp-small text-ink-soft" role="status" data-import-pack="">
+            Your {importPack.imports} extra imports are on their way.
+          </p>
+        ) : (
+          <p className="text-cp-label text-ink-soft">
+            {importPack.imports} imports for {importPack.price}, one-time. Used after your free imports, and they never
+            expire.
+          </p>
+        ))}
     </div>
   );
 }

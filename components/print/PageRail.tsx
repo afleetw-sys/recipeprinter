@@ -843,10 +843,10 @@ export function PageRail(props: PageRailProps) {
                    the only one without it and sat a size larger than Save and
                    Print for no visible reason. */
                 /* In a cookbook this is the page's first job (a book is built by
-                   filling it), so it wears the primary's lighter shade, top
-                   left where the eye starts. */
+                   filling it), so it wears the ink primary, top left where the
+                   eye starts. */
                 className={`btn btn-compact recipe-page-rail__add-main ${
-                  projectMeta.meta.cookbookMode ? "btn-primary-soft recipe-page-rail__add-main--paired" : "btn-neutral"
+                  projectMeta.meta.cookbookMode ? "btn-primary recipe-page-rail__add-main--paired" : "btn-neutral"
                 }`}
                 onClick={() => {
                   setAddMenuOpen(false);
