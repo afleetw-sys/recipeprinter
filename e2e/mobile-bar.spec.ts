@@ -122,7 +122,9 @@ test("a phone offers a page's own settings only when the desktop panel does", as
   await page.goto("/print");
   await closeCookbookWalkthrough(page);
   await expect(page.locator(".recipe-config-panel").filter({ visible: true })).toBeVisible();
-  const desktopHasPageTab = (await page.locator(".recipe-config-panel__tabs").filter({ visible: true }).count()) > 0;
+  // A Page tab, not any tab bar: Recipe design's Appearance / Layout aren't one.
+  const desktopHasPageTab =
+    (await page.locator(".recipe-config-panel__tabs").getByRole("button", { name: "Page", exact: true }).filter({ visible: true }).count()) > 0;
 
   await page.setViewportSize({ width: 390, height: 800 });
   const tiles = page.locator('.recipe-mobile-toolbar__btn[aria-haspopup="dialog"]').filter({ visible: true });
