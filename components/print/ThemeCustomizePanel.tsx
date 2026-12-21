@@ -247,8 +247,10 @@ export function ThemeCustomizePanel({
           (Amelia, 2026-12-10). Moving it starts over: every size fine-tuned
           below goes back to Default, and text, photo and art each sit the
           same number of steps from Normal as Size does. */}
+      {/* "Recipe size", not "Size": under Paper, a bare "Size" read as the
+          paper's. This one is how big the recipe sits on it. */}
       <StepSizeControl
-        label="Size"
+        label="Recipe size"
         steps={FONT_SCALES}
         labels={FONT_SCALE_LABELS}
         value={fontScale}

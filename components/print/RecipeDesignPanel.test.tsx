@@ -182,9 +182,9 @@ describe("Recipe design panel", () => {
 
   it("puts a card's print size first in Layout, and no crown on the whole panel", () => {
     renderPanel({ cookbookMode: false, customizeProMarked: true });
-    expect(screen.queryByText("Print size")).toBeNull();
+    expect(document.querySelector(".print-format-toggle")).toBeNull();
     expect(document.querySelector(".recipe-design-panel__header .pro-badge")).toBeNull();
     fireEvent.click(tab("Layout"));
-    expect(screen.getByText("Print size")).toBeTruthy();
+    expect(document.querySelector(".print-format-toggle")).toBeTruthy();
   });
 });
