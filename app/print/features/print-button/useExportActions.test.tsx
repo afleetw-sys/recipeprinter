@@ -70,7 +70,7 @@ describe("downloading a cookbook", () => {
         revenueCatUserId: null,
         browserHasPro: false,
         offerNextRecipe: vi.fn(),
-        printBlocked: false,
+        printBusy: false,
         sheets: [],
         cookbookAccessReady: async () => true,
         cookbookProjectId: "book-1",

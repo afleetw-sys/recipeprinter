@@ -518,7 +518,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
             id: "link-shown",
             label: "Show the link on the page",
             checked: Boolean(recipe.sourceUrl) && recipeLinkOn(showSourceUrl, true, placement),
-            disabled: !recipe.sourceUrl,
+            needs: recipe.sourceUrl ? undefined : { fieldId: "link", message: "Add the recipe's link above, then it can show on the page." },
             // Choosing what the book already does drops the override, so the
             // recipe follows the book again (as the toolbar's toggle does).
             onChange: (shown) =>
