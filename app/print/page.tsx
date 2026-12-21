@@ -286,7 +286,7 @@ function PrintPage() {
   // Where saving stands: its status, the open-by-link outcome and the refs
   // the save write runs across awaits on (app/print/state/bookSession.ts).
   const {
-    setSaveStatus,
+    saveStatus, setSaveStatus,
     projectLoading,
     projectAccess,
     lastSavedFingerprintRef,
@@ -671,7 +671,7 @@ function PrintPage() {
       {
         saveInFlight: saveInFlightRef.current,
         saveQueued: queuedSaveRef.current !== null,
-        lastSavedFingerprint: lastSavedFingerprintRef.current,
+        lastSavedFingerprint: lastSavedFingerprintRef.current, refusedAsOutOfDate: saveStatus === "conflict",
       },
       () => printProjectFingerprint(items, projectMeta.meta, currentLayoutSettings()),
     );

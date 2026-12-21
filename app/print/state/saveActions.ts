@@ -8,13 +8,15 @@
  */
 import { useRef } from "react";
 import { materializeProjectPhotos, watchPhotoUploads } from "@/lib/photoStorage";
-import { savePrintProject, assemblePrintProject, projectContentFromMeta, type PrintLayoutSettings, loadPrintProjectHead, PrintProjectConflictError } from "@/lib/printProjects";
+import { savePrintProject, assemblePrintProject, projectContentFromMeta, type PrintLayoutSettings, loadPrintProjectHead, PrintProjectConflictError, loadPrintProject, metaFromProject } from "@/lib/printProjects";
+import { buildSections, normalizeProjectMeta, type ProjectMeta } from "@/lib/project";
 import { adoptAnonymousProject, readAdoptionManifest } from "@/lib/anonymousProjectAdoption";
 import { forgetCookbookPurchaseAfterSignIn } from "@/lib/purchaseAfterSignIn";
 import { forgetWorkingBase, rememberWorkingBase } from "@/lib/workingBase";
 import { track } from "@/lib/analytics";
 import { noteBookSave } from "@/lib/perfTelemetry";
-import type { PrintProject, Section } from "@/types/recipe";
+import type { PrintProject, QueueItem, Section } from "@/types/recipe";
+import { bookFromBaseline, combineConflictingBooks, type BookState } from "@/lib/book/conflictMerge";
 import { type PendingSave } from "@/lib/printSave";
 import { writeProject as runSaveWrite } from "@/lib/printSaveWrite";
 import { PROJECT_SIZE_WARNING_BYTES } from "@/lib/projectCapacity";
@@ -67,11 +69,21 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
     const projectId = idOverride ?? identity.saveTargetFor(cookbookProjectId);
     // A cookbook is kept even before its first recipe (lib/printAutosave).
     if (!hasSomethingToSave({ itemCount: items.length, cookbook: cookbookMode })) return null;
+    return projectFromBook({ items, meta: projectMeta.meta, layout: currentLayoutSettings(), sections }, projectId, identity.revision());
+  }
+  /** A book as a document to write: what the page holds (`currentProject`),
+      or a book combined after "Newer version found" (`combineWithNewerVersion`). */
+  function projectFromBook(
+    book: { items: QueueItem[]; meta: ProjectMeta; layout: PrintLayoutSettings; sections: Section[] },
+    projectId: string,
+    revision: number,
+  ): PrintProject {
+    const { items, meta, sections } = book;
     // Cover, front matter, kind and the book's own settings all come from the
     // working copy's metadata, and a book set aside still counts as a book on
     // the way through — see `projectContentFromMeta`, which the device shelf
     // and the PDF export read too.
-    const fromMeta = projectContentFromMeta(projectMeta.meta, currentLayoutSettings());
+    const fromMeta = projectContentFromMeta(meta, book.layout);
     // A name the cook typed outranks any we would derive — the same first rule
     // `projectDisplayTitle` applies to the device shelf. Without this the
     // rename lived only in session metadata: the library went on showing the
@@ -80,7 +92,7 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
     // and ends in a plain label, an account save takes the first recipe's title
     // as it is and ends in a dated one.
     const defaultTitle =
-      projectMeta.meta.projectTitle?.trim() ||
+      meta.projectTitle?.trim() ||
       fromMeta.cover?.title ||
       items.find((item) => item.recipe)?.recipe?.title ||
       `Recipe cards — ${new Date().toLocaleDateString()}`;
@@ -92,10 +104,10 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       // earlier project, the account copy has to go to that same document or
       // the library gains the duplicate the shelf just avoided.
       id: projectId,
-      ownerUid: cookPilotUser.uid,
+      ownerUid: cookPilotUser!.uid,
       title: defaultTitle,
       sections,
-      revision: identity.revision(),
+      revision,
     });
   }
   /**
@@ -289,11 +301,80 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
       adoptionOverwriteApprovedRef.current = false;
     }
   }
+  /**
+   * "Newer version found", answered by combining: this tab's changes and the
+   * other tab's or device's, when they don't touch the same thing
+   * (lib/book/conflictMerge). The combined book is written against the
+   * revision just read, then opened, so the page shows both sides' recipes.
+   *
+   * Production, 2026-12-20: a cook kept importing into the refused tab while
+   * their other tab saved. Both of the prompt's answers threw one tab's
+   * recipes away. Now only a real clash asks.
+   *
+   * Only for a book this tab has saved or opened (it needs that baseline to
+   * tell the two sides' changes apart) and is attached to. A conflict raised
+   * while adopting a signed-out book still asks, as before.
+   */
+  async function combineWithNewerVersion(): Promise<
+    | { kind: "combined"; fromHere: number; fromThere: number }
+    | { kind: "clash"; onlyHere: number; onlyThere: number; clashes: number }
+    | { kind: "unavailable" }
+  > {
+    if (!cookPilotUser || !conflictProjectId || !items) return { kind: "unavailable" };
+    if (identity.attachedId() !== conflictProjectId) return { kind: "unavailable" };
+    // Imported with the page, not on demand: a conflict often comes with a
+    // poor connection, and the answer must not wait on fetching code.
+    const base = bookFromBaseline(lastSavedFingerprintRef.current);
+    if (!base) return { kind: "unavailable" };
+    const uid = cookPilotUser.uid;
+    const remote = await loadPrintProject(uid, conflictProjectId);
+    if (!remote) return { kind: "unavailable" };
+    const layout = currentLayoutSettings();
+    const outcome = combineConflictingBooks({
+      base,
+      here: { items, meta: projectMeta.meta, layout: layout as unknown as Record<string, unknown> },
+      there: bookStateFromProject(remote, layout),
+    });
+    if (outcome.kind === "clash") {
+      console.warn("RecipePrinter: both versions changed", outcome.clashes);
+      return { kind: "clash", onlyHere: outcome.onlyHere, onlyThere: outcome.onlyThere, clashes: outcome.clashes.length };
+    }
+    const book = outcome.book;
+    const project = projectFromBook(
+      { items: book.items, meta: book.meta, layout: book.layout as unknown as PrintLayoutSettings, sections: buildSections(book.items, book.meta) },
+      conflictProjectId,
+      Number(remote.revision ?? 0),
+    );
+    // Photos added here may still be on this device only.
+    const { photos } = await materializeProjectPhotos(project);
+    await savePrintProject({ ...project, ...photos });
+    return { kind: "combined", fromHere: outcome.fromHere, fromThere: outcome.fromThere };
+  }
   function handleRetrySave() {
     if (saveStatus !== "conflict") {
       void handleSaveProject();
       return;
     }
+    void answerConflict();
+  }
+  async function answerConflict() {
+    setSaveStatus("saving");
+    let combine: Awaited<ReturnType<typeof combineWithNewerVersion>> = { kind: "unavailable" };
+    try {
+      combine = await combineWithNewerVersion();
+    } catch (error) {
+      // A third save landing meanwhile, a read that failed: ask instead.
+      console.warn("RecipePrinter: could not combine the two versions", error);
+    }
+    const recipeCount = items?.length ?? 0;
+    if (combine.kind === "combined" && conflictProjectId) {
+      track("project_conflict_resolved", { answer: "combined", fromHere: combine.fromHere, fromThere: combine.fromThere, recipeCount });
+      // The account now holds both sides; open it rather than this tab's half.
+      forgetWorkingBase();
+      window.location.assign(`/print?project=${encodeURIComponent(conflictProjectId)}`);
+      return;
+    }
+    setSaveStatus("conflict");
     // Never forked, cookbook or recipe cards.
     //
     // The fallback here used to be "save your current edits as a copy", which
@@ -310,6 +391,15 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
         cookbookMode ? "This cookbook" : "This project"
       } was updated in another tab. Choose OK to load that version, or Cancel to keep the edits in front of you and overwrite it.`,
     );
+    // What the answer throws away, so a lost-work answer shows up in the
+    // reliability report (`null`: the two versions couldn't be compared).
+    const clash = combine.kind === "clash" ? combine : null;
+    track("project_conflict_resolved", {
+      answer: loadNewer ? "load_newer" : "overwrite",
+      discarded: clash ? (loadNewer ? clash.onlyHere : clash.onlyThere) : null,
+      clashes: clash?.clashes ?? null,
+      recipeCount,
+    });
     if (loadNewer && conflictProjectId) {
       forgetWorkingBase(); // the edits are declined: don't reopen them (refusedLocalCopy)
       window.location.assign(`/print?project=${encodeURIComponent(conflictProjectId)}`);
@@ -319,4 +409,36 @@ export function useSaveActions({ fontScale, photoScale, cookPilotUser, cookbookP
   }
 
   return { currentLayoutSettings, handleSaveProject, handleRetrySave, cancelSaveAfterLogin };
+}
+
+const LAYOUT_KEYS = [
+  "cardSize",
+  "template",
+  "doubleSided",
+  "showPhoto",
+  "showSourceUrl",
+  "showDescription",
+  "showCutLines",
+  "fontScale",
+  "photoScale",
+  "themeLooks",
+] as const satisfies ReadonlyArray<keyof PrintLayoutSettings>;
+
+/**
+ * A saved document as the page would hold it after opening it: the same
+ * `metaFromProject` and normalising the open path uses (app/print/state/
+ * openProject.ts), and the layout half of its settings, which a save writes
+ * under the same names (`projectContentFromMeta`). Only the keys the page's
+ * layout has are read, so a key added to one and not the other shows up as a
+ * clash, never as a silent overwrite.
+ */
+function bookStateFromProject(project: PrintProject, pageLayout: PrintLayoutSettings): BookState {
+  const settings = project.settings as unknown as Record<string, unknown>;
+  const layout: Record<string, unknown> = {};
+  for (const key of new Set<string>([...LAYOUT_KEYS, ...Object.keys(pageLayout)])) layout[key] = settings[key];
+  return {
+    items: project.sections.flatMap((section) => section.items),
+    meta: normalizeProjectMeta(metaFromProject(project)),
+    layout,
+  };
 }
