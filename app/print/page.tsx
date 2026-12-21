@@ -733,7 +733,8 @@ function PrintPage() {
 
   const pickTemplate = useFreeThemeOnOpen({
     template,
-    setTemplate,
+    // A theme picked keeps the book's layout (lib/themeLooks `carryLayout`).
+    setTemplate: bookSettings.chooseTemplate,
     status: customerInfoStatus,
     unlocked: canUse(owned, { kind: "theme", template }, ON_CARDS),
     cookbookMode,
