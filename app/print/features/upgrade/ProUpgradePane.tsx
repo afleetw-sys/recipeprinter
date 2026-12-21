@@ -1,15 +1,19 @@
 "use client";
 
 /**
- * The Pro upgrade dialog (the `upgrade` feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3); calls no hooks.
+ * The Pro upgrade dialog (the `upgrade` feature, docs/print-architecture.md). Moved out of the print page's JSX unchanged (A-3).
+ * Owns the import pack it offers at the import limit (lib/useImportPackPurchase.ts), so the page holds none of it.
  */
 import { forgetProUpgradeIntent } from "@/lib/proUpgradeIntent";
 import dynamic from "next/dynamic";
 import { User } from "firebase/auth";
 import { ProUpgradeCopy, type ProFreeWay } from "@/lib/proUpgradeCopy";
-import { Dispatch, SetStateAction } from "react";
+import { Dispatch, SetStateAction, useCallback } from "react";
 import { ProBillingCycle } from "@/lib/proProduct";
-import { usePageDialogsStore } from "@/app/print/state/stores";
+import { usePageDialogsStore, useToastStore } from "@/app/print/state/stores";
+import { useImportPackPurchase } from "@/lib/useImportPackPurchase";
+import { offersImportPack } from "@/lib/importPackProduct";
+import { useVisitorPrices } from "@/lib/visitorCurrency";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
 import type { PlanChoice } from "@/lib/useProPurchase";
 
@@ -43,6 +47,17 @@ export interface ProUpgradePaneProps {
 export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, proUpgradeDialogCopy, setShowProUpgradeDialog, handleProSignInRequired, continueProCheckout, proUpgradeTrigger, takeFreeWay, upgradePlan, upgradeOffer, upgradeGeneral, switchToStudio, studioAddonOffered = false }: ProUpgradePaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { proSignInCycle } = usePageDialogsStore();
+  const { showToast, showErrorToast } = useToastStore();
+  const closeDialog = useCallback(() => setShowProUpgradeDialog(false), [setShowProUpgradeDialog]);
+  const { importPack: packPrice } = useVisitorPrices();
+  const importPack = useImportPackPurchase({
+    user: cookPilotUser,
+    trigger: proUpgradeTrigger,
+    price: packPrice,
+    onDone: closeDialog,
+    notify: showToast,
+    notifyError: showErrorToast,
+  });
   return (
     <>
       {showProUpgradeDialog && (
@@ -68,6 +83,7 @@ export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, p
           // Shown only while Studio is the plan selected (a Pro member).
           onSwitchPlan={upgradeOffer.plans.includes("studio") ? switchToStudio : undefined}
           onAddStudio={studioAddonOffered ? () => continueProCheckout("monthly", proUpgradeTrigger, "studio_addon") : undefined}
+          importPack={offersImportPack(proUpgradeTrigger, upgradeOffer.plans) ? importPack : undefined}
         />
       )}
     </>

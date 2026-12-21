@@ -17,6 +17,9 @@ import { planOf } from "@/lib/access/plans";
 import { STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
 import { isGeneralUpgradeTrigger, paywallOffer, upgradeOfferFor, type PaidPlan } from "@/lib/upgradeOffer";
 import { useProPurchase } from "@/lib/useProPurchase";
+import { useImportPackPurchase } from "@/lib/useImportPackPurchase";
+import { offersImportPack } from "@/lib/importPackProduct";
+import { useVisitorPrices } from "@/lib/visitorCurrency";
 
 /**
  * The Pro upgrade dialog for a page that has no editor of its own — the home
@@ -74,6 +77,19 @@ export function useStandaloneProUpgrade(
   const [pendingPlan, setPendingPlan] = useState<PaidPlan>("pro");
   const [proMessage, setProMessage] = useState<string | null>(null);
   const [proJustActivated, setProJustActivated] = useState(false);
+
+  // Out of free imports, a pack under Pro (docs/import-packs.md). Its notes go
+  // where checkout's do, at the foot of the page.
+  const closeDialog = useCallback(() => setOpen(false), []);
+  const { importPack: packPrice } = useVisitorPrices();
+  const importPack = useImportPackPurchase({
+    user,
+    trigger,
+    price: packPrice,
+    onDone: closeDialog,
+    notify: setProMessage,
+    notifyError: setProMessage,
+  });
 
   const { proBusy, purchaseProAndContinue } = useProPurchase({
     customerInfo,
@@ -136,7 +152,7 @@ export function useStandaloneProUpgrade(
       }
       setOpen(false);
       if (outcome === "purchased" || outcome === "already-active") setProJustActivated(true);
-    }, { plan: pendingPlan });
+    }, { plan: pendingPlan, trigger });
     // `purchaseProAndContinue` is rebuilt every render; the values it reads are
     // this effect's own dependencies.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -162,7 +178,13 @@ export function useStandaloneProUpgrade(
     // It opens on the plan the page picked, when this door sells it.
     const shown: { plans: readonly PaidPlan[]; start: PaidPlan } = sells ?? { plans: ["pro"], start: "pro" };
     const start = picked && shown.plans.includes(picked.plan) ? picked.plan : shown.start;
-    if (!signInFor) track("paywall_viewed", { trigger, ...paywallOffer({ plans: shown.plans, start }) });
+    if (!signInFor) {
+      track("paywall_viewed", {
+        trigger,
+        ...paywallOffer({ plans: shown.plans, start }),
+        ...(offersImportPack(trigger, shown.plans) ? { packOffered: true as const } : {}),
+      });
+    }
     setOpen(true);
   }, [trigger, signInFor, signInPlan, current]);
   // Studio chosen on a page whose own door offers a Pro member nothing:
@@ -187,6 +209,7 @@ export function useStandaloneProUpgrade(
         setOpen(false);
       }}
       offer={offer}
+      importPack={offersImportPack(trigger, offer.plans) ? importPack : undefined}
       initialCycle={choice?.cycle}
       general={isGeneralUpgradeTrigger(trigger)}
       onSignInRequired={(cycle, plan) => rememberProUpgradeIntent(trigger, cycle, plan)}

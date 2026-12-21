@@ -16,6 +16,7 @@ import { planOf } from "@/lib/access/plans";
 import { AccountCookbookPurchases } from "@/components/AccountCookbookPurchases";
 import { AccountGiftPurchases } from "@/components/AccountGiftPurchases";
 import { AccountAvailableGifts } from "@/components/AccountAvailableGifts";
+import { AccountExtraImports } from "@/components/AccountExtraImports";
 import { track } from "@/lib/analytics";
 import {
   hasProEntitlement,
@@ -420,6 +421,7 @@ export function AccountProStatus({ user }: { user: User }) {
             }}
           />
         )}
+        {!proInfoLoading && <AccountExtraImports onPaidPlan={proDetails.active} />}
         {proMessage && <p className="mt-1 text-cp-small text-ink-soft">{proMessage}</p>}
         <AccountAvailableGifts uid={uid} />
         <AccountCookbookPurchases uid={uid} onlyIfBought />

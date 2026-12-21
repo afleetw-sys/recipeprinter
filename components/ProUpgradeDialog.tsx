@@ -27,6 +27,7 @@ import { BOOK_OR_STUDIO_CARDS, STUDIO_ADDON_CARDS, studioAddonTitle, GENERAL_UPG
 import { plansOnOffer, type PaidPlan, type UpgradeOffer } from "@/lib/upgradeOffer";
 import { PlanChoiceCards } from "@/components/PlanChoiceCards";
 import { StudioAddonDialog } from "@/components/StudioAddonDialog";
+import type { ImportPackOffer } from "@/lib/useImportPackPurchase";
 import { PlanCard, PlanCardList } from "@/components/PlanCard";
 import { BillingToggle, PLAN_NAME, PlanPicker, PlanSwap } from "@/components/PlanPicker";
 import {
@@ -107,6 +108,7 @@ export function ProUpgradeDialog({
   atDownload = false,
   bookOnce,
   onAddStudio,
+  importPack,
 }: {
   onClose: () => void;
   /** Starts checkout for `cycle` — called immediately for a signed-in cook,
@@ -165,6 +167,9 @@ export function ProUpgradeDialog({
       this book once at `price` (bought through `onFreeWay(freeWay)`) and
       Studio monthly. */
   bookOnce?: { price: string };
+  /** Out of free imports (docs/import-packs.md): extra imports, once, as one
+      quiet line at the foot, under everything Pro's. Never a plan card. */
+  importPack?: ImportPackOffer;
   /** A paying Pro Annual member (lib/studioAddon.ts): Studio is sold as an
       add-on beside their Pro, or as a switch to Studio Annual through
       `onSwitchPlan`, never as a second full plan. */
@@ -175,6 +180,9 @@ export function ProUpgradeDialog({
     signInPlan && offer.plans.includes(signInPlan) ? signInPlan : offer.start,
   );
   const studio = selectedPlan === "studio";
+  // Signing in for the import pack, not a plan: the sign-in step's words, and
+  // nothing to start once it succeeds (the pack's hook carries on).
+  const [signInForPack, setSignInForPack] = useState(false);
   const [step, setStep] = useState<"plan" | "signin" | "decline">(() =>
     signInFor && !cookPilotUser ? "signin" : "plan",
   );
@@ -414,20 +422,75 @@ export function ProUpgradeDialog({
       <CookPilotLoginDialog
         onClose={handleClose}
         onAuthenticated={() => {
+          if (signInForPack) {
+            // Back to the dialog, signed in: the pack's hook starts checkout,
+            // or closes it when the account already has imports.
+            setSignInForPack(false);
+            setStep("plan");
+            return;
+          }
           if (pendingCycle) onChoose(pendingCycle, pendingPlan);
         }}
-        intro={{
-          title: `Sign in to get ${PLAN_NAME[pendingPlan]}`,
-          body: `${PLAN_NAME[pendingPlan]} stays with your account on every device.`,
-        }}
+        intro={
+          signInForPack
+            ? importPack?.onAccount
+              ? { title: "Sign in to use your extra imports", body: "They're kept with your account." }
+              : { title: "Sign in to get more imports", body: "Extra imports stay with your account on every device." }
+            : {
+                title: `Sign in to get ${PLAN_NAME[pendingPlan]}`,
+                body: `${PLAN_NAME[pendingPlan]} stays with your account on every device.`,
+              }
+        }
         footer={
-          <button type="button" className="btn-ghost btn-compact w-full" onClick={() => setStep("plan")}>
+          <button
+            type="button"
+            className="btn-ghost btn-compact w-full"
+            onClick={() => {
+              setSignInForPack(false);
+              setStep("plan");
+            }}
+          >
             Back to plans
           </button>
         }
       />
     );
   }
+
+  // The import pack, at the very foot (docs/import-packs.md): under Pro's
+  // button and its terms, quieter than both, one line and a caption. Pro stays
+  // the way on; this is for someone who only needs a few more.
+  const packOption = importPack && (
+    <div className="flex flex-col items-center gap-cp-1 border-t border-line pt-cp-3" data-import-pack="">
+      {importPack.pending ? (
+        <p className="text-center text-cp-small text-ink-soft" role="status">
+          Your {importPack.imports} extra imports are on their way.
+        </p>
+      ) : (
+        <>
+          <button
+            type="button"
+            className="btn btn-ghost btn-compact w-full"
+            disabled={busy || importPack.busy}
+            onClick={() => {
+              importPack.onBuy();
+              if (!cookPilotUser) {
+                setSignInForPack(true);
+                setStep("signin");
+              }
+            }}
+          >
+            {importPack.onAccount
+              ? "Sign in to use your extra imports"
+              : `Or get ${importPack.imports} more imports for ${importPack.price}`}
+          </button>
+          {!importPack.onAccount && (
+            <p className="text-center text-cp-label text-ink-soft">One-time purchase. They never expire.</p>
+          )}
+        </>
+      )}
+    </div>
+  );
 
   // Asking why is its own small dialog once the pitch has closed (Amelia,
   // 2026-11-22): left beside the product picture, it read as the pitch
@@ -717,6 +780,7 @@ export function ProUpgradeDialog({
                   </button>
                 )}
                 {disclosureFor(selectedPlan === "studio", selectedCycle)}
+                {packOption}
               </div>
             </div>
           );
@@ -868,6 +932,7 @@ export function ProUpgradeDialog({
               ),
             )}
           />
+          {packOption}
           </div>
         </>
       ) : null}

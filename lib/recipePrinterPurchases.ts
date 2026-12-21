@@ -51,6 +51,7 @@ import { localCurrenciesLive, type PricedProduct, type PriceSheet } from "@/lib/
 import { GIFT_PRODUCT_IDS, giftOfferingFor, type GiftKind } from "@/lib/giftProduct";
 import { setLivePriceSheet, visitorCurrency } from "@/lib/visitorCurrency";
 import { prefillsDiscountCode } from "@/lib/discountCode";
+import { IMPORT_PACK_OFFERING_ID, IMPORT_PACK_PRODUCT_ID } from "@/lib/importPackProduct";
 import { STUDIO_ADDON_OFFERING_ID, STUDIO_ADDON_PRODUCT_ID, studioAddonStatus, type PlanEntitlementSnapshot, type StudioAddonStatus } from "@/lib/studioAddon";
 
 type PurchasesModule = typeof import("@revenuecat/purchases-js");
@@ -1050,6 +1051,30 @@ export async function purchaseRecipePrinterStudioAddon({
   const rcPackage = findPackage(offering, STUDIO_ADDON_PRODUCT_ID, STUDIO_ADDON_PRODUCT_ID);
   if (!rcPackage) throw new Error("Studio isn't ready to add yet.");
   return checkout(purchases, rcPackage, email, { product: "recipeprinter", offer: "studio_addon", cycle: "monthly" });
+}
+
+/**
+ * An import pack (lib/importPackProduct.ts): 25 imports, once. A consumable on
+ * no entitlement, so nothing about the account's plan changes; CookPilot's
+ * webhook adds the imports to the account (recipePrinterImportCredits), once
+ * per purchase. Bought as the account's own id only, like everything else.
+ */
+export async function purchaseRecipePrinterImportPack({
+  userId,
+  email,
+}: {
+  userId: string;
+  email?: string | null;
+}): Promise<CheckoutResult> {
+  loadStripeEarly();
+  const purchases = await getPurchases(userId);
+  const [offering] = await Promise.all([
+    offeringFor(purchases, userId, IMPORT_PACK_OFFERING_ID),
+    purchases.preload(),
+  ]);
+  const rcPackage = findPackage(offering, IMPORT_PACK_PRODUCT_ID, IMPORT_PACK_PRODUCT_ID);
+  if (!rcPackage) throw new Error("Extra imports aren't ready to buy yet.");
+  return checkout(purchases, rcPackage, email, { product: "recipeprinter", offer: "import_pack" });
 }
 
 /**

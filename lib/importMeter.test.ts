@@ -23,6 +23,11 @@ import {
   resetImportUsageForTest,
   settleImport,
   usageNow,
+  importsLeftFor,
+  rememberedExtraImports,
+  waitForExtraImports,
+  type MeterAnswer,
+  type Reservation,
 } from "@/lib/importMeter";
 
 /**
@@ -610,5 +615,119 @@ describe("which imports the meter counts", () => {
     expect(gate({ method: "pdf" as never }), "unmetered method").toBe("skip");
     expect(gate({ cookbookMode: true })).toBe("reserve");
     expect(gate({ override: true })).toBe("reserve");
+  });
+});
+
+/**
+ * Bought imports (docs/import-packs.md). The server decides when they're
+ * spent (CookPilot recipePrinterImportCredits); this browser only has to stop
+ * treating someone with bought imports left as out of imports, and say how
+ * many there are.
+ */
+describe("bought imports", () => {
+  const SPENT = { mode: "enforce", allowed: true, used: 10, limit: 10, nextFreeAt: Date.UTC(2099, 0, 1) };
+  const STATUS_WITH_EXTRA = { ...SPENT, extraLeft: 25, packsBought: 1 };
+
+  test("with free imports used up, a pack import goes ahead and the count of bought ones follows the server", async () => {
+    callCookPilotParser.mockResolvedValue(STATUS_WITH_EXTRA);
+    await refreshImportUsage();
+    expect(rememberedExtraImports()).toEqual({ left: 25, onAccount: false, packsBought: 1 });
+    // Not out: neither the page's own check nor a meter out of reach refuses.
+    expect(importsSpent()).toBe(false);
+    expect(await refuseImportIfSpent()).toBe(false);
+
+    callCookPilotParser.mockImplementation(async (_name: string, data: { op: string }) =>
+      data.op === "reserve" ? { ...SPENT, reason: "pack", extraLeft: 24 } : { ok: true, ...SPENT, extraLeft: 24 },
+    );
+    const { result } = setup();
+    act(() => result.current.addText("Borscht\n2 beets\nSimmer."));
+    await vi.waitFor(() => expect(result.current.items[0]?.status).toBe("ready"));
+    expect(onImportLimitReached).not.toHaveBeenCalled();
+    expect(rememberedExtraImports()).toMatchObject({ left: 24, packsBought: 1 });
+
+    callCookPilotParser.mockRejectedValue(new Error("offline"));
+    act(() => result.current.addUrl("https://example.com/second"));
+    await vi.waitFor(() => expect(result.current.items.length).toBe(2));
+    expect(onImportLimitReached).not.toHaveBeenCalled();
+  });
+
+  test("the last one spent, the limit applies again", async () => {
+    callCookPilotParser.mockResolvedValue({ ...SPENT, extraLeft: 0, packsBought: 1 });
+    await refreshImportUsage();
+    expect(importsSpent()).toBe(true);
+  });
+
+  test("a status that says nothing of bought imports means none; a reserve that says nothing changes nothing", async () => {
+    callCookPilotParser.mockResolvedValue(STATUS_WITH_EXTRA);
+    await refreshImportUsage();
+    callCookPilotParser.mockResolvedValue({ mode: "enforce", allowed: true, used: 3, limit: 10, nextFreeAt: NEXT_FREE });
+    const { result } = setup();
+    act(() => result.current.addText("Borscht\n2 beets\nSimmer."));
+    await vi.waitFor(() => expect(result.current.items[0]?.status).toBe("ready"));
+    expect(rememberedExtraImports().left).toBe(25);
+    await refreshImportUsage();
+    expect(rememberedExtraImports().left).toBe(0);
+  });
+
+  test("signed out, the server only says the account has some: none to spend here", async () => {
+    callCookPilotParser.mockResolvedValue({ ...SPENT, extraOnAccount: true });
+    await refreshImportUsage();
+    expect(rememberedExtraImports()).toEqual({ left: 0, onAccount: true });
+    expect(importsSpent()).toBe(true);
+  });
+
+  test("a Pro member's bought imports are still counted, kept for later", async () => {
+    callCookPilotParser.mockResolvedValue({ mode: "enforce", allowed: true, reason: "pro", extraLeft: 12, packsBought: 1 });
+    await refreshImportUsage();
+    expect(rememberedImportUsage()).toBeNull();
+    expect(rememberedExtraImports().left).toBe(12);
+  });
+
+  test("a recipe roundup may add as many recipes as free and bought imports cover", () => {
+    const reserved = (result: MeterAnswer): Reservation => ({ status: "reserved", meterMs: 1, result });
+    // Free imports gone, this one paid for by a pack, 4 bought left after it.
+    expect(importsLeftFor(reserved({ mode: "enforce", allowed: true, reason: "pack", usage: { used: 10, limit: 10, nextFreeAt: null }, extra: { left: 4, onAccount: false } }))).toBe(5);
+    // Free imports left: the free ones, then the bought ones.
+    expect(importsLeftFor(reserved({ mode: "enforce", allowed: true, usage: { used: 8, limit: 10, nextFreeAt: null }, extra: { left: 25, onAccount: false } }))).toBe(27);
+    // No pack: as before.
+    expect(importsLeftFor(reserved({ mode: "enforce", allowed: true, usage: { used: 8, limit: 10, nextFreeAt: null } }))).toBe(2);
+  });
+
+  test("stored data: the count's key is unchanged and an older browser's reads; the bought count is its own key", async () => {
+    // What a release before packs wrote.
+    window.localStorage.setItem(
+      "recipeprinter:import-usage:v1",
+      JSON.stringify({ used: 6, limit: 10, nextFreeAt: Date.UTC(2099, 0, 1), enforcing: true }),
+    );
+    resetImportUsageForTest();
+    expect(rememberedImportUsage()).toMatchObject({ used: 6, limit: 10 });
+    expect(rememberedExtraImports()).toEqual({ left: 0, onAccount: false });
+
+    callCookPilotParser.mockResolvedValue({ ...STATUS_WITH_EXTRA, used: 6 });
+    await refreshImportUsage();
+    const usageStored = JSON.parse(window.localStorage.getItem("recipeprinter:import-usage:v1")!);
+    expect(Object.keys(usageStored).sort()).toEqual(["enforcing", "limit", "nextFreeAt", "used"]);
+    expect(JSON.parse(window.localStorage.getItem("recipeprinter:import-extra:v1")!)).toEqual({ left: 25, onAccount: false, packsBought: 1 });
+
+    // Read back by a fresh page; anything unreadable is nothing.
+    resetImportUsageForTest();
+    expect(rememberedExtraImports()).toEqual({ left: 25, onAccount: false, packsBought: 1 });
+    window.localStorage.setItem("recipeprinter:import-extra:v1", "{not json");
+    resetImportUsageForTest();
+    expect(rememberedExtraImports()).toEqual({ left: 0, onAccount: false });
+    window.localStorage.setItem("recipeprinter:import-extra:v1", JSON.stringify({ left: -3 }));
+    resetImportUsageForTest();
+    expect(rememberedExtraImports()).toEqual({ left: 0, onAccount: false });
+  });
+
+  test("waiting for a purchase: true once the server reports it, false when it doesn't in time", async () => {
+    let calls = 0;
+    callCookPilotParser.mockImplementation(async () => (++calls < 3 ? { ...SPENT, extraLeft: 0 } : { ...SPENT, extraLeft: 25 }));
+    expect(await waitForExtraImports(25, 1_000, 1)).toBe(true);
+    expect(calls).toBe(3);
+
+    callCookPilotParser.mockResolvedValue({ ...SPENT, extraLeft: 0 });
+    let clock = 0;
+    expect(await waitForExtraImports(25, 50, 1, () => (clock += 20))).toBe(false);
   });
 });

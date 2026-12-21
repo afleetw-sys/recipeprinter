@@ -37,7 +37,7 @@ export function useProCheckout({
   purchaseProAndContinue: (
     cycle: ProBillingCycle,
     onSettled: (outcome: ProPurchaseOutcome) => void,
-    options?: { plan?: PlanChoice },
+    options?: { plan?: PlanChoice; trigger?: string },
   ) => Promise<void>;
   proUpgradeTrigger: string;
   setShowProUpgradeDialog: (show: boolean) => void;
@@ -112,6 +112,6 @@ export function useProCheckout({
         if (cookPilotUser && autosaveEnabledForCurrentMode) void handleSaveProject();
       }
       if (resumesPrint) void handlePrint();
-    }, { plan });
+    }, { plan, trigger });
   };
 }

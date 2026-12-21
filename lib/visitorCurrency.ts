@@ -10,8 +10,15 @@ import {
   type PriceSheet,
 } from "@/lib/priceCurrency";
 import { proAnnualSavingsPercent } from "@/lib/proProduct";
-import { studioAddonAmountFor } from "@/lib/priceCurrency";
+import { importPackAmountFor, studioAddonAmountFor } from "@/lib/priceCurrency";
 import { STUDIO_ADDON_PRICE_FALLBACK } from "@/lib/studioAddon";
+import { IMPORT_PACK_PRICE_FALLBACK } from "@/lib/importPackProduct";
+
+/** An import pack in the sheet's currency (lib/importPackProduct.ts). */
+function importPackPrice(currency: string, country: string | null): string {
+  const amount = importPackAmountFor(currency);
+  return amount === null ? IMPORT_PACK_PRICE_FALLBACK : formatPrice(amount, currency, country);
+}
 
 /** The add-on's month in the sheet's currency, whole amounts without ".00". */
 function studioAddonPrice(currency: string, country: string | null): string {
@@ -80,6 +87,8 @@ export interface VisitorPrices {
   studioAnnualSavingsPercent: number;
   /** Studio added to Pro Annual, a month (lib/studioAddon.ts), e.g. "$5". */
   studioAddonMonthly: string;
+  /** An import pack, once (lib/importPackProduct.ts), e.g. "$2.99". */
+  importPack: string;
 }
 
 /**
@@ -105,5 +114,6 @@ export function useVisitorPrices(): VisitorPrices {
     studioAnnualTotal: formatPrice(sheet.amounts.studio_annual, sheet.currency, country),
     studioAnnualSavingsPercent: proAnnualSavingsPercent(sheet.amounts.studio_monthly, sheet.amounts.studio_annual),
     studioAddonMonthly: studioAddonPrice(sheet.currency, country),
+    importPack: importPackPrice(sheet.currency, country),
   };
 }
