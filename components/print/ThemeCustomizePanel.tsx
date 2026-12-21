@@ -50,9 +50,8 @@ import { hasThemeBackgroundColor } from "@/lib/printTemplates";
  * holds and how it prints stay on the main view, since they survive a theme
  * switch and these don't.
  *
- * On a free recipe card all of it is Pro, but like a Pro theme it can be tried
- * here and only Print asks. The crown on the heading says so, as it does on
- * every other Pro choice.
+ * On a free recipe card its choices are Pro, but like a Pro theme each can be
+ * tried here and only Print asks. Each Pro choice carries its own crown.
  */
 export function ThemeCustomizePanel({
   cookbook,
@@ -87,6 +86,7 @@ export function ThemeCustomizePanel({
   partSizes,
   setPartSize,
   section,
+  layoutLead,
   layoutExtras,
   layoutCustomized = customized,
   appearanceCustomized = customized,
@@ -147,6 +147,8 @@ export function ThemeCustomizePanel({
       under that panel's own header and tabs. Absent: both, under this view's
       own header, as Customize theme was. */
   section?: "appearance" | "layout";
+  /** What leads Layout, before the sizes: a card's print size. */
+  layoutLead?: ReactNode;
   /** More of the book's layout, after the sizes: its Photos and headings. */
   layoutExtras?: ReactNode;
   layoutCustomized?: boolean;
@@ -240,6 +242,7 @@ export function ThemeCustomizePanel({
       </>}
 
       {showLayout && <>
+      {layoutLead}
       {/* One Size for the whole page: text, photo and art together
           (Amelia, 2026-12-10). Moving it starts over: every size fine-tuned
           below goes back to Default, and text, photo and art each sit the
@@ -303,22 +306,26 @@ export function ThemeCustomizePanel({
       {layoutExtras}
       </>}
 
-      {/* Pinned to the panel's foot, under whatever scrolls above it. A
-          theme as it ships has nothing to reset, so the foot just says so. */}
-      <div className="recipe-customize__foot">
-        {!section ? (
+      {/* Pinned to the panel's foot, under whatever scrolls above it. In
+          Recipe design (a `section`) the foot is there only while there is
+          something to reset: nothing changed needs no line saying so. */}
+      {!section ? (
+        <div className="recipe-customize__foot">
           <ResetFoot customized={customized} onReset={onReset} resetLabel="Reset to theme defaults" defaultsLabel="Using theme defaults" />
-        ) : section === "appearance" ? (
-          <ResetFoot
-            customized={appearanceCustomized}
-            onReset={onResetAppearance}
-            resetLabel="Reset theme colors and fonts"
-            defaultsLabel="Using the theme's colors and fonts"
-          />
-        ) : (
-          <ResetFoot customized={layoutCustomized} onReset={onResetLayout} resetLabel="Reset layout" defaultsLabel="Using the default layout" />
-        )}
-      </div>
+        </div>
+      ) : section === "appearance" ? (
+        appearanceCustomized && (
+          <div className="recipe-customize__foot">
+            <ResetFoot customized onReset={onResetAppearance} resetLabel="Reset colors and fonts" defaultsLabel="" />
+          </div>
+        )
+      ) : (
+        layoutCustomized && (
+          <div className="recipe-customize__foot">
+            <ResetFoot customized onReset={onResetLayout} resetLabel="Reset layout" defaultsLabel="" />
+          </div>
+        )
+      )}
     </div>
   );
 }

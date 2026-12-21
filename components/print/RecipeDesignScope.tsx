@@ -6,6 +6,7 @@ import { ICON_SIZE, UndoIcon } from "@/components/icons";
 import { LookPreview, PageTextField, type LookOption } from "@/components/print/PageSettings";
 import { RECIPE_PARTS } from "@/components/print/ThemeCustomizePanel";
 import { SizeDropdown } from "@/components/print/TextFieldToolbar";
+import { StudioCrown } from "@/components/print/StudioFieldGate";
 import { ownPageElements, RECIPES_ADDRESS, type PageLooks } from "@/lib/pageLooks";
 import type { RecipeHeadingKind } from "@/lib/recipeHeadings";
 
@@ -52,14 +53,19 @@ export function RecipeDesignScope({
   customized: boolean;
   onResetAll: () => void;
 }) {
-  const follow = (changed: boolean, onReset: () => void) =>
+  // A choice changed for this recipe offers its way back beside its name,
+  // which is also what says it's changed; one left alone says nothing.
+  const follow = (changed: boolean, onReset: () => void, what: string) =>
     changed ? (
-      <span className="recipe-design-scope__changed">
-        Changed for this recipe
-        <button type="button" className="recipe-design-scope__follow" onClick={onReset}>
-          Use {bookName}&rsquo;s
-        </button>
-      </span>
+      <button
+        type="button"
+        className="recipe-design-scope__follow"
+        aria-label={`Use ${bookName}'s ${what}`}
+        onClick={onReset}
+      >
+        <UndoIcon size={ICON_SIZE.sm} />
+        Reset
+      </button>
     ) : null;
   const own = ownPageElements(sizes.pageLooks, sizes.address);
   // The part's size for every recipe, which this recipe's sits over.
@@ -79,7 +85,7 @@ export function RecipeDesignScope({
             <span className="recipe-config-label" id="recipe-design-scope-photo">
               Photo
             </span>
-            {follow(photo.changed, photo.onReset)}
+            {follow(photo.changed, photo.onReset, "photo")}
           </div>
           <div
             className="recipe-page-look"
@@ -98,6 +104,14 @@ export function RecipeDesignScope({
                 />
                 <LookPreview kind={option.preview} />
                 <span className="recipe-page-look__label">{option.label}</span>
+                {/* The same crowns as every recipe's Photos tiles. */}
+                {(option.id === "full" || option.id === "above") && (
+                  <StudioCrown
+                    tool="layout"
+                    variant="overlay"
+                    tooltip={option.id === "full" ? "Full-page photos are part of Studio" : "Photos above the recipe are part of Studio"}
+                  />
+                )}
               </SelectTile>
             ))}
           </div>
@@ -109,7 +123,7 @@ export function RecipeDesignScope({
         <div className="recipe-config-section">
           <div className="recipe-design-scope__head">
             <span className="recipe-config-label">Recipe link</span>
-            {follow(link.changed, link.onReset)}
+            {follow(link.changed, link.onReset, "recipe link")}
           </div>
           <Checkbox label="Show the link on this recipe" checked={link.checked} onChange={(event) => link.onChange(event.target.checked)} />
         </div>
@@ -119,7 +133,7 @@ export function RecipeDesignScope({
         <div className="recipe-config-section">
           <div className="recipe-design-scope__head">
             <span className="recipe-config-label">Text sizes</span>
-            {follow(sizes.changed, sizes.onReset)}
+            {follow(sizes.changed, sizes.onReset, "text sizes")}
           </div>
           <div className="recipe-customize__part-rows">
             {parts.map((part) => (
@@ -143,7 +157,7 @@ export function RecipeDesignScope({
       <div className="recipe-config-section">
         <div className="recipe-design-scope__head">
           <span className="recipe-config-label">Section headings</span>
-          {follow(headings.changed, headings.onReset)}
+          {follow(headings.changed, headings.onReset, "section headings")}
         </div>
         <div className="recipe-page-fields">
           {headings.fields.map((field) => (
@@ -155,16 +169,14 @@ export function RecipeDesignScope({
         </div>
       </div>
 
-      <div className="recipe-customize__foot">
-        {customized ? (
+      {customized && (
+        <div className="recipe-customize__foot">
           <button type="button" className="btn-ghost btn-compact recipe-customize__reset" onClick={onResetAll}>
             <UndoIcon size={ICON_SIZE.sm} />
-            Reset this recipe to {bookName}&rsquo;s settings
+            Reset this recipe
           </button>
-        ) : (
-          <p className="recipe-customize__defaults">Following {bookName}&rsquo;s settings</p>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -178,8 +190,8 @@ export function BookHeadingFields({
 }) {
   return (
     <div className="recipe-config-section recipe-design-headings">
+      {/* An empty field prints each recipe's own language's word. */}
       <span className="recipe-config-label">Section headings</span>
-      <p className="recipe-design-headings__hint">Left empty, each recipe uses its own language&rsquo;s word.</p>
       <div className="recipe-page-fields">
         {fields.map((field) => (
           <PageTextField

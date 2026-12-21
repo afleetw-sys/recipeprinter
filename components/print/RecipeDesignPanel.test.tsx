@@ -6,8 +6,8 @@ import { PrintConfigPanel } from "@/components/print/PrintConfigPanel";
 import { accessFor, OWNS_NOTHING } from "@/lib/access/plans";
 
 /* Recipe design (2026-12-21): one panel, Appearance and Layout, the theme
- * library a step away behind Change theme, and Layout saying whose recipes
- * a change applies to. */
+ * library a step away behind Change theme (and first, until a theme is
+ * chosen), and Layout saying whose recipes a change applies to. */
 
 globalThis.ResizeObserver ??= class {
   observe() {}
@@ -120,7 +120,7 @@ describe("Recipe design panel", () => {
 
   it("resets each tab's choices and only those", () => {
     const props = renderPanel();
-    fireEvent.click(screen.getByRole("button", { name: /reset theme colors and fonts/i }));
+    fireEvent.click(screen.getByRole("button", { name: /reset colors and fonts/i }));
     expect(props.designResets.resetAppearance).toHaveBeenCalledTimes(1);
     expect(props.designResets.resetLayout).not.toHaveBeenCalled();
     fireEvent.click(tab("Layout"));
@@ -129,36 +129,61 @@ describe("Recipe design panel", () => {
     expect(props.designResets.resetAppearance).toHaveBeenCalledTimes(1);
   });
 
-  it("says whose recipes Layout changes, and edits one recipe only when asked", () => {
+  it("offers a reset only while there is something to reset", () => {
+    renderPanel({ designResets: { layoutCustomized: false, appearanceCustomized: false, resetLayout: vi.fn(), resetAppearance: vi.fn() } });
+    expect(screen.queryByRole("button", { name: /reset/i })).toBeNull();
+    fireEvent.click(tab("Layout"));
+    expect(screen.queryByRole("button", { name: /reset/i })).toBeNull();
+  });
+
+  it("applies Layout to every recipe, or to the selected one only when asked", () => {
     renderPanel({
       recipeScope: { title: "Pea Soup", customized: true, content: <div data-testid="pea-soup-only" /> },
     });
     fireEvent.click(tab("Layout"));
-    expect(screen.getByText(/Changes apply to every recipe/)).toBeTruthy();
-    // The recipe's own changes stay, and the panel says so.
-    expect(screen.getByText(/keeps its own changes/)).toBeTruthy();
+    const applyTo = () => screen.getByRole("button", { name: /apply changes to/i });
+    expect(applyTo().textContent).toMatch(/All recipes/);
     expect(screen.queryByTestId("pea-soup-only")).toBeNull();
 
-    fireEvent.click(tab("This recipe"));
+    fireEvent.click(applyTo());
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Only Pea Soup/ }));
+    expect(applyTo().textContent).toMatch(/Pea Soup/);
     expect(screen.getByTestId("pea-soup-only")).toBeTruthy();
-    expect(screen.getByText(/only\. Everything else follows the cookbook/)).toBeTruthy();
     expect(screen.queryByRole("radiogroup", { name: "Layout" })).toBeNull();
 
-    fireEvent.click(tab("All recipes"));
+    fireEvent.click(applyTo());
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /All recipes/ }));
     expect(screen.getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
   });
 
   it("offers no recipe scope without a recipe to scope to", () => {
     renderPanel();
     fireEvent.click(tab("Layout"));
-    expect(screen.queryByRole("button", { name: "This recipe" })).toBeNull();
-    expect(screen.getByText("Changes apply to every recipe.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /apply changes to/i })).toBeNull();
   });
 
-  it("keeps a card's size and card settings apart from the design, under Print", () => {
-    renderPanel({ cookbookMode: false });
-    expect(screen.getByRole("heading", { name: "Print" })).toBeTruthy();
+  it("opens on the themes while a book is on the theme it started with, untouched", () => {
+    renderPanel({
+      template: "document",
+      designResets: { layoutCustomized: false, appearanceCustomized: false, resetLayout: vi.fn(), resetAppearance: vi.fn() },
+    });
+    expect(document.querySelectorAll(".recipe-template-option").length).toBeGreaterThan(5);
+    // Going back is a choice made: the design stays, Document and all.
+    fireEvent.click(screen.getByRole("button", { name: "Back to recipe design" }));
+    expect(document.querySelectorAll(".recipe-template-option")).toHaveLength(0);
+    expect(screen.getByText("Document")).toBeTruthy();
+  });
+
+  it("opens on the design once the starting theme has been changed", () => {
+    renderPanel({ template: "document" });
+    expect(document.querySelectorAll(".recipe-template-option")).toHaveLength(0);
+  });
+
+  it("puts a card's print size first in Layout, and no crown on the whole panel", () => {
+    renderPanel({ cookbookMode: false, customizeProMarked: true });
+    expect(screen.queryByText("Print size")).toBeNull();
+    expect(screen.getByRole("heading", { name: /recipe design/i }).querySelector(".pro-badge")).toBeNull();
     fireEvent.click(tab("Layout"));
-    expect(screen.getByRole("heading", { name: "Print" })).toBeTruthy();
+    expect(screen.getByText("Print size")).toBeTruthy();
   });
 });

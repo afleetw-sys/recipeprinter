@@ -6,7 +6,9 @@ import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, typ
 import { ChevronLeftIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { TemplateThumbnail } from "@/components/print/TemplateThumbnail";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
-import { ProBadge } from "@/components/ProBadge";
+import { MenuSelect } from "@/components/MenuSelect";
+import { fontStyle, ownFonts } from "@/lib/themeFonts";
+import { DEFAULT_RECIPE_PRINT_TEMPLATE } from "@/lib/printSettings";
 import { SegmentedControl } from "@/components/Controls";
 import { PrintSetupControls } from "@/components/print/PrintSetupControls";
 import type { PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
@@ -127,8 +129,9 @@ type DesignScope = "book" | "recipe";
  *   For All recipes, or for the selected recipe alone (`recipeScope`), whose
  *   changes override only what they name.
  * The theme library opens in the panel itself from "Change theme", with its
- * own way back, and picking a theme comes back to its settings. How the book
- * prints (a card's size, cut lines) sits apart, under Print.
+ * own way back, and picking a theme comes back to its settings; a book that
+ * hasn't chosen a theme opens on the library. A card's print size and card
+ * settings lead Layout.
  */
 export function PrintConfigPanel({
   configPanelRef,
@@ -186,27 +189,40 @@ export function PrintConfigPanel({
   // on Appearance: the first thing a new book asks is how it should look.
   const [tab, setTab] = useState<DesignTab>("appearance");
   // The theme library stands in for the whole panel, with its own way back,
-  // rather than a grid always taking the panel's room.
-  const [choosingTheme, setChoosingTheme] = useState(false);
+  // rather than a grid always taking the panel's room. `null` leaves it to
+  // `themeUnchosen` below.
+  const [libraryOpen, setLibraryOpen] = useState<boolean | null>(null);
+  // Once the cook has picked a theme or left the library, the panel opens on
+  // the design, whatever the theme.
+  const [themeSettled, setThemeSettled] = useState(false);
+  // A book still on the theme it started with, untouched, hasn't chosen one:
+  // it opens on the library, so the first thing offered is the themes, not
+  // the fine settings of a default. No stored flag: a saved theme, or any
+  // change to Document's look, says the choice was made.
+  const themeUnchosen = template === DEFAULT_RECIPE_PRINT_TEMPLATE && !designResets.appearanceCustomized && !themeSettled;
+  const choosingTheme = libraryOpen ?? themeUnchosen;
+  const setChoosingTheme = (open: boolean) => {
+    setLibraryOpen(open);
+    if (!open) setThemeSettled(true);
+  };
   const [scope, setScope] = useState<DesignScope>("book");
   // The photo-style tip points at Layout's Photos tiles, so it brings that
   // tab (and the book's scope) forward rather than pointing at something hidden.
   useEffect(() => {
     if (!photoStyleTip) return;
-    setChoosingTheme(false);
+    setLibraryOpen(false);
+    setThemeSettled(true);
     setTab("layout");
     setScope("book");
   }, [photoStyleTip]);
-  // The phone's sheet opens on the design each time, not on the library
-  // wherever it was left.
+  // The phone's sheet opens on the design each time (or the library, while
+  // no theme is chosen), not wherever it was left.
   useEffect(() => {
-    setChoosingTheme(false);
+    setLibraryOpen(null);
   }, [mobileDrawer]);
   const editingRecipe = tab === "layout" && scope === "recipe" && Boolean(recipeScope);
   const themeName = RECIPE_PRINT_TEMPLATE_OPTIONS.find((option) => option.id === template)?.label ?? "Theme";
-  const crown = customizeProMarked && (
-    <ProBadge variant="inline" label={false} tooltip="Customizing a theme is Pro" />
-  );
+  const titleFontStyle = fontStyle(titleFont ?? ownFonts(template).title);
 
   const setupControls = (part: "print" | "photos") => (
     <PrintSetupControls
@@ -268,6 +284,10 @@ export function PrintConfigPanel({
       onResetAppearance={designResets.resetAppearance}
       partSizes={partSizes}
       setPartSize={setPartSize}
+      // A card's print size and card settings lead Layout: they set out the
+      // page as much as anything under it. A cookbook's (binding, page
+      // numbers) are chosen when it's downloaded.
+      layoutLead={section === "layout" && !cookbookMode ? setupControls("print") : undefined}
       layoutExtras={
         section === "layout" ? (
           <>
@@ -305,10 +325,9 @@ export function PrintConfigPanel({
           </>
         ) : (
           <>
-            <h2 className="recipe-config-panel__title recipe-design-panel__title">
-              Recipe design
-              {crown}
-            </h2>
+            {/* No crown here: most of Recipe design is free. Each Pro or
+                Studio choice carries its own. */}
+            <h2 className="recipe-config-panel__title recipe-design-panel__title">Recipe design</h2>
           </>
         )}
         <button
@@ -335,35 +354,23 @@ export function PrintConfigPanel({
         </div>
       )}
 
-      {/* Layout applies to every recipe, or to the one selected: always said,
-          so a change never lands somewhere the cook didn't expect. */}
-      {!choosingTheme && tab === "layout" && (
+      {/* Layout applies to every recipe, or to the one selected, named in
+          the choice itself so it needs no note. Only offered with a recipe
+          selected among several. */}
+      {!choosingTheme && tab === "layout" && recipeScope && (
         <div className="recipe-design-panel__scope">
-          {recipeScope && (
-            <SegmentedControl<DesignScope>
-              label="Changes apply to"
-              value={scope}
-              onChange={setScope}
-              options={[
-                { id: "book", label: cookbookMode ? "All recipes" : "All cards" },
-                { id: "recipe", label: cookbookMode ? "This recipe" : "This card" },
-              ]}
-            />
-          )}
-          <p className="recipe-design-panel__scope-note" aria-live="polite">
-            {editingRecipe && recipeScope ? (
-              <>
-                Changes apply to <strong>{recipeScope.title}</strong> only. Everything else follows{" "}
-                {cookbookMode ? "the cookbook" : "all cards"}.
-              </>
-            ) : recipeScope?.customized ? (
-              <>
-                Changes apply to every recipe. <strong>{recipeScope.title}</strong> keeps its own changes.
-              </>
-            ) : (
-              <>Changes apply to every recipe.</>
-            )}
-          </p>
+          <span className="recipe-design-panel__scope-label">Apply to</span>
+          <MenuSelect<DesignScope>
+            label="Apply changes to"
+            labelHidden
+            placeholder=""
+            value={scope}
+            options={[
+              { value: "book", label: cookbookMode ? "All recipes" : "All cards" },
+              { value: "recipe", label: `Only ${recipeScope.title}` },
+            ]}
+            onChange={(value) => setScope(value ?? "book")}
+          />
         </div>
       )}
 
@@ -384,12 +391,11 @@ export function PrintConfigPanel({
           />
         ) : tab === "appearance" ? (
           <>
-            {/* What Studio adds, once, for a book its customer can't design yet
-                (components/print/BookDesigner.tsx). */}
-            {cookbookMode && !mobileDrawer && <BookDesignerIntro />}
+            {/* The theme in use, drawn as itself: its page and its name in its
+                own title font, with Change at the right. */}
             <div className="recipe-config-section recipe-design-panel__theme">
-              {/* The picture opens the library too; Change theme beside it is
-                  the one control a keyboard or screen reader needs. */}
+              {/* The picture opens the library too; Change is the one control
+                  a keyboard or screen reader needs. */}
               <button
                 type="button"
                 className={`recipe-design-panel__theme-card${themeBackgroundShown(template) ? "" : " recipe-background-off"}`}
@@ -399,7 +405,9 @@ export function PrintConfigPanel({
               >
                 <TemplateThumbnail template={template} />
               </button>
-              <span className="recipe-design-panel__theme-name">{themeName}</span>
+              <span className="recipe-design-panel__theme-name" style={titleFontStyle}>
+                {themeName}
+              </span>
               <button
                 type="button"
                 className="btn btn-secondary btn-compact recipe-design-panel__change-theme"
@@ -410,6 +418,10 @@ export function PrintConfigPanel({
               </button>
             </div>
             {customize("appearance")}
+            {/* What Studio adds, once, for a book its customer can't design yet
+                (components/print/BookDesigner.tsx): after the settings, so the
+                theme comes first. */}
+            {cookbookMode && !mobileDrawer && <BookDesignerIntro />}
           </>
         ) : editingRecipe && recipeScope ? (
           recipeScope.content
@@ -417,15 +429,6 @@ export function PrintConfigPanel({
           customize("layout")
         )}
 
-        {/* How it prints, apart from how it looks: a card's size and its
-            card settings. A cookbook's (binding, page numbers) are chosen
-            when it's downloaded. */}
-        {!choosingTheme && !cookbookMode && (
-          <div className="recipe-design-panel__print">
-            <h3 className="recipe-design-panel__print-title">Print</h3>
-            {setupControls("print")}
-          </div>
-        )}
       </div>
     </aside>
   );

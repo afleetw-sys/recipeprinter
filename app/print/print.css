@@ -15752,9 +15752,8 @@ button.rp-project-title:hover {
   }
 }
 
-/* Recipe design (components/print/PrintConfigPanel.tsx): the panel's title
-   with Change theme on the right, Appearance / Layout tabs, then what Layout's
-   changes apply to. Flat, hairlines only (docs/design-system.md). */
+/* Recipe design (components/print/PrintConfigPanel.tsx): the panel's title,
+   Appearance / Layout tabs, then what Layout's changes apply to. Flat, hairlines only (docs/design-system.md). */
 .recipe-design-panel__header {
   align-items: flex-start;
 }
@@ -15768,46 +15767,46 @@ button.rp-project-title:hover {
   flex: none;
   margin-top: 8px;
 }
+/* Layout's Apply to: one row, a label and a menu, so it reads as a setting
+   rather than a second set of tabs. */
 .recipe-design-panel__scope {
   flex: 0 0 auto;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 8px 0;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 8px 0;
 }
-.recipe-design-panel__scope .segmented-control {
-  width: 100%;
-}
-.recipe-design-panel__scope .segmented-control__option {
-  flex: 1 1 0;
-  justify-content: center;
-}
-.recipe-design-panel__scope-note {
-  margin: 0;
+.recipe-design-panel__scope-label {
+  flex: none;
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
-  line-height: 1.4;
-}
-.recipe-design-panel__scope-note strong {
-  color: var(--cp-ink);
   font-weight: 700;
+}
+.recipe-design-panel__scope > :last-child {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .recipe-design-panel__scope + .recipe-config-panel__scroll {
   padding-top: 16px;
 }
 
-/* Appearance opens on the theme itself, on one line: its picture, its name,
-   and Change at the right. */
+/* Appearance opens on the theme itself, on one line: its page, its name in
+   its own title font, and Change at the right, on a card of its own so the
+   theme reads as the thing everything under it belongs to. */
 .recipe-config-section.recipe-design-panel__theme {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 12px;
+  padding: 10px 12px 10px 10px;
+  border: 1px solid var(--cp-line);
+  border-radius: 14px;
+  background: var(--cp-card);
 }
 .recipe-design-panel__theme-card {
   flex: none;
   display: block;
-  width: 56px;
+  width: 72px;
   padding: 0;
   border: 1px solid var(--cp-line);
   border-radius: 8px;
@@ -15826,26 +15825,68 @@ button.rp-project-title:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--cp-ink);
-  font-weight: 800;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
 .recipe-design-panel__change-theme {
   flex: none;
   white-space: nowrap;
 }
 
-/* How it prints, apart from how it looks: under a hairline. */
-.recipe-design-panel__print {
+/* Section headings as rows, a name beside its field, the way Fonts sets out
+   Titles and Text: the same compact box as the panel's dropdowns. */
+.recipe-design-panel .recipe-design-headings .recipe-page-fields__row,
+.recipe-design-panel .recipe-design-scope .recipe-page-fields__row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cp-space-2);
+}
+.recipe-design-panel .recipe-design-headings .recipe-config-sublabel,
+.recipe-design-panel .recipe-design-scope .recipe-page-fields__row .recipe-config-sublabel {
+  flex: none;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  font-weight: 400;
+}
+.recipe-design-panel .recipe-design-headings .recipe-page-fields__input,
+.recipe-design-panel .recipe-design-scope .recipe-page-fields__row .recipe-page-fields__input {
+  width: 58%;
+  min-height: 28px;
+  padding: 0 9px;
+  border-color: var(--cp-line);
+  border-radius: 8px;
+  font-size: var(--cp-fs-small);
+}
+
+.recipe-design-panel .recipe-design-headings .recipe-page-fields,
+.recipe-design-panel .recipe-design-scope .recipe-page-fields {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding-top: 18px;
-  border-top: 1px solid var(--cp-line);
+  gap: 8px;
 }
-.recipe-design-panel__print-title {
-  margin: 0;
-  color: var(--cp-ink);
-  font-weight: 800;
-  font-size: var(--cp-fs-small);
+
+/* A recipe's own Photo tiles carry the same corner crowns as every
+   recipe's. */
+.recipe-design-scope .recipe-page-look__tile {
+  position: relative;
+}
+
+/* Layout's Photos: one row of four, like Layout's own three, rather than
+   two rows of two. */
+.recipe-design-panel .recipe-photo-style--two-rows {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* A card's settings sit straight under Print size, which already names
+   them: the group's own heading is kept for screen readers only. */
+.recipe-design-panel .recipe-config-section--card-settings .control-checkbox-group__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 /* This recipe: each choice says when it is the recipe's own, with a way back
@@ -15862,36 +15903,28 @@ button.rp-project-title:hover {
   justify-content: space-between;
   gap: 4px 10px;
 }
-.recipe-design-scope__changed {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-}
 .recipe-design-scope__follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   min-height: 24px;
   padding: 0;
   border: 0;
   background: none;
   color: var(--cp-accent);
   font: inherit;
+  font-size: var(--cp-fs-small);
   font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 2px;
   cursor: pointer;
 }
-.recipe-design-headings__hint {
-  margin: 4px 0 8px;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-  line-height: 1.4;
+.recipe-design-scope__follow:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 @media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
-  /* The phone's sheet: title, Change theme and close on one row; no
-     collapse button to keep clear of. */
+  /* The phone's sheet: title and close on one row; no collapse button to
+     keep clear of. */
   .recipe-design-panel__header {
     align-items: center;
   }
@@ -15910,11 +15943,17 @@ button.rp-project-title:hover {
   .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-scope .recipe-config-section {
     display: flex;
   }
+  /* A card's print size has the phone's own Size sheet. */
+  .recipe-config-panel[data-mobile-drawer="template"] .recipe-config-section--size,
+  .recipe-config-panel[data-mobile-drawer="template"] .recipe-config-section--card-settings {
+    display: none;
+  }
   .recipe-design-scope__follow {
     min-height: 44px;
   }
   .recipe-design-panel__tabs .segmented-control__option,
-  .recipe-design-panel__scope .segmented-control__option {
+  .recipe-design-panel .recipe-design-headings .recipe-page-fields__input,
+  .recipe-design-panel .recipe-design-scope .recipe-page-fields__row .recipe-page-fields__input {
     min-height: 44px;
   }
 }
