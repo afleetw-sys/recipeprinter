@@ -27,7 +27,7 @@ import {
 } from "@/components/CookPilotAuth";
 import { importAllowanceLine } from "@/lib/freeImports";
 import { friendlyAuthError } from "@/lib/friendlyErrors";
-import { SignedOutAccountGlyph, UsageRing } from "@/components/ImportUsageBadge";
+import { SignedOutAccountGlyph, UsageRing, useImportRing } from "@/components/ImportUsageBadge";
 import { useImportUsage } from "@/lib/useImportUsage";
 import { rememberedExtraImports, subscribeImportUsage } from "@/lib/importMeter";
 import { getFirebaseAuth } from "@/lib/firebase/client";
@@ -523,12 +523,13 @@ function ProjectsRow({
  */
 function MenuImportUsage({ onNavigate }: { onNavigate: () => void }) {
   const { hidden, usage } = useImportUsage();
-  // Bought imports (docs/import-packs.md): said under the free count, so a cook
-  // who has used their 10 isn't left thinking they're out.
+  // Bought imports (docs/import-packs.md) count with the free ones: the menu
+  // says how many are left in all. The ring beside it is the avatar's
+  // (`usageRingFor`): none while bought imports cover a used-up allowance.
   const extra = useSyncExternalStore(subscribeImportUsage, rememberedExtraImports, () => null);
+  const ring = useImportRing().usage;
   if (hidden) return null;
-  const line = importAllowanceLine(usage);
-  const extraLine = extra && extra.left > 0 ? `Plus ${extra.left} extra ${extra.left === 1 ? "import" : "imports"}.` : null;
+  const line = importAllowanceLine(usage, extra?.left ?? 0);
   return (
     <div className="mb-cp-1 border-b border-line pb-cp-1">
     {/* The count goes to the Plan section of Settings, where the free and Pro
@@ -540,9 +541,9 @@ function MenuImportUsage({ onNavigate }: { onNavigate: () => void }) {
     >
       {/* Once an import is used, the same ring as the avatar's badge, so the
           two read as one thing. Before that, the plain usage icon. */}
-      {usage && usage.used > 0 ? (
+      {ring ? (
         <span className="grid shrink-0 place-items-center" style={{ width: ICON_SIZE.md, height: ICON_SIZE.md }}>
-          <UsageRing used={usage.used} limit={usage.limit} size={ICON_SIZE.md} />
+          <UsageRing used={ring.used} limit={ring.limit} warn={ring.warn} size={ICON_SIZE.md} />
         </span>
       ) : (
         <GaugeIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft" />
@@ -550,7 +551,6 @@ function MenuImportUsage({ onNavigate }: { onNavigate: () => void }) {
       <div>
         <p className="font-semibold text-ink">{line.lead}</p>
         {line.detail && <p className="text-cp-caption text-ink-soft">{line.detail}</p>}
-        {extraLine && <p className="text-cp-caption text-ink-soft">{extraLine}</p>}
       </div>
     </Link>
     </div>
