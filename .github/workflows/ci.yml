@@ -23,6 +23,10 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # actions: read, to download production's bundle sizes for the bundle check.
+    permissions:
+      contents: read
+      actions: read
 
     steps:
       - uses: actions/checkout@v4
@@ -58,8 +62,29 @@ jobs:
       - name: Build
         run: npx next build
 
+      # Production's sizes, saved by bundle-baseline.yml when this PR's base
+      # commit merged (or its latest run, if that one has not finished). With
+      # none, the check still holds every page to its ceiling.
+      - name: Production's bundle sizes
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          run=$(gh run list --workflow bundle-baseline.yml --commit "$BASE_SHA" --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          if [ -z "$run" ]; then
+            run=$(gh run list --workflow bundle-baseline.yml --branch "$BASE_REF" --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          fi
+          if [ -n "$run" ]; then
+            gh run download "$run" --name bundle-sizes --dir .bundle-baseline
+          else
+            echo "No production sizes saved yet."
+          fi
+
       - name: Bundle size
-        run: npm run audit:bundle
+        run: node scripts/bundle-budget.mjs --baseline .bundle-baseline/bundle-sizes.json
 
   # Its own job: it needs a JVM and downloads the emulator suite, so it would
   # slow the fast checks down for no reason. Runs in parallel with them.
