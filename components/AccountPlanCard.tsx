@@ -13,7 +13,8 @@ const NO_EXTRA = { left: 0, onAccount: false };
  * imports left, when they reset), the right offers the way past it. Before
  * buying, the right half is the pack as a button; once they have extra
  * imports it shows those, and the pack moves under a rule as a link. No bar:
- * the numbers say it.
+ * the numbers say it. The halves stack in the phone layout (Amelia,
+ * 2026-12-21).
  */
 export function FreePlanSummary({
   onUpgrade,
@@ -43,7 +44,7 @@ export function FreePlanSummary({
       </div>
       <div className="mt-cp-4 border-t border-line pt-cp-4">
         <p className="text-cp-body font-extrabold text-ink">Recipe imports</p>
-        <div className="mt-cp-3 grid grid-cols-2 gap-cp-4">
+        <div className="mt-cp-3 grid grid-cols-1 gap-cp-4 expanded:grid-cols-2">
           <AccountImportAllowanceUsage inline />
           {hasExtra ? (
             <div data-extra-imports="">
