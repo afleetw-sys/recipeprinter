@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { CookPilotLoginDialog, useCookPilotAuth } from "@/components/CookPilotAuth";
 import { AccountPersonalDetails } from "@/components/AccountPersonalDetails";
 import { AccountProStatus } from "@/components/AccountProStatus";
-import { RecipeImportsCard } from "@/components/AccountPlanCard";
+import { FreePlanSummary, PlanHeading } from "@/components/AccountPlanCard";
 import { AccountIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 
 /**
@@ -92,7 +92,8 @@ export default function AccountPage() {
               asks for sign-in and stops there: the account that signs in may
               already have Pro, and its own Plan section says which. */}
           <section id="plan" className="mb-cp-6 scroll-mt-24 sm:mb-cp-7">
-            <RecipeImportsCard level={2} onUpgrade={() => setLogin("upgrade")} />
+            <PlanHeading level={2} />
+            <FreePlanSummary onUpgrade={() => setLogin("upgrade")} />
           </section>
           </>
         )}

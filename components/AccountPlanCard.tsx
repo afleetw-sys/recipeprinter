@@ -30,71 +30,73 @@ export function PlanHeading({ level = 3 }: { level?: 2 | 3 }) {
 }
 
 /**
- * Settings on the Free plan (Amelia, 2026-12-21): no Plan card, one card
- * about the thing Free limits. The meter, any bought imports, and the two
- * ways past it: Upgrade, which answers the meter with unlimited imports, and a
- * pack. Pro stays the primary button. Compare plans is the quieter link
- * beside them.
+ * Settings' Free plan card (Amelia's mockups, 2026-12-21). Under "Free plan"
+ * and a rule, "Recipe imports": the free allowance (what's left, the bar, the
+ * reset date) and, only once they've bought some, "Extra imports" with what's
+ * left of them. Under another rule the pack, always there on Free: "Buy 25
+ * imports" with what it is, or "Buy 25 more imports" once they have some, when
+ * the extra imports line has already said they never expire.
  */
-export function RecipeImportsCard({
+export function FreePlanSummary({
   onUpgrade,
   busy = false,
   importPack,
-  level = 3,
 }: {
   onUpgrade: () => void;
   busy?: boolean;
   /** The pack (docs/import-packs.md). Signed out there's none: buying needs
       an account, and Upgrade already asks for one. */
   importPack?: ImportPackOffer;
-  level?: 2 | 3;
 }) {
   const extra = useSyncExternalStore(subscribeImportUsage, rememberedExtraImports, () => NO_EXTRA);
-  const Heading = level === 2 ? "h2" : "h3";
+  const hasExtra = extra.left > 0;
   return (
-    <div className="flex flex-col gap-cp-3 rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5" data-recipe-imports="">
-      <Heading className={`${level === 2 ? "text-cp-h2" : "text-cp-body"} font-extrabold text-ink`}>Recipe imports</Heading>
-      <div className="flex flex-col gap-cp-1">
-        <AccountImportAllowanceUsage inline />
-        {extra.left > 0 && (
-          <p className="text-cp-small text-ink" data-extra-imports="">
-            {extra.left} extra {extra.left === 1 ? "import" : "imports"}
-          </p>
-        )}
-      </div>
-      <div className="flex flex-col gap-cp-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <button type="button" className="btn btn-primary btn-compact" disabled={busy} onClick={onUpgrade}>
-          Upgrade for unlimited imports
+    <div className="rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5" data-free-plan="">
+      <div className="flex items-center justify-between gap-cp-3">
+        <p className="text-cp-section-sm font-extrabold text-ink">Free plan</p>
+        <button type="button" className="btn btn-primary btn-compact shrink-0" disabled={busy} onClick={onUpgrade}>
+          Upgrade
         </button>
-        {importPack && !importPack.pending && (
-          <button
-            type="button"
-            className="btn btn-secondary btn-compact"
-            disabled={busy || importPack.busy}
-            onClick={importPack.onBuy}
-            data-import-pack=""
-          >
-            Buy {importPack.imports} imports
-          </button>
-        )}
-        <Link
-          href="/pricing"
-          className="self-center text-cp-small font-semibold text-ink underline underline-offset-2 hover:text-accent-ink sm:ml-cp-2"
-        >
-          Compare plans
-        </Link>
       </div>
-      {importPack &&
-        (importPack.pending ? (
-          <p className="text-cp-small text-ink-soft" role="status" data-import-pack="">
-            Your {importPack.imports} extra imports are on their way.
-          </p>
-        ) : (
-          <p className="text-cp-label text-ink-soft">
-            {importPack.imports} imports for {importPack.price}, one-time. Used after your free imports, and they never
-            expire.
-          </p>
-        ))}
+      <div className="mt-cp-4 border-t border-line pt-cp-4">
+        <p className="text-cp-body font-extrabold text-ink">Recipe imports</p>
+        <div className="mt-cp-2">
+          <AccountImportAllowanceUsage inline />
+        </div>
+        {hasExtra && (
+          <div className="mt-cp-3" data-extra-imports="">
+            <p className="flex items-baseline justify-between gap-cp-3 text-cp-small text-ink">
+              <span>Extra imports</span>
+              <span>{extra.left} left</span>
+            </p>
+            <p className="mt-cp-1 text-cp-small text-ink-soft">Never expire.</p>
+          </div>
+        )}
+      </div>
+      {importPack && (
+        <div className="mt-cp-4 border-t border-line pt-cp-3">
+          {importPack.pending ? (
+            <p className="text-cp-small text-ink-soft" role="status" data-import-pack="">
+              Your {importPack.imports} extra imports are on their way.
+            </p>
+          ) : (
+            <div className="flex flex-col items-start">
+              {/* The ghost's padding is pulled back so the words line up with
+                  the card's other text; the tap area stays. */}
+              <button
+                type="button"
+                className="btn btn-ghost btn-ghost--accent btn-compact -ml-cp-3"
+                disabled={busy || importPack.busy}
+                onClick={importPack.onBuy}
+                data-import-pack=""
+              >
+                Buy {importPack.imports} {hasExtra ? "more " : ""}imports for {importPack.price}
+              </button>
+              {!hasExtra && <p className="text-cp-small text-ink-soft">One-time purchase. Never expire.</p>}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
