@@ -1702,16 +1702,16 @@
   background: var(--cp-surface-strong-hover);
 }
 
-/* Beside the soft primary (a cookbook's Add recipes) the chevron is the other
+/* Beside the ink primary (a cookbook's Add recipes) the chevron is the other
    half of the same filled button, with a hairline of the card colour between. */
-.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary-soft + .recipe-page-rail__add-menu-trigger {
-  border-left-color: color-mix(in srgb, var(--cp-card) 40%, var(--cp-ink));
-  background: color-mix(in srgb, var(--cp-ink) 72%, var(--cp-card));
+.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary + .recipe-page-rail__add-menu-trigger {
+  border-left-color: color-mix(in srgb, var(--cp-card) 28%, var(--cp-ink));
+  background: var(--cp-ink);
   color: var(--cp-card);
 }
 
-.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary-soft + .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
-  border-left-color: color-mix(in srgb, var(--cp-card) 40%, var(--cp-ink));
+.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary + .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
+  border-left-color: color-mix(in srgb, var(--cp-card) 28%, var(--cp-ink));
   background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
 }
 
@@ -5171,10 +5171,10 @@ textarea.recipe-page-fields__input {
     background: var(--cp-surface-strong-hover);
   }
 
-  /* A cookbook's Add recipes: the page's main action, so `.btn-primary-soft`'s
+  /* A cookbook's Add recipes: the page's main action, so `.btn-primary`'s
      fill and its pressed shade rather than the grey tile. */
   .recipe-mobile-toolbar__btn--primary {
-    background: color-mix(in srgb, var(--cp-ink) 72%, var(--cp-card));
+    background: var(--cp-ink);
     color: var(--cp-card);
   }
   .recipe-mobile-toolbar__btn--primary:active {
@@ -15122,7 +15122,8 @@ img[data-photo-zoom] {
 
 /* The middle of the desktop top bar (renderProjectCenter): a saved project's
    name, then its save cloud with no box (Amelia, 2026-12-19). The name
-   shortens with an ellipsis before it reaches the controls either side. */
+   shortens with an ellipsis before it reaches the controls either side, and
+   one click renames it (ProjectTitle). */
 .rp-project-center {
   display: flex;
   align-items: center;
@@ -15134,15 +15135,47 @@ img[data-photo-zoom] {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font: inherit;
   font-size: var(--cp-fs-body);
   font-weight: 600;
   color: var(--cp-ink);
-  cursor: default;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: text;
   user-select: none;
-  /* A double tap renames; it must not zoom the page. */
   touch-action: manipulation;
   border-radius: var(--cp-radius-control);
   padding: 4px var(--cp-space-2);
+}
+button.rp-project-title:hover {
+  background: var(--cp-overlay-hover);
+}
+.rp-project-title__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The first row of the phone's "⋯" (PrintMoreMenu): the name, then a pencil
+   at the row's far end (Amelia, 2026-12-20). The row's own size and padding,
+   so it lines up with the rows under it. */
+.rp-project-title--menu {
+  justify-content: space-between;
+  font-size: var(--cp-fs-body);
+  padding: 8px 9px;
+}
+.rp-project-title--menu svg {
+  flex: none;
+  color: var(--cp-ink-soft);
+}
+.rp-project-title__row {
+  display: flex;
+  padding: 2px 0;
+}
+.rp-project-title__row .rp-project-title__field {
+  width: 100%;
+  /* 16px or more, or iOS zooms the page to the field. */
+  font-size: max(16px, var(--cp-fs-body));
+  padding: 6px 8px;
 }
 .rp-project-title:focus-visible {
   outline: var(--cp-focus-ring);

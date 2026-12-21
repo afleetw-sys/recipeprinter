@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
-import { CloudCheckIcon, CloudUploadIcon, ICON_SIZE, PencilIcon, SpinnerIcon } from "@/components/icons";
-import { RenameProjectDialog } from "@/components/RenameProjectDialog";
+import { CloudCheckIcon, CloudUploadIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import { savedAgo } from "@/lib/savedAgo";
 
 export type SaveCloudState = "unsaved" | "saving" | "saved";
@@ -20,8 +19,8 @@ export type SaveCloudState = "unsaved" | "saving" | "saved";
  * - Saved: a cloud with a check. Pressing it says so ("Changes saved") and
  *   when it last was, so a cook can see autosave is actually doing it.
  *
- * Once saved, the same menu is where the project is renamed: it is the one
- * control about this project as a thing in Projects, on both layouts.
+ * Renaming isn't in here: the project's name beside the cloud is renamed by
+ * clicking it (ProjectTitle, Amelia, 2026-12-20).
  *
  * A FAILED save is not drawn here. The page shows that as words with a retry
  * in this spot instead (`renderSaveControl`), because a failure is the one
@@ -34,8 +33,6 @@ export function SaveCloudButton({
   disabled = false,
   signedIn,
   size,
-  name,
-  onRename,
   bare = false,
 }: {
   state: SaveCloudState;
@@ -48,15 +45,10 @@ export function SaveCloudButton({
   signedIn: boolean;
   /** The bar it sits in: `SiteHeader`'s 32px controls or the phone's 30px. */
   size: "header" | "compact";
-  /** What the project is called in Projects. */
-  name: string;
-  /** Gives the project a new name. Never touches a cookbook's cover. */
-  onRename: (name: string) => void;
   /** No box: beside the project's name in the desktop header. */
   bare?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const [renaming, setRenaming] = useState(false);
   const anchorRef = useRef<HTMLButtonElement | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const className = `icon-button${bare ? " icon-button--bare" : ""} rp-history-button rp-history-button--${size} rp-save-cloud`;
@@ -74,47 +66,27 @@ export function SaveCloudButton({
     if (state !== "saved") setOpen(false);
   }, [state]);
 
-  // Drawn whatever state the cloud is in: an autosave landing while the
-  // dialog is open turns the cloud into a spinner, and that must not close it.
-  const renameDialog = (
-    <RenameProjectDialog
-      open={renaming}
-      name={name}
-      onCancel={() => setRenaming(false)}
-      onSave={(next) => {
-        setRenaming(false);
-        onRename(next);
-      }}
-    />
-  );
-
   if (state === "saving") {
     return (
-      <>
-        <span className={className} role="status" aria-label="Saving…" title="Saving…">
-          <SpinnerIcon size={ICON_SIZE.md} />
-        </span>
-        {renameDialog}
-      </>
+      <span className={className} role="status" aria-label="Saving…" title="Saving…">
+        <SpinnerIcon size={ICON_SIZE.md} />
+      </span>
     );
   }
 
   if (state === "unsaved") {
     const label = signedIn ? "Save to Projects" : "Sign in to save to Projects";
     return (
-      <>
-        <button
-          type="button"
-          className={className}
-          aria-label={label}
-          title={disabled ? "Add a recipe first" : label}
-          disabled={disabled}
-          onClick={onSave}
-        >
-          <CloudUploadIcon size={ICON_SIZE.lg} />
-        </button>
-        {renameDialog}
-      </>
+      <button
+        type="button"
+        className={className}
+        aria-label={label}
+        title={disabled ? "Add a recipe first" : label}
+        disabled={disabled}
+        onClick={onSave}
+      >
+        <CloudUploadIcon size={ICON_SIZE.lg} />
+      </button>
     );
   }
 
@@ -154,21 +126,8 @@ export function SaveCloudButton({
               {savedAt ? `Last saved ${savedAgo(savedAt, now)}` : "Changes save automatically."}
             </span>
           </div>
-          <button
-            type="button"
-            role="menuitem"
-            className="cp-menu__item"
-            onClick={() => {
-              setOpen(false);
-              setRenaming(true);
-            }}
-          >
-            <PencilIcon size={ICON_SIZE.md} />
-            Rename project
-          </button>
         </AnchoredMenu>
       )}
-      {renameDialog}
     </>
   );
 }
