@@ -55,7 +55,10 @@ export type Capability =
   /** Designing a book: its cover, chapters and dividers, its layout. */
   | "book_design"
   /** A print-ready cookbook, at any size, with its cover wrap. */
-  | "book_download";
+  | "book_download"
+  /** Collect recipes: a book's link anyone can send a recipe through
+      (lib/book/collection.ts). Organizers only; contributors need nothing. */
+  | "collect_recipes";
 
 export type PlanId = "free" | "pro" | "studio";
 
@@ -85,7 +88,7 @@ export const PLANS: readonly PlanDefinition[] = [
   {
     id: "studio",
     entitlement: RECIPEPRINTER_STUDIO_ENTITLEMENT_ID,
-    includes: [...PRO_INCLUDES, "book_design", "book_download"],
+    includes: [...PRO_INCLUDES, "book_design", "book_download", "collect_recipes"],
   },
 ];
 
@@ -94,7 +97,7 @@ export function plansOnSale(): readonly PlanDefinition[] {
   return PLANS;
 }
 
-const ALL_CAPABILITIES: readonly Capability[] = [...PRO_INCLUDES, "book_design", "book_download"];
+const ALL_CAPABILITIES: readonly Capability[] = [...PRO_INCLUDES, "book_design", "book_download", "collect_recipes"];
 
 const except = (...left: Capability[]) => ALL_CAPABILITIES.filter((capability) => !left.includes(capability));
 
@@ -102,15 +105,17 @@ const except = (...left: Capability[]) => ALL_CAPABILITIES.filter((capability) =
 const PLACE_RULES: Record<PlaceKind, readonly Capability[]> = {
   // A book's size never applies to a card project.
   cards: ["large_books"],
-  // Bought, credited or partner-unlocked: that book works as if on Studio.
+  // Bought, credited or partner-unlocked: that book works as if on Studio,
+  // Collect recipes included (Amelia, 2026-12-20).
   bought: ALL_CAPABILITIES,
   // Choose recipes and page through the book; no recipe cap, no design
   // tools, no download, and Pro's own features stay Pro's (D13).
   preview: ["several_recipes", "large_books"],
   // Made before launch: today's tools stay, untagged. Downloading still
   // takes Studio, a gift credit or a partner unlock (D2, D3), and imports
-  // count on the meter as everywhere else.
-  grandfathered: except("book_download", "unlimited_imports"),
+  // count on the meter as everywhere else. Collect recipes came after
+  // launch, so it was never one of "today's tools" (Amelia, 2026-12-20).
+  grandfathered: except("book_download", "unlimited_imports", "collect_recipes"),
 };
 
 /** What an account owns, from RevenueCat in the browser or the server's
@@ -152,7 +157,8 @@ export type Feature =
   | { kind: "no_branding" }
   | { kind: "large_book" }
   | { kind: "book_design"; tool: BookDesignTool }
-  | { kind: "book_download" };
+  | { kind: "book_download" }
+  | { kind: "collect_recipes" };
 
 /** The book design tools, named for the upgrade dialog and analytics. */
 export type BookDesignTool = "cover" | "chapters" | "layout";
@@ -280,6 +286,8 @@ export function capabilityFor(feature: Feature): Capability | null {
       return "book_design";
     case "book_download":
       return "book_download";
+    case "collect_recipes":
+      return "collect_recipes";
   }
 }
 

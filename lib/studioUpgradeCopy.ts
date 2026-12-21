@@ -23,6 +23,7 @@ export const STUDIO_TRIGGERS = {
   layout: "studio_layout",
   download: "studio_download",
   largeBook: "studio_large_book",
+  collect: "studio_collect",
   /** A Studio upgrade with no one tool behind it (Settings, the header). */
   general: "studio_general",
 } as const;
@@ -51,6 +52,7 @@ const LEAD_BY_TRIGGER: Record<StudioTrigger, { title: string; lead: string[]; ct
   studio_layout: { title: "Lay out your pages your way with Studio", lead: DESIGN_LEAD, cta: "Get Studio and change the layout" },
   studio_download: { title: "Download your cookbook with Studio", lead: [STUDIO_DOWNLOAD_BENEFIT], cta: "Get Studio and download" },
   studio_large_book: { title: "Make your cookbook as big as you like with Studio", lead: [], cta: "Get Studio and add recipes" },
+  studio_collect: { title: "Collect recipes from anyone with Studio", lead: [], cta: "Get Studio and collect recipes" },
   studio_general: { title: "Make cookbooks with Studio", lead: [], cta: "Get Studio" },
 };
 
