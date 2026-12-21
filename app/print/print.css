@@ -15793,9 +15793,9 @@ button.rp-project-title:hover {
   min-width: 0;
   padding-right: 0;
 }
-/* The library's header as small as the tabs' row it stands in for: a 28px
+/* The library's header no taller than the tabs' row it stands in for: a 28px
    back button (the same 16px arrow) on the settings' left edge, then Themes
-   at the tabs' size. */
+   at the size every panel title has. */
 .recipe-design-panel__header .recipe-config-panel__back {
   flex: none;
   width: 28px;
@@ -15808,8 +15808,12 @@ button.rp-project-title:hover {
 .recipe-design-panel__header .recipe-config-panel__back + .recipe-design-panel__title {
   min-height: 28px;
   padding-left: 2px;
-  font-size: var(--cp-fs-small);
-  font-weight: 700;
+  line-height: 28px;
+}
+/* The tabs' row as tall as the library's, so the hairline under the header
+   doesn't move when you open Themes or come back. */
+.recipe-design-panel__header .recipe-design-panel__tabs .segmented-control {
+  min-height: 28px;
 }
 /* In the header, the tabs sit where the title did: level with the collapse
    button on desktop, the close button on a phone. */
@@ -15894,16 +15898,13 @@ button.rp-project-title:hover {
 .recipe-config-section.recipe-design-panel__theme {
   padding-bottom: 8px;
 }
-/* The same size and case as the Theme label above it, in ink rather than
-   the soft ink, so it heads the settings under it without outranking the
-   theme. */
+/* Sentence case at the theme name's size and weight, so it heads the
+   settings under it without outranking the theme. */
 .recipe-design-panel__customize-title {
   margin: 0;
   color: var(--cp-ink);
-  font-size: var(--cp-fs-label);
+  font-size: var(--cp-fs-small);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 /* Section headings as rows, a name beside its field, the way Fonts sets out
