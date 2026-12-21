@@ -15901,10 +15901,36 @@ button.rp-project-title:hover {
 /* Sentence case at the theme name's size and weight, so it heads the
    settings under it without outranking the theme. */
 .recipe-design-panel__customize-title {
-  margin: 0;
+  /* Close to the settings it heads (12px, not the 24px between sections),
+     so it reads as their title rather than one more item in the list. */
+  margin: 0 0 -12px;
   color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 600;
+}
+
+/* Quieter labels, the way a design tool's inspector reads: each setting's
+   name in sentence case, regular weight and the soft ink, a few pixels above
+   its control, so the controls carry the weight rather than the words. The
+   chosen value at the right of a row (Accent color's "Default") is a quiet
+   readout too. Only in this panel. */
+.recipe-design-panel .recipe-config-label {
+  color: var(--cp-ink-soft);
   font-size: var(--cp-fs-small);
-  font-weight: 700;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.recipe-design-panel .recipe-text-size__name {
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  font-weight: 500;
+}
+.recipe-design-panel .recipe-config-section--customize {
+  gap: 22px;
+}
+.recipe-design-panel .recipe-customize__font-label {
+  color: var(--cp-ink-soft);
 }
 
 /* Section headings as rows, a name beside its field, the way Fonts sets out
