@@ -70,9 +70,36 @@ export function readLineSelection(): RecipeCardLineTarget[] {
   return targets.length > 1 ? targets : [];
 }
 
-/** Where the selection sits on screen, for the bar that floats over it. */
+/**
+ * Where the selection sits on screen, for the bar that floats over it.
+ *
+ * Only the parts of it on the card. The card keeps a hidden copy of its lines
+ * 9999px off screen to measure columns against (`--probe`, between the
+ * ingredients and the steps), and a drag from the steps up into the
+ * ingredients runs through it. The range's own box then reached thousands of
+ * pixels off screen and pinned the bar to the window's left edge, over the
+ * page rail (2026-12-21).
+ */
 export function selectionRect(): DOMRect | null {
   const selection = typeof window === "undefined" ? null : window.getSelection();
   if (!selection || selection.isCollapsed || selection.rangeCount === 0) return null;
-  return selection.getRangeAt(0).getBoundingClientRect();
+  const range = selection.getRangeAt(0);
+  const container = range.commonAncestorContainer;
+  const host = container instanceof Element ? container : container.parentElement;
+  const card = host?.closest<HTMLElement>(".recipe-card")?.getBoundingClientRect();
+  if (!card) return range.getBoundingClientRect();
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  for (const part of Array.from(range.getClientRects())) {
+    if (part.width === 0 && part.height === 0) continue;
+    if (part.right < card.left || part.left > card.right || part.bottom < card.top || part.top > card.bottom) continue;
+    left = Math.min(left, part.left);
+    top = Math.min(top, part.top);
+    right = Math.max(right, part.right);
+    bottom = Math.max(bottom, part.bottom);
+  }
+  if (left === Infinity) return range.getBoundingClientRect();
+  return new DOMRect(left, top, right - left, bottom - top);
 }

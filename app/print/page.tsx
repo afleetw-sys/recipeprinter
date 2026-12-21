@@ -1435,7 +1435,7 @@ function PrintPage() {
     >
       {measurers}
       {bookOpening && <PrintLoadingScreen over {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />}
-      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted: access.can({ kind: "unlimited_imports" }), downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", hasGiftCredit, handleDownloadCards, handleNavigateHome }} />
+      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted: access.can({ kind: "unlimited_imports" }), downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe: activeRecipeItem?.recipe }} />
 
       {/* Print preview / printed content */}
     <>
@@ -1466,7 +1466,7 @@ function PrintPage() {
 
         <ConfigPane {...{ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderPageSettings }} />
 
-        <MobileToolbar {...{ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", handleDownloadCards }} />
+        <MobileToolbar {...{ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", handleDownloadCards, openRecipe: activeRecipeItem?.recipe }} />
 
         <MobileSheets {...{ sections, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, websitePhotosField, setBookShowSourceUrl, bookSheet, setBookSheet, phoneMenu, setPhoneMenu, moveSectionInBook, setPagesPanelOpen, requestDeleteSection, cookbookMode, renderPageSettings, cardPhotosSheet, setAllShowPhoto, sizeMenuOpen, setSizeMenuOpen, access, hasPrintSettingsFields, renderPrintSettingsFields }} />
 

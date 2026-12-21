@@ -930,6 +930,11 @@ export interface RecipeCardInlineEdit {
    */
   onDeleteLines: (targets: RecipeCardLineTarget[]) => void;
   /**
+   * The same lines as plain text, for Copy on the selected-lines bar and for
+   * Ctrl+C over them (lib/recipeText.ts). Absent on cards that are only drawn.
+   */
+  copyLinesText?: (targets: RecipeCardLineTarget[]) => string;
+  /**
    * The "Printed with RecipePrinter" line was clicked. It reads as one more
    * editable line, but removing it is a Pro benefit, so the click opens the
    * upgrade dialog instead of a field. Absent when there's no line to remove.
