@@ -15764,13 +15764,6 @@ button.rp-project-title:hover {
   min-width: 0;
   padding-right: 0;
 }
-/* Under the theme's name, beside its picture. */
-.recipe-design-panel__change-theme {
-  flex: none;
-  align-self: flex-start;
-  margin-top: 8px;
-  white-space: nowrap;
-}
 .recipe-design-panel__header .recipe-config-panel__back {
   flex: none;
   margin-top: 8px;
@@ -15803,21 +15796,21 @@ button.rp-project-title:hover {
   padding-top: 16px;
 }
 
-/* Appearance opens on the theme itself: its card and name, a tap away from
-   the library. */
+/* Appearance opens on the theme itself, on one line: its picture, its name,
+   and Change at the right. */
 .recipe-config-section.recipe-design-panel__theme {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
 }
 .recipe-design-panel__theme-card {
   flex: none;
   display: block;
-  width: 88px;
+  width: 56px;
   padding: 0;
   border: 1px solid var(--cp-line);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--cp-card);
   overflow: hidden;
   cursor: pointer;
@@ -15826,21 +15819,18 @@ button.rp-project-title:hover {
 .recipe-design-panel__theme-card:hover {
   border-color: var(--cp-line-strong);
 }
-.recipe-design-panel__theme-card:focus-visible {
-  outline: var(--cp-focus-ring);
-  outline-offset: var(--cp-focus-ring-offset);
-}
-.recipe-design-panel__theme-meta {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
 .recipe-design-panel__theme-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--cp-ink);
   font-weight: 800;
-  font-size: 1.05rem;
+}
+.recipe-design-panel__change-theme {
+  flex: none;
+  white-space: nowrap;
 }
 
 /* How it prints, apart from how it looks: under a hairline. */

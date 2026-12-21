@@ -399,17 +399,15 @@ export function PrintConfigPanel({
               >
                 <TemplateThumbnail template={template} />
               </button>
-              <div className="recipe-design-panel__theme-meta">
-                <span className="recipe-config-label">Theme</span>
-                <span className="recipe-design-panel__theme-name">{themeName}</span>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-compact recipe-design-panel__change-theme"
-                  onClick={() => setChoosingTheme(true)}
-                >
-                  Change theme
-                </button>
-              </div>
+              <span className="recipe-design-panel__theme-name">{themeName}</span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-compact recipe-design-panel__change-theme"
+                aria-label="Change theme"
+                onClick={() => setChoosingTheme(true)}
+              >
+                Change
+              </button>
             </div>
             {customize("appearance")}
           </>
