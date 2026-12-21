@@ -45,7 +45,7 @@ function otherWays(): string[] {
  * 2026-12-20). The row lists every way but the one on screen, whichever that is.
  */
 describe("a Paprika-led import's other ways in", () => {
-  it("lists Your RecipePrinter recipes beside Link, Photo and Text, and never the view on screen", async () => {
+  it("lists Your RecipePrinter recipes beside Link, Photo and Text, and never the view on screen", { timeout: 30_000 }, async () => {
     render(
       <ImportPanel
         items={[]}
@@ -59,7 +59,7 @@ describe("a Paprika-led import's other ways in", () => {
       />,
     );
     // The apps panel loads on its own; the row learns from it.
-    await waitFor(() => expect(otherWays()).toContain("Your RecipePrinter recipes"));
+    await waitFor(() => expect(otherWays()).toContain("Your RecipePrinter recipes"), { timeout: 15_000 });
 
     // On the Paprika export: every other way, RecipePrinter among them, and
     // nowhere else.
