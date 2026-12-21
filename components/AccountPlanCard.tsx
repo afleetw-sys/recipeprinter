@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { AccountImportAllowanceUsage } from "@/components/AccountImportAllowanceUsage";
 import { rememberedExtraImports, subscribeImportUsage } from "@/lib/importMeter";
@@ -9,30 +8,9 @@ import type { ImportPackOffer } from "@/lib/useImportPackPurchase";
 const NO_EXTRA = { left: 0, onAccount: false };
 
 /**
- * Settings' Plan section with Studio live (Amelia, 2026-12-10): a paid plan
- * in one compact card, and how to manage it. Comparing plans is
- * /pricing's job, a link beside the heading, so Settings never turns into a
- * second pricing page.
- */
-export function PlanHeading({ level = 3 }: { level?: 2 | 3 }) {
-  return (
-    <div className={`${level === 2 ? "mb-cp-3" : "mb-cp-2"} flex items-baseline justify-between gap-cp-3`}>
-      {level === 2 ? (
-        <h2 className="text-cp-h2 font-extrabold text-ink">Plan</h2>
-      ) : (
-        <h3 className="text-cp-body font-extrabold text-ink">Plan</h3>
-      )}
-      <Link href="/pricing" className="text-cp-small font-semibold text-ink underline underline-offset-2 hover:text-accent-ink">
-        Compare plans
-      </Link>
-    </div>
-  );
-}
-
-/**
- * Settings' Free plan card (Amelia's mockups, 2026-12-21). Under "Free plan"
- * and a rule, "Recipe imports": the free allowance (what's left, the bar, the
- * reset date) and, only once they've bought some, "Extra imports" with what's
+ * Settings' Free plan card (Amelia's mockups, 2026-12-21). No heading over
+ * it, and no Compare plans: the card says its plan. Under "Free plan" and a
+ * rule, the free allowance (what's left, the bar, the reset date) and, only once they've bought some, "Extra imports" with what's
  * left of them. Under another rule the pack, always there on Free: "Buy 25
  * imports" with what it is, or "Buy 25 more imports" once they have some, when
  * the extra imports line has already said they never expire.
@@ -59,10 +37,7 @@ export function FreePlanSummary({
         </button>
       </div>
       <div className="mt-cp-4 border-t border-line pt-cp-4">
-        <p className="text-cp-body font-extrabold text-ink">Recipe imports</p>
-        <div className="mt-cp-2">
-          <AccountImportAllowanceUsage inline />
-        </div>
+        <AccountImportAllowanceUsage inline />
         {hasExtra && (
           <div className="mt-cp-3" data-extra-imports="">
             <p className="flex items-baseline justify-between gap-cp-3 text-cp-small text-ink">

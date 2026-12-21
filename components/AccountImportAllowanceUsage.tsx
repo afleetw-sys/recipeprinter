@@ -8,7 +8,7 @@ import { useImportUsage } from "@/lib/useImportUsage";
  * Renders nothing while the allowance isn't live.
  *
  * - `inline`: Settings' Free plan card (Amelia's mockup, 2026-12-21): "Free
- *   imports" with "4 of 10 left" beside it, the bar, then the reset date.
+ *   recipe imports" with "4 of 10 left" beside it, the bar, then the reset date.
  * - otherwise inset in its own box under the allowance line (the Free plan
  *   card before Studio, `AccountProStatus`).
  */
@@ -43,7 +43,7 @@ export function AccountImportAllowanceUsage({ inline = false }: { inline?: boole
     return (
       <div data-import-allowance="">
         <p className="flex items-baseline justify-between gap-cp-3 text-cp-small text-ink">
-          <span>Free imports</span>
+          <span>Free recipe imports</span>
           <span>
             {usage ? limit - used : FREE_IMPORTS_PER_WINDOW} of {usage ? limit : FREE_IMPORTS_PER_WINDOW} left
           </span>
