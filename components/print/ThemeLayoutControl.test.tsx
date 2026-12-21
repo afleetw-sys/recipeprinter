@@ -45,7 +45,7 @@ function renderPanel(recipeLayout: RecipeLayoutChoice, autoLayout: AutoLayoutOut
       onBack={() => {}}
     />,
   );
-  return screen.getByRole("radiogroup", { name: "Layout" });
+  return screen.getByRole("radiogroup", { name: "Columns" });
 }
 
 const OUTCOMES: AutoLayoutOutcome[] = [

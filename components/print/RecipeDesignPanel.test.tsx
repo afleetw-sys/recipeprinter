@@ -83,7 +83,7 @@ describe("Recipe design panel", () => {
     expect(screen.getByRole("checkbox", { name: /background color/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Titles font/i })).toBeTruthy();
     // Layout's choices wait under their own tab.
-    expect(screen.queryByRole("radiogroup", { name: "Layout" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Columns" })).toBeNull();
   });
 
   it("opens the library from Change theme, goes back, and returns to the theme's settings after a pick", () => {
@@ -113,7 +113,7 @@ describe("Recipe design panel", () => {
   it("keeps the layout under Layout: sizes, Auto / Side by side / Stacked, photos and headings", () => {
     renderPanel();
     fireEvent.click(tab("Layout"));
-    expect(screen.getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Columns" })).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "Photos" })).toBeTruthy();
     expect(screen.getByTestId("book-headings")).toBeTruthy();
     expect(screen.queryByRole("checkbox", { name: /background color/i })).toBeNull();
@@ -150,11 +150,11 @@ describe("Recipe design panel", () => {
     fireEvent.click(screen.getByRole("menuitemradio", { name: /Only Pea Soup/ }));
     expect(applyTo().textContent).toMatch(/Pea Soup/);
     expect(screen.getByTestId("pea-soup-only")).toBeTruthy();
-    expect(screen.queryByRole("radiogroup", { name: "Layout" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Columns" })).toBeNull();
 
     fireEvent.click(applyTo());
     fireEvent.click(screen.getByRole("menuitemradio", { name: /All recipes/ }));
-    expect(screen.getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Columns" })).toBeTruthy();
   });
 
   it("offers no recipe scope without a recipe to scope to", () => {

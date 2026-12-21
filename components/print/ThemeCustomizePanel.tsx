@@ -394,8 +394,10 @@ function LayoutControl({
   return (
     <div className="recipe-config-section">
       <div className="recipe-text-size__head">
+        {/* "Columns", not "Layout": the tab is Layout. This is whether
+            ingredients and steps sit side by side or one above the other. */}
         <span className="recipe-config-label" id={`${name}-label`}>
-          Layout
+          Columns
         </span>
         {proMarked && (
           <span className="recipe-text-size__name">
