@@ -140,7 +140,8 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    * to its right. Before it's saved, only the cloud, in the same spot, so
    * saving doesn't move it. A failed save's retry words sit there too.
    * Signed out, "Untitled" (or what they renamed it) beside the cloud
-   * (Amelia, 2026-12-21); the cloud asks them to sign in to save it.
+   * (Amelia, 2026-12-21); the cloud asks them to sign in to save it, and so
+   * does renaming it.
    */
   function renderProjectCenter() {
     return (
@@ -157,6 +158,10 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
   function renameProject(name: string) {
     projectMeta.setProjectTitle(name);
     track("project_renamed", { from: "project", kind: cookbookMode ? "cookbook" : "printProject" });
+    // Signed out, a name is only worth giving to something kept: the name
+    // stays, and the save cloud's own ask follows, to sign in and save it
+    // (Amelia, 2026-12-21).
+    if (!cookPilotUser) void handleSaveProject();
   }
   /** Whole-job actions the "⋯" holds besides folded undo and redo. */
   const printAsCardsOffered = cookbookMode && recipeCount > 0;
