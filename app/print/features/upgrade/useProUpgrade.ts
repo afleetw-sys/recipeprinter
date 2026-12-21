@@ -8,7 +8,7 @@
  * of the page unchanged; its one effect only registers a window listener.
  */
 import { isStudioTrigger, STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
-import { isGeneralUpgradeTrigger, upgradeOfferFor, type UpgradeOffer } from "@/lib/upgradeOffer";
+import { isGeneralUpgradeTrigger, paywallOffer, upgradeOfferFor, type UpgradeOffer } from "@/lib/upgradeOffer";
 import type { PlanId } from "@/lib/access/plans";
 import { useEffect, useRef, useState } from "react";
 import { rememberProUpgradeIntent } from "@/lib/proUpgradeIntent";
@@ -145,13 +145,15 @@ export function useProUpgrade({ themeLocked, cardSizeLocked, fontScaleLocked, mu
     // Nothing to sell (a Studio member, or a Pro member at a Pro feature):
     // no dialog at all (Amelia, 2026-12-10).
     if (!upgradeOfferFor(trigger, currentPlan)) return;
+    // What this opening shows, as the dialog itself works it out above.
+    const opening = upgradeOfferFor(trigger, currentPlan, inCookbook) ?? { plans: ["pro"], start: "pro" };
     setProUpgradeTrigger(trigger);
     setProSignInCycle(undefined);
     const printed = trigger === "add_more_recipes" ? printedOneAtATimeShown({ printedOneAtATime: printedOneAtATime() }) : 0;
     setPrintedAtOpen(printed);
     // Which Add more the cook saw, so the count variant can be compared
     // with the general one. Only when the dialog says it (2 or more).
-    track("paywall_viewed", { trigger, ...printPaywallReason(trigger), ...(printed ? { printed_one_at_a_time: printed } : {}) });
+    track("paywall_viewed", { trigger, ...paywallOffer(opening), ...printPaywallReason(trigger), ...(printed ? { printed_one_at_a_time: printed } : {}) });
     setShowProUpgradeDialog(true);
   }
   /** The hourly photo limit's paywall, from that photo's failed card. */

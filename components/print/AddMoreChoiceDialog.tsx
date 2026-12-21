@@ -68,7 +68,7 @@ export function AddMoreChoiceDialog({
     setBusy(false);
     setError(null);
     // This is the paywall now: Get Pro skips the Pro dialog, which counted it.
-    track("paywall_viewed", { trigger: "add_more_recipes" });
+    track("paywall_viewed", { trigger: "add_more_recipes", offered: "pro", start: "pro" });
   }, [open]);
 
   if (!open) return null;

@@ -99,3 +99,11 @@ export function headerUpgradeShown(current: PlanId, place: Place): boolean {
 export function plansOnOffer(offer: Pick<UpgradeOffer, "plans" | "start">): PaidPlan | "both" {
   return offer.plans.length > 1 ? "both" : offer.start;
 }
+
+/** What `paywall_viewed` reports about the plans a paywall showed, so a
+    Studio funnel and a Pro funnel each start from the paywalls that offered
+    that plan: `offered` is `pro`, `studio` or `both`, `start` the plan it
+    opened on. */
+export function paywallOffer(offer: Pick<UpgradeOffer, "plans" | "start">): { offered: PaidPlan | "both"; start: PaidPlan } {
+  return { offered: plansOnOffer(offer), start: offer.start };
+}
