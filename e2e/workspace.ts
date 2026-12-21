@@ -140,6 +140,9 @@ export async function showBookSettings(page: Page) {
 /** Recipe design's theme library (Change theme), where every theme's tile
     is. A pick comes back to the design, so call this before each one. */
 export async function openThemes(page: Page) {
+  // Change theme sits by the theme, on Appearance.
+  const appearance = page.getByRole("button", { name: "Appearance", exact: true }).filter({ visible: true });
+  if ((await appearance.count()) > 0) await appearance.first().click();
   const change = page.getByRole("button", { name: "Change theme" }).filter({ visible: true });
   if ((await change.count()) > 0) await change.first().click();
   await expect(page.locator(".recipe-template-option").filter({ visible: true }).first()).toBeVisible();

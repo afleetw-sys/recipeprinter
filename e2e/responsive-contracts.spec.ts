@@ -185,13 +185,13 @@ test("no page scrolls sideways at any width", async ({ page, isMobile }) => {
   }
 });
 
-test("the phone Recipe design sheet: Change theme in its header, then themes full height, two across", async ({ page, isMobile }) => {
+test("the phone Recipe design sheet: Change theme by the theme, then themes full height, two across", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the Recipe design sheet is the phone layout's");
   await openDeck(page);
   await page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: /^Design$/ }).tap();
   const sheet = page.locator(".recipe-config-panel.is-mobile-open");
   await expect(sheet).toBeVisible();
-  // Change theme sits in the sheet's header, inside the screen.
+  // Change theme sits by the theme, inside the screen.
   const change = sheet.getByRole("button", { name: "Change theme" });
   const changeBox = (await change.boundingBox())!;
   expect(changeBox.x + changeBox.width).toBeLessThanOrEqual((await sheet.boundingBox())!.width + 0.5);

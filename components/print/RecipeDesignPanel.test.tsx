@@ -87,7 +87,6 @@ describe("Recipe design panel", () => {
 
   it("opens the library from Change theme, goes back, and returns to the theme's settings after a pick", () => {
     const props = renderPanel();
-    fireEvent.click(tab("Layout"));
     fireEvent.click(screen.getByRole("button", { name: "Change theme" }));
     expect(document.querySelectorAll(".recipe-template-option").length).toBeGreaterThan(5);
     expect(screen.getByRole("heading", { name: "Themes" })).toBeTruthy();
@@ -104,9 +103,9 @@ describe("Recipe design panel", () => {
     expect(props.setMobileDrawer).not.toHaveBeenCalled();
   });
 
-  it("opens the library from the theme's own card too", () => {
+  it("opens the library from the theme's own picture too", () => {
     renderPanel();
-    fireEvent.click(screen.getByRole("button", { name: /Theme: Bistro/ }));
+    fireEvent.click(document.querySelector(".recipe-design-panel__theme-card")!);
     expect(document.querySelectorAll(".recipe-template-option").length).toBeGreaterThan(5);
   });
 

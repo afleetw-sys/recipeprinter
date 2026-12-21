@@ -15764,11 +15764,11 @@ button.rp-project-title:hover {
   min-width: 0;
   padding-right: 0;
 }
-/* Level with the title, and clear of the collapse button pinned in the
-   panel's top-right corner. */
+/* Under the theme's name, beside its picture. */
 .recipe-design-panel__change-theme {
   flex: none;
-  margin: 8px 44px 0 0;
+  align-self: flex-start;
+  margin-top: 8px;
   white-space: nowrap;
 }
 .recipe-design-panel__header .recipe-config-panel__back {
@@ -15832,6 +15832,7 @@ button.rp-project-title:hover {
 }
 .recipe-design-panel__theme-meta {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
@@ -15905,15 +15906,10 @@ button.rp-project-title:hover {
     align-items: center;
   }
   .recipe-design-panel__title,
-  .recipe-design-panel__change-theme,
   .recipe-design-panel__header .recipe-config-panel__back {
     margin-top: 0;
   }
-  .recipe-design-panel__title {
-    white-space: nowrap;
-  }
   .recipe-design-panel__change-theme {
-    margin-right: 0;
     min-height: 44px;
   }
   /* The Design drawer shows only its own sections (the rule at

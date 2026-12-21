@@ -309,14 +309,6 @@ export function PrintConfigPanel({
               Recipe design
               {crown}
             </h2>
-            {/* Where the library is found: top right, on every tab. */}
-            <button
-              type="button"
-              className="btn btn-secondary btn-compact recipe-design-panel__change-theme"
-              onClick={() => setChoosingTheme(true)}
-            >
-              Change theme
-            </button>
           </>
         )}
         <button
@@ -396,10 +388,13 @@ export function PrintConfigPanel({
                 (components/print/BookDesigner.tsx). */}
             {cookbookMode && !mobileDrawer && <BookDesignerIntro />}
             <div className="recipe-config-section recipe-design-panel__theme">
+              {/* The picture opens the library too; Change theme beside it is
+                  the one control a keyboard or screen reader needs. */}
               <button
                 type="button"
                 className={`recipe-design-panel__theme-card${themeBackgroundShown(template) ? "" : " recipe-background-off"}`}
-                aria-label={`Theme: ${themeName}. Change theme`}
+                tabIndex={-1}
+                aria-hidden="true"
                 onClick={() => setChoosingTheme(true)}
               >
                 <TemplateThumbnail template={template} />
@@ -407,6 +402,13 @@ export function PrintConfigPanel({
               <div className="recipe-design-panel__theme-meta">
                 <span className="recipe-config-label">Theme</span>
                 <span className="recipe-design-panel__theme-name">{themeName}</span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-compact recipe-design-panel__change-theme"
+                  onClick={() => setChoosingTheme(true)}
+                >
+                  Change theme
+                </button>
               </div>
             </div>
             {customize("appearance")}
