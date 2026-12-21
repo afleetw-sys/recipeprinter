@@ -71,7 +71,7 @@ function renderPanel(overrides: Partial<Props> = {}) {
   return props;
 }
 
-const tab = (name: string) => screen.getByRole("button", { name, exact: true });
+const tab = (name: string) => screen.getByRole("button", { name });
 
 describe("Recipe design panel", () => {
   it("shows the selected theme and its own settings, not the whole library", () => {
