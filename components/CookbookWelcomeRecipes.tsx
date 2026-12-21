@@ -68,7 +68,8 @@ const SEARCH_FROM = 8;
  * The welcome's last step, "Let's add your recipes" (Amelia, 2026-12-16): the
  * import panel, and under it every recipe the book will start with, behind
  * "N recipes selected". A cook who has imported before finds their saved
- * recipes there already ticked; whatever they import here joins them, ticked.
+ * recipes ticked in the import panel's RecipePrinter tile, and the ticked ones
+ * listed here; whatever they import here joins them, ticked.
  * Nothing is the book's until Create cookbook: the ticked saved recipes go in
  * as copies then, and the unticked imports come back out (an import runs as
  * it's asked for, limits and duplicates and all, so it reaches the book at
@@ -179,9 +180,13 @@ export function useWelcomeRecipes({
   const savedIds = rows.map((row) => row.queueId);
   const savedChosen = chosenIds(savedIds, unticked, addedIds);
   const importsKept = chosenIds(importIds, importsUnticked, NONE);
+  const savedChosenSet = new Set(savedChosen);
   const selected = new Set([...savedChosen, ...importsKept]);
   const total = savedChosen.length + importsKept.length;
-  const everything = [...importSummaries, ...rows];
+  // Saved recipes are picked in the RecipePrinter tile, ticked there to start
+  // with; only the picked ones are listed here, so unticking one in the tile
+  // takes it out of this list (Amelia, 2026-12-20).
+  const everything = [...importSummaries, ...rows.filter((row) => savedChosenSet.has(row.queueId))];
   const visible = filterImportSummaries(everything, queryText);
   const visibleIds = visible.map((row) => row.queueId);
   const allVisibleChosen = visibleIds.filter((id) => !addedIds.has(id)).every((id) => selected.has(id));
@@ -235,6 +240,24 @@ export function useWelcomeRecipes({
     setImportsUnticked((current) => setAllUnticked(current, visibleIds.filter((id) => importIdSet.has(id)), NONE, untick));
     setUnticked((current) => setAllUnticked(current, visibleIds.filter((id) => !importIdSet.has(id)), addedIds, untick));
   }
+
+  /** The RecipePrinter tile, picking into this step rather than adding
+      (components/import/SavedRecipesSource.tsx `picks`). */
+  const savedSource: SavedRecipesSourceConfig | null = config?.savedSource
+    ? {
+        ...config.savedSource,
+        picks: {
+          rows,
+          addedIds,
+          selectedIds: savedChosenSet,
+          onToggle: (id) => {
+            if (!addedIds.has(id)) setUnticked((current) => toggleUnticked(current, id));
+          },
+          onToggleAll: (ids, on) => setUnticked((current) => setAllUnticked(current, ids, addedIds, !on)),
+          loading: offered === null,
+        },
+      }
+    : null;
 
   /* Which way in, for `recipe_import_submitted`, the same as the Add dialog. */
   const handlers = config && {
@@ -380,7 +403,7 @@ export function useWelcomeRecipes({
     if (!config) return null;
     return (
       <div className="cookbook-tour__recipes">
-        <SavedRecipesContext.Provider value={config.savedSource}>
+        <SavedRecipesContext.Provider value={savedSource}>
           <ImportPanel
             items={config.items}
             initialMode={config.primarySource ? "apps" : config.lastSource}
