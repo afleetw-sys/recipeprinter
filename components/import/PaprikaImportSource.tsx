@@ -26,6 +26,7 @@ import {
 } from "@/lib/paprikaLibrary";
 import type { QueueItem } from "@/types/recipe";
 import { FREE_COOKBOOK_RECIPES } from "@/lib/freeImports";
+import { useLibraryTickAdds } from "@/components/import/libraryTickAdds";
 import { SplitOpenButton } from "@/components/import/SplitOpenButton";
 import {
   RecipeSourceList,
@@ -220,12 +221,38 @@ export function PaprikaImportSource({
     [rows, entries],
   );
   const visibleRows = useMemo(() => filterImportSummaries(rows, queryText), [rows, queryText]);
-  const allVisibleSelected = allSelectableSelectedIn(visibleRows, addedIds, selectedIds);
+  // The new cookbook's last step: a tick adds the recipe (libraryTickAdds).
+  const tickAdds = useLibraryTickAdds({
+    addedIds,
+    add: async (queueIds) => {
+      const queueItems: QueueItem[] = [];
+      const failed: string[] = [];
+      for (const queueId of queueIds) {
+        const entry = byQueueId.get(queueId);
+        if (!entry) continue;
+        try {
+          queueItems.push(await toQueueItem(entry));
+        } catch {
+          failed.push(queueId);
+        }
+      }
+      if (queueItems.length > 0) await onAddRecipes(queueItems);
+      return { added: queueItems.length, failed };
+    },
+    onError: setError,
+  });
+  const shownAdded = tickAdds?.addedIds ?? addedIds;
+  const shownSelected = tickAdds?.selectedIds ?? selectedIds;
+  const allVisibleSelected = allSelectableSelectedIn(visibleRows, shownAdded, shownSelected);
 
 
 
   /** Local and instant: no photo is stored until the commit. */
   function handleToggle(row: ImportSummary) {
+    if (tickAdds) {
+      if (!shownAdded.has(row.queueId)) tickAdds.toggle(row.queueId);
+      return;
+    }
     if (addedIds.has(row.queueId)) return;
     if (locked) {
       onLockedTap?.();
@@ -238,6 +265,10 @@ export function PaprikaImportSource({
   }
 
   function handleToggleAll() {
+    if (tickAdds) {
+      tickAdds.setAll(selectableQueueIds(visibleRows, shownAdded), !allVisibleSelected);
+      return;
+    }
     if (committing || locked) return;
     if (error) setError(null);
     if (allVisibleSelected) {
@@ -396,8 +427,8 @@ export function PaprikaImportSource({
         heading="Paprika recipes"
         countLabel={entries.length > 0 ? `(${entries.length})` : undefined}
         summaries={visibleRows}
-        addedIds={addedIds}
-        selectedIds={selectedIds}
+        addedIds={shownAdded}
+        selectedIds={shownSelected}
         allSelectableSelected={allVisibleSelected}
         onToggle={handleToggle}
         onToggleAll={handleToggleAll}
@@ -405,7 +436,7 @@ export function PaprikaImportSource({
         commitLabel={commitLabel}
         commitLeavesPage={commitLeavesPage}
         onCommitEmpty={onCommitEmpty}
-        hideCommit={Boolean(commitRef)}
+        hideCommit={Boolean(commitRef) || Boolean(tickAdds)}
         /* "Choose a recipe, or upgrade to print several" means nothing to a
            file with one recipe in it, so it is only offered when there is a
            choice to make. */

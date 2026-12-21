@@ -6,6 +6,7 @@ import { ImportPanel } from "@/components/ImportPanel";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
 import { RecipeSourceList } from "@/components/import/RecipeSourceList";
 import { SavedRecipesContext, useSavedRecipeRows, type SavedRecipesSourceConfig } from "@/components/import/SavedRecipesSource";
+import { LibraryTickAddsContext, type LibraryTickAdds } from "@/components/import/libraryTickAdds";
 import { BookIcon, CheckIcon, ChevronDownIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import { filterImportSummaries, type ImportSummary } from "@/lib/importSummary";
 import { copiesOfLibraryRows } from "@/lib/recipeLibrary";
@@ -41,6 +42,9 @@ export interface WelcomeRecipesConfig {
   onAddImageFiles: (files: File[], label: string) => void;
   onAddText: (text: string) => void;
   onAddReadyRecipes: (recipes: QueueItem[]) => number | Promise<number>;
+  /** How many more recipes an unbought book's free preview can take, or null
+      when nothing caps it (lib/cookbookFreeSize). */
+  bookRoom?: number | null;
   /** Takes recipes imported on this step back out of the book: the ones the
       cook unticked before Create cookbook. They stay saved. */
   onRemove: (ids: string[]) => void;
@@ -261,6 +265,14 @@ export function useWelcomeRecipes({
       }
     : null;
 
+  /** The Paprika and CookPilot lists: a tick adds the recipe, an untick
+      leaves it out like the list below (components/import/libraryTickAdds). */
+  const tickAdds: LibraryTickAdds = {
+    inBook: importIdSet,
+    unticked: importsUnticked,
+    onToggleInBook: (ids, on) => setImportsUnticked((current) => setAllIn(current, ids, NONE, !on)),
+  };
+
   /* Which way in, for `recipe_import_submitted`, the same as the Add dialog. */
   const handlers = config && {
     onAddUrl: (url: string) => {
@@ -406,20 +418,26 @@ export function useWelcomeRecipes({
     return (
       <div className="cookbook-tour__recipes">
         <SavedRecipesContext.Provider value={savedSource}>
-          <ImportPanel
-            items={config.items}
-            initialMode={config.primarySource ? "apps" : config.lastSource}
-            primarySource={config.primarySource}
-            showAllModes
-            // The step's own words introduce it; a cursor in the field would
-            // pull a phone's keyboard over them.
-            autoFocusUrl={false}
-            // Until a recipe is chosen, adding one is the thing to do; then
-            // Create cookbook is (Amelia, 2026-12-16: empty books don't sell).
-            submitVariant={total > 0 ? "secondary" : "primary"}
-            homeSpacing
-            {...handlers!}
-          />
+          <LibraryTickAddsContext.Provider value={tickAdds}>
+            <ImportPanel
+              items={config.items}
+              initialMode={config.primarySource ? "apps" : config.lastSource}
+              primarySource={config.primarySource}
+              showAllModes
+              // The step's own words introduce it; a cursor in the field would
+              // pull a phone's keyboard over them.
+              autoFocusUrl={false}
+              // Until a recipe is chosen, adding one is the thing to do; then
+              // Create cookbook is (Amelia, 2026-12-16: empty books don't sell).
+              submitVariant={total > 0 ? "secondary" : "primary"}
+              homeSpacing
+              // A book takes several recipes from an app, up to its free size,
+              // whatever the cook's plan says about cards.
+              librarySingleSelect={false}
+              bookRoom={config.bookRoom ?? null}
+              {...handlers!}
+            />
+          </LibraryTickAddsContext.Provider>
         </SavedRecipesContext.Provider>
         {renderLatest()}
         {renderSelected()}

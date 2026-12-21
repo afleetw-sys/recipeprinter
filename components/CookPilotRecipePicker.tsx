@@ -34,6 +34,7 @@ import {
 } from "@/lib/importSelection";
 import type { QueueItem } from "@/types/recipe";
 import { EmptyState } from "@/components/EmptyState";
+import { useLibraryTickAdds } from "@/components/import/libraryTickAdds";
 import {
   RecipeSourceList,
   type LibraryCommitRef,
@@ -202,7 +203,22 @@ function SignedInCookPilotImport({
     [rows, summaries],
   );
   const visibleRows = useMemo(() => filterImportSummaries(rows, queryText), [rows, queryText]);
-  const allVisibleSelected = allSelectableSelectedIn(visibleRows, addedIds, selectedIds);
+  // The new cookbook's last step: a tick adds the recipe (libraryTickAdds).
+  const tickAdds = useLibraryTickAdds({
+    addedIds,
+    add: async (queueIds) => {
+      const targets = queueIds
+        .map((queueId) => byQueueId.get(queueId))
+        .filter((summary): summary is CookPilotRecipeSummary => Boolean(summary));
+      const { items: queueItems, failedIds } = await loadCookPilotQueueItems(user.uid, targets);
+      if (queueItems.length > 0) await onAddRecipes(queueItems);
+      return { added: queueItems.length, failed: failedIds.map(cookPilotQueueId) };
+    },
+    onError: setError,
+  });
+  const shownAdded = tickAdds?.addedIds ?? addedIds;
+  const shownSelected = tickAdds?.selectedIds ?? selectedIds;
+  const allVisibleSelected = allSelectableSelectedIn(visibleRows, shownAdded, shownSelected);
 
   // The library total, fetched beside the first page rather than derived from
   // it. Its own effect because it is independent of pagination — it does not
@@ -325,6 +341,10 @@ function SignedInCookPilotImport({
 
   /** Local and instant: nothing is read from CookPilot until the commit. */
   function handleToggle(row: ImportSummary) {
+    if (tickAdds) {
+      if (!shownAdded.has(row.queueId)) tickAdds.toggle(row.queueId);
+      return;
+    }
     if (addedIds.has(row.queueId)) return;
     if (locked) {
       onLockedTap?.();
@@ -338,6 +358,10 @@ function SignedInCookPilotImport({
 
   async function handleToggleAll() {
     if (bulkBusy || committing || locked) return;
+    if (tickAdds && allVisibleSelected) {
+      tickAdds.setAll(selectableQueueIds(visibleRows, shownAdded), false);
+      return;
+    }
     if (allVisibleSelected) {
       const visible = new Set(visibleRows.map((row) => row.queueId));
       // Only what is on screen: a selection made under an earlier search is
@@ -358,8 +382,12 @@ function SignedInCookPilotImport({
       }
       const targets = selectableQueueIds(
         filterImportSummaries(allSummaries.map(cookPilotImportSummary), queryText),
-        addedIds,
+        shownAdded,
       );
+      if (tickAdds) {
+        tickAdds.setAll(targets, true);
+        return;
+      }
       setSelectedIds((current) => new Set(Array.from(current).concat(targets)));
     } catch (err) {
       setError(
@@ -433,8 +461,8 @@ function SignedInCookPilotImport({
             : undefined
       }
       summaries={visibleRows}
-      addedIds={addedIds}
-      selectedIds={selectedIds}
+      addedIds={shownAdded}
+      selectedIds={shownSelected}
       allSelectableSelected={allVisibleSelected}
       onToggle={handleToggle}
       onToggleAll={handleToggleAll}
@@ -443,7 +471,7 @@ function SignedInCookPilotImport({
       commitLabel={commitLabel}
       commitLeavesPage={commitLeavesPage}
       onCommitEmpty={onCommitEmpty}
-      hideCommit={Boolean(commitRef)}
+      hideCommit={Boolean(commitRef) || Boolean(tickAdds)}
       onUpgrade={onLockedTap}
       committing={committing}
       locked={locked}
