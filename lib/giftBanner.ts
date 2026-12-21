@@ -16,8 +16,9 @@
  * as returning straight away, rather than everyone waiting a day.
  */
 
-/** Midnight Eastern as Dec 24 2026 turns into Christmas Day, end exclusive. */
-export const GIFT_BANNER_ENDS_AT_MS = Date.UTC(2026, 11, 25, 5, 0, 0);
+/** End exclusive. It was to run until Christmas Day; Amelia ended it early for
+ *  everyone on 2026-12-20, so it is midnight Eastern at the start of that day. */
+export const GIFT_BANNER_ENDS_AT_MS = Date.UTC(2026, 11, 20, 5, 0, 0);
 
 /** The local day (YYYY-MM-DD) this browser was first seen, or "before" for a
  *  browser that was here before the banner shipped. */
