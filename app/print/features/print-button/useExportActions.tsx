@@ -39,7 +39,10 @@ export interface ExportActionsDeps {
       moment a purchase clears, before the server's mirror catches up). */
   browserHasPro: boolean;
   offerNextRecipe: (delayMs: number) => void;
-  printBlocked: boolean;
+  /** A purchase is in flight: the only time the download half is disabled. */
+  printBusy: boolean;
+  /** Pressed with nothing on the deck: open Add recipe instead. */
+  onNothingToPrint?: () => void;
   sheets: PageSheet[];
   cookbookAccessReady: () => Promise<boolean>;
   /** The plan downloads every book, in the browser: a refused download is
@@ -49,7 +52,7 @@ export interface ExportActionsDeps {
   cookPilotUser: User | null;
 }
 
-export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, offerNextRecipe, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook }: ExportActionsDeps) {
+export function useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro, offerNextRecipe, printBusy, onNothingToPrint, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook }: ExportActionsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardDownloadBusy, setCardDownloadBusy } = usePrintOutputStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -67,7 +70,11 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
    * closes on the deck, and the menu is one press away.
    */
   async function handleDownloadCards(output: ExportOutput) {
-    if (cardDownloadBusy || !items?.length) return;
+    if (cardDownloadBusy) return;
+    if (!items?.length) {
+      onNothingToPrint?.();
+      return;
+    }
     if (proLocked) {
       track("pro_feature_encountered", { feature: proLockFeature(), source: "download_button" });
       openProUpgradeDialog("download_button");
@@ -113,7 +120,7 @@ export function useExportActions({ proLocked, proLockFeature, openProUpgradeDial
       <button
         type="button"
         className={className}
-        disabled={printBlocked || cardDownloadBusy}
+        disabled={printBusy || cardDownloadBusy}
         onClick={() => void handleDownloadCards(output)}
       >
         {cardDownloadBusy ? <SpinnerIcon size={ICON_SIZE.md} /> : <DownloadIcon size={ICON_SIZE.md} />}

@@ -137,8 +137,13 @@ export function MakeCookbookDialog({
           <button
             type="button"
             className="btn btn-primary w-full"
-            disabled={busy || recipeCount === 0}
+            disabled={busy}
             onClick={async () => {
+              // Pressable with no recipes yet: say what's missing instead.
+              if (recipeCount === 0) {
+                setError("Add a recipe first, then make your cookbook from it.");
+                return;
+              }
               setBusy(true);
               setError(null);
               try {

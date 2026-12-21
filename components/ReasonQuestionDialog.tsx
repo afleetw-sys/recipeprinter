@@ -27,6 +27,9 @@ export function ReasonQuestionDialog<R extends string>({
   const formId = `${id}-other`;
   const [otherOpen, setOtherOpen] = useState(false);
   const [otherText, setOtherText] = useState("");
+  // Send stays pressable with the box empty and asks for the reason instead.
+  const [blankTried, setBlankTried] = useState(false);
+  const showBlank = blankTried && !otherText.trim();
   return (
     <Dialog
       onClose={onClose}
@@ -76,7 +79,11 @@ export function ReasonQuestionDialog<R extends string>({
             onSubmit={(event) => {
               event.preventDefault();
               const detail = otherText.trim().slice(0, 500);
-              if (detail) onAnswer("other", detail);
+              if (!detail) {
+                setBlankTried(true);
+                return;
+              }
+              onAnswer("other", detail);
             }}
           >
             <textarea
@@ -86,10 +93,17 @@ export function ReasonQuestionDialog<R extends string>({
               rows={2}
               maxLength={500}
               value={otherText}
+              aria-invalid={showBlank || undefined}
+              aria-describedby={showBlank ? `${formId}-error` : undefined}
               onChange={(event) => setOtherText(event.target.value)}
               autoFocus
             />
-            <button type="submit" className="btn btn-primary w-full" disabled={!otherText.trim()}>
+            {showBlank && (
+              <p id={`${formId}-error`} className="field-error" role="alert" data-error="blank">
+                Tell us a little about why, then press Send.
+              </p>
+            )}
+            <button type="submit" className="btn btn-primary w-full">
               Send
             </button>
           </form>

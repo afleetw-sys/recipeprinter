@@ -66,6 +66,7 @@ import { SearchField } from "@/components/SearchField";
 import { BUY_AND_ADD_RECIPES } from "@/lib/bookCapAdd";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
+import { ReplaceRun } from "@/components/print/ReplaceRun";
 import {
   ORGANIZE_FILTER_OPTIONS,
   isOrganizeViewActive,
@@ -1295,27 +1296,15 @@ export function PageRail(props: PageRailProps) {
                       </IconButton>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-header recipe-organize-bar__replace-run"
-                    disabled={replaceTargets.length === 0}
-                    onClick={runReplace}
-                  >
-                    {replaceTargets.length === 0
-                      ? "Replace"
-                      : `${replaceText ? "Replace in" : "Remove from"} ${replaceTargets.length} ${
-                          replaceTargets.length === 1 ? "recipe" : "recipes"
-                        }`}
-                  </button>
-                  <p className="recipe-organize-bar__replace-note" aria-live="polite">
-                    {!searchQuery.trim()
-                      ? "Type what to find above. The recipes it's in show here, with each change."
-                      : replacePlans.size === 0
-                        ? null
-                        : replaceTargetCount === 1
-                          ? "1 match. Untick a recipe to leave it as it is."
-                          : `${replaceTargetCount} matches. Untick a recipe to leave it as it is.`}
-                  </p>
+                  <ReplaceRun
+                    searchQuery={searchQuery}
+                    matchCount={replacePlans.size}
+                    targetCount={replaceTargets.length}
+                    matchTotal={replaceTargetCount}
+                    removing={!replaceText}
+                    onRun={runReplace}
+                    onFocusFind={() => searchInputRef.current?.querySelector<HTMLInputElement>(".search-field__input")?.focus()}
+                  />
                 </div>
               )}
             </div>

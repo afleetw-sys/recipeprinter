@@ -175,6 +175,19 @@ export function presetForChoice(
   return null;
 }
 
+/**
+ * The first book question still unanswered, in the order the dialog asks them:
+ * binding, then size (hardcover only), then photos. Download PDF stays
+ * pressable and marks this one instead of sitting greyed out.
+ */
+export type BookQuestion = "kind" | "size" | "photos";
+export function firstUnansweredBookQuestion(choice: BookChoice): BookQuestion | null {
+  if (!choice.kind) return "kind";
+  if (choice.kind === "hardcover" && !choice.size) return "size";
+  if (!choice.photos) return "photos";
+  return null;
+}
+
 /** One line for the photos question, said for the answer that is selected. */
 export const PHOTOS_HELP: Record<BookPhotos, string> = {
   standard: "Keeps a small white border, so any printer can print all of it.",

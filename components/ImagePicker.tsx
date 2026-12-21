@@ -289,6 +289,11 @@ export function ImagePicker({
       onGridChange(selectedGrid.filter((url) => url !== image));
     } else if (selectedGrid.length < gridMax) {
       onGridChange([...selectedGrid, image]);
+    } else {
+      // A full collage keeps its photos pressable and says why one more won't
+      // go in, rather than greying them out (docs/design-system.md).
+      setError(`A collage holds ${gridMax} photos. Take one out to add this one.`);
+      return;
     }
     setError(null);
   }
@@ -707,17 +712,13 @@ export function ImagePicker({
               if (gridMode) {
                 const order = selectedGrid.indexOf(image);
                 const inGrid = order !== -1;
-                const atMax = !inGrid && selectedGrid.length >= gridMax;
                 const editable = croppable(image);
                 const tile = (
                   <button
                     key={image}
                     type="button"
-                    className={`image-picker__photo ${inGrid ? "is-active" : ""} ${
-                      atMax ? "is-disabled" : ""
-                    }`}
+                    className={`image-picker__photo ${inGrid ? "is-active" : ""}`}
                     onClick={() => (editable ? setEditing(image) : toggleInGrid(image))}
-                    disabled={atMax}
                     aria-label={
                       editable
                         ? `Edit photo ${order + 1}`
