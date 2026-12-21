@@ -95,6 +95,34 @@ What makes these read well is proportion, not only consistent classes:
 - Text sizes come from the `--cp-fs-*` scale (**checked**). Plan lists and fine
   print use the small sizes on purpose; titles and prices don't shrink to fit.
 
+## Disabled controls
+
+Buttons and other controls stay pressable. A press that can't do its job yet
+says why, where the cook is looking, and points at the next step (Amelia,
+2026-12-21):
+
+- **Missing input** (an empty name, a code, an unanswered question): the press
+  shows a `.field-error` under the field or question and moves focus there.
+  Forms are `noValidate`; never the browser's own bubble.
+- **Nothing to act on** (nothing ticked, an empty deck): the press says what to
+  tick, or opens the step that fixes it (Print on an empty deck opens Add
+  recipe).
+- **A limit** (a full collage): the press says what the limit is and how to make
+  room.
+
+Disable only while something is **in flight**: a purchase, checkout, save,
+sign-in or a file being made, where a second press would do it twice. Show a
+spinner or "Opening…" with it. Three other cases may stay disabled because a
+press has nothing useful to say: undo and redo with nothing to undo, the ends
+of a range or pager (zoom at its limit, Move chapter up on the first chapter),
+and a rule that protects the cook's work (Replace can't empty a recipe, and the
+row says so). A countdown that names its wait ("Send a new code in 12s") is
+fine too.
+
+Never a control that is always disabled (show a label instead), and never a
+reason that only a hover tooltip gives: phones have no hover. An option that's
+never available is left out, not shown disabled.
+
 ## Spacing
 
 The scale is `--cp-space-1…7`: 4, 8, 12, 16, 20, 24 and 32px (`p-cp-N`, `gap-cp-N`

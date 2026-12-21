@@ -25,6 +25,8 @@ export interface HeaderControlsDeps {
   savedToProfile: boolean;
   cookPilotUser: User | null;
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
+  /** Save pressed on an empty card job: open Add recipe instead. */
+  onNothingToSave?: () => void;
   recipeCount: number;
   makeCookbookOffered: boolean;
   openPrintAsCards: (ids?: string[]) => void;
@@ -38,7 +40,7 @@ export interface HeaderControlsDeps {
   openProUpgradeDialog: (trigger: string) => void;
 }
 
-export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cookPilotLoginReason } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -120,9 +122,11 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
         savedAt={lastSavedAt}
         signedIn={Boolean(cookPilotUser)}
         // Signed out, an empty job still gets its door to sign-in; signed in,
-        // an empty card job has nothing to write. A cookbook always does.
-        disabled={Boolean(cookPilotUser) && !cookbookMode && !items?.length}
-        onSave={() => void handleSaveProject()}
+        // an empty card job has nothing to write, so the press opens Add
+        // recipe rather than sitting disabled. A cookbook always has a book.
+        onSave={() =>
+          Boolean(cookPilotUser) && !cookbookMode && !items?.length ? onNothingToSave?.() : void handleSaveProject()
+        }
         size={size}
         // Beside the name in the header, no box (Amelia, 2026-12-19).
         bare={size === "header"}

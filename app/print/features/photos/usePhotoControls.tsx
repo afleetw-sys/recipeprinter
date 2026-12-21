@@ -19,7 +19,7 @@ import { isDeckMobile } from "@/lib/useDeckScroller";
 import { markPhotoStyleTipSeen, photoStyleTipSeen, recordPhotoChoice, shouldOfferBookPhotoStyle, type PhotoStyleStreak } from "@/lib/photoStyleStreak";
 import type { PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import { track } from "@/lib/analytics";
-import { collagePhotoElement, ownPageElements, recipePageAddress, sectionPageAddress } from "@/lib/pageLooks";
+import { collagePhotoElement, ownPageElements, photoCropFor, recipePageAddress, sectionPageAddress } from "@/lib/pageLooks";
 import type { PhotoCrop } from "@/components/PhotoCropEditor";
 import type { CoverConfig, QueueItem, Recipe, Section } from "@/types/recipe";
 import { hasWebsitePhoto, heroCrop, historyAfterReplacing, recipePhotoChoices } from "@/lib/bookPhotos";
@@ -228,7 +228,13 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
         onGridChange={edit.onGridChange}
         gridMax={edit.gridMax}
         gridCrop={(url, index) =>
-          elementPhotoCrop(sectionPageAddress(section.id), collagePhotoElement("photo", index), url, 1)
+          elementPhotoCrop(
+            sectionPageAddress(section.id),
+            collagePhotoElement("photo", index),
+            url,
+            1,
+            section.cardPhotoPlacement === "card" ? "card" : "background",
+          )
         }
         openSignal={photoDialogSignal(`card:${sectionId}`)}
         onOpenSignalConsumed={() => clearPhotoDialogSignal(`card:${sectionId}`)}
@@ -505,9 +511,9 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
    * on, written with that photo. The frame takes the photo's box as the deck
    * draws it now, or `fallbackAspect` when the page isn't drawn.
    */
-  const elementPhotoCrop = (page: string, element: string, url: string, fallbackAspect: number) => {
-    const style = ownPageElements(projectMeta.meta.pageLooks, page)?.[element];
-    const own = !style?.focusFor || style.focusFor === url;
+  const elementPhotoCrop = (page: string, element: string, url: string, fallbackAspect: number, layout?: string) => {
+    // The crop the page draws in `layout` (lib/pageLooks `photoCropFor`).
+    const value = photoCropFor(ownPageElements(projectMeta.meta.pageLooks, page), element, url, layout);
     const box =
       typeof document === "undefined"
         ? null
@@ -517,11 +523,7 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
     const measured = box && box.clientWidth > 0 && box.clientHeight > 0 ? box.clientWidth / box.clientHeight : 0;
     return {
       aspect: measured || fallbackAspect,
-      value: {
-        focusX: own ? (style?.focusX ?? 50) : 50,
-        focusY: own ? (style?.focusY ?? 50) : 50,
-        zoom: own ? (style?.zoom ?? 1) : 1,
-      },
+      value,
       onChange: (next: PhotoCrop) =>
         projectMeta.setElementStyle(page, element, {
           focusX: next.focusX,
@@ -727,6 +729,7 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
             collagePhotoElement("photo", index),
             url,
             1,
+            coverSidePlacement(side, cover, Boolean(projectMeta.meta.quietTheme)),
           )
         }
         openSignal={photoDialogSignal(`cover:${side}`)}
