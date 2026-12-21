@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
-import { ChevronDownIcon, FileTypeIcon, ICON_SIZE, PrintIcon } from "@/components/icons";
+import { ChevronDownIcon, CopyIcon, FileTypeIcon, ICON_SIZE, PrintIcon } from "@/components/icons";
 import { PRINT_ACTION_LABEL, type PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import type { ExportOutput } from "@/types/export";
 
@@ -23,6 +23,7 @@ export function PrintDownloadMenu({
   onDownload,
   formats = FORMATS,
   compact = false,
+  onCopyText,
 }: {
   primary: PrintPrimaryAction;
   disabled: boolean;
@@ -32,6 +33,8 @@ export function PrintDownloadMenu({
   formats?: readonly ExportOutput[];
   /** The header's button, at `SiteHeader`'s own size; the phone's bottom bar uses the full one. */
   compact?: boolean;
+  /** "Copy recipe text": the open recipe as plain text. Absent, no row. */
+  onCopyText?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement | null>(null);
@@ -88,6 +91,23 @@ export function PrintDownloadMenu({
               {PRINT_ACTION_LABEL[output]}
             </button>
           ))}
+          {onCopyText && (
+            <>
+              <div className="rp-save-menu__rule" role="separator" />
+              <button
+                type="button"
+                role="menuitem"
+                className="cp-menu__item"
+                onClick={() => {
+                  setOpen(false);
+                  onCopyText();
+                }}
+              >
+                <CopyIcon size={ICON_SIZE.md} />
+                Copy recipe text
+              </button>
+            </>
+          )}
         </AnchoredMenu>
       )}
     </>

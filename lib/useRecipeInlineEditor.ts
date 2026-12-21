@@ -21,6 +21,7 @@ import type {
   RecipeCardLineTarget,
 } from "@/lib/recipeCardLayout";
 import type { AddableRecipeLine, ListStyle, QueueItem, Recipe } from "@/types/recipe";
+import { recipeLinesToText } from "@/lib/recipeText";
 import { listStyle, withListStyle, type RecipeList } from "@/lib/recipeLists";
 
 interface RecipeEditSelection {
@@ -963,6 +964,8 @@ export function useRecipeInlineEditor({
       onInsertNote: insertNoteAt,
       onSplitLine: splitEditLine,
       onDeleteLines: deleteLines,
+      copyLinesText: (targets) =>
+        activeRecipeItem.recipe ? recipeLinesToText(activeRecipeItem.recipe, targets) : "",
       onRemoveBranding: brandingRemovable ? removeBranding : undefined,
     };
   }, [

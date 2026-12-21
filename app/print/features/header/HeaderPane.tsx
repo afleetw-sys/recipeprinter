@@ -10,6 +10,8 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ImportsUncountedHere } from "@/components/ImportUsageBadge";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
+import { useCopyRecipeText } from "@/app/print/features/print-button";
+import type { Recipe } from "@/types/recipe";
 import { ICON_SIZE, PrintIcon, DownloadIcon, SpinnerIcon } from "@/components/icons";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { ExportOutput } from "@/types/export";
@@ -42,9 +44,12 @@ export interface HeaderPaneProps {
   hasGiftCredit: boolean;
   handleDownloadCards: (output: ExportOutput) => Promise<void>;
   handleNavigateHome: () => void;
+  /** The recipe that's open, for "Copy recipe text"; absent on a page that isn't one. */
+  openRecipe?: Recipe;
 }
 
-export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome }: HeaderPaneProps) {
+export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe }: HeaderPaneProps) {
+  const copyRecipeText = useCopyRecipeText(openRecipe);
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { coolPrint, cardDownloadBusy } = usePrintOutputStore();
   return (
@@ -151,6 +156,7 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProject
                     disabled={printBlocked || cardDownloadBusy}
                     onPrint={() => void handlePrint()}
                     onDownload={(output) => void handleDownloadCards(output)}
+                    onCopyText={copyRecipeText}
                   />
                 )}
                 </span>

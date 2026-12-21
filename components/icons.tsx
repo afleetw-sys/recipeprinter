@@ -351,6 +351,14 @@ export const TrashIcon = (p: IconProps) => (
   </Base>
 );
 
+// Two sheets, one over the other: copy to the clipboard.
+export const CopyIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="9" y="9" width="11" height="11" rx="2" />
+    <path d="M5 15H4.5A1.5 1.5 0 013 13.5v-9A1.5 1.5 0 014.5 3h9A1.5 1.5 0 0115 4.5V5" />
+  </Base>
+);
+
 export const CheckIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 13l4 4L19 7" />
