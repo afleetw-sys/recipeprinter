@@ -94,12 +94,17 @@ import { gzipSync } from "node:zlib";
  * /projects 282 -> 284 on 2026-12-19 for the Studio add-on (PR 608) with the pre-Studio book
  * window (PR 605): Settings and the upgrade dialog on /projects now carry the add-on's offer,
  * eligibility (lib/studioAddon), status line and checkout. Measured 283 with both. Plus 1 kB.
+ *
+ * /account 282 -> 285 on 2026-12-21 for import packs (PR 662): Settings sells the pack to the Free
+ * plan (lib/useImportPackPurchase, its checkout and pending state), the rebuilt Free plan card with
+ * free and extra imports side by side, and the pack's thirteen local prices. Measured 284 on CI.
+ * Plus 1 kB.
  */
 const BUDGETS_KB = {
   "/print/page": 510,
   "/projects/page": 284,
   "/page": 238,
-  "/account/page": 282,
+  "/account/page": 285,
 };
 /** Every other route. The largest today is /account at 266. */
 const DEFAULT_BUDGET_KB = 270;
