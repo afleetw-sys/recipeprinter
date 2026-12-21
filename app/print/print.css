@@ -15761,17 +15761,31 @@ button.rp-project-title:hover {
 /* The back arrow and Themes (or the tabs) share one centre line: each keeps
    the title's 8px drop, so centring the row lines them up. More room above
    than other panels' titles, and a hairline under the row running the
-   panel's full width (out through its 14px side padding). */
+   panel's full width (out through its side padding). */
 .recipe-design-panel__header {
   align-items: center;
-  margin: 0 -14px;
-  padding: 8px 14px 12px;
+  margin: 0 -12px;
+  padding: 4px 12px 12px;
   border-bottom: 1px solid var(--cp-line);
 }
+/* 2px less at each side than other panels (12px, not 14px), so with the
+   scroll's own 8px the settings sit 20px in. */
+.recipe-config-panel.recipe-design-panel {
+  padding-right: 12px;
+  padding-left: 12px;
+}
 /* The collapse button in the panel's corner moves down with the row, so it
-   stays level with the tabs. */
+   stays level with the tabs. While the panel is open nothing scrolls under
+   it (the settings start below this row), so it has no fill of its own until
+   the panel is hidden and it floats over the page (`.is-floating`). */
 .recipe-print-shell:has(> .recipe-design-panel) > .recipe-panel-toggle {
-  top: 14px;
+  top: 10px;
+}
+.recipe-print-shell:has(> .recipe-design-panel) > .recipe-panel-toggle:not(.is-floating) {
+  background: transparent;
+}
+.recipe-print-shell:has(> .recipe-design-panel) > .recipe-panel-toggle:not(.is-floating):hover {
+  background: color-mix(in srgb, var(--cp-ink) 6%, var(--cp-card));
 }
 .recipe-design-panel__title {
   flex: 1 1 auto;
@@ -15789,7 +15803,8 @@ button.rp-project-title:hover {
   flex: 1 1 auto;
   min-width: 0;
   margin: 8px 0 0;
-  padding: 0 0 0 4px;
+  /* The chip's left edge on the settings' left edge. */
+  padding: 0 0 0 8px;
 }
 .recipe-design-panel__header + .recipe-config-panel__scroll {
   padding-top: 16px;
@@ -15965,13 +15980,17 @@ button.rp-project-title:hover {
      keep clear of. */
   .recipe-design-panel__header {
     align-items: center;
-    margin: 0 -16px;
-    padding: 8px 16px 12px;
+    margin: 0 -14px;
+    padding: 2px 14px 12px;
   }
   .recipe-design-panel__title,
   .recipe-design-panel__header .recipe-design-panel__tabs,
   .recipe-design-panel__header .recipe-config-panel__back {
     margin-top: 0;
+  }
+  .recipe-config-panel.recipe-design-panel {
+    padding-right: 14px;
+    padding-left: 14px;
   }
   /* The tabs stay small to look at, with a 44px tap area round each. */
   .recipe-design-panel__tabs .segmented-control__option::after {
