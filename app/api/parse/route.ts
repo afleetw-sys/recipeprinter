@@ -530,10 +530,18 @@ async function parseWithCookPilotServer(
       },
       // `multiRecipe` is RecipePrinter's opt-in for roundup pages: CookPilot returns
       // every recipe it finds ({ recipes: [...] }) instead of just the main one.
-      // `importId` is passed through for counting only: CookPilot logs whether
-      // a call carried one, which tells this app's imports apart from calls
-      // made to this route by anything else (docs/import-meter-plan.md, 1.2).
-      body: JSON.stringify({ url, multiRecipe: true, ...(importId ? { importId } : {}) }),
+      // `importId` names the import: CookPilot checks its meter ticket and
+      // keeps one parse per import, so a later leg of it (this route's retry,
+      // the browser's fallback) joins the parse already running instead of
+      // paying for another (Release C, roadmap row 62). `deadlineAt` is when
+      // this leg stops waiting, by this server's clock, so a leg that joins
+      // still answers in time.
+      body: JSON.stringify({
+        url,
+        multiRecipe: true,
+        ...(importId ? { importId } : {}),
+        deadlineAt: Date.now() + Math.min(deadline.remainingMs(), COOKPILOT_TIMEOUT_MS),
+      }),
       signal: deadline.signal(COOKPILOT_TIMEOUT_MS),
     });
   } catch (err) {
