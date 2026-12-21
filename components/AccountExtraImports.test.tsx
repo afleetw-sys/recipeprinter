@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { AccountExtraImports } from "@/components/AccountExtraImports";
+import { AccountSavedExtraImports } from "@/components/AccountExtraImports";
 
 const meter = vi.hoisted(() => ({ extra: { left: 0, onAccount: false } }));
 vi.mock("@/lib/importMeter", () => ({
@@ -10,26 +10,19 @@ vi.mock("@/lib/importMeter", () => ({
   subscribeImportUsage: () => () => {},
 }));
 
-/** Bought imports in Settings (docs/import-packs.md): shown on every plan while any are left. */
+/** Bought imports on a paid plan (Amelia, 2026-12-21): one line, only while some are left, nothing to buy. */
 afterEach(cleanup);
 
-describe("extra imports in Settings", () => {
-  test("none left: nothing shown", () => {
+describe("extra imports on a paid plan", () => {
+  test("none left: nothing; some left: one line with the count and no button", () => {
     meter.extra = { left: 0, onAccount: false };
-    render(<AccountExtraImports onPaidPlan={false} />);
+    render(<AccountSavedExtraImports />);
     expect(document.querySelector("[data-account-extra-imports]")).toBeNull();
-  });
+    cleanup();
 
-  test("shown on Free and on a paid plan, with the count, worded for each", () => {
     meter.extra = { left: 7, onAccount: false };
-    const lines = [false, true].map((onPaidPlan) => {
-      render(<AccountExtraImports onPaidPlan={onPaidPlan} />);
-      const card = document.querySelector("[data-account-extra-imports]")!;
-      expect(card.textContent).toContain("7");
-      const text = card.textContent;
-      cleanup();
-      return text;
-    });
-    expect(lines[0]).not.toBe(lines[1]);
+    const { container } = render(<AccountSavedExtraImports />);
+    expect(container.querySelector("[data-account-extra-imports]")!.textContent).toContain("7");
+    expect(container.querySelector("button")).toBeNull();
   });
 });
