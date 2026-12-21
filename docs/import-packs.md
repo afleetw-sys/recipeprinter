@@ -76,8 +76,18 @@ fails, the same as a free one.
 
 ## Prices
 
-$2.99 in the US. The other local prices in `lib/priceCurrency.ts` (`IMPORT_PACK_DASHBOARD_PRICES`)
-are proposals until Amelia sets them in RevenueCat; checkout always charges what RevenueCat says.
+$2.99 in the US. Every other currency follows the rule every product's local price follows: Pro
+Monthly's rate in that currency (local Pro Monthly ÷ $4.99), times $2.99, rounded to the currency's
+usual ending (Amelia, 2026-12-21). `IMPORT_PACK_DASHBOARD_PRICES` in `lib/priceCurrency.ts` holds them,
+and `lib/priceCurrency.test.ts` holds them to the rule:
+
+| USD | CAD | GBP | EUR | AUD | NZD | CNY | JPY | HKD | SGD | PLN | CHF | BRL |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2.99 | 4.49 | 2.49 | 2.49 | 4.49 | 5.49 | 20.99 | 500 | 23.99 | 3.99 | 12.29 | 2.69 | 15.99 |
+
+All thirteen are set on `import_pack_25` in the staging RevenueCat project (2026-12-21). A saved
+price can't be edited in RevenueCat, so production's must be entered exactly as above. Checkout
+always charges what RevenueCat says.
 
 ## Rollback
 
@@ -114,8 +124,10 @@ Baseline before packs (2026-12-21, last 7 days): 7 import-limit visitors, $1.43 
 
 For each project (staging first, production only with Amelia's go-ahead):
 
-1. Product `import_pack_25`, a one-time purchase (consumable), $2.99. Set local prices if you
-   want them.
+1. Product `import_pack_25`, Consumable, with the thirteen prices in the table above (customer
+   title "25 extra imports", description "25 more recipe imports, used after your free ones. They
+   never expire."). Done on staging 2026-12-21.
 2. Attach it to **no entitlement**.
-3. Offering `import_packs` with one package whose identifier is `import_pack_25`.
+3. Offering `import_packs` with one package whose identifier is `import_pack_25` (the v2 API can
+   create these; a package's position must be 1 or more). Done on staging 2026-12-21.
 4. The webhook is the existing one: nothing to add.
