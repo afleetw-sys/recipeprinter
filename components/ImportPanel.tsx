@@ -48,6 +48,8 @@ import { FrontDoorUpgradeHost } from "@/components/FrontDoorUpgrade";
 import { ButtonToggle } from "@/components/ButtonToggle";
 import type { LibraryCommitRef } from "@/components/import/RecipeSourceList";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
+import type { RecipeAppsSourceId } from "@/lib/recipeAppsSource";
+import { LogoMark } from "@/components/Logo";
 import { useMenuDismiss } from "@/lib/useMenuDismiss";
 import { readKeyboard } from "@/lib/keyboard";
 
@@ -457,6 +459,14 @@ export function ImportPanel({
   // library you had open. Counting the presses rather than flipping a flag, so
   // a second press works as well as the first.
   const [reselects, setReselects] = useState(0);
+  // A Paprika-led panel's other-ways row (below): what the apps panel shows,
+  // whether the cook has RecipePrinter recipes, and a press asking for them.
+  const [appsView, setAppsView] = useState<{ source: RecipeAppsSourceId | null; yourRecipes: boolean }>({ source: null, yourRecipes: false });
+  const [wantSaved, setWantSaved] = useState(false);
+  const onAppsViewChange = useCallback((view: { source: RecipeAppsSourceId | null; yourRecipes: boolean }) => {
+    setAppsView((current) => (current.source === view.source && current.yourRecipes === view.yourRecipes ? current : view));
+    if (view.source === "saved") setWantSaved(false);
+  }, []);
 
   // On the other tabs a second press is read the same way people were reading
   // it: as asking for the thing the tab is for. A phone replay (2026-12-04)
@@ -756,6 +766,8 @@ export function ImportPanel({
             commitRef={hideSubmit && commitRef ? appsCommitRef : undefined}
             onLockedTap={onLibraryLockedTap}
             primarySource={primarySource}
+            openSaved={wantSaved}
+            onViewChange={primarySource ? onAppsViewChange : undefined}
           />
           {error && !onLibraryError && <p className="field-error mt-cp-3" role="alert">{error}</p>}
         </div>
@@ -990,12 +1002,41 @@ export function ImportPanel({
       {primarySource && (
         <div className="mt-cp-4 flex flex-wrap items-center gap-x-cp-1 gap-y-cp-1">
           <span className="mr-cp-1 text-cp-small text-ink-soft">Or add recipes another way:</span>
+          {/* Every way in but the one on screen: the export, the cook's own
+              RecipePrinter recipes (Amelia, 2026-12-20: one of the row, not a
+              link of its own under the drop zone), then the tabs. */}
+          {enabledModes.some((option) => option.id === "apps") && !(mode === "apps" && appsView.source !== "saved") && (
+            <button
+              type="button"
+              className="btn-ghost btn-compact"
+              onClick={() => {
+                setWantSaved(false);
+                chooseMode("apps");
+              }}
+            >
+              <PaprikaLogoIcon size={16} />
+              Paprika export
+            </button>
+          )}
+          {appsView.yourRecipes && !(mode === "apps" && appsView.source === "saved") && (
+            <button
+              type="button"
+              className="btn-ghost btn-compact"
+              onClick={() => {
+                if (mode !== "apps") chooseMode("apps");
+                setWantSaved(true);
+              }}
+            >
+              <LogoMark size={16} rounded={4} />
+              Your RecipePrinter recipes
+            </button>
+          )}
           {enabledModes
-            .filter((option) => option.id !== mode)
+            .filter((option) => option.id !== mode && option.id !== "apps")
             .map(({ id, label, icon: Icon }) => (
               <button key={id} type="button" className="btn-ghost btn-compact" onClick={() => chooseMode(id)}>
-                {id === "apps" ? <PaprikaLogoIcon size={16} /> : <Icon size={ICON_SIZE.sm} />}
-                {id === "apps" ? "Paprika export" : label}
+                <Icon size={ICON_SIZE.sm} />
+                {label}
               </button>
             ))}
         </div>
