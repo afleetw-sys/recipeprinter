@@ -652,6 +652,12 @@ function placeOpenedCaret(field: HTMLTextAreaElement, pending: { current: CaretR
     first group has no heading of its own. A section that starts on this face
     keeps its heading. Printing it again on a card's back read as the heading
     twice (Amelia, 2026-12-11); a cook who wants it there can type it in. */
+/** Each chunk's section id, as one array that stays the same while the pattern does. */
+function useSectionPattern(chunks: ReadonlyArray<{ groupId: number }>): number[] {
+  const pattern = chunks.map((chunk) => chunk.groupId).join(",");
+  return useMemo(() => (pattern ? pattern.split(",").map(Number) : []), [pattern]);
+}
+
 function faceSectionGroups<T extends { section?: string }>(lines: T[], all: readonly T[] | undefined) {
   const groups = sectionGroups(lines);
   const first = groups[0];
@@ -832,12 +838,18 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     [instructionGroups, recipe.instructions],
   );
   // A short list stays one column down the left (MIN_INGREDIENTS_FOR_COLUMNS).
+  // Each chunk's section, so the split keeps sections together. Keyed on the
+  // pattern, not the chunks: those are rebuilt every render, and a new array
+  // each time would re-measure the columns on every render.
+  const ingredientSections = useSectionPattern(ingredientChunks);
+  const instructionSections = useSectionPattern(instructionChunks);
   const ingredientColumns = useWideColumns(
     ingredientsWide && ingredients.length >= MIN_INGREDIENTS_FOR_COLUMNS,
     ingredientChunks.length,
     ingredients,
+    ingredientSections,
   );
-  const methodColumns = useWideColumns(methodWide, instructionChunks.length, instructions);
+  const methodColumns = useWideColumns(methodWide, instructionChunks.length, instructions, instructionSections);
   // The photo only rides along on the front face (where the header lives). If
   // the source image 404s or is hotlink-blocked we drop it rather than print a
   // broken-image box.
