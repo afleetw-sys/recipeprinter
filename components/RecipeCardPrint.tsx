@@ -1,5 +1,6 @@
 "use client";
 
+import { CONTENTS_LINE_DEFAULT, contentsLineText } from "@/lib/book/contentsHeading";
 import { cleanSourceUrl } from "@/lib/sourceUrl";
 import {
   DEFAULT_RECIPE_HEADINGS,
@@ -3771,13 +3772,15 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
     event.preventDefault();
     setEditingField(name);
   };
-  const kickerText = (inlineEdit ? inlineEdit.kicker : kicker) || "Contents";
-  const titleText = (inlineEdit ? inlineEdit.title : title) || "What's inside";
+  // "" once the cook clears a line: then it isn't printed (see
+  // lib/book/contentsHeading).
+  const kickerText = inlineEdit ? inlineEdit.kicker : contentsLineText("kicker", kicker);
+  const titleText = inlineEdit ? inlineEdit.title : contentsLineText("title", title);
   // The heading is set once, on the first page; a continuation just says so
   // quietly and gives the rest of the page to the list.
   const heading = continued ? (
     <p {...el("kicker")} className="recipe-card__toc-kicker recipe-card__toc-kicker--continued">
-      {kickerText} continued
+      {kickerText || CONTENTS_LINE_DEFAULT.kicker} continued
     </p>
   ) : null;
   return (
@@ -3788,10 +3791,10 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
       {/* No `TemplateDecoration`: the contents is type alone. */}
       <div className="recipe-card__toc-content">
         {heading}
-        {/* Click the words to change them, as on every other page. Neither
-            line can be missing — each prints a default when nobody types one —
-            so neither has an empty state to reveal, and both are always here to
-            be clicked. The entries below them are generated and are not. */}
+        {/* Click the words to change them, as on every other page. A line
+            the cook clears is gone until the page toolbar puts it back, like
+            any cleared line in a book. The entries below them are generated
+            and are not editable. */}
         {continued ? null : canEdit && editingField === "kicker" ? (
           <textarea
             {...el("kicker")}
@@ -3810,7 +3813,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
               }
             }}
           />
-        ) : (
+        ) : !kickerText ? null : (
           <p
             {...el("kicker")}
             className={`recipe-card__toc-kicker ${canEdit ? "recipe-card__opener-field--editable" : ""}`}
@@ -3837,7 +3840,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
               }
             }}
           />
-        ) : (
+        ) : !titleText ? null : (
           <h1
             {...el("title")}
             className={`recipe-card__toc-title ${canEdit ? "recipe-card__opener-field--editable" : ""}`}
