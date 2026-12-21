@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { Dialog } from "@/components/Dialog";
 import { MobileSheet } from "@/components/print/MobileSheet";
 import { IconButton } from "@/components/Controls";
-import { AlertIcon, CheckIcon, CropIcon, ICON_SIZE, ImageIcon, PencilIcon, UploadIcon, XIcon } from "@/components/icons";
+import { AlertIcon, CheckIcon, CropIcon, ICON_SIZE, ImageIcon, UploadIcon, XIcon } from "@/components/icons";
 import { PhotoCropEditor, type PhotoCropTarget } from "@/components/PhotoCropEditor";
 import { friendlyPhotoUploadError } from "@/lib/friendlyErrors";
 import { partitionImageFiles } from "@/lib/imageImport";
@@ -252,6 +252,18 @@ export function ImagePicker({
   const showCurrentRow = Boolean(recipeMode && crop && current && !failedImages.has(current));
   const otherImages = showCurrentRow ? uniqueImages.filter((image) => image !== current && !failedImages.has(image)) : [];
 
+  /** Whether the page can crop this photo here: it is on the page, and the
+      page gave a crop for it. Such a photo opens Edit photo when clicked in the
+      dialog, as a second click on a photo on the page does (Amelia,
+      2026-12-19). */
+  function croppable(image: string): boolean {
+    if (gridMode) {
+      const index = selectedGrid.indexOf(image);
+      return index !== -1 && Boolean(gridCrop?.(image, index));
+    }
+    return image === current && Boolean(crop);
+  }
+
   function choose(action: () => void) {
     action();
     setError(null);
@@ -328,14 +340,14 @@ export function ImagePicker({
         const url = await storePickedPhotoFile(files[0]);
         keepUploads([url, current]);
         onSelect(url);
-        // A recipe photo can be cropped, so a new one opens in Edit photo
-        // and Done closes the picker. Others close as choosing a tile does.
-        if (recipeMode) {
-          setEditing(url);
-          setEditingUpload(true);
-        } else {
-          setOpen(false);
-        }
+        // A new photo opens in Edit photo wherever its page can crop it, and
+        // Done closes the picker: a recipe's, and a page that is the cook's
+        // own image. It follows the crop the page offers for the new photo,
+        // not the kind of picker, so every page that crops asks the same way.
+        // A page with no crop for it closes as choosing a tile does (the
+        // effect after `editTarget`).
+        setEditing(url);
+        setEditingUpload(true);
       }
     } catch (uploadError) {
       console.warn("RecipePrinter: image upload failed", uploadError);
@@ -546,13 +558,19 @@ export function ImagePicker({
         <>
         <section className="image-picker__existing" aria-label="Photos">
           <div className="image-picker__existing-head">
-            <h3>{gridMode ? "Tap to add or remove" : recipeMode ? "This recipe's photo" : "Your photos"}</h3>
+            <h3>{gridMode ? (gridCrop ? "Tap to add or edit" : "Tap to add or remove") : recipeMode ? "This recipe's photo" : "Your photos"}</h3>
           </div>
 
           {showCurrentRow && current && crop ? (
             <>
               <div className="image-picker__current-row">
-                <span className="image-picker__current" style={{ aspectRatio: String(crop.aspect) }}>
+                <button
+                  type="button"
+                  className="image-picker__current"
+                  style={{ aspectRatio: String(crop.aspect) }}
+                  onClick={() => setEditing(current)}
+                  aria-label="Edit photo"
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     referrerPolicy="no-referrer"
@@ -569,7 +587,7 @@ export function ImagePicker({
                         : {}),
                     }}
                   />
-                </span>
+                </button>
                 <div className="image-picker__current-actions">
                   <label className={`btn btn-secondary btn-compact image-picker__replace ${uploading ? "is-busy" : ""}`}>
                     <UploadIcon size={ICON_SIZE.md} />
@@ -678,6 +696,7 @@ export function ImagePicker({
                 const order = selectedGrid.indexOf(image);
                 const inGrid = order !== -1;
                 const atMax = !inGrid && selectedGrid.length >= gridMax;
+                const editable = croppable(image);
                 const tile = (
                   <button
                     key={image}
@@ -685,10 +704,12 @@ export function ImagePicker({
                     className={`image-picker__photo ${inGrid ? "is-active" : ""} ${
                       atMax ? "is-disabled" : ""
                     }`}
-                    onClick={() => toggleInGrid(image)}
+                    onClick={() => (editable ? setEditing(image) : toggleInGrid(image))}
                     disabled={atMax}
                     aria-label={
-                      inGrid
+                      editable
+                        ? `Edit photo ${order + 1}`
+                        : inGrid
                         ? selectedGrid.length === 1
                           ? `Photo ${index + 1}, on the page`
                           : `Remove photo ${index + 1} from collage`
@@ -701,7 +722,10 @@ export function ImagePicker({
                     {inGrid && <span className="image-picker__order">{order + 1}</span>}
                   </button>
                 );
-                if (!inGrid || !gridCrop) return tile;
+                // Clicking the photo edits it, so taking it out of the collage
+                // is its own button. The page's only photo has none: None
+                // takes the photo off the page.
+                if (!editable || selectedGrid.length === 1) return tile;
                 // Beside the tile, not in it: a button can't hold a button.
                 return (
                   <div key={image} className="image-picker__tile">
@@ -709,10 +733,10 @@ export function ImagePicker({
                     <button
                       type="button"
                       className="image-picker__edit"
-                      onClick={() => setEditing(image)}
-                      aria-label={`Edit photo ${order + 1}`}
+                      onClick={() => toggleInGrid(image)}
+                      aria-label={`Remove photo ${order + 1} from collage`}
                     >
-                      <PencilIcon size={ICON_SIZE.sm} />
+                      <XIcon size={ICON_SIZE.sm} />
                     </button>
                   </div>
                 );
@@ -723,10 +747,23 @@ export function ImagePicker({
               // is a button, to put it on.
               if (recipeMode) {
                 return current === image ? (
-                  <span key={image} className="image-picker__photo image-picker__photo--current">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img referrerPolicy="no-referrer" src={image} alt="This recipe's photo" onError={() => markImageFailed(image)} />
-                  </span>
+                  croppable(image) ? (
+                    <button
+                      key={image}
+                      type="button"
+                      className="image-picker__photo image-picker__photo--current"
+                      onClick={() => setEditing(image)}
+                      aria-label="Edit photo"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img referrerPolicy="no-referrer" src={image} alt="" onError={() => markImageFailed(image)} />
+                    </button>
+                  ) : (
+                    <span key={image} className="image-picker__photo image-picker__photo--current">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img referrerPolicy="no-referrer" src={image} alt="This recipe's photo" onError={() => markImageFailed(image)} />
+                    </span>
+                  )
                 ) : (
                   <button
                     key={image}
@@ -746,12 +783,14 @@ export function ImagePicker({
                   type="button"
                   className={`image-picker__photo ${current === image ? "is-active" : ""}`}
                   onClick={() =>
-                    choose(() => {
-                      if (current !== image) keepUploads([current]);
-                      onSelect(image);
-                    })
+                    croppable(image)
+                      ? setEditing(image)
+                      : choose(() => {
+                          if (current !== image) keepUploads([current]);
+                          onSelect(image);
+                        })
                   }
-                  aria-label={`Use existing photo ${index + 1}`}
+                  aria-label={croppable(image) ? "Edit photo" : `Use existing photo ${index + 1}`}
                   aria-pressed={current === image}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}

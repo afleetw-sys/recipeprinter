@@ -169,7 +169,7 @@ test("the settings panel: a column when there's room, over the page when there i
 
 test("no page scrolls sideways at any width", async ({ page, isMobile }) => {
   test.skip(isMobile, "widths are swept on chromium");
-  const widths = [360, 390, 600, 640, 768, 820, 821, 1024, 1119, 1120, 1440];
+  const widths = [320, 360, 390, 600, 640, 768, 820, 821, 1024, 1119, 1120, 1440];
   await openDeck(page);
   for (const width of widths) {
     await page.setViewportSize({ width, height: 800 });
@@ -184,7 +184,7 @@ test("no page scrolls sideways at any width", async ({ page, isMobile }) => {
   }
 });
 
-test("the phone Themes sheet: full height, three across, Customize inside its tile", async ({ page, isMobile }) => {
+test("the phone Themes sheet: full height, two across, Customize inside its tile", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the Themes sheet is the phone layout's");
   await openDeck(page);
   await page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: /^Themes$/ }).tap();
@@ -197,7 +197,7 @@ test("the phone Themes sheet: full height, three across, Customize inside its ti
     return { height: el.getBoundingClientRect().height, screen: innerHeight, across: firstRow.length };
   });
   expect(m.height, "the sheet fills the screen, as other phone sheets do").toBeGreaterThanOrEqual(m.screen * 0.9);
-  expect(m.across).toBe(3);
+  expect(m.across).toBe(2);
   const chip = sheet.locator(".recipe-template-customize").filter({ visible: true });
   const [c, tile] = await chip.evaluate((el) => [el.getBoundingClientRect().toJSON(), el.parentElement!.getBoundingClientRect().toJSON()]);
   expect(c.left).toBeGreaterThanOrEqual(tile.left - 0.5);

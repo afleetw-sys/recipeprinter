@@ -3,6 +3,7 @@ import { SaleBanner } from "@/components/SaleBanner";
 import { saleInlineScript } from "@/lib/blackFriday";
 import { GiftBanner } from "@/components/GiftBanner";
 import { giftBannerInlineScript } from "@/lib/giftBanner";
+import { holidayGiftPanelInlineScript } from "@/lib/holidayGiftPanel";
 import localFont from "next/font/local";
 import "./globals.css";
 import "@/components/gift/gift-card.css";
@@ -11,6 +12,7 @@ import { TranslatedPageGuard } from "@/components/TranslatedPageGuard";
 import { KeyboardInsetWatcher } from "@/components/KeyboardInsetWatcher";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { ProWelcomeHost } from "@/components/ProWelcomeHost";
+import { ProCancelReasonHost } from "@/components/ProCancelReasonHost";
 import { adTagsInlineScript } from "@/lib/adTags";
 import { ActionTitles } from "@/components/ActionTitles";
 import {
@@ -349,6 +351,7 @@ export default function RootLayout({
 }) {
   // Empty once the sale is over, like the bar itself.
   const saleScript = saleInlineScript();
+  const holidayGiftScript = holidayGiftPanelInlineScript();
   return (
     <html
       lang="en"
@@ -366,6 +369,8 @@ export default function RootLayout({
         {saleScript && <script id="rp-sale" dangerouslySetInnerHTML={{ __html: saleScript }} />}
         {/* The gift strip (lib/giftBanner.ts): the same, so it never flashes. */}
         <script id="rp-gift-banner" dangerouslySetInnerHTML={{ __html: giftBannerInlineScript() }} />
+        {/* The homepage cookbook panel's holiday look (lib/holidayGiftPanel.ts), the same way. */}
+        {holidayGiftScript && <script id="rp-holiday-gift" dangerouslySetInnerHTML={{ __html: holidayGiftScript }} />}
       </head>
       <body>
         {/* The sale bar (lib/blackFriday.ts), on every page until dismissed; gone from the HTML once the sale ends. */}
@@ -377,6 +382,7 @@ export default function RootLayout({
         <NoFocusZoom />
         <AnalyticsProvider />
         <ProWelcomeHost />
+        <ProCancelReasonHost />
         <ActionTitles />
         {children}
       </body>

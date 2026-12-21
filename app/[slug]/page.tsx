@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AppsIcon, ArrowRightIcon, BookIcon, GlobeIcon, ICON_SIZE, PencilIcon, PrintIcon, StorefrontIcon, UsersIcon } from "@/components/icons";
+import { BookIcon, GlobeIcon, PrintIcon, StorefrontIcon } from "@/components/icons";
 import { OverviewGrid } from "@/components/seo/OverviewGrid";
 import { Fragment, type ReactNode } from "react";
 import {
@@ -32,13 +32,11 @@ import { FaqCards } from "@/components/seo/FaqCards";
 import { PickerRow } from "@/components/seo/PickerRow";
 import { PriceText } from "@/components/PriceText";
 import {
-  COOKBOOK_LINK_TEXT,
   SEO_LANDING_PAGE_MAP,
   SEO_LANDING_PAGES,
   layoutForPage,
   seoCaptureProps,
   seoLandingPageMetadata,
-  type CookbookGuideIcon,
   type IconCardIcon,
   type SeoLandingPage,
 } from "@/lib/seoLandingPages";
@@ -68,14 +66,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 // Home › [Page] — a 2-level trail, like Canva's create pages.
-
-const GUIDE_ICONS: Record<CookbookGuideIcon, typeof BookIcon> = {
-  book: BookIcon,
-  users: UsersIcon,
-  pencil: PencilIcon,
-  apps: AppsIcon,
-  print: PrintIcon,
-};
 
 const ICON_CARD_ICONS: Record<IconCardIcon, typeof BookIcon> = {
   print: PrintIcon,
@@ -434,7 +424,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         <section aria-labelledby="comparison-heading">
           <div id="comparison-heading">
             <SectionHeading>
-              RecipePrinter and {page.comparison.competitor}, side by side
+              {page.comparison.heading ?? `RecipePrinter and ${page.comparison.competitor}, side by side`}
             </SectionHeading>
           </div>
           <div className="mt-cp-6">
@@ -443,6 +433,17 @@ export default async function SeoLandingPage({ params }: PageProps) {
               groups={page.comparison.groups}
             />
           </div>
+          {page.comparison.priceNote && (
+            <div className="mt-cp-6 rounded-2xl border border-line bg-card p-cp-5 sm:p-cp-6">
+              <p className="text-cp-offer-title font-extrabold tracking-[-0.02em] text-ink">
+                <PriceText>{page.comparison.priceNote.title}</PriceText>
+              </p>
+              <p className="mt-cp-2 text-cp-body-lg text-ink">{page.comparison.priceNote.body}</p>
+              {page.comparison.priceNote.note && (
+                <p className="mt-cp-3 text-cp-body text-ink-soft">{page.comparison.priceNote.note}</p>
+              )}
+            </div>
+          )}
           {/* Where the other column came from. A table of claims about someone
               else's product is only as good as the reader's way of checking
               it, so the competitor's own pages are one click away. */}
@@ -481,7 +482,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.startsCookbook && !page.proofAfterFeatures && !page.proofAfterPlainSections && proof}
+      {page.startsCookbook && !page.noProof && !page.proofAfterFeatures && !page.proofAfterPlainSections && !page.proofAfterHowTo && proof}
 
       {page.howTo && page.howTo.length > 0 && (
         <section aria-labelledby="howto-heading">
@@ -506,6 +507,8 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
+      {page.startsCookbook && !page.noProof && page.proofAfterHowTo && proof}
+
       {page.giveWays && <GiveCookbookWays images={page.giveWaysImages} />}
 
       {features.length > 0 && (
@@ -514,7 +517,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
-      {page.startsCookbook && page.proofAfterFeatures && proof}
+      {page.startsCookbook && !page.noProof && page.proofAfterFeatures && proof}
 
       {page.guideStepsAfterFeatures && guide}
 
@@ -626,7 +629,7 @@ export default async function SeoLandingPage({ params }: PageProps) {
         );
       })}
 
-      {page.startsCookbook && page.proofAfterPlainSections && proof}
+      {page.startsCookbook && !page.noProof && page.proofAfterPlainSections && proof}
 
       {page.otherWays && (
         <section aria-labelledby="other-ways-heading">
@@ -674,42 +677,33 @@ export default async function SeoLandingPage({ params }: PageProps) {
       </section>
 
       {/* Under the FAQ, beside the related links: where to go next once the
-          page's own questions are answered. Only /cookbook-maker has it. */}
+          page's own questions are answered. Only /cookbook-maker has it.
+          Plain grouped text links (Amelia, 2026-12-19): no cards, icons or
+          descriptions, so the links keep their value without competing with
+          the sections that sell RecipePrinter. */}
       {page.cookbookGuides && (
         <section aria-labelledby="cookbook-guides-heading">
           <div id="cookbook-guides-heading">
             <SectionHeading>{page.cookbookGuides.heading}</SectionHeading>
           </div>
-          {/* On a phone the descriptions made the list as tall as the FAQ.
-              The link text names each page well enough there. */}
-          {/* Each guide is a card with its own icon, so the list reads as pages
-              to open and doesn't blend into the FAQ's text boxes above it. On a
-              phone the description drops out to keep five guides short. */}
-          <ul className="mt-cp-4 grid gap-cp-3 sm:grid-cols-2">
-            {page.cookbookGuides.items.map((item) => {
-              const Icon = item.icon ? GUIDE_ICONS[item.icon] : BookIcon;
-              return (
-                <li key={item.slug} className="flex sm:odd:last:col-span-2">
-                  <Link
-                    href={`/${item.slug}`}
-                    className="group flex w-full items-center gap-cp-4 rounded-xl border border-line bg-card p-cp-3 transition-colors hover:border-line-strong sm:p-cp-4"
-                  >
-                    <span
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--cp-accent-soft)] text-[var(--cp-selected-text)]"
-                      aria-hidden
-                    >
-                      <Icon size={22} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-cp-body font-bold leading-snug text-ink">{COOKBOOK_LINK_TEXT[item.slug]}</span>
-                      <span className="mt-cp-1 hidden text-cp-small leading-relaxed text-ink-soft sm:block">{item.description}</span>
-                    </span>
-                    <ArrowRightIcon size={ICON_SIZE.md} className="shrink-0 text-ink-soft transition-colors group-hover:text-ink" aria-hidden />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="mt-cp-4 grid grid-cols-2 gap-x-cp-5 gap-y-cp-6 lg:grid-cols-4">
+            {page.cookbookGuides.groups.map((group) => (
+              <div key={group.title}>
+                <h3 className="text-cp-body font-bold text-ink">{group.title}</h3>
+                {/* On touch each link gets a 44px row of its own (design
+                    system, tap areas); with a mouse they sit close. */}
+                <ul className="mt-cp-2 flex flex-col gap-cp-2 touch:mt-cp-1 touch:gap-0">
+                  {group.items.map((item) => (
+                    <li key={item.slug}>
+                      <Link href={`/${item.slug}`} className="text-cp-small leading-snug text-ink-soft hover:text-ink hover:underline touch:flex touch:min-h-11 touch:items-center">
+                        {item.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </section>
       )}
 

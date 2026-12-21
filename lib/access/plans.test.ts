@@ -5,8 +5,10 @@ import {
   canUse,
   downloadOffer,
   isGrandfatheredBook,
+  isPastBookMaker,
   MIRRORED_ENTITLEMENT_IDS,
   OWNS_NOTHING,
+  PLANS,
   ownershipFromEntitlementIds,
   planFor,
   planOf,
@@ -18,6 +20,7 @@ import {
   type PlanId,
 } from "@/lib/access/plans";
 import mirroredEntitlements from "@/lib/access/mirroredEntitlements.json";
+import entitlementCapabilities from "@/lib/access/entitlementCapabilities.json";
 import { isPremiumTemplate } from "@/lib/premiumTemplates";
 import { isProOnlyCardSize } from "@/lib/printTemplates";
 import type { RecipePrintTemplate } from "@/types/recipe";
@@ -313,6 +316,15 @@ describe("the mirrored entitlement list", () => {
     expect(MIRRORED_ENTITLEMENT_IDS).toEqual(mirroredEntitlements);
     expect(MIRRORED_ENTITLEMENT_IDS).toContain("studio");
   });
+
+  it("CookPilot's capabilities file is the plan table (lib/access/entitlementCapabilities.json, Release E)", () => {
+    // CookPilot decides unlimited imports, its photo and AI limits and a
+    // partner's commission kind from its copy of this file
+    // (functions/src/recipePrinterEntitlementCapabilities.json), held to it by
+    // its own test; scripts/env-drift-check.mjs compares the two copies.
+    const fromPlans = Object.fromEntries(PLANS.filter((plan) => plan.entitlement).map((plan) => [plan.entitlement, [...plan.includes]]));
+    expect(entitlementCapabilities).toEqual(fromPlans);
+  });
 });
 
 describe("card locks inside a book", () => {
@@ -323,5 +335,66 @@ describe("card locks inside a book", () => {
       expect(cardJobLocks({ ...job, place }).proLocked, JSON.stringify(place)).toBe(false);
     }
     expect(cardJobLocks({ ...job, place: { kind: "book", bought: false } }).proLocked, "preview").toBe(true);
+  });
+});
+
+/* Amelia, 2026-12-18: an account that started a cookbook before Studio can buy
+   any of its books once at the original price, beside Studio, until the end of
+   January 31, 2027; after that, a new book is Studio's like everyone's. A book
+   it bought counts as one it started. */
+describe("cooks who started a cookbook before Studio", () => {
+  const LAUNCH = Date.parse("2026-12-12T05:00:00Z");
+  const ENDS = Date.parse("2027-02-01T08:00:00Z");
+  const DURING = Date.parse("2026-12-18T12:00:00Z");
+  const BEFORE = Date.parse("2026-12-05T16:09:48Z");
+  const AFTER = Date.parse("2026-12-17T01:30:00Z");
+  type Book = { kind?: "cookbook" | "printProject"; createdAt: number };
+  const book = (createdAt: number, kind: Book["kind"] = "cookbook"): Book => ({ kind, createdAt });
+
+  const ROWS: { name: string; books: Book[]; granted?: number | null; now?: number; past: boolean }[] = [
+    { name: "a cookbook saved before launch", books: [book(BEFORE), book(AFTER)], past: true },
+    { name: "a cookbook saved a millisecond before launch", books: [book(LAUNCH - 1)], past: true },
+    { name: "a cookbook saved with no creation date (older than the field)", books: [book(0)], past: true },
+    { name: "only cookbooks started at launch or after", books: [book(LAUNCH), book(AFTER)], past: false },
+    { name: "only recipe cards before launch", books: [book(BEFORE, "printProject"), { createdAt: BEFORE }], past: false },
+    { name: "no saved projects at all", books: [], past: false },
+    { name: "bought a cookbook before launch, that book since deleted", books: [], granted: BEFORE, past: true },
+    { name: "first bought a cookbook after launch", books: [book(AFTER)], granted: AFTER, past: false },
+    { name: "the last moment of January 31 (Pacific)", books: [book(BEFORE)], now: ENDS - 1, past: true },
+    { name: "the window has closed", books: [book(BEFORE)], granted: BEFORE, now: ENDS, past: false },
+  ];
+  it.each(ROWS)("$name", ({ books, granted = null, now = DURING, past }) => {
+    expect(isPastBookMaker({ books, firstCookbookGrantedAtMs: granted, nowMs: now })).toBe(past);
+  });
+
+  it("the window ends at the end of January 31 in Pacific time", () => {
+    const books = [book(BEFORE)];
+    expect(isPastBookMaker({ books, firstCookbookGrantedAtMs: null, nowMs: Date.parse("2027-01-31T23:59:59-08:00") })).toBe(true);
+    expect(isPastBookMaker({ books, firstCookbookGrantedAtMs: null, nowMs: Date.parse("2027-02-01T00:00:00-08:00") })).toBe(false);
+  });
+
+  const newBook = bookPlace({ bought: false, createdAtMs: LAUNCH + 1 });
+  const oldBook = bookPlace({ bought: false, createdAtMs: LAUNCH - 1 });
+  const reading: Place = { kind: "book", bought: false, grandfathered: true, pending: true };
+  const OFFERS: { name: string; place: Place; pastBookMaker: boolean; credit?: boolean; partner?: boolean; offer: string }[] = [
+    { name: "their new book: the book once, or Studio", place: newBook, pastBookMaker: true, offer: "book_or_studio" },
+    { name: "their book whose date is still being read: the same, the account decides it", place: reading, pastBookMaker: true, offer: "book_or_studio" },
+    { name: "their book started before launch: unchanged", place: oldBook, pastBookMaker: true, offer: "book_or_studio" },
+    { name: "anyone else's new book: Studio only", place: newBook, pastBookMaker: false, offer: "studio" },
+    { name: "with a gift credit: the credit still pays", place: newBook, pastBookMaker: true, credit: true, offer: "book" },
+    { name: "a partner: still unlocked, never sold", place: newBook, pastBookMaker: true, partner: true, offer: "book" },
+  ];
+  it.each(OFFERS)("$name", ({ place, pastBookMaker, credit = false, partner = false, offer }) => {
+    expect(downloadOffer(place, { hasGiftCredit: credit, isPartner: partner, pastBookMaker })).toBe(offer);
+  });
+
+  it("changes no access: a new book's design tools and Download stay locked until it's bought", () => {
+    for (const owned of [OWNS_NOTHING, ownershipFromEntitlementIds(["pro"])]) {
+      expect(canUse(owned, { kind: "book_design", tool: "cover" }, newBook)).toBe(false);
+      expect(canUse(owned, { kind: "book_download" }, newBook)).toBe(false);
+      const bought = bookPlace({ bought: true, createdAtMs: LAUNCH + 1 });
+      expect(canUse(owned, { kind: "book_design", tool: "cover" }, bought)).toBe(true);
+      expect(canUse(owned, { kind: "book_download" }, bought)).toBe(true);
+    }
   });
 });

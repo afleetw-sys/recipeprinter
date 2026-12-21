@@ -10,8 +10,7 @@ import {
   currentAccountUser,
   AlreadySubscribedError,
   hasPaidProSubscription,
-  hasProEntitlement,
-  hasStudioEntitlement,
+  ownershipFromCustomerInfo,
   loadStripeEarly,
   purchaseRecipePrinterPro,
   purchaseRecipePrinterStudio,
@@ -21,6 +20,7 @@ import {
 import { forgetDiscountCode, rememberedDiscountCode } from "@/lib/discountCode";
 import { announceProWelcome } from "@/lib/proWelcome";
 import type { ProBillingCycle } from "@/lib/proProduct";
+import { holdsPlan, type PlanId } from "@/lib/access/plans";
 
 interface UseProPurchaseOptions {
   /** Links the account to RevenueCat before checkout when the page's own link
@@ -60,7 +60,7 @@ export type ProPurchaseOutcome = "purchased" | "already-active" | "cancelled" | 
 
 /** Which plan a checkout is for. Analytics keeps `product: "pro"` for Pro and
     says `"studio"` for Studio, so saved Pro funnels read as before. */
-export type PlanChoice = "pro" | "studio" | "studio_addon";
+export type PlanChoice = Exclude<PlanId, "free"> | "studio_addon";
 
 /**
  * Owns the RecipePrinter Pro subscription purchase. Mirrors
@@ -104,11 +104,23 @@ export function useProPurchase({
     /** Skip the already-active check. Only for a cook whose Pro comes from
      *  something with no subscription behind it (a promotional grant), which
      *  the server has confirmed — there is nothing to double-charge against. */
-    { allowWhileActive = false, plan = "pro" }: { allowWhileActive?: boolean; plan?: PlanChoice } = {},
+    {
+      allowWhileActive = false,
+      plan = "pro",
+      trigger,
+    }: {
+      allowWhileActive?: boolean;
+      plan?: PlanChoice;
+      /** The upgrade door it was bought from (`paywall_viewed`'s trigger), on
+          every purchase event, so a sale can be credited to the paywall that
+          made it (import packs, docs/import-packs.md). */
+      trigger?: string;
+    } = {},
   ) {
     // The add-on is Studio on top of Pro Annual (lib/studioAddon.ts): held
     // once Studio is, and only ever sold to an account that may add it.
-    const holds = plan === "pro" ? hasProEntitlement : hasStudioEntitlement;
+    const planId: PlanId = plan === "studio_addon" ? "studio" : plan;
+    const holds = (info: CustomerInfo | null) => holdsPlan(ownershipFromCustomerInfo(info), planId);
     if (plan === "studio_addon" && !holds(customerInfo) && studioAddonStatusOf(customerInfo) !== "eligible") {
       onSettled("failed");
       return;
@@ -132,6 +144,7 @@ export function useProPurchase({
     // Monthly during the sale is the intro-priced product (lib/blackFriday.ts).
     const sale =
       plan === "pro" && cycle === "monthly" && isBlackFridayLive() ? { discount: "black_friday" as const } : {};
+    const door = trigger ? { trigger } : {};
     // Bought as the account's uid, linked first, never whatever id the page
     // held: nothing while sign-in's link was still out (or for good once it
     // failed), or the guest id when checkout fires straight after signing in
@@ -157,7 +170,7 @@ export function useProPurchase({
         onSettled("switch-plan");
         return;
       }
-      track("purchase_started", { product: plan, cycle, customerId, ...sale });
+      track("purchase_started", { product: plan, cycle, customerId, ...sale, ...door });
       const result =
         plan === "studio"
           ? await purchaseRecipePrinterStudio({ userId: customerId, email: account.email, cycle, discountCode: rememberedDiscountCode() })
@@ -168,7 +181,7 @@ export function useProPurchase({
       markCustomerInfoVerified();
 
       if (result.cancelled) {
-        track("purchase_cancelled", { product: plan, cycle, customerId, ...sale });
+        track("purchase_cancelled", { product: plan, cycle, customerId, ...sale, ...door });
         onSettled("cancelled");
         return;
       }
@@ -177,7 +190,7 @@ export function useProPurchase({
         product: plan,
         cycle,
         customerId,
-        ...sale,
+        ...sale, ...door,
       });
 
       if (!holds(result.customerInfo)) {
@@ -209,7 +222,7 @@ export function useProPurchase({
         cycle,
         reason: truncateReason(error),
         customerId,
-        ...sale,
+        ...sale, ...door,
       });
       showErrorToast(friendlyPurchaseSetupError(error));
       onSettled("failed");

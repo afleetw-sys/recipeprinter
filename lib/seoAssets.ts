@@ -128,6 +128,15 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     alt:
       "One saved PDF holding several printed recipes, a page each, open in a document viewer with the page thumbnails down the side.",
   },
+  // The designer's Add recipes dialog over a cookbook in progress, captured
+  // from the app: link, app, photo and text imports beside the book.
+  "cookbook-imports": {
+    src: "/images/cookbook-imports-dialog.jpg",
+    width: 1725,
+    height: 1150,
+    alt:
+      "The Add recipes dialog open over a cookbook, offering a recipe link, apps, a photo or text, and working with Instagram, TikTok, Pinterest, Facebook, YouTube and any recipe site.",
+  },
   "addrecipes-cookbook": {
     src: "/images/cookbook-add-flat.jpg",
     width: 2400,
@@ -208,9 +217,9 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
       "A finished hardcover family cookbook lying open on a counter, a full-page photo facing the typed recipe.",
   },
   "printed-cookbook": {
-    src: "/images/printed-cards/cookbook-wide.jpg",
-    width: 2400,
-    height: 1600,
+    src: "/images/printed-cards/cookbook-open-on-table-close.jpg",
+    width: 1344,
+    height: 896,
     alt:
       "A finished spiral-bound cookbook open to a Greek chicken souvlaki recipe and full-page food photograph.",
   },

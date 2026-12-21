@@ -30,7 +30,7 @@
 import { entitlementForTemplate, isPremiumTemplate, PREMIUM_TEMPLATE_ENTITLEMENTS } from "@/lib/premiumTemplates";
 import { isProOnlyCardSize } from "@/lib/printTemplates";
 import { RECIPEPRINTER_PRO_ENTITLEMENT_ID } from "@/lib/proProduct";
-import { RECIPEPRINTER_STUDIO_ENTITLEMENT_ID, STUDIO_LAUNCHED_AT_MS } from "@/lib/studioProduct";
+import { BOOK_ONCE_WINDOW_ENDS_AT_MS, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID, STUDIO_LAUNCHED_AT_MS } from "@/lib/studioProduct";
 import type { PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
 
 /** Something an account may or may not be able to do. */
@@ -214,6 +214,9 @@ export function bookPlace({
  *   bought: its original one-time price, or Studio if they'd rather. Tied to
  *   this project and its first creation date, which reopening, recovering
  *   and adopting keep and a new or copied book doesn't.
+ * - `book_or_studio` too, for any unbought book, while the account started a
+ *   cookbook before Studio and the window is open (`isPastBookMaker`): the
+ *   account decides it, not the book, so a book still being read counts.
  * - `studio`: every other book. Never the one-time purchase.
  *
  * Only asked about a locked book: a bought, credited or partner-unlocked book
@@ -223,11 +226,37 @@ export type DownloadOffer = "book" | "book_or_studio" | "studio";
 
 export function downloadOffer(
   place: Place,
-  { hasGiftCredit, isPartner }: { hasGiftCredit: boolean; isPartner: boolean },
+  { hasGiftCredit, isPartner, pastBookMaker = false }: { hasGiftCredit: boolean; isPartner: boolean; pastBookMaker?: boolean },
 ): DownloadOffer {
   if (hasGiftCredit || isPartner) return "book";
+  if (place.kind === "book" && !place.bought && pastBookMaker) return "book_or_studio";
   if (place.kind === "book" && !place.bought && place.grandfathered && !place.pending) return "book_or_studio";
   return "studio";
+}
+
+/**
+ * Whether an account started a cookbook before Studio, while its window to buy
+ * books once is open (Amelia, 2026-12-18; `downloadOffer`). Started means a
+ * saved cookbook made before launch (no stored date counts as before, as for
+ * `isGrandfatheredBook`), or a cookbook bought before launch, which still
+ * counts if that book was later deleted. Recipe-card projects don't count.
+ */
+export function isPastBookMaker({
+  books,
+  firstCookbookGrantedAtMs,
+  nowMs,
+  launchedAtMs = STUDIO_LAUNCHED_AT_MS,
+  endsAtMs = BOOK_ONCE_WINDOW_ENDS_AT_MS,
+}: {
+  books: readonly { kind?: string; createdAt: number }[];
+  firstCookbookGrantedAtMs: number | null;
+  nowMs: number;
+  launchedAtMs?: number;
+  endsAtMs?: number;
+}): boolean {
+  if (!(nowMs < endsAtMs)) return false;
+  if (typeof firstCookbookGrantedAtMs === "number" && firstCookbookGrantedAtMs > 0 && firstCookbookGrantedAtMs < launchedAtMs) return true;
+  return books.some((book) => book.kind === "cookbook" && isGrandfatheredBook(book.createdAt, launchedAtMs));
 }
 
 /** The capability a feature needs; null when everyone has it. */
@@ -259,6 +288,20 @@ export function plansInclude(owned: Ownership, capability: Capability): boolean 
   return PLANS.some((plan) => owned.plans.has(plan.id) && plan.includes.includes(capability));
 }
 
+/** Whether the account holds everything a plan includes, from whichever of
+    its plans gives it: Studio holds Pro. The one answer to "is this account
+    on Pro" for gates and purchase flows; billing questions about the
+    subscription itself (which product, which store) stay in the adapters. */
+export function holdsPlan(owned: Ownership, plan: PlanId): boolean {
+  return PLANS.find((definition) => definition.id === plan)!.includes.every((capability) => plansInclude(owned, capability));
+}
+
+/** Whether the account's plan downloads every book, bought or not, so the
+    page and the export never ask about a single book's unlock. */
+export function downloadsEveryBook(owned: Ownership): boolean {
+  return plansInclude(owned, "book_download");
+}
+
 /** Whether any plan could grant a capability, so a server that has already
     checked the book's own unlock only looks up the account's plans when
     they could change the answer. */
@@ -266,7 +309,17 @@ export function somePlanIncludes(capability: Capability): boolean {
   return PLANS.some((plan) => plan.includes.includes(capability));
 }
 
-/** Every entitlement that puts an account on a plan. */
+/** The RevenueCat entitlement that puts an account on a paid plan, for the
+    billing questions that read it by plan (which product, which store, when
+    it renews). Deciding what the account may do goes through `canUse`. */
+export function planEntitlementId(plan: Exclude<PlanId, "free">): string {
+  return PLANS.find((definition) => definition.id === plan)!.entitlement!;
+}
+
+/** Every entitlement that puts an account on a plan. What each one includes is
+    also written to lib/access/entitlementCapabilities.json for CookPilot, which
+    enforces some of it server side (Release E); plans.test.ts holds the file
+    to `PLANS`. */
 export const PLAN_ENTITLEMENTS: readonly string[] = PLANS.flatMap((plan) => (plan.entitlement ? [plan.entitlement] : []));
 
 /** Every entitlement CookPilot's webhook mirrors into Firestore, and the one

@@ -8,7 +8,7 @@ import type {
   PurchasesError,
 } from "@revenuecat/purchases-js";
 import { cardJobLocks, proLockReasons, type ProLocks, type ProLockReason } from "@/lib/access/cardJob";
-import { PLANS, type Ownership, type Place } from "@/lib/access/plans";
+import { holdsPlan, PLAN_ENTITLEMENTS, PLANS, type Ownership, type Place } from "@/lib/access/plans";
 import {
   entitlementForTemplate,
   isPremiumTemplate,
@@ -51,6 +51,7 @@ import { localCurrenciesLive, type PricedProduct, type PriceSheet } from "@/lib/
 import { GIFT_PRODUCT_IDS, giftOfferingFor, type GiftKind } from "@/lib/giftProduct";
 import { setLivePriceSheet, visitorCurrency } from "@/lib/visitorCurrency";
 import { prefillsDiscountCode } from "@/lib/discountCode";
+import { IMPORT_PACK_OFFERING_ID, IMPORT_PACK_PRODUCT_ID } from "@/lib/importPackProduct";
 import { STUDIO_ADDON_OFFERING_ID, STUDIO_ADDON_PRODUCT_ID, studioAddonStatus, type PlanEntitlementSnapshot, type StudioAddonStatus } from "@/lib/studioAddon";
 
 type PurchasesModule = typeof import("@revenuecat/purchases-js");
@@ -241,12 +242,10 @@ export function hasTemplateEntitlement(
  * "access model" tests for every combination this must hold for.
  */
 export function hasProEntitlement(customerInfo: CustomerInfo | null): boolean {
-  // Studio includes all of Pro, and a promotional Studio grant carries `studio`
-  // alone (RevenueCat sandbox, 2026-12-10), so either one is Pro here.
-  return (
-    hasLiveEntitlement(customerInfo, RECIPEPRINTER_PRO_ENTITLEMENT_ID) ||
-    hasLiveEntitlement(customerInfo, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID)
-  );
+  // From the plan model: any plan that includes everything Pro does is Pro
+  // here. Studio does, and a promotional Studio grant carries `studio` alone
+  // (RevenueCat sandbox, 2026-12-10).
+  return holdsPlan(ownershipFromCustomerInfo(customerInfo), "pro");
 }
 
 /**
@@ -263,7 +262,7 @@ export function hasPaidProSubscription(customerInfo: CustomerInfo | null): boole
 
 /** A live Studio: every book tool and every download (lib/access/plans.ts). */
 export function hasStudioEntitlement(customerInfo: CustomerInfo | null): boolean {
-  return hasLiveEntitlement(customerInfo, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID);
+  return holdsPlan(ownershipFromCustomerInfo(customerInfo), "studio");
 }
 
 function hasLiveEntitlement(customerInfo: CustomerInfo | null, entitlementId: string): boolean {
@@ -300,7 +299,7 @@ export function studioAddonStatusOf(customerInfo: CustomerInfo | null): StudioAd
  */
 export function proEntitlementEndsAt(customerInfo: CustomerInfo | null): Date | null {
   // The first plan to end (Pro or Studio) is when what the page allows changes.
-  const ends = [RECIPEPRINTER_PRO_ENTITLEMENT_ID, RECIPEPRINTER_STUDIO_ENTITLEMENT_ID]
+  const ends = PLAN_ENTITLEMENTS
     .map((id) => customerInfo?.entitlements.active[id]?.expirationDate ?? null)
     .filter((date): date is Date => date !== null);
   return ends.length > 0 ? new Date(Math.min(...ends.map((date) => date.getTime()))) : null;
@@ -934,7 +933,7 @@ async function packageForPro(
     onSale ? BLACK_FRIDAY_PRO_MONTHLY_PACKAGE_ID : proPackageId(cycle),
     onSale ? BLACK_FRIDAY_PRO_MONTHLY_PRODUCT_ID : proProductId(cycle),
   );
-  if (!rcPackage) throw new Error("RecipePrinter Pro isn't ready to buy yet.");
+  if (!rcPackage) throw new Error("Pro isn't ready to buy yet.");
   return rcPackage;
 }
 
@@ -1052,6 +1051,30 @@ export async function purchaseRecipePrinterStudioAddon({
   const rcPackage = findPackage(offering, STUDIO_ADDON_PRODUCT_ID, STUDIO_ADDON_PRODUCT_ID);
   if (!rcPackage) throw new Error("Studio isn't ready to add yet.");
   return checkout(purchases, rcPackage, email, { product: "recipeprinter", offer: "studio_addon", cycle: "monthly" });
+}
+
+/**
+ * An import pack (lib/importPackProduct.ts): 25 imports, once. A consumable on
+ * no entitlement, so nothing about the account's plan changes; CookPilot's
+ * webhook adds the imports to the account (recipePrinterImportCredits), once
+ * per purchase. Bought as the account's own id only, like everything else.
+ */
+export async function purchaseRecipePrinterImportPack({
+  userId,
+  email,
+}: {
+  userId: string;
+  email?: string | null;
+}): Promise<CheckoutResult> {
+  loadStripeEarly();
+  const purchases = await getPurchases(userId);
+  const [offering] = await Promise.all([
+    offeringFor(purchases, userId, IMPORT_PACK_OFFERING_ID),
+    purchases.preload(),
+  ]);
+  const rcPackage = findPackage(offering, IMPORT_PACK_PRODUCT_ID, IMPORT_PACK_PRODUCT_ID);
+  if (!rcPackage) throw new Error("Extra imports aren't ready to buy yet.");
+  return checkout(purchases, rcPackage, email, { product: "recipeprinter", offer: "import_pack" });
 }
 
 /**

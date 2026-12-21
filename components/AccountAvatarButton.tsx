@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { signOutOnPurpose } from "@/lib/sessionEnd";
 import { claimPendingCodeResume } from "@/lib/emailCodePending";
 import {
@@ -29,6 +29,7 @@ import { importAllowanceLine } from "@/lib/freeImports";
 import { friendlyAuthError } from "@/lib/friendlyErrors";
 import { SignedOutAccountGlyph, UsageRing } from "@/components/ImportUsageBadge";
 import { useImportUsage } from "@/lib/useImportUsage";
+import { rememberedExtraImports, subscribeImportUsage } from "@/lib/importMeter";
 import { getFirebaseAuth } from "@/lib/firebase/client";
 import { loadLocalProjects } from "@/lib/localProjects";
 import { summarizePrintProject } from "@/lib/printProjects";
@@ -522,8 +523,12 @@ function ProjectsRow({
  */
 function MenuImportUsage({ onNavigate }: { onNavigate: () => void }) {
   const { hidden, usage } = useImportUsage();
+  // Bought imports (docs/import-packs.md): said under the free count, so a cook
+  // who has used their 10 isn't left thinking they're out.
+  const extra = useSyncExternalStore(subscribeImportUsage, rememberedExtraImports, () => null);
   if (hidden) return null;
   const line = importAllowanceLine(usage);
+  const extraLine = extra && extra.left > 0 ? `Plus ${extra.left} extra ${extra.left === 1 ? "import" : "imports"}.` : null;
   return (
     <div className="mb-cp-1 border-b border-line pb-cp-1">
     {/* The count goes to the Plan section of Settings, where the free and Pro
@@ -545,6 +550,7 @@ function MenuImportUsage({ onNavigate }: { onNavigate: () => void }) {
       <div>
         <p className="font-semibold text-ink">{line.lead}</p>
         {line.detail && <p className="text-cp-caption text-ink-soft">{line.detail}</p>}
+        {extraLine && <p className="text-cp-caption text-ink-soft">{extraLine}</p>}
       </div>
     </Link>
     </div>

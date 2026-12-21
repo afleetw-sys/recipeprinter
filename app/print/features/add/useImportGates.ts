@@ -78,7 +78,7 @@ export function useImportGates({ owned, cookbookMode, cookbookLocked, bookSaleab
    * count, which is the confirmation. Signed out, it asks for sign-in and
    * carries on, still staying, once there is an account.
    */
-  function buyCookbookAndStay(source: "rail" | "pages" | "sale_banner") {
+  function buyCookbookAndStay(source: "rail" | "pages" | "sale_banner" | "studio_tool") {
     track("cookbook_buy_here", { source, recipeCount, price: cookbookPrice });
     cookbookPurchaseThenRef.current = "stay";
     void purchaseCookbookAndContinue((freshPurchase) => {

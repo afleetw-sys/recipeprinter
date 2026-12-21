@@ -527,6 +527,11 @@
 
 .cookbook-tour__copy {
   display: grid;
+  /* One column, never wider than the panel. Left to grow, it took the width
+     of its widest unbreakable line (two button labels side by side), and on a
+     320px phone the words ran off the screen and slid sideways
+     (2026-12-16). */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   align-content: start;
   min-height: 0;
@@ -1013,7 +1018,8 @@
 }
 /* The Monthly / Yearly switch sets both cards, so from 640px, with the
    cards side by side, it sits centred over the pair rather than over Pro.
-   On a phone it lines up on the left with the title and the cards. */
+   On a phone it lines up on the left with the title and the cards (Amelia,
+   2026-12-19, back from centred). */
 .plan-choice__cycle {
   display: flex;
   justify-content: flex-start;
@@ -1246,6 +1252,10 @@
   .cookbook-tour__actions .btn {
     flex: 1 1 0;
     min-width: 0;
+    /* A label longer than half a narrow phone takes two lines rather than
+       running out of its button. */
+    white-space: normal;
+    text-wrap: balance;
   }
   /* The last step's two buttons sit side by side like Back and Next, so the
      sheet keeps its height on every step. */
@@ -1980,6 +1990,18 @@
     background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
   }
 
+  /* The primary's lighter shade: a main action that shares the page with a
+     finishing one, so it is found first without the full weight of ink (a
+     cookbook's Add recipes; Amelia, 2026-12-18). 72% ink keeps its white label
+     at 5.5:1. Hover darkens toward the primary. */
+  .btn-primary-soft {
+    background: color-mix(in srgb, var(--cp-ink) 72%, var(--cp-card));
+    color: var(--cp-card);
+  }
+  .btn-primary-soft:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
+  }
+
   /* Filled neutral — a third weight, between the ink primary and the outlined
      secondary. Use it where a control has to be FOUND but is not the page's
      one main action: a filled chip separates from a white surface in a way an
@@ -2613,58 +2635,15 @@
          more's button) in the band. */
       transform-origin: 50% 18%;
     }
+    /* A picture with a wide phone version fills the band as drawn. */
+    .pro-dialog-art__image.has-phone {
+      padding: 0;
+      transform: none;
+      object-fit: cover;
+    }
   }
   /* Plain white dots and arrows over the picture: no pill, disc or shadow
      (Amelia, 2026-11-17). */
-  .pro-dialog-art__dots {
-    position: absolute;
-    left: 50%;
-    bottom: 12px;
-    display: flex;
-    gap: 6px;
-    transform: translateX(-50%);
-  }
-  .pro-dialog-art__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--cp-card);
-    opacity: 0.5;
-  }
-  .pro-dialog-art__dot.is-active {
-    opacity: 1;
-  }
-  .pro-dialog-art__dot:focus-visible {
-    outline: var(--cp-focus-ring);
-    outline-offset: var(--cp-focus-ring-offset);
-  }
-  /* Back and forward between the pictures, at the middle of each side. */
-  .pro-dialog-art__arrow {
-    position: absolute;
-    top: 50%;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 999px;
-    color: var(--cp-card);
-    opacity: 0.85;
-    transform: translateY(-50%);
-    transition: opacity 120ms ease;
-  }
-  .pro-dialog-art__arrow:hover {
-    opacity: 1;
-  }
-  .pro-dialog-art__arrow:focus-visible {
-    outline: var(--cp-focus-ring);
-    outline-offset: var(--cp-focus-ring-offset);
-  }
-  .pro-dialog-art__arrow--prev {
-    left: 4px;
-  }
-  .pro-dialog-art__arrow--next {
-    right: 4px;
-  }
   /* Smaller than the plan name it rides beside (Amelia, 2026-11-17). */
   .pro-plan-save-tag {
     padding: 1px 5px;
@@ -2727,6 +2706,90 @@
   }
   .pro-plan-option[aria-checked="true"] .pro-plan-option__radio {
     border: 5px solid var(--cp-accent);
+  }
+  /* The upgrade dialog's two plans as compact radios, side by side
+     (Amelia, 2026-12-19). Single-select, so the shared --cp-selected-*. */
+  .plan-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--cp-space-3);
+  }
+  .plan-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--cp-space-1);
+    min-width: 0;
+    padding: var(--cp-space-3);
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 12px;
+    background: var(--cp-card);
+    color: var(--cp-ink);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 120ms ease, background-color 120ms ease;
+  }
+  .plan-tile:hover {
+    border-color: color-mix(in srgb, var(--cp-accent) 45%, var(--cp-line-strong));
+  }
+  .plan-tile[aria-checked="true"] {
+    border-color: var(--cp-selected-border);
+    background: var(--cp-selected-fill);
+  }
+  .plan-tile:focus-visible {
+    outline: var(--cp-focus-ring);
+    outline-offset: 2px;
+  }
+  .plan-tile__name {
+    display: flex;
+    align-items: center;
+    gap: var(--cp-space-2);
+    font-size: var(--cp-fs-body);
+    font-weight: 700;
+  }
+  .plan-tile__radio {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--cp-line-strong);
+    border-radius: 50%;
+    background: var(--cp-card);
+  }
+  .plan-tile[aria-checked="true"] .plan-tile__radio {
+    border: 5px solid var(--cp-accent);
+  }
+  .plan-tile__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--cp-space-1);
+    font-size: var(--cp-fs-price-compact);
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .plan-tile__per {
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-small);
+    font-weight: 500;
+  }
+  .plan-tile__tagline {
+    color: var(--cp-ink-soft);
+    font-size: var(--cp-fs-caption);
+  }
+  /* Compact on a phone: name and price only, both plans the same size. */
+  @media (max-width: 639px) {
+    .plan-tile {
+      gap: 0;
+      padding: var(--cp-space-2) var(--cp-space-3);
+    }
+    .plan-tile__tagline {
+      display: none;
+    }
+    /* Between the card title and the full compact price: with the plan
+       name, not over everything else (Amelia, 2026-12-19). */
+    .plan-tile__price {
+      font-size: var(--cp-fs-dialog-title);
+    }
   }
   .pro-plan-option__name {
     display: flex;
@@ -4769,6 +4832,22 @@
     font-weight: 850;
     line-height: 1.1;
     letter-spacing: -0.025em;
+  }
+  /* Christmas (lib/holidayGiftPanel.ts): the same panel and the same look,
+     with the holiday copy and the gift first (Amelia, 2026-12-19: a recoloured
+     panel looked out of place). Hidden unless the inline script has marked
+     <html>, so a stale page shows the everyday copy and never flashes. */
+  .rp-cookbook-offer .rp-cookbook-offer__holiday {
+    display: none;
+  }
+  html[data-holiday-gift] .rp-cookbook-offer .rp-cookbook-offer__holiday {
+    display: flex;
+  }
+  html[data-holiday-gift] .rp-cookbook-offer .rp-cookbook-offer__everyday {
+    display: none;
+  }
+  .rp-cookbook-offer__holiday .rp-cookbook-offer__title {
+    text-wrap: balance;
   }
   /* A photograph of a printed book. On a phone it sits above the copy as a
      wide crop; desktop overrides the placement below. */

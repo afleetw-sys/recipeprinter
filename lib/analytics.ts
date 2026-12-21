@@ -50,12 +50,32 @@ export type ProDeclineReason =
   | "just_looking"
   | "other";
 
+/** Answers to "Why did you cancel?" (components/ProCancelReasonHost.tsx). */
+export type ProCancelReason =
+  | "printed_what_i_needed"
+  | "not_used_enough"
+  | "too_expensive"
+  | "something_didnt_work"
+  | "other";
+
 /** What product a paywall or purchase refers to. "premium_template" is kept
  *  for historical event compatibility — new template purchases no longer
  *  happen (see lib/premiumTemplates.ts), but old PostHog data stays readable
  *  under that value. New purchases are "pro" or "cookbook". A gift bought for
  *  someone else is the product it gives, flagged `gift` (lib/giftProduct.ts). */
-type PurchasedProduct = "premium_template" | "cookbook" | "pro" | "studio" | "studio_addon";
+type PurchasedProduct = "premium_template" | "cookbook" | "pro" | "studio" | "studio_addon" | "import_pack";
+
+/** What every purchase event may add to say where the sale came from
+ *  (docs/import-packs.md, "Measuring it"). */
+interface PurchaseDoor {
+  /** The upgrade door it was bought from, as `paywall_viewed`'s trigger
+   *  ("import_limit" for the import limit dialog). Pro, Studio and import
+   *  packs; not sent before 2026-12-20. */
+  trigger?: string;
+  /** Import packs: how many this browser knows the account bought before this
+   *  one (0 = a first pack, as far as it knows). */
+  packsBefore?: number;
+}
 
 /** The Pro-only capability a Free user ran into. Named narrowly enough to be
  *  useful in a funnel ("which feature drives upgrades") without carrying any
@@ -441,7 +461,7 @@ type EventProps = {
    * downloading: the rail's Buy now beside "3 of 10 free", or the sale
    * banner's Claim cookbook while that book is open.
    */
-  cookbook_buy_here: { source: "rail" | "pages" | "sale_banner"; recipeCount: number; price?: string };
+  cookbook_buy_here: { source: "rail" | "pages" | "sale_banner" | "studio_tool"; recipeCount: number; price?: string };
   /**
    * A free import didn't start because the allowance is used up. It follows a
    * `recipe_import_started` with the same `importId` and has no imported or
@@ -548,6 +568,15 @@ type EventProps = {
    *  entry point otherwise (e.g. "account_menu"). */
   paywall_viewed: {
     trigger: string;
+    /** The import limit dialog offered an import pack under its plans
+     *  (docs/import-packs.md). Not sent before 2026-12-20. */
+    packOffered?: true;
+    /** The plans it showed (lib/upgradeOffer `paywallOffer`): a Studio funnel
+     *  starts from `studio` or `both`, a Pro one from `pro` or `both`. Not
+     *  sent before 2026-12-20. */
+    offered: "pro" | "studio" | "both";
+    /** The plan it opened on. */
+    start: "pro" | "studio";
     /** Print presses only: the lock that stopped the print (`card_size` is a
      *  4×6 card, `theme` a premium theme, `multi_recipe` more than one
      *  recipe), or `several` when more than one applied at once. */
@@ -569,6 +598,14 @@ type EventProps = {
   /** A paywall's way on without Pro was taken (lib/proUpgradeCopy
    *  `ProFreeWay`): back to free settings, Change recipe, or one recipe on its
    *  own. `trigger` is the door the paywall opened from, as in `paywall_viewed`. */
+  /** "Or get 25 more imports" in the import limit dialog was pressed. `signedIn`
+   *  false means it went to sign-in first; `onAccount` that it was the "sign in
+   *  to use your extra imports" line instead (docs/import-packs.md). */
+  import_pack_clicked: { trigger: string; signedIn: boolean; onAccount: boolean };
+  /** A bought pack's imports reached the account (the meter reported them)
+   *  `waitedMs` after checkout closed, or didn't within the wait (`landed`
+   *  false; RevenueCat keeps redelivering, so they still arrive). */
+  import_pack_credited: { landed: boolean; waitedMs: number };
   paywall_free_way_taken: { kind: "revert" | "swap" | "solo" | "another_way" | "buy_book" | "reuse" | "example"; trigger: string };
   /** The Monthly/Annual tile was picked in the upgrade dialog — an interest
    *  signal, fired the moment the toggle changes, before Continue is ever
@@ -681,6 +718,13 @@ type EventProps = {
   /** A canceled Pro subscriber, still inside their paid period, pressed
    *  Resubscribe — which opens the billing portal to turn renewal back on. */
   resubscribe_clicked: {};
+  /** "Why did you cancel?" was shown: once per person ever, to anyone whose
+   *  paid plan won't renew (lib/proCancelReason.ts). Compare against
+   *  `pro_cancel_reason_answered` for the skip rate. */
+  pro_cancel_reason_asked: { plan: "pro" | "studio" };
+  /** One tap on "Why did you cancel?". Closing without one sends nothing.
+   *  "other" carries what the cook typed as `detail` (at most 500 characters). */
+  pro_cancel_reason_answered: { plan: "pro" | "studio"; reason: ProCancelReason; detail?: string };
   /**
    * `customerId` is the RevenueCat app user id, and it is the whole point of
    * these three carrying it.
@@ -699,7 +743,7 @@ type EventProps = {
    * there. Opaque either way (an anonymous RC id, or the Firebase uid), so no
    * PII crosses over.
    */
-  purchase_started: {
+  purchase_started: PurchaseDoor & {
     product: PurchasedProduct;
     template?: RecipePrintTemplate;
     /** Monthly vs. annual — only meaningful for `product: "pro"`. */
@@ -730,7 +774,7 @@ type EventProps = {
    * They aren't in this map because the browser never sends them. Count
    * sales, revenue and renewals with them; see docs/cookbook-unlock-webhook.md.
    */
-  purchase_completed: {
+  purchase_completed: PurchaseDoor & {
     product: PurchasedProduct;
     template?: RecipePrintTemplate;
     cycle?: "monthly" | "annual";
@@ -742,7 +786,7 @@ type EventProps = {
     gift?: true;
     customerId?: string;
   };
-  purchase_cancelled: {
+  purchase_cancelled: PurchaseDoor & {
     product: PurchasedProduct;
     template?: RecipePrintTemplate;
     cycle?: "monthly" | "annual";
@@ -760,7 +804,7 @@ type EventProps = {
    * event in this one. `purchase_started` with no third event was the only
    * trace, and reading an absence is not the same as reading a failure.
    */
-  purchase_failed: {
+  purchase_failed: PurchaseDoor & {
     product: PurchasedProduct;
     template?: RecipePrintTemplate;
     cycle?: "monthly" | "annual";
@@ -773,7 +817,7 @@ type EventProps = {
   // ---- Gifts (lib/gift.ts) ----------------------------------------------
   /** "Gift RecipePrinter" was pressed: where from. */
   gift_entry_clicked: {
-    from: "home_banner" | "profile_menu" | "seo_page" | "pricing" | "top_banner";
+    from: "home_banner" | "home_banner_holiday" | "profile_menu" | "seo_page" | "pricing" | "top_banner";
     /** seo_page only: the page's slug, and the gift path the link opens. */
     page?: string;
     to?: string;

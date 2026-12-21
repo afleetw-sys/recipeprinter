@@ -1702,16 +1702,16 @@
   background: var(--cp-surface-strong-hover);
 }
 
-/* Beside the ink primary (a cookbook's Add recipes) the chevron is the other
+/* Beside the soft primary (a cookbook's Add recipes) the chevron is the other
    half of the same filled button, with a hairline of the card colour between. */
-.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary + .recipe-page-rail__add-menu-trigger {
-  border-left-color: color-mix(in srgb, var(--cp-card) 28%, var(--cp-ink));
-  background: var(--cp-ink);
+.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary-soft + .recipe-page-rail__add-menu-trigger {
+  border-left-color: color-mix(in srgb, var(--cp-card) 40%, var(--cp-ink));
+  background: color-mix(in srgb, var(--cp-ink) 72%, var(--cp-card));
   color: var(--cp-card);
 }
 
-.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary + .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
-  border-left-color: color-mix(in srgb, var(--cp-card) 28%, var(--cp-ink));
+.recipe-page-rail__head .recipe-page-rail__add-main.btn-primary-soft + .recipe-page-rail__add-menu-trigger:hover:not(:disabled) {
+  border-left-color: color-mix(in srgb, var(--cp-card) 40%, var(--cp-ink));
   background: color-mix(in srgb, var(--cp-ink) 84%, var(--cp-card));
 }
 
@@ -4799,7 +4799,9 @@ textarea.recipe-page-fields__input {
   align-items: center;
   gap: 12px;
   max-width: min(420px, calc(100vw - 36px));
-  padding: 12px 12px 12px 14px;
+  /* 12px round, 16 on the message's side: the X draws no box, so its glyph
+     sits a few px in from the button's edge and reads as 16 too. */
+  padding: var(--cp-space-3) var(--cp-space-3) var(--cp-space-3) var(--cp-space-4);
   border: 1px solid color-mix(in srgb, var(--cp-line-strong) 72%, transparent);
   border-radius: 12px;
   background: var(--cp-card);
@@ -4807,28 +4809,45 @@ textarea.recipe-page-fields__input {
   box-shadow: var(--cp-shadow-lg);
 }
 
+/* The message takes the row, so the X stays at the right edge when the toast
+   is wider than its words (a phone's toast spans the screen). */
 .recipe-toast span {
+  flex: 1 1 auto;
   min-width: 0;
   font-size: var(--cp-fs-small);
   font-weight: 700;
   line-height: 1.35;
 }
 
+/* The X: a bare glyph, no outline (Amelia, 2026-12-19). Its tap area grows
+   to 44px around it (design-system "Tap areas"). */
 .recipe-toast button {
+  position: relative;
   display: grid;
   place-items: center;
   flex: 0 0 auto;
   width: 26px;
   height: 26px;
-  border: 1px solid var(--cp-line);
+  border: 0;
   border-radius: 6px;
-  background: var(--cp-card);
+  background: transparent;
   color: var(--cp-ink-soft);
 }
+.recipe-toast button::after {
+  content: "";
+  position: absolute;
+  inset: var(--cp-hit-inset);
+}
+.recipe-toast button:hover {
+  color: var(--cp-ink);
+}
 
+/* The action (Undo, Try again) keeps its button outline. */
 .recipe-toast .recipe-toast__action {
   width: auto;
   padding: 0 10px;
+  border: 1px solid var(--cp-line);
+  background: var(--cp-card);
   color: var(--cp-accent);
   font-size: var(--cp-fs-caption);
   font-weight: 800;
@@ -4849,15 +4868,15 @@ textarea.recipe-page-fields__input {
   color: var(--cp-error);
 }
 
-/* The dismiss and Try again controls sit ON the tinted surface, so they take
-   the tint too — a `--cp-card` button on a red toast reads as a hole in it. */
 .recipe-toast--error button {
-  border-color: color-mix(in srgb, var(--cp-error) 24%, transparent);
-  background: color-mix(in srgb, var(--cp-error) 4%, var(--cp-card));
   color: var(--cp-error);
 }
 
+/* Try again sits ON the tinted surface, so it takes the tint too — a
+   `--cp-card` button on a red toast reads as a hole in it. */
 .recipe-toast--error .recipe-toast__action {
+  border-color: color-mix(in srgb, var(--cp-error) 24%, transparent);
+  background: color-mix(in srgb, var(--cp-error) 4%, var(--cp-card));
   color: var(--cp-error);
 }
 
@@ -5152,10 +5171,10 @@ textarea.recipe-page-fields__input {
     background: var(--cp-surface-strong-hover);
   }
 
-  /* A cookbook's Add recipes: the page's main action, so `.btn-primary`'s
+  /* A cookbook's Add recipes: the page's main action, so `.btn-primary-soft`'s
      fill and its pressed shade rather than the grey tile. */
   .recipe-mobile-toolbar__btn--primary {
-    background: var(--cp-ink);
+    background: color-mix(in srgb, var(--cp-ink) 72%, var(--cp-card));
     color: var(--cp-card);
   }
   .recipe-mobile-toolbar__btn--primary:active {
@@ -5751,12 +5770,12 @@ textarea.recipe-page-fields__input {
      `.recipe-template-option__scaler`) — so at two columns a tablet drew each
      theme half a screen wide, with the card's type blown up past the size it
      prints at. A phone still lands on two, at the same cell width it had. */
-  /* Three to a row on a phone: a cell never needs to be wider than a third of
-     the drawer (less its two 10px gaps), so the 130px floor only decides on
-     wider screens. Three rows of themes fit the half-height sheet below. */
+  /* Two to a row on a phone (Amelia, 2026-12-19; three from 2026-12-13): a
+     cell never needs to be wider than half the drawer (less its 10px gap),
+     so the 130px floor only decides on wider screens. */
   .recipe-template-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(130px, (100% - 20px) / 3), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(130px, (100% - 10px) / 2), 1fr));
   }
 
   /* Themes is a full-height sheet (Amelia, 2026-12-16; half height since
@@ -8754,6 +8773,13 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 .image-picker__photo.image-picker__photo--current:hover {
   border-color: var(--cp-line);
 }
+/* ...unless the page can crop it: then a click opens Edit photo. */
+button.image-picker__photo.image-picker__photo--current {
+  cursor: pointer;
+}
+button.image-picker__photo.image-picker__photo--current:hover {
+  border-color: var(--cp-line-strong);
+}
 /* A recipe's photo with a crop to edit: larger, in the shape it prints, with
    Replace photo and Edit photo beside it (components/ImagePicker.tsx). */
 .image-picker__current-row {
@@ -8772,6 +8798,16 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
   border: 1px solid var(--cp-line);
   border-radius: 10px;
   background: var(--cp-page);
+  /* A button: a click opens Edit photo. */
+  padding: 0;
+  cursor: pointer;
+}
+.image-picker__current:hover {
+  border-color: var(--cp-line-strong);
+}
+.image-picker__current:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
 }
 .image-picker__current img {
   display: block;
@@ -9028,6 +9064,17 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 .recipe-card--cover-front[data-cover-text="none"] .recipe-card__cover-scrim,
 .recipe-card--cover-front[data-cover-text="none"] .recipe-card__cover-content {
   display: none;
+}
+
+/* No words, but an In page photo: the photo is drawn inside the lockup, so the
+   lockup stays and only what was there for the words goes, along with the gap
+   that kept the photo clear of them. The back cover and opening page do the
+   same (CoverFace's `coverTextMark`). */
+.recipe-card--cover[data-cover-text="photo"] :is(.recipe-card__cover-ornament, .recipe-card__cover-rule) {
+  display: none;
+}
+.recipe-card--cover[data-cover-text="photo"] .recipe-card__cover-inset {
+  margin-top: 0;
 }
 
 /* Photo-free cover — a proper typographic cover on the template's paper in its
@@ -11209,10 +11256,12 @@ textarea.recipe-card__toc-title {
 .recipe-page-slide.is-active .recipe-card__photo,
 .recipe-page-slide.is-active .recipe-card--chapter-with-photo .recipe-card__chapter-photo,
 .recipe-page-slide.is-active .recipe-card__cover-photo,
+.recipe-page-slide.is-active .recipe-card__cover-inset,
 .recipe-page-slide.is-active .recipe-image-spread__photo,
 .recipe-spread__page.is-focused .recipe-card__photo,
 .recipe-spread__page.is-focused .recipe-card--chapter-with-photo .recipe-card__chapter-photo,
 .recipe-spread__page.is-focused .recipe-card__cover-photo,
+.recipe-spread__page.is-focused .recipe-card__cover-inset,
 .recipe-spread__page.is-focused .recipe-image-spread__photo {
   cursor: pointer;
 }
@@ -11220,10 +11269,12 @@ textarea.recipe-card__toc-title {
 .recipe-page-slide.is-active .recipe-card__photo:hover,
 .recipe-page-slide.is-active .recipe-card--chapter-with-photo .recipe-card__chapter-photo:hover,
 .recipe-page-slide.is-active .recipe-card__cover-photo:hover,
+.recipe-page-slide.is-active .recipe-card__cover-inset:hover,
 .recipe-page-slide.is-active .recipe-image-spread__photo:hover,
 .recipe-spread__page.is-focused .recipe-card__photo:hover,
 .recipe-spread__page.is-focused .recipe-card--chapter-with-photo .recipe-card__chapter-photo:hover,
 .recipe-spread__page.is-focused .recipe-card__cover-photo:hover,
+.recipe-spread__page.is-focused .recipe-card__cover-inset:hover,
 .recipe-spread__page.is-focused .recipe-image-spread__photo:hover {
   outline: 1px solid color-mix(in srgb, var(--cp-accent) 40%, transparent);
   outline-offset: 2px;
@@ -11994,41 +12045,21 @@ img[data-photo-zoom] {
   user-select: none;
 }
 
-/* "Ready for another recipe?" (PrintDialogs): the tick sits on the title's
-   line, the main action spans the panel, and the two quiet ways out stack
-   under it, centred. */
-.another-recipe__heading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  /* Clear of the close button, as the title alone was. */
-  padding-right: 28px;
+/* "Have more recipes to print?" (PrintDialogs): title clear of the close
+   button, both actions full width. */
+.another-recipe__title {
+  /* Clear of the close button. */
+  padding-right: var(--cp-space-7);
 }
-.another-recipe__heading h2 {
-  padding: 0;
-}
-.another-recipe__check {
-  flex: none;
-  color: var(--cp-accent);
+.another-recipe__body {
+  margin-top: var(--cp-space-3);
 }
 .another-recipe__actions {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  margin-top: 20px;
-}
-.another-recipe__feedback {
-  padding: 2px 4px;
-  border: 0;
-  background: transparent;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.another-recipe__feedback:hover {
-  color: var(--cp-ink);
+  gap: var(--cp-space-3);
+  margin-top: var(--cp-space-5);
 }
 
 @keyframes print-success-fade {
@@ -15087,6 +15118,47 @@ img[data-photo-zoom] {
   align-items: center;
   justify-content: center;
   flex: none;
+}
+
+/* The middle of the desktop top bar (renderProjectCenter): a saved project's
+   name, then its save cloud with no box (Amelia, 2026-12-19). The name
+   shortens with an ellipsis before it reaches the controls either side. */
+.rp-project-center {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-1);
+  min-width: 0;
+}
+.rp-project-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--cp-fs-body);
+  font-weight: 600;
+  color: var(--cp-ink);
+  cursor: default;
+  user-select: none;
+  /* A double tap renames; it must not zoom the page. */
+  touch-action: manipulation;
+  border-radius: var(--cp-radius-control);
+  padding: 4px var(--cp-space-2);
+}
+.rp-project-title:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 1px;
+}
+.rp-project-title__field {
+  width: min(22rem, 100%);
+  border: 1px solid var(--cp-line-strong);
+  background: var(--cp-card);
+  cursor: text;
+  user-select: text;
+}
+.rp-project-title__field:focus {
+  outline: var(--cp-focus-ring);
+  outline-offset: 0;
+  border-color: var(--cp-accent);
 }
 
 /* The saved cloud's popover, and the header's "⋯" (PrintMoreMenu). */

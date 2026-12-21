@@ -36,6 +36,7 @@ export function SaveCloudButton({
   size,
   name,
   onRename,
+  bare = false,
 }: {
   state: SaveCloudState;
   /** When the account copy was last written, if known. */
@@ -51,12 +52,14 @@ export function SaveCloudButton({
   name: string;
   /** Gives the project a new name. Never touches a cookbook's cover. */
   onRename: (name: string) => void;
+  /** No box: beside the project's name in the desktop header. */
+  bare?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const anchorRef = useRef<HTMLButtonElement | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const className = `icon-button rp-history-button rp-history-button--${size} rp-save-cloud`;
+  const className = `icon-button${bare ? " icon-button--bare" : ""} rp-history-button rp-history-button--${size} rp-save-cloud`;
 
   // "2 minutes ago" keeps counting while it's on screen.
   useEffect(() => {
