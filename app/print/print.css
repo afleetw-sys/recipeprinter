@@ -15805,8 +15805,9 @@ button.rp-project-title:hover {
 
 /* Appearance opens on the theme itself: its card and name, a tap away from
    the library. */
-.recipe-design-panel__theme {
+.recipe-config-section.recipe-design-panel__theme {
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 14px;
 }
@@ -15908,9 +15909,20 @@ button.rp-project-title:hover {
   .recipe-design-panel__header .recipe-config-panel__back {
     margin-top: 0;
   }
+  .recipe-design-panel__title {
+    white-space: nowrap;
+  }
   .recipe-design-panel__change-theme {
     margin-right: 0;
     min-height: 44px;
+  }
+  /* The Design drawer shows only its own sections (the rule at
+     data-mobile-drawer="template" above); the theme card and a recipe's own
+     settings are part of it. */
+  .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-panel__theme,
+  .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-scope,
+  .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-scope .recipe-config-section {
+    display: flex;
   }
   .recipe-design-scope__follow {
     min-height: 44px;
