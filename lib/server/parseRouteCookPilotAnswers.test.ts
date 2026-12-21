@@ -322,3 +322,32 @@ describe("/api/parse reads CookPilot's category and final (R3)", () => {
     }
   });
 });
+
+describe("/api/parse tells CookPilot which import it is and when it stops waiting", () => {
+  // Release C (roadmap row 62): CookPilot keeps one parse per import, so a
+  // later leg of the same import (the route's retry, the browser's fallback)
+  // joins the parse already running. It needs the import's id, and the route's
+  // own deadline so a leg that joins still answers before the route gives up.
+  it("sends the import id and a deadline inside the route's own time", async () => {
+    network((url) =>
+      url === PARSER
+        ? json(200, { recipes: [{ title: "Soup", ingredients: ["water"], instructions: ["Boil."] }] })
+        : new Response("<html></html>", { status: 200, headers: { "content-type": "text/html" } }),
+    );
+    const before = Date.now();
+    await POST(
+      new Request("http://localhost/api/parse", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.61", "x-rp-import-id": "imp_route_1" },
+        body: JSON.stringify({ url: "https://www.seriouseats.com/soup" }),
+      }),
+    );
+
+    const parserCall = requested.find((request) => request.url === PARSER)?.body as
+      | { importId?: string; deadlineAt?: number }
+      | undefined;
+    expect(parserCall?.importId).toBe("imp_route_1");
+    expect(parserCall?.deadlineAt).toBeGreaterThan(before);
+    expect(parserCall?.deadlineAt).toBeLessThanOrEqual(Date.now() + 60_000);
+  });
+});
