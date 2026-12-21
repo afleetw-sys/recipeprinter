@@ -9,7 +9,7 @@ import { track } from "@/lib/analytics";
 export function PrintDialogs({
   showDonateDialog,
   onCloseDonateDialog,
-  onSwapRecipe,
+  onPrintThisRecipe,
   onAddMoreWithPro,
   showDeleteRecipeDialog,
   deleteItemTitle,
@@ -23,8 +23,8 @@ export function PrintDialogs({
 }: {
   showDonateDialog: boolean;
   onCloseDonateDialog: () => void;
-  /** The dialog's main action: leave for a fresh recipe. */
-  onSwapRecipe: () => void;
+  /** Print the one recipe after all, inside this click. */
+  onPrintThisRecipe: () => void;
   /** The Pro dialog "Add more recipes" opens, plan and period to choose. */
   onAddMoreWithPro: () => void;
   showDeleteRecipeDialog: boolean;
@@ -72,22 +72,22 @@ export function PrintDialogs({
             >
               <XIcon size={ICON_SIZE.md} />
             </button>
-            {/* After the first card goes out (Amelia, 2026-12-19): the
-                next recipe, with Pro putting them all in one print, or
-                another recipe on its own for free. No feedback link: nobody
-                used it. */}
+            {/* In place of the first card print (Amelia, 2026-12-21; after it
+                from 2026-12-19): Pro puts the rest in the same print, or this
+                one prints now. Change recipe moved to the toast after the
+                print (usePrintReadiness `offerNextRecipe`). */}
             <h2 id="print-success-title" className="another-recipe__title">Have more recipes to print?</h2>
-            <p className="another-recipe__body">Save yourself a few trips to the printer by printing all your recipes together.</p>
+            <p className="another-recipe__body">Save yourself trips to the printer by adding all your recipes and printing them together.</p>
             <div className="another-recipe__actions">
               <button type="button" className="btn btn-primary w-full" onClick={() => {
                   // As "Add more recipes" counts it, with where it came from.
-                  track("pro_feature_encountered", { feature: "batch_print", source: "next_one_dialog" });
+                  track("pro_feature_encountered", { feature: "batch_print", source: "before_print_dialog" });
                   onAddMoreWithPro();
                 }}>
                 Add more recipes with Pro
               </button>
-              <button type="button" className="btn btn-secondary w-full" onClick={onSwapRecipe}>
-                Change recipe
+              <button type="button" className="btn btn-secondary w-full" onClick={onPrintThisRecipe}>
+                Print this recipe
               </button>
             </div>
       </Dialog>

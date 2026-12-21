@@ -162,7 +162,7 @@ export type { ImportFailureCode } from "@/types/recipe";
  * borrowed from the real domain types rather than restated as strings, so a
  * new card size or import method can't drift out of sync with what we record.
  */
-export type ChangeRecipeSource = "toolbar" | "tip" | "next_one_dialog" | "add_more_choice";
+export type ChangeRecipeSource = "toolbar" | "tip" | "after_print_toast" | "add_more_choice";
 
 type EventProps = {
   // ---- Device actions --------------------------------------------------
@@ -534,8 +534,9 @@ type EventProps = {
   pro_feature_encountered: { feature: ProFeature; source: string };
   /** Change recipe pressed: swap a recipe card for a different recipe in the
       same theme and size. `source` is where: the card's toolbar, the toolbar
-      while the Change recipe tip pointed at it, the "Ready to print your next
-      one?" dialog, or the free way on from Add more. A press, not a swap:
+      while the Change recipe tip pointed at it, the "Ready for your next
+      recipe?" toast after a print (until 2026-12-21 the "Ready to print your
+      next one?" dialog, `next_one_dialog`), or the free way on from Add more. A press, not a swap:
       `change_recipe_completed` is the swap landing. */
   print_different_recipe_clicked: { recipeCount: number; source: ChangeRecipeSource };
   /** Change recipe's new recipe arrived and took the old one's place. The

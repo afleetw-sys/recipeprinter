@@ -22,11 +22,14 @@ const recipe = {
 
 /** A one-recipe deck on /print, with `window.print()` recording whether it ran
     inside a click. */
-async function openDeck(page: Page) {
+async function openDeck(page: Page, { firstPrint = false } = {}) {
   await page.addInitScript(
-    ({ item }) => {
+    ({ item, firstPrint }) => {
       sessionStorage.setItem("recipeprinter:queue:v1", JSON.stringify([item]));
       sessionStorage.setItem("recipeprinter:print-job:current:v1", JSON.stringify({ ids: [item.id] }));
+      // Past the one-time "Have more recipes to print?" (lib/postPrintDialog),
+      // unless this is the cook's first print.
+      if (!firstPrint) localStorage.setItem("recipeprinter:another-recipe-prompt-seen:v1", "1");
       // True from a click until the next macrotask: any frame, timer or await
       // on one between the click and print() lands after it has reset.
       let inClick = false;
@@ -44,7 +47,7 @@ async function openDeck(page: Page) {
         calls.push(inClick);
       };
     },
-    { item: { id: "button-1", method: "text", source: "test", status: "ready", title: recipe.title, recipe } },
+    { item: { id: "button-1", method: "text", source: "test", status: "ready", title: recipe.title, recipe }, firstPrint },
   );
   // Letter, a free theme, one recipe: nothing between this click and printing.
   await page.goto("/print?ids=button-1&size=letter&template=document");
@@ -65,6 +68,24 @@ test("Print calls window.print() inside the click", async ({ page }) => {
   const print = await openDeck(page);
   await print.click();
   await expect.poll(() => printCalls(page)).toEqual([true]);
+});
+
+/**
+ * A free cook's first Print asks "Have more recipes to print?" instead, and
+ * its Print this recipe has to print inside its own click: Safari refuses a
+ * print() anywhere else.
+ */
+test("the first Print asks first, and Print this recipe prints inside its click", async ({ page }) => {
+  const print = await openDeck(page, { firstPrint: true });
+  await print.click();
+  const ask = page.getByRole("dialog").filter({ has: page.locator("#print-success-title") });
+  await expect(ask).toBeVisible();
+  expect(await printCalls(page)).toEqual([]);
+
+  // The dialog's second action, by its place rather than its words.
+  await ask.locator(".another-recipe__actions .btn-secondary").click();
+  await expect.poll(() => printCalls(page)).toEqual([true]);
+  await expect(ask).toHaveCount(0);
 });
 
 /**
