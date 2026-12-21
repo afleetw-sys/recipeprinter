@@ -1099,7 +1099,8 @@ export function useProjectMetaState() {
 
   const setTocKicker = useCallback(
     (value: string | undefined) => {
-      update((current) => ({ ...current, tocKicker: value || undefined }));
+      // "" is kept: a cleared label isn't printed. Unset prints the default.
+      update((current) => ({ ...current, tocKicker: value }));
     },
     [update],
   );
@@ -1138,7 +1139,8 @@ export function useProjectMetaState() {
 
   const setTocTitle = useCallback(
     (value: string | undefined) => {
-      update((current) => ({ ...current, tocTitle: value || undefined }));
+      // "" is kept: a cleared heading isn't printed. Unset prints the default.
+      update((current) => ({ ...current, tocTitle: value }));
     },
     [update],
   );

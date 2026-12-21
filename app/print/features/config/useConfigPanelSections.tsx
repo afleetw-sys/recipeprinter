@@ -6,6 +6,7 @@
  * card print fields (two per sheet, cut lines) and the selected page's own
  * settings (its look, photo, fields and Delete). Moved out of the page unchanged.
  */
+import { contentsLineText } from "@/lib/book/contentsHeading";
 import type { JSX } from "react";
 import { recipeLinkOn } from "@/lib/recipeLink";
 import { ImagePicker } from "@/components/ImagePicker";
@@ -443,8 +444,8 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
             page.continued
               ? undefined
               : [
-                  { id: "kicker", label: "Label", value: projectMeta.meta.tocKicker ?? "", onCommit: (v) => projectMeta.setTocKicker(v) },
-                  { id: "heading", label: "Heading", value: projectMeta.meta.tocTitle ?? "", onCommit: (v) => projectMeta.setTocTitle(v) },
+                  { id: "kicker", label: "Label", value: contentsLineText("kicker", projectMeta.meta.tocKicker), onCommit: (v) => projectMeta.setTocKicker(v) },
+                  { id: "heading", label: "Heading", value: contentsLineText("title", projectMeta.meta.tocTitle), onCommit: (v) => projectMeta.setTocTitle(v) },
                 ]
           }
           note="The list is made from your chapters and recipes, so it updates as you change them."
