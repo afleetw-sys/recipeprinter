@@ -10,7 +10,7 @@ import { usePartnerMenuRow } from "@/lib/partnerMenu";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { PRO_BENEFITS, STUDIO_BENEFITS } from "@/lib/planBenefits";
 import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
-import { FreePlanSummary, PlanHeading } from "@/components/AccountPlanCard";
+import { FreePlanSummary } from "@/components/AccountPlanCard";
 import { isGeneralUpgradeTrigger, paywallOffer, upgradeOfferFor } from "@/lib/upgradeOffer";
 import { planOf } from "@/lib/access/plans";
 import { AccountCookbookPurchases } from "@/components/AccountCookbookPurchases";
@@ -406,7 +406,6 @@ export function AccountProStatus({ user }: { user: User }) {
             their cookbooks (Amelia, 2026-11-30); "Plans & purchases" as a free
             plan isn't a purchase (2026-12-10). */}
         <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plans &amp; purchases</h2>
-        <PlanHeading />
         {proInfoLoading ? (
           <p className="rounded-xl border border-line bg-card p-cp-4 text-cp-small text-ink-soft sm:p-cp-5">Loading…</p>
         ) : effectiveProInfo.source === "none" && effectiveProInfo.stale ? (
