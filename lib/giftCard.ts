@@ -55,8 +55,7 @@ export const COOKBOOK_GIFT_NOTE = "They can redeem it whenever they're ready to 
 /** Each gift's own terms. "Paid once, nothing renews, no card needed" is said
     once, over both, on /gift (Amelia, 2026-12-10). */
 /** With Studio live, one line under both gifts (Amelia, 2026-12-10). */
-export const GIFT_TERMS =
-  "Their access begins when they redeem their gift. Gift codes never expire, and no payment information is required.";
+export const GIFT_TERMS = "Gift codes never expire. No recurring payments.";
 export const STUDIO_GIFT_NOTE = "Their two months start the day they redeem it, and gifts never expire.";
 export const PRO_YEAR_TERMS =
   "Their year starts the day they redeem it. If they already pay for RecipePrinter, it's added to their plan, so their next payment moves later.";
