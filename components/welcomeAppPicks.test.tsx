@@ -9,7 +9,8 @@ import type { QueueItem } from "@/types/recipe";
 /*
  * The new cookbook's last step, picking from Paprika and CookPilot (Amelia,
  * 2026-12-21): a free book takes several recipes up to its free size, and a
- * tick is what adds one, with no Add button after it.
+ * tick picks one, with no Add button after it, like the RecipePrinter tile:
+ * the picks go into the book at Create cookbook.
  */
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn(), truncateReason: (reason: string) => reason }));
@@ -131,7 +132,7 @@ afterEach(() => {
 
 describe("picking from a recipe app on the new cookbook's last step", () => {
   test.each(["paprika", "cookpilot"] as const)(
-    "%s: several recipes, each added by its tick, held to the free book's size",
+    "%s: several recipes, picked by their ticks and added at Create cookbook",
     async (source) => {
       panel.source = source;
       const onAdd = vi.fn();
@@ -147,31 +148,32 @@ describe("picking from a recipe app on the new cookbook's last step", () => {
       expect(screen.queryByRole("button", { name: /^Add( \d+)? recipes?$/ })).toBeNull();
 
       fireEvent.click(screen.getByRole("checkbox", { name: "Add Pancakes" }));
-      await waitFor(() => expect(screen.getByText("1 recipe selected")).toBeTruthy());
+      expect(screen.getByText("1 recipe selected")).toBeTruthy();
       fireEvent.click(screen.getByRole("checkbox", { name: "Add Waffles" }));
-      await waitFor(() => expect(screen.getByText("2 recipes selected")).toBeTruthy());
-      expect(onAdd.mock.calls.map(([picks]) => picks.map((item: QueueItem) => item.title))).toEqual([
-        ["Pancakes"],
-        ["Waffles"],
-      ]);
-      expect(panel.props?.bookRoom).toBe(8);
+      expect(screen.getByText("2 recipes selected")).toBeTruthy();
 
-      // Unticking one leaves it out of the book, and ticking it again keeps
-      // it, without reading it a second time.
+      // A tick only picks, like the RecipePrinter tile: nothing is read from
+      // the app or put in the book before Create cookbook.
+      expect(onAdd).not.toHaveBeenCalled();
+      expect(panel.props?.bookRoom).toBe(10);
+
+      // Unticking takes it out of the picks, and ticking it again puts it back.
       const pancakes = () => screen.getByRole("checkbox", { name: /Pancakes/ });
       expect(pancakes().getAttribute("aria-checked")).toBe("true");
       fireEvent.click(pancakes());
-      await waitFor(() => expect(screen.getByText("1 recipe selected")).toBeTruthy());
+      expect(screen.getByText("1 recipe selected")).toBeTruthy();
       expect(pancakes().getAttribute("aria-checked")).toBe("false");
       fireEvent.click(pancakes());
-      await waitFor(() => expect(screen.getByText("2 recipes selected")).toBeTruthy());
-      expect(onAdd).toHaveBeenCalledTimes(2);
+      expect(screen.getByText("2 recipes selected")).toBeTruthy();
 
+      // Create cookbook adds what is still picked, and only that.
       fireEvent.click(pancakes());
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: "Create cookbook" }));
       });
-      expect(onRemove).toHaveBeenCalledWith([source === "paprika" ? "paprika:p0" : "cookpilot:c0"]);
+      await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+      expect(onAdd.mock.calls[0]![0].map((item: QueueItem) => item.title)).toEqual(["Waffles"]);
+      expect(onRemove).not.toHaveBeenCalled();
     },
   );
 });
