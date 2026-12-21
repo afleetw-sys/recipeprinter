@@ -31,12 +31,13 @@ test("the new-cookbook welcome imports the first recipes into the book", async (
 });
 
 /**
- * A cook who has imported before finds those recipes behind the summary, every
- * one ticked to begin with, and chooses which start the book. Signed out, they are this browser's
- * own imports (lib/localRecipeHistory). What isn't ticked stays out, and none
- * of them is imported again.
+ * A cook who has imported before finds none of those recipes chosen: they pick
+ * the ones to start the book with in the Apps tab's RecipePrinter tile
+ * (Amelia, 2026-12-21). Signed out, they are this browser's own imports
+ * (lib/localRecipeHistory). What isn't picked stays out, and none of them is
+ * imported again.
  */
-test("the new-cookbook welcome starts the book with the saved recipes chosen", async ({ page }) => {
+test("the new-cookbook welcome starts the book with the saved recipes picked from Apps", async ({ page }) => {
   const recipe = (id: string, title: string, importedAt: number) => ({
     id,
     title,
@@ -56,8 +57,12 @@ test("the new-cookbook welcome starts the book with the saved recipes chosen", a
 
   const tour = await reachWelcomeRecipeStep(page);
   await expect(tour.getByRole("heading", { name: "Let's add your recipes" })).toBeVisible();
-  await tour.getByRole("button", { name: /3 recipes selected/ }).click();
-  await tour.getByRole("checkbox", { name: "Don't add Sunday Pot Roast" }).click();
+  // Nothing imported before is chosen until it's picked.
+  await expect(tour.getByRole("button", { name: /recipes? selected/ })).toHaveCount(0);
+  await tour.getByRole("button", { name: "Apps", exact: true }).filter({ visible: true }).first().click();
+  await tour.getByRole("button", { name: "Choose recipes from RecipePrinter" }).click();
+  await tour.getByRole("checkbox", { name: "Add Grandma's Banana Bread" }).click();
+  await tour.getByRole("checkbox", { name: "Add Lemon Bars" }).click();
   await expect(tour.getByRole("button", { name: /2 recipes selected/ })).toBeVisible();
   await tour.getByRole("button", { name: "Create cookbook" }).click();
   await expect(tour).toHaveCount(0);

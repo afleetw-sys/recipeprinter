@@ -1,6 +1,6 @@
 "use client";
 
-import { CONTENTS_LINE_DEFAULT, contentsLineText } from "@/lib/book/contentsHeading";
+import { contentsLineText } from "@/lib/book/contentsHeading";
 import { cleanSourceUrl } from "@/lib/sourceUrl";
 import {
   DEFAULT_RECIPE_HEADINGS,
@@ -79,6 +79,7 @@ import {
   tailFields,
   headerParts,
   type HeaderPart,
+  extraPrinted,
 } from "@/lib/recipeFields";
 import { useFieldSwitches } from "@/lib/recipeFieldsContext";
 import { PROMO_CREDIT_TEXT, usePromoCredit } from "@/lib/promoCredit";
@@ -744,6 +745,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   const photoFocus = usePhotoFocus();
   const themeArt = useThemeArt();
   const fieldSwitches = useFieldSwitches();
+  // "(continued)", "(on back)", "(next page)": off for the whole book when
+  // the cook switches them off. A removed heading then leaves nothing.
+  const sayContinued = extraPrinted(fieldSwitches, "continued");
   // A quiet book's recipe pages wear only the theme's edge, softened, on every
   // page, the way an older book's continued pages already do (lib/bookTheme).
   const quietTheme = useQuietTheme() && Boolean(cookbookMode);
@@ -1370,7 +1374,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     // Renamed or removed on the card like Ingredients and Steps.
     const label = sectionLabel(
       "notesHeading",
-      !startsHere ? (
+      !startsHere && sayContinued ? (
         <span className="recipe-card__continued-inline" lang={cardWords.lang}>
           {cardWords.note(cardWords.continued)}
         </span>
@@ -2004,6 +2008,18 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 onBlur={commitEdit}
                 onKeyDown={handleEditKeyDown}
               />
+            ) : recipe.titleRemoved ? (
+              // Deleted on the page: nothing prints. While the page shows what
+              // can be put back, a muted copy of the name opens it again.
+              showEmpty && canEdit ? (
+                <h1
+                  {...el("title")}
+                  className="recipe-card__title recipe-card__title--empty"
+                  onClick={(event) => startEdit({ kind: "title" }, recipe.title, event)}
+                >
+                  {recipe.title}
+                </h1>
+              ) : null
             ) : (
               <h1
                 {...el("title")}
@@ -2368,7 +2384,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
               "stepsHeading",
               // Only while the steps really do carry on: a face can have a back
               // that holds nothing but the end of the notes.
-              side === "front" && hasBackFace && !continued && !lastStepHere ? (
+              !sayContinued ? (
+                ""
+              ) : side === "front" && hasBackFace && !continued && !lastStepHere ? (
                 // A cookbook continues on the NEXT LEAF, never on the back of
                 // this one (see `continueOnBack` in lib/usePrintSheets.tsx —
                 // duplex is the recipe-card path only), so "on back" sent the
@@ -3292,6 +3310,12 @@ export const CoverFace = memo(function CoverFace({
           }
         >
           {withLineBreaks(text)}
+          {/* Rewording a line is Studio's, but taking one off never is
+              (Amelia, 2026-12-21: nothing printed is forced on anyone). A
+              line only reads fine empty when it has no stand-in. */}
+          {canEdit && !coverOpen && !fallback && (
+            <FieldRemoveButton noun={placeholder} onRemove={() => onChange("")} />
+          )}
         </Tag>
       );
     }
@@ -3779,12 +3803,16 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
   const kickerText = inlineEdit ? inlineEdit.kicker : contentsLineText("kicker", kicker);
   const titleText = inlineEdit ? inlineEdit.title : contentsLineText("title", title);
   // The heading is set once, on the first page; a continuation just says so
-  // quietly and gives the rest of the page to the list.
-  const heading = continued ? (
-    <p {...el("kicker")} className="recipe-card__toc-kicker recipe-card__toc-kicker--continued">
-      {kickerText || CONTENTS_LINE_DEFAULT.kicker} continued
-    </p>
-  ) : null;
+  // quietly and gives the rest of the page to the list. Only in the cook's
+  // own label: one they cleared stays cleared here too, and "continued" goes
+  // when the book switches it off (lib/recipeFields `PrintedExtraId`).
+  const sayContinued = extraPrinted(useFieldSwitches(), "continued");
+  const heading =
+    continued && kickerText ? (
+      <p {...el("kicker")} className="recipe-card__toc-kicker recipe-card__toc-kicker--continued">
+        {sayContinued ? `${kickerText} continued` : kickerText}
+      </p>
+    ) : null;
   return (
     <article
       className="recipe-card recipe-card--toc"
@@ -3876,7 +3904,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
               >
                 <span className="recipe-card__toc-chapter-name">
                   {entry.title}
-                  {entry.continued && (
+                  {entry.continued && sayContinued && (
                     <span className="recipe-card__toc-chapter-continued"> (continued)</span>
                   )}
                 </span>
