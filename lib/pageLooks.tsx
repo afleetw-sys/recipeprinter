@@ -382,6 +382,16 @@ export function layoutPhotoElement(name: string, layout: string): string {
   return `${name}@${layout}`;
 }
 
+/**
+ * Where a new crop of a photo in `layout` is written: the layout's own, and
+ * the page's one crop too, so the one crop is always the latest. A layout not
+ * cropped yet starts from it, and a release from before layouts kept their
+ * own (or this one reverted) draws what the cook last made.
+ */
+export function photoCropElements(name: string, layout: string | undefined): string[] {
+  return layout ? [layoutPhotoElement(name, layout), name] : [name];
+}
+
 /** A photo's crop: its focal point in percent and its zoom (1 is the cover fit). */
 export interface PhotoCropValue {
   focusX: number;
@@ -523,7 +533,11 @@ export function usePhotoFocus(): (name: string, url: string | undefined, layout?
             startFocalDrag(
               event,
               { x, y },
-              (point) => setStyle!(page!, name, { focusX: Math.round(point.x), focusY: Math.round(point.y), focusFor: url }),
+              (point) => {
+                for (const element of photoCropElements(name, layout)) {
+                  setStyle!(page!, element, { focusX: Math.round(point.x), focusY: Math.round(point.y), focusFor: url });
+                }
+              },
               travel,
             );
           }

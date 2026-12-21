@@ -441,9 +441,23 @@ export function ImagePicker({
   useEffect(() => {
     if (editingUpload && editing && editing === current && !editTarget) setOpen(false);
   }, [editingUpload, editing, current, editTarget]);
+  // A page whose photo can sit in more than one place keeps a crop for each
+  // (lib/pageLooks `photoCropFor`), so Edit photo says which one this is.
+  const shownLayouts = layoutChoice?.options.filter((option) => option.id !== "none") ?? [];
+  const cropLayout = shownLayouts.length > 1 ? shownLayouts.find((option) => option.id === layoutChoice?.value) : undefined;
+  const otherLayouts = shownLayouts.filter((option) => option !== cropLayout).map((option) => option.label);
+  const layoutNote = cropLayout
+    ? `This is the ${cropLayout.label} crop. ${otherLayouts.join(" and ")} ${otherLayouts.length > 1 ? "keep their" : "keeps its"} own.`
+    : undefined;
   const editorContent =
     editing && editTarget ? (
-      <PhotoCropEditor url={editing} aspect={editTarget.aspect} crop={editTarget.value} onChange={editTarget.onChange} />
+      <PhotoCropEditor
+        url={editing}
+        aspect={editTarget.aspect}
+        crop={editTarget.value}
+        onChange={editTarget.onChange}
+        note={layoutNote}
+      />
     ) : null;
   // Edit photo goes back to the photos it was opened from, as they were;
   // Close still closes the whole dialog.

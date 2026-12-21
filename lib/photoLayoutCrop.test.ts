@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { layoutPhotoElement, photoCropFor } from "@/lib/pageLooks";
-import type { PageElementStyles } from "@/lib/pageLooks";
+import { layoutPhotoElement, photoCropElements, photoCropFor, withElementStyle } from "@/lib/pageLooks";
+import type { PageElementStyles, PageLooks } from "@/lib/pageLooks";
 
 const CENTRED = { focusX: 50, focusY: 50, zoom: 1 };
 
@@ -41,5 +41,46 @@ describe("each photo layout reads its own crop, falling back to the page's one c
     expect(layoutPhotoElement("photo", "card")).not.toBe("photo");
     expect(layoutPhotoElement("photo", "card")).not.toBe(layoutPhotoElement("photo", "background"));
     expect(layoutPhotoElement("photo2", "card")).not.toBe(layoutPhotoElement("photo", "card"));
+  });
+});
+
+describe("cropping in one layout leaves the other layout's crop as it was", () => {
+  // What the page's drag and Edit photo do with a new crop.
+  function crop(looks: PageLooks | undefined, layout: string, focusX: number, focusY: number, zoom?: number) {
+    let next = looks;
+    for (const element of photoCropElements("photo", layout)) {
+      next = withElementStyle(next, "cover", element, { focusX, focusY, zoom, focusFor: "a.jpg" });
+    }
+    return next;
+  }
+  const read = (looks: PageLooks | undefined, layout: string | undefined) =>
+    photoCropFor(looks?.cover?.elements, "photo", "a.jpg", layout);
+
+  it("each layout remembers its own crop", () => {
+    let looks = crop(undefined, "card", 80, 30, 2);
+    looks = crop(looks, "background", 10, 90);
+    expect(read(looks, "card")).toEqual({ focusX: 80, focusY: 30, zoom: 2 });
+    expect(read(looks, "background")).toEqual({ focusX: 10, focusY: 90, zoom: 1 });
+    // Back to In page and crop again: Background keeps its own.
+    looks = crop(looks, "card", 55, 45);
+    expect(read(looks, "background")).toEqual({ focusX: 10, focusY: 90, zoom: 1 });
+    expect(read(looks, "card")).toEqual({ focusX: 55, focusY: 45, zoom: 1 });
+  });
+
+  it("the page's one crop is always the latest, so a release from before reads what the cook last made", () => {
+    let looks = crop(undefined, "card", 80, 30, 2);
+    expect(read(looks, undefined)).toEqual({ focusX: 80, focusY: 30, zoom: 2 });
+    looks = crop(looks, "background", 10, 90);
+    expect(read(looks, undefined)).toEqual({ focusX: 10, focusY: 90, zoom: 1 });
+    // And a layout never cropped starts from it.
+    expect(photoCropFor(crop(undefined, "card", 70, 20)?.cover?.elements, "photo", "a.jpg", "background")).toEqual({
+      focusX: 70,
+      focusY: 20,
+      zoom: 1,
+    });
+  });
+
+  it("a photo with no layout keeps one crop, as before", () => {
+    expect(photoCropElements("photo", undefined)).toEqual(["photo"]);
   });
 });
