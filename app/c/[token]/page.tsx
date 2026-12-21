@@ -6,12 +6,13 @@ import { collectRecipesLive } from "@/lib/collectRecipesLive";
 import { fetchCollectionLink } from "@/lib/collections.server";
 import { SITE_NAME } from "@/lib/seo";
 
-type PageProps = { params: { token: string } };
+type PageProps = { params: Promise<{ token: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { token } = await params;
   const base: Metadata = { robots: { index: false, follow: false } };
   if (!collectRecipesLive()) return base;
-  const link = await fetchCollectionLink(params.token).catch(() => null);
+  const link = await fetchCollectionLink(token).catch(() => null);
   if (!link) return { ...base, title: "Recipe collection" };
   const who = link.ownerName ? `${link.ownerName} is collecting recipes` : "Recipes are being collected";
   const description = link.message || `${who} for ${link.title}. Add yours, no account needed.`;
@@ -41,10 +42,11 @@ function Unavailable({ title, body }: { title: string; body: string }) {
 }
 
 export default async function CollectionPage({ params }: PageProps) {
+  const { token } = await params;
   if (!collectRecipesLive()) notFound();
   let link: Awaited<ReturnType<typeof fetchCollectionLink>>;
   try {
-    link = await fetchCollectionLink(params.token);
+    link = await fetchCollectionLink(token);
   } catch {
     return <Unavailable title="We couldn't open this link" body="Something went wrong on our end. Try again in a moment." />;
   }
@@ -56,5 +58,5 @@ export default async function CollectionPage({ params }: PageProps) {
       />
     );
   }
-  return <ContributorFlow token={params.token} link={link} />;
+  return <ContributorFlow token={token} link={link} />;
 }

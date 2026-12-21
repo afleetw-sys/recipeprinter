@@ -32,8 +32,9 @@ export const alt = "Add your recipe";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default async function CollectionOpengraphImage({ params }: { params: { token: string } }) {
-  const link = collectRecipesLive() ? await fetchCollectionLink(params.token).catch(() => null) : null;
+export default async function CollectionOpengraphImage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const link = collectRecipesLive() ? await fetchCollectionLink(token).catch(() => null) : null;
   const title = link?.title ?? "A recipe collection";
   const who = link?.ownerName ? `${link.ownerName} is collecting recipes` : "Recipes are being collected";
   const cover = link?.coverUrl ?? null;
