@@ -14,6 +14,7 @@ import { projectDisplayTitle } from "@/lib/project";
 import { track } from "@/lib/analytics";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { type FoldedSave, PrintMoreMenu } from "@/components/print/PrintMoreMenu";
+import type { CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import { ProjectTitle } from "@/components/print/ProjectTitle";
 import { SaveCloudButton } from "@/components/print/SaveCloudButton";
 import { User } from "firebase/auth";
@@ -36,9 +37,11 @@ export interface HeaderControlsDeps {
   place: Place;
   saleLive: boolean;
   openProUpgradeDialog: (trigger: string) => void;
+  /** A cookbook's Collect recipes (app/print/features/collect), when offered. */
+  collectRecipes: CollectRecipesEntry | null;
 }
 
-export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog }: HeaderControlsDeps) {
+export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog, collectRecipes }: HeaderControlsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cookPilotLoginReason } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -159,13 +162,14 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    * it has one of those to hold; saving is the cloud beside it.
    */
   function renderMoreMenu(size: "header" | "compact", historyFolded = false, save?: FoldedSave) {
-    if (!save && !historyFolded && !printAsCardsOffered && !makeCookbookOffered) return null;
+    if (!save && !historyFolded && !printAsCardsOffered && !makeCookbookOffered && !collectRecipes) return null;
     return (
       <PrintMoreMenu
         size={size}
         save={save}
         printAsCards={printAsCardsOffered ? () => openPrintAsCards() : undefined}
         makeCookbook={makeCookbookOffered ? openMakeCookbook : undefined}
+        collectRecipes={collectRecipes ?? undefined}
         history={
           historyFolded
             ? {

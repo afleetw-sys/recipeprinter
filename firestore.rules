@@ -310,6 +310,47 @@ service cloud.firestore {
         allow read: if owns(uid);
         allow write: if false;
       }
+
+      // Collect recipes (lib/book/collection.ts). A collection, its public
+      // link and its token are written only by CookPilot's
+      // `recipePrinterCollection` callable, which checks the organizer's
+      // `collect_recipes` there, so they always agree. Submissions are created
+      // there too: contributors never write Firestore. The organizer reads them
+      // and decides: approve or decline, nothing else (they edit a recipe in the
+      // book once approved). `approved` is final: by then the recipe is in the
+      // book and the submission is only its record.
+      match /collections/{collectionId} {
+        allow read: if owns(uid);
+        allow write: if false;
+
+        match /submissions/{submissionId} {
+          allow read: if owns(uid);
+          allow update: if owns(uid)
+            && resource.data.status != "approved"
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "decidedAt"])
+            && request.resource.data.status in ["pending", "approved", "declined"]
+            && request.resource.data.decidedAt == request.time;
+          allow create, delete: if false;
+        }
+      }
+    }
+
+    // A collection's public face, read by `/c/{token}` with no account. Only
+    // `get`: a token is the whole secret, so listing is never allowed. It
+    // holds the title, message, cover and organizer's first name: never their
+    // uid, never a submission.
+    match /products/recipePrinter/collectionLinks/{token} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Which account a collection token belongs to, and the collections' rate
+    // counters: the callable's alone.
+    match /products/recipePrinter/collectionTokens/{token} {
+      allow read, write: if false;
+    }
+    match /products/recipePrinter/collectionRate/{counterId} {
+      allow read, write: if false;
     }
 
     // A RecipePrinter-authored share link. Creating one is gone — the

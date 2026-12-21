@@ -51,7 +51,9 @@ export const GIFT_BANNER_THEME_META_ID = "rp-gift-banner-theme";
  * (Amelia, 2026-12-03): the gift pages themselves, where it would only point
  * at the page you're on, and the pages that must stay bare: /export, which
  * the PDF renderer lays a book out on, /print-cards, a hand-off on the way to
- * /print, and our own print probes and layout harness.
+ * /print, and our own print probes and layout harness. Also /c, where someone
+ * sends a recipe to another person's cookbook (Collect recipes): they never
+ * see an offer there.
  */
 export function giftBannerOffPath(pathname: string): boolean {
   const under = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
@@ -61,7 +63,8 @@ export function giftBannerOffPath(pathname: string): boolean {
     under("/export") ||
     under("/print-cards") ||
     under("/print-check") ||
-    under("/print/harness")
+    under("/print/harness") ||
+    under("/c")
   );
 }
 

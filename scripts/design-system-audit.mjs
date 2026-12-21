@@ -63,6 +63,7 @@ const allowedClayText = new Map([
 
 const exemptTsx = new Set([
   "app/opengraph-image.tsx", // generated brand artwork
+  "app/c/[token]/opengraph-image.tsx", // generated brand artwork (a collection link's preview)
   "app/print/harness/LayoutHarness.tsx", // internal diagnostic UI
   "components/RecipeCardPrint.tsx", // printable theme artwork
   "components/SupportRecipePrinterLink.tsx", // externally branded Buy Me a Coffee treatment
