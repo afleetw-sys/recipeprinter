@@ -2,11 +2,13 @@ import { recipePrinterUserPath } from "@/lib/firebase/recipePrinterPaths";
 import { localStore } from "@/lib/storage";
 
 /**
- * Whether the "Ready to print your next one?" dialog has been shown
- * (components/PrintDialogs.tsx). It shows once per person, ever, after their
- * first card print or download or their second card import, whichever comes
- * first: once per browser, and once per account wherever that account signs
- * in (the same shape as lib/proDeclineAsked.ts). Pro is never asked.
+ * Whether the "Have more recipes to print?" dialog has been shown
+ * (components/PrintDialogs.tsx). It shows once per person, ever, when they
+ * first press Print on cards (Amelia, 2026-12-21: before the print, so Pro can
+ * put the rest of their recipes in it; it was after the print until then):
+ * once per browser, and once per account wherever that account signs in (the
+ * same shape as lib/proDeclineAsked.ts). Pro is never asked. Anyone who saw
+ * the after-print version already has their one showing.
  *
  * New keys on purpose, twice. 2026-10-26: it came back when the referral
  * invite was hidden (since deleted). 2026-11-10: it became "Another recipe?" (it was
@@ -25,6 +27,31 @@ export const POST_PRINT_DIALOG_STORAGE_KEY = "recipeprinter:another-recipe-promp
 const ACCOUNT_FIELD = "anotherRecipePromptSeenAt";
 
 let shownThisPage = false;
+
+/** What the signed-in account says, as far as this page knows yet. */
+export type AccountPromptSeen = "signed_out" | "reading" | "seen" | "unseen";
+
+/**
+ * Whether pressing Print opens "Have more recipes to print?" instead of
+ * printing. Decided inside the click, so nothing here may wait: an account
+ * still being read lets the print through rather than holding it.
+ */
+export function offerBeforePrint({
+  cookbookMode,
+  hasPro,
+  proLocked,
+  account,
+}: {
+  cookbookMode: boolean;
+  hasPro: boolean;
+  /** Print is about to raise the Pro dialog anyway. */
+  proLocked: boolean;
+  account: AccountPromptSeen;
+}): boolean {
+  if (cookbookMode || hasPro || proLocked) return false;
+  if (account === "reading" || account === "seen") return false;
+  return shouldShowPostPrintDialog();
+}
 
 export function shouldShowPostPrintDialog(): boolean {
   return !shownThisPage && localStore.get(POST_PRINT_DIALOG_STORAGE_KEY) === null;

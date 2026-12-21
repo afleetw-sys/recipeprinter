@@ -4,7 +4,7 @@
  * The print page's toast (the `Toasts` owner, docs/print-architecture.md):
  * the message, its tone and its one action. Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
-import { ICON_SIZE, XIcon } from "@/components/icons";
+import { CheckCircleIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { useToastStore } from "@/app/print/state/stores";
 
 export function PrintToast() {
@@ -20,6 +20,12 @@ export function PrintToast() {
           role={toastTone === "error" ? "alert" : "status"}
           aria-live={toastTone === "error" ? "assertive" : "polite"}
         >
+          {toastTone === "done" && (
+            /* Clay, not a colour of its own: it informs (docs/color-roles.md). */
+            <span className="recipe-toast__icon glyph-warm" aria-hidden="true">
+              <CheckCircleIcon size={ICON_SIZE.md} />
+            </span>
+          )}
           <span>{toastMessage}</span>
           {toastAction && (
             <button

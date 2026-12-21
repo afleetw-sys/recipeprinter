@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   markPostPrintDialogShown,
+  offerBeforePrint,
   POST_PRINT_DIALOG_STORAGE_KEY,
   resetPostPrintDialogForTest,
   shouldShowPostPrintDialog,
@@ -44,5 +45,31 @@ describe("post-print dialog", () => {
     expect(shouldShowPostPrintDialog()).toBe(true);
     void markPostPrintDialogShown();
     expect(shouldShowPostPrintDialog()).toBe(false);
+  });
+});
+
+describe("offering it before a print", () => {
+  const free = { cookbookMode: false, hasPro: false, proLocked: false, account: "unseen" } as const;
+
+  it("asks a free cook printing cards, signed in or out", () => {
+    expect(offerBeforePrint(free)).toBe(true);
+    expect(offerBeforePrint({ ...free, account: "signed_out" })).toBe(true);
+  });
+
+  it("never asks Pro, a cookbook, or a print the Pro dialog is about to stop", () => {
+    expect(offerBeforePrint({ ...free, hasPro: true })).toBe(false);
+    expect(offerBeforePrint({ ...free, cookbookMode: true })).toBe(false);
+    expect(offerBeforePrint({ ...free, proLocked: true })).toBe(false);
+  });
+
+  it("lets the print through while the account is read, and once the account has seen it", () => {
+    expect(offerBeforePrint({ ...free, account: "reading" })).toBe(false);
+    expect(offerBeforePrint({ ...free, account: "seen" })).toBe(false);
+  });
+
+  it("asks once: shown on this browser, the next press prints", () => {
+    void markPostPrintDialogShown();
+    expect(offerBeforePrint(free)).toBe(false);
+    expect(offerBeforePrint({ ...free, account: "signed_out" })).toBe(false);
   });
 });

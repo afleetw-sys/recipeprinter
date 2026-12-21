@@ -4787,6 +4787,12 @@ textarea.recipe-page-fields__input {
   line-height: 1.35;
 }
 
+/* A finished thing's check, before its message. */
+.recipe-toast .recipe-toast__icon {
+  display: grid;
+  flex: 0 0 auto;
+}
+
 /* The X: a bare glyph, no outline (Amelia, 2026-12-19). Its tap area grows
    to 44px around it (design-system "Tap areas"). */
 .recipe-toast button {
