@@ -5320,6 +5320,17 @@ textarea.recipe-page-fields__input {
     align-items: flex-start;
   }
 
+  /* A step inside a sheet (Edit photo) has a back arrow before its title,
+     so the title takes the room between it and the X. */
+  .recipe-mobile-sheet__title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .recipe-mobile-sheet__back {
+    flex: 0 0 auto;
+    margin-left: -8px;
+  }
+
   .recipe-mobile-sheet__header h2 {
     font-size: var(--cp-fs-dialog-title);
     font-weight: 800;
@@ -8572,6 +8583,16 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 .image-picker__close {
   flex: 0 0 auto;
 }
+/* Edit photo: a back arrow before the title, to the photos it came from. */
+.image-picker__title {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-3);
+  min-width: 0;
+}
+.image-picker__back {
+  flex: 0 0 auto;
+}
 /* Per-recipe Photo dialog: placement (None/In-page/Full-page) sits above the
    source, so both live in one dialog. */
 .image-picker__placement {
@@ -8836,6 +8857,27 @@ button.image-picker__photo.image-picker__photo--current:hover {
 .image-picker__edit:focus-visible {
   outline: var(--cp-focus-ring);
   outline-offset: 2px;
+}
+/* The pencil on every photo the dialog can edit, in the corner the remove
+   button and order badge leave free. It is drawn on the tile, so the whole
+   tile is its tap area: pressing either opens Edit photo. Cornflower: it is
+   something you press. */
+.image-picker__pencil {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--cp-line);
+  border-radius: 50%;
+  background: var(--cp-card);
+  color: var(--cp-accent);
+  pointer-events: none;
+}
+.image-picker__photo:hover .image-picker__pencil {
+  border-color: var(--cp-accent);
 }
 /* Edit photo: the frame drags (a finger too, so it never scrolls the sheet),
    and the zoom slider sits under it. */
