@@ -1978,6 +1978,8 @@ export function PageRail(props: PageRailProps) {
                                 preset={projectMeta.meta.cookbookPreset}
                         pageLooks={projectMeta.meta.pageLooks}
                                 sampleLines={projectMeta.meta.sampleLines}
+                                tocKicker={projectMeta.meta.tocKicker}
+                                tocTitle={projectMeta.meta.tocTitle}
                                 photoScale={previewPhotoScale}
                                 doubleSided={continueOnBack}
                                 showDescription={previewDescriptionOn}
@@ -2127,6 +2129,8 @@ export function PageRail(props: PageRailProps) {
                         preset={projectMeta.meta.cookbookPreset}
                         pageLooks={projectMeta.meta.pageLooks}
                         sampleLines={projectMeta.meta.sampleLines}
+                        tocKicker={projectMeta.meta.tocKicker}
+                        tocTitle={projectMeta.meta.tocTitle}
                         photoScale={previewPhotoScale}
                         doubleSided={continueOnBack}
                         showDescription={previewDescriptionOn}
