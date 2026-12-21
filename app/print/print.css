@@ -3787,31 +3787,30 @@
 .recipe-config-panel__note + .recipe-config-panel__scroll {
   padding-top: 10px;
 }
-/* Tabs as one compact switch, as wide as its labels: a soft track with the
-   design system's control corner, the chosen tab filled inside it (its
-   corner 4px tighter, so the two nest) and sliding between them (the shared
+/* Tabs as one small switch, as wide as its labels: a light gray track with
+   the design system's control corner, the chosen tab filled inside it (its
+   corner 3px tighter, so the two nest) and sliding between them (the shared
    thumb). Flat: no border, no shadow, only the two fills. */
 .recipe-config-panel__tabs .segmented-control {
   width: auto;
-  align-self: flex-start;
   gap: 0;
-  padding: 4px;
+  padding: 3px;
   border-radius: var(--cp-radius-control);
-  background: var(--cp-surface-strong);
+  background: color-mix(in srgb, var(--cp-ink) 5%, var(--cp-card));
 }
 .recipe-config-panel__tabs .segmented-control__thumb {
-  top: 4px;
-  bottom: 4px;
+  top: 3px;
+  bottom: 3px;
   border: 0;
-  border-radius: calc(var(--cp-radius-control) - 4px);
+  border-radius: calc(var(--cp-radius-control) - 3px);
   background: var(--cp-card);
 }
 .recipe-config-panel__tabs .segmented-control__option {
   flex: none;
   justify-content: center;
-  padding: 8px 16px;
-  border-radius: calc(var(--cp-radius-control) - 4px);
-  font-size: var(--cp-fs-small);
+  padding: 6px 12px;
+  border-radius: calc(var(--cp-radius-control) - 3px);
+  font-size: var(--cp-fs-caption);
 }
 .recipe-config-panel__tabs .segmented-control__option:not(.is-active) {
   color: var(--cp-ink-soft);
@@ -15773,6 +15772,17 @@ button.rp-project-title:hover {
   flex: none;
   margin: 8px 0 0;
 }
+/* In the header, the tabs sit where the title did: level with the collapse
+   button on desktop, the close button on a phone. */
+.recipe-design-panel__header .recipe-design-panel__tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 8px 0 0;
+  padding: 0 0 0 8px;
+}
+.recipe-design-panel__header + .recipe-config-panel__scroll {
+  padding-top: 16px;
+}
 /* Layout's Apply to: one row, a label and a menu, so it reads as a setting
    rather than a second set of tabs. */
 .recipe-design-panel__scope {
@@ -15947,8 +15957,15 @@ button.rp-project-title:hover {
     align-items: center;
   }
   .recipe-design-panel__title,
+  .recipe-design-panel__header .recipe-design-panel__tabs,
   .recipe-design-panel__header .recipe-config-panel__back {
     margin-top: 0;
+  }
+  /* The tabs stay small to look at, with a 44px tap area round each. */
+  .recipe-design-panel__tabs .segmented-control__option::after {
+    content: "";
+    position: absolute;
+    inset: -7px 0;
   }
   .recipe-design-panel__change-theme {
     min-height: 44px;
@@ -15969,7 +15986,6 @@ button.rp-project-title:hover {
   .recipe-design-scope__follow {
     min-height: 44px;
   }
-  .recipe-design-panel__tabs .segmented-control__option,
   .recipe-design-panel .recipe-design-headings .recipe-page-fields__input,
   .recipe-design-panel .recipe-design-scope .recipe-page-fields__row .recipe-page-fields__input {
     min-height: 44px;

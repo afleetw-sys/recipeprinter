@@ -76,7 +76,8 @@ const tab = (name: string) => screen.getByRole("button", { name });
 describe("Recipe design panel", () => {
   it("shows the selected theme and its own settings, not the whole library", () => {
     renderPanel();
-    expect(screen.getByRole("heading", { name: /recipe design/i })).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Recipe design" })).toBeTruthy();
+    expect(tab("Appearance").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("Bistro")).toBeTruthy();
     expect(document.querySelectorAll(".recipe-template-option")).toHaveLength(0);
     expect(screen.getByRole("checkbox", { name: /background color/i })).toBeTruthy();
@@ -182,7 +183,7 @@ describe("Recipe design panel", () => {
   it("puts a card's print size first in Layout, and no crown on the whole panel", () => {
     renderPanel({ cookbookMode: false, customizeProMarked: true });
     expect(screen.queryByText("Print size")).toBeNull();
-    expect(screen.getByRole("heading", { name: /recipe design/i }).querySelector(".pro-badge")).toBeNull();
+    expect(document.querySelector(".recipe-design-panel__header .pro-badge")).toBeNull();
     fireEvent.click(tab("Layout"));
     expect(screen.getByText("Print size")).toBeTruthy();
   });

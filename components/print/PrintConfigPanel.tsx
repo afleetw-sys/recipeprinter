@@ -322,11 +322,21 @@ export function PrintConfigPanel({
             <h2 className="recipe-config-panel__title recipe-design-panel__title">Themes</h2>
           </>
         ) : (
-          <>
-            {/* No crown here: most of Recipe design is free. Each Pro or
-                Studio choice carries its own. */}
-            <h2 className="recipe-config-panel__title recipe-design-panel__title">Recipe design</h2>
-          </>
+          // The tabs head the panel, in the title's place: the panel names
+          // itself to screen readers (its aria-label), and the two tabs say
+          // what's in it. No crown: most of it is free, and each Pro or
+          // Studio choice carries its own.
+          <div className="recipe-config-panel__tabs recipe-design-panel__tabs">
+            <SegmentedControl<DesignTab>
+              label="Recipe design"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { id: "appearance", label: "Appearance" },
+                { id: "layout", label: "Layout" },
+              ]}
+            />
+          </div>
         )}
         <button
           type="button"
@@ -337,20 +347,6 @@ export function PrintConfigPanel({
           <XIcon size={ICON_SIZE.md} />
         </button>
       </div>
-
-      {!choosingTheme && (
-        <div className="recipe-config-panel__tabs recipe-design-panel__tabs">
-          <SegmentedControl<DesignTab>
-            label="Recipe design"
-            value={tab}
-            onChange={setTab}
-            options={[
-              { id: "appearance", label: "Appearance" },
-              { id: "layout", label: "Layout" },
-            ]}
-          />
-        </div>
-      )}
 
       {/* Layout applies to every recipe, or to the one selected, named in
           the choice itself so it needs no note. Only offered with a recipe
