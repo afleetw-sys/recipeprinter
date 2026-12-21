@@ -75,7 +75,7 @@ describe("the welcome's last step", () => {
     expect(screen.getByRole("heading", { name: "Let's add your recipes" })).toBeTruthy();
     expect(screen.getByPlaceholderText("Paste a recipe link")).toBeTruthy();
     const summary = screen.getByRole("button", { name: /3 recipes selected/ });
-    expect(summary.textContent).toContain("3 saved");
+    expect(summary.textContent).toContain("3 imported before");
     // Behind the summary until it's opened.
     expect(screen.queryByRole("checkbox", { name: "Don't add Pot Roast" })).toBeNull();
     fireEvent.click(summary);
@@ -143,7 +143,7 @@ describe("the welcome's last step", () => {
 
     expect(screen.getByText("Banana Bread added")).toBeTruthy();
     const summary = screen.getByRole("button", { name: /2 recipes selected/ });
-    expect(summary.textContent).toContain("1 saved · 1 newly imported");
+    expect(summary.textContent).toContain("1 imported before · 1 newly imported");
     fireEvent.click(summary);
     expect(screen.getAllByRole("checkbox", { name: "Don't add Banana Bread" })).toHaveLength(1);
   });
