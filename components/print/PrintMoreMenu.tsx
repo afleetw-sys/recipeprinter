@@ -2,8 +2,9 @@
 
 import { useRef, useState } from "react";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
-import { BookIcon, CloudCheckIcon, CloudUploadIcon, ICON_SIZE, MoreHorizontalIcon, PencilIcon, PrintIcon, RedoIcon, SpinnerIcon, UndoIcon } from "@/components/icons";
-import { RenameProjectDialog } from "@/components/RenameProjectDialog";
+import type { CollectRecipesEntry } from "@/components/import/CollectRecipesContext";
+import { BookIcon, CloudCheckIcon, CloudUploadIcon, ICON_SIZE, MoreHorizontalIcon, PrintIcon, RedoIcon, SpinnerIcon, UndoIcon, UsersIcon } from "@/components/icons";
+import { ProjectTitle } from "@/components/print/ProjectTitle";
 import { savedAgo } from "@/lib/savedAgo";
 
 /** Undo and redo, when the bar has folded them in here (`useHistoryFold`). */
@@ -41,8 +42,9 @@ export interface FoldedSave {
  * 2026-11-22), so this only shows when it has one of the rows above to hold.
  * On a phone, saving lives in here for recipe cards and cookbooks alike
  * (Amelia, 2026-12-16): Save, or Sign in to save, until there is a copy in
- * Projects, then "Changes saved" and Rename. Only a failed save stays in the
- * bar, because it has to be read without pressing anything.
+ * Projects, then the project's name first, renamed in place with one tap
+ * (ProjectTitle, 2026-12-20), and "Changes saved" under it. Only a failed
+ * save stays in the bar, because it has to be read without pressing anything.
  */
 export function PrintMoreMenu({
   size,
@@ -50,6 +52,7 @@ export function PrintMoreMenu({
   printAsCards,
   makeCookbook,
   save,
+  collectRecipes,
 }: {
   /** The bar it sits in: `SiteHeader`'s 32px controls or the phone's 30px. */
   size: "header" | "compact";
@@ -61,9 +64,11 @@ export function PrintMoreMenu({
   makeCookbook?: () => void;
   /** Present only when the phone bar has no room for the save cloud. */
   save?: FoldedSave;
+  /** A cookbook's "Collect recipes" (app/print/features/collect), with how
+      many sent recipes are waiting. */
+  collectRecipes?: CollectRecipesEntry;
 }) {
   const [open, setOpen] = useState(false);
-  const [renaming, setRenaming] = useState(false);
   const [openedAt, setOpenedAt] = useState(() => Date.now());
   const anchorRef = useRef<HTMLButtonElement | null>(null);
   const close = () => setOpen(false);
@@ -107,6 +112,10 @@ export function PrintMoreMenu({
           )}
           {save && save.state !== "unsaved" && (
             <>
+              {/* What the project is called, first, with a pencil: one tap
+                  makes it a field (the phone's way to rename, as the desktop
+                  bar's name is). */}
+              <ProjectTitle name={save.name} onRename={save.onRename} menuItem />
               <div
                 role="menuitem"
                 aria-disabled="true"
@@ -121,18 +130,6 @@ export function PrintMoreMenu({
                   {save.savedAt ? `Last saved ${savedAgo(save.savedAt, openedAt)}` : "Changes save automatically."}
                 </span>
               </div>
-              <button
-                type="button"
-                role="menuitem"
-                className="cp-menu__item"
-                onClick={() => {
-                  close();
-                  setRenaming(true);
-                }}
-              >
-                <PencilIcon size={ICON_SIZE.md} />
-                Rename project
-              </button>
             </>
           )}
           {history && (
@@ -208,18 +205,28 @@ export function PrintMoreMenu({
               </button>
             </>
           )}
+          {collectRecipes && (
+            <>
+              {(save || history || makeCookbook || printAsCards) && rule}
+              <button
+                type="button"
+                role="menuitem"
+                className="cp-menu__item cp-menu__item--stacked"
+                onClick={() => {
+                  close();
+                  collectRecipes.open();
+                }}
+              >
+                <span className="rp-save-menu__label">
+                  <UsersIcon size={ICON_SIZE.md} />
+                  Collect recipes
+                  {collectRecipes.waitingCount > 0 ? ` (${collectRecipes.waitingCount} new)` : ""}
+                </span>
+                <span className="cp-menu__note">Send a link. Anyone can add a recipe.</span>
+              </button>
+            </>
+          )}
         </AnchoredMenu>
-      )}
-      {save && (
-        <RenameProjectDialog
-          open={renaming}
-          name={save.name}
-          onCancel={() => setRenaming(false)}
-          onSave={(next) => {
-            setRenaming(false);
-            save.onRename(next);
-          }}
-        />
       )}
     </>
   );

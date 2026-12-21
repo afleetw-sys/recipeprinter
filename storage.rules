@@ -128,6 +128,15 @@ service firebase.storage {
       allow create: if validImage();
     }
 
+    // Photos sent in through Collect recipes (lib/book/collection.ts), while
+    // they wait. Closed to every browser: CookPilot's `recipePrinterCollection`
+    // callable writes them with admin access and keeps their download-token
+    // URLs on the submission only the organizer can read. Approving copies
+    // them into the organizer's own folder (recipeprinter/photos/users/{uid}).
+    match /recipeprinter/collections/{path=**} {
+      allow read, write: if false;
+    }
+
     // ── Recipe Printer migration compatibility ─────────────────────────────
     // Photos written by an older build, at recipeprinter/photos/{uid}/... or
     // recipeprinter/photos/anon/.... READ-ONLY, and that is the fix.

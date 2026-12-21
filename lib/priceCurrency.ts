@@ -129,24 +129,26 @@ export function studioAddonAmountFor(currency: string): number | null {
  * An import pack (lib/importPackProduct.ts), 25 imports once, in main units.
  * Kept out of `PricedProduct` for the add-on's reason: only some cooks can buy
  * it, so it must never be able to blank the live sheet. USD is Amelia's $2.99
- * (2026-12-20). The rest are PROPOSED, at about 60% of Pro Monthly in each
- * currency, so two packs always cost more than a month of Pro; they change to
- * whatever she sets in the RevenueCat dashboard.
+ * (2026-12-20). The rest follow Pro Monthly's rate in each currency (local
+ * Pro Monthly ÷ $4.99, times $2.99), rounded to that currency's usual ending,
+ * as every other product's local price is (Amelia, 2026-12-21). Two packs
+ * always cost more than a month of Pro. Set in the staging RevenueCat
+ * dashboard 2026-12-21; production's must match.
  */
 const IMPORT_PACK_DASHBOARD_PRICES: Record<PriceCurrency, number> = {
   USD: 2.99,
-  CAD: 3.99,
+  CAD: 4.49,
   GBP: 2.49,
-  EUR: 2.79,
+  EUR: 2.49,
   AUD: 4.49,
   NZD: 5.49,
-  CNY: 19.99,
+  CNY: 20.99,
   JPY: 500,
-  HKD: 22.99,
+  HKD: 23.99,
   SGD: 3.99,
-  PLN: 11.99,
+  PLN: 12.29,
   CHF: 2.69,
-  BRL: 14.99,
+  BRL: 15.99,
 };
 
 /** A pack's price in hundredths of `currency`, or null for a currency the

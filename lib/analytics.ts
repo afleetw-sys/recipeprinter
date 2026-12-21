@@ -1036,9 +1036,40 @@ type EventProps = {
   /** "Add yours" on the homepage's "Fresh off the printer" strip. Fires once
       the photo and doc have actually landed — see lib/gallerySubmissions. */
   gallery_photo_submitted: {};
+
+  /** Collect recipes (lib/book/collection.ts). Never a photo URL, a token, a
+      contributor's name or anything they wrote in these: the token is the
+      link's whole secret, and contributors never agreed to be tracked by name. */
+  collection_created: {
+    collectionId: string;
+    hasCover: boolean;
+    referredByCollectionId?: string;
+  };
+  collection_shared: { collectionId: string; method: "copy" | "native_share" | "qr" };
+  /** Someone opened a collection's link. */
+  collection_viewed: { collectionId: string; status: "open" | "closed" };
+  /** Collecting asked for a plan the organizer doesn't have (create, reopen, new link). */
+  collection_needs_plan: { collectionId: string; action: "create" | "reopen" | "regenerate" };
+  collection_submitted: { collectionId: string; method: "photo" | "url" | "text"; photoCount: number; edited: boolean };
+  collection_approved: { collectionId: string; edited: boolean };
+  /** A contributor's way out: start their own collection, or print recipe cards. */
+  collection_start_own_clicked: { collectionId: string; target: "collection" | "print" };
 };
 
 export type AnalyticsEventName = keyof EventProps;
+
+/**
+ * The collection whose link brought this browser here (lib/collectionReferral),
+ * first one wins: on every later event as a super property (purchases
+ * included), and on the person, so a contributor who goes on to make or buy a
+ * book of their own can be traced back to the collection that reached them.
+ */
+export function registerCollectionReferral(collectionId: string): void {
+  enqueue((client) => {
+    client.register_once({ referred_by_collection_id: collectionId });
+    client.setPersonProperties(undefined, { referred_by_collection_id: collectionId });
+  });
+}
 
 /** Parser messages can be long and are for our eyes; keep them bounded. */
 export function truncateReason(value: unknown): string {

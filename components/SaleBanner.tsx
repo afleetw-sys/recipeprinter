@@ -77,7 +77,11 @@ function currentStanding(): SaleStanding {
 export function SaleBanner() {
   const { label: price } = useVisitorPrices();
   const [openUpgrade, upgradeDialog] = useFrontDoorUpgrade("sale_banner");
-  const onPrint = usePathname() === "/print";
+  const pathname = usePathname();
+  const onPrint = pathname === "/print";
+  // A recipe collection's page (`/c/{token}`) is for people sending a recipe
+  // in: they never see a price or an offer there.
+  const onCollection = pathname?.startsWith("/c/") ?? false;
   const bannerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -104,7 +108,8 @@ export function SaleBanner() {
       observer.disconnect();
       root.style.removeProperty(SALE_BANNER_HEIGHT_VAR);
     };
-  }, []);
+    // Again when leaving a collection page, where the bar wasn't drawn.
+  }, [onCollection]);
 
   function claimThisCookbook() {
     dismissSaleBanner("claim_cookbook");
@@ -171,6 +176,7 @@ export function SaleBanner() {
 
   // Not in the HTML at all once the sale is over (lib/blackFriday.ts).
   if (!saleInPageHtml()) return null;
+  if (onCollection) return null;
 
   return (
     <>

@@ -50,7 +50,7 @@ const PRO: readonly Capability[] = [
   "no_branding",
   "large_books",
 ];
-const EVERYTHING: readonly Capability[] = [...PRO, "book_design", "book_download"];
+const EVERYTHING: readonly Capability[] = [...PRO, "book_design", "book_download", "collect_recipes"];
 
 const PLAN_GIVES: Record<PlanId, readonly Capability[]> = { free: [], pro: PRO, studio: EVERYTHING };
 
@@ -66,7 +66,11 @@ const PLACE_GIVES: Record<PlaceName, readonly Capability[]> = {
   cards: ["large_books"],
   bought: EVERYTHING,
   preview: ["several_recipes", "large_books"],
-  grandfathered: EVERYTHING.filter((capability) => capability !== "book_download" && capability !== "unlimited_imports"),
+  // Collect recipes came after launch: a book made before it gets it only by
+  // being bought (Amelia, 2026-12-20).
+  grandfathered: EVERYTHING.filter(
+    (capability) => capability !== "book_download" && capability !== "unlimited_imports" && capability !== "collect_recipes",
+  ),
 };
 
 const OWNED_THEME: RecipePrintTemplate = "heirloom";
@@ -87,6 +91,7 @@ const GATES: readonly { name: string; feature: Feature; needs: Capability | null
   { name: "book chapters", feature: { kind: "book_design", tool: "chapters" }, needs: "book_design" },
   { name: "book layout", feature: { kind: "book_design", tool: "layout" }, needs: "book_design" },
   { name: "book download", feature: { kind: "book_download" }, needs: "book_download" },
+  { name: "collect recipes", feature: { kind: "collect_recipes" }, needs: "collect_recipes" },
 ];
 
 // ---------------------------------------------------------------------------
