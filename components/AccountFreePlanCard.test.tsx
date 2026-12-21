@@ -14,9 +14,10 @@ vi.mock("@/components/AccountImportAllowanceUsage", () => ({
 }));
 
 /**
- * Settings' Free plan card (Amelia's mockup, 2026-12-21): Upgrade as the
- * card's one button, the meter, bought imports when there are any, and the
- * pack as an accent link under them, never a second primary.
+ * Settings' Free plan card (Amelia's mockups, 2026-12-21): Upgrade as the
+ * card's one button and the meter; "Extra imports" only once they've bought
+ * some; the pack always on Free, as an accent link, worded "more" and without
+ * its explainer once they have extra imports.
  */
 afterEach(cleanup);
 
@@ -27,7 +28,8 @@ const card = () => document.querySelector("[data-free-plan]")!;
 const buy = () => card().querySelector<HTMLButtonElement>("button[data-import-pack]");
 
 describe("the Free plan card", () => {
-  test("Upgrade, the meter, the pack as an accent link; bought imports only when there are some", () => {
+  test("before and after buying: the pack always, extra imports only after, the pack's wording follows", () => {
+    const words: string[] = [];
     for (const left of [0, 25]) {
       meter.extra = { left, onAccount: false };
       const ready = offer();
@@ -44,8 +46,12 @@ describe("the Free plan card", () => {
       expect(buy()!.textContent).toContain("$2.99");
       fireEvent.click(buy()!);
       expect(ready.onBuy).toHaveBeenCalledTimes(1);
+      words.push(buy()!.textContent!);
+      // The pack's explainer only before: after, the extra imports line says it.
+      expect(buy()!.parentElement!.querySelectorAll("p")).toHaveLength(left > 0 ? 0 : 1);
       cleanup();
     }
+    expect(words[0]).not.toBe(words[1]);
   });
 
   test("a pack on its way: a status and nothing to buy; signed out: no pack at all", () => {

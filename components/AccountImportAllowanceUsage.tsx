@@ -1,15 +1,14 @@
 "use client";
 
-import { formatImportReturnDate, importsNearlyOut } from "@/lib/freeImports";
+import { FREE_IMPORTS_PER_WINDOW, formatImportReturnDate, importsNearlyOut } from "@/lib/freeImports";
 import { useImportUsage } from "@/lib/useImportUsage";
 
 /**
  * This 30 days' free imports. The count is CookPilot's, not this browser's.
  * Renders nothing while the allowance isn't live.
  *
- * - `inline`: Settings' Free plan card, under its divider (Amelia's mockup,
- *   2026-12-21): "Recipe imports" with the reset date beside it, "10 of 10
- *   free imports used", then the bar.
+ * - `inline`: Settings' Free plan card (Amelia's mockup, 2026-12-21): "Free
+ *   imports" with "4 of 10 left" beside it, the bar, then the reset date.
  * - otherwise inset in its own box under the allowance line (the Free plan
  *   card before Studio, `AccountProStatus`).
  */
@@ -43,16 +42,14 @@ export function AccountImportAllowanceUsage({ inline = false }: { inline?: boole
   if (inline) {
     return (
       <div data-import-allowance="">
-        <p className="flex items-baseline justify-between gap-cp-3">
-          <span className="text-cp-body font-bold text-ink">Recipe imports</span>
-          {usage?.nextFreeAt != null && (
-            <span className="text-cp-small text-ink-soft">Resets {formatImportReturnDate(usage.nextFreeAt)}</span>
-          )}
-        </p>
-        <p className="mt-cp-2 text-cp-small text-ink">
-          {usage ? `${used} of ${limit} free imports used` : "None of your free imports used yet"}
+        <p className="flex items-baseline justify-between gap-cp-3 text-cp-small text-ink">
+          <span>Free imports</span>
+          <span>
+            {usage ? limit - used : FREE_IMPORTS_PER_WINDOW} of {usage ? limit : FREE_IMPORTS_PER_WINDOW} left
+          </span>
         </p>
         <div className="mt-cp-2">{bar}</div>
+        {resets}
       </div>
     );
   }
