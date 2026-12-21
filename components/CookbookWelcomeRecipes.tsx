@@ -323,7 +323,7 @@ export function useWelcomeRecipes({
       rows.length === 0
         ? []
         : [
-            savedChosen.length > 0 ? `${savedChosen.length} saved` : null,
+            savedChosen.length > 0 ? `${savedChosen.length} imported before` : null,
             importsKept.length > 0 ? `${importsKept.length} newly imported` : null,
           ].filter(Boolean);
     return (
