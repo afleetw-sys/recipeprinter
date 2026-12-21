@@ -57,7 +57,7 @@ export function PrintFormatToggle({
   access: Access;
 }) {
   return (
-    <div className="print-format-toggle" role="radiogroup" aria-label="Paper">
+    <div className="print-format-toggle" role="radiogroup" aria-label="Print on">
       {PRINT_CARD_SIZE_OPTIONS.map((option) => {
         const selected = cardSize === option.id;
         const locked = !access.can({ kind: "card_size", cardSize: option.id });
@@ -76,7 +76,6 @@ export function PrintFormatToggle({
                 {option.label}
                 {locked && <ProBadge variant="inline" label={false} tooltip="Print this size with Pro" />}
               </span>
-              <span className="print-format-toggle__detail">{option.detail}</span>
             </span>
           </SelectTile>
         );

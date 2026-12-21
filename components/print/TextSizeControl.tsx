@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, type CSSProperties } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import { ProBadge } from "@/components/ProBadge";
+import { MenuSelect } from "@/components/MenuSelect";
 import {
   DEFAULT_FONT_SCALE,
   FONT_SCALES,
@@ -25,7 +26,10 @@ export function TextSizeControl({
   fontScale,
   setFontScale,
   proMarked,
+  compact,
 }: {
+  /** A name and a menu on one row, for the Sizes panel (see StepSizeControl). */
+  compact?: boolean;
   fontScale: FontScale;
   setFontScale: (value: FontScale) => void;
   /** Crown every size but Normal: recipe cards on a free account. */
@@ -41,6 +45,7 @@ export function TextSizeControl({
       onChange={setFontScale}
       proMarked={proMarked}
       proTooltip="This text size is Pro"
+      compact={compact}
     />
   );
 }
@@ -60,8 +65,16 @@ export function StepSizeControl<T extends number>({
   onChange,
   proMarked,
   proTooltip,
+  action,
+  compact = false,
 }: {
   label: string;
+  /** A name and a menu of the steps on one row, like the part rows under it in
+      the Sizes panel, rather than a slider across the panel. */
+  compact?: boolean;
+  /** A small control at the end of the label's row (Recipe size's "each
+      part on its own" switch). */
+  action?: ReactNode;
   steps: readonly T[];
   labels: Record<T, string>;
   value: T;
@@ -73,6 +86,28 @@ export function StepSizeControl<T extends number>({
   const labelId = useId();
   const index = steps.indexOf(value);
   const position = index < 0 ? steps.indexOf(defaultValue) : index;
+  if (compact) {
+    return (
+      <div className="recipe-customize__part-row recipe-customize__step-row">
+        <span className="recipe-customize__part-label">{label}</span>
+        <MenuSelect<string>
+          label={label}
+          labelHidden
+          placeholder={labels[defaultValue]}
+          value={String(position)}
+          options={steps.map((step, i) => ({
+            value: String(i),
+            label: labels[step],
+            badge:
+              proMarked && step !== defaultValue ? (
+                <ProBadge variant="inline" label={false} tooltip={proTooltip} />
+              ) : undefined,
+          }))}
+          onChange={(next) => onChange(steps[Number(next)] ?? defaultValue)}
+        />
+      </div>
+    );
+  }
   return (
     <div className="recipe-config-section recipe-config-section--text-size">
       <div className="recipe-text-size__head">
@@ -83,6 +118,7 @@ export function StepSizeControl<T extends number>({
           {proMarked && value !== defaultValue && <ProBadge variant="inline" label={false} tooltip={proTooltip} />}
           {labels[value]}
         </span>
+        {action}
       </div>
       <div
         className="recipe-text-size__slider"

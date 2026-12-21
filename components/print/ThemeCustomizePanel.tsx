@@ -1,9 +1,10 @@
 "use client";
 
 import { autoLooksStacked, type AutoLayoutOutcome, type RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ProBadge } from "@/components/ProBadge";
-import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ICON_SIZE, UndoIcon } from "@/components/icons";
+import { CheckIcon, ChevronLeftIcon, ICON_SIZE, SlidersIcon, UndoIcon, XIcon } from "@/components/icons";
 import { StepSizeControl, TextSizeControl } from "@/components/print/TextSizeControl";
 import { SizeDropdown } from "@/components/print/TextFieldToolbar";
 import { DEFAULT_FONT_SCALE, FONT_SCALES, FONT_SCALE_LABELS, type FontScale } from "@/lib/fontScale";
@@ -247,10 +248,17 @@ export function ThemeCustomizePanel({
           (Amelia, 2026-12-10). Moving it starts over: every size fine-tuned
           below goes back to Default, and text, photo and art each sit the
           same number of steps from Normal as Size does. */}
-      {/* "Recipe size", not "Size": under Paper, a bare "Size" read as the
-          paper's. This one is how big the recipe sits on it. */}
+      {/* "Recipe size", not "Size": under Print on, a bare "Size" read as
+          the paper's. This one is how big the recipe sits on it. */}
+      <FineTuneSizes
+        sizes={partSizes}
+        setSize={setPartSize}
+        proMarked={proMarked}
+        open={fontScale !== DEFAULT_FONT_SCALE || photoScale !== DEFAULT_PHOTO_SCALE || artScale !== DEFAULT_ART_SCALE}
+        lead={(toggle) => (
       <StepSizeControl
         label="Recipe size"
+        action={toggle}
         steps={FONT_SCALES}
         labels={FONT_SCALE_LABELS}
         value={fontScale}
@@ -269,14 +277,9 @@ export function ThemeCustomizePanel({
         proMarked={proMarked}
         proTooltip="This size is Pro"
       />
-
-      <FineTuneSizes
-        sizes={partSizes}
-        setSize={setPartSize}
-        proMarked={proMarked}
-        open={fontScale !== DEFAULT_FONT_SCALE || photoScale !== DEFAULT_PHOTO_SCALE || artScale !== DEFAULT_ART_SCALE}
+        )}
       >
-        <TextSizeControl fontScale={fontScale} setFontScale={setFontScale} proMarked={proMarked} />
+        <TextSizeControl fontScale={fontScale} setFontScale={setFontScale} proMarked={proMarked} compact />
         {photosShown && (
           <StepSizeControl
             label={photoLabel}
@@ -287,6 +290,7 @@ export function ThemeCustomizePanel({
             onChange={setPhotoScale}
             proMarked={proMarked}
             proTooltip="This photo size is Pro"
+            compact
           />
         )}
         {hasSizeableArt(template) && (
@@ -299,6 +303,7 @@ export function ThemeCustomizePanel({
             onChange={setArtScale}
             proMarked={proMarked}
             proTooltip="This art size is Pro"
+            compact
           />
         )}
       </FineTuneSizes>
@@ -650,6 +655,7 @@ function FineTuneSizes({
   setSize,
   proMarked,
   open: openAtStart,
+  lead,
   children,
 }: {
   sizes: PageLooks | undefined;
@@ -658,62 +664,118 @@ function FineTuneSizes({
   proMarked: boolean;
   /** Something above the parts is already off its default. */
   open: boolean;
+  /** Recipe size, given the switch that shows each size on its own. */
+  lead: (toggle: ReactNode) => ReactNode;
   /** Text, photo and art sizes, each on its own: above the parts. */
   children: ReactNode;
 }) {
   const styleOf = (part: (typeof REPEATED_PARTS)[number]) => ownPageElements(sizes, part.address)?.[part.element];
   const sizeOf = (part: (typeof REPEATED_PARTS)[number]) => styleOf(part)?.partScale ?? styleOf(part)?.textSize;
-  // Closed until wanted: most books only ever need Text size. Open from the
-  // start when some part already has a size of its own, so it isn't hidden.
-  const [open, setOpen] = useState(() => openAtStart || REPEATED_PARTS.some((part) => sizeOf(part) !== undefined));
+  // Some size is already off its default: the switch shows it, so it's never
+  // hidden that something was changed in the panel it opens.
+  const changed = openAtStart || REPEATED_PARTS.some((part) => sizeOf(part) !== undefined);
+  // Where the panel sits: beside the sidebar, level with the switch. Null
+  // while it's closed.
+  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const open = at !== null;
+  const panelId = useId();
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAt(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
   const drawn = (part: (typeof REPEATED_PARTS)[number]) =>
     document.querySelector<HTMLElement>(
       `.recipe-page-canvas [data-element-page^="${part.page}"][data-element="${part.element}"]`,
     );
   const parts = typeof document === "undefined" || !setSize ? [] : REPEATED_PARTS.filter((part) => drawn(part));
+  // A switch at the end of Recipe size's row, the way a design tool puts its
+  // settings button beside a value: it opens each size on its own in a small
+  // panel beside the sidebar, rather than a list stretching the sidebar down.
+  const toggle = (
+    <button
+      type="button"
+      className={`recipe-customize__parts-toggle ${open || changed ? "is-on" : ""}`}
+      aria-expanded={open}
+      aria-controls={panelId}
+      aria-label="Each size on its own"
+      title="Each size on its own"
+      onClick={(event) => {
+        if (open) {
+          setAt(null);
+          return;
+        }
+        const button = event.currentTarget.getBoundingClientRect();
+        const sidebar = event.currentTarget.closest(".recipe-config-panel")?.getBoundingClientRect();
+        setAt({
+          top: Math.max(8, Math.min(button.top - 16, window.innerHeight - 480)),
+          right: sidebar ? window.innerWidth - sidebar.left + 8 : 8,
+        });
+      }}
+    >
+      <SlidersIcon size={ICON_SIZE.sm} />
+    </button>
+  );
   return (
-    <div className="recipe-config-section recipe-customize__parts">
-      <button
-        type="button"
-        className="recipe-template-seasonal-toggle recipe-customize__parts-toggle"
-        aria-expanded={open}
-        aria-controls="recipe-customize-part-rows"
-        onClick={() => setOpen(!open)}
-      >
-        Fine-tune sizes
-        <ChevronDownIcon size={ICON_SIZE.sm} />
-      </button>
-      {open && (
-        <div id="recipe-customize-part-rows" className="recipe-customize__parts-body">
-          {children}
-          {parts.length > 0 && (
-          <>
-          <p className="recipe-customize__parts-hint">
-            {parts.some((part) => part.ownDefault)
-              ? "Text size still moves them all, except the footer. Changing Size puts them back to Default."
-              : "Text size still moves them all. Changing Size puts them back to Default."}
-          </p>
-          <div className="recipe-customize__part-rows">
-            {parts.map((part) => (
-              <div key={`${part.address}:${part.element}`} className="recipe-customize__part-row">
-                <span className="recipe-customize__part-label">{part.label}</span>
-                <SizeDropdown
-                  partLabel={part.label}
-                  partHeading={false}
-                  getNode={() => drawn(part)}
-                  style={styleOf(part)}
-                  maxScale={part.maxScale}
-                  proMarked={proMarked}
-                  onChange={(size) => setSize?.(part.address, part.element, size)}
-                />
-              </div>
-            ))}
-          </div>
-          </>
-          )}
-        </div>
-      )}
-    </div>
+    <>
+      {lead(toggle)}
+      {open &&
+        createPortal(
+          <div
+            id={panelId}
+            className="recipe-sizes-popover no-print"
+            role="dialog"
+            aria-labelledby={`${panelId}-title`}
+            style={{ top: at.top, right: at.right }}
+          >
+            <div className="recipe-sizes-popover__head">
+              <h3 id={`${panelId}-title`} className="recipe-sizes-popover__title">
+                Sizes
+              </h3>
+              <button
+                type="button"
+                className="icon-button icon-button--bare recipe-sizes-popover__close"
+                aria-label="Close sizes"
+                onClick={() => setAt(null)}
+              >
+                <XIcon size={ICON_SIZE.md} />
+              </button>
+            </div>
+            <div className="recipe-sizes-popover__body">
+              <div className="recipe-customize__part-rows">{children}</div>
+              {parts.length > 0 && (
+                <div className="recipe-customize__part-rows">
+                  {parts.map((part) => (
+                    <div key={`${part.address}:${part.element}`} className="recipe-customize__part-row">
+                      <span className="recipe-customize__part-label">{part.label}</span>
+                      <SizeDropdown
+                        partLabel={part.label}
+                        partHeading={false}
+                        getNode={() => drawn(part)}
+                        style={styleOf(part)}
+                        maxScale={part.maxScale}
+                        proMarked={proMarked}
+                        onChange={(size) => setSize?.(part.address, part.element, size)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            {parts.length > 0 && (
+            <p className="recipe-sizes-popover__foot">
+              {parts.some((part) => part.ownDefault)
+                ? "Text size still moves them all, except the footer. Changing Recipe size puts them back to Default."
+                : "Text size still moves them all. Changing Recipe size puts them back to Default."}
+            </p>
+            )}
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 

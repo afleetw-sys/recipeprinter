@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ThemeCustomizePanel } from "@/components/print/ThemeCustomizePanel";
 
@@ -75,7 +75,10 @@ describe("Customize theme's Fine-tune sizes rows", () => {
         />,
       );
 
-      const rows = Array.from(container.querySelectorAll(".recipe-customize__part-row"));
+      // The rows are in the Sizes panel, opened beside the sidebar.
+      expect(container.querySelector(".recipe-customize__part-row")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Each size on its own" }));
+      const rows = Array.from(document.querySelectorAll(".recipe-sizes-popover .recipe-customize__part-row:not(.recipe-customize__step-row)"));
       expect(rows).toHaveLength(PARTS.length);
       for (const row of rows) {
         expect(row.children).toHaveLength(2);
