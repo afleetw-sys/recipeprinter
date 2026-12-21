@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentType, MutableRefObject, ReactNode } from "react";
+import { useState, type ComponentType, type MutableRefObject, type ReactNode } from "react";
 import type { ImportSummary } from "@/lib/importSummary";
 import { formatRecipeTime } from "@/lib/time";
 import { EmptyState } from "@/components/EmptyState";
@@ -311,6 +311,10 @@ export function RecipeSourceList({
 }) {
   const isSearching = queryText.trim().length > 0;
   const selectedCount = selectedIds.size;
+  // The commit button stays pressable with nothing ticked; a press then says
+  // to tick a recipe (docs/design-system.md, Disabled controls).
+  const [nothingTried, setNothingTried] = useState(false);
+  const showNothing = nothingTried && selectedCount === 0;
   // Counted over what is loaded, which after "Select all" is the whole
   // library, since that button pages the rest in before it selects.
   const alreadyAdded = summaries.filter((summary) => addedIds.has(summary.queueId)).length;
@@ -475,11 +479,18 @@ export function RecipeSourceList({
           The count it used to carry is up beside "Select all". */}
       {!hideCommit && !locked && !loading && (selectedCount > 0 || summaries.length > 0) && (
         <div className="import-source-commit">
+          {showNothing && (
+            <p className="field-error" role="alert" data-error="none-ticked">
+              {singleSelect ? "Choose a recipe first." : "Tick the recipes you want first."}
+            </p>
+          )}
           <button
             type="button"
             className="btn btn-primary w-full"
-            onClick={selectedCount === 0 && onCommitEmpty ? onCommitEmpty : onCommit}
-            disabled={(selectedCount === 0 && !onCommitEmpty) || committing}
+            onClick={
+              selectedCount > 0 ? onCommit : onCommitEmpty ? onCommitEmpty : () => setNothingTried(true)
+            }
+            disabled={committing}
           >
             {/* Trailing arrow when the button is a door, leading plus when it
                 adds to the page you are on — the same order the panel's own

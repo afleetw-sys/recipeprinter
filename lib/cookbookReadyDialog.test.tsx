@@ -241,9 +241,13 @@ describe("the cookbook print dialog", () => {
     // It read as a wall of text. The panel is a handful of pills until someone
     // answers, and this length is the guard against it quietly growing back.
     expect(screen.getByRole("dialog").textContent!.length).toBeLessThan(300);
-    expect(save().disabled).toBe(true);
     expect(screen.queryByText("Size")).toBeNull();
     expect(screen.queryByText("Photos")).toBeNull();
+    // Download PDF stays pressable (docs/design-system.md, Disabled controls):
+    // pressed now, it marks the binding question rather than downloading.
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    expect(document.querySelector('[data-error="book-kind"]')).not.toBeNull();
   });
 
   it("asks a hardcover for both its size and photo finish", () => {
@@ -252,10 +256,13 @@ describe("the cookbook print dialog", () => {
     fireEvent.click(pill("Hardcover"));
     expect(screen.getByText("Size")).toBeTruthy();
     expect(screen.getByText("Photos")).toBeTruthy();
-    expect(save().disabled).toBe(true);
     expect(pill("Standard").checked).toBe(true);
+    // Pressed before the size is chosen, it asks for the size and exports nothing.
+    fireEvent.click(save());
+    expect(document.querySelector('[data-error="book-size"]')).not.toBeNull();
+    expect(onExport).not.toHaveBeenCalled();
     fireEvent.click(pill("8 × 10 in"));
-    expect(save().disabled).toBe(false);
+    expect(document.querySelector('[data-error="book-size"]')).toBeNull();
     fireEvent.click(save());
     // No printer named, so one file with the covers inside.
     expect(onExport).toHaveBeenCalledWith("hardcover-8x10", "standard", true);

@@ -27,7 +27,9 @@ export interface HeaderPaneProps {
   printPrimary: PrintPrimaryAction;
   renderDownloadPrimary: (output: ExportOutput, className: string) => JSX.Element;
   printEmphasis: "btn-secondary" | "btn-primary";
-  printBlocked: boolean;
+  /** A purchase is in flight. An empty deck no longer disables Print: the
+      press opens Add recipe (docs/design-system.md, Disabled controls). */
+  printBusy: boolean;
   pressPrint: (event: ReactPointerEvent) => void;
   warmPrint: () => void;
   handlePrint: (options?: { deferred?: boolean; }) => Promise<void>;
@@ -48,7 +50,7 @@ export interface HeaderPaneProps {
   openRecipe?: Recipe;
 }
 
-export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe }: HeaderPaneProps) {
+export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBusy, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe }: HeaderPaneProps) {
   const copyRecipeText = useCopyRecipeText(openRecipe);
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { coolPrint, cardDownloadBusy } = usePrintOutputStore();
@@ -83,7 +85,7 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProject
                 {/* Print is always here, as it is on a phone's bottom bar:
                     the page is for printing, and a button that appears only
                     once a recipe lands makes the header jump. With nothing to
-                    print it is disabled (`printBlocked` covers an empty deck). */}
+                    print a press opens Add recipe; it is disabled only while a purchase is in flight. */}
       
                 {/*
                   One button, not two. Buying and printing are not separate
@@ -100,7 +102,7 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProject
                 <button
                   type="button"
                   className={`btn ${printEmphasis} btn-header`}
-                  disabled={printBlocked}
+                  disabled={printBusy}
                   onPointerDown={pressPrint}
                   onPointerEnter={warmPrint}
                   onFocus={warmPrint}
@@ -153,7 +155,7 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProject
                   <PrintDownloadMenu
                     compact
                     primary={printPrimary}
-                    disabled={printBlocked || cardDownloadBusy}
+                    disabled={printBusy || cardDownloadBusy}
                     onPrint={() => void handlePrint()}
                     onDownload={(output) => void handleDownloadCards(output)}
                     onCopyText={copyRecipeText}

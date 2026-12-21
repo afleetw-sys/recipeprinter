@@ -186,6 +186,13 @@ export const ShrinkIcon = (p: IconProps) => (
   </Base>
 );
 
+export const ArrowLeftIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M19 12H5" />
+    <path d="M11 6l-6 6 6 6" />
+  </Base>
+);
+
 export const ArrowRightIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 12h14" />
