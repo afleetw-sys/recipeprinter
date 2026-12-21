@@ -15793,9 +15793,23 @@ button.rp-project-title:hover {
   min-width: 0;
   padding-right: 0;
 }
+/* The library's header as small as the tabs' row it stands in for: a 28px
+   back button (the same 16px arrow) on the settings' left edge, then Themes
+   at the tabs' size. */
 .recipe-design-panel__header .recipe-config-panel__back {
   flex: none;
-  margin: 8px 0 0;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  margin: 8px 0 0 2px;
+  border-radius: var(--cp-radius-sm);
+}
+.recipe-design-panel__header .recipe-config-panel__back + .recipe-design-panel__title {
+  min-height: 28px;
+  padding-left: 2px;
+  font-size: var(--cp-fs-small);
+  font-weight: 700;
 }
 /* In the header, the tabs sit where the title did: level with the collapse
    button on desktop, the close button on a phone. */
@@ -15991,6 +16005,15 @@ button.rp-project-title:hover {
   .recipe-config-panel.recipe-design-panel {
     padding-right: 14px;
     padding-left: 14px;
+  }
+  /* The back button stays small to look at, with a 44px tap area. */
+  .recipe-design-panel__header .recipe-config-panel__back {
+    position: relative;
+  }
+  .recipe-design-panel__header .recipe-config-panel__back::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
   }
   /* The tabs stay small to look at, with a 44px tap area round each. */
   .recipe-design-panel__tabs .segmented-control__option::after {
