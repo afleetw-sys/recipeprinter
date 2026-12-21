@@ -15905,7 +15905,7 @@ button.rp-project-title:hover {
      so it reads as their title rather than one more item in the list. */
   margin: 0 0 -12px;
   color: var(--cp-ink);
-  font-size: var(--cp-fs-body);
+  font-size: var(--cp-fs-small);
   font-weight: 600;
 }
 
