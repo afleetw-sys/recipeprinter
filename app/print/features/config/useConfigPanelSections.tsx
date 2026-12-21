@@ -6,6 +6,7 @@
  * card print fields (two per sheet, cut lines) and the selected page's own
  * settings (its look, photo, fields and Delete). Moved out of the page unchanged.
  */
+import { chapterSubtitleField } from "@/app/print/features/config/chapterSubtitleField";
 import { contentsLineText } from "@/lib/book/contentsHeading";
 import type { JSX } from "react";
 import { recipeLinkOn } from "@/lib/recipeLink";
@@ -392,12 +393,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
               onCommit: (v) => projectMeta.updateSection(section.id, { title: v || undefined, titleOverride: undefined }),
               studioTool: "chapters",
             },
-            {
-              id: "subtitle",
-              label: "Subtitle",
-              value: section.subtitle ?? "",
-              onCommit: (v) => projectMeta.updateSection(section.id, { subtitle: v || undefined }),
-            },
+            chapterSubtitleField(section, projectMeta.meta.sampleLines, projectMeta.updateSection),
             {
               id: "intro",
               label: "Description",
