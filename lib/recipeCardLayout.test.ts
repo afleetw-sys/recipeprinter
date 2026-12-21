@@ -380,6 +380,71 @@ describe("splitIntoColumns", () => {
   });
 });
 
+describe("splitIntoColumns with sections", () => {
+  // A section's heading is glued to its first line (one chunk), every other
+  // line is its own chunk; `groups[i]` is the section chunk i belongs to.
+  const LINE = 12;
+  const shape = (sizes: number[], wrapEvery = 0) => {
+    const heights: number[] = [];
+    const groups: number[] = [];
+    sizes.forEach((size, g) => {
+      for (let i = 0; i < size; i++) {
+        const wraps = wrapEvery > 0 && (heights.length + 1) % wrapEvery === 0;
+        heights.push((i === 0 ? 18 : 0) + (wraps ? 2 * LINE : LINE));
+        groups.push(g);
+      }
+    });
+    return { heights, groups };
+  };
+  const imbalance = (heights: number[], k: number) => {
+    const total = heights.reduce((a, b) => a + b, 0);
+    const first = heights.slice(0, k).reduce((a, b) => a + b, 0);
+    return Math.abs(first - (total - first));
+  };
+
+  it("never strands a section's last or first line alone in the other column, and breaks between sections when it costs two lines or less", () => {
+    // The reported card: Cheddar Bay Biscuit Chicken Pot Pie, Letter. Chicken
+    // Filling's last line ("1/3 cup frozen baby peas") headed the right
+    // column above Biscuit Dough, and the cook could not move it back.
+    const shapes: Array<{ heights: number[]; groups: number[] }> = [shape([19, 12, 6])];
+    for (const a of [2, 3, 4, 5, 7, 9, 12, 19])
+      for (const b of [1, 2, 3, 6, 11, 18])
+        for (const c of [0, 1, 4, 6])
+          for (const wrap of [0, 3, 5]) shapes.push(shape(c ? [a, b, c] : [a, b], wrap));
+
+    for (const { heights, groups } of shapes) {
+      const n = heights.length;
+      const k = splitIntoColumns(heights, groups);
+      const label = `${heights.join(",")} | ${groups.join(",")} -> ${k}`;
+      expect(k, label).toBeGreaterThanOrEqual(1);
+      expect(k, label).toBeLessThanOrEqual(n);
+
+      // A break inside a section leaves at least two of its lines each side.
+      if (k < n && groups[k - 1] === groups[k]) {
+        const g = groups[k];
+        const before = groups.slice(0, k).filter((x) => x === g).length;
+        const after = groups.slice(k).filter((x) => x === g).length;
+        expect(before, label).toBeGreaterThanOrEqual(2);
+        expect(after, label).toBeGreaterThanOrEqual(2);
+      }
+
+      // A break between sections wins whenever one leaves the columns no
+      // more than two lines further apart than the most even break possible.
+      let best = Infinity;
+      for (let j = 1; j <= n; j++) best = Math.min(best, imbalance(heights, j));
+      const goodBoundary = Array.from({ length: n - 1 }, (_, i) => i + 1).some(
+        (j) => groups[j - 1] !== groups[j] && imbalance(heights, j) <= best + 2 * LINE,
+      );
+      if (goodBoundary) expect(groups[k - 1] !== groups[k], label).toBe(true);
+    }
+  });
+
+  it("splits a list with no sections exactly as before", () => {
+    const heights = [12, 24, 12, 12, 36, 12, 12, 12, 24];
+    expect(splitIntoColumns(heights, heights.map(() => 0))).toBe(splitIntoColumns(heights));
+  });
+});
+
 describe("a contents page that runs long", () => {
   const spread = (left: number | null, right: number | null, single = false) => ({ left, right, single });
 

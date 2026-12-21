@@ -319,10 +319,51 @@ export function ingredientText(ing: Recipe["ingredients"][number]): string {
 // top-to-bottom-then-left-to-right. `heights` must already account for any
 // item that has to stay glued to what precedes it (e.g. a section title glued
 // to its first item) — glue it into one height before calling this.
+//
+// `groups`, when given, says which section each item belongs to (a recipe's
+// "Chicken filling", "Biscuit dough"). Balance alone once cut a pot pie's
+// filling one line from its end, so "1/3 cup frozen baby peas" headed the
+// right column above "Biscuit dough", read as a biscuit ingredient, and the
+// cook had no way to move it back. So with sections:
+//   1. a break between two sections wins when it leaves the columns no more
+//      than two lines further apart than the most even break (one line either
+//      side of half, `BOUNDARY_SLACK_LINES`);
+//   2. otherwise a break inside a section leaves at least two of its lines on
+//      each side, so no section's first or last line sits alone.
+// If no break meets rule 2 (every section too short to split), balance alone
+// decides. A list with one section, or none, only gets rule 2.
 /** How close two cuts' balance has to be to count as a tie, in px. */
 const SPLIT_TIE_PX = 0.5;
+/** How far past the most even break a between-sections break may land and
+    still win, in lines either side of half (so two lines between columns). */
+const BOUNDARY_SLACK_LINES = 1;
+/** The fewest lines of a section a break inside it may leave on either side. */
+const MIN_SECTION_LINES_EACH_SIDE = 2;
 
-export function splitIntoColumns(heights: number[]): number {
+/** The typical line: the median height, so a heading glued to its first line,
+    or one long wrapped line, does not stretch it. */
+function medianHeight(heights: number[]): number {
+  const sorted = [...heights].sort((a, b) => a - b);
+  return sorted[Math.floor((sorted.length - 1) / 2)];
+}
+
+/** Of `cuts`, the last one within half a pixel of the most even. */
+function evenestCut(cuts: number[], diffs: number[]): number {
+  const best = Math.min(...cuts.map((k) => diffs[k - 1]));
+  // Two cuts can balance exactly (a titled chunk, three plain lines, a titled
+  // chunk: the middle line's top and bottom sit equally far from half). Taking
+  // whichever reads a hair smaller handed the choice to sub-pixel noise, which
+  // WebKit changes between one measurement of the same lines and the next, so
+  // a card re-split its columns after a print. Anything within half a pixel of
+  // the best is the same balance to the eye; of those, take the last cut, the
+  // taller first column, as CSS column balancing does.
+  for (let i = cuts.length - 1; i >= 0; i--) {
+    if (diffs[cuts[i] - 1] - best <= SPLIT_TIE_PX) return cuts[i];
+  }
+  return cuts[cuts.length - 1];
+}
+
+export function splitIntoColumns(heights: number[], groups?: number[]): number {
   const n = heights.length;
   if (n === 0) return 0;
 
@@ -339,19 +380,30 @@ export function splitIntoColumns(heights: number[]): number {
     prefix += heights[k - 1];
     diffs.push(Math.abs(prefix - target));
   }
-  const best = Math.min(...diffs);
+  const everyCut = Array.from({ length: n }, (_, i) => i + 1);
+  if (!groups || groups.length !== n) return evenestCut(everyCut, diffs);
 
-  // Two cuts can balance exactly (a titled chunk, three plain lines, a titled
-  // chunk: the middle line's top and bottom sit equally far from half). Taking
-  // whichever reads a hair smaller handed the choice to sub-pixel noise, which
-  // WebKit changes between one measurement of the same lines and the next, so
-  // a card re-split its columns after a print. Anything within half a pixel of
-  // the best is the same balance to the eye; of those, take the last cut, the
-  // taller first column, as CSS column balancing does.
-  for (let k = n; k >= 1; k--) {
-    if (diffs[k - 1] - best <= SPLIT_TIE_PX) return k;
-  }
-  return 1;
+  // Lines of each item's section before it (inclusive) and after it.
+  const seenBefore: number[] = [];
+  const counts = new Map<number, number>();
+  groups.forEach((g, i) => {
+    counts.set(g, (counts.get(g) ?? 0) + 1);
+    seenBefore[i] = counts.get(g)!;
+  });
+  const between = (k: number) => k < n && groups[k - 1] !== groups[k];
+  const keepsSectionsWhole = (k: number) => {
+    if (k === n || between(k)) return true;
+    const before = seenBefore[k - 1];
+    const after = counts.get(groups[k])! - before;
+    return before >= MIN_SECTION_LINES_EACH_SIDE && after >= MIN_SECTION_LINES_EACH_SIDE;
+  };
+
+  const allowed = everyCut.filter(keepsSectionsWhole);
+  if (allowed.length === 0) return evenestCut(everyCut, diffs);
+  const bestDiff = Math.min(...everyCut.map((k) => diffs[k - 1]));
+  const slack = BOUNDARY_SLACK_LINES * medianHeight(heights);
+  const boundaries = allowed.filter((k) => between(k) && diffs[k - 1] <= bestDiff + slack);
+  return evenestCut(boundaries.length > 0 ? boundaries : allowed, diffs);
 }
 
 export function sectionGroups<T extends { section?: string }>(items: T[]) {

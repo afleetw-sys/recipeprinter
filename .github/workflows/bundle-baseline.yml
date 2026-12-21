@@ -1,0 +1,43 @@
+name: Bundle baseline
+
+# Production's first-load JavaScript sizes, saved on every merge so CI can
+# measure what each pull request adds (scripts/bundle-budget.mjs). Built here,
+# on the same runner CI builds pull requests on, because Vercel's build and a
+# laptop's measure slightly differently. Nothing deploys from this.
+on:
+  push:
+    branches: [claude/wizardly-brahmagupta-w9htl1]
+  workflow_dispatch:
+
+concurrency:
+  group: bundle-baseline
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sizes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: npx next build
+
+      - name: Measure
+        run: node scripts/bundle-budget.mjs --write bundle-sizes.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-sizes
+          path: bundle-sizes.json
+          retention-days: 90

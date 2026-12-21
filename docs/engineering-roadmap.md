@@ -601,8 +601,9 @@ account), and each gate checked with each. Amelia's phone check, because this to
 - Each dialog pane is loaded with `next/dynamic` and mounted only while open, with a prefetch when
   the page goes idle so the first open doesn't wait.
 - The same for the import panel's secondary sources and the sale banner.
-- The budget is lowered to the measured size plus 1 kB in the same commit.
-- A raise is allowed only when no modal or on-demand UI is in first load (the static-graph test).
+- The `/print` ceiling in `scripts/bundle-budget.mjs` is lowered by what was saved, in the same commit.
+- A ceiling raise or an `ALLOWED_JUMPS` entry is allowed only when no modal or on-demand UI is in
+  first load (the static-graph test).
 - The line budgets on the page, `PrintDeck` and `PageRail` are removed, and the props budgets become
   review indicators (see "Existing budgets" below). The page's state counts stay.
 
@@ -652,7 +653,12 @@ are retired (approved). The rest, reviewed against what they caught:
   indicators.** A count is easily met by folding props into one object, and it says nothing about
   whether a new feature read a store, which is the actual rule. The check reports each change in the
   CI log and the PR summary for the reviewer and stops failing.
-- **The bundle budget stays a hard check**, with the release F rule for raising it.
+- **The bundle budget stays a hard check**, with the release F rule for raising it. **Changed
+  2026-12-21 (Amelia, PR 664):** the per-page budget reset to "measured plus 1 kB" tripped on
+  ordinary fixes (21 edits in 14 days, nearly all raises). It now fails a pull request that adds
+  more than 3 kB to one page compared with production's last build (about one eager dialog, the
+  release F mistake), plus a ceiling about 25 kB over each page as a backstop. Every page's change
+  shows in the CI summary. `scripts/bundle-budget.mjs`, `.github/workflows/bundle-baseline.yml`.
 
 E2e flakes (about 1 in 20 runs passes only on retry) are tracked in this table when they recur, not
 by a new check.
@@ -866,7 +872,7 @@ January. The Studio-first re-plan is withdrawn.
 | M3 Browser gives up at 75 s, server runs to 85 s | Wave 1 |
 | A-12 Toasts carry their own action | Done `8ed5e4e8` |
 | A-9 One Projects-list read in flight per account | Done (see commit "One projects-list read at a time") |
-| A-8 Bundle size check in CI (`npm run audit:bundle` after the CI build; /print 437 kB first load, budget 445) | Done (see commit "Bundle budgets") |
+| A-8 Bundle size check in CI (`npm run audit:bundle` after the CI build; /print 437 kB first load, budget 445) | Done (see commit "Bundle budgets"); per-PR growth check since 2026-12-21 (PR 664) |
 | Security tidy-ups: `/api/pro/manage` origin check and rate limit; signed-out RevenueCat lookups removed; `X-Content-Type-Options` + `Referrer-Policy` | Done `16351d55` |
 | `npm audit` triage | Done 2026-12-07: nothing reachable; refresh with A-7 (security register) |
 | `sharedRecipes` readable by anyone: find readers, then restrict (rules deploy needs Amelia's go-ahead) | **Deployed 2026-12-07 10:27 ET** with Amelia's go-ahead, from this branch before it merged (live rules = this file; the previous live file was identical except this line). CookPilot's emulator copy matches (CookPilot 9f88011). Still in use: the CookPilot app's share links read one by id. Rollback: release ruleset `62dc0739-7463-45d9-a1b9-5f1e98c1892e` again, or deploy the old line. Until this branch merges, a rules deploy from the production branch would quietly re-open listing |
