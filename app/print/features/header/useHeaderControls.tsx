@@ -10,7 +10,7 @@ import { headerUpgradeShown, TOPBAR_IN_BOOK_TRIGGER } from "@/lib/upgradeOffer";
  * button. Moved out of the page unchanged; no effects.
  */
 import { SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
-import { projectDisplayTitle } from "@/lib/project";
+import { projectDisplayTitle, signedOutProjectTitle } from "@/lib/project";
 import { track } from "@/lib/analytics";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { type FoldedSave, PrintMoreMenu } from "@/components/print/PrintMoreMenu";
@@ -135,16 +135,19 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    * or tap renames in place (ProjectTitle, 2026-12-20), and the save cloud
    * to its right. Before it's saved, only the cloud, in the same spot, so
    * saving doesn't move it. A failed save's retry words sit there too.
+   * Signed out, "Untitled" (or what they renamed it) beside the cloud
+   * (Amelia, 2026-12-21); the cloud asks them to sign in to save it.
    */
   function renderProjectCenter() {
     return (
       <div className="rp-project-center">
-        {savedToProfile && <ProjectTitle name={projectName()} onRename={renameProject} />}
+        {(savedToProfile || !cookPilotUser) && <ProjectTitle name={projectName()} onRename={renameProject} />}
         {renderSaveControl("header")}
       </div>
     );
   }
   function projectName() {
+    if (!cookPilotUser) return signedOutProjectTitle(projectMeta.meta);
     return projectDisplayTitle(projectMeta.meta, items?.find((item) => item.recipe)?.recipe?.title);
   }
   function renameProject(name: string) {

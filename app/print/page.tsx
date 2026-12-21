@@ -577,7 +577,7 @@ function PrintPage() {
   );
 
   const [mobileDrawer, setMobileDrawer] = useState<"template" | null>(null);
-  const { offerFeedbackDialog, handoffPhotosRef, hasProRef, cardDeckDrawn, skipNextPostPrintPrompt } = usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser });
+  const { offerMoreBeforePrint, offerNextRecipe, handoffPhotosRef, hasProRef, cardDeckDrawn, skipNextPostPrintPrompt } = usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, changeRecipe: () => printDifferentRecipe(undefined, "after_print_toast"), cookPilotAuthReady, customerInfoStatus, profileSettledUid });
 
   /**
    * Say what a drag-delete took, and keep the way back.
@@ -645,7 +645,7 @@ function PrintPage() {
   }
 
   /**
-   * "Change recipe" (a recipe card's toolbar, and the "Ready to print your next one?" dialog). Opens
+   * "Change recipe" (a recipe card's toolbar, and the "Ready for your next recipe?" toast). Opens
    * the same Add dialog as Add more, and the recipe the cook brings in takes that recipe's place (the
    * one on screen, unless the toolbar names one): same deck, same theme and size. See `swapRecipe`.
    */
@@ -962,7 +962,7 @@ function PrintPage() {
 
   function handleMobilePrint() {
     setMobileDrawer(null);
-    void handlePrint();
+    void printFromButton();
   }
 
   // The Print button is truly *disabled* while a purchase is settling (a real
@@ -987,9 +987,9 @@ function PrintPage() {
   // that relationship ever changes).
   const nothingToPrint = navItems.length === 0 && spreads.length === 0;
   const printBlocked = proBusy || cookbookPurchaseBusy || nothingToPrint;
-  const { handlePrint, handlePrintRef, pressPrint, warmPrint, buyBookAndDownload } = usePrintActions({ arrivedByHandoff: ARRIVED_BY_HANDOFF, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset });
+  const { handlePrint, printFromButton, handlePrintRef, pressPrint, warmPrint, buyBookAndDownload } = usePrintActions({ arrivedByHandoff: ARRIVED_BY_HANDOFF, printBlocked, cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset, offerMoreBeforePrint });
 
-  const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro: holdsPlan(owned, "pro"), offerFeedbackDialog, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook: downloadsEveryBook(owned) });
+  const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro: holdsPlan(owned, "pro"), offerNextRecipe, printBlocked, sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook: downloadsEveryBook(owned) });
 
   // A cookbook's Download is never the primary, paid or not and full or empty
   // (Amelia, 2026-12-18): a book is built by filling it, so Add recipes leads
@@ -1435,7 +1435,7 @@ function PrintPage() {
     >
       {measurers}
       {bookOpening && <PrintLoadingScreen over {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />}
-      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted: access.can({ kind: "unlimited_imports" }), downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe: activeRecipeItem?.recipe }} />
+      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint: printFromButton, printSpinner, cookbookLocked, importsUncounted: access.can({ kind: "unlimited_imports" }), downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe: activeRecipeItem?.recipe }} />
 
       {/* Print preview / printed content */}
     <>
@@ -1478,9 +1478,9 @@ function PrintPage() {
         showDonateDialog={showDonateDialog}
         onCloseDonateDialog={() => setShowDonateDialog(false)}
         onAddMoreWithPro={() => { setShowDonateDialog(false); openProUpgradeDialog("add_more_recipes"); }}
-        onSwapRecipe={() => {
+        onPrintThisRecipe={() => {
           setShowDonateDialog(false);
-          printDifferentRecipe(undefined, "next_one_dialog");
+          void handlePrint();
         }}
         showDeleteRecipeDialog={pendingDelete !== null}
         deleteItemTitle={deleteDialog.title}

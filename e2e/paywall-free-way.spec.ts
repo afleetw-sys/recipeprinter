@@ -25,6 +25,8 @@ async function openDeck(page: Page, size: string) {
     ({ item }) => {
       sessionStorage.setItem("recipeprinter:queue:v1", JSON.stringify([item]));
       sessionStorage.setItem("recipeprinter:print-job:current:v1", JSON.stringify({ ids: [item.id] }));
+      // Past the one-time "Have more recipes to print?" (lib/postPrintDialog).
+      localStorage.setItem("recipeprinter:another-recipe-prompt-seen:v1", "1");
       const calls: number[] = [];
       (window as unknown as { __printCalls: number[] }).__printCalls = calls;
       window.print = () => {
@@ -97,6 +99,8 @@ test("several recipes stop Print, and one prints on its own while the job stays 
     },
   );
   await page.addInitScript(() => {
+    // Past the one-time "Have more recipes to print?" (lib/postPrintDialog).
+    localStorage.setItem("recipeprinter:another-recipe-prompt-seen:v1", "1");
     const calls: number[] = [];
     (window as unknown as { __printCalls: number[] }).__printCalls = calls;
     window.print = () => {

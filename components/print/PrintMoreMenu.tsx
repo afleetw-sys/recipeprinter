@@ -87,6 +87,11 @@ export function PrintMoreMenu({
       </button>
       {open && (
         <AnchoredMenu anchorRef={anchorRef} onClose={close} label="More" align="end" className="rp-save-menu">
+          {/* Signed out, its name ("Untitled" until renamed) above Sign in
+              to save, as the desktop bar shows it (Amelia, 2026-12-21). */}
+          {save && save.state === "unsaved" && !save.signedIn && (
+            <ProjectTitle name={save.name} onRename={save.onRename} menuItem />
+          )}
           {save && save.state === "unsaved" && (
             <button
               type="button"
