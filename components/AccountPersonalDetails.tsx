@@ -61,7 +61,16 @@ export function AccountPersonalDetails({ user }: { user: User }) {
   }
 
   async function saveName() {
-    if (!trimmedName || nameUnchanged) return;
+    // Save stays pressable: a blank name says so, an unchanged one just closes.
+    if (!trimmedName) {
+      setNameError("Type the name you'd like on your account.");
+      document.getElementById("account-display-name")?.focus();
+      return;
+    }
+    if (nameUnchanged) {
+      cancelEditingName();
+      return;
+    }
     setSavingName(true);
     setNameError(null);
     try {
@@ -100,6 +109,7 @@ export function AccountPersonalDetails({ user }: { user: User }) {
                 className="field min-w-0 max-w-64"
                 autoFocus
                 value={displayName}
+                aria-invalid={nameError ? true : undefined}
                 onChange={(event) => {
                   setDisplayName(event.target.value);
                   if (nameError) setNameError(null);
@@ -132,7 +142,7 @@ export function AccountPersonalDetails({ user }: { user: User }) {
               <button
                 type="button"
                 className="btn btn-secondary btn-compact"
-                disabled={!trimmedName || nameUnchanged || savingName}
+                disabled={savingName}
                 onClick={() => void saveName()}
               >
                 {savingName ? <SpinnerIcon size={ICON_SIZE.md} /> : null}

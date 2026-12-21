@@ -54,7 +54,10 @@ export interface PageToggle {
   label: string;
   hint?: string;
   checked: boolean;
-  disabled?: boolean;
+  /** A field this toggle can't work without, while it's empty. The toggle stays
+      pressable; a press says what's missing and moves to that field instead of
+      sitting disabled (docs/design-system.md, Disabled controls). */
+  needs?: { fieldId: string; message: string };
   onChange: (checked: boolean) => void;
 }
 
@@ -137,14 +140,7 @@ export function PageSettings({
       {toggles && toggles.length > 0 && (
         <div className="recipe-config-section">
           {toggles.map((toggle) => (
-            <Checkbox
-              key={toggle.id}
-              label={toggle.label}
-              hint={toggle.hint}
-              checked={toggle.checked}
-              disabled={toggle.disabled}
-              onChange={(event) => toggle.onChange(event.target.checked)}
-            />
+            <PageToggleRow key={`${page.recipeId}:${toggle.id}`} toggle={toggle} />
           ))}
         </div>
       )}
@@ -268,6 +264,35 @@ function PageTextField({ field }: { field: PageField }) {
         <input {...shared} type="text" onChange={(event) => change(event.target.value)} />
       )}
     </label>
+  );
+}
+
+function PageToggleRow({ toggle }: { toggle: PageToggle }) {
+  const [asked, setAsked] = useState(false);
+  const missing = asked && toggle.needs;
+  return (
+    <>
+      <Checkbox
+        label={toggle.label}
+        hint={toggle.hint}
+        checked={toggle.checked}
+        aria-invalid={missing ? true : undefined}
+        onChange={(event) => {
+          if (toggle.needs) {
+            setAsked(true);
+            document.getElementById(`page-field-${toggle.needs.fieldId}`)?.focus();
+            return;
+          }
+          setAsked(false);
+          toggle.onChange(event.target.checked);
+        }}
+      />
+      {missing && (
+        <p className="field-error" role="alert" data-error={`needs-${toggle.needs?.fieldId}`}>
+          {toggle.needs?.message}
+        </p>
+      )}
+    </>
   );
 }
 

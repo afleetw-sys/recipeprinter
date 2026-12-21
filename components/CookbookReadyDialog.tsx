@@ -33,6 +33,8 @@ import {
   type BookSize,
   type PrintDestination,
   type PrintDestinationId,
+  firstUnansweredBookQuestion,
+  type BookQuestion,
 } from "@/lib/printDestinations";
 import type { CoverSheetSpec } from "@/types/export";
 import type { CookbookPresetId } from "@/types/recipe";
@@ -464,6 +466,16 @@ function ChooseBook({
   const singleFile = exportsAsOneFile(destination);
   const busy = exportingPreset !== null;
   const printer = destination ? printerFor(destination) : undefined;
+  // Download PDF is pressable before every question is answered; a press then
+  // marks the first one still open (docs/design-system.md, Disabled controls).
+  const [triedDownload, setTriedDownload] = useState(false);
+  const missing = triedDownload ? firstUnansweredBookQuestion(choice) : null;
+  const missingNote = (question: BookQuestion, text: string) =>
+    missing === question ? (
+      <p className="field-error" role="alert" data-error={`book-${question}`}>
+        {text}
+      </p>
+    ) : null;
 
   return (
     <>
@@ -511,6 +523,7 @@ function ChooseBook({
         selected={choice.kind}
         onSelect={(kind) => onChangeChoice({ kind: kind as BookChoice["kind"] })}
       />
+      {missingNote("kind", "Choose how your book will be bound.")}
 
       {choice.kind === "hardcover" && (
         <>
@@ -526,6 +539,7 @@ function ChooseBook({
             selected={choice.size}
             onSelect={(size) => onChangeChoice({ size: size as BookSize })}
           />
+          {missingNote("size", "Choose a size for your book.")}
         </>
       )}
 
@@ -543,6 +557,7 @@ function ChooseBook({
             selected={choice.photos}
             onSelect={(photos) => onChangeChoice({ photos: photos as BookPhotos })}
           />
+          {missingNote("photos", "Choose how the photos print.")}
           {choice.photos && <p className="cookbook-ready__note">{PHOTOS_HELP[choice.photos]}</p>}
         </>
       )}
@@ -550,8 +565,14 @@ function ChooseBook({
       <button
         type="button"
         className="btn btn-primary cookbook-ready__save"
-        disabled={busy || !preset}
-        onClick={() => preset && choice.photos && onExport(preset.id, choice.photos, singleFile)}
+        disabled={busy}
+        onClick={() => {
+          if (preset && choice.photos) {
+            onExport(preset.id, choice.photos, singleFile);
+            return;
+          }
+          setTriedDownload(true);
+        }}
       >
         {preset && exportingPreset === preset.id ? (
           <>
