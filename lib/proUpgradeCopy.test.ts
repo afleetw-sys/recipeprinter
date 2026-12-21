@@ -1,6 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { IMAGE_IMPORTS_PER_HOUR_PRO } from "@/lib/imageImportQuota";
-import { BASIC_BENEFITS, NO_BRANDING_BENEFIT, PRO_BENEFIT_BY_REASON, PRO_BENEFITS } from "@/lib/planBenefits";
+import {
+  BASIC_BENEFITS,
+  NO_BRANDING_BENEFIT,
+  PRO_BENEFIT_BY_REASON,
+  PRO_BENEFITS,
+  PRO_DIALOG_BENEFITS,
+  STUDIO_DIALOG_BENEFITS,
+} from "@/lib/planBenefits";
+import { formatImportReturnDate } from "@/lib/freeImports";
 import {
   IMAGE_IMPORT_LIMIT_TRIGGER,
   IMPORT_LIMIT_TRIGGER,
@@ -168,6 +176,9 @@ describe("why the dialog opened, under the shared headline", () => {
 
   test("every door with a cause says what upgrading lets them do, briefly", () => {
     for (const [door, copy] of Object.entries(doors)) {
+      // The import limit states what happened instead (Amelia, 2026-12-21):
+      // "You've used all 10 free imports. Your free imports reset Jan 9."
+      if (door === "import_limit") continue;
       expect(copy.context, door).toMatch(/^Upgrade to /);
       expect(copy.context!.length, door).toBeLessThanOrEqual(70);
       expect(copy.context, door).not.toMatch(/\bGet\b|—/);
@@ -185,5 +196,32 @@ describe("why the dialog opened, under the shared headline", () => {
 
   test("a door no one thing opened has no line", () => {
     expect(proUpgradeCopy([], "topbar_button").context).toBeUndefined();
+  });
+});
+
+/**
+ * At the import limit the problem leads (Amelia, 2026-12-21): unlimited
+ * imports is Pro's first benefit there and only there, and the line under the
+ * title says the allowance is used and, when known, the day it comes back.
+ */
+describe("the import limit dialog leads with imports", () => {
+  test("imports first at the import limit; every other door keeps the usual order", () => {
+    const atLimit = proUpgradeCopy([], IMPORT_LIMIT_TRIGGER, { limit: 10, nextFreeAt: null });
+    expect(atLimit.proBenefits?.[0]).toBe(PRO_DIALOG_BENEFITS[2]);
+    expect(new Set(atLimit.proBenefits)).toEqual(new Set(PRO_DIALOG_BENEFITS));
+    expect(atLimit.studioBenefits?.slice(1)).toEqual(STUDIO_DIALOG_BENEFITS.slice(1));
+    for (const trigger of [IMAGE_IMPORT_LIMIT_TRIGGER, "print_button", "account_menu"]) {
+      expect(proUpgradeCopy([], trigger).proBenefits).toBeUndefined();
+    }
+  });
+
+  test("the line under the title gives the allowance, and the reset day only when known", () => {
+    const nextFreeAt = Date.UTC(2027, 0, 9, 12);
+    const known = proUpgradeCopy([], IMPORT_LIMIT_TRIGGER, { limit: 10, nextFreeAt }).context!;
+    expect(known).toContain("10");
+    expect(known).toContain(formatImportReturnDate(nextFreeAt));
+    const unknown = proUpgradeCopy([], IMPORT_LIMIT_TRIGGER, { limit: 10, nextFreeAt: null }).context!;
+    expect(unknown).toContain("10");
+    expect(unknown).not.toContain("reset");
   });
 });

@@ -73,6 +73,7 @@ describe("import pack in the import limit dialog", () => {
       const primary = document.querySelector(".btn-primary")!;
       expect(primary.compareDocumentPosition(line()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(button()!.className).not.toContain("btn-primary");
+      expect(button()!.className).toContain("btn-ghost--accent");
       expect(button()!.textContent).toContain("$2.99");
       fireEvent.click(button()!);
       expect(onBuy).toHaveBeenCalledTimes(1);

@@ -17,6 +17,7 @@ import { AccountCookbookPurchases } from "@/components/AccountCookbookPurchases"
 import { AccountGiftPurchases } from "@/components/AccountGiftPurchases";
 import { AccountAvailableGifts } from "@/components/AccountAvailableGifts";
 import { AccountExtraImports } from "@/components/AccountExtraImports";
+import { useImportPackPurchase } from "@/lib/useImportPackPurchase";
 import { track } from "@/lib/analytics";
 import {
   hasProEntitlement,
@@ -66,7 +67,19 @@ export function AccountProStatus({ user }: { user: User }) {
   const [proMirrorSyncedAtMs, setProMirrorSyncedAtMs] = useState<number | null>(null);
   const [proInfoLoading, setProInfoLoading] = useState(false);
   const [proMessage, setProMessage] = useState<string | null>(null);
-  const { label: price, format: formatPaid, currency, studioAddonMonthly } = useVisitorPrices();
+  const { label: price, format: formatPaid, currency, studioAddonMonthly, importPack: importPackPrice } = useVisitorPrices();
+  // Extra imports on the Free plan (docs/import-packs.md): bought here like
+  // anywhere, and the Extra imports card below shows them once they land.
+  const noDialog = useCallback(() => undefined, []);
+  const importPack = useImportPackPurchase({
+    user,
+    trigger: "account_settings",
+    price: importPackPrice,
+    onDone: noDialog,
+    notify: setProMessage,
+    notifyError: setProMessage,
+    resumesAfterSignIn: false,
+  });
 
   const refreshProCustomerInfo = useCallback(async () => {
     const [liveResult, mirrorResult] = await Promise.allSettled([
@@ -415,6 +428,7 @@ export function AccountProStatus({ user }: { user: User }) {
         ) : (
           <FreePlanSummary
             busy={proBusy}
+            importPack={importPack}
             onUpgrade={() => {
               track("paywall_viewed", accountPaywall);
               setDialog("upgrade");

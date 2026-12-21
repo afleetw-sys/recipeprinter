@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { AccountImportAllowanceUsage } from "@/components/AccountImportAllowanceUsage";
+import type { ImportPackOffer } from "@/lib/useImportPackPurchase";
 
 /**
  * Settings' Plan section with Studio live (Amelia, 2026-12-10): the plan
@@ -30,9 +31,13 @@ export function PlanHeading({ level = 3 }: { level?: 2 | 3 }) {
 export function FreePlanSummary({
   onUpgrade,
   busy = false,
+  importPack,
 }: {
   onUpgrade: () => void;
   busy?: boolean;
+  /** Extra imports, bought once (docs/import-packs.md): on the Free plan
+      whether or not the free ones are used up (Amelia, 2026-12-21). */
+  importPack?: ImportPackOffer;
 }) {
   return (
     <div className="flex flex-col gap-cp-3 rounded-xl border border-line bg-card p-cp-4 sm:p-cp-5">
@@ -43,6 +48,33 @@ export function FreePlanSummary({
         </button>
       </div>
       <AccountImportAllowanceUsage inline />
+      {importPack && <ImportPackLine offer={importPack} disabled={busy} />}
+    </div>
+  );
+}
+
+/** "Get 25 more imports" under the free count: a link, then what it is. */
+function ImportPackLine({ offer, disabled }: { offer: ImportPackOffer; disabled: boolean }) {
+  if (offer.pending) {
+    return (
+      <p className="text-cp-small text-ink-soft" role="status" data-import-pack="">
+        Your {offer.imports} extra imports are on their way.
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col items-start" data-import-pack="">
+      {/* The ghost's own padding is pulled back so the words line up with
+          the count above; the tap area stays. */}
+      <button
+        type="button"
+        className="btn btn-ghost btn-ghost--accent btn-compact -ml-cp-3"
+        disabled={disabled || offer.busy}
+        onClick={offer.onBuy}
+      >
+        Get {offer.imports} more imports for {offer.price}
+      </button>
+      <p className="text-cp-label text-ink-soft">One-time purchase. Used after your free imports, and they never expire.</p>
     </div>
   );
 }
