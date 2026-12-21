@@ -411,7 +411,7 @@ export function PrintConfigPanel({
                 Change
               </button>
             </div>
-            {/* Under a hairline, what this theme's own settings are. */}
+            {/* What this theme's own settings are. */}
             <h3 className="recipe-design-panel__customize-title">Customize this theme</h3>
             {customize("appearance")}
             {/* What Studio adds, once, for a book its customer can't design yet
