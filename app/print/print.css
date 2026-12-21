@@ -15815,8 +15815,14 @@ button.rp-project-title:hover {
 .recipe-design-panel__theme-card:hover {
   border-color: var(--cp-line-strong);
 }
-.recipe-design-panel__theme-name {
+.recipe-design-panel__theme-meta {
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.recipe-design-panel__theme-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -15829,6 +15835,17 @@ button.rp-project-title:hover {
 .recipe-design-panel__change-theme {
   flex: none;
   white-space: nowrap;
+}
+/* A hairline under the theme, then the heading for its own settings. */
+.recipe-config-section.recipe-design-panel__theme {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--cp-line);
+}
+.recipe-design-panel__customize-title {
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+  font-weight: 800;
 }
 
 /* Section headings as rows, a name beside its field, the way Fonts sets out

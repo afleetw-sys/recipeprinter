@@ -402,7 +402,10 @@ export function PrintConfigPanel({
               >
                 <TemplateThumbnail template={template} />
               </button>
-              <span className="recipe-design-panel__theme-name">{themeName}</span>
+              <span className="recipe-design-panel__theme-meta">
+                <span className="recipe-config-label">Theme</span>
+                <span className="recipe-design-panel__theme-name">{themeName}</span>
+              </span>
               <button
                 type="button"
                 className="btn btn-secondary btn-compact recipe-design-panel__change-theme"
@@ -412,6 +415,8 @@ export function PrintConfigPanel({
                 Change
               </button>
             </div>
+            {/* Under a hairline, what this theme's own settings are. */}
+            <h3 className="recipe-design-panel__customize-title">Customize this theme</h3>
             {customize("appearance")}
             {/* What Studio adds, once, for a book its customer can't design yet
                 (components/print/BookDesigner.tsx): after the settings, so the
