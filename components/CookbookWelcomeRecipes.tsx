@@ -13,8 +13,9 @@ import { isRecipeEntry } from "@/lib/bookPages";
 import { track } from "@/lib/analytics";
 import {
   chosenIds,
-  setAllUnticked,
-  toggleUnticked,
+  pickedIds,
+  setAllIn,
+  toggleIn,
   welcomeRecipeStep,
   type WelcomeRecipeStep,
 } from "@/lib/welcomeRecipes";
@@ -67,10 +68,11 @@ const SEARCH_FROM = 8;
 /**
  * The welcome's last step, "Let's add your recipes" (Amelia, 2026-12-16): the
  * import panel, and under it every recipe the book will start with, behind
- * "N recipes selected". A cook who has imported before finds their saved
- * recipes ticked in the import panel's RecipePrinter tile, and the ticked ones
- * listed here; whatever they import here joins them, ticked.
- * Nothing is the book's until Create cookbook: the ticked saved recipes go in
+ * "N recipes selected". Whatever they import here is listed ticked. Recipes
+ * they imported before start unticked: a cook who wants them picks them in
+ * the Apps tab's RecipePrinter tile, and the picked ones join the list
+ * (Amelia, 2026-12-21).
+ * Nothing is the book's until Create cookbook: the picked saved recipes go in
  * as copies then, and the unticked imports come back out (an import runs as
  * it's asked for, limits and duplicates and all, so it reaches the book at
  * once). Closing the welcome leaves every import in: an import is never thrown
@@ -125,9 +127,9 @@ export function useWelcomeRecipes({
   // Which cook this is, fixed the first time it's known on this step, for the
   // reports.
   const [version, setVersion] = useState<WelcomeRecipeVersion | null>(null);
-  // Saved recipes and imports the cook unticked. Everything else is ticked,
-  // so a recipe that arrives late starts ticked.
-  const [unticked, setUnticked] = useState<Set<string>>(() => new Set());
+  // Saved recipes the cook picked (none to start with), and imports they
+  // unticked (an import starts ticked, a late one too).
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [importsUnticked, setImportsUnticked] = useState<Set<string>>(() => new Set());
   const [expanded, setExpanded] = useState(false);
   const [queryText, setQueryText] = useState("");
@@ -143,7 +145,7 @@ export function useWelcomeRecipes({
     if (!active) return;
     setVersion(null);
     setOffered(null);
-    setUnticked(new Set());
+    setPicked(new Set());
     setImportsUnticked(new Set());
     setExpanded(false);
     setQueryText("");
@@ -178,14 +180,14 @@ export function useWelcomeRecipes({
   }));
   const NONE = useMemo(() => new Set<string>(), []);
   const savedIds = rows.map((row) => row.queueId);
-  const savedChosen = chosenIds(savedIds, unticked, addedIds);
+  const savedChosen = pickedIds(savedIds, picked, addedIds);
   const importsKept = chosenIds(importIds, importsUnticked, NONE);
   const savedChosenSet = new Set(savedChosen);
   const selected = new Set([...savedChosen, ...importsKept]);
   const total = savedChosen.length + importsKept.length;
-  // Saved recipes are picked in the RecipePrinter tile, ticked there to start
-  // with; only the picked ones are listed here, so unticking one in the tile
-  // takes it out of this list (Amelia, 2026-12-20).
+  // Saved recipes are picked in the RecipePrinter tile, none to start with;
+  // only the picked ones are listed here, so unticking one in the tile takes
+  // it out of this list (Amelia, 2026-12-20).
   const everything = [...importSummaries, ...rows.filter((row) => savedChosenSet.has(row.queueId))];
   const visible = filterImportSummaries(everything, queryText);
   const visibleIds = visible.map((row) => row.queueId);
@@ -203,8 +205,8 @@ export function useWelcomeRecipes({
   async function createCookbook() {
     if (!config || adding.current || finished.current) return;
     const leaving = importIds.filter((id) => importsUnticked.has(id));
-    const picked = rows.filter((row) => savedChosen.includes(row.queueId));
-    if (picked.length === 0) {
+    const chosenRows = rows.filter((row) => savedChosen.includes(row.queueId));
+    if (chosenRows.length === 0) {
       if (leaving.length > 0) config.onRemove(leaving);
       finish(
         importsKept.length === 0
@@ -217,7 +219,7 @@ export function useWelcomeRecipes({
     setCommitting(true);
     setCommitError(null);
     try {
-      const added = await config.onAddSaved(copiesOfLibraryRows(picked.map((entry) => entry.row)));
+      const added = await config.onAddSaved(copiesOfLibraryRows(chosenRows.map((entry) => entry.row)));
       // Only once the saved recipes are in: if that fails, nothing has moved.
       if (leaving.length > 0) config.onRemove(leaving);
       finish({ via: "created", recipeStep, savedCount: rows.length, picked: added, kept: importsKept.length });
@@ -230,15 +232,15 @@ export function useWelcomeRecipes({
   }
 
   function toggle(id: string) {
-    if (importIdSet.has(id)) setImportsUnticked((current) => toggleUnticked(current, id));
-    else if (!addedIds.has(id)) setUnticked((current) => toggleUnticked(current, id));
+    if (importIdSet.has(id)) setImportsUnticked((current) => toggleIn(current, id));
+    else if (!addedIds.has(id)) setPicked((current) => toggleIn(current, id));
   }
 
   function toggleAll() {
     // One answer for both kinds: all on unless every one already is.
     const untick = allVisibleChosen;
-    setImportsUnticked((current) => setAllUnticked(current, visibleIds.filter((id) => importIdSet.has(id)), NONE, untick));
-    setUnticked((current) => setAllUnticked(current, visibleIds.filter((id) => !importIdSet.has(id)), addedIds, untick));
+    setImportsUnticked((current) => setAllIn(current, visibleIds.filter((id) => importIdSet.has(id)), NONE, untick));
+    setPicked((current) => setAllIn(current, visibleIds.filter((id) => !importIdSet.has(id)), addedIds, !untick));
   }
 
   /** The RecipePrinter tile, picking into this step rather than adding
@@ -251,9 +253,9 @@ export function useWelcomeRecipes({
           addedIds,
           selectedIds: savedChosenSet,
           onToggle: (id) => {
-            if (!addedIds.has(id)) setUnticked((current) => toggleUnticked(current, id));
+            if (!addedIds.has(id)) setPicked((current) => toggleIn(current, id));
           },
-          onToggleAll: (ids, on) => setUnticked((current) => setAllUnticked(current, ids, addedIds, !on)),
+          onToggleAll: (ids, on) => setPicked((current) => setAllIn(current, ids, addedIds, on)),
           loading: offered === null,
         },
       }

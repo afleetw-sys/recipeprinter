@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { chosenIds, milestonesCrossed, setAllUnticked, toggleUnticked, welcomeRecipeStep } from "@/lib/welcomeRecipes";
+import { chosenIds, milestonesCrossed, pickedIds, setAllIn, toggleIn, welcomeRecipeStep } from "@/lib/welcomeRecipes";
 
 describe("welcomeRecipeStep", () => {
   test("waits for sign-in, then for the whole list", () => {
@@ -18,22 +18,32 @@ describe("welcomeRecipeStep", () => {
 
 describe("choosing saved recipes", () => {
   const ids = ["a", "b", "c", "d"];
-  test("everything starts chosen, a late arrival too, never one already in the book", () => {
-    expect(chosenIds(ids, new Set(), new Set(["d"]))).toEqual(["a", "b", "c"]);
-    expect(chosenIds([...ids, "e"], new Set(["b"]), new Set())).toEqual(["a", "c", "d", "e"]);
+  test("none starts chosen, a late arrival neither; never one already in the book", () => {
+    expect(pickedIds(ids, new Set(), new Set())).toEqual([]);
+    expect(pickedIds([...ids, "e"], new Set(["b"]), new Set())).toEqual(["b"]);
+    expect(pickedIds(ids, new Set(["a", "d"]), new Set(["d"]))).toEqual(["a"]);
   });
   test("one tick toggles one recipe", () => {
-    const off = toggleUnticked(new Set(), "b");
-    expect(chosenIds(ids, off, new Set())).toEqual(["a", "c", "d"]);
-    expect(chosenIds(ids, toggleUnticked(off, "b"), new Set())).toEqual(ids);
+    const on = toggleIn(new Set(), "b");
+    expect(pickedIds(ids, on, new Set())).toEqual(["b"]);
+    expect(pickedIds(ids, toggleIn(on, "b"), new Set())).toEqual([]);
   });
   test("Select all and Clear work on what is on screen, and leave the rest and the book's own", () => {
     const visible = ["a", "b"];
-    const cleared = setAllUnticked(new Set(), visible, new Set(), true);
-    expect(chosenIds(ids, cleared, new Set())).toEqual(["c", "d"]);
-    expect(chosenIds(ids, setAllUnticked(cleared, visible, new Set(), false), new Set())).toEqual(ids);
+    const all = setAllIn(new Set(), visible, new Set(), true);
+    expect(pickedIds(ids, all, new Set())).toEqual(["a", "b"]);
+    expect(pickedIds(ids, setAllIn(all, visible, new Set(), false), new Set())).toEqual([]);
     // A recipe already in the book is never ticked or unticked by it.
-    expect(setAllUnticked(new Set(), visible, new Set(["a"]), true)).toEqual(new Set(["b"]));
+    expect(setAllIn(new Set(), visible, new Set(["a"]), true)).toEqual(new Set(["b"]));
+  });
+});
+
+describe("keeping recipes imported on the step", () => {
+  const ids = ["a", "b", "c", "d"];
+  test("every import starts chosen, a late one too, until unticked", () => {
+    expect(chosenIds(ids, new Set(), new Set(["d"]))).toEqual(["a", "b", "c"]);
+    expect(chosenIds([...ids, "e"], new Set(["b"]), new Set())).toEqual(["a", "c", "d", "e"]);
+    expect(chosenIds(ids, setAllIn(new Set(), ["a", "b"], new Set(), true), new Set())).toEqual(["c", "d"]);
   });
 });
 
