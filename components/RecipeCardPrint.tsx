@@ -2868,6 +2868,8 @@ export const DividerFace = memo(function DividerFace({
   // words. It used to be a full-width band across the top, so the same choice
   // made a different kind of page on the cover and on the chapter opener.
   const cardPhotoInset = hasCardPhoto && !cardPhotoFull;
+  // Each layout keeps its own crop of the photo (lib/pageLooks `photoCropFor`).
+  const chapterPhotoLayout = cardPhotoFull ? "background" : "card";
   // While the title's live edit buffer is open it's the one the cook is
   // actually looking at (see `DividerCardInlineEdit`'s own note on why title
   // is buffered) — react to IT for the gradient below, not to the throttled
@@ -2894,7 +2896,7 @@ export const DividerFace = memo(function DividerFace({
     <>
       {cardPhotoMode === "photo" && cardPhotoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img referrerPolicy="no-referrer" src={cardPhotoUrl} alt="" className="recipe-card__chapter-image" {...photoFocus("photo", cardPhotoUrl)} />
+        <img referrerPolicy="no-referrer" src={cardPhotoUrl} alt="" className="recipe-card__chapter-image" {...photoFocus("photo", cardPhotoUrl, chapterPhotoLayout)} />
       ) : cardPhotoMode === "grid" && cardGridLayout ? (
         <div
           className="recipe-card__cover-photo recipe-card__cover-photo--grid recipe-card__chapter-photo--grid"
@@ -2908,7 +2910,7 @@ export const DividerFace = memo(function DividerFace({
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img referrerPolicy="no-referrer" src={url} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), url)} />
+              <img referrerPolicy="no-referrer" src={url} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), url, chapterPhotoLayout)} />
               <span className="photo-unavailable-message">Photo unavailable</span>
             </span>
           ))}
@@ -3348,14 +3350,14 @@ export const CoverFace = memo(function CoverFace({
               className={`recipe-card__cover-grid-cell ${firstSpans && index === 0 ? "recipe-card__cover-grid-img--wide" : ""}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image)} />
+              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image, "card")} />
               <span className="photo-unavailable-message">Photo unavailable</span>
             </span>
           ))
         ) : (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img referrerPolicy="no-referrer" src={imageUrl} alt="" className="recipe-card__cover-inset-image" {...photoFocus("photo", imageUrl)} />
+            <img referrerPolicy="no-referrer" src={imageUrl} alt="" className="recipe-card__cover-inset-image" {...photoFocus("photo", imageUrl, "card")} />
             <span className="photo-unavailable-message">Photo unavailable</span>
           </>
         )}
@@ -3428,13 +3430,13 @@ export const CoverFace = memo(function CoverFace({
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image)} />
+                  <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image, "background")} />
                   <span className="photo-unavailable-message">Photo unavailable</span>
                 </span>
               ))}
             {dedicationMode === "photo" && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl)} />
+              <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl, "background")} />
             )}
             {dedicationMode === "photo" && <span className="photo-unavailable-message">Photo unavailable</span>}
           </div>
@@ -3542,13 +3544,13 @@ export const CoverFace = memo(function CoverFace({
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image)} />
+                <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image, "background")} />
                 <span className="photo-unavailable-message">Photo unavailable</span>
               </span>
             ))}
           {backCoverMode === "photo" && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl)} />
+            <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl, "background")} />
           )}
           {backCoverMode === "photo" && <span className="photo-unavailable-message">Photo unavailable</span>}
         </div>
@@ -3651,13 +3653,13 @@ export const CoverFace = memo(function CoverFace({
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image)} />
+              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image, "background")} />
               <span className="photo-unavailable-message">Photo unavailable</span>
             </span>
           ))}
         {coverMode === "photo" && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl)} />
+          <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl, "background")} />
         )}
         {coverMode === "photo" && <span className="photo-unavailable-message">Photo unavailable</span>}
       </div>
