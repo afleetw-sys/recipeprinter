@@ -24,6 +24,7 @@ import {
   type FieldSwitchId,
   type FieldSwitches,
 } from "@/lib/recipeFields";
+import { normalizeBookHeadings, type BookHeadings } from "@/lib/recipeHeadings";
 import { sessionStore } from "@/lib/storage";
 import { META_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
 import { noteWorkingCopyStored } from "@/lib/workingBase";
@@ -192,6 +193,8 @@ export interface ProjectMeta {
   pageLooks?: PageLooks;
   /** See `PrintProjectSettings.fieldSwitches` and lib/recipeFields.ts. */
   fieldSwitches?: FieldSwitches;
+  /** See `PrintProjectSettings.recipeHeadings` and lib/recipeHeadings.ts. */
+  recipeHeadings?: BookHeadings;
   /** Whether the cookbook renders a table-of-contents page. */
   tableOfContents?: boolean;
   /** Editable TOC heading text (the entries themselves are derived from the
@@ -454,6 +457,7 @@ export function normalizeProjectMeta(value: unknown): ProjectMeta {
     projectTitle: cleanText(raw.projectTitle),
     pageLooks: normalizePageLooks(raw.pageLooks),
     fieldSwitches: normalizeFieldSwitches(raw.fieldSwitches),
+    recipeHeadings: normalizeBookHeadings(raw.recipeHeadings),
     uploadedPhotos: cleanUploadedPhotos(raw.uploadedPhotos),
     sections: settled
       ? sections

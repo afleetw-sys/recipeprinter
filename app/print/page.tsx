@@ -733,8 +733,7 @@ function PrintPage() {
 
   const pickTemplate = useFreeThemeOnOpen({
     template,
-    // A theme picked keeps the book's layout (lib/themeLooks `carryLayout`).
-    setTemplate: bookSettings.chooseTemplate,
+    setTemplate: bookSettings.chooseTemplate, // keeps the book's layout (lib/themeLooks carryLayout)
     status: customerInfoStatus,
     unlocked: canUse(owned, { kind: "theme", template }, ON_CARDS),
     cookbookMode,
@@ -1353,7 +1352,7 @@ function PrintPage() {
     activeRecipeItem,
     resetKey: String(activeNavIndex),
     keepEditingRef,
-    includeDescription: showDescription,
+    includeDescription: showDescription, bookHeadings: projectMeta.meta.recipeHeadings,
     onLinesDeleted: reportLinesDeleted,
     // Pro already prints without the line, so there's nothing to click.
     onRemoveBranding: brandHidden ? undefined : () => openProUpgradeDialog(REMOVE_BRANDING_TRIGGER),
@@ -1419,7 +1418,7 @@ function PrintPage() {
 
   return (
     <ThemeArtProvider value={themeArt}><StudioFieldGateProvider value={studioGate.gate}>
-    <RecipeFieldsProvider value={fieldSwitches}>
+    <RecipeFieldsProvider value={fieldSwitches} headings={projectMeta.meta.recipeHeadings}>
     <QuietThemeProvider quiet={render.quiet}>
     <BookUploadsProvider photos={projectMeta.meta.uploadedPhotos ?? NO_UPLOADS} onAdd={projectMeta.addUploadedPhotos}>
     <div

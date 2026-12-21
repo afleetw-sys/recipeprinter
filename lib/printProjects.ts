@@ -226,6 +226,7 @@ export const BOOK_SETTING_KEYS = [
   "uploadedPhotos",
   "pageLooks",
   "fieldSwitches",
+  "recipeHeadings",
   "sampleLines",
   "quietTheme",
   "optionalLinesExplicit",

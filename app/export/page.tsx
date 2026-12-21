@@ -574,7 +574,7 @@ function InteriorDocument({ payload }: { payload: ExportPayload }) {
 
   return (
     <ThemeArtProvider value={themeArt}>
-    <RecipeFieldsProvider value={fieldSwitches}>
+    <RecipeFieldsProvider value={fieldSwitches} headings={render.recipeHeadings}>
     <QuietThemeProvider quiet={render.quiet}>
     <div
       className={`recipe-page-deck rp-exporting ${preset.pageClass}${preset.coilBound ? " rp-coil" : ""} ${

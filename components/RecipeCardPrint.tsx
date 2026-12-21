@@ -5,6 +5,7 @@ import { cleanSourceUrl } from "@/lib/sourceUrl";
 import {
   DEFAULT_RECIPE_HEADINGS,
   recipeCardWords,
+  headingIsDefault,
   recipeHeading,
   recipeTextDirection,
   type RecipeHeadingKind,
@@ -80,7 +81,7 @@ import {
   headerParts,
   type HeaderPart,
 } from "@/lib/recipeFields";
-import { useFieldSwitches } from "@/lib/recipeFieldsContext";
+import { useBookHeadings, useFieldSwitches } from "@/lib/recipeFieldsContext";
 import { PROMO_CREDIT_TEXT, usePromoCredit } from "@/lib/promoCredit";
 import { listStyle } from "@/lib/recipeLists";
 
@@ -744,6 +745,8 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   const photoFocus = usePhotoFocus();
   const themeArt = useThemeArt();
   const fieldSwitches = useFieldSwitches();
+  // The book's own section headings, under any the recipe has (lib/recipeHeadings.ts).
+  const bookHeadings = useBookHeadings();
   // A quiet book's recipe pages wear only the theme's edge, softened, on every
   // page, the way an older book's continued pages already do (lib/bookTheme).
   const quietTheme = useQuietTheme() && Boolean(cookbookMode);
@@ -1666,12 +1669,13 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     const notes = kind === "notesHeading";
     const headings = notes ? {} : el(headingsElement(kind));
     const H2 = notes ? "p" : "h2";
-    const heading = recipeHeading(recipe, kind);
-    const defaultHeading = cardWords[kind];
-    const defaultLang = cardWords.lang;
-    // A cook's own heading is in whatever they typed, so it inherits the
-    // recipe's language.
-    const headingLang = recipe[kind] === undefined ? defaultLang : undefined;
+    const heading = recipeHeading(recipe, kind, bookHeadings);
+    // A removed heading brought back opens on the book's word, if it has one.
+    const defaultHeading = bookHeadings?.[kind] ?? cardWords[kind];
+    const defaultLang = bookHeadings?.[kind] ? undefined : cardWords.lang;
+    // A cook's own heading (or the book's) is in whatever they typed, so it
+    // inherits the recipe's language.
+    const headingLang = headingIsDefault(recipe, kind, bookHeadings) ? defaultLang : undefined;
     if (canEdit && inlineEdit && sameTarget(inlineEdit.editingTarget, target)) {
       return (
         <H2 {...headings} className="recipe-card__label">
