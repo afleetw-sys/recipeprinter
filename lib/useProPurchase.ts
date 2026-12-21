@@ -104,7 +104,18 @@ export function useProPurchase({
     /** Skip the already-active check. Only for a cook whose Pro comes from
      *  something with no subscription behind it (a promotional grant), which
      *  the server has confirmed — there is nothing to double-charge against. */
-    { allowWhileActive = false, plan = "pro" }: { allowWhileActive?: boolean; plan?: PlanChoice } = {},
+    {
+      allowWhileActive = false,
+      plan = "pro",
+      trigger,
+    }: {
+      allowWhileActive?: boolean;
+      plan?: PlanChoice;
+      /** The upgrade door it was bought from (`paywall_viewed`'s trigger), on
+          every purchase event, so a sale can be credited to the paywall that
+          made it (import packs, docs/import-packs.md). */
+      trigger?: string;
+    } = {},
   ) {
     // The add-on is Studio on top of Pro Annual (lib/studioAddon.ts): held
     // once Studio is, and only ever sold to an account that may add it.
@@ -133,6 +144,7 @@ export function useProPurchase({
     // Monthly during the sale is the intro-priced product (lib/blackFriday.ts).
     const sale =
       plan === "pro" && cycle === "monthly" && isBlackFridayLive() ? { discount: "black_friday" as const } : {};
+    const door = trigger ? { trigger } : {};
     // Bought as the account's uid, linked first, never whatever id the page
     // held: nothing while sign-in's link was still out (or for good once it
     // failed), or the guest id when checkout fires straight after signing in
@@ -158,7 +170,7 @@ export function useProPurchase({
         onSettled("switch-plan");
         return;
       }
-      track("purchase_started", { product: plan, cycle, customerId, ...sale });
+      track("purchase_started", { product: plan, cycle, customerId, ...sale, ...door });
       const result =
         plan === "studio"
           ? await purchaseRecipePrinterStudio({ userId: customerId, email: account.email, cycle, discountCode: rememberedDiscountCode() })
@@ -169,7 +181,7 @@ export function useProPurchase({
       markCustomerInfoVerified();
 
       if (result.cancelled) {
-        track("purchase_cancelled", { product: plan, cycle, customerId, ...sale });
+        track("purchase_cancelled", { product: plan, cycle, customerId, ...sale, ...door });
         onSettled("cancelled");
         return;
       }
@@ -178,7 +190,7 @@ export function useProPurchase({
         product: plan,
         cycle,
         customerId,
-        ...sale,
+        ...sale, ...door,
       });
 
       if (!holds(result.customerInfo)) {
@@ -210,7 +222,7 @@ export function useProPurchase({
         cycle,
         reason: truncateReason(error),
         customerId,
-        ...sale,
+        ...sale, ...door,
       });
       showErrorToast(friendlyPurchaseSetupError(error));
       onSettled("failed");

@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   currencyForCountry,
   formatPrice,
+  importPackAmountFor,
+  tableAmountsFor,
   localizePriceText,
   priceSheetFor,
   type PriceCurrency,
@@ -153,5 +155,23 @@ describe("Studio prices", () => {
         expect(ratio, `${currency} ${studio}`).toBeLessThan(2.03);
       }
     }
+  });
+});
+
+/**
+ * An import pack (docs/import-packs.md) is priced in each currency the way
+ * every other product is: at Pro Monthly's rate there (local Pro Monthly over
+ * $4.99), rounded to a usual ending, and two packs always cost more than a
+ * month of Pro (Amelia, 2026-12-21).
+ */
+describe("import pack local prices", () => {
+  const CURRENCIES = ["USD", "CAD", "GBP", "EUR", "AUD", "NZD", "CNY", "JPY", "HKD", "SGD", "PLN", "CHF", "BRL"] as const;
+  test.each(CURRENCIES)("%s follows Pro Monthly's rate, and two packs cost more than a month of Pro", (currency) => {
+    const pack = importPackAmountFor(currency)!;
+    const proMonthly = tableAmountsFor(currency)!.pro_monthly;
+    const atRate = (proMonthly * importPackAmountFor("USD")!) / tableAmountsFor("USD")!.pro_monthly;
+    // Rounding to an ending moves it a little, never far.
+    expect(Math.abs(pack - atRate) / atRate).toBeLessThan(0.08);
+    expect(2 * pack).toBeGreaterThan(proMonthly);
   });
 });

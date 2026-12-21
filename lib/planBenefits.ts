@@ -85,6 +85,14 @@ export const PRO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
   { title: "Unlimited recipe imports", body: "Bring in recipes whenever you find them." },
 ]
 
+/** At the import limit the problem leads (Amelia, 2026-12-21): the same
+    three, unlimited imports first. */
+export const IMPORTS_FIRST_PRO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
+  PRO_DIALOG_BENEFITS[2],
+  PRO_DIALOG_BENEFITS[0],
+  PRO_DIALOG_BENEFITS[1],
+];
+
 /** Studio's benefits in the Pro-led dialog when Studio is picked: Pro
     first, then what cookbooks add (Amelia, 2026-12-19). The cookbook
     dialogs sell the rest in detail. */
@@ -97,6 +105,12 @@ export const STUDIO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
 
 /** The title of every Pro-led upgrade dialog (Amelia, 2026-12-19). */
 export const PRO_DIALOG_TITLE = "Print more, personalize more";
+
+/** Studio's list at the import limit: imports named first in Pro's part. */
+export const IMPORTS_FIRST_STUDIO_DIALOG_BENEFITS: readonly ProDialogBenefit[] = [
+  { title: "Everything included with Pro", body: "Unlimited imports, batch printing and personalized designs." },
+  ...STUDIO_DIALOG_BENEFITS.slice(1),
+];
 
 // ── Studio ──────────────────────────────────────────────────────────────────
 
