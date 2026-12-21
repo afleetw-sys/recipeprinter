@@ -49,17 +49,22 @@ describe("post-print dialog", () => {
 });
 
 describe("offering it before a print", () => {
-  const free = { cookbookMode: false, hasPro: false, proLocked: false, account: "unseen" } as const;
+  const free = { cookbookMode: false, planKnown: true, hasPro: false, proLocked: false, account: "unseen" } as const;
 
   it("asks a free cook printing cards, signed in or out", () => {
     expect(offerBeforePrint(free)).toBe(true);
     expect(offerBeforePrint({ ...free, account: "signed_out" })).toBe(true);
   });
 
-  it("never asks Pro, a cookbook, or a print the Pro dialog is about to stop", () => {
+  it("never asks a paid plan, a cookbook, or a print the Pro dialog is about to stop", () => {
     expect(offerBeforePrint({ ...free, hasPro: true })).toBe(false);
     expect(offerBeforePrint({ ...free, cookbookMode: true })).toBe(false);
     expect(offerBeforePrint({ ...free, proLocked: true })).toBe(false);
+  });
+
+  it("lets the print through while the plan loads: a member not known yet reads as free", () => {
+    expect(offerBeforePrint({ ...free, planKnown: false })).toBe(false);
+    expect(offerBeforePrint({ ...free, planKnown: false, account: "signed_out" })).toBe(false);
   });
 
   it("lets the print through while the account is read, and once the account has seen it", () => {

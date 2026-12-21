@@ -34,21 +34,27 @@ export type AccountPromptSeen = "signed_out" | "reading" | "seen" | "unseen";
 /**
  * Whether pressing Print opens "Have more recipes to print?" instead of
  * printing. Decided inside the click, so nothing here may wait: an account
- * still being read lets the print through rather than holding it.
+ * still being read, or a plan not known yet, lets the print through rather
+ * than holding it. A Pro or Studio member whose plan hasn't loaded reads as
+ * free, and must never be sold Pro (lib/proStatusGate.ts).
  */
 export function offerBeforePrint({
   cookbookMode,
+  planKnown,
   hasPro,
   proLocked,
   account,
 }: {
   cookbookMode: boolean;
+  /** `proStatusKnown`: the account's plan has answered. */
+  planKnown: boolean;
+  /** On any paid plan, Pro or Studio. */
   hasPro: boolean;
   /** Print is about to raise the Pro dialog anyway. */
   proLocked: boolean;
   account: AccountPromptSeen;
 }): boolean {
-  if (cookbookMode || hasPro || proLocked) return false;
+  if (cookbookMode || !planKnown || hasPro || proLocked) return false;
   if (account === "reading" || account === "seen") return false;
   return shouldShowPostPrintDialog();
 }

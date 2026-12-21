@@ -16,6 +16,8 @@ import { NavItem } from "@/lib/usePrintSheets";
 import { User } from "firebase/auth";
 import { usePageDialogsStore, usePrintJobStore, usePrintOutputStore, useProjectMetaStore, useToastStore } from "@/app/print/state/stores";
 import { recordFinishedPrint } from "@/lib/soloPrintCount";
+import { proStatusKnown } from "@/lib/proStatusGate";
+import type { CustomerInfoLoadStatus } from "@/lib/proAccessFallback";
 
 /** Above this many pages a recipe-card deck keeps drawing only the pages near
     the reader, like a cookbook, instead of the whole deck up front. */
@@ -29,9 +31,20 @@ export interface PrintReadinessDeps {
   cookPilotUser: User | null;
   /** The toast's Change recipe (the page's `printDifferentRecipe`). */
   changeRecipe: () => void;
+  /** Whether the account's plan has answered (lib/proStatusGate), from these. */
+  cookPilotAuthReady: boolean;
+  customerInfoStatus: CustomerInfoLoadStatus;
+  profileSettledUid: string | null;
 }
 
-export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, changeRecipe }: PrintReadinessDeps) {
+export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, changeRecipe, cookPilotAuthReady, customerInfoStatus, profileSettledUid }: PrintReadinessDeps) {
+  // A paid member whose plan hasn't answered reads as free: never asked then.
+  const planKnown = proStatusKnown({
+    authReady: cookPilotAuthReady,
+    signedIn: Boolean(cookPilotUser),
+    liveStatus: customerInfoStatus,
+    profileSettled: Boolean(cookPilotUser) && profileSettledUid === cookPilotUser?.uid,
+  });
   // The after-print toast is delayed, and a homepage cookbook begins life as
   // cards while its project metadata is being built, so the render that
   // schedules it can still read `false`. Read the current mode when the
@@ -148,7 +161,7 @@ export function usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLa
    */
   function offerMoreBeforePrint(proLocked: boolean): boolean {
     const account = accountSeenRef.current;
-    if (!offerBeforePrint({ cookbookMode, hasPro: hasProRef.current, proLocked, account: account.seen })) return false;
+    if (!offerBeforePrint({ cookbookMode, planKnown, hasPro: hasProRef.current, proLocked, account: account.seen })) return false;
     void markPostPrintDialogShown(account.uid);
     setShowDonateDialog(true);
     return true;
