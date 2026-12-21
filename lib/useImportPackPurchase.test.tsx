@@ -2,7 +2,13 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { User } from "firebase/auth";
-import { importPackPending, PENDING_PACK_MS, useImportPackPurchase } from "@/lib/useImportPackPurchase";
+import {
+  forgetImportPackIntent,
+  importPackPending,
+  PENDING_PACK_MS,
+  takeImportPackIntent,
+  useImportPackPurchase,
+} from "@/lib/useImportPackPurchase";
 import { offersImportPack } from "@/lib/importPackProduct";
 import { IMPORT_LIMIT_TRIGGER } from "@/lib/proUpgradeCopy";
 
@@ -154,6 +160,29 @@ describe("buying an import pack", () => {
     await vi.waitFor(() => expect(second.onDone).toHaveBeenCalledTimes(1));
     expect(second.notify).toHaveBeenCalledTimes(1);
     expect(purchase).not.toHaveBeenCalled();
+  });
+
+  test("a phone's sign-in reloads the page: the press survives it, and closing the dialog drops it", async () => {
+    const first = setup(null);
+    act(() => first.hook.result.current.onBuy());
+    // The redirect: this page is gone, a new one loads signed in.
+    cleanup();
+    setup(user);
+    await vi.waitFor(() => expect(purchase).toHaveBeenCalledTimes(1));
+
+    cleanup();
+    vi.clearAllMocks();
+    const second = setup(null);
+    act(() => second.hook.result.current.onBuy());
+    forgetImportPackIntent();
+    cleanup();
+    setup(user);
+    await act(async () => undefined);
+    expect(purchase).not.toHaveBeenCalled();
+
+    // A stale press never starts a checkout.
+    window.localStorage.setItem("recipeprinter:import-pack-after-signin:v1", JSON.stringify({ at: 1_000 }));
+    expect(takeImportPackIntent(1_000 + 31 * 60_000)).toBe(false);
   });
 
   test("signed out, the account's imports are said only while signed out", () => {

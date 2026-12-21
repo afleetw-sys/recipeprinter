@@ -11,7 +11,7 @@ import { ProUpgradeCopy, type ProFreeWay } from "@/lib/proUpgradeCopy";
 import { Dispatch, SetStateAction, useCallback } from "react";
 import { ProBillingCycle } from "@/lib/proProduct";
 import { usePageDialogsStore, useToastStore } from "@/app/print/state/stores";
-import { useImportPackPurchase } from "@/lib/useImportPackPurchase";
+import { forgetImportPackIntent, useImportPackPurchase } from "@/lib/useImportPackPurchase";
 import { offersImportPack } from "@/lib/importPackProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import type { PaidPlan, UpgradeOffer } from "@/lib/upgradeOffer";
@@ -71,6 +71,7 @@ export function ProUpgradePane({ showProUpgradeDialog, proBusy, cookPilotUser, p
             // unrelated flow (e.g. pressing Save) would surprise-launch a
             // checkout for a plan the cook never actually committed to.
             forgetProUpgradeIntent();
+            forgetImportPackIntent();
             setShowProUpgradeDialog(false);
           }}
           onSignInRequired={handleProSignInRequired}

@@ -17,7 +17,7 @@ import { planOf } from "@/lib/access/plans";
 import { STUDIO_TRIGGERS, studioUpgradeCopy } from "@/lib/studioUpgradeCopy";
 import { isGeneralUpgradeTrigger, paywallOffer, upgradeOfferFor, type PaidPlan } from "@/lib/upgradeOffer";
 import { useProPurchase } from "@/lib/useProPurchase";
-import { useImportPackPurchase } from "@/lib/useImportPackPurchase";
+import { forgetImportPackIntent, useImportPackPurchase } from "@/lib/useImportPackPurchase";
 import { offersImportPack } from "@/lib/importPackProduct";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 
@@ -205,6 +205,7 @@ export function useStandaloneProUpgrade(
         // the stored intent, or signing in later for something unrelated
         // would launch a checkout for a plan nobody committed to.
         forgetProUpgradeIntent();
+        forgetImportPackIntent();
         setPendingCycle(null);
         setOpen(false);
       }}
