@@ -7,7 +7,6 @@ import { ChevronLeftIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { TemplateThumbnail } from "@/components/print/TemplateThumbnail";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
 import { MenuSelect } from "@/components/MenuSelect";
-import { fontStyle, ownFonts } from "@/lib/themeFonts";
 import { DEFAULT_RECIPE_PRINT_TEMPLATE } from "@/lib/printSettings";
 import { SegmentedControl } from "@/components/Controls";
 import { PrintSetupControls } from "@/components/print/PrintSetupControls";
@@ -222,7 +221,6 @@ export function PrintConfigPanel({
   }, [mobileDrawer]);
   const editingRecipe = tab === "layout" && scope === "recipe" && Boolean(recipeScope);
   const themeName = RECIPE_PRINT_TEMPLATE_OPTIONS.find((option) => option.id === template)?.label ?? "Theme";
-  const titleFontStyle = fontStyle(titleFont ?? ownFonts(template).title);
 
   const setupControls = (part: "print" | "photos") => (
     <PrintSetupControls
@@ -391,8 +389,7 @@ export function PrintConfigPanel({
           />
         ) : tab === "appearance" ? (
           <>
-            {/* The theme in use, drawn as itself: its page and its name in its
-                own title font, with Change at the right. */}
+            {/* The theme in use: its page and name, with Change at the right. */}
             <div className="recipe-config-section recipe-design-panel__theme">
               {/* The picture opens the library too; Change is the one control
                   a keyboard or screen reader needs. */}
@@ -405,9 +402,7 @@ export function PrintConfigPanel({
               >
                 <TemplateThumbnail template={template} />
               </button>
-              <span className="recipe-design-panel__theme-name" style={titleFontStyle}>
-                {themeName}
-              </span>
+              <span className="recipe-design-panel__theme-name">{themeName}</span>
               <button
                 type="button"
                 className="btn btn-secondary btn-compact recipe-design-panel__change-theme"

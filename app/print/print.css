@@ -15754,8 +15754,10 @@ button.rp-project-title:hover {
 
 /* Recipe design (components/print/PrintConfigPanel.tsx): the panel's title,
    Appearance / Layout tabs, then what Layout's changes apply to. Flat, hairlines only (docs/design-system.md). */
+/* The back arrow and Themes share one centre line: each keeps the title's
+   8px drop, so centring the row lines them up. */
 .recipe-design-panel__header {
-  align-items: flex-start;
+  align-items: center;
 }
 .recipe-design-panel__title {
   flex: 1 1 auto;
@@ -15765,7 +15767,7 @@ button.rp-project-title:hover {
 }
 .recipe-design-panel__header .recipe-config-panel__back {
   flex: none;
-  margin-top: 8px;
+  margin: 8px 0 0;
 }
 /* Layout's Apply to: one row, a label and a menu, so it reads as a setting
    rather than a second set of tabs. */
@@ -15790,18 +15792,13 @@ button.rp-project-title:hover {
   padding-top: 16px;
 }
 
-/* Appearance opens on the theme itself, on one line: its page, its name in
-   its own title font, and Change at the right, on a card of its own so the
-   theme reads as the thing everything under it belongs to. */
+/* Appearance opens on the theme itself, on one line: its page, its name and
+   Change at the right. */
 .recipe-config-section.recipe-design-panel__theme {
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px 10px 10px;
-  border: 1px solid var(--cp-line);
-  border-radius: 14px;
-  background: var(--cp-card);
 }
 .recipe-design-panel__theme-card {
   flex: none;
@@ -15825,9 +15822,9 @@ button.rp-project-title:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--cp-ink);
-  font-size: 1.15rem;
+  font-size: var(--cp-fs-small);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.3;
 }
 .recipe-design-panel__change-theme {
   flex: none;
