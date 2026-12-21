@@ -10343,13 +10343,15 @@ textarea.recipe-card__toc-title {
 
 /* On a recipe card the × goes by the line's type too (above). */
 .recipe-card .recipe-card__field-prompt .recipe-card__field-remove svg,
-.recipe-card .recipe-card__editable-line > .recipe-card__field-remove svg {
+.recipe-card .recipe-card__editable-line > .recipe-card__field-remove svg,
+.recipe-card [data-field-line] > .recipe-card__field-remove svg {
   flex: none;
   width: 0.9em;
   height: 0.9em;
 }
 .recipe-card .recipe-card__field-prompt .recipe-card__field-remove,
-.recipe-card .recipe-card__editable-line > .recipe-card__field-remove {
+.recipe-card .recipe-card__editable-line > .recipe-card__field-remove,
+.recipe-card [data-field-line] > .recipe-card__field-remove {
   width: 1.4em;
   height: 1.4em;
   margin: -0.2em 0;
@@ -10370,6 +10372,7 @@ textarea.recipe-card__toc-title {
   .recipe-card textarea:placeholder-shown,
   .recipe-card__headnote--empty,
   .recipe-card__label--empty,
+  .recipe-card__title--empty,
   .recipe-card__cover-field--empty,
   .recipe-card__opener-field--empty,
   .recipe-card__field-prompt {
@@ -10786,7 +10789,8 @@ textarea.recipe-card__toc-title {
 
 /* A removed heading, shown only while the reveal is on: the default, muted,
    which is what clicking it brings back. */
-.recipe-card__label--empty {
+.recipe-card__label--empty,
+.recipe-card__title--empty {
   opacity: 0.45;
   cursor: pointer;
 }
