@@ -99,10 +99,15 @@ import { gzipSync } from "node:zlib";
  * plan (lib/useImportPackPurchase, its checkout and pending state), the rebuilt Free plan card with
  * free and extra imports side by side, and the pack's thirteen local prices. Measured 284 on CI.
  * Plus 1 kB.
+ *
+ * /projects 284 -> 286 on 2026-12-21 for section-aware ingredient columns (PR 664): the column
+ * splitter (lib/recipeCardLayout splitIntoColumns, which /projects loads with the card) now keeps
+ * a recipe's sections together. Production measured 284.36 locally, 0.14 kB under rounding over;
+ * this adds 0.24 (284.60, 285 on CI). Plus 1 kB.
  */
 const BUDGETS_KB = {
   "/print/page": 510,
-  "/projects/page": 284,
+  "/projects/page": 286,
   "/page": 238,
   "/account/page": 285,
 };
