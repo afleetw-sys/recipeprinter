@@ -60,7 +60,6 @@ const FEATURES: Feature[] = [
   { kind: "book_design", tool: "chapters" },
   { kind: "book_design", tool: "layout" },
   { kind: "book_download" },
-  { kind: "collect_recipes" },
 ];
 
 const PLACES: { name: string; place: Place }[] = [
@@ -108,9 +107,6 @@ function before(account: { owned: Ownership; pro: boolean }, feature: Feature, p
     // The cookbook PDF route: the book's own unlock, nothing else.
     case "book_download":
       return bought;
-    // Didn't exist then, so nobody had it to lose (2026-12-20).
-    case "collect_recipes":
-      return false;
   }
 }
 
@@ -232,14 +228,13 @@ describe("Studio", () => {
       "in a book not bought": ["theme document", "size letter", "several_recipes", "large_book"],
       // Today's tools stay; imports count and the download takes Studio, a credit or a partner unlock.
       "in a book made before Studio": [...proFeatures.filter((feature) => feature !== "unlimited_imports"), ...design],
-      // A bought book works as if on Studio, Collect recipes included (2026-12-20).
-      "in a bought book": [...proFeatures, ...design, "book_download", "collect_recipes"],
+      "in a bought book": [...proFeatures, ...design, "book_download"],
     });
     expect(table(owns(["pro"]))).toEqual({
       "on cards": proFeatures,
       "in a book not bought": proFeatures,
       "in a book made before Studio": [...proFeatures, ...design],
-      "in a bought book": [...proFeatures, ...design, "book_download", "collect_recipes"],
+      "in a bought book": [...proFeatures, ...design, "book_download"],
     });
     // A legacy theme stays its owner's in a book as on cards.
     expect(canUse(owns([], ["heirloom"]), { kind: "theme", template: "heirloom" }, { kind: "book", bought: false })).toBe(true);
@@ -261,7 +256,6 @@ describe("Studio", () => {
       "book_design chapters: studio",
       "book_design layout: studio",
       "book_download: studio",
-      "collect_recipes: studio",
     ]);
     expect(plansOnSale().map((plan) => plan.id)).toEqual(["free", "pro", "studio"]);
     expect(Array.from(plansFromEntitlementIds(["studio", "pro"])).sort()).toEqual(["pro", "studio"]);

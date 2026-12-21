@@ -5,6 +5,9 @@ import {
   PRO_BENEFIT_BY_REASON,
   PRO_BENEFITS,
   UNLIMITED_IMPORTS_BENEFIT,
+  IMPORTS_FIRST_PRO_DIALOG_BENEFITS,
+  IMPORTS_FIRST_STUDIO_DIALOG_BENEFITS,
+  type ProDialogBenefit,
 } from "@/lib/planBenefits";
 import { IMAGE_IMPORTS_PER_HOUR_FREE, IMAGE_IMPORTS_PER_HOUR_PRO } from "@/lib/imageImportQuota";
 import {
@@ -420,6 +423,11 @@ export interface ProUpgradeCopy {
       Studio's "we'll remind you after you download" (Amelia, 2026-12-11).
       They're already downloading; the reminder itself still runs. */
   atDownload?: boolean;
+  /** The Pro-led dialog's three Pro benefits, when what opened it changes
+      which leads (the import limit: unlimited imports first). */
+  proBenefits?: readonly ProDialogBenefit[];
+  /** The same for Studio's list in that dialog. */
+  studioBenefits?: readonly ProDialogBenefit[];
   /** A book started before Studio, at its download: the dialog is two cards,
       buying this book once at `price` and Studio (lib/studioUpgradeCopy
       bookOrStudioCopy), with no picture. */
@@ -488,9 +496,10 @@ export function proUpgradeCopy(
       // An invitation, not "that's a lot": nobody should feel told off for
       // using the app (Amelia, 2026-11-16).
       title: "Import as many recipes as you like",
-      context: importUsage?.nextFreeAt
-        ? `Upgrade to keep importing. Your free imports reset ${formatImportReturnDate(importUsage.nextFreeAt)}.`
-        : `Upgrade to keep importing. You've used your ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.`,
+      // What happened, then when it comes back (Amelia, 2026-12-21).
+      context: `You've used all ${importUsage?.limit ?? FREE_IMPORTS_PER_WINDOW} free imports.${
+        importUsage?.nextFreeAt ? ` Your free imports reset ${formatImportReturnDate(importUsage.nextFreeAt)}.` : ""
+      }`,
       // What happened and when it comes back, nothing more: "you can still
       // edit…" and "Pro lets you keep importing" read as filler beside a
       // title and a list that already say it (Amelia, 2026-11-18).
@@ -502,6 +511,9 @@ export function proUpgradeCopy(
           : {}),
       benefits: PRO_BENEFITS,
       ...splitBenefits([], UNLIMITED_IMPORTS_BENEFIT),
+      // The problem they're solving leads the list (Amelia, 2026-12-21).
+      proBenefits: IMPORTS_FIRST_PRO_DIALOG_BENEFITS,
+      studioBenefits: IMPORTS_FIRST_STUDIO_DIALOG_BENEFITS,
       ctaLabel: "Get Pro",
       listHeading: ALSO_GET,
       images: [PRO_DIALOG_IMAGES.imports],

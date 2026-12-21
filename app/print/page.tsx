@@ -99,7 +99,7 @@ import { RailPane, useChapterEditing, useRailDragAndDrop, useRailKeyboard } from
 import { AddRecipePane, useAddFlow, useImportGates, useSavedRecipesSource } from "@/app/print/features/add";
 import { ImportLimitDialogs, ProUpgradePane, useArrivalPass, useBookPlace, useFreeWays, usePastBookMaker, useProCheckout, useProUpgrade, useStudioGate, StudioFieldGateProvider } from "@/app/print/features/upgrade";
 import { useOrganizeMode, useOrganizeReplace } from "@/app/print/features/organize";
-import { useCollect } from "@/app/print/features/collect";
+
 
 /** This section's own recipe photos, in item order, capped for a collage. Scopes
     the opener picker to the chapter (unlike the whole-book `coverPhotoCandidates`).
@@ -110,6 +110,9 @@ function sectionRecipeImages(section: Section, imageOf: (item: QueueItem) => str
     .filter((url): url is string => Boolean(url))
     .slice(0, 9);
 }
+
+
+
 
 /**
  * A deck carried here from an app that cannot print (see lib/printHandoff),
@@ -1132,8 +1135,7 @@ function PrintPage() {
   // in a cookbook there's nothing behind this trigger and it stays hidden.
   const hasPrintSettingsFields =
     !projectMeta.meta.cookbookMode && (hasRecipeBackSide || cardSize === "card-6x4");
-  const collect = useCollect({ access, cookbookMode, openUpgrade: openProUpgradeDialog }); // Collect recipes (app/print/features/collect)
-  const { signInIntro, renderProUpgradeButton, renderProjectCenter, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, currentPlan: planOf(owned), place, saleLive, openProUpgradeDialog, collectRecipes: collect.entry });
+  const { signInIntro, renderProUpgradeButton, renderProjectCenter, renderMoreMenu, renderPhoneSaveControl } = useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered: cookbookInstead.makeOffered, openPrintAsCards, openMakeCookbook: cookbookInstead.openMake, editHistory, currentPlan: planOf(owned), place, saleLive, openProUpgradeDialog });
 
 
   // "New cookbook" was chosen back in the library. Honour it here, on arrival —
@@ -1471,7 +1473,7 @@ function PrintPage() {
       </main>
     </>
 
-      {websitePhotosAsk}{collect.pane}<ImportLimitDialogs {...{ recipeChoiceAnchorPresent, recipeChoiceLimit, recipeChoiceCounts, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }} />
+      {websitePhotosAsk}<ImportLimitDialogs {...{ recipeChoiceAnchorPresent, recipeChoiceLimit, recipeChoiceCounts, showProUpgradeDialog, cookbookMode, cookbookPrice, cookbookOffer, cookbookFullPrice, cookbookPurchaseBusy, deckMobile, addChosen, purchaseCookbookAndContinue, openProUpgradeDialog, bookCapDialog, setBookCapDialog, setAddAfterBookBought }} />
       <PrintDialogs
         showDonateDialog={showDonateDialog}
         onCloseDonateDialog={() => setShowDonateDialog(false)}
@@ -1509,7 +1511,7 @@ function PrintPage() {
       />
       {cookbookInstead.dialogs}
       <CardsCookbookDialogs {...{ cookbookMode, printCardsOpen, setPrintCardsOpen, sections, printCardsInitialIds, printRecipesAsCards }} />
-      <AddRecipePane {...{ savedRecipesSource, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, sections, bookRoom, collectRecipes: collect.entry }} />
+      <AddRecipePane {...{ savedRecipesSource, armSwap, multiRecipeAddLocked, singleRecipeOnly, openProUpgradeDialog, addChapterTarget, sections, bookRoom }} />
       <FeedbackDialog
         open={showFeedbackDialog}
         onClose={() => setShowFeedbackDialog(false)}

@@ -109,8 +109,13 @@ export function useImportPackPurchase({
   onDone,
   notify,
   notifyError,
+  resumesAfterSignIn = true,
 }: {
   user: User | null;
+  /** Carries on a press made before signing in. Only the import limit
+      dialog, which asks for the sign-in: a page that is always signed in
+      (Settings) must never start a checkout pressed somewhere else. */
+  resumesAfterSignIn?: boolean;
   /** The door, for the purchase events (`import_limit`). */
   trigger: string;
   price: string;
@@ -187,7 +192,7 @@ export function useImportPackPurchase({
   // else checkout.
   useEffect(() => {
     if (!uid) return;
-    const pressed = takeImportPackIntent();
+    const pressed = resumesAfterSignIn && takeImportPackIntent();
     if (!wanted && !pressed) return;
     setWanted(false);
     void (async () => {
@@ -199,7 +204,7 @@ export function useImportPackPurchase({
       }
       void buy();
     })();
-  }, [wanted, uid, buy, onDone, notify]);
+  }, [wanted, uid, buy, onDone, notify, resumesAfterSignIn]);
 
   const onBuy = useCallback(() => {
     track("import_pack_clicked", { trigger, signedIn: Boolean(uid), onAccount: extra.onAccount });

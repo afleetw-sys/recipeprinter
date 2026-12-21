@@ -94,6 +94,7 @@ export function ProUpgradeDialog({
   ctaLabel = "Get Pro and continue",
   images = GENERIC_COPY.images,
   proBenefits = PRO_DIALOG_BENEFITS,
+  studioBenefits = STUDIO_DIALOG_BENEFITS,
   context,
   freeWay,
   onFreeWay,
@@ -132,6 +133,8 @@ export function ProUpgradeDialog({
   context?: string;
   /** Pro's benefits, each a name and one line. */
   proBenefits?: readonly ProDialogBenefit[];
+  /** Studio's list in the Pro-led dialog, when what opened it reorders it. */
+  studioBenefits?: readonly ProDialogBenefit[];
   /** The way to carry on without Pro (`proUpgradeCopy`): small text at the
       end of the body. Shown only with `onFreeWay`. */
   freeWay?: ProFreeWay;
@@ -470,7 +473,7 @@ export function ProUpgradeDialog({
         <>
           <button
             type="button"
-            className="btn btn-ghost btn-compact w-full"
+            className="btn btn-ghost btn-ghost--accent btn-compact w-full"
             disabled={busy || importPack.busy}
             onClick={() => {
               importPack.onBuy();
@@ -755,7 +758,7 @@ export function ProUpgradeDialog({
 
               {/* The picked plan's benefits: Studio's start with Pro's
                   (Amelia, 2026-12-19). */}
-              {benefitList(selectedPlan === "studio" ? STUDIO_DIALOG_BENEFITS : proBenefits)}
+              {benefitList(selectedPlan === "studio" ? studioBenefits : proBenefits)}
 
               {/* Pinned to the foot of the sheet on a phone, so the button is
                   always in reach (`.sheet__footer`). */}

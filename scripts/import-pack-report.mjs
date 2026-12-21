@@ -72,14 +72,14 @@ table(
   await Promise.all([windowRow("This window", days, 0), windowRow("Before", days * 2, days)]),
 );
 
-console.log("\n## From the dialog (app events, this window)\n");
-table(["Event", "Product", "People", "Events"], await hogql(`
-  select event, coalesce(toString(properties.product), ''), count(distinct person_id), count()
+console.log("\n## From the dialog and Settings (app events, this window)\n");
+table(["Event", "Where", "Product", "People", "Events"], await hogql(`
+  select event, coalesce(toString(properties.trigger), ''), coalesce(toString(properties.product), ''), count(distinct person_id), count()
   from events
   where timestamp > now() - interval ${days} day and ${NOT_INTERNAL}
     and (event in ('import_pack_clicked', 'import_pack_credited')
-      or (event like 'purchase_%' and properties.trigger = 'import_limit'))
-  group by 1, 2 order by 1, 2`));
+      or (event like 'purchase_%' and properties.trigger in ('import_limit', 'account_settings')))
+  group by 1, 2, 3 order by 1, 2, 3`));
 
 console.log("\n## Packs credited late or not seen landing (this window)\n");
 table(["Landed", "Events", "Median wait (ms)", "Slowest (ms)"], await hogql(`

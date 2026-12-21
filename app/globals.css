@@ -2150,6 +2150,20 @@
     color: var(--cp-error);
     background: color-mix(in srgb, var(--cp-error) 10%, transparent);
   }
+  /* A ghost that must read as something to press, not a caption: accent
+     text, as every link is (docs/color-roles.md, "cornflower acts"). The
+     import pack's line under Pro (Amelia, 2026-12-21: grey read as plain text). */
+  .btn-ghost--accent {
+    color: var(--cp-accent);
+    font-weight: 600;
+  }
+  /* Hover keeps the ghost's own grey ground (cornflower on a cornflower tint
+     falls under 4.5:1) and underlines, as a link does. */
+  .btn-ghost--accent:hover:not(:disabled) {
+    color: var(--cp-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 
   /* The icon-only button — dialog closes, rail and toolbar glyphs — in one
      shared style instead of a bordered circle in some modals and a plain ghost

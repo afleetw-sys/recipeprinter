@@ -9,7 +9,6 @@ import { rememberedRecipeAppsSource, rememberRecipeAppsSource, type RecipeAppsSo
 import { LogoMark } from "@/components/Logo";
 import { CookPilotImportSource, prewarmCookPilotImport } from "@/components/CookPilotRecipePicker";
 import { SavedRecipesSource, useSavedRecipesSource } from "@/components/import/SavedRecipesSource";
-import { useCollectRecipesEntry } from "@/components/import/CollectRecipesContext";
 import {
   PaprikaImportSource,
   readPaprikaExport,
@@ -34,7 +33,6 @@ import {
   InfoIcon,
   PaprikaLogoIcon,
   UploadIcon,
-  UsersIcon,
 } from "@/components/icons";
 import { track } from "@/lib/analytics";
 import { SplitOpenButton } from "@/components/import/SplitOpenButton";
@@ -490,8 +488,6 @@ export function RecipeAppsPanel({
   // /print's extras for the RecipePrinter tile (leave out the open project,
   // add straight into it). The tile itself needs only an account.
   const savedRecipes = useSavedRecipesSource();
-  // A cookbook's "Collect recipes", where the page can open it.
-  const collectRecipes = useCollectRecipesEntry();
   // A Paprika-only panel never reopens CookPilot because it was last open
   // elsewhere; it reopens the Paprika file only if one is still loaded.
   const [source, setSource] = useState<SourceId | null>(() =>
@@ -922,18 +918,6 @@ export function RecipeAppsPanel({
             icon={<LogoMark size={26} rounded={7} />}
             action="Choose recipes"
             onOpen={() => open("saved")}
-          />
-        )}
-        {/* Not an app: other people. A cookbook only, signed in or not (the
-            Studio upgrade asks for an account when it's needed). */}
-        {collectRecipes && (
-          <IntegrationCard
-            name="Collect recipes"
-            description="Send a link. Anyone can add a recipe, no account needed."
-            status={collectRecipes.waitingCount > 0 ? `${collectRecipes.waitingCount} new` : undefined}
-            icon={<UsersIcon size={22} />}
-            action={collectRecipes.waitingCount > 0 ? "See recipes" : "Collect recipes"}
-            onOpen={collectRecipes.open}
           />
         )}
         <IntegrationCard

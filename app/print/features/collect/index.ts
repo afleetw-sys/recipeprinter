@@ -1,1 +1,0 @@
-export { useCollect } from "./useCollect";

@@ -185,6 +185,26 @@ describe("buying an import pack", () => {
     expect(takeImportPackIntent(1_000 + 31 * 60_000)).toBe(false);
   });
 
+  test("Settings never starts a checkout pressed in the dialog, and leaves the press for the dialog", async () => {
+    const first = setup(null);
+    act(() => first.hook.result.current.onBuy());
+    cleanup();
+    renderHook(() =>
+      useImportPackPurchase({
+        user,
+        trigger: "account_settings",
+        price: "$2.99",
+        onDone: vi.fn(),
+        notify: vi.fn(),
+        notifyError: vi.fn(),
+        resumesAfterSignIn: false,
+      }),
+    );
+    await act(async () => undefined);
+    expect(purchase).not.toHaveBeenCalled();
+    expect(takeImportPackIntent()).toBe(true);
+  });
+
   test("signed out, the account's imports are said only while signed out", () => {
     meter.extra = { left: 0, onAccount: true };
     expect(setup(null).hook.result.current.onAccount).toBe(true);
