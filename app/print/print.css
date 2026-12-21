@@ -3787,31 +3787,29 @@
 .recipe-config-panel__note + .recipe-config-panel__scroll {
   padding-top: 10px;
 }
-/* Tabs as a text bar with an ink underline under the chosen one, sliding
-   between them (the shared thumb, drawn as a 2px line), over a hairline the
-   width of the panel. Lighter than a filled pill, and it reads as where you
-   are rather than as one more choice among the tiles below. Flat. */
+/* Tabs as one compact rounded pill switch, as wide as its labels: a soft
+   track, the chosen tab a filled pill inside it that slides between them
+   (the shared thumb). Flat: no border, no shadow, only the two fills. */
 .recipe-config-panel__tabs .segmented-control {
-  width: 100%;
+  width: auto;
+  align-self: flex-start;
   gap: 0;
-  padding: 0;
-  border-bottom: 1px solid var(--cp-line);
-  border-radius: 0;
-  background: transparent;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--cp-surface-strong);
 }
 .recipe-config-panel__tabs .segmented-control__thumb {
-  top: auto;
-  bottom: -1px;
-  height: 2px;
+  top: 4px;
+  bottom: 4px;
   border: 0;
-  border-radius: 2px;
-  background: var(--cp-ink);
+  border-radius: 999px;
+  background: var(--cp-card);
 }
 .recipe-config-panel__tabs .segmented-control__option {
-  flex: 1 1 0;
+  flex: none;
   justify-content: center;
-  padding: 10px 12px 12px;
-  border-radius: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
   font-size: var(--cp-fs-small);
 }
 .recipe-config-panel__tabs .segmented-control__option:not(.is-active) {
@@ -4526,15 +4524,12 @@ textarea.recipe-page-fields__input {
   line-height: 1.2;
 }
 .recipe-text-size__slider {
-  --thumb: 20px;
-  --track: 6px;
+  --thumb: 18px;
   position: relative;
   width: 100%;
-  padding: 4px 0;
+  padding: 4px 0 10px;
 }
 .recipe-text-size__slider input[type="range"] {
-  position: relative;
-  z-index: 1;
   display: block;
   width: 100%;
   height: var(--thumb);
@@ -4545,35 +4540,31 @@ textarea.recipe-page-fields__input {
   appearance: none;
 }
 .recipe-text-size__slider input[type="range"]::-webkit-slider-runnable-track {
-  height: var(--track);
+  height: 4px;
   border-radius: 999px;
   background: linear-gradient(
     to right,
     var(--cp-accent) var(--fill),
-    var(--cp-surface-strong) var(--fill)
+    var(--cp-line-strong) var(--fill)
   );
 }
 .recipe-text-size__slider input[type="range"]::-moz-range-track {
-  height: var(--track);
+  height: 4px;
   border-radius: 999px;
-  background: var(--cp-surface-strong);
+  background: var(--cp-line-strong);
 }
 .recipe-text-size__slider input[type="range"]::-moz-range-progress {
-  height: var(--track);
+  height: 4px;
   border-radius: 999px;
   background: var(--cp-accent);
 }
-/* A solid accent knob in a ring of the panel's own colour, so it stands off
-   the filled track without a shadow. */
 .recipe-text-size__slider input[type="range"]::-webkit-slider-thumb {
   width: var(--thumb);
   height: var(--thumb);
-  margin-top: calc((var(--track) - var(--thumb)) / 2);
-  box-sizing: border-box;
-  border: 4px solid var(--cp-card);
+  margin-top: calc((4px - var(--thumb)) / 2);
+  border: 2px solid var(--cp-accent);
   border-radius: 50%;
-  background: var(--cp-accent);
-  box-shadow: 0 0 0 1px var(--cp-line-strong);
+  background: var(--cp-card);
   -webkit-appearance: none;
   appearance: none;
   transition: transform 120ms ease;
@@ -4582,10 +4573,9 @@ textarea.recipe-page-fields__input {
   width: var(--thumb);
   height: var(--thumb);
   box-sizing: border-box;
-  border: 4px solid var(--cp-card);
+  border: 2px solid var(--cp-accent);
   border-radius: 50%;
-  background: var(--cp-accent);
-  box-shadow: 0 0 0 1px var(--cp-line-strong);
+  background: var(--cp-card);
 }
 .recipe-text-size__slider input[type="range"]:active::-webkit-slider-thumb {
   transform: scale(1.1);
@@ -4595,30 +4585,25 @@ textarea.recipe-page-fields__input {
   outline-offset: 4px;
   border-radius: 999px;
 }
-/* A notch in the track at each step, where the handle stops: light on the
-   filled part, darker past the handle. */
+/* A mark under each step, centred where the handle stops. */
 .recipe-text-size__ticks {
   position: absolute;
-  z-index: 2;
-  top: calc(4px + var(--thumb) / 2 - 1.5px);
   right: calc(var(--thumb) / 2);
+  bottom: 0;
   left: calc(var(--thumb) / 2);
   display: flex;
   justify-content: space-between;
   pointer-events: none;
 }
 .recipe-text-size__ticks span {
-  width: 3px;
-  height: 3px;
-  margin: 0 -1.5px;
+  width: 4px;
+  height: 4px;
+  margin: 0 -2px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--cp-card) 75%, transparent);
+  background: var(--cp-line-strong);
 }
 .recipe-text-size__ticks span.is-selected {
-  visibility: hidden;
-}
-.recipe-text-size__ticks span.is-selected ~ span {
-  background: var(--cp-line-strong);
+  background: var(--cp-accent);
 }
 /* Customize theme's accent swatches: round, a hairline round each so a pale
    one still reads on the panel, and the shared selected ring on the chosen
