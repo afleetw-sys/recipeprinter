@@ -4791,6 +4791,7 @@ textarea.recipe-page-fields__input {
 .recipe-toast .recipe-toast__icon {
   display: grid;
   flex: 0 0 auto;
+  color: var(--cp-done);
 }
 
 /* The X: a bare glyph, no outline (Amelia, 2026-12-19). Its tap area grows

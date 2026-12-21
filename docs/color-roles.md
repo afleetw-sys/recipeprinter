@@ -28,7 +28,7 @@ the button is the thing you press. Getting that backwards is what made the
 protect bar's action read as part of the notice rather than as the way out of
 it.
 
-## The two reserved semantics
+## The reserved semantics
 
 Some meanings the five-colour palette simply doesn't carry. Those get their own
 colour rather than borrowing an accent, and each means exactly one thing:
@@ -37,6 +37,7 @@ colour rather than borrowing an accent, and each means exactly one thing:
 |---|---|---|
 | `--cp-error` | a true red | something failed |
 | `--cp-premium` | gold | this costs money |
+| `--cp-done` | green | something finished (a check, never a fill or a word) |
 
 This is the normal shape in mature systems — Primer reserves a distinct hue for
 "attention" and another for "done"; Polaris badges take a status tone rather
@@ -56,7 +57,7 @@ defeated.
 
 If you only remember one line: **cornflower for what you press, clay for
 everything else worth looking at, gold for what costs money, red for what
-broke, neutral for what's already settled.**
+broke, green for what just finished, neutral for what's already settled.**
 
 ## What clay physically cannot do
 

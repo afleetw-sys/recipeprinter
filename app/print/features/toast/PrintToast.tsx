@@ -21,8 +21,8 @@ export function PrintToast() {
           aria-live={toastTone === "error" ? "assertive" : "polite"}
         >
           {toastTone === "done" && (
-            /* Clay, not a colour of its own: it informs (docs/color-roles.md). */
-            <span className="recipe-toast__icon glyph-warm" aria-hidden="true">
+            /* Green: done (docs/color-roles.md). */
+            <span className="recipe-toast__icon" aria-hidden="true">
               <CheckCircleIcon size={ICON_SIZE.md} />
             </span>
           )}
