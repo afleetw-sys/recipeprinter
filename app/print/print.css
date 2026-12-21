@@ -3792,7 +3792,7 @@
    shadow. The chosen word in ink, the other in the soft ink. */
 .recipe-config-panel__tabs .segmented-control {
   width: auto;
-  gap: 4px;
+  gap: 2px;
   padding: 0;
   border-radius: 0;
   background: transparent;
@@ -3807,7 +3807,7 @@
 .recipe-config-panel__tabs .segmented-control__option {
   flex: none;
   justify-content: center;
-  padding: 7px 12px;
+  padding: 6px 10px;
   border-radius: var(--cp-radius-sm);
   font-size: var(--cp-fs-small);
   font-weight: 600;
@@ -15894,11 +15894,16 @@ button.rp-project-title:hover {
 .recipe-config-section.recipe-design-panel__theme {
   padding-bottom: 8px;
 }
+/* The same size and case as the Theme label above it, in ink rather than
+   the soft ink, so it heads the settings under it without outranking the
+   theme. */
 .recipe-design-panel__customize-title {
   margin: 0;
   color: var(--cp-ink);
-  font-size: var(--cp-fs-small);
-  font-weight: 800;
+  font-size: var(--cp-fs-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 /* Section headings as rows, a name beside its field, the way Fonts sets out
