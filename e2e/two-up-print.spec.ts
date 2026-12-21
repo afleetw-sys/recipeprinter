@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { firestoreRunning, grantPro, returningUser, signIn } from "./account";
+import { openThemes, pickTheme } from "./workspace";
 
 /**
  * Two 4x6 cards on a Letter sheet get cut out, and a duplex printer never puts
@@ -126,6 +127,7 @@ test("two cards on a sheet carry every theme's edge past the cut line, front and
   await page.goto("/print");
   await expect(page.locator("#recipe-page-deck .recipe-card").first()).toBeVisible({ timeout: 60_000 });
 
+  await openThemes(page);
   // The seasonal themes sit behind their own toggle.
   const seasonal = page.getByRole("button", { name: /seasonal/i }).filter({ visible: true });
   if (await seasonal.count()) await seasonal.first().click();
@@ -138,7 +140,7 @@ test("two cards on a sheet carry every theme's edge past the cut line, front and
   const missing: string[] = [];
   for (const theme of themes) {
     await page.emulateMedia({ media: "screen" });
-    await page.locator(`.recipe-template-option--${theme}`).filter({ visible: true }).first().click();
+    await pickTheme(page, theme);
     await expect(page.locator(`#recipe-page-deck .recipe-template--${theme}`).first()).toBeVisible();
     await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
     await expect(page.locator(".rp-twoup__page--back .recipe-card").first()).toBeAttached();

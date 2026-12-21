@@ -18,13 +18,14 @@ import type {
 import { uid } from "@/lib/ids";
 import { placementWithPhotoMode, sectionWithSlotPhoto } from "@/lib/photoChoices";
 import { normalizePageLooks, withElementStyle, type ElementStyle, type PageLooks } from "@/lib/pageLooks";
+import { withoutElementSizes } from "@/lib/pageLookRules";
 import {
   normalizeFieldSwitches,
   withFieldShown,
   type FieldSwitchId,
   type FieldSwitches,
 } from "@/lib/recipeFields";
-import { normalizeBookHeadings, type BookHeadings } from "@/lib/recipeHeadings";
+import { normalizeBookHeadings, withBookHeading, type BookHeadings, type RecipeHeadingKind } from "@/lib/recipeHeadings";
 import { sessionStore } from "@/lib/storage";
 import { META_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
 import { noteWorkingCopyStored } from "@/lib/workingBase";
@@ -1114,6 +1115,27 @@ export function useProjectMetaState() {
     [update],
   );
 
+  /** One page's own text sizes off, so it follows the book's again; a
+      photo's crop on it stays (Recipe design's "Reset this recipe"). */
+  const clearPageSizes = useCallback(
+    (page: string) => {
+      update((current) => {
+        const pageLooks = withoutElementSizes(current.pageLooks, page);
+        return pageLooks === current.pageLooks ? current : { ...current, pageLooks };
+      });
+    },
+    [update],
+  );
+
+  /** The book's own word for one heading on every recipe (Recipe design's
+      Layout); the default or nothing goes back to each recipe's language. */
+  const setBookHeading = useCallback(
+    (kind: RecipeHeadingKind, typed: string) => {
+      update((current) => ({ ...current, recipeHeadings: withBookHeading(current.recipeHeadings, kind, typed) }));
+    },
+    [update],
+  );
+
   const setTocKicker = useCallback(
     (value: string | undefined) => {
       // "" is kept: a cleared label isn't printed. Unset prints the default.
@@ -1499,6 +1521,8 @@ export function useProjectMetaState() {
     setElementStyle,
     setFieldShown,
     clearPageLook,
+    clearPageSizes,
+    setBookHeading,
     setRailSortMode,
     setLastImportSource,
     setTocTitle,

@@ -34,6 +34,17 @@ import type { CoverConfig, SlotPhotoMode, BookPageContent, Section, QueueItem } 
 import { NavItem } from "@/lib/usePrintSheets";
 import { PhotoCrop } from "@/components/PhotoCropEditor";
 import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
+import { BookHeadingFields, RecipeDesignScope } from "@/components/print/RecipeDesignScope";
+import {
+  FOLLOW_BOOK_LINK,
+  FOLLOW_BOOK_PHOTO,
+  hasRecipeOverrides,
+  RECIPE_HEADING_KINDS,
+  recipeOverrides,
+  recipeWithBookHeadings,
+} from "@/lib/book/recipeDesign";
+import { recipePageAddress } from "@/lib/pageLooks";
+import { DEFAULT_RECIPE_HEADINGS, recipeCardWords, storedRecipeHeading } from "@/lib/recipeHeadings";
 
 export interface ConfigPanelSectionsDeps {
   twoPerSheetOffered: boolean;
@@ -547,5 +558,117 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
     );
   }
 
-  return { renderPrintSettingsFields, renderPageSettings };
+  /**
+   * Recipe design's Layout for the selected recipe alone (This recipe), or
+   * null when there is no recipe selected or only one recipe, where the
+   * book's settings already are its own. Written through the same setters as
+   * the page's toolbar and Page settings, so the two can't disagree.
+   */
+  function renderRecipeDesign(proMarked: boolean) {
+    const page = activeNavItem;
+    if (page?.kind !== "recipe") return null;
+    const recipeItems = items?.filter(isRecipeEntry) ?? [];
+    if (recipeItems.length < 2) return null;
+    const recipeItem = items?.find((item) => item.id === page.recipeId && item.recipe);
+    const recipe = recipeItem?.recipe;
+    if (!recipeItem || !recipe) return null;
+    const id = recipeItem.id;
+    const placement = projectMeta.meta.itemPlacements?.[id];
+    const overrides = recipeOverrides(id, recipe, placement, projectMeta.meta.pageLooks);
+    const bookHeadings = projectMeta.meta.recipeHeadings;
+    const words = recipeCardWords(recipe.language);
+    const bookName = cookbookMode ? "the cookbook" : "all cards";
+    const resetPhoto = () => projectMeta.setItemPlacement(id, FOLLOW_BOOK_PHOTO);
+    const resetLink = () => projectMeta.setItemPlacement(id, FOLLOW_BOOK_LINK);
+    const resetSizes = () => projectMeta.clearPageSizes(recipePageAddress(id));
+    const resetHeadings = () => queue.updateRecipe(id, recipeWithBookHeadings(recipe));
+    const photoMode = photoModeFor(id);
+    return {
+      title: recipe.title?.trim() || "Untitled recipe",
+      customized: hasRecipeOverrides(overrides),
+      content: (
+        <RecipeDesignScope
+          bookName={bookName}
+          photo={
+            cookbookMode
+              ? {
+                  value: photoChoiceFor(id),
+                  options: RECIPE_LOOKS,
+                  onChange: (choice) => setRecipePhotoChoice(id, choice as PhotoChoice),
+                  changed: overrides.photo,
+                  onReset: resetPhoto,
+                  action:
+                    photoMode === "none" ? null : (
+                      <button type="button" className="btn btn-secondary btn-compact" onClick={() => { const key = photoDialogKey(page, () => coverSideFromNavItem(page)); if (key) openPhotoDialog(key); }}>
+                        {bookImageOf(recipeItem) ? "Change photo" : "Add photo"}
+                      </button>
+                    ),
+                }
+              : null
+          }
+          link={
+            recipe.sourceUrl
+              ? {
+                  checked: recipeLinkOn(showSourceUrl, true, placement),
+                  // Choosing what the book does drops the override.
+                  onChange: (shown) => projectMeta.setItemPlacement(id, { showSourceUrl: shown === showSourceUrl ? undefined : shown }),
+                  changed: overrides.link,
+                  onReset: resetLink,
+                }
+              : null
+          }
+          sizes={{
+            pageLooks: projectMeta.meta.pageLooks,
+            address: recipePageAddress(id),
+            setSize: (part, size) => projectMeta.setElementStyle(recipePageAddress(id), part, { partScale: size, textSize: undefined }),
+            changed: overrides.sizes.length > 0,
+            onReset: resetSizes,
+            proMarked,
+          }}
+          headings={{
+            fields: RECIPE_HEADING_KINDS.map((kind) => ({
+              kind,
+              label: DEFAULT_RECIPE_HEADINGS[kind],
+              // A removed heading reads as removed; emptying the field here
+              // follows the book again (removing stays on the page).
+              value: recipe[kind] ?? "",
+              placeholder: recipe[kind] === "" ? "Removed" : (bookHeadings?.[kind] ?? words[kind]),
+              onCommit: (typed: string) =>
+                queue.updateRecipe(id, {
+                  ...recipe,
+                  [kind]: typed.trim() ? storedRecipeHeading(kind, typed, recipe.language, bookHeadings) : undefined,
+                }),
+            })),
+            changed: overrides.headings.length > 0,
+            onReset: resetHeadings,
+          }}
+          customized={hasRecipeOverrides(overrides)}
+          onResetAll={() => {
+            resetPhoto();
+            resetLink();
+            resetSizes();
+            resetHeadings();
+          }}
+        />
+      ),
+    };
+  }
+
+  /** Recipe design's Layout, All recipes: the book's own section headings. */
+  function renderBookHeadings() {
+    const bookHeadings = projectMeta.meta.recipeHeadings;
+    return (
+      <BookHeadingFields
+        fields={RECIPE_HEADING_KINDS.map((kind) => ({
+          kind,
+          label: DEFAULT_RECIPE_HEADINGS[kind],
+          value: bookHeadings?.[kind] ?? "",
+          placeholder: DEFAULT_RECIPE_HEADINGS[kind],
+          onCommit: (typed: string) => projectMeta.setBookHeading(kind, typed),
+        }))}
+      />
+    );
+  }
+
+  return { renderPrintSettingsFields, renderPageSettings, renderRecipeDesign, renderBookHeadings };
 }

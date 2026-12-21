@@ -86,6 +86,12 @@ export function ThemeCustomizePanel({
   onBack,
   partSizes,
   setPartSize,
+  section,
+  layoutExtras,
+  layoutCustomized = customized,
+  appearanceCustomized = customized,
+  onResetLayout = onReset,
+  onResetAppearance = onReset,
 }: {
   cookbook: boolean;
   /** A free account on recipe cards: crown everything but each default. */
@@ -137,7 +143,19 @@ export function ThemeCustomizePanel({
       and its setter. Absent = no Fine-tune sizes section. */
   partSizes?: PageLooks;
   setPartSize?: (address: string, part: string, size: number | undefined) => void;
+  /** Recipe design (components/print/PrintConfigPanel.tsx): only one half,
+      under that panel's own header and tabs. Absent: both, under this view's
+      own header, as Customize theme was. */
+  section?: "appearance" | "layout";
+  /** More of the book's layout, after the sizes: its Photos and headings. */
+  layoutExtras?: ReactNode;
+  layoutCustomized?: boolean;
+  appearanceCustomized?: boolean;
+  onResetLayout?: () => void;
+  onResetAppearance?: () => void;
 }) {
+  const showAppearance = section !== "layout";
+  const showLayout = section !== "appearance";
   const photoLabel = cookbook ? "Recipe photo size" : "Photo size";
   // Art that takes turns does so by chapter in a book (every recipe in a
   // chapter shares one) and by recipe on cards (`styleIndex` in
@@ -145,7 +163,7 @@ export function ThemeCustomizePanel({
   const alternating = cookbook ? "Alternating by chapter" : "Alternating by recipe";
   return (
     <div className="recipe-config-section recipe-config-section--customize">
-      <div className="recipe-customize__header">
+      {!section && <div className="recipe-customize__header">
         <button type="button" className="recipe-customize__back" onClick={onBack} aria-label="Back to themes">
           <ChevronLeftIcon size={ICON_SIZE.sm} />
           Themes
@@ -154,8 +172,9 @@ export function ThemeCustomizePanel({
           Customize theme
           {proMarked && <ProBadge variant="inline" label={false} tooltip="Customizing a theme is Pro" />}
         </h3>
-      </div>
+      </div>}
 
+      {showAppearance && <>
       {THEME_PALETTES[template] && (
         <SwatchControl
           label="Accent color"
@@ -209,8 +228,6 @@ export function ThemeCustomizePanel({
         />
       </div>}
 
-      <LayoutControl value={recipeLayout} onChange={setRecipeLayout} autoLayout={autoLayout} proMarked={proMarked && recipeLayout !== "auto"} />
-
       <FontControl
         template={template}
         titleFont={titleFont}
@@ -220,7 +237,9 @@ export function ThemeCustomizePanel({
         previewFont={previewFont}
         proMarked={proMarked}
       />
+      </>}
 
+      {showLayout && <>
       {/* One Size for the whole page: text, photo and art together
           (Amelia, 2026-12-10). Moving it starts over: every size fine-tuned
           below goes back to Default, and text, photo and art each sit the
@@ -279,22 +298,53 @@ export function ThemeCustomizePanel({
         )}
       </FineTuneSizes>
 
+      <LayoutControl value={recipeLayout} onChange={setRecipeLayout} autoLayout={autoLayout} proMarked={proMarked && recipeLayout !== "auto"} />
+
+      {layoutExtras}
+      </>}
+
       {/* Pinned to the panel's foot, under whatever scrolls above it. A
           theme as it ships has nothing to reset, so the foot just says so. */}
       <div className="recipe-customize__foot">
-        {customized ? (
-          <button type="button" className="btn-ghost btn-compact recipe-customize__reset" onClick={onReset}>
-            <UndoIcon size={ICON_SIZE.sm} />
-            Reset to theme defaults
-          </button>
+        {!section ? (
+          <ResetFoot customized={customized} onReset={onReset} resetLabel="Reset to theme defaults" defaultsLabel="Using theme defaults" />
+        ) : section === "appearance" ? (
+          <ResetFoot
+            customized={appearanceCustomized}
+            onReset={onResetAppearance}
+            resetLabel="Reset theme colors and fonts"
+            defaultsLabel="Using the theme's colors and fonts"
+          />
         ) : (
-          <p className="recipe-customize__defaults">
-            <CheckIcon size={ICON_SIZE.sm} />
-            Using theme defaults
-          </p>
+          <ResetFoot customized={layoutCustomized} onReset={onResetLayout} resetLabel="Reset layout" defaultsLabel="Using the default layout" />
         )}
       </div>
     </div>
+  );
+}
+
+/** A view's way back to its defaults, or a line saying it is at them. */
+function ResetFoot({
+  customized,
+  onReset,
+  resetLabel,
+  defaultsLabel,
+}: {
+  customized: boolean;
+  onReset: () => void;
+  resetLabel: string;
+  defaultsLabel: string;
+}) {
+  return customized ? (
+    <button type="button" className="btn-ghost btn-compact recipe-customize__reset" onClick={onReset}>
+      <UndoIcon size={ICON_SIZE.sm} />
+      {resetLabel}
+    </button>
+  ) : (
+    <p className="recipe-customize__defaults">
+      <CheckIcon size={ICON_SIZE.sm} />
+      {defaultsLabel}
+    </p>
   );
 }
 
@@ -566,6 +616,13 @@ const REPEATED_PARTS: Array<{
   FOOT_PART("folio", "Page numbers"),
   FOOT_PART("runhead", "Chapter names in the footer"),
 ];
+
+/** A recipe page's parts, as Fine-tune sizes names them: Recipe design's
+    This recipe sizes the same parts on one recipe (RecipeDesignScope). */
+export const RECIPE_PARTS = REPEATED_PARTS.filter((part) => part.address === RECIPES_ADDRESS).map(({ element, label }) => ({
+  element,
+  label,
+}));
 
 /**
  * Fine-tune sizes: a size for one part of every recipe at once (all the steps, all

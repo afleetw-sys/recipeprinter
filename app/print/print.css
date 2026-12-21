@@ -15360,6 +15360,11 @@ button.rp-project-title:hover {
   --recipe-bg: #fff !important;
   background: #fff !important;
 }
+/* Recipe design's card for the current theme, the same way. */
+.recipe-design-panel__theme-card.recipe-background-off .recipe-card {
+  --recipe-bg: #fff !important;
+  background: #fff !important;
+}
 
 /* The Pages sheet's first row is the top bar's row (MobilePagesPanel sets its
    height to the bar's): "Pages" on the left of the page count, which stays
@@ -15744,5 +15749,174 @@ button.rp-project-title:hover {
 @media print {
   .recipe-print-opening {
     display: none;
+  }
+}
+
+/* Recipe design (components/print/PrintConfigPanel.tsx): the panel's title
+   with Change theme on the right, Appearance / Layout tabs, then what Layout's
+   changes apply to. Flat, hairlines only (docs/design-system.md). */
+.recipe-design-panel__header {
+  align-items: flex-start;
+}
+.recipe-design-panel__title {
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 0;
+}
+/* Level with the title, and clear of the collapse button pinned in the
+   panel's top-right corner. */
+.recipe-design-panel__change-theme {
+  flex: none;
+  margin: 8px 44px 0 0;
+  white-space: nowrap;
+}
+.recipe-design-panel__header .recipe-config-panel__back {
+  flex: none;
+  margin-top: 8px;
+}
+.recipe-design-panel__scope {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 8px 0;
+}
+.recipe-design-panel__scope .segmented-control {
+  width: 100%;
+}
+.recipe-design-panel__scope .segmented-control__option {
+  flex: 1 1 0;
+  justify-content: center;
+}
+.recipe-design-panel__scope-note {
+  margin: 0;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  line-height: 1.4;
+}
+.recipe-design-panel__scope-note strong {
+  color: var(--cp-ink);
+  font-weight: 700;
+}
+.recipe-design-panel__scope + .recipe-config-panel__scroll {
+  padding-top: 16px;
+}
+
+/* Appearance opens on the theme itself: its card and name, a tap away from
+   the library. */
+.recipe-design-panel__theme {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.recipe-design-panel__theme-card {
+  flex: none;
+  display: block;
+  width: 88px;
+  padding: 0;
+  border: 1px solid var(--cp-line);
+  border-radius: 12px;
+  background: var(--cp-card);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 150ms ease;
+}
+.recipe-design-panel__theme-card:hover {
+  border-color: var(--cp-line-strong);
+}
+.recipe-design-panel__theme-card:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: var(--cp-focus-ring-offset);
+}
+.recipe-design-panel__theme-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.recipe-design-panel__theme-name {
+  color: var(--cp-ink);
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+/* How it prints, apart from how it looks: under a hairline. */
+.recipe-design-panel__print {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--cp-line);
+}
+.recipe-design-panel__print-title {
+  margin: 0;
+  color: var(--cp-ink);
+  font-weight: 800;
+  font-size: var(--cp-fs-small);
+}
+
+/* This recipe: each choice says when it is the recipe's own, with a way back
+   to the book's beside it. */
+.recipe-design-scope {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.recipe-design-scope__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+.recipe-design-scope__changed {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+}
+.recipe-design-scope__follow {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cp-accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.recipe-design-headings__hint {
+  margin: 4px 0 8px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  line-height: 1.4;
+}
+
+@media screen and (max-width: 820px) and (pointer: fine), screen and (max-width: 820px) and (pointer: none), screen and (pointer: coarse) and (max-width: 819.98px), screen and (pointer: coarse) and (max-device-width: 999px), screen and (pointer: coarse) and (max-device-height: 999px) {
+  /* The phone's sheet: title, Change theme and close on one row; no
+     collapse button to keep clear of. */
+  .recipe-design-panel__header {
+    align-items: center;
+  }
+  .recipe-design-panel__title,
+  .recipe-design-panel__change-theme,
+  .recipe-design-panel__header .recipe-config-panel__back {
+    margin-top: 0;
+  }
+  .recipe-design-panel__change-theme {
+    margin-right: 0;
+    min-height: 44px;
+  }
+  .recipe-design-scope__follow {
+    min-height: 44px;
+  }
+  .recipe-design-panel__tabs .segmented-control__option,
+  .recipe-design-panel__scope .segmented-control__option {
+    min-height: 44px;
   }
 }

@@ -125,14 +125,33 @@ export async function startCookbook(
   return { uid, email, projectId };
 }
 
-/** The settings panel's Book settings, where the themes are. A cookbook's panel
-    opens on them; with the Page tab hidden (PAGE_SETTINGS_TAB_ENABLED) there
-    are no tabs at all, and a test that visited Page has to come back. */
+/** Recipe design's Appearance tab, for every recipe (the panel's book-wide
+    settings). */
 export async function showBookSettings(page: Page) {
-  await expect(page.getByRole("complementary", { name: "Recipe print settings" })).toBeVisible();
-  const book = page.getByRole("button", { name: "Book", exact: true });
-  if ((await book.count()) === 0) return;
-  if ((await book.getAttribute("aria-pressed")) !== "true") await book.click();
+  await expect(page.getByRole("complementary", { name: "Recipe design" })).toBeVisible();
+  const back = page.getByRole("button", { name: "Back to recipe design" }).filter({ visible: true });
+  if ((await back.count()) > 0) await back.first().click();
+  const appearance = page.getByRole("button", { name: "Appearance", exact: true }).filter({ visible: true });
+  if ((await appearance.count()) > 0 && (await appearance.first().getAttribute("aria-pressed")) !== "true") {
+    await appearance.first().click();
+  }
+}
+
+/** Recipe design's theme library (Change theme), where every theme's tile
+    is. A pick comes back to the design, so call this before each one. */
+export async function openThemes(page: Page) {
+  const change = page.getByRole("button", { name: "Change theme" }).filter({ visible: true });
+  if ((await change.count()) > 0) await change.first().click();
+  await expect(page.locator(".recipe-template-option").filter({ visible: true }).first()).toBeVisible();
+}
+
+/** Picks a theme from the library. */
+export async function pickTheme(page: Page, theme: string) {
+  await openThemes(page);
+  const option = page.locator(`.recipe-template-option--${theme}`).filter({ visible: true });
+  // The seasonal themes sit behind their own toggle.
+  if ((await option.count()) === 0) await page.getByRole("button", { name: /seasonal themes/i }).filter({ visible: true }).first().click();
+  await option.first().click();
 }
 
 /** The page the deck is showing, where its editable fields are. */

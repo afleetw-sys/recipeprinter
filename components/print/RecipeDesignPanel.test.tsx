@@ -1,0 +1,165 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { createRef, type ComponentProps } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PrintConfigPanel } from "@/components/print/PrintConfigPanel";
+import { accessFor, OWNS_NOTHING } from "@/lib/access/plans";
+
+/* Recipe design (2026-12-21): one panel, Appearance and Layout, the theme
+ * library a step away behind Change theme, and Layout saying whose recipes
+ * a change applies to. */
+
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
+afterEach(cleanup);
+
+type Props = ComponentProps<typeof PrintConfigPanel>;
+
+function renderPanel(overrides: Partial<Props> = {}) {
+  const props: Props = {
+    configPanelRef: createRef(),
+    mobileDrawer: null,
+    setMobileDrawer: vi.fn(),
+    cookbookMode: true,
+    cardSize: "letter",
+    setCardSize: vi.fn(),
+    fontScale: 1,
+    setFontScale: vi.fn(),
+    pictureSizes: { photoScale: 1, setPhotoScale: vi.fn(), artScale: 1, setArtScale: vi.fn() },
+    accent: null,
+    setAccent: vi.fn(),
+    posterColor: null,
+    setPosterColor: vi.fn(),
+    utensil: null,
+    setUtensil: vi.fn(),
+    recipeLayout: "auto",
+    setRecipeLayout: vi.fn(),
+    autoLayout: { kind: "none" },
+    background: true,
+    setBackground: vi.fn(),
+    titleFont: null,
+    setTitleFont: vi.fn(),
+    textFont: null,
+    setTextFont: vi.fn(),
+    designResets: { layoutCustomized: true, appearanceCustomized: true, resetLayout: vi.fn(), resetAppearance: vi.fn() },
+    recipeScope: null,
+    layoutExtras: <div data-testid="book-headings" />,
+    customizeProMarked: false,
+    themeBackgroundShown: () => true,
+    photosShown: true,
+    anyRecipeHasImage: true,
+    anyRecipeHasSourceUrl: false,
+    bookPhotoStyle: "card",
+    applyBookPhotoStyle: vi.fn(),
+    showPhoto: true,
+    setShowPhoto: vi.fn(),
+    showSourceUrl: true,
+    setShowSourceUrl: vi.fn(),
+    template: "bistro",
+    setTemplate: vi.fn(),
+    access: accessFor(OWNS_NOTHING, { kind: "book", grandfathered: true } as never),
+    setToastMessage: vi.fn(),
+    hasPrintSettingsFields: false,
+    cardSettingsFields: null,
+    ...overrides,
+  };
+  render(<PrintConfigPanel {...props} />);
+  return props;
+}
+
+const tab = (name: string) => screen.getByRole("button", { name, exact: true });
+
+describe("Recipe design panel", () => {
+  it("shows the selected theme and its own settings, not the whole library", () => {
+    renderPanel();
+    expect(screen.getByRole("heading", { name: /recipe design/i })).toBeTruthy();
+    expect(screen.getByText("Bistro")).toBeTruthy();
+    expect(document.querySelectorAll(".recipe-template-option")).toHaveLength(0);
+    expect(screen.getByRole("checkbox", { name: /background color/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Titles font/i })).toBeTruthy();
+    // Layout's choices wait under their own tab.
+    expect(screen.queryByRole("radiogroup", { name: "Layout" })).toBeNull();
+  });
+
+  it("opens the library from Change theme, goes back, and returns to the theme's settings after a pick", () => {
+    const props = renderPanel();
+    fireEvent.click(tab("Layout"));
+    fireEvent.click(screen.getByRole("button", { name: "Change theme" }));
+    expect(document.querySelectorAll(".recipe-template-option").length).toBeGreaterThan(5);
+    expect(screen.getByRole("heading", { name: "Themes" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to recipe design" }));
+    expect(document.querySelectorAll(".recipe-template-option")).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Change theme" }));
+    fireEvent.click(document.querySelector(".recipe-template-option--garden")!);
+    expect(props.setTemplate).toHaveBeenCalledWith("garden");
+    // Back on the design, on Appearance, and the phone's sheet stays open.
+    expect(document.querySelectorAll(".recipe-template-option")).toHaveLength(0);
+    expect(tab("Appearance").getAttribute("aria-pressed")).toBe("true");
+    expect(props.setMobileDrawer).not.toHaveBeenCalled();
+  });
+
+  it("opens the library from the theme's own card too", () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: /Theme: Bistro/ }));
+    expect(document.querySelectorAll(".recipe-template-option").length).toBeGreaterThan(5);
+  });
+
+  it("keeps the layout under Layout: sizes, Auto / Side by side / Stacked, photos and headings", () => {
+    renderPanel();
+    fireEvent.click(tab("Layout"));
+    expect(screen.getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Photos" })).toBeTruthy();
+    expect(screen.getByTestId("book-headings")).toBeTruthy();
+    expect(screen.queryByRole("checkbox", { name: /background color/i })).toBeNull();
+  });
+
+  it("resets each tab's choices and only those", () => {
+    const props = renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: /reset theme colors and fonts/i }));
+    expect(props.designResets.resetAppearance).toHaveBeenCalledTimes(1);
+    expect(props.designResets.resetLayout).not.toHaveBeenCalled();
+    fireEvent.click(tab("Layout"));
+    fireEvent.click(screen.getByRole("button", { name: /reset layout/i }));
+    expect(props.designResets.resetLayout).toHaveBeenCalledTimes(1);
+    expect(props.designResets.resetAppearance).toHaveBeenCalledTimes(1);
+  });
+
+  it("says whose recipes Layout changes, and edits one recipe only when asked", () => {
+    renderPanel({
+      recipeScope: { title: "Pea Soup", customized: true, content: <div data-testid="pea-soup-only" /> },
+    });
+    fireEvent.click(tab("Layout"));
+    expect(screen.getByText(/Changes apply to every recipe/)).toBeTruthy();
+    // The recipe's own changes stay, and the panel says so.
+    expect(screen.getByText(/keeps its own changes/)).toBeTruthy();
+    expect(screen.queryByTestId("pea-soup-only")).toBeNull();
+
+    fireEvent.click(tab("This recipe"));
+    expect(screen.getByTestId("pea-soup-only")).toBeTruthy();
+    expect(screen.getByText(/only\. Everything else follows the cookbook/)).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Layout" })).toBeNull();
+
+    fireEvent.click(tab("All recipes"));
+    expect(screen.getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
+  });
+
+  it("offers no recipe scope without a recipe to scope to", () => {
+    renderPanel();
+    fireEvent.click(tab("Layout"));
+    expect(screen.queryByRole("button", { name: "This recipe" })).toBeNull();
+    expect(screen.getByText("Changes apply to every recipe.")).toBeTruthy();
+  });
+
+  it("keeps a card's size and card settings apart from the design, under Print", () => {
+    renderPanel({ cookbookMode: false });
+    expect(screen.getByRole("heading", { name: "Print" })).toBeTruthy();
+    fireEvent.click(tab("Layout"));
+    expect(screen.getByRole("heading", { name: "Print" })).toBeTruthy();
+  });
+});

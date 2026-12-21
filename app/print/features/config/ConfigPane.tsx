@@ -6,11 +6,10 @@
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
 import { useMemo, type JSX } from "react";
-import { PAGE_SETTINGS_TAB_ENABLED } from "./pageSettingsTab";
 import { PrintConfigPanel } from "@/components/print/PrintConfigPanel";
 import { REPEATED_PART_ADDRESSES } from "@/lib/pageLooks";
 import { legacyPartSizeWrites } from "@/lib/pageLookRules";
-import { isCustomized, lookFor, showsBackground } from "@/lib/themeLooks";
+import { isAppearanceCustomized, isLayoutCustomized, lookFor, showsBackground } from "@/lib/themeLooks";
 import { autoLayoutOutcome, layoutChoiceOf } from "@/lib/recipeLayoutChoice";
 import type { PageSheet } from "@/lib/usePrintSheets";
 import { RecipePrintTemplate } from "@/types/recipe";
@@ -52,12 +51,14 @@ export interface ConfigPaneProps {
   hasPrintSettingsFields: boolean;
   renderPrintSettingsFields: () => JSX.Element;
   websitePhotosField: JSX.Element | null;
-  renderPageSettings: () => JSX.Element | null;
+  /** Recipe design's This recipe and the book's headings (useConfigPanelSections). */
+  renderRecipeDesign: (proMarked: boolean) => { title: string; customized: boolean; content: JSX.Element } | null;
+  renderBookHeadings: () => JSX.Element;
 }
 
-export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderPageSettings }: ConfigPaneProps) {
+export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderRecipeDesign, renderBookHeadings }: ConfigPaneProps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { cardSize, setCardSize, setFontScale, setPhotoScale, setArtScale, setAccent, setPosterColor, setUtensil, setRecipeLayout, themeLooks, setBackground, setTitleFont, setTextFont, themeLook, resetThemeLook, showPhoto, showSourceUrl, template } = useBookSettingsStore();
+  const { cardSize, setCardSize, setFontScale, setPhotoScale, setArtScale, setAccent, setPosterColor, setUtensil, setRecipeLayout, themeLooks, setBackground, setTitleFont, setTextFont, themeLook, resetLayout, resetAppearance, showPhoto, showSourceUrl, template } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
   const { setToastMessage } = useToastStore();
   const autoLayout = useMemo(() => autoLayoutOutcome(sheets), [sheets]);
@@ -68,7 +69,7 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
         <button
           type="button"
           className="recipe-mobile-settings-backdrop no-print"
-          aria-label="Close print settings"
+          aria-label="Close recipe design"
           onClick={() => setMobileDrawer(null)}
         />
       )}
@@ -107,14 +108,20 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
         textFont={textFont}
         setTextFont={setTextFont}
         previewFont={previewFont}
-        themeCustomized={
-          isCustomized(themeLook) ||
-          REPEATED_PART_ADDRESSES.some((address) => Boolean(projectMeta.meta.pageLooks?.[address]))
-        }
-        resetThemeLook={() => {
-          resetThemeLook();
-          for (const address of REPEATED_PART_ADDRESSES) projectMeta.clearPageLook(address);
+        designResets={{
+          // The sizes every repeated part has are the book's layout too.
+          layoutCustomized:
+            isLayoutCustomized(themeLook) ||
+            REPEATED_PART_ADDRESSES.some((address) => Boolean(projectMeta.meta.pageLooks?.[address])),
+          appearanceCustomized: isAppearanceCustomized(themeLook),
+          resetLayout: () => {
+            resetLayout();
+            for (const address of REPEATED_PART_ADDRESSES) projectMeta.clearPageLook(address);
+          },
+          resetAppearance,
         }}
+        recipeScope={renderRecipeDesign(!access.can({ kind: "customize" }))}
+        layoutExtras={renderBookHeadings()}
         partSizes={projectMeta.meta.pageLooks}
         setPartSize={(address, part, size) => projectMeta.setElementStyle(address, part, { partScale: size, textSize: undefined })}
         customizeProMarked={!access.can({ kind: "customize" })}
@@ -138,9 +145,6 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
         hasPrintSettingsFields={hasPrintSettingsFields}
         cardSettingsFields={renderPrintSettingsFields()}
         websitePhotosField={websitePhotosField}
-        /* The Page tab is hidden for now: people found the Book/Page split
-           confusing. Restore by passing `renderPageSettings()` in a cookbook. */
-        pageSettings={PAGE_SETTINGS_TAB_ENABLED && cookbookMode ? renderPageSettings() : undefined}
       />
     </>
   );

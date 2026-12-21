@@ -138,14 +138,14 @@ test("a phone offers a page's own settings only when the desktop panel does", as
 });
 
 /**
- * A phone sets text size in one place, Customize theme, as a desktop does.
+ * A phone sets text size in one place, Recipe design's Layout, as a desktop does.
  * When text size moved under Customize the phone kept its own Text size tile
  * on recipe cards, and a cookbook's Every recipe sheet kept a slider too, so
  * there were two. Every tile on the bar is tapped, for cards and for a book.
  *
  * Books opened from session storage: no import, nothing billed.
  */
-test("a phone shows text size only under Customize theme, for cards and cookbooks", async ({ page }) => {
+test("a phone shows text size only under Recipe design's Layout, for cards and cookbooks", async ({ page }) => {
   const textSize = page
     .locator('.recipe-config-section--text-size, [role="menu"][aria-label="Text size"]')
     .filter({ visible: true });
@@ -194,8 +194,8 @@ test("a phone shows text size only under Customize theme, for cards and cookbook
     }
     expect(showing, cookbook ? "cookbook" : "cards").toEqual([]);
 
-    await page.locator(".recipe-mobile-toolbar__btn", { hasText: "Themes" }).click();
-    await page.locator(".recipe-template-customize").filter({ visible: true }).click();
+    await page.locator(".recipe-mobile-toolbar__btn", { hasText: "Design" }).click();
+    await page.getByRole("button", { name: "Layout", exact: true }).filter({ visible: true }).click();
     await expect(textSize).toHaveCount(1);
     await page.keyboard.press("Escape");
   }

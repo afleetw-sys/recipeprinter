@@ -164,7 +164,8 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
           <span className="recipe-mobile-toolbar__btn-icon">
             <TemplateIcon size={ICON_SIZE.lg} />
           </span>
-          Themes
+          {/* Recipe design: Appearance, Layout and the theme library. */}
+          Design
         </button>
         {/* What every recipe in the book carries: its link and its photo
             layout, one sheet, as the desktop panel's "Every recipe" group

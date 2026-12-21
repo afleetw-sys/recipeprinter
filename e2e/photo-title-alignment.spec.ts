@@ -1,5 +1,5 @@
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough, deckSettled } from "./workspace";
+import { closeCookbookWalkthrough, deckSettled, pickTheme } from "./workspace";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "../lib/printTemplates";
 
 /**
@@ -74,12 +74,7 @@ test("a title beside a photo starts at the same height with or without a source 
 
   const failures: string[] = [];
   for (const { id: theme } of RECIPE_PRINT_TEMPLATE_OPTIONS) {
-    const option = page
-      .locator(`.recipe-template-option--${theme}`)
-      .filter({ visible: true });
-    if ((await option.count()) === 0)
-      await page.getByRole("button", { name: /seasonal themes/i }).click();
-    await option.first().click();
+    await pickTheme(page, theme);
     await deckSettled(page);
 
     const cards = page.locator(

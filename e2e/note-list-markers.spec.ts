@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { deckSettled } from "./workspace";
+import { deckSettled, pickTheme } from "./workspace";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "../lib/printTemplates";
 
 /**
@@ -65,9 +65,7 @@ test("a note's bullets and numbers match the theme's ingredients and steps", asy
 
   const failures: string[] = [];
   for (const { id: theme } of RECIPE_PRINT_TEMPLATE_OPTIONS) {
-    const option = page.locator(`.recipe-template-option--${theme}`).filter({ visible: true });
-    if ((await option.count()) === 0) await page.getByRole("button", { name: /seasonal themes/i }).click();
-    await option.first().click();
+    await pickTheme(page, theme);
     await deckSettled(page);
 
     const card = (title: string) => `.recipe-page-canvas .recipe-template--${theme}:has(.recipe-card__title:text-is("${title}"))`;

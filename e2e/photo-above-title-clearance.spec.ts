@@ -1,5 +1,5 @@
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough, deckSettled, bookStartedBeforeStudio } from "./workspace";
+import { closeCookbookWalkthrough, deckSettled, bookStartedBeforeStudio, pickTheme } from "./workspace";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "../lib/printTemplates";
 
 // About the design tools themselves, on a book that keeps them free.
@@ -67,9 +67,7 @@ test("with the photo above the recipe, the title clears the photo on every theme
 
   const failures: string[] = [];
   for (const { id: theme } of RECIPE_PRINT_TEMPLATE_OPTIONS) {
-    const option = page.locator(`.recipe-template-option--${theme}`).filter({ visible: true });
-    if ((await option.count()) === 0) await page.getByRole("button", { name: /seasonal themes/i }).click();
-    await option.first().click();
+    await pickTheme(page, theme);
     await deckSettled(page);
 
     const card = page

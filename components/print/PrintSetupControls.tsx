@@ -44,6 +44,10 @@ interface PrintSetupControlsProps {
   /** Cut lines / two-sided, pre-rendered by the page — see
       `renderPrintSettingsFields`. */
   cardSettingsFields: ReactNode;
+  /** Recipe design splits these: "print" is the card Size and Card settings
+      (how it prints, kept apart from the design), "photos" is Photos (the
+      recipes' layout, under Layout). Absent: both. */
+  part?: "print" | "photos";
 }
 
 /**
@@ -70,12 +74,15 @@ export function PrintSetupControls({
   setShowSourceUrl,
   hasPrintSettingsFields,
   cardSettingsFields,
+  part,
 }: PrintSetupControlsProps) {
+  const showPrint = part !== "photos";
+  const showPhotos = part !== "print";
   return (
     <>
       {/* Print format is a recipe-card concept only. A cookbook is always
           bound letter pages, so this control is hidden in cookbook mode. */}
-      {!cookbookMode && (
+      {showPrint && !cookbookMode && (
         <div className="recipe-config-section recipe-config-section--size">
           <span className="recipe-config-label">Size</span>
           <PrintFormatToggle
@@ -103,7 +110,7 @@ export function PrintSetupControls({
           Full Page can still need its back-side toggle, and hiding the
           section only because Card isn't selected would have taken that
           away. */}
-      {!cookbookMode && hasPrintSettingsFields && (
+      {showPrint && !cookbookMode && hasPrintSettingsFields && (
         <CheckboxGroup
           label="Card settings"
           className="recipe-config-section recipe-config-section--card-settings"
@@ -122,7 +129,7 @@ export function PrintSetupControls({
           back later on its own — which reads as a control that was removed,
           not one that is waiting. It also has to be settable BEFORE the photos
           arrive, since it is what every photo added afterwards inherits. */}
-      {cookbookMode && (
+      {showPhotos && cookbookMode && (
         <div className="recipe-config-section recipe-config-section--photos">
           {/* No book-wide Description switch. Imports no longer bring a
               website's description (see `withoutWebsiteDescription` in
@@ -188,7 +195,7 @@ export function PrintSetupControls({
           their photos is the same Photos choice a cookbook has, None or In
           card. With one card possible, that card's own photo picker is the
           setting, so this waits until there can be more. */}
-      {!cookbookMode && access.can({ kind: "several_recipes" }) && anyRecipeHasImage && (
+      {showPhotos && !cookbookMode && access.can({ kind: "several_recipes" }) && anyRecipeHasImage && (
         <CardPhotosTiles
           showPhoto={bookPhotoStyle === null ? null : bookPhotoStyle === "card"}
           setShowPhoto={(value) => setShowPhoto(value)}
