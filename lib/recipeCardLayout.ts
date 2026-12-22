@@ -1,6 +1,6 @@
 import { formatOvenTemp } from "@/lib/ovenTemp";
 import { formatRecipeTime } from "@/lib/time";
-import { recipeLabel, type RecipeLabelKind } from "@/lib/recipeHeadings";
+import { recipeLabel, type BookWords, type RecipeLabelKind } from "@/lib/recipeHeadings";
 import { printableSourceUrl } from "@/lib/sourceUrl";
 import { stripRichText } from "@/lib/richText";
 import { isWriteIn, WRITE_IN, type RecipeFieldId } from "@/lib/recipeFields";
@@ -292,15 +292,15 @@ export function factOven(recipe: Recipe): string {
   return isWriteIn(recipe.ovenTemp) ? WRITE_IN : formatOvenTemp(recipe.ovenTemp);
 }
 
-export function metaParts(recipe: Recipe): Array<{ label?: string; value: string }> {
+export function metaParts(recipe: Recipe, book?: BookWords): Array<{ label?: string; value: string }> {
   const bits: Array<{ label?: string; value: string }> = [];
   // A write-in time has no label of its own on a card, so it is left out.
   const time = factTime(recipe).trim();
   if (time) bits.push({ value: time });
   const serves = recipe.servings ?? recipe.yield;
-  if (serves) bits.push({ label: recipeLabel(recipe, "servings") || undefined, value: String(serves) });
+  if (serves) bits.push({ label: recipeLabel(recipe, "servings", book) || undefined, value: String(serves) });
   const oven = factOven(recipe);
-  if (oven) bits.push({ label: recipeLabel(recipe, "oven") || undefined, value: oven });
+  if (oven) bits.push({ label: recipeLabel(recipe, "oven", book) || undefined, value: oven });
   return bits;
 }
 

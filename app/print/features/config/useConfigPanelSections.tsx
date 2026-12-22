@@ -34,7 +34,7 @@ import type { CoverConfig, SlotPhotoMode, BookPageContent, Section, QueueItem } 
 import { NavItem } from "@/lib/usePrintSheets";
 import { PhotoCrop } from "@/components/PhotoCropEditor";
 import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
-import { BookHeadingFields, RecipeDesignScope } from "@/components/print/RecipeDesignScope";
+import { BookHeadingFields, BookWordFields, RecipeDesignScope } from "@/components/print/RecipeDesignScope";
 import {
   FOLLOW_BOOK_LINK,
   FOLLOW_BOOK_PHOTO,
@@ -44,7 +44,7 @@ import {
   recipeWithBookHeadings,
 } from "@/lib/book/recipeDesign";
 import { recipePageAddress } from "@/lib/pageLooks";
-import { DEFAULT_RECIPE_HEADINGS, recipeCardWords, storedRecipeHeading } from "@/lib/recipeHeadings";
+import { DEFAULT_PRINTED_WORDS, DEFAULT_RECIPE_HEADINGS, PRINTED_WORD_KINDS, recipeCardWords, storedRecipeHeading } from "@/lib/recipeHeadings";
 
 export interface ConfigPanelSectionsDeps {
   twoPerSheetOffered: boolean;
@@ -654,19 +654,40 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
     };
   }
 
-  /** Recipe design's Layout, All recipes: the book's own section headings. */
+  /** Recipe design's Layout, All recipes: the book's own section headings,
+      then its other printed words. */
   function renderBookHeadings() {
     const bookHeadings = projectMeta.meta.recipeHeadings;
+    const bookWords = projectMeta.meta.printedWords;
+    // A cookbook runs on to the next page, cards on to their back; the
+    // contents page's "continued" is a cookbook's too.
+    const wordKinds = PRINTED_WORD_KINDS.filter((kind) => kind !== (cookbookMode ? "onBack" : "nextPage"));
     return (
-      <BookHeadingFields
-        fields={RECIPE_HEADING_KINDS.map((kind) => ({
-          kind,
-          label: DEFAULT_RECIPE_HEADINGS[kind],
-          value: bookHeadings?.[kind] ?? "",
-          placeholder: DEFAULT_RECIPE_HEADINGS[kind],
-          onCommit: (typed: string) => projectMeta.setBookHeading(kind, typed),
-        }))}
-      />
+      <>
+        <BookHeadingFields
+          fields={RECIPE_HEADING_KINDS.map((kind) => ({
+            kind,
+            label: DEFAULT_RECIPE_HEADINGS[kind],
+            value: bookHeadings?.[kind] ?? "",
+            placeholder: DEFAULT_RECIPE_HEADINGS[kind],
+            onCommit: (typed: string) => projectMeta.setBookHeading(kind, typed),
+          }))}
+        />
+        <BookWordFields
+          fields={wordKinds.map((kind) => {
+            const word = DEFAULT_PRINTED_WORDS[kind];
+            return {
+              kind,
+              label: word.charAt(0).toLocaleUpperCase() + word.slice(1),
+              value: bookWords?.[kind] ?? "",
+              placeholder: word,
+              hidden: bookWords?.[kind] === "",
+              onCommit: (typed: string) => projectMeta.setBookWord(kind, typed),
+              onShownChange: (shown: boolean) => projectMeta.setBookWordShown(kind, shown),
+            };
+          })}
+        />
+      </>
     );
   }
 

@@ -16228,3 +16228,41 @@ button.rp-project-title:hover {
     height: 44px;
   }
 }
+
+/* Recipe design's Printed words (components/print/RecipeDesignScope.tsx
+   BookWordFields): Section headings' rows, with an eye at the end of each
+   that hides the word from every recipe. */
+.recipe-design-words__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.recipe-design-words__row > .recipe-page-fields__row {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.recipe-design-panel .recipe-design-words .recipe-page-fields__input {
+  width: 54%;
+}
+.recipe-design-words__eye {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  min-width: 0;
+  min-height: 0;
+  color: var(--cp-ink-soft);
+}
+.recipe-design-words__eye.is-hidden {
+  color: var(--cp-ink);
+}
+@media screen and (max-width: 820px) {
+  /* Small to look at, a 44px tap area. */
+  .recipe-design-words__eye {
+    position: relative;
+  }
+  .recipe-design-words__eye::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+  }
+}

@@ -18,7 +18,7 @@ import { bookRecipeImage } from "@/lib/bookPhotos";
 import { normalizePageLooks } from "@/lib/pageLookRules";
 import type { PhotoStyle } from "@/lib/project";
 import { normalizeFieldSwitches, type FieldSwitches } from "@/lib/recipeFields";
-import { normalizeBookHeadings, type BookHeadings } from "@/lib/recipeHeadings";
+import { normalizeBookHeadings, normalizeBookWords, type BookHeadings, type BookWords } from "@/lib/recipeHeadings";
 import { isPrintCardSize, isRecipePrintTemplate } from "@/lib/printSettings";
 import { lookFor, normalizeThemeLooks, showsBackground, type ResolvedThemeLook, type ThemeLooks } from "@/lib/themeLooks";
 import type { PageLooks } from "@/types/recipe";
@@ -47,6 +47,7 @@ export interface RenderSettings {
   websitePhotos?: boolean;
   fieldSwitches?: unknown;
   recipeHeadings?: unknown;
+  printedWords?: unknown;
   pageLooks?: unknown;
   quietTheme?: boolean;
   tableOfContents?: boolean;
@@ -66,6 +67,8 @@ export interface RenderContext {
   fieldSwitches: FieldSwitches | undefined;
   /** The book's own section headings (lib/recipeHeadings.ts). */
   recipeHeadings: BookHeadings | undefined;
+  /** The book's own printed words (lib/recipeHeadings.ts `BookWords`). */
+  printedWords: BookWords | undefined;
   pageLooks: PageLooks | undefined;
   /** The book-wide Photos choice; "card" outside a cookbook. */
   photoStyle: PhotoStyle;
@@ -111,6 +114,7 @@ export function renderContext(
     quiet: cookbookMode && Boolean(settings.quietTheme),
     fieldSwitches: normalizeFieldSwitches(settings.fieldSwitches),
     recipeHeadings: normalizeBookHeadings(settings.recipeHeadings),
+    printedWords: normalizeBookWords(settings.printedWords),
     pageLooks: normalizePageLooks(settings.pageLooks),
     photoStyle,
     defaultFullPage: cookbookMode && photoStyle === "full",
@@ -146,6 +150,7 @@ export function renderSettingsFromSaved(settings: PrintProjectSettings): RenderS
     websitePhotos: settings.websitePhotos,
     fieldSwitches: settings.fieldSwitches,
     recipeHeadings: settings.recipeHeadings,
+    printedWords: settings.printedWords,
     pageLooks: settings.pageLooks,
     quietTheme: settings.quietTheme,
     tableOfContents: settings.tableOfContents,

@@ -1352,7 +1352,7 @@ function PrintPage() {
     activeRecipeItem,
     resetKey: String(activeNavIndex),
     keepEditingRef,
-    includeDescription: showDescription, bookHeadings: projectMeta.meta.recipeHeadings,
+    includeDescription: showDescription, bookHeadings: projectMeta.meta.recipeHeadings, bookWords: projectMeta.meta.printedWords,
     onLinesDeleted: reportLinesDeleted,
     // Pro already prints without the line, so there's nothing to click.
     onRemoveBranding: brandHidden ? undefined : () => openProUpgradeDialog(REMOVE_BRANDING_TRIGGER),
@@ -1418,7 +1418,7 @@ function PrintPage() {
 
   return (
     <ThemeArtProvider value={themeArt}><StudioFieldGateProvider value={studioGate.gate}>
-    <RecipeFieldsProvider value={fieldSwitches} headings={projectMeta.meta.recipeHeadings}>
+    <RecipeFieldsProvider value={fieldSwitches} headings={projectMeta.meta.recipeHeadings} words={projectMeta.meta.printedWords}>
     <QuietThemeProvider quiet={render.quiet}>
     <BookUploadsProvider photos={projectMeta.meta.uploadedPhotos ?? NO_UPLOADS} onAdd={projectMeta.addUploadedPhotos}>
     <div

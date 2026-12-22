@@ -2,13 +2,13 @@
 
 import type { ReactNode } from "react";
 import { Checkbox, SelectTile } from "@/components/Controls";
-import { ICON_SIZE, UndoIcon } from "@/components/icons";
+import { EyeIcon, EyeOffIcon, ICON_SIZE, UndoIcon } from "@/components/icons";
 import { LookPreview, PageTextField, type LookOption } from "@/components/print/PageSettings";
 import { RECIPE_PARTS } from "@/components/print/ThemeCustomizePanel";
 import { SizeDropdown } from "@/components/print/TextFieldToolbar";
 import { StudioCrown } from "@/components/print/StudioFieldGate";
 import { ownPageElements, RECIPES_ADDRESS, type PageLooks } from "@/lib/pageLooks";
-import type { RecipeHeadingKind } from "@/lib/recipeHeadings";
+import type { PrintedWordKind, RecipeHeadingKind } from "@/lib/recipeHeadings";
 
 /**
  * Recipe design's Layout for one recipe: the same choices as All recipes,
@@ -198,6 +198,59 @@ export function BookHeadingFields({
             key={field.kind}
             field={{ id: `book-${field.kind}`, label: field.label, value: field.value, placeholder: field.placeholder, onCommit: field.onCommit }}
           />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Recipe design's Layout, All recipes: the other words every recipe prints,
+ * "on back", "continued", "Serves"... (lib/recipeHeadings.ts `BookWords`).
+ * Each is reworded in its field, or hidden with the eye at its end: nothing
+ * printed is forced (Amelia, 2026-12-21). An empty field prints the default,
+ * translated where the card translates it; typing into a hidden word shows it
+ * again as typed.
+ */
+export function BookWordFields({
+  fields,
+}: {
+  fields: Array<{
+    kind: PrintedWordKind;
+    label: string;
+    value: string;
+    placeholder: string;
+    hidden: boolean;
+    onCommit: (value: string) => void;
+    onShownChange: (shown: boolean) => void;
+  }>;
+}) {
+  return (
+    <div className="recipe-config-section recipe-design-headings recipe-design-words">
+      <span className="recipe-config-label">Printed words</span>
+      <div className="recipe-page-fields">
+        {fields.map((field) => (
+          <div key={field.kind} className="recipe-design-words__row">
+            <PageTextField
+              field={{
+                id: `book-word-${field.kind}`,
+                label: field.label,
+                value: field.value,
+                placeholder: field.hidden ? "Hidden" : field.placeholder,
+                onCommit: field.onCommit,
+              }}
+            />
+            <button
+              type="button"
+              className={`icon-button icon-button--bare recipe-design-words__eye${field.hidden ? " is-hidden" : ""}`}
+              aria-label={field.hidden ? `Show ${field.label}` : `Hide ${field.label}`}
+              title={field.hidden ? "Show" : "Hide"}
+              aria-pressed={field.hidden}
+              onClick={() => field.onShownChange(field.hidden)}
+            >
+              {field.hidden ? <EyeOffIcon size={ICON_SIZE.sm} /> : <EyeIcon size={ICON_SIZE.sm} />}
+            </button>
+          </div>
         ))}
       </div>
     </div>

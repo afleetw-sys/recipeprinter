@@ -25,7 +25,7 @@ import {
   type FieldSwitchId,
   type FieldSwitches,
 } from "@/lib/recipeFields";
-import { normalizeBookHeadings, withBookHeading, type BookHeadings, type RecipeHeadingKind } from "@/lib/recipeHeadings";
+import { normalizeBookHeadings, normalizeBookWords, withBookHeading, withBookWord, withBookWordShown, type BookHeadings, type BookWords, type PrintedWordKind, type RecipeHeadingKind } from "@/lib/recipeHeadings";
 import { sessionStore } from "@/lib/storage";
 import { META_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
 import { noteWorkingCopyStored } from "@/lib/workingBase";
@@ -196,6 +196,8 @@ export interface ProjectMeta {
   fieldSwitches?: FieldSwitches;
   /** See `PrintProjectSettings.recipeHeadings` and lib/recipeHeadings.ts. */
   recipeHeadings?: BookHeadings;
+  /** See `PrintProjectSettings.printedWords` and lib/recipeHeadings.ts. */
+  printedWords?: BookWords;
   /** Whether the cookbook renders a table-of-contents page. */
   tableOfContents?: boolean;
   /** Editable TOC heading text (the entries themselves are derived from the
@@ -459,6 +461,7 @@ export function normalizeProjectMeta(value: unknown): ProjectMeta {
     pageLooks: normalizePageLooks(raw.pageLooks),
     fieldSwitches: normalizeFieldSwitches(raw.fieldSwitches),
     recipeHeadings: normalizeBookHeadings(raw.recipeHeadings),
+    printedWords: normalizeBookWords(raw.printedWords),
     uploadedPhotos: cleanUploadedPhotos(raw.uploadedPhotos),
     sections: settled
       ? sections
@@ -1135,6 +1138,21 @@ export function useProjectMetaState() {
     },
     [update],
   );
+  /** The book's own printed word ("on back", "Serves"...) on every recipe;
+      the default or nothing goes back to the default. */
+  const setBookWord = useCallback(
+    (kind: PrintedWordKind, typed: string) => {
+      update((current) => ({ ...current, printedWords: withBookWord(current.printedWords, kind, typed) }));
+    },
+    [update],
+  );
+  /** One printed word removed from every recipe, or brought back. */
+  const setBookWordShown = useCallback(
+    (kind: PrintedWordKind, shown: boolean) => {
+      update((current) => ({ ...current, printedWords: withBookWordShown(current.printedWords, kind, shown) }));
+    },
+    [update],
+  );
 
   const setTocKicker = useCallback(
     (value: string | undefined) => {
@@ -1523,6 +1541,8 @@ export function useProjectMetaState() {
     clearPageLook,
     clearPageSizes,
     setBookHeading,
+    setBookWord,
+    setBookWordShown,
     setRailSortMode,
     setLastImportSource,
     setTocTitle,
