@@ -4643,11 +4643,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         // is read page by page, every typed recipe card coming in as its own
         // recipe (CP-PARSER-096; release 4C live 2026-12-15, 49 of 49 and
         // 50 of 50 cards on staging; CP-PARSER-131 live 2026-12-21 for
-        // Canva's newer page shape). Text in a picture isn't read, and a
+        // Canva's newer page shape; checked again on staging 2026-12-22, 50 of
+        // 50 recipes found). Text in a picture isn't read, and a
         // downloaded PDF reads only its first 12 pages (lib/pdfImport), so
         // the link is what this sells; the FAQ gives the next move for both.
         heading: "Already started your cookbook in Canva?",
-        image: "cookbook-imports",
+        image: "canva-import",
         body:
           "Bring your recipes with you. Share your Canva cookbook with a view link and paste it into RecipePrinter. Every recipe you typed comes in as an editable recipe on its own cookbook page, so you don't have to start over.",
       },
@@ -4670,10 +4671,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           "Personalize your cover, colors, fonts and chapter pages, then download your finished cookbook to print wherever you like.",
       },
     ],
-    // Canva has an answer for every row (Grab Text, Bulk Create, PDF Print),
-    // so the table names it rather than implying the capability is missing:
-    // our edge is that RecipePrinter does it as part of making a cookbook
-    // (Amelia, 2026-12-22). No checkmarks and no photo book page limits.
+    // The typical cookbook-making experience in each, in plain words a reader
+    // needs no Canva knowledge for, without implying Canva has no automation:
+    // its Grab Text and Bulk Create stay in the sources (Amelia, 2026-12-22).
+    // No checkmarks and no photo book page limits.
     comparison: {
       competitor: "Canva",
       heading: "RecipePrinter vs. Canva",
@@ -4688,10 +4689,10 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         {
           title: "",
           rows: [
-            { feature: "Website and social media recipes", us: "Automatic recipe imports", them: "Add recipes to your design", plain: true },
-            { feature: "Handwritten recipe cards", us: "Import as editable recipes", them: "Grab Text or manual entry", plain: true },
-            { feature: "Cookbook page layouts", us: "Automatically formatted", them: "Templates or Bulk Create", plain: true },
-            { feature: "Table of contents", us: "Automatically generated", them: "Customize a template", plain: true },
+            { feature: "Website and social media recipes", us: "Import directly from links", them: "Copy recipes into your design", plain: true },
+            { feature: "Handwritten recipe cards", us: "Import recipes from photos", them: "Convert or type text and format it", plain: true },
+            { feature: "Cookbook page layouts", us: "Automatically formatted", them: "Fill in cookbook templates", plain: true },
+            { feature: "Table of contents", us: "Updates automatically", them: "Create your own", plain: true },
             { feature: "Cookbook design", us: "Customizable cookbook themes", them: "Free-form design editor", plain: true },
             { feature: "Printable PDF", us: "Included with Studio", them: "Available", plain: true },
           ],
@@ -4699,7 +4700,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       ],
       priceNote: {
         title: `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month`,
-        body: "It includes unlimited recipe imports, cookbook creation and PDF downloads. Canva offers free templates and paid design tools.",
+        body: "Create and download as many cookbooks as you'd like with unlimited recipe imports and full cookbook customization. Canva offers free templates and paid design tools.",
       },
     },
     faqHeading: "Questions about RecipePrinter and Canva cookbooks",

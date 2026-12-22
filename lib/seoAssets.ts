@@ -137,6 +137,17 @@ export const FEATURE_IMAGES: Record<string, ProofImage> = {
     alt:
       "The Add recipes dialog open over a cookbook, offering a recipe link, apps, a photo or text, and working with Instagram, TikTok, Pinterest, Facebook, YouTube and any recipe site.",
   },
+  // A shared Canva cookbook (one recipe per page) read into the recipe
+  // picker. Composed on the flat canvas with our own demo recipes, not a
+  // customer's design; the flow itself was checked on staging 2026-12-22
+  // (a 50-page Canva cookbook: 50 recipes found, ingredients and steps intact).
+  "canva-import": {
+    src: "/images/canva-import-flat.jpg",
+    width: 2400,
+    height: 1436,
+    alt:
+      "A recipe page from a shared Canva cookbook beside RecipePrinter's list of the 48 recipes it found in it, all ready to add.",
+  },
   "addrecipes-cookbook": {
     src: "/images/cookbook-add-flat.jpg",
     width: 2400,
