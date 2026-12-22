@@ -1043,8 +1043,8 @@ function PrintPage() {
 
 
   /**
-   * How many recipes a cookbook holds, at the top of the page rail, above Add
-   * recipes. There is no separate name for the book here: its title is the one
+   * A free preview's "3 of 10 free · Buy now", atop the page rail; the count
+   * itself is beside the project's name. No separate name here: its title is the one
    * on its cover, edited on the page itself. Whether it's saved is said in the
    * middle of the header with the project's name, the same as for recipe
    * cards (`renderProjectCenter`). A book that can still be bought once
@@ -1072,7 +1072,7 @@ function PrintPage() {
       </p>
     </div>
   );
-  const railBookHeader = cookbookMode ? bookStatusLine("rail") : null;
+  const railBookHeader = cookbookMode && bookRoom !== null ? bookStatusLine("rail") : null;
   useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, cookPilotUser, savedToProfile, cookbookBuilding, keptOnItsOwnRef });
 
   // Finished imports land in the book; a swap completes or ends
@@ -1435,7 +1435,7 @@ function PrintPage() {
     >
       {measurers}
       {bookOpening && <PrintLoadingScreen over {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />}
-      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBusy: proBusy || cookbookPurchaseBusy, pressPrint, warmPrint, handlePrint: printFromButton, printSpinner, cookbookLocked, importsUncounted: access.can({ kind: "unlimited_imports" }), downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe: activeRecipeItem?.recipe }} />
+      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, printBusy: proBusy || cookbookPurchaseBusy, pressPrint, warmPrint, handlePrint: printFromButton, printSpinner, cookbookLocked, importsUncounted: access.can({ kind: "unlimited_imports" }), downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe: activeRecipeItem?.recipe }} />
 
       {/* Print preview / printed content */}
     <>
@@ -1466,7 +1466,7 @@ function PrintPage() {
 
         <ConfigPane {...{ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderBookHeadings }} />
 
-        <MobileToolbar {...{ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, mobileDrawer, setMobileDrawer, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBusy: proBusy || cookbookPurchaseBusy, printSpinner, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", handleDownloadCards, openRecipe: activeRecipeItem?.recipe }} />
+        <MobileToolbar {...{ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, mobileDrawer, setMobileDrawer, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBusy: proBusy || cookbookPurchaseBusy, printSpinner, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", handleDownloadCards, openRecipe: activeRecipeItem?.recipe }} />
 
         <MobileSheets {...{ sections, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, websitePhotosField, setBookShowSourceUrl, bookSheet, setBookSheet, phoneMenu, setPhoneMenu, moveSectionInBook, setPagesPanelOpen, requestDeleteSection, cookbookMode, renderPageSettings, cardPhotosSheet, setAllShowPhoto, sizeMenuOpen, setSizeMenuOpen, access, hasPrintSettingsFields, renderPrintSettingsFields }} />
 

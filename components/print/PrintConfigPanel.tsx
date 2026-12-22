@@ -232,7 +232,10 @@ export function PrintConfigPanel({
       footless
       cookbook={cookbookMode}
       proMarked={customizeProMarked}
-      photosShown={photosShown}
+      // No Photo size while Photo placement is None: there's no photo to
+      // size (Amelia, 2026-12-22). Read as each menu shows it: a card's
+      // anything-but-In-card is None.
+      photosShown={photosShown && !(cookbookMode ? bookPhotoStyle === "none" : bookPhotoStyle !== null && bookPhotoStyle !== "card")}
       fontScale={fontScale}
       setFontScale={setFontScale}
       {...pictureSizes}

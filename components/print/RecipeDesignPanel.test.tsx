@@ -160,6 +160,21 @@ describe("Recipe design panel", () => {
     expect(screen.queryByRole("button", { name: /reset/i })).toBeNull();
   });
 
+  it("offers Photo size only while the photos have a place, cards and cookbooks", () => {
+    const photoSize = () => screen.queryByRole("button", { name: /^(Recipe )?photo size/i });
+    for (const cookbookMode of [false, true]) {
+      for (const [bookPhotoStyle, shown] of [["card", true], ["none", false], [null, true]] as const) {
+        renderPanel({ cookbookMode, bookPhotoStyle });
+        fireEvent.click(tab("Layout"));
+        expect(Boolean(photoSize()), `${cookbookMode ? "cookbook" : "cards"} ${bookPhotoStyle}`).toBe(shown);
+        cleanup();
+      }
+    }
+    renderPanel({ cookbookMode: true, bookPhotoStyle: "above" });
+    fireEvent.click(tab("Layout"));
+    expect(photoSize()).toBeTruthy();
+  });
+
   it("sets Layout for the whole book: no settings for one recipe", () => {
     renderPanel();
     fireEvent.click(tab("Layout"));

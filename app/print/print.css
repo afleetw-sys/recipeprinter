@@ -15228,6 +15228,19 @@ button.rp-project-title:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The recipe count beside the name: a quiet chip, flat, with the controls'
+   corner, in the panel's caption size (Amelia, 2026-12-22). */
+.rp-project-count {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--cp-radius-control);
+  background: var(--cp-surface-muted);
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
 /* The first row of the phone's "⋯" (PrintMoreMenu): the name, then a pencil
    at the row's far end (Amelia, 2026-12-20). The row's own size and padding,
    so it lines up with the rows under it. */

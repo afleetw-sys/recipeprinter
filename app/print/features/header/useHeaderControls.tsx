@@ -147,6 +147,11 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
     return (
       <div className="rp-project-center">
         {(savedToProfile || !cookPilotUser) && <ProjectTitle name={projectName()} onRename={renameProject} />}
+        {/* How many recipes, beside the name, cards and cookbooks alike
+            (Amelia, 2026-12-22): a quiet badge, not a heading. */}
+        {recipeCount > 0 && (
+          <span className="rp-project-count">{recipeCount === 1 ? "1 recipe" : `${recipeCount} recipes`}</span>
+        )}
         {renderSaveControl("header")}
       </div>
     );

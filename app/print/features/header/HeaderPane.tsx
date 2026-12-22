@@ -10,9 +10,9 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ImportsUncountedHere } from "@/components/ImportUsageBadge";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
-import { useCopyRecipeText } from "@/app/print/features/print-button";
+import { useCopyPrimary } from "@/app/print/features/print-button";
 import type { Recipe } from "@/types/recipe";
-import { ICON_SIZE, PrintIcon, DownloadIcon, SpinnerIcon } from "@/components/icons";
+import { CopyIcon, ICON_SIZE, PrintIcon, DownloadIcon, SpinnerIcon } from "@/components/icons";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { ExportOutput } from "@/types/export";
 import { usePrintOutputStore } from "@/app/print/state/stores";
@@ -25,6 +25,8 @@ export interface HeaderPaneProps {
   historyControls: (size: "header" | "compact") => JSX.Element;
   renderMoreMenu: (size: "header" | "compact", historyFolded?: boolean) => JSX.Element | null;
   printPrimary: PrintPrimaryAction;
+  /** Makes an action the split button's main half (usePrintPrimary). */
+  choosePrintPrimary: (action: PrintPrimaryAction) => void;
   renderDownloadPrimary: (output: ExportOutput, className: string) => JSX.Element;
   printEmphasis: "btn-secondary" | "btn-primary";
   /** A purchase is in flight. An empty deck no longer disables Print: the
@@ -50,8 +52,8 @@ export interface HeaderPaneProps {
   openRecipe?: Recipe;
 }
 
-export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBusy, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe }: HeaderPaneProps) {
-  const copyRecipeText = useCopyRecipeText(openRecipe);
+export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, printBusy, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe }: HeaderPaneProps) {
+  const { primary, copy: copyRecipeText } = useCopyPrimary(printPrimary, openRecipe, choosePrintPrimary);
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { coolPrint, cardDownloadBusy } = usePrintOutputStore();
   return (
@@ -66,8 +68,8 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProject
           chrome
           /*
             The wordmark stays, for cookbooks too. A cookbook's own name lives
-            at the top of the page rail, above Add recipes (see `railBookHeader`),
-            where it sits with the count. The right says how it stands and what you can DO to it, in
+            on its cover; its recipe count sits beside the project's name in
+            the middle. The right says how it stands and what you can DO to it, in
             the order you'd reach for them: how it stands, then the action that
             finishes it.
           */
@@ -96,8 +98,13 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProject
                   just charged them.
                 */}
                 <span className="recipe-print-split">
-                {printPrimary !== "print" ? (
-                  renderDownloadPrimary(printPrimary, "btn btn-primary btn-header")
+                {primary === "copy" && copyRecipeText ? (
+                  <button type="button" className="btn btn-primary btn-header" onClick={copyRecipeText}>
+                    <CopyIcon size={ICON_SIZE.md} />
+                    Copy recipe text
+                  </button>
+                ) : primary !== "print" && primary !== "copy" ? (
+                  renderDownloadPrimary(primary, "btn btn-primary btn-header")
                 ) : (
                 <button
                   type="button"
@@ -154,7 +161,7 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProject
                 {!cookbookMode && (
                   <PrintDownloadMenu
                     compact
-                    primary={printPrimary}
+                    primary={primary}
                     disabled={printBusy || cardDownloadBusy}
                     onPrint={() => void handlePrint()}
                     onDownload={(output) => void handleDownloadCards(output)}
