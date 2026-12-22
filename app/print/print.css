@@ -16570,3 +16570,11 @@ span.recipe-design-words__eye {
   outline-offset: 2px;
   border-radius: 6px;
 }
+
+/* A setting's name, and its crown when the setting is Pro (Scale, Layout).
+   The crown sits outside the name, so the control keeps its plain name. */
+.recipe-text-size__named {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

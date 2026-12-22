@@ -212,6 +212,20 @@ describe("Recipe design panel", () => {
     expect(document.querySelector(".recipe-design-panel__header .pro-badge")).toBeNull();
   });
 
+  it("crowns the Pro settings on Layout by name, at their defaults, and nothing that's free", () => {
+    renderPanel({ cookbookMode: false, customizeProMarked: true });
+    fireEvent.click(tab("Layout"));
+    const crowned = [...document.querySelectorAll(".recipe-design-panel .pro-badge")].map((badge) => badge.getAttribute("aria-label"));
+    expect(crowned.sort()).toEqual(["Layout is Pro", "Photo size is Pro", "Scale is Pro"]);
+    fireEvent.click(screen.getByRole("button", { name: "Recipe headings & fields" }));
+    expect(document.querySelector(".recipe-design-panel .pro-badge")).toBeNull();
+    cleanup();
+
+    renderPanel({ cookbookMode: false, customizeProMarked: false });
+    fireEvent.click(tab("Layout"));
+    expect(document.querySelector(".recipe-design-panel .pro-badge")).toBeNull();
+  });
+
   it("offers a card's Photos under Customize for one card on a free account, photo or not", () => {
     for (const anyRecipeHasImage of [true, false]) {
       renderPanel({

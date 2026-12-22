@@ -180,7 +180,9 @@ export function ThemeCustomizePanel({
       {photosShown && (
         <DesignRow
           label="Photo size"
-          extra={proMarked && normalizePhotoScale(photoScale) !== DEFAULT_PHOTO_SCALE ? <ProBadge variant="inline" label={false} tooltip="This photo size is Pro" /> : undefined}
+          // Crowned whether or not it's changed, so what's free beside it
+          // (where the photo goes, the words) reads as free (Amelia, 2026-12-22).
+          extra={proMarked ? <ProBadge variant="inline" label={false} tooltip="Photo size is Pro" /> : undefined}
         >
           <MenuSelect
             label={photoLabel}
@@ -309,7 +311,8 @@ export function ThemeCustomizePanel({
           }
         }}
         proMarked={proMarked}
-        proTooltip="This size is Pro"
+        proTooltip="Scale is Pro"
+        crownOnLabel
       />
         )}
       >
@@ -329,7 +332,7 @@ export function ThemeCustomizePanel({
         )}
       </FineTuneSizes>
 
-      <LayoutControl value={recipeLayout} onChange={setRecipeLayout} autoLayout={autoLayout} proMarked={proMarked && recipeLayout !== "auto"} />
+      <LayoutControl value={recipeLayout} onChange={setRecipeLayout} autoLayout={autoLayout} proMarked={proMarked} />
 
       {!section && photoRows}
 
@@ -418,7 +421,8 @@ export function LayoutControl({
   value: RecipeLayoutChoice;
   onChange: (choice: RecipeLayoutChoice) => void;
   autoLayout: AutoLayoutOutcome;
-  /** Crown the choice made: true only off Auto. */
+  /** Crown its name: picking a layout is Pro, so it's crowned whatever's
+      picked, and what's free around it reads as free (Amelia, 2026-12-22). */
   proMarked: boolean;
   /** Beside the name: This recipe's way back to the book's layout. */
   action?: ReactNode;
@@ -431,14 +435,14 @@ export function LayoutControl({
         {/* Layout (Amelia, 2026-12-21, after "Columns" and "Ingredients and
             steps"): whether ingredients and steps sit side by side or one
             above the other. */}
-        <span className="recipe-config-label" id={`${name}-label`}>
-          Layout
-        </span>
-        {proMarked && (
-          <span className="recipe-text-size__name">
-            <ProBadge variant="inline" label={false} tooltip="This layout is Pro" />
+        {/* The crown beside the name, outside it, so the tiles are still
+            named just "Layout". */}
+        <span className="recipe-text-size__named">
+          <span className="recipe-config-label" id={`${name}-label`}>
+            Layout
           </span>
-        )}
+          {proMarked && <ProBadge variant="inline" label={false} tooltip="Layout is Pro" />}
+        </span>
         {action}
       </div>
       <div

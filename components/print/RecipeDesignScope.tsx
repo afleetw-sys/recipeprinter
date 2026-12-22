@@ -123,7 +123,7 @@ export function RecipeDesignScope({
         value={layout.value}
         onChange={layout.onChange}
         autoLayout={layout.autoLayout}
-        proMarked={layout.proMarked && layout.value !== "auto"}
+        proMarked={layout.proMarked}
         action={follow(layout.changed, layout.onReset, "layout")}
       />
 
