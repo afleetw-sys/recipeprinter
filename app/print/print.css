@@ -16181,7 +16181,26 @@ button.rp-project-title:hover {
 }
 .recipe-sizes-popover .recipe-customize__step-row .menu-select {
   flex: none;
-  min-width: 112px;
+}
+/* Text, photo and art sizes in the same box as the part sizes under them:
+   outlined on the card, not the dialog trigger's tinted fill. */
+.recipe-sizes-popover .recipe-customize__step-row .menu-select__trigger {
+  min-height: 28px;
+  min-width: 4.5em;
+  justify-content: space-between;
+  padding: 0 4px 0 7px;
+  gap: 3px;
+  border-color: var(--cp-line);
+  border-radius: 8px;
+  background: var(--cp-card);
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-label);
+  font-weight: 700;
+}
+.recipe-sizes-popover .recipe-customize__step-row .menu-select__trigger:hover {
+  border-color: var(--cp-line);
+  background: var(--cp-overlay-hover);
+  color: var(--cp-ink);
 }
 .recipe-sizes-popover__foot {
   flex: none;
