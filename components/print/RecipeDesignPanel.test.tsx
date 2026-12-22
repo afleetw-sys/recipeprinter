@@ -83,7 +83,7 @@ describe("Recipe design panel", () => {
   it("shows the selected theme and its own settings, not the whole library", () => {
     renderPanel();
     expect(screen.getByRole("complementary", { name: "Recipe design" })).toBeTruthy();
-    expect(tab("Appearance").getAttribute("aria-pressed")).toBe("true");
+    expect(tab("Theme").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("Bistro")).toBeTruthy();
     expect(document.querySelectorAll(".recipe-template-option")).toHaveLength(0);
     expect(screen.getByRole("checkbox", { name: /background color/i })).toBeTruthy();
@@ -92,7 +92,7 @@ describe("Recipe design panel", () => {
     expect(screen.queryByRole("radiogroup", { name: "Columns" })).toBeNull();
   });
 
-  it("opens the library from Change theme, goes back, and returns to the theme's settings after a pick", () => {
+  it("opens the library from Change theme, stays in it through a pick, and goes back to the theme's settings", () => {
     const props = renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Change theme" }));
     expect(document.querySelectorAll(".recipe-template-option").length).toBeGreaterThan(5);
@@ -104,10 +104,12 @@ describe("Recipe design panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Change theme" }));
     fireEvent.click(document.querySelector(".recipe-template-option--garden")!);
     expect(props.setTemplate).toHaveBeenCalledWith("garden");
-    // Back on the design, on Appearance, and the phone's sheet stays open.
-    expect(document.querySelectorAll(".recipe-template-option")).toHaveLength(0);
-    expect(tab("Appearance").getAttribute("aria-pressed")).toBe("true");
+    // Still in the library to try another, and the phone's sheet stays open.
+    expect(document.querySelectorAll(".recipe-template-option").length).toBeGreaterThan(5);
     expect(props.setMobileDrawer).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Back to recipe design" }));
+    expect(document.querySelectorAll(".recipe-template-option")).toHaveLength(0);
+    expect(tab("Theme").getAttribute("aria-pressed")).toBe("true");
   });
 
   it("opens the library from the theme's own picture too", () => {

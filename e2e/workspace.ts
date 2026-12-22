@@ -125,23 +125,23 @@ export async function startCookbook(
   return { uid, email, projectId };
 }
 
-/** Recipe design's Appearance tab, for every recipe (the panel's book-wide
+/** Recipe design's Theme tab, for every recipe (the panel's book-wide
     settings). */
 export async function showBookSettings(page: Page) {
   await expect(page.getByRole("complementary", { name: "Recipe design" })).toBeVisible();
   const back = page.getByRole("button", { name: "Back to recipe design" }).filter({ visible: true });
   if ((await back.count()) > 0) await back.first().click();
-  const appearance = page.getByRole("button", { name: "Appearance", exact: true }).filter({ visible: true });
+  const appearance = page.getByRole("button", { name: "Theme", exact: true }).filter({ visible: true });
   if ((await appearance.count()) > 0 && (await appearance.first().getAttribute("aria-pressed")) !== "true") {
     await appearance.first().click();
   }
 }
 
 /** Recipe design's theme library (Change theme), where every theme's tile
-    is. A pick comes back to the design, so call this before each one. */
+    is. A pick stays in the library; calling this again is harmless. */
 export async function openThemes(page: Page) {
-  // Change theme sits by the theme, on Appearance.
-  const appearance = page.getByRole("button", { name: "Appearance", exact: true }).filter({ visible: true });
+  // Change theme sits by the theme, on the Theme tab.
+  const appearance = page.getByRole("button", { name: "Theme", exact: true }).filter({ visible: true });
   if ((await appearance.count()) > 0) await appearance.first().click();
   const change = page.getByRole("button", { name: "Change theme" }).filter({ visible: true });
   if ((await change.count()) > 0) await change.first().click();

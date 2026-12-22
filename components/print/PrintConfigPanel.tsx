@@ -124,7 +124,7 @@ type DesignScope = "book" | "recipe";
  *
  * Recipe design (2026-12-21) is one place for how the recipes look, in two
  * tabs:
- * - **Appearance**: the theme and what is the theme's own, its colors, fonts
+ * - **Theme** (once "Appearance"): the theme and what is the theme's own, its colors, fonts
  *   and background. Each theme keeps its own (lib/themeLooks.ts).
  * - **Layout**: how the recipes are set out, their sizes, Auto / Side by side /
  *   Stacked, photos and headings. The book's: a theme switch keeps it.
@@ -188,7 +188,7 @@ export function PrintConfigPanel({
   bookKey,
 }: PrintConfigPanelProps) {
   // Which tab shows, kept as the cook left it while they work. A book opens
-  // on Appearance: the first thing a new book asks is how it should look.
+  // on Theme: the first thing a new book asks is how it should look.
   const [tab, setTab] = useState<DesignTab>("appearance");
   // The theme library stands in for the whole panel, with its own way back,
   // rather than a grid always taking the panel's room. `null` leaves it to
@@ -343,7 +343,7 @@ export function PrintConfigPanel({
               value={tab}
               onChange={setTab}
               options={[
-                { id: "appearance", label: "Appearance" },
+                { id: "appearance", label: "Theme" },
                 { id: "layout", label: "Layout" },
               ]}
             />
@@ -387,9 +387,11 @@ export function PrintConfigPanel({
             access={access}
             setToastMessage={setToastMessage}
             setMobileDrawer={setMobileDrawer}
-            // Picking a theme comes back to its settings.
+            // Picking a theme stays in the library: a cook trying themes
+            // tries several, and the page beside shows each one (Amelia,
+            // 2026-12-21). Back goes to the theme's settings.
             onPicked={() => {
-              setChoosingTheme(false);
+              setThemeSettled(true);
               setTab("appearance");
             }}
             backgroundShown={themeBackgroundShown}
