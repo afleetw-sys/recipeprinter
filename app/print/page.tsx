@@ -576,7 +576,7 @@ function PrintPage() {
     [photoModeFor, projectMeta.meta.itemPlacements, bookPhotoAbove],
   );
 
-  const [mobileDrawer, setMobileDrawer] = useState<"template" | null>(null);
+  const [mobileDrawer, setMobileDrawer] = useState<import("@/components/print/designSheet").DesignSheet | null>(null);
   const { offerMoreBeforePrint, offerNextRecipe, handoffPhotosRef, hasProRef, cardDeckDrawn, skipNextPostPrintPrompt } = usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, changeRecipe: () => printDifferentRecipe(undefined, "after_print_toast"), cookPilotAuthReady, customerInfoStatus, profileSettledUid });
 
   /**
@@ -733,7 +733,7 @@ function PrintPage() {
 
   const pickTemplate = useFreeThemeOnOpen({
     template,
-    setTemplate,
+    setTemplate: bookSettings.chooseTemplate, // keeps the book's layout (lib/themeLooks carryLayout)
     status: customerInfoStatus,
     unlocked: canUse(owned, { kind: "theme", template }, ON_CARDS),
     cookbookMode,
@@ -1043,8 +1043,8 @@ function PrintPage() {
 
 
   /**
-   * How many recipes a cookbook holds, at the top of the page rail, above Add
-   * recipes. There is no separate name for the book here: its title is the one
+   * A free preview's "3 of 10 free · Buy now", atop the page rail; the count
+   * itself is beside the project's name. No separate name here: its title is the one
    * on its cover, edited on the page itself. Whether it's saved is said in the
    * middle of the header with the project's name, the same as for recipe
    * cards (`renderProjectCenter`). A book that can still be bought once
@@ -1072,7 +1072,7 @@ function PrintPage() {
       </p>
     </div>
   );
-  const railBookHeader = cookbookMode ? bookStatusLine("rail") : null;
+  const railBookHeader = cookbookMode && bookRoom !== null ? bookStatusLine("rail") : null;
   useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, currentLayoutSettings, handleSaveProject, cookPilotUser, savedToProfile, cookbookBuilding, keptOnItsOwnRef });
 
   // Finished imports land in the book; a swap completes or ends
@@ -1352,7 +1352,7 @@ function PrintPage() {
     activeRecipeItem,
     resetKey: String(activeNavIndex),
     keepEditingRef,
-    includeDescription: showDescription,
+    includeDescription: showDescription, bookHeadings: projectMeta.meta.recipeHeadings, bookWords: projectMeta.meta.printedWords,
     onLinesDeleted: reportLinesDeleted,
     // Pro already prints without the line, so there's nothing to click.
     onRemoveBranding: brandHidden ? undefined : () => openProUpgradeDialog(REMOVE_BRANDING_TRIGGER),
@@ -1361,7 +1361,7 @@ function PrintPage() {
   const { websitePhotosAsk, shownChoiceFor, recipePhotoShown, setRecipePhotoMode, showNewPhoto, renderPageImagePicker, elementPhotoCrop, setRecipePhotoChoice, photoStyleTip, dismissPhotoStyleTip, setBookShowSourceUrl, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, renderCoverPhotoControl, renderImagePagePhotoControl, bookPhotoStyle, applyBookPhotoStyle, setAllShowPhoto } = usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, photoStyle, bookPhotoAbove, sections, photoDialogSignal, clearPhotoDialogSignal, bookSectionImages, showEmptyFields, activeRecipeId, keepEditingRef, openPhotoDialog, ownPhotosOnly, photoModeFor, setMobileDrawer, setBookSheet, setSidePanelsHidden: settingsOverlay.setSidePanelsHidden, coverPhotoCandidates, previewDims, importedBookPhotoOf, updateRecipeAndRevealPhoto, recipeCount, coverForSide, defaultCover, setCoverForSide, allowPageLayout: () => studioGate.ask("layout"), allowCover: () => studioGate.ask("cover") });
   const { requestDeleteNavItem } = usePageDeletion({ setPendingDelete, setRecipePhotoMode, sectionTitleForId, itemIdsForSection, setArtPhoto, setArtCaption });
 
-  const { renderPrintSettingsFields, renderPageSettings } = useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, activeNavItem, coverSideFromNavItem, openPhotoDialog, requestDeleteNavItem, coverForSide, setCoverForSide, renderPageImagePicker, coverPhotoCandidates, elementPhotoCrop, photoDialogSignal, clearPhotoDialogSignal, sections, photoStyle, bookSectionImages, setArtPhoto, setArtCaption, photoModeFor, photoChoiceFor: shownChoiceFor, setRecipePhotoChoice, bookImageOf, fieldSwitches, cookbookMode, moveRecipeToSection, moveRecipeToNewSection });
+  const { renderPrintSettingsFields, renderPageSettings, renderBookHeadings } = useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, activeNavItem, coverSideFromNavItem, openPhotoDialog, requestDeleteNavItem, coverForSide, setCoverForSide, renderPageImagePicker, coverPhotoCandidates, elementPhotoCrop, photoDialogSignal, clearPhotoDialogSignal, sections, photoStyle, bookSectionImages, setArtPhoto, setArtCaption, photoModeFor, photoChoiceFor: shownChoiceFor, setRecipePhotoChoice, bookImageOf, fieldSwitches, cookbookMode, moveRecipeToSection, moveRecipeToNewSection });
   useRailKeyboard({ activeNavItem: activeImportId ? null : activeNavItem, requestDeleteNavItem, effectiveRailSelection, clearRailSelection, cookbookMode });
 
 
@@ -1418,7 +1418,7 @@ function PrintPage() {
 
   return (
     <ThemeArtProvider value={themeArt}><StudioFieldGateProvider value={studioGate.gate}>
-    <RecipeFieldsProvider value={fieldSwitches}>
+    <RecipeFieldsProvider value={fieldSwitches} headings={projectMeta.meta.recipeHeadings} words={projectMeta.meta.printedWords}>
     <QuietThemeProvider quiet={render.quiet}>
     <BookUploadsProvider photos={projectMeta.meta.uploadedPhotos ?? NO_UPLOADS} onAdd={projectMeta.addUploadedPhotos}>
     <div
@@ -1435,7 +1435,7 @@ function PrintPage() {
     >
       {measurers}
       {bookOpening && <PrintLoadingScreen over {...loadingLabels(Boolean(accountProjectId))} since={waitingSince} />}
-      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBusy: proBusy || cookbookPurchaseBusy, pressPrint, warmPrint, handlePrint: printFromButton, printSpinner, cookbookLocked, importsUncounted: access.can({ kind: "unlimited_imports" }), downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe: activeRecipeItem?.recipe }} />
+      <HeaderPane {...{ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, printBusy: proBusy || cookbookPurchaseBusy, pressPrint, warmPrint, handlePrint: printFromButton, printSpinner, cookbookLocked, importsUncounted: access.can({ kind: "unlimited_imports" }), downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe: activeRecipeItem?.recipe }} />
 
       {/* Print preview / printed content */}
     <>
@@ -1464,9 +1464,9 @@ function PrintPage() {
 
         <DeckPane {...{ renderPhoneSaveControl, historyControls, renderProUpgradeButton, access, singleRecipePrintView, cookbookView, previewMeasuring, previewDims, spreadWidth, stackSpreads, previewCardSize, previewTemplate, previewFontScale, previewPhotoScale, continueOnBack, twoPerSheetOffered, setBookShowSourceUrl, fieldSwitches, setFieldShown, recipeHasPhoto, cookbookMode, photoStyle, singleRecipeOnly, sheets, navItems, spreads, sections, navIndexForSheet, firstNavIndexBySheet, activeNavIndex, activeNavItem, activeRecipeItem, focusedSheet, focusSheetInSpread, canvasSide, setCanvasSide, deckScale, deckZoom, requestDeleteNavItem, missingBookPages, addBookPage, togglePagesPanel, pagesPanelOpen, closePagesPanel, goToPageSlide, bookRoom, bookStatusLine, bookCapReached, recipeCount, hasGiftCredit, addBlankPage, itemIdsForSection, buyBookThenAdd, openAddRecipeBelow, requestDeleteSection, openChapterPhoneMenu, sectionForNavItem, renameSectionEverywhere, removeRecipesFromChapter, moveRecipesToSection, makeSectionFromSelection, setPendingDelete, addStructureSection, moveRecipeToSection, moveRecipeToNewSection, openPhotoDialog, stepDeckZoom, setDeckZoom, deckRef, slideRefs, goToSlide, showEmptyFields, toggleShowEmptyFields, restoreHeadings, addField, activeInlineEdit, editingSectionId, setEditingSectionId, editingSectionTitle, newSectionTitleId, setEditingSectionTitle, editSectionTitle, commitSectionEdit, startSectionEdit, coverSideFromNavItem, coverForSide, defaultCover, setCoverForSide, coverPhotoCandidates, renderPagePhotoControl, renderCardPhotoControl, renderArtPhotoControl, bookSectionImages, renderCoverPhotoControl, renderImagePagePhotoControl, deckPendingImports, replacingRecipe, printDifferentRecipe, activeImportId, selectImport, failedImports, tryAnotherImportWay, importsUnlimited, openProUpgradeDialog, openImageLimitPaywall, cardDeckDrawn }} />
 
-        <ConfigPane {...{ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderPageSettings }} />
+        <ConfigPane {...{ mobileDrawer, setMobileDrawer, configPanelRef, cookbookMode, fontScale, photoScale, accent, posterColor, utensil, sheets, background, titleFont, textFont, previewFont, access, coverPhotoCandidates, anyRecipeHasImage, anyRecipeHasSourceUrl, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, setAllShowPhoto, setBookShowSourceUrl, pickTemplate, hasPrintSettingsFields, renderPrintSettingsFields, websitePhotosField, renderBookHeadings }} />
 
-        <MobileToolbar {...{ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBusy: proBusy || cookbookPurchaseBusy, printSpinner, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", handleDownloadCards, openRecipe: activeRecipeItem?.recipe }} />
+        <MobileToolbar {...{ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, mobileDrawer, setMobileDrawer, printPrimary, choosePrintPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBusy: proBusy || cookbookPurchaseBusy, printSpinner, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", handleDownloadCards, openRecipe: activeRecipeItem?.recipe }} />
 
         <MobileSheets {...{ sections, bookPhotoStyle, applyBookPhotoStyle, photoStyleTip, dismissPhotoStyleTip, websitePhotosField, setBookShowSourceUrl, bookSheet, setBookSheet, phoneMenu, setPhoneMenu, moveSectionInBook, setPagesPanelOpen, requestDeleteSection, cookbookMode, renderPageSettings, cardPhotosSheet, setAllShowPhoto, sizeMenuOpen, setSizeMenuOpen, access, hasPrintSettingsFields, renderPrintSettingsFields }} />
 

@@ -1,5 +1,5 @@
 import { expect, test } from "./guarded";
-import { deckSettled } from "./workspace";
+import { deckSettled, pickTheme } from "./workspace";
 import { PRINT_CARD_SIZE_OPTIONS, RECIPE_PRINT_TEMPLATE_OPTIONS } from "../lib/printTemplates";
 
 /**
@@ -113,9 +113,7 @@ for (const { id: size } of PRINT_CARD_SIZE_OPTIONS) {
     const off: string[] = [];
     for (const { id: theme } of RECIPE_PRINT_TEMPLATE_OPTIONS) {
       await page.emulateMedia({ media: "screen" });
-      const option = page.locator(`.recipe-template-option--${theme}`).filter({ visible: true });
-      if ((await option.count()) === 0) await page.getByRole("button", { name: /seasonal themes/i }).click();
-      await option.first().click();
+      await pickTheme(page, theme);
       await expect(page.locator(`#recipe-page-deck .recipe-template--${theme} .recipe-card`).first()).toBeAttached();
       await deckSettled(page);
       await page.evaluate(() => document.fonts.ready);

@@ -1,5 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { isCustomized, isProCustomized, lookFor, normalizeThemeLooks, showsBackground, withLook } from "@/lib/themeLooks";
+import {
+  carryLayout,
+  isAppearanceCustomized,
+  isCustomized,
+  isLayoutCustomized,
+  isProCustomized,
+  layoutOfLook,
+  lookFor,
+  normalizeThemeLooks,
+  showsBackground,
+  withLook,
+  withoutAppearance,
+  withoutLayout,
+} from "@/lib/themeLooks";
 
 describe("theme background color", () => {
   it("defaults off on recipe cards and on in a cookbook, for old and untouched themes", () => {
@@ -65,5 +78,75 @@ describe("recipe layout", () => {
     expect(isProCustomized(lookFor({ classic: { stacked: true } }, "classic"))).toBe(true);
     expect(isProCustomized(lookFor({ classic: { sideBySide: true } }, "classic"))).toBe(true);
     expect(isProCustomized(lookFor({}, "classic"))).toBe(false);
+  });
+});
+
+describe("recipe design: appearance stays with its theme, layout follows the book", () => {
+  // A Bistro book the cook has formatted (bigger text, Stacked, smaller
+  // photos) and styled (Bistro's background off, its own fonts).
+  const bistro = withLook({}, "bistro", {
+    fontScale: 1.1,
+    photoScale: 0.9,
+    stacked: true,
+    background: false,
+    titleFont: "lora",
+  });
+
+  it("carries every layout choice to the new theme and keeps the new theme's appearance", () => {
+    for (const layout of [
+      { fontScale: 1.2, photoScale: 1.1, stacked: true, sideBySide: false },
+      { fontScale: 0.85, photoScale: 1, stacked: false, sideBySide: true },
+      { fontScale: 1, photoScale: 0.9, stacked: false, sideBySide: false },
+    ] as const) {
+      const from = withLook({ garden: { accent: undefined, background: true, textFont: "creepster" } }, "bistro", layout);
+      const to = lookFor(carryLayout(from, "bistro", "garden"), "garden");
+      expect(layoutOfLook(to)).toMatchObject(layout);
+      expect(to.background).toBe(true);
+      expect(to.textFont).toBe("creepster");
+      // The theme left behind is untouched.
+      expect(lookFor(carryLayout(from, "bistro", "garden"), "bistro")).toEqual(lookFor(from, "bistro"));
+    }
+  });
+
+  it("brings a theme's own appearance back when the cook returns to it", () => {
+    let looks = carryLayout(bistro, "bistro", "classic");
+    looks = withLook(looks, "classic", { accent: "forest" });
+    looks = carryLayout(looks, "classic", "bistro");
+    const back = lookFor(looks, "bistro");
+    expect(back.background).toBe(false);
+    expect(back.titleFont).toBe("lora");
+    expect(back.accent).toBeNull();
+    expect(lookFor(looks, "classic").accent).toBe("forest");
+  });
+
+  it("keeps a layout changed in another theme when the cook returns", () => {
+    let looks = carryLayout(bistro, "bistro", "classic");
+    looks = withLook(looks, "classic", { fontScale: 0.85, stacked: false, sideBySide: true });
+    looks = carryLayout(looks, "classic", "bistro");
+    expect(layoutOfLook(lookFor(looks, "bistro"))).toMatchObject({ fontScale: 0.85, stacked: false, sideBySide: true });
+  });
+
+  it("moves art size only between themes that have art to size", () => {
+    const garden = withLook({ christmas: { artScale: 0.85 } }, "garden", { artScale: 1.15 });
+    expect(lookFor(carryLayout(garden, "garden", "christmas"), "christmas").artScale).toBe(1.15);
+    // Bistro has no art to size, so Christmas keeps its own.
+    expect(lookFor(carryLayout(carryLayout(garden, "garden", "bistro"), "bistro", "christmas"), "christmas").artScale).toBe(0.85);
+  });
+
+  it("stores a carried default layout as nothing, in the shape every release reads", () => {
+    const looks = carryLayout({ garden: { fontScale: 1.2 } }, "bistro", "garden");
+    expect(looks).toEqual({});
+    expect(normalizeThemeLooks(carryLayout(bistro, "bistro", "garden"), {})).toEqual(carryLayout(bistro, "bistro", "garden"));
+  });
+
+  it("resets layout and appearance apart", () => {
+    const noLayout = lookFor(withoutLayout(bistro, "bistro"), "bistro");
+    expect(isLayoutCustomized(noLayout)).toBe(false);
+    expect(noLayout.background).toBe(false);
+    expect(noLayout.titleFont).toBe("lora");
+    const noAppearance = lookFor(withoutAppearance(bistro, "bistro"), "bistro");
+    expect(isAppearanceCustomized(noAppearance)).toBe(false);
+    expect(layoutOfLook(noAppearance)).toMatchObject({ fontScale: 1.1, photoScale: 0.9, stacked: true });
+    expect(withoutAppearance(withoutLayout(bistro, "bistro"), "bistro")).toEqual({});
   });
 });

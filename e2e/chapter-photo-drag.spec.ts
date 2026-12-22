@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough, deckSettled } from "./workspace";
+import { closeCookbookWalkthrough, deckSettled, pickTheme, openThemes } from "./workspace";
 
 /**
  * A chapter opener's photo drags to a new crop in every theme, Background and
@@ -83,6 +83,7 @@ test("a chapter photo drags to a new crop in every theme, both placements, howev
   for (const placement of ["background", "card"] as const) {
     const where = `${placement}, ${stored}`;
     await openBook(page, placement, stored);
+    await openThemes(page);
     const themes = await page.locator(".recipe-template-option").evaluateAll((options) => {
       const ids = options.map((el) =>
         Array.from(el.classList).find((name) => name.startsWith("recipe-template-option--"))?.slice("recipe-template-option--".length),
@@ -91,7 +92,7 @@ test("a chapter photo drags to a new crop in every theme, both placements, howev
     });
     expect(themes.length).toBeGreaterThan(5);
     for (const theme of themes) {
-      await page.locator(".recipe-template-option").filter({ has: page.locator(`.recipe-template--${theme}`) }).first().click();
+      await pickTheme(page, theme);
       await page.locator(".recipe-page-rail__item-main").filter({ hasText: "Dinners" }).filter({ hasNotText: "Contents" }).first().click();
       await deckSettled(page);
       const photo = page

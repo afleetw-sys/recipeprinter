@@ -12,7 +12,9 @@ import { extraPrinted, type PrintedExtraId } from "@/lib/recipeFields";
  * `PrintedExtraId`).
  *
  * A cookbook gets all three; recipe cards only "continued", the one a card
- * prints. Checkboxes only: the caller puts them in its own group.
+ * prints. Checkboxes only: the caller puts them in its own group. `except`
+ * leaves out one the caller offers another way (Recipe design's run-on
+ * words carry "continued" on their eyes).
  */
 const LABELS: Record<PrintedExtraId, string> = {
   pageNumbers: "Page numbers",
@@ -20,10 +22,12 @@ const LABELS: Record<PrintedExtraId, string> = {
   continued: "\u201cContinued\u201d where a recipe runs over",
 };
 
-export function PrintedExtrasFields({ cookbook }: { cookbook: boolean }) {
+export function PrintedExtrasFields({ cookbook, except = [] }: { cookbook: boolean; except?: PrintedExtraId[] }) {
   const projectMeta = useProjectMetaStore();
   const switches = projectMeta.meta.fieldSwitches;
-  const ids: PrintedExtraId[] = cookbook ? ["pageNumbers", "runningHeader", "continued"] : ["continued"];
+  const ids = (cookbook ? (["pageNumbers", "runningHeader", "continued"] as PrintedExtraId[]) : (["continued"] as PrintedExtraId[])).filter(
+    (id) => !except.includes(id),
+  );
   return (
     <>
       {ids.map((id) => (

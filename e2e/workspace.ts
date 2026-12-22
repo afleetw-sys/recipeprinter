@@ -125,14 +125,42 @@ export async function startCookbook(
   return { uid, email, projectId };
 }
 
-/** The settings panel's Book settings, where the themes are. A cookbook's panel
-    opens on them; with the Page tab hidden (PAGE_SETTINGS_TAB_ENABLED) there
-    are no tabs at all, and a test that visited Page has to come back. */
+/** Recipe design's Layout tab, for every recipe (the panel's book-wide
+    settings every theme shares). */
 export async function showBookSettings(page: Page) {
-  await expect(page.getByRole("complementary", { name: "Recipe print settings" })).toBeVisible();
-  const book = page.getByRole("button", { name: "Book", exact: true });
-  if ((await book.count()) === 0) return;
-  if ((await book.getAttribute("aria-pressed")) !== "true") await book.click();
+  await expect(page.getByRole("complementary", { name: "Recipe design" })).toBeVisible();
+  const customize = page.getByRole("button", { name: "Layout", exact: true }).filter({ visible: true });
+  if ((await customize.count()) > 0 && (await customize.first().getAttribute("aria-pressed")) !== "true") {
+    await customize.first().click();
+  }
+}
+
+/** Recipe design's Basics tab, where every theme's tile is (a card's phone
+    has a Theme button of its own). A pick stays there; calling this again
+    is harmless. */
+export async function openThemes(page: Page) {
+  const basics = page.getByRole("button", { name: /^(Basics|Theme)$/ }).filter({ visible: true });
+  if ((await basics.count()) > 0) await basics.first().click();
+  await expect(page.locator(".recipe-template-option").filter({ visible: true }).first()).toBeVisible();
+}
+
+/** Sets every recipe's Photo placement, from Recipe design's Layout. */
+export async function choosePhotoPlacement(page: Page, placement: string) {
+  await showBookSettings(page);
+  const trigger = page.getByRole("button", { name: /^Photo placement/ }).filter({ visible: true }).first();
+  if ((await trigger.innerText()).trim() === placement) return;
+  await trigger.click();
+  await page.getByRole("menuitemradio", { name: new RegExp(`^${placement}`) }).click();
+  await expect(trigger).toContainText(placement);
+}
+
+/** Picks a theme from the library. */
+export async function pickTheme(page: Page, theme: string) {
+  await openThemes(page);
+  const option = page.locator(`.recipe-template-option--${theme}`).filter({ visible: true });
+  // The seasonal themes sit behind their own toggle.
+  if ((await option.count()) === 0) await page.getByRole("button", { name: /seasonal themes/i }).filter({ visible: true }).first().click();
+  await option.first().click();
 }
 
 /** The page the deck is showing, where its editable fields are. */

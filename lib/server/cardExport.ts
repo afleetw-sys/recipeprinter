@@ -1,6 +1,7 @@
 import { canUse, ON_CARDS, ownershipFromEntitlementIds } from "@/lib/access/plans";
 import { cardJobLocks, cardLooksCustomized, proLockReasons } from "@/lib/access/cardJob";
 import { normalizeFieldSwitches } from "@/lib/recipeFields";
+import { normalizeBookHeadings, normalizeBookWords } from "@/lib/recipeHeadings";
 import { PRINT_CARD_SIZE_OPTIONS, RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import { normalizeFontScale } from "@/lib/fontScale";
@@ -156,6 +157,8 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
           photoScale,
           themeLooks,
           fieldSwitches: normalizeFieldSwitches(settings.fieldSwitches),
+          recipeHeadings: normalizeBookHeadings(settings.recipeHeadings),
+          printedWords: normalizeBookWords(settings.printedWords),
           pageLooks,
           photoAbove: settings.photoAbove === true ? true : undefined,
           cookbookMode: false,

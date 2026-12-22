@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough, deckSettled } from "./workspace";
+import { closeCookbookWalkthrough, deckSettled, pickTheme } from "./workspace";
 
 /**
  * Heirloom and Keepsake open a chapter with a centered ornament over the
@@ -49,7 +49,7 @@ async function openChapterPage(page: Page, theme: string) {
   await page.goto("/print");
   await closeCookbookWalkthrough(page);
 
-  await page.locator(".recipe-template-option").filter({ has: page.locator(`.recipe-template--${theme}`) }).click();
+  await pickTheme(page, theme);
   await page.locator(".recipe-page-rail__item-main").filter({ hasText: "Dinners" }).first().click();
   await deckSettled(page);
   const chapter = page.locator(`.recipe-page-canvas .recipe-template--${theme} .recipe-card--chapter`).first();
