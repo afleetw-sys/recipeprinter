@@ -248,7 +248,7 @@ export function ThemeCustomizePanel({
           (Amelia, 2026-12-10). Moving it starts over: every size fine-tuned
           below goes back to Default, and text, photo and art each sit the
           same number of steps from Normal as Size does. */}
-      {/* "Scale", not "Size" (under Print on, read as the paper's) or
+      {/* "Scale", not "Size" (the paper size above) or
           "Recipe size" (Amelia, 2026-12-21: didn't make sense): it scales the
           whole recipe, text, photo and art together, as a design app's Scale
           does, and it doesn't read as one more size beside Text size and
