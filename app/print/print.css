@@ -15983,7 +15983,6 @@ button.rp-project-title:hover {
 /* Section headings as rows, a name beside its field, the way Fonts sets out
    Titles and Text: the same compact box as the panel's dropdowns. */
 .recipe-design-panel .recipe-design-headings .recipe-page-fields__row,
-.recipe-sizes-popover .recipe-design-words .recipe-page-fields__row,
 .recipe-design-panel .recipe-design-scope .recipe-page-fields__row {
   flex-direction: row;
   align-items: center;
@@ -15991,7 +15990,6 @@ button.rp-project-title:hover {
   gap: var(--cp-space-2);
 }
 .recipe-design-panel .recipe-design-headings .recipe-config-sublabel,
-.recipe-sizes-popover .recipe-design-words .recipe-config-sublabel,
 .recipe-design-panel .recipe-design-scope .recipe-page-fields__row .recipe-config-sublabel {
   flex: none;
   color: var(--cp-ink);
@@ -15999,7 +15997,6 @@ button.rp-project-title:hover {
   font-weight: 400;
 }
 .recipe-design-panel .recipe-design-headings .recipe-page-fields__input,
-.recipe-sizes-popover .recipe-design-words .recipe-page-fields__input,
 .recipe-design-panel .recipe-design-scope .recipe-page-fields__row .recipe-page-fields__input {
   width: 58%;
   min-height: 28px;
@@ -16010,7 +16007,6 @@ button.rp-project-title:hover {
 }
 
 .recipe-design-panel .recipe-design-headings .recipe-page-fields,
-.recipe-sizes-popover .recipe-design-words .recipe-page-fields,
 .recipe-design-panel .recipe-design-scope .recipe-page-fields {
   display: flex;
   flex-direction: column;
@@ -16124,7 +16120,6 @@ button.rp-project-title:hover {
     min-height: 44px;
   }
   .recipe-design-panel .recipe-design-headings .recipe-page-fields__input,
-  .recipe-sizes-popover .recipe-design-words .recipe-page-fields__input,
   .recipe-design-panel .recipe-design-scope .recipe-page-fields__row .recipe-page-fields__input {
     min-height: 44px;
   }
@@ -16246,8 +16241,7 @@ button.rp-project-title:hover {
   flex: 1 1 auto;
   min-width: 0;
 }
-.recipe-design-panel .recipe-design-words .recipe-page-fields__input,
-.recipe-sizes-popover .recipe-design-words .recipe-page-fields__input {
+.recipe-design-panel .recipe-design-words .recipe-page-fields__input {
   width: 54%;
 }
 .recipe-design-words__eye {

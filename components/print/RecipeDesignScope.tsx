@@ -1,9 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Checkbox, SelectTile } from "@/components/Controls";
-import { EyeIcon, EyeOffIcon, ICON_SIZE, SlidersIcon, UndoIcon } from "@/components/icons";
-import { SidePanel, useSidePanel } from "@/components/print/SidePanel";
+import { EyeIcon, EyeOffIcon, ICON_SIZE, MoreHorizontalIcon, UndoIcon } from "@/components/icons";
 import { LookPreview, PageTextField, type LookOption } from "@/components/print/PageSettings";
 import { LayoutControl, RECIPE_PARTS } from "@/components/print/ThemeCustomizePanel";
 import { SizeDropdown } from "@/components/print/TextFieldToolbar";
@@ -251,15 +250,17 @@ export function BookWordFields({
   headings,
   words,
 }: {
-  /** In the sidebar: the words every recipe has. */
+  /** Always shown: the words every recipe has. */
   headings: BookWordField[];
-  /** Beside it, from the button at the title's end: the rest. */
+  /** Shown under them from the button at the title's end, the way a design
+      tool's padding shows its first values and expands to every side. */
   words: BookWordField[];
 }) {
-  const panel = useSidePanel();
-  // Some word in the panel is changed: the button shows it, so it's never
-  // hidden that something was changed where it can't be seen.
+  // Some word beyond the headings is changed: open with them showing, so a
+  // change is never hidden, and the button reads as on.
   const changed = words.some((field) => field.value !== "" || field.hidden);
+  const [all, setAll] = useState(changed);
+  const listId = useId();
   return (
     <div className="recipe-config-section recipe-design-headings recipe-design-words">
       <div className="recipe-text-size__head">
@@ -268,30 +269,25 @@ export function BookWordFields({
         </span>
         <button
           type="button"
-          className={`recipe-customize__parts-toggle ${panel.open || changed ? "is-on" : ""}`}
-          {...panel.buttonProps}
-          aria-label="More words"
-          title="More words"
-          onClick={panel.toggle}
+          className={`recipe-customize__parts-toggle ${all || changed ? "is-on" : ""}`}
+          aria-expanded={all}
+          aria-controls={listId}
+          aria-label="Every word"
+          title="Every word"
+          onClick={() => setAll((open) => !open)}
         >
-          <SlidersIcon size={ICON_SIZE.sm} />
+          <MoreHorizontalIcon size={ICON_SIZE.sm} />
         </button>
       </div>
       <p className="recipe-design-words__note">
         Change a word here and it changes everywhere it prints. Leave it empty for the usual word.
       </p>
-      <div className="recipe-page-fields" role="group" aria-labelledby="book-words-label">
+      <div className="recipe-page-fields" role="group" aria-labelledby="book-words-label" id={listId}>
         {headings.map((field) => (
           <BookWordRow key={field.kind} field={field} />
         ))}
+        {all && words.map((field) => <BookWordRow key={field.kind} field={field} />)}
       </div>
-      <SidePanel panel={panel} title="Words" closeLabel="Close words">
-        <div className="recipe-design-words recipe-page-fields" role="group" aria-label="More words">
-          {words.map((field) => (
-            <BookWordRow key={field.kind} field={field} />
-          ))}
-        </div>
-      </SidePanel>
     </div>
   );
 }
