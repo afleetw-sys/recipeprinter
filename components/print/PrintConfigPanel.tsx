@@ -266,6 +266,18 @@ export function PrintConfigPanel({
       partSizes={partSizes}
       setPartSize={setPartSize}
       photoPlacement={section === "photos" ? setupControls("photos") : undefined}
+      // Layout holds what every theme shares, kept through a change of
+      // theme. Its one Reset, on Scale's line, puts all of it back
+      // (lib/book/layoutReset), hidden until there's a change.
+      scaleAside={
+        section === "layout"
+          ? resetButton(
+              !editingRecipe && designResets.layoutCustomized
+                ? { label: "Reset settings for every theme", run: designResets.resetLayout }
+                : null,
+            )
+          : undefined
+      }
       onBack={() => {}}
     />
   );
@@ -382,17 +394,6 @@ export function PrintConfigPanel({
           </>
         ) : (
           <>
-            {/* Customize holds what every theme shares, kept through a change
-                of theme; each theme's own colors and fonts are under its
-                Customize button in Basics. Its one Reset, top right, puts all
-                of it back (lib/book/layoutReset). */}
-            <div className="recipe-design-every">
-              {resetButton(
-                !editingRecipe && designResets.layoutCustomized
-                  ? { label: "Reset settings for every theme", run: designResets.resetLayout }
-                  : null,
-              )}
-            </div>
             {/* To every recipe, or to the one selected, named in the choice
                 itself. Only offered with a recipe selected among several. */}
             {recipeScope && (

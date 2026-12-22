@@ -16389,6 +16389,15 @@ button.rp-project-title:hover {
 .recipe-design-panel .recipe-design-section__body .recipe-config-section--customize {
   gap: 14px;
 }
+/* Layout's lead: Scale, a hairline, then the layout tiles. */
+.recipe-design-section--lead .recipe-config-section--customize > .recipe-config-section:has(.recipe-layout-style) {
+  padding-top: 14px;
+  border-top: 1px solid var(--cp-line);
+}
+/* The Reset on Scale's line sits after its value and fine-tune toggle. */
+.recipe-design-section--lead .recipe-text-size__head .recipe-design-group__reset {
+  margin-left: 6px;
+}
 /* "For every theme": a quiet line over the sections every theme shares. */
 .recipe-design-every {
   display: flex;
@@ -16404,6 +16413,7 @@ button.rp-project-title:hover {
 }
 .recipe-design-every + .recipe-design-section,
 .recipe-design-section--lead,
+.recipe-design-panel__scope + .recipe-design-section--lead,
 .recipe-design-every + .recipe-design-panel__scope,
 .recipe-design-panel__scope + .recipe-design-section {
   border-top: 0;

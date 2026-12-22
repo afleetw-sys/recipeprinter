@@ -88,6 +88,7 @@ export function ThemeCustomizePanel({
   setPartSize,
   section,
   layoutLead,
+  scaleAside,
   layoutExtras,
   layoutCustomized = customized,
   appearanceCustomized = customized,
@@ -152,6 +153,8 @@ export function ThemeCustomizePanel({
   section?: "appearance" | "layout" | "photos";
   /** What leads Layout, before the sizes: a card's print size. */
   layoutLead?: ReactNode;
+  /** After Scale's value, on its line: Recipe design's Reset for Layout. */
+  scaleAside?: ReactNode;
   /** Where the photos go, between Arrangement and Photo size. */
   photoPlacement?: ReactNode;
   /** More of the book's layout, last: its headings and fields. */
@@ -292,7 +295,12 @@ export function ThemeCustomizePanel({
         lead={(toggle) => (
       <StepSizeControl
         label="Scale"
-        action={toggle}
+        action={
+          <>
+            {toggle}
+            {scaleAside}
+          </>
+        }
         steps={FONT_SCALES}
         labels={FONT_SCALE_LABELS}
         value={fontScale}
