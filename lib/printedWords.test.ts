@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PRINTED_WORDS,
+  normalizeBookHeadings,
+  recipeHeading,
+  withBookHeading,
+  withBookHeadingShown,
   PRINTED_WORD_KINDS,
   normalizeBookWords,
   recipeCardWords,
@@ -34,6 +38,7 @@ describe("stored printed words", () => {
       normalizeBookWords({ onBack: "  over  ", continued: "", servings: "Makes", nope: "x", time: 4, category: null }),
     ).toEqual({ onBack: "over", continued: "", servings: "Makes" });
     expect(normalizeBookWords("on back")).toBeUndefined();
+    expect(normalizeBookWords({ onBack: "   " })).toBeUndefined();
     expect(normalizeBookWords({ onBack: "x".repeat(200) })?.onBack).toHaveLength(60);
   });
 });
@@ -85,5 +90,22 @@ describe("setting the book's words", () => {
   it("one word never changes another", () => {
     const words = withBookWord({ onBack: "over", servings: "" }, "continued", "cont.");
     expect(words).toEqual({ onBack: "over", servings: "", continued: "cont." });
+  });
+});
+
+describe("the book's section headings, hidden", () => {
+  it("hides a heading on every recipe that hasn't its own, and brings it back", () => {
+    const hidden = withBookHeadingShown({ stepsHeading: "Method" }, "stepsHeading", false);
+    expect(hidden).toEqual({ stepsHeading: "" });
+    expect(recipeHeading(recipe(), "stepsHeading", hidden)).toBe("");
+    expect(recipeHeading(recipe({ stepsHeading: "To make" }), "stepsHeading", hidden)).toBe("To make");
+    expect(withBookHeadingShown(hidden, "stepsHeading", true)).toBeUndefined();
+    // Typing into a hidden heading shows it as typed.
+    expect(withBookHeading(hidden, "stepsHeading", "Method")).toEqual({ stepsHeading: "Method" });
+  });
+
+  it("older books' headings read as before", () => {
+    expect(normalizeBookHeadings({ stepsHeading: "Method", notesHeading: 3 })).toEqual({ stepsHeading: "Method" });
+    expect(normalizeBookHeadings(undefined)).toBeUndefined();
   });
 });

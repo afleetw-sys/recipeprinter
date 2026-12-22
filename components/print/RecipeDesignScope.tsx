@@ -181,42 +181,21 @@ export function RecipeDesignScope({
   );
 }
 
-/** Layout's Section headings for every recipe: the book's own words, each
-    empty while it prints the default in every recipe's language. */
-export function BookHeadingFields({
-  fields,
-}: {
-  fields: Array<{ kind: RecipeHeadingKind; label: string; value: string; placeholder: string; onCommit: (value: string) => void }>;
-}) {
-  return (
-    <div className="recipe-config-section recipe-design-headings">
-      {/* An empty field prints each recipe's own language's word. */}
-      <span className="recipe-config-label">Section headings</span>
-      <div className="recipe-page-fields">
-        {fields.map((field) => (
-          <PageTextField
-            key={field.kind}
-            field={{ id: `book-${field.kind}`, label: field.label, value: field.value, placeholder: field.placeholder, onCommit: field.onCommit }}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /**
- * Recipe design's Layout, All recipes: the other words every recipe prints,
- * "on back", "continued", "Serves"... (lib/recipeHeadings.ts `BookWords`).
- * Each is reworded in its field, or hidden with the eye at its end: nothing
- * printed is forced (Amelia, 2026-12-21). An empty field prints the default,
- * translated where the card translates it; typing into a hidden word shows it
- * again as typed.
+ * Recipe design's Layout, All recipes: every word a recipe prints that isn't
+ * its own text, the section headings first, then "on back", "continued",
+ * "Serves"... (lib/recipeHeadings.ts `BookHeadings`, `BookWords`). One group
+ * with one note, so it reads as what it is: change a word here and it changes
+ * everywhere it prints (Amelia, 2026-12-21). Each is reworded in its field, or
+ * hidden with the eye at its end; nothing printed is forced. An empty field
+ * prints the default, translated where the card translates it; typing into a
+ * hidden word shows it again as typed.
  */
 export function BookWordFields({
   fields,
 }: {
   fields: Array<{
-    kind: PrintedWordKind;
+    kind: PrintedWordKind | RecipeHeadingKind;
     label: string;
     value: string;
     placeholder: string;
@@ -227,8 +206,13 @@ export function BookWordFields({
 }) {
   return (
     <div className="recipe-config-section recipe-design-headings recipe-design-words">
-      <span className="recipe-config-label">Printed words</span>
-      <div className="recipe-page-fields">
+      <span className="recipe-config-label" id="book-words-label">
+        Words on every recipe
+      </span>
+      <p className="recipe-design-words__note">
+        Change a word here and it changes everywhere it prints. Leave it empty for the usual word.
+      </p>
+      <div className="recipe-page-fields" role="group" aria-labelledby="book-words-label">
         {fields.map((field) => (
           <div key={field.kind} className="recipe-design-words__row">
             <PageTextField

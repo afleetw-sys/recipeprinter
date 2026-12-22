@@ -187,13 +187,15 @@ const RECIPE_HEADING_KINDS = Object.keys(DEFAULT_RECIPE_HEADINGS) as RecipeHeadi
 /** Long enough for any heading; a hand-edited document can't flood a page. */
 const MAX_BOOK_HEADING = 60;
 
-/** Stored book headings, read defensively: known kinds, words only. */
+/** Stored book headings, read defensively: known kinds, words, or `""` for
+    a heading hidden on every recipe (2026-12-21; a release from before reads
+    that as the default). */
 export function normalizeBookHeadings(stored: unknown): BookHeadings | undefined {
   if (!stored || typeof stored !== "object") return undefined;
   const headings: BookHeadings = {};
   for (const kind of RECIPE_HEADING_KINDS) {
     const value = (stored as Record<string, unknown>)[kind];
-    if (typeof value === "string" && value.trim()) headings[kind] = value.trim().slice(0, MAX_BOOK_HEADING);
+    if (value === "" || (typeof value === "string" && value.trim())) headings[kind] = value.trim().slice(0, MAX_BOOK_HEADING);
   }
   return Object.keys(headings).length > 0 ? headings : undefined;
 }
@@ -205,6 +207,15 @@ export function withBookHeading(headings: BookHeadings | undefined, kind: Recipe
   const next: BookHeadings = { ...headings };
   if (!trimmed || trimmed.toLocaleLowerCase() === DEFAULT_RECIPE_HEADINGS[kind].toLocaleLowerCase()) delete next[kind];
   else next[kind] = trimmed;
+  return normalizeBookHeadings(next);
+}
+
+/** The book's headings with one hidden on every recipe, or brought back
+    (at each recipe's default). */
+export function withBookHeadingShown(headings: BookHeadings | undefined, kind: RecipeHeadingKind, shown: boolean): BookHeadings | undefined {
+  const next: BookHeadings = { ...headings };
+  if (shown) delete next[kind];
+  else next[kind] = "";
   return normalizeBookHeadings(next);
 }
 
@@ -247,7 +258,7 @@ export function storedRecipeHeading(
 
 /** The value a removed heading's field opens with when it is brought back. */
 export function revealedHeadingValue(recipe: Recipe, kind: RecipeHeadingKind, book?: BookHeadings): string {
-  return recipe[kind] === "" ? (book?.[kind] ?? defaultRecipeHeading(kind, recipe.language)) : recipeHeading(recipe, kind, book);
+  return recipe[kind] === "" ? (book?.[kind] || defaultRecipeHeading(kind, recipe.language)) : recipeHeading(recipe, kind, book);
 }
 
 /**
@@ -352,7 +363,8 @@ export function normalizeBookWords(stored: unknown): BookWords | undefined {
   const words: BookWords = {};
   for (const kind of PRINTED_WORD_KINDS) {
     const value = (stored as Record<string, unknown>)[kind];
-    if (typeof value === "string") words[kind] = value.trim().slice(0, MAX_BOOK_HEADING);
+    // Exactly "" is hidden; spaces alone are nothing set.
+    if (value === "" || (typeof value === "string" && value.trim())) words[kind] = value.trim().slice(0, MAX_BOOK_HEADING);
   }
   return Object.keys(words).length > 0 ? words : undefined;
 }

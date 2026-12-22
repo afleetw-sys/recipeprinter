@@ -7,7 +7,7 @@
  */
 import { useMemo, type JSX } from "react";
 import { PrintConfigPanel } from "@/components/print/PrintConfigPanel";
-import { REPEATED_PART_ADDRESSES } from "@/lib/pageLooks";
+import { bookLayoutCustomized, DEFAULT_CARD_SIZE } from "@/lib/book/layoutReset";
 import { legacyPartSizeWrites } from "@/lib/pageLookRules";
 import { isAppearanceCustomized, isLayoutCustomized, lookFor, showsBackground } from "@/lib/themeLooks";
 import { autoLayoutOutcome, layoutChoiceOf } from "@/lib/recipeLayoutChoice";
@@ -109,14 +109,20 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
         setTextFont={setTextFont}
         previewFont={previewFont}
         designResets={{
-          // The sizes every repeated part has are the book's layout too.
-          layoutCustomized:
-            isLayoutCustomized(themeLook) ||
-            REPEATED_PART_ADDRESSES.some((address) => Boolean(projectMeta.meta.pageLooks?.[address])),
+          // Everything on Layout for all recipes (lib/book/layoutReset.ts).
+          layoutCustomized: bookLayoutCustomized({
+            themeLayoutCustomized: isLayoutCustomized(themeLook),
+            pageLooks: projectMeta.meta.pageLooks,
+            recipeHeadings: projectMeta.meta.recipeHeadings,
+            printedWords: projectMeta.meta.printedWords,
+            cardSize,
+            cookbookMode,
+          }),
           appearanceCustomized: isAppearanceCustomized(themeLook),
           resetLayout: () => {
             resetLayout();
-            for (const address of REPEATED_PART_ADDRESSES) projectMeta.clearPageLook(address);
+            projectMeta.resetBookLayout();
+            if (!cookbookMode && cardSize !== DEFAULT_CARD_SIZE) setCardSize(DEFAULT_CARD_SIZE);
           },
           resetAppearance,
         }}

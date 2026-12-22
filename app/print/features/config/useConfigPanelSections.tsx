@@ -34,7 +34,7 @@ import type { CoverConfig, SlotPhotoMode, BookPageContent, Section, QueueItem } 
 import { NavItem } from "@/lib/usePrintSheets";
 import { PhotoCrop } from "@/components/PhotoCropEditor";
 import { useBookSettingsStore, usePrintJobStore, useProjectMetaStore, useQueueStore } from "@/app/print/state/stores";
-import { BookHeadingFields, BookWordFields, RecipeDesignScope } from "@/components/print/RecipeDesignScope";
+import { BookWordFields, RecipeDesignScope } from "@/components/print/RecipeDesignScope";
 import {
   FOLLOW_BOOK_LINK,
   FOLLOW_BOOK_PHOTO,
@@ -632,7 +632,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
               // A removed heading reads as removed; emptying the field here
               // follows the book again (removing stays on the page).
               value: recipe[kind] ?? "",
-              placeholder: recipe[kind] === "" ? "Removed" : (bookHeadings?.[kind] ?? words[kind]),
+              placeholder: recipe[kind] === "" ? "Removed" : (bookHeadings?.[kind] || words[kind]),
               onCommit: (typed: string) =>
                 queue.updateRecipe(id, {
                   ...recipe,
@@ -654,40 +654,37 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
     };
   }
 
-  /** Recipe design's Layout, All recipes: the book's own section headings,
-      then its other printed words. */
+  /** Recipe design's Layout, All recipes: every word the book prints that
+      isn't a recipe's own, its section headings first. */
   function renderBookHeadings() {
     const bookHeadings = projectMeta.meta.recipeHeadings;
     const bookWords = projectMeta.meta.printedWords;
-    // A cookbook runs on to the next page, cards on to their back; the
-    // contents page's "continued" is a cookbook's too.
+    // A cookbook runs on to the next page, cards on to their back.
     const wordKinds = PRINTED_WORD_KINDS.filter((kind) => kind !== (cookbookMode ? "onBack" : "nextPage"));
+    const capital = (word: string) => word.charAt(0).toLocaleUpperCase() + word.slice(1);
     return (
-      <>
-        <BookHeadingFields
-          fields={RECIPE_HEADING_KINDS.map((kind) => ({
+      <BookWordFields
+        fields={[
+          ...RECIPE_HEADING_KINDS.map((kind) => ({
             kind,
             label: DEFAULT_RECIPE_HEADINGS[kind],
             value: bookHeadings?.[kind] ?? "",
             placeholder: DEFAULT_RECIPE_HEADINGS[kind],
+            hidden: bookHeadings?.[kind] === "",
             onCommit: (typed: string) => projectMeta.setBookHeading(kind, typed),
-          }))}
-        />
-        <BookWordFields
-          fields={wordKinds.map((kind) => {
-            const word = DEFAULT_PRINTED_WORDS[kind];
-            return {
-              kind,
-              label: word.charAt(0).toLocaleUpperCase() + word.slice(1),
-              value: bookWords?.[kind] ?? "",
-              placeholder: word,
-              hidden: bookWords?.[kind] === "",
-              onCommit: (typed: string) => projectMeta.setBookWord(kind, typed),
-              onShownChange: (shown: boolean) => projectMeta.setBookWordShown(kind, shown),
-            };
-          })}
-        />
-      </>
+            onShownChange: (shown: boolean) => projectMeta.setBookHeadingShown(kind, shown),
+          })),
+          ...wordKinds.map((kind) => ({
+            kind,
+            label: capital(DEFAULT_PRINTED_WORDS[kind]),
+            value: bookWords?.[kind] ?? "",
+            placeholder: DEFAULT_PRINTED_WORDS[kind],
+            hidden: bookWords?.[kind] === "",
+            onCommit: (typed: string) => projectMeta.setBookWord(kind, typed),
+            onShownChange: (shown: boolean) => projectMeta.setBookWordShown(kind, shown),
+          })),
+        ]}
+      />
     );
   }
 

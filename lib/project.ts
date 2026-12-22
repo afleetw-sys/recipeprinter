@@ -25,8 +25,9 @@ import {
   type FieldSwitchId,
   type FieldSwitches,
 } from "@/lib/recipeFields";
-import { normalizeBookHeadings, normalizeBookWords, withBookHeading, withBookWord, withBookWordShown, type BookHeadings, type BookWords, type PrintedWordKind, type RecipeHeadingKind } from "@/lib/recipeHeadings";
+import { normalizeBookHeadings, normalizeBookWords, withBookHeading, withBookHeadingShown, withBookWord, withBookWordShown, type BookHeadings, type BookWords, type PrintedWordKind, type RecipeHeadingKind } from "@/lib/recipeHeadings";
 import { sessionStore } from "@/lib/storage";
+import { DEFAULT_CARD_SIZE, withoutBookLayout } from "@/lib/book/layoutReset";
 import { META_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
 import { noteWorkingCopyStored } from "@/lib/workingBase";
 import { blobUrlsIn, reviveLocalPhotoUrls, withRevivedUrls } from "@/lib/localPhotos";
@@ -1146,6 +1147,28 @@ export function useProjectMetaState() {
     },
     [update],
   );
+  /** One section heading hidden on every recipe, or brought back. */
+  const setBookHeadingShown = useCallback(
+    (kind: RecipeHeadingKind, shown: boolean) => {
+      update((current) => ({ ...current, recipeHeadings: withBookHeadingShown(current.recipeHeadings, kind, shown) }));
+    },
+    [update],
+  );
+  /** Reset layout's part of the book: every recipe's part sizes, section
+      headings and printed words back to the defaults (lib/book/layoutReset.ts). */
+  const resetBookLayout = useCallback(() => {
+    update((current) => {
+      const { pageLooks, recipeHeadings, printedWords } = withoutBookLayout({
+        themeLayoutCustomized: false,
+        pageLooks: current.pageLooks,
+        recipeHeadings: current.recipeHeadings,
+        printedWords: current.printedWords,
+        cardSize: DEFAULT_CARD_SIZE,
+        cookbookMode: true,
+      });
+      return { ...current, pageLooks, recipeHeadings, printedWords };
+    });
+  }, [update]);
   /** One printed word removed from every recipe, or brought back. */
   const setBookWordShown = useCallback(
     (kind: PrintedWordKind, shown: boolean) => {
@@ -1543,6 +1566,8 @@ export function useProjectMetaState() {
     setBookHeading,
     setBookWord,
     setBookWordShown,
+    resetBookLayout,
+    setBookHeadingShown,
     setRailSortMode,
     setLastImportSource,
     setTocTitle,

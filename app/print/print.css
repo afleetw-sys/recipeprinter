@@ -16266,3 +16266,11 @@ button.rp-project-title:hover {
     inset: -8px;
   }
 }
+/* The note under the group's title, close to it, at the panel's caption
+   size. */
+.recipe-design-words__note {
+  margin: -4px 0 2px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-caption);
+  line-height: 1.4;
+}
