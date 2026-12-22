@@ -576,7 +576,7 @@ function PrintPage() {
     [photoModeFor, projectMeta.meta.itemPlacements, bookPhotoAbove],
   );
 
-  const [mobileDrawer, setMobileDrawer] = useState<"basics" | "customize" | null>(null);
+  const [mobileDrawer, setMobileDrawer] = useState<import("@/components/print/designSheet").DesignSheet | null>(null);
   const { offerMoreBeforePrint, offerNextRecipe, handoffPhotosRef, hasProRef, cardDeckDrawn, skipNextPostPrintPrompt } = usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, changeRecipe: () => printDifferentRecipe(undefined, "after_print_toast"), cookPilotAuthReady, customerInfoStatus, profileSettledUid });
 
   /**

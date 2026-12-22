@@ -1,5 +1,6 @@
 "use client";
 
+import { DESIGN_SHEET_TITLES, type DesignSheet } from "@/components/print/designSheet";
 import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { Access } from "@/lib/access/plans";
 import { useEffect, useId, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
@@ -22,8 +23,8 @@ import { BookDesignerIntro } from "@/components/print/BookDesigner";
 
 interface PrintConfigPanelProps {
   configPanelRef: RefObject<HTMLElement | null>;
-  mobileDrawer: "basics" | "customize" | null;
-  setMobileDrawer: Dispatch<SetStateAction<"basics" | "customize" | null>>;
+  mobileDrawer: DesignSheet | null;
+  setMobileDrawer: Dispatch<SetStateAction<DesignSheet | null>>;
   cookbookMode: boolean;
   /** Turns this print job into a cookbook. A create action, not a view change —
       see `renderModeSwitch`'s removal in app/print/page.tsx. */
@@ -200,11 +201,15 @@ export function PrintConfigPanel({
     setTab("customize");
     setScope("book");
   }, [photoStyleTip]);
-  // A phone opens Design and Customize from buttons of their own, so its
-  // sheet opens on the one pressed.
+  // A phone opens each sheet from a button of its own, so its sheet opens
+  // on the tab that holds it.
   useEffect(() => {
-    if (mobileDrawer) setTab(mobileDrawer);
+    if (mobileDrawer) setTab(mobileDrawer === "customize" ? "customize" : "basics");
   }, [mobileDrawer]);
+  // A card's phone has Size and Theme sheets apart: each shows only its half
+  // of Basics.
+  const sizeShown = mobileDrawer !== "theme";
+  const themesShown = mobileDrawer !== "size";
   const editingRecipe = scope === "recipe" && Boolean(recipeScope);
 
   const setupControls = (part: "print" | "photos") => (
@@ -308,12 +313,13 @@ export function PrintConfigPanel({
       tabIndex={mobileDrawer ? -1 : undefined}
       // One value for either sheet: print.css styles the phone's sheet by it.
       data-mobile-drawer={mobileDrawer ? "template" : undefined}
+      data-design-sheet={mobileDrawer ?? undefined}
     >
       <div className="recipe-config-panel__header recipe-design-panel__header">
         {mobileDrawer ? (
           // A phone pressed Basics or Customize for this sheet: it says
           // which, with no tabs to switch between.
-          <h2 className="recipe-config-panel__title recipe-design-panel__title">{mobileDrawer === "basics" ? "Basics" : "Layout"}</h2>
+          <h2 className="recipe-config-panel__title recipe-design-panel__title">{DESIGN_SHEET_TITLES[mobileDrawer]}</h2>
         ) : (
           // The tabs head the panel, in the title's place: the panel names
           // itself to screen readers (its aria-label), and the two tabs say
@@ -350,7 +356,7 @@ export function PrintConfigPanel({
             {/* Basics: what the recipes print on and the theme they wear,
                 the two choices everything else follows. A cookbook's page
                 format and binding are chosen when it's downloaded. */}
-            {themeCustomizing ? (
+            {themeCustomizing && themesShown ? (
               <section className="recipe-design-section recipe-design-theme is-open" aria-label="Customize this theme">
                 <button type="button" className="recipe-customize__back recipe-design-theme__back" onClick={() => setThemeCustomizing(false)} aria-label="Back to themes">
                   <ChevronLeftIcon size={ICON_SIZE.sm} />
@@ -364,21 +370,26 @@ export function PrintConfigPanel({
               </section>
             ) : (
             <>
-            {!cookbookMode && setupControls("print")}
+            {!cookbookMode && sizeShown && setupControls("print")}
+            {themesShown && (
             <div className="recipe-config-section recipe-design-panel__themes">
               {/* Customize also leads the list, so it's there without finding
                   the chosen tile (Amelia, 2026-12-22). */}
               <div className="recipe-design-panel__themes-head">
                 <span className="recipe-config-label">Theme</span>
-                <button
-                  type="button"
-                  className="recipe-design-panel__customize"
-                  aria-label="Customize this theme"
-                  onClick={() => setThemeCustomizing(true)}
-                >
-                  Customize
-                  <ChevronRightIcon size={ICON_SIZE.sm} />
-                </button>
+                {/* Not on a phone's sheet: there the chosen tile's own
+                    Customize is enough (Amelia, 2026-12-22). */}
+                {!mobileDrawer && (
+                  <button
+                    type="button"
+                    className="recipe-design-panel__customize"
+                    aria-label="Customize this theme"
+                    onClick={() => setThemeCustomizing(true)}
+                  >
+                    Customize
+                    <ChevronRightIcon size={ICON_SIZE.sm} />
+                  </button>
+                )}
               </div>
               <ThemePicker
                 template={template}
@@ -394,6 +405,7 @@ export function PrintConfigPanel({
                 backgroundShown={themeBackgroundShown}
               />
             </div>
+            )}
             </>
             )}
           </>

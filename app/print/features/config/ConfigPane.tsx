@@ -5,6 +5,7 @@
  * a sidebar on desktop, a drawer with its scrim on a phone.
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
+import type { DesignSheet } from "@/components/print/designSheet";
 import { useMemo, type JSX } from "react";
 import { PrintConfigPanel } from "@/components/print/PrintConfigPanel";
 import { bookLayoutCustomized, DEFAULT_CARD_SIZE } from "@/lib/book/layoutReset";
@@ -22,8 +23,8 @@ import { useBookSettingsStore, useProjectMetaStore, useToastStore } from "@/app/
 export { useSettingsOverlay } from "./useSettingsOverlay";
 
 export interface ConfigPaneProps {
-  mobileDrawer: "basics" | "customize" | null;
-  setMobileDrawer: Dispatch<SetStateAction<"basics" | "customize" | null>>;
+  mobileDrawer: DesignSheet | null;
+  setMobileDrawer: Dispatch<SetStateAction<DesignSheet | null>>;
   configPanelRef: RefObject<HTMLElement | null>;
   cookbookMode: boolean;
   fontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;

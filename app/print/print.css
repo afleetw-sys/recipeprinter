@@ -16322,9 +16322,10 @@ button.rp-project-title:hover {
 .recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section, .recipe-design-every) {
   gap: 0;
 }
-/* Basics: its size and its themes a little further apart (Amelia, 2026-12-22). */
+/* Basics: its size and its themes a little further apart (Amelia,
+   2026-12-22), the same room each side of the hairline between them. */
 .recipe-design-panel .recipe-config-panel__scroll {
-  gap: 30px;
+  gap: 24px;
 }
 .recipe-design-section,
 .recipe-design-every {
@@ -16580,10 +16581,18 @@ span.recipe-design-words__eye {
   border-radius: 6px;
 }
 
-/* A setting's name, and its crown when the setting is Pro (Scale, Layout).
-   The crown sits outside the name, so the control keeps its plain name. */
-.recipe-text-size__named {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+
+/* Basics: a hairline between the size and the themes, as Layout has between
+   its sections (Amelia, 2026-12-22). Only after a size: a cookbook's themes,
+   and a phone's Theme sheet, lead with nothing above them. */
+.recipe-design-panel .recipe-config-section--size ~ .recipe-design-panel__themes {
+  padding-top: 24px;
+  border-top: 1px solid var(--cp-line);
+}
+
+/* A card's phone Size and Theme sheets: the header already names them, so
+   the name over the tiles goes (Theme's row holds nothing else there). */
+.recipe-design-panel[data-design-sheet="size"] .recipe-config-section--size > .recipe-config-label,
+.recipe-design-panel[data-design-sheet="theme"] .recipe-design-panel__themes-head {
+  display: none;
 }

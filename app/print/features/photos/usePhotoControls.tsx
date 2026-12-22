@@ -8,6 +8,7 @@
  * and the tip that points a cook at "Every recipe". Moved out of the page
  * unchanged.
  */
+import type { DesignSheet } from "@/components/print/designSheet";
 import { Dispatch, MutableRefObject, useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { ImagePicker } from "@/components/ImagePicker";
 import { CHAPTER_PAGE_LAYOUTS, CHAPTER_PHOTO_LAYOUTS, COVER_PHOTO_PLACEMENTS, coverName, coverSidePlacement } from "./photoOptions";
@@ -45,7 +46,7 @@ export interface PhotoControlsDeps {
   openPhotoDialog: (key: string) => void;
   ownPhotosOnly: boolean;
   photoModeFor: (recipeId: string) => PhotoStyle;
-  setMobileDrawer: Dispatch<SetStateAction<"basics" | "customize" | null>>;
+  setMobileDrawer: Dispatch<SetStateAction<DesignSheet | null>>;
   setBookSheet: Dispatch<SetStateAction<MobileBookSheet>>;
   setSidePanelsHidden: Dispatch<SetStateAction<boolean>>;
   coverPhotoCandidates: string[];

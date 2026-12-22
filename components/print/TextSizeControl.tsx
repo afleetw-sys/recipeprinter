@@ -67,11 +67,7 @@ export function StepSizeControl<T extends number>({
   proTooltip,
   action,
   compact = false,
-  crownOnLabel = false,
 }: {
-  /** The crown beside the name, whatever's picked, rather than beside a
-      changed value: the setting itself is Pro. */
-  crownOnLabel?: boolean;
   label: string;
   /** A name and a menu of the steps on one row, like the part rows under it in
       the Sizes panel, rather than a slider across the panel. */
@@ -115,14 +111,11 @@ export function StepSizeControl<T extends number>({
   return (
     <div className="recipe-config-section recipe-config-section--text-size">
       <div className="recipe-text-size__head">
-        <span className="recipe-text-size__named">
-          <span className="recipe-config-label" id={labelId}>
-            {label}
-          </span>
-          {proMarked && crownOnLabel && <ProBadge variant="inline" label={false} tooltip={proTooltip} />}
+        <span className="recipe-config-label" id={labelId}>
+          {label}
         </span>
         <span className="recipe-text-size__name">
-          {proMarked && !crownOnLabel && value !== defaultValue && <ProBadge variant="inline" label={false} tooltip={proTooltip} />}
+          {proMarked && value !== defaultValue && <ProBadge variant="inline" label={false} tooltip={proTooltip} />}
           {labels[value]}
         </span>
         {action}
