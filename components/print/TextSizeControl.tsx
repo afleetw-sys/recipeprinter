@@ -72,7 +72,7 @@ export function StepSizeControl<T extends number>({
   /** A name and a menu of the steps on one row, like the part rows under it in
       the Sizes panel, rather than a slider across the panel. */
   compact?: boolean;
-  /** A small control at the end of the label's row (Recipe size's "each
+  /** A small control at the end of the label's row (Scale's "each
       part on its own" switch). */
   action?: ReactNode;
   steps: readonly T[];

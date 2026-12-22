@@ -2521,7 +2521,7 @@
 .recipe-customize__parts[hidden] {
   display: none;
 }
-/* Recipe size's row: its name, its value, then the switch that shows each
+/* Scale's row: its name, its value, then the switch that shows each
    size on its own, the way a design tool sets "independent corners" beside
    one corner radius. A small square icon button: soft ink, the selected fill
    while on. */
@@ -2557,7 +2557,7 @@
   outline: var(--cp-focus-ring);
   outline-offset: 1px;
 }
-/* Each size on its own sits flush under Recipe size, no indent or rule, the
+/* Each size on its own sits flush under Scale, no indent or rule, the
    way independent corners open under the radius. */
 .recipe-design-panel .recipe-customize__parts-body {
   margin-top: 0;
@@ -3397,7 +3397,8 @@
   }
 
   .recipe-page-rail {
-    padding: 16px;
+    /* 14px at the sides, the same as the settings panel opposite. */
+    padding: 16px 14px;
     border-right: 1px solid var(--cp-line);
     /* Frame, not work — the same near-white as the top bar and the settings
        panel opposite it, so the three sides of the frame read as one surface
@@ -15810,15 +15811,15 @@ button.rp-project-title:hover {
    panel's full width (out through its side padding). */
 .recipe-design-panel__header {
   align-items: center;
-  margin: 0 -8px;
-  padding: 4px 8px 12px;
+  margin: 0 -6px;
+  padding: 4px 6px 12px;
   border-bottom: 1px solid var(--cp-line);
 }
-/* 8px at each side, so with the scroll's own 8px (kept: it is the room focus
-   outlines need) the settings sit 16px in, the same as the page list's. */
+/* 6px at each side, so with the scroll's own 8px (kept: it is the room focus
+   outlines need) the settings sit 14px in, the same as the page list's. */
 .recipe-config-panel.recipe-design-panel {
-  padding-right: 8px;
-  padding-left: 8px;
+  padding-right: 6px;
+  padding-left: 6px;
 }
 /* The collapse button in the panel's corner moves down with the row, so it
    stays level with the tabs. While the panel is open nothing scrolls under
@@ -16125,7 +16126,7 @@ button.rp-project-title:hover {
 }
 
 /* ── Sizes panel ────────────────────────────────────────────────────────────
-   Recipe size's switch opens each size on its own in a small panel beside the
+   Scale's switch opens each size on its own in a small panel beside the
    sidebar, the way a design tool opens a settings popover next to its
    inspector: a title and a close button, then one row per size, its name on
    the left and its menu on the right. Floating, so it gets the card, the

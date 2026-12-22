@@ -248,8 +248,11 @@ export function ThemeCustomizePanel({
           (Amelia, 2026-12-10). Moving it starts over: every size fine-tuned
           below goes back to Default, and text, photo and art each sit the
           same number of steps from Normal as Size does. */}
-      {/* "Recipe size", not "Size": under Print on, a bare "Size" read as
-          the paper's. This one is how big the recipe sits on it. */}
+      {/* "Scale", not "Size" (under Print on, read as the paper's) or
+          "Recipe size" (Amelia, 2026-12-21: didn't make sense): it scales the
+          whole recipe, text, photo and art together, as a design app's Scale
+          does, and it doesn't read as one more size beside Text size and
+          Photo size. */}
       <FineTuneSizes
         sizes={partSizes}
         setSize={setPartSize}
@@ -257,7 +260,7 @@ export function ThemeCustomizePanel({
         open={fontScale !== DEFAULT_FONT_SCALE || photoScale !== DEFAULT_PHOTO_SCALE || artScale !== DEFAULT_ART_SCALE}
         lead={(toggle) => (
       <StepSizeControl
-        label="Recipe size"
+        label="Scale"
         action={toggle}
         steps={FONT_SCALES}
         labels={FONT_SCALE_LABELS}
@@ -664,7 +667,7 @@ function FineTuneSizes({
   proMarked: boolean;
   /** Something above the parts is already off its default. */
   open: boolean;
-  /** Recipe size, given the switch that shows each size on its own. */
+  /** Scale, given the switch that shows each size on its own. */
   lead: (toggle: ReactNode) => ReactNode;
   /** Text, photo and art sizes, each on its own: above the parts. */
   children: ReactNode;
@@ -692,7 +695,7 @@ function FineTuneSizes({
       `.recipe-page-canvas [data-element-page^="${part.page}"][data-element="${part.element}"]`,
     );
   const parts = typeof document === "undefined" || !setSize ? [] : REPEATED_PARTS.filter((part) => drawn(part));
-  // A switch at the end of Recipe size's row, the way a design tool puts its
+  // A switch at the end of Scale's row, the way a design tool puts its
   // settings button beside a value: it opens each size on its own in a small
   // panel beside the sidebar, rather than a list stretching the sidebar down.
   const toggle = (
@@ -768,8 +771,8 @@ function FineTuneSizes({
             {parts.length > 0 && (
             <p className="recipe-sizes-popover__foot">
               {parts.some((part) => part.ownDefault)
-                ? "Text size still moves them all, except the footer. Changing Recipe size puts them back to Default."
-                : "Text size still moves them all. Changing Recipe size puts them back to Default."}
+                ? "Text size still moves them all, except the footer. Changing Scale puts them back to Default."
+                : "Text size still moves them all. Changing Scale puts them back to Default."}
             </p>
             )}
           </div>,
