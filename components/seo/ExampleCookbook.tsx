@@ -98,10 +98,12 @@ export function ExampleCookbook({
   return (
     <>
       <PageGrid sizes="(max-width: 1023px) 30vw, 160px" />
-      <figcaption className="mt-cp-3 text-cp-small text-ink-soft">
-        <span className="block font-bold text-ink">{BOOK.title}</span>
-        <span className="block">{facts}.</span>
-        <span className="mt-cp-1 block">
+      <figcaption className="mt-cp-3 flex flex-wrap items-start justify-between gap-x-cp-4 text-cp-small text-ink-soft">
+        <span>
+          <span className="block font-bold text-ink">{BOOK.title}</span>
+          <span className="block">{facts}.</span>
+        </span>
+        <span className="ml-auto">
           <PdfLink />
         </span>
       </figcaption>
