@@ -5,6 +5,7 @@
  * its tools, and Print under them.
  * Moved out of the print page's JSX unchanged (A-3); reads the stores it needs (app/print/state/stores.tsx) and runs no effects.
  */
+import { DESIGN_SHEET_TITLES, type DesignSheet } from "@/components/print/designSheet";
 import { ProBadge } from "@/components/ProBadge";
 import type { JSX } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
@@ -13,7 +14,7 @@ import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
 import { useCopyRecipeText } from "@/app/print/features/print-button";
 import type { Recipe } from "@/types/recipe";
 import { phoneAddTileLabel } from "@/lib/bookCapAdd";
-import { PagesIcon, SettingsIcon, CrownIcon, ICON_SIZE, PlusIcon, PrintIcon, DownloadIcon, SlidersIcon, SpinnerIcon, TemplateIcon } from "@/components/icons";
+import { PagesIcon, SettingsIcon, CrownIcon, ICON_SIZE, PlusIcon, PrintIcon, DownloadIcon, SizeIcon, SlidersIcon, SpinnerIcon, TemplateIcon } from "@/components/icons";
 import { NavItem } from "@/lib/usePrintSheets";
 import { MobileBookSheet } from "@/components/print/MobileStructureSheet";
 import { Dispatch, SetStateAction } from "react";
@@ -35,8 +36,8 @@ export interface MobileToolbarProps {
   bookSheet: MobileBookSheet;
   setSizeMenuOpen: Dispatch<SetStateAction<boolean>>;
   setBookSheet: Dispatch<SetStateAction<MobileBookSheet>>;
-  mobileDrawer: "basics" | "customize" | null;
-  setMobileDrawer: Dispatch<SetStateAction<"basics" | "customize" | null>>;
+  mobileDrawer: DesignSheet | null;
+  setMobileDrawer: Dispatch<SetStateAction<DesignSheet | null>>;
   printPrimary: PrintPrimaryAction;
   renderDownloadPrimary: (output: ExportOutput, className: string) => JSX.Element;
   printEmphasis: "btn-secondary" | "btn-primary";
@@ -134,16 +135,21 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
             This page
           </button>
         )}
-        {/* Recipe design's two tabs, each a button of its own: a phone's
-            sheet shows one at a time. Basics holds the print size and the
-            themes, Customize the rest, Photos included, so neither has a
-            button of its own (Amelia, 2026-12-21). */}
-        {(
-          [
-            { id: "basics", label: "Basics", icon: <TemplateIcon size={ICON_SIZE.lg} /> },
-            { id: "customize", label: "Layout", icon: <SlidersIcon size={ICON_SIZE.lg} /> },
-          ] as const
-        ).map((sheet) => (
+        {/* Recipe design's tabs, each a button of its own: a phone's sheet
+            shows one at a time. A card's Basics is two buttons, Size and
+            Theme (Amelia, 2026-12-22); a cookbook has no size to pick, so
+            its Basics stays whole. Layout holds the rest, Photos included. */}
+        {(cookbookMode
+          ? ([
+              { id: "basics", icon: <TemplateIcon size={ICON_SIZE.lg} /> },
+              { id: "customize", icon: <SlidersIcon size={ICON_SIZE.lg} /> },
+            ] as const)
+          : ([
+              { id: "size", icon: <SizeIcon size={ICON_SIZE.lg} /> },
+              { id: "theme", icon: <TemplateIcon size={ICON_SIZE.lg} /> },
+              { id: "customize", icon: <SlidersIcon size={ICON_SIZE.lg} /> },
+            ] as const)
+        ).map((sheet: { id: DesignSheet; icon: JSX.Element }) => (
           <button
             key={sheet.id}
             type="button"
@@ -157,7 +163,7 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
             }}
           >
             <span className="recipe-mobile-toolbar__btn-icon">{sheet.icon}</span>
-            {sheet.label}
+            {DESIGN_SHEET_TITLES[sheet.id]}
           </button>
         ))}
       </div>

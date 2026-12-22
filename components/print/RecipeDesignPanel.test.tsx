@@ -125,7 +125,7 @@ describe("Recipe design panel", () => {
     }
   });
 
-  it("sets Layout out under three headings every theme shares, all open", () => {
+  it("sets Layout out for every theme, with headings & fields a page of their own", () => {
     renderPanel();
     fireEvent.click(tab("Layout"));
     expect(themes()).toBe(0);
@@ -134,7 +134,13 @@ describe("Recipe design panel", () => {
     expect(within(group("Recipe layout")!).getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
     expect(within(group("Recipe layout")!).queryByRole("button", { name: /^Photo placement/ })).toBeNull();
     expect(within(group("Photos")!).getByRole("button", { name: /^Photo placement/ })).toBeTruthy();
+    expect(screen.queryByTestId("book-headings")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Recipe headings & fields" }));
     expect(within(group("Recipe headings & fields")!).getByTestId("book-headings")).toBeTruthy();
+    expect(group("Photos")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Back to Layout" }));
+    expect(screen.queryByTestId("book-headings")).toBeNull();
+    expect(group("Photos")).toBeTruthy();
   });
 
   it("resets this theme's own colors and fonts, only while there's a change; Layout has no Reset", () => {
@@ -182,13 +188,30 @@ describe("Recipe design panel", () => {
     expect(screen.queryByRole("button", { name: /apply changes to/i })).toBeNull();
   });
 
-  it("opens a phone's Basics and Customize buttons on their own sheet, without tabs", () => {
+  it("opens each phone button on its own sheet, without tabs: a card's Size and Theme apart", () => {
     const tabsShown = () => screen.queryByRole("group", { name: "Recipe design" }) !== null;
+    const sizeShown = () => document.querySelector(".print-format-toggle") !== null;
 
-    renderPanel({ mobileDrawer: "basics", cookbookMode: false });
+    renderPanel({ mobileDrawer: "size", cookbookMode: false });
+    expect(screen.getByRole("heading", { name: "Size" })).toBeTruthy();
+    expect(sizeShown()).toBe(true);
+    expect(themes()).toBe(0);
+    expect(tabsShown()).toBe(false);
+    cleanup();
+
+    renderPanel({ mobileDrawer: "theme", cookbookMode: false });
+    expect(screen.getByRole("heading", { name: "Theme" })).toBeTruthy();
+    expect(themes()).toBeGreaterThan(5);
+    // The chosen tile's Customize, and none over the list.
+    expect(screen.queryByRole("button", { name: "Customize this theme" })).toBeNull();
+    expect(document.querySelector(".recipe-template-customize")).toBeTruthy();
+    expect(sizeShown()).toBe(false);
+    expect(tabsShown()).toBe(false);
+    cleanup();
+
+    renderPanel({ mobileDrawer: "basics", cookbookMode: true });
     expect(screen.getByRole("heading", { name: "Basics" })).toBeTruthy();
     expect(themes()).toBeGreaterThan(5);
-    expect(document.querySelector(".print-format-toggle")).toBeTruthy();
     expect(tabsShown()).toBe(false);
     cleanup();
 
@@ -204,6 +227,25 @@ describe("Recipe design panel", () => {
     renderPanel({ cookbookMode: false, customizeProMarked: true });
     expect(tabsShown()).toBe(true);
     expect(document.querySelector(".recipe-design-panel__header .pro-badge")).toBeNull();
+  });
+
+  it("crowns the Pro choices on Layout, not the settings' names, and nothing that's free", () => {
+    const crowns = () => [...document.querySelectorAll(".recipe-design-panel .pro-badge")];
+    renderPanel({ cookbookMode: false, customizeProMarked: true });
+    fireEvent.click(tab("Layout"));
+    // Side by side and Stacked; Auto, and Scale at Normal, have none.
+    const tiles = screen.getAllByRole("radio").filter((radio) => radio.closest(".recipe-layout-style"));
+    const crowned = tiles.filter((radio) => radio.closest(".recipe-photo-style__tile")?.querySelector(".pro-badge"));
+    expect(crowned.map((radio) => radio.closest(".recipe-photo-style__tile")!.textContent)).toEqual(["Side by side", "Stacked"]);
+    expect(crowns()).toHaveLength(2);
+    expect(document.querySelector(".recipe-config-label .pro-badge, .recipe-design-row__label .pro-badge")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Recipe headings & fields" }));
+    expect(crowns()).toHaveLength(0);
+    cleanup();
+
+    renderPanel({ cookbookMode: false, customizeProMarked: false });
+    fireEvent.click(tab("Layout"));
+    expect(crowns()).toHaveLength(0);
   });
 
   it("offers a card's Photos under Customize for one card on a free account, photo or not", () => {

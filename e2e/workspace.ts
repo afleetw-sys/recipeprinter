@@ -135,10 +135,11 @@ export async function showBookSettings(page: Page) {
   }
 }
 
-/** Recipe design's Basics tab, where every theme's tile is. A pick stays
-    there; calling this again is harmless. */
+/** Recipe design's Basics tab, where every theme's tile is (a card's phone
+    has a Theme button of its own). A pick stays there; calling this again
+    is harmless. */
 export async function openThemes(page: Page) {
-  const basics = page.getByRole("button", { name: "Basics", exact: true }).filter({ visible: true });
+  const basics = page.getByRole("button", { name: /^(Basics|Theme)$/ }).filter({ visible: true });
   if ((await basics.count()) > 0) await basics.first().click();
   await expect(page.locator(".recipe-template-option").filter({ visible: true }).first()).toBeVisible();
 }

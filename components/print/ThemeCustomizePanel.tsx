@@ -178,16 +178,19 @@ export function ThemeCustomizePanel({
       {/* Its own row now, under where the photo goes (Amelia's mockup,
           2026-12-21), not in Scale's breakdown. */}
       {photosShown && (
-        <DesignRow
-          label="Photo size"
-          extra={proMarked && normalizePhotoScale(photoScale) !== DEFAULT_PHOTO_SCALE ? <ProBadge variant="inline" label={false} tooltip="This photo size is Pro" /> : undefined}
-        >
+        <DesignRow label="Photo size">
           <MenuSelect
             label={photoLabel}
             labelHidden
             placeholder=""
             value={String(normalizePhotoScale(photoScale))}
-            options={PHOTO_SCALES.map((scale) => ({ value: String(scale), label: PHOTO_SCALE_LABELS[scale] }))}
+            // The crown on each Pro size, in the list and on the menu once
+            // picked (Amelia, 2026-12-22).
+            options={PHOTO_SCALES.map((scale) => ({
+              value: String(scale),
+              label: PHOTO_SCALE_LABELS[scale],
+              badge: proMarked && scale !== DEFAULT_PHOTO_SCALE ? <ProBadge variant="inline" label={false} tooltip="This photo size is Pro" /> : undefined,
+            }))}
             onChange={(value) => setPhotoScale(normalizePhotoScale(Number(value ?? DEFAULT_PHOTO_SCALE)))}
           />
         </DesignRow>
@@ -329,7 +332,7 @@ export function ThemeCustomizePanel({
         )}
       </FineTuneSizes>
 
-      <LayoutControl value={recipeLayout} onChange={setRecipeLayout} autoLayout={autoLayout} proMarked={proMarked && recipeLayout !== "auto"} />
+      <LayoutControl value={recipeLayout} onChange={setRecipeLayout} autoLayout={autoLayout} proMarked={proMarked} />
 
       {!section && photoRows}
 
@@ -418,7 +421,8 @@ export function LayoutControl({
   value: RecipeLayoutChoice;
   onChange: (choice: RecipeLayoutChoice) => void;
   autoLayout: AutoLayoutOutcome;
-  /** Crown the choice made: true only off Auto. */
+  /** Crown the Pro layouts, Side by side and Stacked, on their tiles
+      (Amelia, 2026-12-22). Auto is free. */
   proMarked: boolean;
   /** Beside the name: This recipe's way back to the book's layout. */
   action?: ReactNode;
@@ -434,11 +438,6 @@ export function LayoutControl({
         <span className="recipe-config-label" id={`${name}-label`}>
           Layout
         </span>
-        {proMarked && (
-          <span className="recipe-text-size__name">
-            <ProBadge variant="inline" label={false} tooltip="This layout is Pro" />
-          </span>
-        )}
         {action}
       </div>
       <div
@@ -459,6 +458,9 @@ export function LayoutControl({
             {/* Auto's picture is what the recipes on screen actually got, so
                 picking it never shows one layout and prints the other. */}
             <LayoutPreview stacked={option.id === "stacked" || (option.id === "auto" && autoLooksStacked(autoLayout))} />
+            {/* In the tile's corner, as a theme's is, so the name keeps
+                to one line. */}
+            {proMarked && option.id !== "auto" && <ProBadge tooltip="This layout is Pro" />}
             <span className="recipe-photo-style__tile-label">{option.label}</span>
           </SelectTile>
         ))}

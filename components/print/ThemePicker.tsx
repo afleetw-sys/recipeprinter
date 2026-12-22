@@ -1,5 +1,6 @@
 "use client";
 
+import type { DesignSheet } from "@/components/print/designSheet";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import {
   RECIPE_PRINT_TEMPLATE_OPTIONS,
@@ -19,7 +20,7 @@ interface ThemePickerProps {
   /** What the cook may use where they are (lib/access/plans.ts). */
   access: Access;
   setToastMessage: (message: string | null) => void;
-  setMobileDrawer: Dispatch<SetStateAction<"basics" | "customize" | null>>;
+  setMobileDrawer: Dispatch<SetStateAction<DesignSheet | null>>;
   /** The chosen theme's Customize button. Absent in Recipe design, where
       the library is a step away from the theme's settings. */
   onCustomize?: () => void;
