@@ -16462,7 +16462,7 @@ button.rp-project-title:hover {
 /* The chosen tab a shade darker than the panel's other chips, so which one
    is open reads at a glance (Amelia, 2026-12-21). */
 .recipe-design-panel__tabs .segmented-control__thumb {
-  background: color-mix(in srgb, var(--cp-ink) 8.5%, var(--cp-page));
+  background: color-mix(in srgb, var(--cp-ink) 7.5%, var(--cp-page));
 }
 /* A word switched off: its row dims and its field rests, the eye still on. */
 .recipe-design-words__row.is-hidden > .recipe-page-fields__row {
