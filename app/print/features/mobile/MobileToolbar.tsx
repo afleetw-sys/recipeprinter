@@ -13,13 +13,13 @@ import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
 import { useCopyRecipeText } from "@/app/print/features/print-button";
 import type { Recipe } from "@/types/recipe";
 import { phoneAddTileLabel } from "@/lib/bookCapAdd";
-import { PagesIcon, SettingsIcon, CrownIcon, ICON_SIZE, PlusIcon, PrintIcon, DownloadIcon, SizeIcon, SlidersIcon, SpinnerIcon, TemplateIcon } from "@/components/icons";
+import { PagesIcon, SettingsIcon, CrownIcon, ICON_SIZE, PlusIcon, PrintIcon, DownloadIcon, SlidersIcon, SpinnerIcon, TemplateIcon } from "@/components/icons";
 import { NavItem } from "@/lib/usePrintSheets";
 import { MobileBookSheet } from "@/components/print/MobileStructureSheet";
 import { Dispatch, SetStateAction } from "react";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { ExportOutput } from "@/types/export";
-import { usePrintOutputStore, useProjectMetaStore } from "@/app/print/state/stores";
+import { usePrintOutputStore } from "@/app/print/state/stores";
 
 export interface MobileToolbarProps {
   mobileBarRef: (bar: HTMLDivElement | null) => void;
@@ -35,9 +35,8 @@ export interface MobileToolbarProps {
   bookSheet: MobileBookSheet;
   setSizeMenuOpen: Dispatch<SetStateAction<boolean>>;
   setBookSheet: Dispatch<SetStateAction<MobileBookSheet>>;
-  sizeMenuOpen: boolean;
-  mobileDrawer: "theme" | "layout" | null;
-  setMobileDrawer: Dispatch<SetStateAction<"theme" | "layout" | null>>;
+  mobileDrawer: "basics" | "customize" | null;
+  setMobileDrawer: Dispatch<SetStateAction<"basics" | "customize" | null>>;
   printPrimary: PrintPrimaryAction;
   renderDownloadPrimary: (output: ExportOutput, className: string) => JSX.Element;
   printEmphasis: "btn-secondary" | "btn-primary";
@@ -57,12 +56,10 @@ export interface MobileToolbarProps {
   openRecipe?: Recipe;
 }
 
-export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, downloadSellsStudio = false, bookOrStudio = false, handleDownloadCards, openRecipe }: MobileToolbarProps) {
+export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, mobileDrawer, setMobileDrawer, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, downloadSellsStudio = false, bookOrStudio = false, handleDownloadCards, openRecipe }: MobileToolbarProps) {
   const copyRecipeText = useCopyRecipeText(openRecipe);
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardDownloadBusy } = usePrintOutputStore();
-  // Read from the print page's stores (app/print/state/stores.tsx).
-  const projectMeta = useProjectMetaStore();
   return (
     <div ref={mobileBarRef} className="recipe-mobile-actions no-print">
       {/* No tip line above the tools (Amelia, 2026-11-10): the bar is the
@@ -135,29 +132,14 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
             This page
           </button>
         )}
-        {/* Size is a recipe-card concept only — hidden in cookbook mode,
-            where every page is a bound letter page. */}
-        {!projectMeta.meta.cookbookMode && (
-          <button
-            type="button"
-            className={`recipe-mobile-toolbar__btn ${sizeMenuOpen ? "is-active" : ""}`}
-            aria-haspopup="dialog"
-            aria-expanded={sizeMenuOpen}
-            onClick={() => setSizeMenuOpen((open) => !open)}
-          >
-            <span className="recipe-mobile-toolbar__btn-icon">
-              <SizeIcon size={ICON_SIZE.lg} />
-            </span>
-            Size
-          </button>
-        )}
         {/* Recipe design's two tabs, each a button of its own: a phone's
-            sheet shows one at a time, and Photos lives in Layout, so it has
-            no button of its own either (Amelia, 2026-12-21). */}
+            sheet shows one at a time. Basics holds the print size and the
+            themes, Customize the rest, Photos included, so neither has a
+            button of its own (Amelia, 2026-12-21). */}
         {(
           [
-            { id: "theme", label: "Theme", icon: <TemplateIcon size={ICON_SIZE.lg} /> },
-            { id: "layout", label: "Layout", icon: <SlidersIcon size={ICON_SIZE.lg} /> },
+            { id: "basics", label: "Basics", icon: <TemplateIcon size={ICON_SIZE.lg} /> },
+            { id: "customize", label: "Customize", icon: <SlidersIcon size={ICON_SIZE.lg} /> },
           ] as const
         ).map((sheet) => (
           <button
@@ -165,6 +147,7 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
             type="button"
             className={`recipe-mobile-toolbar__btn ${mobileDrawer === sheet.id ? "is-active" : ""}`}
             aria-pressed={mobileDrawer === sheet.id}
+            aria-haspopup="dialog"
             onClick={() => {
               setSizeMenuOpen(false);
               setBookSheet(null);

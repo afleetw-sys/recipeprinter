@@ -1,5 +1,5 @@
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough, deckSettled, pickTheme } from "./workspace";
+import { choosePhotoPlacement, closeCookbookWalkthrough, deckSettled, pickTheme } from "./workspace";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "../lib/printTemplates";
 
 /**
@@ -69,8 +69,7 @@ test("a title beside a photo starts at the same height with or without a source 
   );
   await page.goto("/print");
   await closeCookbookWalkthrough(page);
-  await page.getByRole("radiogroup", { name: "Photos" }).getByText("Next to title").click();
-  await expect(page.getByRole("radio", { name: "Next to title" })).toBeChecked();
+  await choosePhotoPlacement(page, "Next to title");
 
   const failures: string[] = [];
   for (const { id: theme } of RECIPE_PRINT_TEMPLATE_OPTIONS) {

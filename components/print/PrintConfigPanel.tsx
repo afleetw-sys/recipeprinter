@@ -2,12 +2,9 @@
 
 import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { Access } from "@/lib/access/plans";
-import { useEffect, useMemo, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
-import { ChevronLeftIcon, ICON_SIZE, XIcon } from "@/components/icons";
-import { TemplateThumbnail } from "@/components/print/TemplateThumbnail";
-import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
+import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
+import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { MenuSelect } from "@/components/MenuSelect";
-import { DEFAULT_RECIPE_PRINT_TEMPLATE } from "@/lib/printSettings";
 import { SegmentedControl } from "@/components/Controls";
 import { PrintSetupControls } from "@/components/print/PrintSetupControls";
 import type { PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
@@ -22,12 +19,11 @@ import type { AccentColor, SupperUtensil } from "@/lib/themeAccent";
 import type { FontRole, ThemeFont } from "@/lib/themeFonts";
 import type { PageLooks } from "@/lib/pageLooks";
 import { BookDesignerIntro } from "@/components/print/BookDesigner";
-import { noteThemeLibraryOffered, wasThemeLibraryOffered } from "@/lib/themeLibraryOffer";
 
 interface PrintConfigPanelProps {
   configPanelRef: RefObject<HTMLElement | null>;
-  mobileDrawer: "theme" | "layout" | null;
-  setMobileDrawer: Dispatch<SetStateAction<"theme" | "layout" | null>>;
+  mobileDrawer: "basics" | "customize" | null;
+  setMobileDrawer: Dispatch<SetStateAction<"basics" | "customize" | null>>;
   cookbookMode: boolean;
   /** Turns this print job into a cookbook. A create action, not a view change —
       see `renderModeSwitch`'s removal in app/print/page.tsx. */
@@ -107,14 +103,11 @@ interface PrintConfigPanelProps {
   /** Cut lines / two-sided, pre-rendered by the page (`renderPrintSettingsFields`)
       so this panel doesn't need its own copy of which fields apply when. */
   cardSettingsFields: ReactNode;
-  /** Which book this is, once known (null while the page is still loading
-      it): the themes are offered first once per book (lib/themeLibraryOffer). */
-  bookKey: string | null;
   /** See `PrintSetupControls.websitePhotosField`. */
   websitePhotosField?: ReactNode;
 }
 
-type DesignTab = "appearance" | "layout";
+type DesignTab = "basics" | "customize";
 type DesignScope = "book" | "recipe";
 
 /**
@@ -185,56 +178,29 @@ export function PrintConfigPanel({
   hasPrintSettingsFields,
   cardSettingsFields,
   websitePhotosField,
-  bookKey,
 }: PrintConfigPanelProps) {
-  // Which tab shows, kept as the cook left it while they work. A book opens
-  // on Theme: the first thing a new book asks is how it should look.
-  const [tab, setTab] = useState<DesignTab>("appearance");
-  // The theme library stands in for the whole panel, with its own way back,
-  // rather than a grid always taking the panel's room. `null` leaves it to
-  // `themeUnchosen` below.
-  const [libraryOpen, setLibraryOpen] = useState<boolean | null>(null);
-  // Once the cook has picked a theme or left the library, the panel opens on
-  // the design, whatever the theme.
-  const [themeSettled, setThemeSettled] = useState(false);
-  // A book still on the theme it started with, untouched, hasn't chosen one:
-  // it opens on the library, so the first thing offered is the themes, not
-  // the fine settings of a default. A saved theme, or any change to
-  // Document's look, says the choice was made; and the library is offered
-  // once per book, so a reload doesn't open it again. Until the book is known
-  // it opens on the design, so a reload never flashes the library first.
-  const offeredBefore = useMemo(() => bookKey === null || wasThemeLibraryOffered(bookKey), [bookKey]);
-  const themeUnchosen =
-    !offeredBefore && template === DEFAULT_RECIPE_PRINT_TEMPLATE && !designResets.appearanceCustomized && !themeSettled;
-  // A phone's Layout button opens Layout, never the library.
-  const choosingTheme = libraryOpen ?? (themeUnchosen && mobileDrawer !== "layout");
-  useEffect(() => {
-    if (bookKey !== null && themeUnchosen) noteThemeLibraryOffered(bookKey);
-  }, [bookKey, themeUnchosen]);
-  const setChoosingTheme = (open: boolean) => {
-    setLibraryOpen(open);
-    if (!open) setThemeSettled(true);
-  };
+  // Which tab shows, kept as the cook left it while they work. Recipe design
+  // opens on Basics (Amelia, 2026-12-21; "Design" until later that day): the print size and every theme,
+  // there to pick from without a Change button first.
+  const [tab, setTab] = useState<DesignTab>("basics");
   const [scope, setScope] = useState<DesignScope>("book");
+  // Customize's Recipe headings & fields, one step in.
+  const [fieldsOpen, setFieldsOpen] = useState(false);
   const photoStyleTip = photoStyleTipShown?.state ?? null;
-  // The photo-style tip points at Layout's Photos tiles, so it brings that
+  // The photo-style tip points at Customize's Photos tiles, so it brings that
   // tab (and the book's scope) forward rather than pointing at something hidden.
   useEffect(() => {
     if (!photoStyleTip) return;
-    setLibraryOpen(false);
-    setThemeSettled(true);
-    setTab("layout");
+    setTab("customize");
     setScope("book");
+    setFieldsOpen(false);
   }, [photoStyleTip]);
-  // A phone opens Theme and Layout from buttons of their own, so its sheet
-  // opens on the one pressed (Theme on the library, while no theme is chosen).
+  // A phone opens Design and Customize from buttons of their own, so its
+  // sheet opens on the one pressed.
   useEffect(() => {
-    setLibraryOpen(null);
-    if (mobileDrawer === "theme") setTab("appearance");
-    if (mobileDrawer === "layout") setTab("layout");
+    if (mobileDrawer) setTab(mobileDrawer);
   }, [mobileDrawer]);
-  const editingRecipe = tab === "layout" && scope === "recipe" && Boolean(recipeScope);
-  const themeName = RECIPE_PRINT_TEMPLATE_OPTIONS.find((option) => option.id === template)?.label ?? "Theme";
+  const editingRecipe = scope === "recipe" && Boolean(recipeScope);
 
   const setupControls = (part: "print" | "photos") => (
     <PrintSetupControls
@@ -259,9 +225,11 @@ export function PrintConfigPanel({
     />
   );
 
-  const customize = (section: DesignTab) => (
+  const customize = (section: "appearance" | "layout") => (
     <ThemeCustomizePanel
       section={section}
+      // Each group's Reset sits by its heading here (`group` below).
+      footless
       cookbook={cookbookMode}
       proMarked={customizeProMarked}
       photosShown={photosShown}
@@ -296,20 +264,42 @@ export function PrintConfigPanel({
       onResetAppearance={designResets.resetAppearance}
       partSizes={partSizes}
       setPartSize={setPartSize}
-      // A card's print size and card settings lead Layout: they set out the
-      // page as much as anything under it. A cookbook's (binding, page
-      // numbers) are chosen when it's downloaded.
-      layoutLead={section === "layout" && !cookbookMode ? setupControls("print") : undefined}
+      photoPlacement={section === "layout" ? setupControls("photos") : undefined}
+      // The headings and words wait one step in, behind their own row.
       layoutExtras={
-        section === "layout" ? (
-          <>
-            {setupControls("photos")}
-            {layoutExtras}
-          </>
+        section === "layout" && layoutExtras ? (
+          <button type="button" className="recipe-design-row recipe-design-row--drill" onClick={() => setFieldsOpen(true)}>
+            <span className="recipe-design-row__label">Recipe headings &amp; fields</span>
+            <ChevronRightIcon size={ICON_SIZE.sm} />
+          </button>
         ) : undefined
       }
       onBack={() => {}}
     />
+  );
+
+  // One of Customize's two groups: its name, what it applies to, and its way
+  // back to the defaults beside the name, only while there's a change.
+  const group = ({ title, note, reset, children }: { title: string; note?: string; reset: { label: string; run: () => void } | null; children: ReactNode }) => (
+    <section className="recipe-design-group" aria-label={title}>
+      <div className="recipe-design-group__head">
+        <h3 className="recipe-design-group__title">{title}</h3>
+        {reset && (
+          <button type="button" className="recipe-design-group__reset" aria-label={reset.label} onClick={reset.run}>
+            Reset
+          </button>
+        )}
+        {/* Always holding its place, so a change doesn't move the panel
+            (Amelia, 2026-12-21): out of sight and out of reach until then. */}
+        {!reset && (
+          <span className="recipe-design-group__reset is-idle" aria-hidden>
+            Reset
+          </span>
+        )}
+      </div>
+      {note && <p className="recipe-design-group__note">{note}</p>}
+      {children}
+    </section>
   );
 
   return (
@@ -324,22 +314,10 @@ export function PrintConfigPanel({
       data-mobile-drawer={mobileDrawer ? "template" : undefined}
     >
       <div className="recipe-config-panel__header recipe-design-panel__header">
-        {choosingTheme ? (
-          <>
-            <button
-              type="button"
-              className="icon-button icon-button--bare recipe-config-panel__back"
-              aria-label="Back to recipe design"
-              onClick={() => setChoosingTheme(false)}
-            >
-              <ChevronLeftIcon size={ICON_SIZE.md} />
-            </button>
-            <h2 className="recipe-config-panel__title recipe-design-panel__title">Themes</h2>
-          </>
-        ) : mobileDrawer ? (
-          // A phone pressed Theme or Layout for this sheet: it says which,
-          // with no tabs to switch between (Amelia, 2026-12-21).
-          <h2 className="recipe-config-panel__title recipe-design-panel__title">{mobileDrawer === "theme" ? "Theme" : "Layout"}</h2>
+        {mobileDrawer ? (
+          // A phone pressed Basics or Customize for this sheet: it says
+          // which, with no tabs to switch between.
+          <h2 className="recipe-config-panel__title recipe-design-panel__title">{mobileDrawer === "basics" ? "Basics" : "Customize"}</h2>
         ) : (
           // The tabs head the panel, in the title's place: the panel names
           // itself to screen readers (its aria-label), and the two tabs say
@@ -351,8 +329,8 @@ export function PrintConfigPanel({
               value={tab}
               onChange={setTab}
               options={[
-                { id: "appearance", label: "Theme" },
-                { id: "layout", label: "Layout" },
+                { id: "basics", label: "Basics" },
+                { id: "customize", label: "Customize" },
               ]}
             />
           </div>
@@ -367,85 +345,88 @@ export function PrintConfigPanel({
         </button>
       </div>
 
-      {/* Layout applies to every recipe, or to the one selected, named in
-          the choice itself so it needs no note. Only offered with a recipe
-          selected among several. */}
-      {!choosingTheme && tab === "layout" && recipeScope && (
-        <div className="recipe-design-panel__scope">
-          <span className="recipe-design-panel__scope-label">Apply to</span>
-          <MenuSelect<DesignScope>
-            label="Apply changes to"
-            labelHidden
-            placeholder=""
-            value={scope}
-            options={[
-              { value: "book", label: cookbookMode ? "All recipes" : "All cards" },
-              { value: "recipe", label: `Only ${recipeScope.title}` },
-            ]}
-            onChange={(value) => setScope(value ?? "book")}
-          />
-        </div>
-      )}
-
       <div className="recipe-config-panel__scroll">
         {/* What Studio adds, for a book its customer can't design yet
-            (components/print/BookDesigner.tsx): at the top of Theme and
-            Layout alike (Amelia, 2026-12-21), not in the theme library. */}
-        {cookbookMode && !mobileDrawer && !choosingTheme && <BookDesignerIntro />}
-        {choosingTheme ? (
-          <ThemePicker
-            template={template}
-            setTemplate={setTemplate}
-            access={access}
-            setToastMessage={setToastMessage}
-            setMobileDrawer={setMobileDrawer}
-            // Picking a theme stays in the library: a cook trying themes
-            // tries several, and the page beside shows each one (Amelia,
-            // 2026-12-21). Back goes to the theme's settings.
-            onPicked={() => {
-              setThemeSettled(true);
-              setTab("appearance");
-            }}
-            backgroundShown={themeBackgroundShown}
-          />
-        ) : tab === "appearance" ? (
+            (components/print/BookDesigner.tsx): at the top of both tabs. */}
+        {cookbookMode && !mobileDrawer && <BookDesignerIntro />}
+        {tab === "basics" ? (
           <>
-            {/* The theme in use: its page and name, with Change at the right. */}
-            <div className="recipe-config-section recipe-design-panel__theme">
-              {/* The picture opens the library too; Change is the one control
-                  a keyboard or screen reader needs. */}
-              <button
-                type="button"
-                className={`recipe-design-panel__theme-card${themeBackgroundShown(template) ? "" : " recipe-background-off"}`}
-                tabIndex={-1}
-                aria-hidden="true"
-                onClick={() => setChoosingTheme(true)}
-              >
-                <TemplateThumbnail template={template} />
-              </button>
-              <span className="recipe-design-panel__theme-meta">
-                <span className="recipe-config-label">Theme</span>
-                <span className="recipe-design-panel__theme-name">{themeName}</span>
-              </span>
-              <button
-                type="button"
-                className="btn btn-secondary btn-compact recipe-design-panel__change-theme"
-                aria-label="Change theme"
-                onClick={() => setChoosingTheme(true)}
-              >
-                Change
-              </button>
+            {/* Basics: what the recipes print on and the theme they wear,
+                the two choices everything else follows. A cookbook's page
+                format and binding are chosen when it's downloaded. */}
+            {!cookbookMode && setupControls("print")}
+            <div className="recipe-config-section recipe-design-panel__themes">
+              <span className="recipe-config-label">Theme</span>
+              <ThemePicker
+                template={template}
+                setTemplate={setTemplate}
+                access={access}
+                setToastMessage={setToastMessage}
+                setMobileDrawer={setMobileDrawer}
+                // A pick stays here: a cook trying themes tries several, and
+                // the page beside shows each one (Amelia, 2026-12-21).
+                onPicked={() => {}}
+                backgroundShown={themeBackgroundShown}
+              />
             </div>
-            {/* What this theme's own settings are. */}
-            <h3 className="recipe-design-panel__customize-title">Customize this theme</h3>
-            {customize("appearance")}
           </>
-        ) : editingRecipe && recipeScope ? (
-          recipeScope.content
         ) : (
-          customize("layout")
+          fieldsOpen && !editingRecipe ? (
+          <section className="recipe-design-group" aria-label="Recipe headings & fields">
+            <div className="recipe-design-group__head recipe-design-group__head--back">
+              <button type="button" className="recipe-design-group__back" aria-label="Back to Customize" onClick={() => setFieldsOpen(false)}>
+                <ChevronLeftIcon size={ICON_SIZE.sm} />
+              </button>
+              <h3 className="recipe-design-group__title">Recipe headings &amp; fields</h3>
+            </div>
+            {layoutExtras}
+          </section>
+          ) : (
+          <>
+            {/* Customize keeps the two kinds of change apart, as they're
+                stored: this theme's own colors and fonts, which every theme
+                keeps for itself, and the recipes' formatting, which stays
+                through a change of theme. */}
+            {group({
+              title: "Customize this theme",
+              reset: designResets.appearanceCustomized ? { label: "Reset colors and fonts", run: designResets.resetAppearance } : null,
+              children: customize("appearance"),
+            })}
+            {group({
+              title: "Recipe layout",
+              note: "Applies across all themes.",
+              reset:
+                !editingRecipe && designResets.layoutCustomized
+                  ? { label: "Reset recipe layout", run: designResets.resetLayout }
+                  : null,
+              children: (
+                <>
+                  {/* Formatting applies to every recipe, or to the one
+                      selected, named in the choice itself. Only offered
+                      with a recipe selected among several. */}
+                  {recipeScope && (
+                    <div className="recipe-design-panel__scope">
+                      <span className="recipe-design-panel__scope-label">Apply to</span>
+                      <MenuSelect<DesignScope>
+                        label="Apply changes to"
+                        labelHidden
+                        placeholder=""
+                        value={scope}
+                        options={[
+                          { value: "book", label: cookbookMode ? "All recipes" : "All cards" },
+                          { value: "recipe", label: `Only ${recipeScope.title}` },
+                        ]}
+                        onChange={(value) => setScope(value ?? "book")}
+                      />
+                    </div>
+                  )}
+                  {editingRecipe && recipeScope ? recipeScope.content : customize("layout")}
+                </>
+              ),
+            })}
+          </>
+          )
         )}
-
       </div>
     </aside>
   );

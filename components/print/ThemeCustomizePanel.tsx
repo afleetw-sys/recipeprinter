@@ -93,6 +93,8 @@ export function ThemeCustomizePanel({
   appearanceCustomized = customized,
   onResetLayout = onReset,
   onResetAppearance = onReset,
+  footless = false,
+  photoPlacement,
 }: {
   cookbook: boolean;
   /** A free account on recipe cards: crown everything but each default. */
@@ -150,12 +152,16 @@ export function ThemeCustomizePanel({
   section?: "appearance" | "layout";
   /** What leads Layout, before the sizes: a card's print size. */
   layoutLead?: ReactNode;
-  /** More of the book's layout, after the sizes: its Photos and headings. */
+  /** Where the photos go, between Arrangement and Photo size. */
+  photoPlacement?: ReactNode;
+  /** More of the book's layout, last: its headings and fields. */
   layoutExtras?: ReactNode;
   layoutCustomized?: boolean;
   appearanceCustomized?: boolean;
   onResetLayout?: () => void;
   onResetAppearance?: () => void;
+  /** No Reset bar: Recipe design puts each group's Reset by its heading. */
+  footless?: boolean;
 }) {
   const showAppearance = section !== "layout";
   const showLayout = section !== "appearance";
@@ -283,19 +289,6 @@ export function ThemeCustomizePanel({
         )}
       >
         <TextSizeControl fontScale={fontScale} setFontScale={setFontScale} proMarked={proMarked} compact />
-        {photosShown && (
-          <StepSizeControl
-            label={photoLabel}
-            steps={PHOTO_SCALES}
-            labels={PHOTO_SCALE_LABELS}
-            value={normalizePhotoScale(photoScale)}
-            defaultValue={DEFAULT_PHOTO_SCALE}
-            onChange={setPhotoScale}
-            proMarked={proMarked}
-            proTooltip="This photo size is Pro"
-            compact
-          />
-        )}
         {hasSizeableArt(template) && (
           <StepSizeControl
             label="Art size"
@@ -313,13 +306,32 @@ export function ThemeCustomizePanel({
 
       <LayoutControl value={recipeLayout} onChange={setRecipeLayout} autoLayout={autoLayout} proMarked={proMarked && recipeLayout !== "auto"} />
 
+      {photoPlacement}
+      {/* Its own row now, under where the photo goes (Amelia's mockup,
+          2026-12-21), not in Scale's breakdown. */}
+      {photosShown && (
+        <DesignRow
+          label="Photo size"
+          extra={proMarked && normalizePhotoScale(photoScale) !== DEFAULT_PHOTO_SCALE ? <ProBadge variant="inline" label={false} tooltip="This photo size is Pro" /> : undefined}
+        >
+          <MenuSelect
+            label={photoLabel}
+            labelHidden
+            placeholder=""
+            value={String(normalizePhotoScale(photoScale))}
+            options={PHOTO_SCALES.map((scale) => ({ value: String(scale), label: PHOTO_SCALE_LABELS[scale] }))}
+            onChange={(value) => setPhotoScale(normalizePhotoScale(Number(value ?? DEFAULT_PHOTO_SCALE)))}
+          />
+        </DesignRow>
+      )}
+
       {layoutExtras}
       </>}
 
       {/* Pinned to the panel's foot, under whatever scrolls above it. In
           Recipe design (a `section`) the foot is there only while there is
           something to reset: nothing changed needs no line saying so. */}
-      {!section ? (
+      {footless ? null : !section ? (
         <div className="recipe-customize__foot">
           <ResetFoot customized={customized} onReset={onReset} resetLabel="Reset to theme defaults" defaultsLabel="Using theme defaults" />
         </div>
@@ -378,6 +390,7 @@ const LAYOUT_OPTIONS: { id: RecipeLayoutChoice; label: string }[] = [
   { id: "side", label: "Side by side" },
   { id: "stacked", label: "Stacked" },
 ];
+
 
 /** The line under the tiles while Auto is picked. One line for one recipe
     or many (Amelia, 2026-12-18): Auto used to say only "Automatic" while most
@@ -449,6 +462,20 @@ export function LayoutControl({
   );
 }
 
+/** One setting on one line: its name, then its dropdown (Amelia's mockup,
+    2026-12-21). `extra` sits by the name: a crown, a way back. */
+export function DesignRow({ label, extra, children }: { label: string; extra?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="recipe-config-section recipe-design-row">
+      <span className="recipe-design-row__label">
+        {label}
+        {extra}
+      </span>
+      {children}
+    </div>
+  );
+}
+
 /**
  * The theme's fonts, or any other theme's: one for titles, one for the rest.
  * Each list opens on the theme's own, and every name is drawn in its font.
@@ -474,66 +501,38 @@ function FontControl({
   const own = ownFonts(template);
   const crown = proMarked ? <ProBadge variant="inline" label={false} tooltip="Another font is Pro" /> : undefined;
   const optionsFor = (fonts: ReadonlyArray<{ id: ThemeFont; label: string }>, ownFont: ThemeFont) => [
-    ...fonts.filter((font) => font.id === ownFont).map((font) => ({ value: font.id, label: `${font.label} (theme)`, style: fontStyle(font.id) })),
+    ...fonts
+      .filter((font) => font.id === ownFont)
+      // The theme's own by name (Amelia, 2026-12-21), "(default)" only in
+      // the open list.
+      .map((font) => ({ value: font.id, label: `${font.label} (default)`, short: font.label, style: fontStyle(font.id) })),
     ...fonts
       .filter((font) => font.id !== ownFont)
       .map((font) => ({ value: font.id, label: font.label, style: fontStyle(font.id), badge: crown })),
   ];
+  // Title font and Body font, each its own row (Amelia's mockup,
+  // 2026-12-21).
   const rows = [
-    { role: "title" as const, label: "Titles", fonts: TITLE_FONTS, own: own.title, value: titleFont, set: setTitleFont },
-    { role: "text" as const, label: "Text", fonts: TEXT_FONTS, own: own.text, value: textFont, set: setTextFont },
+    { role: "title" as const, label: "Title font", fonts: TITLE_FONTS, own: own.title, value: titleFont, set: setTitleFont },
+    { role: "text" as const, label: "Body font", fonts: TEXT_FONTS, own: own.text, value: textFont, set: setTextFont },
   ];
   return (
-    <div className="recipe-config-section">
-      <span className="recipe-config-label">Fonts</span>
-      <div className="recipe-customize__font-rows">
-        {rows.map((row) => (
-          <div key={row.label} className="recipe-customize__font-row">
-            <span className="recipe-customize__font-label">{row.label}</span>
-            <MenuSelect
-              label={`${row.label} font`}
-              labelHidden
-              placeholder=""
-              value={row.value ?? row.own}
-              options={optionsFor(row.fonts, row.own)}
-              onChange={(value) => row.set(value === row.own ? null : value)}
-              // Hovering a font tries it on the pages; only a pick keeps it.
-              onHighlight={previewFont ? (value) => previewFont(row.role, value) : undefined}
-            />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** A tiny page: a title, then ingredients (tinted) beside or above the steps. */
-function LayoutPreview({ stacked }: { stacked: boolean }) {
-  const ingredients = (
-    <span className="recipe-layout-preview__col">
-      <span className="recipe-photo-preview__line recipe-layout-preview__ingredient" />
-      <span className="recipe-photo-preview__line recipe-layout-preview__ingredient" />
-      <span className="recipe-photo-preview__line recipe-layout-preview__ingredient recipe-photo-preview__line--short" />
-    </span>
-  );
-  const steps = (
-    <span className="recipe-layout-preview__col">
-      <span className="recipe-photo-preview__line" />
-      <span className="recipe-photo-preview__line" />
-      <span className="recipe-photo-preview__line" />
-      <span className="recipe-photo-preview__line recipe-photo-preview__line--short" />
-    </span>
-  );
-  return (
-    <span className="recipe-photo-preview" aria-hidden>
-      <span className="recipe-photo-preview__page recipe-layout-preview__page">
-        <span className="recipe-layout-preview__title" />
-        <span className={`recipe-layout-preview__body${stacked ? " recipe-layout-preview__body--stacked" : ""}`}>
-          {ingredients}
-          {steps}
-        </span>
-      </span>
-    </span>
+    <>
+      {rows.map((row) => (
+        <DesignRow key={row.label} label={row.label}>
+          <MenuSelect
+            label={row.label}
+            labelHidden
+            placeholder=""
+            value={row.value ?? row.own}
+            options={optionsFor(row.fonts, row.own)}
+            onChange={(value) => row.set(value === row.own ? null : value)}
+            // Hovering a font tries it on the pages; only a pick keeps it.
+            onHighlight={previewFont ? (value) => previewFont(row.role, value) : undefined}
+          />
+        </DesignRow>
+      ))}
+    </>
   );
 }
 
@@ -747,4 +746,34 @@ function FineTuneSizes({
 function stepBy<T extends number>(steps: readonly T[], value: T, by: number): T {
   const at = Math.max(0, steps.indexOf(value));
   return steps[Math.min(steps.length - 1, Math.max(0, at + by))]!;
+}
+
+/** A tiny page: a title, then ingredients (tinted) beside or above the steps. */
+function LayoutPreview({ stacked }: { stacked: boolean }) {
+  const ingredients = (
+    <span className="recipe-layout-preview__col">
+      <span className="recipe-photo-preview__line recipe-layout-preview__ingredient" />
+      <span className="recipe-photo-preview__line recipe-layout-preview__ingredient" />
+      <span className="recipe-photo-preview__line recipe-layout-preview__ingredient recipe-photo-preview__line--short" />
+    </span>
+  );
+  const steps = (
+    <span className="recipe-layout-preview__col">
+      <span className="recipe-photo-preview__line" />
+      <span className="recipe-photo-preview__line" />
+      <span className="recipe-photo-preview__line" />
+      <span className="recipe-photo-preview__line recipe-photo-preview__line--short" />
+    </span>
+  );
+  return (
+    <span className="recipe-photo-preview" aria-hidden>
+      <span className="recipe-photo-preview__page recipe-layout-preview__page">
+        <span className="recipe-layout-preview__title" />
+        <span className={`recipe-layout-preview__body${stacked ? " recipe-layout-preview__body--stacked" : ""}`}>
+          {ingredients}
+          {steps}
+        </span>
+      </span>
+    </span>
+  );
 }

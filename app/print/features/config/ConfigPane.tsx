@@ -22,8 +22,8 @@ import { useBookSettingsStore, useProjectMetaStore, useToastStore } from "@/app/
 export { useSettingsOverlay } from "./useSettingsOverlay";
 
 export interface ConfigPaneProps {
-  mobileDrawer: "theme" | "layout" | null;
-  setMobileDrawer: Dispatch<SetStateAction<"theme" | "layout" | null>>;
+  mobileDrawer: "basics" | "customize" | null;
+  setMobileDrawer: Dispatch<SetStateAction<"basics" | "customize" | null>>;
   configPanelRef: RefObject<HTMLElement | null>;
   cookbookMode: boolean;
   fontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;
@@ -149,7 +149,6 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
         setToastMessage={setToastMessage}
         hasPrintSettingsFields={hasPrintSettingsFields}
         cardSettingsFields={renderPrintSettingsFields()}
-        bookKey={projectMeta.hydrated ? (projectMeta.meta.projectId ?? "unsaved") : null}
         websitePhotosField={websitePhotosField}
       />
     </>

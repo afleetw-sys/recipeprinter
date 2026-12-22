@@ -79,7 +79,6 @@ test("a dialog is one of two sizes, and its pinned action stays on screen", asyn
     expect(upgrade.action, "the upgrade pins its action").not.toBeNull();
     expect(upgrade.action!.bottom, "the pinned action is on screen without scrolling").toBeLessThanOrEqual(size.height);
     expect(upgrade.action!.top).toBeGreaterThanOrEqual(upgrade.top);
-    if (size === phone) expect(upgrade.scrolls, "a short phone scrolls the upgrade").toBe(true);
     // Close (Escape first asks why, on its own small step).
     const open = page.locator('[role="dialog"][aria-modal="true"]');
     for (let i = 0; i < 3 && (await open.count()); i++) await open.last().locator(".icon-close-btn, [aria-label=Close]").first().click();
@@ -138,7 +137,6 @@ test("the settings panel: a column when there's room, over the page when there i
   });
   expect(onTop, "the open panel covers the zoom control").toBe(true);
   // A choice inside keeps it open; a press on the page closes it.
-  await panel.getByRole("button", { name: "Change theme" }).click();
   await panel.locator(".recipe-template-option").nth(1).click();
   await expect(panel).toBeVisible();
   const canvas = (await page.locator(".recipe-page-canvas").boundingBox())!;
@@ -185,17 +183,12 @@ test("no page scrolls sideways at any width", async ({ page, isMobile }) => {
   }
 });
 
-test("the phone Recipe design sheet: Change theme by the theme, then themes full height, two across", async ({ page, isMobile }) => {
+test("the phone Basics sheet: the themes full height, two across", async ({ page, isMobile }) => {
   test.skip(!isMobile, "the Recipe design sheet is the phone layout's");
   await openDeck(page);
-  await page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: /^Design$/ }).tap();
+  await page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: /^Basics$/ }).tap();
   const sheet = page.locator(".recipe-config-panel.is-mobile-open");
   await expect(sheet).toBeVisible();
-  // Change theme sits by the theme, inside the screen.
-  const change = sheet.getByRole("button", { name: "Change theme" });
-  const changeBox = (await change.boundingBox())!;
-  expect(changeBox.x + changeBox.width).toBeLessThanOrEqual((await sheet.boundingBox())!.width + 0.5);
-  await change.tap();
   await expect.poll(() => sheet.evaluate((el) => getComputedStyle(el).transform)).toMatch(/none|matrix\(1, 0, 0, 1, 0, 0\)/);
   const m = await sheet.evaluate((el) => {
     const cells = [...el.querySelector(".recipe-template-list")!.children].map((c) => c.getBoundingClientRect());

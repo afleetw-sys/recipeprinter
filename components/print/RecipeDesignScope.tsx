@@ -1,10 +1,11 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
-import { Checkbox, SelectTile } from "@/components/Controls";
-import { EyeIcon, EyeOffIcon, ICON_SIZE, MoreHorizontalIcon, UndoIcon } from "@/components/icons";
-import { LookPreview, PageTextField, type LookOption } from "@/components/print/PageSettings";
-import { LayoutControl, RECIPE_PARTS } from "@/components/print/ThemeCustomizePanel";
+import type { ReactNode } from "react";
+import { Checkbox } from "@/components/Controls";
+import { MenuSelect } from "@/components/MenuSelect";
+import { EyeIcon, EyeOffIcon, ICON_SIZE, UndoIcon } from "@/components/icons";
+import { PageTextField, type LookOption } from "@/components/print/PageSettings";
+import { LayoutControl, RECIPE_PARTS, DesignRow } from "@/components/print/ThemeCustomizePanel";
 import { SizeDropdown } from "@/components/print/TextFieldToolbar";
 import { StudioCrown } from "@/components/print/StudioFieldGate";
 import { ownPageElements, RECIPES_ADDRESS, type PageLooks } from "@/lib/pageLooks";
@@ -90,44 +91,32 @@ export function RecipeDesignScope({
   const parts = RECIPE_PARTS.filter((part) => drawn(part.element));
   return (
     <div className="recipe-config-section recipe-design-scope">
+      {/* Where this recipe's photo goes: the same row as every recipe's
+          Photo placement (Amelia's mockup, 2026-12-21). */}
       {photo && (
-        <div className="recipe-config-section">
-          <div className="recipe-design-scope__head">
-            <span className="recipe-config-label" id="recipe-design-scope-photo">
-              Photo
-            </span>
-            {follow(photo.changed, photo.onReset, "photo")}
-          </div>
-          <div
-            className="recipe-page-look"
-            style={{ gridTemplateColumns: `repeat(${photo.options.length}, 1fr)` }}
-            role="radiogroup"
-            aria-labelledby="recipe-design-scope-photo"
-          >
-            {photo.options.map((option) => (
-              <SelectTile key={option.id} selected={photo.value === option.id} className="recipe-page-look__tile">
-                <input
-                  type="radio"
-                  name="recipe-design-scope-photo"
-                  className="sr-only"
-                  checked={photo.value === option.id}
-                  onChange={() => photo.onChange(option.id)}
-                />
-                <LookPreview kind={option.preview} />
-                <span className="recipe-page-look__label">{option.label}</span>
-                {/* The same crowns as every recipe's Photos tiles. */}
-                {(option.id === "full" || option.id === "above") && (
-                  <StudioCrown
-                    tool="layout"
-                    variant="overlay"
-                    tooltip={option.id === "full" ? "Full-page photos are part of Studio" : "Photos above the recipe are part of Studio"}
-                  />
-                )}
-              </SelectTile>
-            ))}
-          </div>
+        <>
+          <DesignRow label="Photo placement" extra={follow(photo.changed, photo.onReset, "photo")}>
+            <MenuSelect<string>
+              label="Photo placement"
+              labelHidden
+              placeholder=""
+              value={photo.value}
+              options={photo.options.map((option) => ({
+                value: option.id,
+                label: option.label,
+                badge:
+                  option.id === "full" || option.id === "above" ? (
+                    <StudioCrown
+                      tool="layout"
+                      tooltip={option.id === "full" ? "Full-page photos are part of Studio" : "Photos above the recipe are part of Studio"}
+                    />
+                  ) : undefined,
+              }))}
+              onChange={(value) => value && photo.onChange(value)}
+            />
+          </DesignRow>
           {photo.action}
-        </div>
+        </>
       )}
 
       <LayoutControl
@@ -222,14 +211,18 @@ type BookWordField = {
 
 function BookWordRow({ field }: { field: BookWordField }) {
   return (
-    <div className="recipe-design-words__row">
+    // A hidden word keeps its usual placeholder, dimmed and not editable
+    // until its eye turns it back on (Amelia, 2026-12-21: "Hidden" in the
+    // field read oddly).
+    <div className={`recipe-design-words__row${field.hidden ? " is-hidden" : ""}`}>
       <PageTextField
         field={{
           id: `book-word-${field.kind}`,
           label: field.label,
           value: field.value,
-          placeholder: field.hidden ? "Hidden" : field.placeholder,
+          placeholder: field.placeholder,
           onCommit: field.onCommit,
+          disabled: field.hidden,
         }}
       />
       <button
@@ -250,43 +243,20 @@ export function BookWordFields({
   headings,
   words,
 }: {
-  /** Always shown: the words every recipe has. */
+  /** The words every recipe has, first. */
   headings: BookWordField[];
-  /** Shown under them from the button at the title's end, the way a design
-      tool's padding shows its first values and expands to every side. */
+  /** Then every other word a recipe prints. All of them show: they have
+      Recipe headings & fields to themselves (Amelia, 2026-12-21), so
+      nothing waits behind a button and the section needs no title. */
   words: BookWordField[];
 }) {
-  // Some word beyond the headings is changed: open with them showing, so a
-  // change is never hidden, and the button reads as on.
-  const changed = words.some((field) => field.value !== "" || field.hidden);
-  const [all, setAll] = useState(changed);
-  const listId = useId();
   return (
     <div className="recipe-config-section recipe-design-headings recipe-design-words">
-      <div className="recipe-text-size__head">
-        <span className="recipe-config-label" id="book-words-label">
-          Words on every recipe
-        </span>
-        <button
-          type="button"
-          className={`recipe-customize__parts-toggle ${all || changed ? "is-on" : ""}`}
-          aria-expanded={all}
-          aria-controls={listId}
-          aria-label="Every word"
-          title="Every word"
-          onClick={() => setAll((open) => !open)}
-        >
-          <MoreHorizontalIcon size={ICON_SIZE.sm} />
-        </button>
-      </div>
-      <p className="recipe-design-words__note">
-        Change a word here and it changes everywhere it prints. Leave it empty for the usual word.
-      </p>
-      <div className="recipe-page-fields" role="group" aria-labelledby="book-words-label" id={listId}>
-        {headings.map((field) => (
+      <p className="recipe-design-words__note">Rename or hide any word your recipes print.</p>
+      <div className="recipe-page-fields" role="group" aria-label="Words on every recipe">
+        {[...headings, ...words].map((field) => (
           <BookWordRow key={field.kind} field={field} />
         ))}
-        {all && words.map((field) => <BookWordRow key={field.kind} field={field} />)}
       </div>
     </div>
   );

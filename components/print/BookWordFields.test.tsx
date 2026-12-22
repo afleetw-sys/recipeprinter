@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BookWordFields } from "@/components/print/RecipeDesignScope";
 
-/* Words on every recipe (2026-12-21): the headings always, every other
- * printed word expanded under them from the button at the title's end. */
+/* Recipe headings & fields (2026-12-21): the headings, then every other
+ * printed word, all showing on their own page. */
 
 afterEach(cleanup);
 
@@ -20,41 +20,28 @@ const field = (kind: string, label: string, extra: { value?: string; hidden?: bo
 
 const headings = [field("ingredientsHeading", "Ingredients"), field("stepsHeading", "Steps"), field("notesHeading", "Notes")];
 
-describe("Words on every recipe", () => {
-  it("shows the headings, and expands to every word in place", () => {
+describe("Recipe headings & fields' words", () => {
+  it("shows the headings and every other word at once, with no button to expand", () => {
     render(<BookWordFields headings={headings} words={[field("continued", "Continued"), field("servings", "Serves")]} />);
-    const button = screen.getByRole("button", { name: "Every word" });
-    expect(screen.getByRole("textbox", { name: "Steps" })).toBeTruthy();
-    expect(screen.queryByRole("textbox", { name: "Serves" })).toBeNull();
-    expect(button.getAttribute("aria-expanded")).toBe("false");
-
-    fireEvent.click(button);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("textbox", { name: "Serves" })).toBeTruthy();
-    expect(button.getAttribute("aria-expanded")).toBe("true");
-
-    fireEvent.click(button);
-    expect(screen.queryByRole("textbox", { name: "Serves" })).toBeNull();
-  });
-
-  it("opens expanded, button on, while a word beyond the headings is changed or hidden", () => {
-    const shown = () => screen.queryByRole("textbox", { name: /Serves|Continued/ }) !== null;
-    const on = () => screen.getByRole("button", { name: "Every word" }).classList.contains("is-on");
-    render(<BookWordFields headings={headings} words={[field("servings", "Serves")]} />);
-    expect([shown(), on()]).toEqual([false, false]);
-    cleanup();
-    render(<BookWordFields headings={headings} words={[field("servings", "Serves", { value: "Makes" })]} />);
-    expect([shown(), on()]).toEqual([true, true]);
-    cleanup();
-    render(<BookWordFields headings={headings} words={[field("continued", "Continued", { hidden: true })]} />);
-    expect([shown(), on()]).toEqual([true, true]);
+    for (const name of ["Ingredients", "Steps", "Notes", "Continued", "Serves"]) {
+      expect(screen.getByRole("textbox", { name })).toBeTruthy();
+    }
+    expect(screen.queryByRole("button", { name: "Every word" })).toBeNull();
   });
 
   it("hides and shows a word from its eye", () => {
     const serves = field("servings", "Serves");
     render(<BookWordFields headings={headings} words={[serves]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Every word" }));
     fireEvent.click(screen.getByRole("button", { name: "Hide Serves" }));
     expect(serves.onShownChange).toHaveBeenCalledWith(false);
+  });
+
+  it("keeps a hidden word's usual placeholder, its field resting until it's shown again", () => {
+    render(<BookWordFields headings={headings} words={[field("servings", "Serves", { hidden: true })]} />);
+    const serves = screen.getByRole("textbox", { name: "Serves" }) as HTMLInputElement;
+    expect(serves.placeholder).toBe("Serves");
+    expect(serves.disabled).toBe(true);
+    expect((screen.getByRole("textbox", { name: "Steps" }) as HTMLInputElement).disabled).toBe(false);
+    expect(screen.getByRole("button", { name: "Show Serves" })).toBeTruthy();
   });
 });

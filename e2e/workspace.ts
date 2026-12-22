@@ -125,27 +125,32 @@ export async function startCookbook(
   return { uid, email, projectId };
 }
 
-/** Recipe design's Theme tab, for every recipe (the panel's book-wide
+/** Recipe design's Customize tab, for every recipe (the panel's book-wide
     settings). */
 export async function showBookSettings(page: Page) {
   await expect(page.getByRole("complementary", { name: "Recipe design" })).toBeVisible();
-  const back = page.getByRole("button", { name: "Back to recipe design" }).filter({ visible: true });
-  if ((await back.count()) > 0) await back.first().click();
-  const appearance = page.getByRole("button", { name: "Theme", exact: true }).filter({ visible: true });
-  if ((await appearance.count()) > 0 && (await appearance.first().getAttribute("aria-pressed")) !== "true") {
-    await appearance.first().click();
+  const customize = page.getByRole("button", { name: "Customize", exact: true }).filter({ visible: true });
+  if ((await customize.count()) > 0 && (await customize.first().getAttribute("aria-pressed")) !== "true") {
+    await customize.first().click();
   }
 }
 
-/** Recipe design's theme library (Change theme), where every theme's tile
-    is. A pick stays in the library; calling this again is harmless. */
+/** Recipe design's Basics tab, where every theme's tile is. A pick stays
+    there; calling this again is harmless. */
 export async function openThemes(page: Page) {
-  // Change theme sits by the theme, on the Theme tab.
-  const appearance = page.getByRole("button", { name: "Theme", exact: true }).filter({ visible: true });
-  if ((await appearance.count()) > 0) await appearance.first().click();
-  const change = page.getByRole("button", { name: "Change theme" }).filter({ visible: true });
-  if ((await change.count()) > 0) await change.first().click();
+  const basics = page.getByRole("button", { name: "Basics", exact: true }).filter({ visible: true });
+  if ((await basics.count()) > 0) await basics.first().click();
   await expect(page.locator(".recipe-template-option").filter({ visible: true }).first()).toBeVisible();
+}
+
+/** Sets every recipe's Photo placement, from Recipe design's Customize. */
+export async function choosePhotoPlacement(page: Page, placement: string) {
+  await showBookSettings(page);
+  const trigger = page.getByRole("button", { name: /^Photo placement/ }).filter({ visible: true }).first();
+  if ((await trigger.innerText()).trim() === placement) return;
+  await trigger.click();
+  await page.getByRole("menuitemradio", { name: new RegExp(`^${placement}`) }).click();
+  await expect(trigger).toContainText(placement);
 }
 
 /** Picks a theme from the library. */

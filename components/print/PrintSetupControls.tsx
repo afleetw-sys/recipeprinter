@@ -2,6 +2,8 @@
 
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { CheckboxGroup, SelectTile } from "@/components/Controls";
+import { MenuSelect } from "@/components/MenuSelect";
+import { DesignRow } from "@/components/print/ThemeCustomizePanel";
 import { PrintFormatToggle } from "@/components/print/PrintFormatToggle";
 import type { PrintCardSize } from "@/components/RecipeCardPrint";
 import { BOOK_PHOTO_OPTIONS, PHOTO_STYLE_OPTIONS, PhotoStylePreview, type PhotoChoice } from "@/components/print/photoStyle";
@@ -145,43 +147,33 @@ export function PrintSetupControls({
           {/* The same section label as Themes below it. It was plain text while
               an "Every recipe" eyebrow headed this group; with the Book tab
               saying what these apply to, Photos is a section like Themes. */}
+          {/* Where each recipe's photo goes, a row with its dropdown
+              (Amelia's mockup, 2026-12-21; tiles before). */}
           <div
             data-photo-style-section
             className={`recipe-photo-style-group ${photoStyleTip ? "is-highlighted" : ""}`}
           >
-            <span className="recipe-config-label" id="recipe-photos-label">
-              Photos
-            </span>
-            <div
-              className="recipe-photo-style recipe-photo-style--two-rows"
-              role="radiogroup"
-              aria-labelledby="recipe-photos-label"
-            >
-              {BOOK_PHOTO_OPTIONS.map((option) => (
-                <SelectTile
-                  key={option.id}
-                  selected={bookPhotoStyle === option.id}
-                  className="recipe-photo-style__tile"
-                >
-                  <input
-                    type="radio"
-                    name="recipe-photo-style"
-                    className="sr-only"
-                    checked={bookPhotoStyle === option.id}
-                    onChange={() => applyBookPhotoStyle(option.id)}
-                  />
-                  <PhotoStylePreview id={option.id} />
-                  <span className="recipe-photo-style__tile-label">{option.short}</span>
-                  {(option.id === "full" || option.id === "above") && (
-                    <StudioCrown
-                      tool="layout"
-                      variant="overlay"
-                      tooltip={option.id === "full" ? "Full-page photos are part of Studio" : "Photos above the recipe are part of Studio"}
-                    />
-                  )}
-                </SelectTile>
-              ))}
-            </div>
+            <DesignRow label="Photo placement">
+              <MenuSelect<PhotoChoice>
+                label="Photo placement"
+                labelHidden
+                // Recipes set apart from one another: none is the book's.
+                placeholder="Mixed"
+                value={bookPhotoStyle}
+                options={BOOK_PHOTO_OPTIONS.map((option) => ({
+                  value: option.id,
+                  label: option.short,
+                  badge:
+                    option.id === "full" || option.id === "above" ? (
+                      <StudioCrown
+                        tool="layout"
+                        tooltip={option.id === "full" ? "Full-page photos are part of Studio" : "Photos above the recipe are part of Studio"}
+                      />
+                    ) : undefined,
+                }))}
+                onChange={(value) => value && applyBookPhotoStyle(value)}
+              />
+            </DesignRow>
             {photoStyleTip && onDismissPhotoStyleTip && (
               <PhotoStyleTip onDismiss={onDismissPhotoStyleTip} />
             )}
@@ -197,10 +189,19 @@ export function PrintSetupControls({
           2026-12-21): a setting that comes and goes reads as one removed,
           the way a cookbook's Photos did (above). */}
       {showPhotos && !cookbookMode && (
-        <CardPhotosTiles
-          showPhoto={bookPhotoStyle === null ? null : bookPhotoStyle === "card"}
-          setShowPhoto={(value) => setShowPhoto(value)}
-        />
+        <DesignRow label="Photo placement">
+          <MenuSelect<"none" | "card">
+            label="Photo placement"
+            labelHidden
+            placeholder="Mixed"
+            value={bookPhotoStyle === null ? null : bookPhotoStyle === "card" ? "card" : "none"}
+            options={[
+              { value: "none", label: "None" },
+              { value: "card", label: "In card" },
+            ]}
+            onChange={(value) => value && setShowPhoto(value === "card")}
+          />
+        </DesignRow>
       )}
     </>
   );

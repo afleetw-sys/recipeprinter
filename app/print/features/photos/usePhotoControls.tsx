@@ -45,7 +45,7 @@ export interface PhotoControlsDeps {
   openPhotoDialog: (key: string) => void;
   ownPhotosOnly: boolean;
   photoModeFor: (recipeId: string) => PhotoStyle;
-  setMobileDrawer: Dispatch<SetStateAction<"theme" | "layout" | null>>;
+  setMobileDrawer: Dispatch<SetStateAction<"basics" | "customize" | null>>;
   setBookSheet: Dispatch<SetStateAction<MobileBookSheet>>;
   setSidePanelsHidden: Dispatch<SetStateAction<boolean>>;
   coverPhotoCandidates: string[];

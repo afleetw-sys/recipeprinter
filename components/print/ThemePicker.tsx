@@ -19,7 +19,7 @@ interface ThemePickerProps {
   /** What the cook may use where they are (lib/access/plans.ts). */
   access: Access;
   setToastMessage: (message: string | null) => void;
-  setMobileDrawer: Dispatch<SetStateAction<"theme" | "layout" | null>>;
+  setMobileDrawer: Dispatch<SetStateAction<"basics" | "customize" | null>>;
   /** The chosen theme's Customize button. Absent in Recipe design, where
       the library is a step away from the theme's settings. */
   onCustomize?: () => void;

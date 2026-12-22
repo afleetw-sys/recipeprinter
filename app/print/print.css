@@ -2605,7 +2605,8 @@
 }
 /* The same box as Fine-tune sizes' dropdowns below it, not the taller,
    page-tinted dialog trigger: one size of dropdown in this panel. */
-.recipe-customize__font-row .menu-select__trigger {
+.recipe-customize__font-row .menu-select__trigger,
+.recipe-design-row .menu-select__trigger {
   min-height: 28px;
   padding: 0 6px 0 9px;
   gap: 6px;
@@ -16109,14 +16110,15 @@ button.rp-project-title:hover {
      data-mobile-drawer="template" above); the theme card and a recipe's own
      settings are part of it. */
   .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-panel__theme,
+  .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-panel__themes,
   .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-scope,
-  .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-scope .recipe-config-section {
-    display: flex;
-  }
-  /* A card's print size has the phone's own Size sheet. */
+  .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-scope .recipe-config-section,
+  .recipe-config-panel[data-mobile-drawer="template"] .recipe-design-group .recipe-config-section,
+  /* A card's print size leads Design, on a phone too: it has no Size sheet
+     of its own any more (Amelia, 2026-12-21). */
   .recipe-config-panel[data-mobile-drawer="template"] .recipe-config-section--size,
   .recipe-config-panel[data-mobile-drawer="template"] .recipe-config-section--card-settings {
-    display: none;
+    display: flex;
   }
   .recipe-design-scope__follow {
     min-height: 44px;
@@ -16276,7 +16278,152 @@ button.rp-project-title:hover {
   font-size: var(--cp-fs-caption);
   line-height: 1.4;
 }
-/* More words sits at the end of the title's row, as Sizes' does. */
-.recipe-design-words > .recipe-text-size__head > .recipe-customize__parts-toggle {
-  margin-left: auto;
+
+/* Customize's two groups (Amelia, 2026-12-21): this theme's colors and fonts,
+   then the recipes' formatting. A hairline and a name between them, each
+   with its Reset beside the name while there's a change. */
+.recipe-design-group {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.recipe-design-group + .recipe-design-group {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--cp-line);
+}
+.recipe-design-group__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: -14px;
+}
+.recipe-design-group__title {
+  margin: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-body);
+  font-weight: 600;
+}
+.recipe-design-group__note {
+  margin: 0;
+  color: var(--cp-ink-soft);
+  /* A subheading's size, a step under the settings it describes. */
+  font-size: var(--cp-fs-caption);
+}
+
+/* Customize as rows (Amelia's mockup, 2026-12-21): each setting's name on
+   the left, its dropdown on the right; a row that opens more ends in a
+   chevron. */
+.recipe-design-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cp-space-2);
+}
+.recipe-design-row__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--cp-ink);
+  font-size: var(--cp-fs-small);
+}
+.recipe-design-row .menu-select {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.recipe-design-row--drill {
+  display: flex;
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cp-ink-soft);
+  text-align: left;
+  cursor: pointer;
+}
+.recipe-design-row--drill:hover {
+  color: var(--cp-ink);
+}
+.recipe-design-row--drill:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+/* Reset as a word beside the group's name: quiet until it's wanted. */
+.recipe-design-group__reset {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  cursor: pointer;
+}
+.recipe-design-group__reset:hover {
+  color: var(--cp-ink);
+}
+.recipe-design-group__reset:focus-visible,
+.recipe-design-group__back:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.recipe-design-group__head--back {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 4px;
+}
+.recipe-design-group__back {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--cp-ink);
+  cursor: pointer;
+}
+.recipe-design-group__back:hover {
+  background: var(--cp-overlay-hover);
+}
+/* A finger's room on touch screens (docs/design-system.md, tap areas).
+   Reset's reaches past its word rather than making the heading's row taller,
+   so the note stays right under the group's name. */
+@media (pointer: coarse) {
+  .recipe-design-group__reset {
+    position: relative;
+  }
+  .recipe-design-group__reset::after {
+    content: "";
+    position: absolute;
+    inset: -12px -10px;
+  }
+  .recipe-design-row--drill {
+    min-height: 44px;
+  }
+  .recipe-design-group__back {
+    width: 44px;
+    height: 44px;
+  }
+}
+.recipe-design-group__reset.is-idle {
+  visibility: hidden;
+}
+
+/* The chosen tab a shade darker than the panel's other chips, so which one
+   is open reads at a glance (Amelia, 2026-12-21). */
+.recipe-design-panel__tabs .segmented-control__thumb {
+  background: color-mix(in srgb, var(--cp-ink) 8.5%, var(--cp-page));
+}
+/* A word switched off: its row dims and its field rests, the eye still on. */
+.recipe-design-words__row.is-hidden > .recipe-page-fields__row {
+  opacity: 0.45;
+}
+.recipe-design-words__row.is-hidden .recipe-page-fields__input:disabled {
+  cursor: default;
 }

@@ -43,6 +43,8 @@ export interface PageField {
   label: string;
   value: string;
   multiline?: boolean;
+  /** Shown but not editable: a word switched off, say. */
+  disabled?: boolean;
   /** Shown while empty: what the page prints without words of its own. */
   placeholder?: string;
   onCommit: (value: string) => void;
@@ -252,6 +254,7 @@ export function PageTextField({ field }: { field: PageField }) {
     className: "field field--compact recipe-page-fields__input",
     value: draft,
     placeholder: field.placeholder,
+    disabled: field.disabled,
     onFocus: (event: FocusEvent<HTMLElement>) => {
       if (!lockedFocus(event)) return;
       focused.current = true;

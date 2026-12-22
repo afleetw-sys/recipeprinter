@@ -76,10 +76,7 @@ test("the last setting keeps room below it at the bottom of the scroll", async (
   await importLink(page);
   const scroll = page.locator(".recipe-design-panel .recipe-config-panel__scroll");
   await expect(scroll).toBeVisible();
-  // A new card opens on the theme library: back to the settings.
-  const back = page.getByRole("button", { name: "Back to recipe design" }).filter({ visible: true });
-  if ((await back.count()) > 0) await back.first().click();
-  for (const tab of ["Theme", "Layout"]) {
+  for (const tab of ["Basics", "Customize"]) {
     await page.getByRole("button", { name: tab, exact: true }).filter({ visible: true }).first().click();
     await expect
       .poll(
