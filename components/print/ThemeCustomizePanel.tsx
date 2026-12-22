@@ -405,11 +405,11 @@ export function LayoutControl({
   return (
     <div className="recipe-config-section">
       <div className="recipe-text-size__head">
-        {/* Named for what it arranges: whether ingredients and steps sit
-            side by side or one above the other. Not "Layout" (the tab's
-            name) or "Columns" (Amelia, 2026-12-21: neither read right). */}
+        {/* Layout (Amelia, 2026-12-21, after "Columns" and "Ingredients and
+            steps"): whether ingredients and steps sit side by side or one
+            above the other. */}
         <span className="recipe-config-label" id={`${name}-label`}>
-          Ingredients and steps
+          Layout
         </span>
         {proMarked && (
           <span className="recipe-text-size__name">

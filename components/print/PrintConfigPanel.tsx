@@ -388,6 +388,10 @@ export function PrintConfigPanel({
       )}
 
       <div className="recipe-config-panel__scroll">
+        {/* What Studio adds, for a book its customer can't design yet
+            (components/print/BookDesigner.tsx): at the top of Theme and
+            Layout alike (Amelia, 2026-12-21), not in the theme library. */}
+        {cookbookMode && !mobileDrawer && !choosingTheme && <BookDesignerIntro />}
         {choosingTheme ? (
           <ThemePicker
             template={template}
@@ -435,10 +439,6 @@ export function PrintConfigPanel({
             {/* What this theme's own settings are. */}
             <h3 className="recipe-design-panel__customize-title">Customize this theme</h3>
             {customize("appearance")}
-            {/* What Studio adds, once, for a book its customer can't design yet
-                (components/print/BookDesigner.tsx): after the settings, so the
-                theme comes first. */}
-            {cookbookMode && !mobileDrawer && <BookDesignerIntro />}
           </>
         ) : editingRecipe && recipeScope ? (
           recipeScope.content
