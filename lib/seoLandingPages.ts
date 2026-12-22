@@ -251,6 +251,15 @@ export type SeoLandingPage = {
   /** Leave out the "Why RecipePrinter" reasons and photo, keeping only the
       customer quote that follows them. */
   proofQuoteOnly?: boolean;
+  /** A short example-cookbook card (components/seo/ExampleCookbook, `inline`)
+      for a page with no feature row to carry it: after the how-to steps or
+      after one of the plain sections. `body` is one sentence in the page's
+      terms. */
+  exampleCookbookCard?: { heading?: string; body?: string } & (
+    | { afterHowTo: true }
+    /** The plain section (by heading) the card follows. */
+    | { afterPlainSection: string }
+  );
   /** Leave out the whole proof section, reasons and customer quote both:
       for a comparison page whose quote is about a different competitor. */
   noProof?: boolean;
@@ -367,6 +376,10 @@ export type SeoLandingPage = {
     /** Names a specific visual, overriding the one `proof` would pick. Use when
         two rows would otherwise land on the same image. */
     image?: string;
+    /** Draw the example cookbook (components/seo/ExampleCookbook) in the
+        row's image slot instead of a photo: a few of its real pages, with
+        links to view or download the whole PDF. */
+    exampleCookbook?: boolean;
     /** Page-specific alt text when the shared image is evidence for a more
         specific claim on this page. */
     imageAlt?: string;
@@ -2937,7 +2950,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     featureSections: [
       {
         heading: "How many recipes should a cookbook have?",
-        image: "addrecipes-cookbook",
+        exampleCookbook: true,
         body:
           "There's no right number. A small gift book can feel complete with 20 or 30 recipes, and a full family collection can run past 100. Start with the recipes you'd be sorry to lose, then add the ones people always ask you for.",
         afterBody:
@@ -3116,7 +3129,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "A cookbook that puts itself together",
-        image: "organize-cookbook",
+        exampleCookbook: true,
         body:
           "Your recipes are automatically arranged into pages, with a cover, table of contents and page numbers. Add recipes, rearrange chapters or make changes without having to redesign the rest of your book.",
       },
@@ -3304,6 +3317,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     proofQuoteOnly: true,
     proofAfterPlainSections: true,
+    // What a print-ready file looks like, after the things to check before
+    // printing.
+    exampleCookbookCard: {
+      afterPlainSection: "What to consider before printing your cookbook",
+      heading: "See a print-ready cookbook",
+      body: "Apt 305 Recipes is a real RecipePrinter download: 25 US Letter pages, edge to edge, with a cover, contents page and page numbers.",
+    },
     faqHeading: "Questions about printing your own cookbook",
     faqs: [
       {
@@ -3406,7 +3426,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         heading: "Your entire cookbook, ready to print",
         body:
           "From the cover and chapter dividers to the table of contents and page numbers, RecipePrinter formats your entire cookbook for you.",
-        image: "cookbook-contents",
+        exampleCookbook: true,
       },
       {
         heading: "Choose how you want to print",
@@ -3732,6 +3752,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importSubmitLabel: "Start a cookbook",
     importHint: "Preview your cookbook for free.",
     proofQuoteOnly: true,
+    // A real gift cookbook, right after "Print and give".
+    exampleCookbookCard: {
+      afterHowTo: true,
+      heading: "See a cookbook made as a gift",
+      body: "Apt 305 Recipes was made for a set of roommates: 15 recipes they cooked together, in 5 chapters, with a dedication and photos from their nights in.",
+    },
     title: "Personalized Recipe Book Gift Ideas | RecipePrinter",
     description:
       "Create a personalized recipe book gift for a friend, family member or special occasion. Automatically import recipes, customize your cookbook and print it.",
@@ -4752,7 +4778,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "A cookbook designed around your recipes",
-        image: "cookbook-contents",
+        exampleCookbook: true,
         body:
           "Choose your favorite cookbook design, personalize your cover and organize your recipes into chapters. RecipePrinter takes care of the page layouts, table of contents and page numbering as your cookbook comes together.",
       },

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ExampleCookbook } from "@/components/seo/ExampleCookbook";
 import { LANDING_IMAGE_QUALITY } from "@/lib/seoAssets";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -243,6 +244,8 @@ export function FeatureRows({
     caption?: string;
     image?: string;
     imageAlt?: string;
+    /** Draw the example cookbook in the slot instead of a photo. */
+    exampleCookbook?: boolean;
   }[];
 }) {
   // Rows sat `cp-7` apart, the same 32px that separates a row's copy from its
@@ -275,6 +278,17 @@ export function FeatureRows({
             {feature.action && <div className="mt-cp-5">{feature.action}</div>}
           </>
         );
+
+        if (feature.exampleCookbook) {
+          return (
+            <div key={feature.heading} className="grid items-center gap-cp-5 lg:grid-cols-2 lg:gap-cp-7">
+              <div className={index % 2 === 1 ? "lg:order-2" : ""}>{copy}</div>
+              <figure className={`${PROOF_SLOT} ${index % 2 === 1 ? "lg:order-1" : ""}`}>
+                <ExampleCookbook />
+              </figure>
+            </div>
+          );
+        }
 
         if (!image) {
           return (
