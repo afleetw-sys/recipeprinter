@@ -428,9 +428,8 @@ export function useOpenProject({ accountProjectId, cookPilotAuthReady, applySave
       // the import below has already started, so the queue's own cookbook
       // gate still reads "cards" for it. Saying so here keeps the import
       // meter off a recipe that is landing in a book (lib/importMeter).
-      const intoNewBook = Boolean(projectMeta.meta.cookbookIntent && !projectMeta.meta.cookbookMode);
+      const intoNewBook = !projectMeta.meta.cookbookMode && projectMeta.clearCookbookIntent();
       if (intoNewBook) {
-        projectMeta.clearCookbookIntent();
         // A book made from recipe cards had its own dialog first, so it skips
         // the welcome (see MakeCookbookDialog).
         beginCookbookBuild({ offerAfter: !projectMeta.meta.bookFromCards, followImport: pending.kind !== "empty" });
