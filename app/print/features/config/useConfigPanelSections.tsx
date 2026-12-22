@@ -664,8 +664,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
     const capital = (word: string) => word.charAt(0).toLocaleUpperCase() + word.slice(1);
     return (
       <BookWordFields
-        fields={[
-          ...RECIPE_HEADING_KINDS.map((kind) => ({
+        headings={RECIPE_HEADING_KINDS.map((kind) => ({
             kind,
             label: DEFAULT_RECIPE_HEADINGS[kind],
             value: bookHeadings?.[kind] ?? "",
@@ -673,8 +672,8 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
             hidden: bookHeadings?.[kind] === "",
             onCommit: (typed: string) => projectMeta.setBookHeading(kind, typed),
             onShownChange: (shown: boolean) => projectMeta.setBookHeadingShown(kind, shown),
-          })),
-          ...wordKinds.map((kind) => ({
+          }))}
+        words={wordKinds.map((kind) => ({
             kind,
             label: capital(DEFAULT_PRINTED_WORDS[kind]),
             value: bookWords?.[kind] ?? "",
@@ -682,8 +681,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
             hidden: bookWords?.[kind] === "",
             onCommit: (typed: string) => projectMeta.setBookWord(kind, typed),
             onShownChange: (shown: boolean) => projectMeta.setBookWordShown(kind, shown),
-          })),
-        ]}
+          }))}
       />
     );
   }

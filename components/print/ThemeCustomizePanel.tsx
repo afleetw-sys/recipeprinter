@@ -1,12 +1,12 @@
 "use client";
 
 import { autoLooksStacked, type AutoLayoutOutcome, type RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
-import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import { ProBadge } from "@/components/ProBadge";
-import { CheckIcon, ChevronLeftIcon, ICON_SIZE, SlidersIcon, UndoIcon, XIcon } from "@/components/icons";
+import { CheckIcon, ChevronLeftIcon, ICON_SIZE, SlidersIcon, UndoIcon } from "@/components/icons";
 import { StepSizeControl, TextSizeControl } from "@/components/print/TextSizeControl";
 import { SizeDropdown } from "@/components/print/TextFieldToolbar";
+import { SidePanel, useSidePanel } from "@/components/print/SidePanel";
 import { DEFAULT_FONT_SCALE, FONT_SCALES, FONT_SCALE_LABELS, type FontScale } from "@/lib/fontScale";
 import {
   ART_SCALES,
@@ -402,10 +402,11 @@ function LayoutControl({
   return (
     <div className="recipe-config-section">
       <div className="recipe-text-size__head">
-        {/* "Columns", not "Layout": the tab is Layout. This is whether
-            ingredients and steps sit side by side or one above the other. */}
+        {/* Named for what it arranges: whether ingredients and steps sit
+            side by side or one above the other. Not "Layout" (the tab's
+            name) or "Columns" (Amelia, 2026-12-21: neither read right). */}
         <span className="recipe-config-label" id={`${name}-label`}>
-          Columns
+          Ingredients and steps
         </span>
         {proMarked && (
           <span className="recipe-text-size__name">
@@ -677,19 +678,8 @@ function FineTuneSizes({
   // Some size is already off its default: the switch shows it, so it's never
   // hidden that something was changed in the panel it opens.
   const changed = openAtStart || REPEATED_PARTS.some((part) => sizeOf(part) !== undefined);
-  // Where the panel sits: beside the sidebar, level with the switch. Null
-  // while it's closed.
-  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
-  const open = at !== null;
-  const panelId = useId();
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setAt(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  const panel = useSidePanel();
+  const open = panel.open;
   const drawn = (part: (typeof REPEATED_PARTS)[number]) =>
     document.querySelector<HTMLElement>(
       `.recipe-page-canvas [data-element-page^="${part.page}"][data-element="${part.element}"]`,
@@ -702,22 +692,10 @@ function FineTuneSizes({
     <button
       type="button"
       className={`recipe-customize__parts-toggle ${open || changed ? "is-on" : ""}`}
-      aria-expanded={open}
-      aria-controls={panelId}
+      {...panel.buttonProps}
       aria-label="Each size on its own"
       title="Each size on its own"
-      onClick={(event) => {
-        if (open) {
-          setAt(null);
-          return;
-        }
-        const button = event.currentTarget.getBoundingClientRect();
-        const sidebar = event.currentTarget.closest(".recipe-config-panel")?.getBoundingClientRect();
-        setAt({
-          top: Math.max(8, Math.min(button.top - 16, window.innerHeight - 480)),
-          right: sidebar ? window.innerWidth - sidebar.left + 8 : 8,
-        });
-      }}
+      onClick={panel.toggle}
     >
       <SlidersIcon size={ICON_SIZE.sm} />
     </button>
@@ -725,59 +703,38 @@ function FineTuneSizes({
   return (
     <>
       {lead(toggle)}
-      {open &&
-        createPortal(
-          <div
-            id={panelId}
-            className="recipe-sizes-popover no-print"
-            role="dialog"
-            aria-labelledby={`${panelId}-title`}
-            style={{ top: at.top, right: at.right }}
-          >
-            <div className="recipe-sizes-popover__head">
-              <h3 id={`${panelId}-title`} className="recipe-sizes-popover__title">
-                Sizes
-              </h3>
-              <button
-                type="button"
-                className="icon-button icon-button--bare recipe-sizes-popover__close"
-                aria-label="Close sizes"
-                onClick={() => setAt(null)}
-              >
-                <XIcon size={ICON_SIZE.md} />
-              </button>
-            </div>
-            <div className="recipe-sizes-popover__body">
-              <div className="recipe-customize__part-rows">{children}</div>
-              {parts.length > 0 && (
-                <div className="recipe-customize__part-rows">
-                  {parts.map((part) => (
-                    <div key={`${part.address}:${part.element}`} className="recipe-customize__part-row">
-                      <span className="recipe-customize__part-label">{part.label}</span>
-                      <SizeDropdown
-                        partLabel={part.label}
-                        partHeading={false}
-                        getNode={() => drawn(part)}
-                        style={styleOf(part)}
-                        maxScale={part.maxScale}
-                        proMarked={proMarked}
-                        onChange={(size) => setSize?.(part.address, part.element, size)}
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-            {parts.length > 0 && (
-            <p className="recipe-sizes-popover__foot">
-              {parts.some((part) => part.ownDefault)
-                ? "Text size still moves them all, except the footer. Changing Scale puts them back to Default."
-                : "Text size still moves them all. Changing Scale puts them back to Default."}
-            </p>
-            )}
-          </div>,
-          document.body,
+      <SidePanel
+        panel={panel}
+        title="Sizes"
+        closeLabel="Close sizes"
+        foot={
+          parts.length > 0
+            ? parts.some((part) => part.ownDefault)
+              ? "Text size still moves them all, except the footer. Changing Scale puts them back to Default."
+              : "Text size still moves them all. Changing Scale puts them back to Default."
+            : undefined
+        }
+      >
+        <div className="recipe-customize__part-rows">{children}</div>
+        {parts.length > 0 && (
+          <div className="recipe-customize__part-rows">
+            {parts.map((part) => (
+              <div key={`${part.address}:${part.element}`} className="recipe-customize__part-row">
+                <span className="recipe-customize__part-label">{part.label}</span>
+                <SizeDropdown
+                  partLabel={part.label}
+                  partHeading={false}
+                  getNode={() => drawn(part)}
+                  style={styleOf(part)}
+                  maxScale={part.maxScale}
+                  proMarked={proMarked}
+                  onChange={(size) => setSize?.(part.address, part.element, size)}
+                />
+              </div>
+            ))}
+          </div>
         )}
+      </SidePanel>
     </>
   );
 }

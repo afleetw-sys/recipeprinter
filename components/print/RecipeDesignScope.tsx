@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { Checkbox, SelectTile } from "@/components/Controls";
-import { EyeIcon, EyeOffIcon, ICON_SIZE, UndoIcon } from "@/components/icons";
+import { EyeIcon, EyeOffIcon, ICON_SIZE, SlidersIcon, UndoIcon } from "@/components/icons";
+import { SidePanel, useSidePanel } from "@/components/print/SidePanel";
 import { LookPreview, PageTextField, type LookOption } from "@/components/print/PageSettings";
 import { RECIPE_PARTS } from "@/components/print/ThemeCustomizePanel";
 import { SizeDropdown } from "@/components/print/TextFieldToolbar";
@@ -191,52 +192,87 @@ export function RecipeDesignScope({
  * prints the default, translated where the card translates it; typing into a
  * hidden word shows it again as typed.
  */
+type BookWordField = {
+  kind: PrintedWordKind | RecipeHeadingKind;
+  label: string;
+  value: string;
+  placeholder: string;
+  hidden: boolean;
+  onCommit: (value: string) => void;
+  onShownChange: (shown: boolean) => void;
+};
+
+function BookWordRow({ field }: { field: BookWordField }) {
+  return (
+    <div className="recipe-design-words__row">
+      <PageTextField
+        field={{
+          id: `book-word-${field.kind}`,
+          label: field.label,
+          value: field.value,
+          placeholder: field.hidden ? "Hidden" : field.placeholder,
+          onCommit: field.onCommit,
+        }}
+      />
+      <button
+        type="button"
+        className={`icon-button icon-button--bare recipe-design-words__eye${field.hidden ? " is-hidden" : ""}`}
+        aria-label={field.hidden ? `Show ${field.label}` : `Hide ${field.label}`}
+        title={field.hidden ? "Show" : "Hide"}
+        aria-pressed={field.hidden}
+        onClick={() => field.onShownChange(field.hidden)}
+      >
+        {field.hidden ? <EyeOffIcon size={ICON_SIZE.sm} /> : <EyeIcon size={ICON_SIZE.sm} />}
+      </button>
+    </div>
+  );
+}
+
 export function BookWordFields({
-  fields,
+  headings,
+  words,
 }: {
-  fields: Array<{
-    kind: PrintedWordKind | RecipeHeadingKind;
-    label: string;
-    value: string;
-    placeholder: string;
-    hidden: boolean;
-    onCommit: (value: string) => void;
-    onShownChange: (shown: boolean) => void;
-  }>;
+  /** In the sidebar: the words every recipe has. */
+  headings: BookWordField[];
+  /** Beside it, from the button at the title's end: the rest. */
+  words: BookWordField[];
 }) {
+  const panel = useSidePanel();
+  // Some word in the panel is changed: the button shows it, so it's never
+  // hidden that something was changed where it can't be seen.
+  const changed = words.some((field) => field.value !== "" || field.hidden);
   return (
     <div className="recipe-config-section recipe-design-headings recipe-design-words">
-      <span className="recipe-config-label" id="book-words-label">
-        Words on every recipe
-      </span>
+      <div className="recipe-text-size__head">
+        <span className="recipe-config-label" id="book-words-label">
+          Words on every recipe
+        </span>
+        <button
+          type="button"
+          className={`recipe-customize__parts-toggle ${panel.open || changed ? "is-on" : ""}`}
+          {...panel.buttonProps}
+          aria-label="More words"
+          title="More words"
+          onClick={panel.toggle}
+        >
+          <SlidersIcon size={ICON_SIZE.sm} />
+        </button>
+      </div>
       <p className="recipe-design-words__note">
         Change a word here and it changes everywhere it prints. Leave it empty for the usual word.
       </p>
       <div className="recipe-page-fields" role="group" aria-labelledby="book-words-label">
-        {fields.map((field) => (
-          <div key={field.kind} className="recipe-design-words__row">
-            <PageTextField
-              field={{
-                id: `book-word-${field.kind}`,
-                label: field.label,
-                value: field.value,
-                placeholder: field.hidden ? "Hidden" : field.placeholder,
-                onCommit: field.onCommit,
-              }}
-            />
-            <button
-              type="button"
-              className={`icon-button icon-button--bare recipe-design-words__eye${field.hidden ? " is-hidden" : ""}`}
-              aria-label={field.hidden ? `Show ${field.label}` : `Hide ${field.label}`}
-              title={field.hidden ? "Show" : "Hide"}
-              aria-pressed={field.hidden}
-              onClick={() => field.onShownChange(field.hidden)}
-            >
-              {field.hidden ? <EyeOffIcon size={ICON_SIZE.sm} /> : <EyeIcon size={ICON_SIZE.sm} />}
-            </button>
-          </div>
+        {headings.map((field) => (
+          <BookWordRow key={field.kind} field={field} />
         ))}
       </div>
+      <SidePanel panel={panel} title="Words" closeLabel="Close words">
+        <div className="recipe-design-words recipe-page-fields" role="group" aria-label="More words">
+          {words.map((field) => (
+            <BookWordRow key={field.kind} field={field} />
+          ))}
+        </div>
+      </SidePanel>
     </div>
   );
 }
