@@ -145,12 +145,24 @@ export function FoundRecipesDialog({
     );
   }
 
+  // Add stays pressable with nothing ticked and says so instead.
+  const [nothingTried, setNothingTried] = useState(false);
   function add() {
+    if (selectedIds.size === 0) {
+      setNothingTried(true);
+      return;
+    }
     // In the page's order, whatever order they were ticked in.
     onAdd(choice.recipes.filter((_, index) => selectedIds.has(String(index))));
   }
 
   const chosen = selectedIds.size;
+  const nothingNote =
+    nothingTried && chosen === 0 ? (
+      <p className="field-error" role="alert" data-error="none-ticked">
+        Tick the recipes you want to add.
+      </p>
+    ) : null;
   const thumbnails = choice.recipes.some((recipe) => Boolean(recipe.image));
   const titleText = `We found ${count} recipes ${WHERE[choice.source]}`;
   const addLabel = chosen <= 1 ? "Add recipe" : `Add ${chosen} recipes`;
@@ -243,7 +255,8 @@ export function FoundRecipesDialog({
         portal
         footer={
           <div className="flex w-full flex-col items-stretch gap-cp-2">
-            <button type="button" className="btn btn-primary" disabled={chosen === 0 || busy} onClick={add}>
+            {nothingNote}
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={add}>
               <PlusIcon size={ICON_SIZE.md} />
               {addLabel}
             </button>
@@ -290,6 +303,8 @@ export function FoundRecipesDialog({
       {list(
         // The way to all of them sits beside Add: it's the other answer to
         // this dialog, so it's a button like the first.
+        <>
+        {nothingNote}
         <div className="import-source-commit flex justify-end gap-cp-2">
           <button type="button" className="btn btn-secondary" disabled={busy} onClick={onGetAll}>
             {busy ? (
@@ -299,11 +314,12 @@ export function FoundRecipesDialog({
             )}
             {getAllLabel}
           </button>
-          <button type="button" className="btn btn-primary" disabled={chosen === 0 || busy} onClick={add}>
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={add}>
             <PlusIcon size={ICON_SIZE.md} />
             {addLabel}
           </button>
-        </div>,
+        </div>
+        </>,
       )}
     </Dialog>
   );

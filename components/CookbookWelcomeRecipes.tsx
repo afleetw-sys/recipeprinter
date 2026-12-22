@@ -6,6 +6,7 @@ import { ImportPanel } from "@/components/ImportPanel";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
 import { RecipeSourceList } from "@/components/import/RecipeSourceList";
 import { SavedRecipesContext, useSavedRecipeRows, type SavedRecipesSourceConfig } from "@/components/import/SavedRecipesSource";
+import { LibraryPicksContext, type LibraryPick, type LibraryPicks } from "@/components/import/libraryPicks";
 import { BookIcon, CheckIcon, ChevronDownIcon, ICON_SIZE, SpinnerIcon } from "@/components/icons";
 import { filterImportSummaries, type ImportSummary } from "@/lib/importSummary";
 import { copiesOfLibraryRows } from "@/lib/recipeLibrary";
@@ -13,8 +14,9 @@ import { isRecipeEntry } from "@/lib/bookPages";
 import { track } from "@/lib/analytics";
 import {
   chosenIds,
-  setAllUnticked,
-  toggleUnticked,
+  pickedIds,
+  setAllIn,
+  toggleIn,
   welcomeRecipeStep,
   type WelcomeRecipeStep,
 } from "@/lib/welcomeRecipes";
@@ -40,6 +42,9 @@ export interface WelcomeRecipesConfig {
   onAddImageFiles: (files: File[], label: string) => void;
   onAddText: (text: string) => void;
   onAddReadyRecipes: (recipes: QueueItem[]) => number | Promise<number>;
+  /** How many more recipes an unbought book's free preview can take, or null
+      when nothing caps it (lib/cookbookFreeSize). */
+  bookRoom?: number | null;
   /** Takes recipes imported on this step back out of the book: the ones the
       cook unticked before Create cookbook. They stay saved. */
   onRemove: (ids: string[]) => void;
@@ -61,17 +66,29 @@ export type WelcomeRecipesOutcome =
 /** Which cook reached the step: one with saved recipes ("pick") or not yet. */
 export type WelcomeRecipeVersion = Exclude<WelcomeRecipeStep, "loading">;
 
+/** Reads the recipes picked from apps, a few at a time; throws if any one
+    can't be read, so Create cookbook adds all of them or none. */
+async function readPicks(picks: LibraryPick[]): Promise<QueueItem[]> {
+  const out: QueueItem[] = [];
+  for (let index = 0; index < picks.length; index += 4) {
+    out.push(...(await Promise.all(picks.slice(index, index + 4).map((pick) => pick.read()))));
+  }
+  return out;
+}
+
 /** Past this many recipes the list gets a search box. */
 const SEARCH_FROM = 8;
 
 /**
  * The welcome's last step, "Let's add your recipes" (Amelia, 2026-12-16): the
  * import panel, and under it every recipe the book will start with, behind
- * "N recipes selected". A cook who has imported before finds their saved
- * recipes ticked in the import panel's RecipePrinter tile, and the ticked ones
- * listed here; whatever they import here joins them, ticked.
- * Nothing is the book's until Create cookbook: the ticked saved recipes go in
- * as copies then, and the unticked imports come back out (an import runs as
+ * "N recipes selected". Whatever they import here is listed ticked. Recipes
+ * they imported before start unticked: a cook who wants them picks them in
+ * the Apps tab's RecipePrinter tile, and the picked ones join the list
+ * (Amelia, 2026-12-21).
+ * Nothing is the book's until Create cookbook: the picked saved recipes go in
+ * as copies then, the recipes picked in the Paprika and CookPilot lists are
+ * read from their apps then (Amelia, 2026-12-21), and the unticked imports come back out (an import runs as
  * it's asked for, limits and duplicates and all, so it reaches the book at
  * once). Closing the welcome leaves every import in: an import is never thrown
  * away unasked.
@@ -125,10 +142,13 @@ export function useWelcomeRecipes({
   // Which cook this is, fixed the first time it's known on this step, for the
   // reports.
   const [version, setVersion] = useState<WelcomeRecipeVersion | null>(null);
-  // Saved recipes and imports the cook unticked. Everything else is ticked,
-  // so a recipe that arrives late starts ticked.
-  const [unticked, setUnticked] = useState<Set<string>>(() => new Set());
+  // Saved recipes the cook picked (none to start with), and imports they
+  // unticked (an import starts ticked, a late one too).
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [importsUnticked, setImportsUnticked] = useState<Set<string>>(() => new Set());
+  // Recipes picked in the Paprika and CookPilot lists, read from their apps
+  // at Create cookbook, as the tile's picks are added then (libraryPicks).
+  const [appPicks, setAppPicks] = useState<Map<string, LibraryPick>>(() => new Map());
   const [expanded, setExpanded] = useState(false);
   const [queryText, setQueryText] = useState("");
   const [committing, setCommitting] = useState(false);
@@ -143,8 +163,9 @@ export function useWelcomeRecipes({
     if (!active) return;
     setVersion(null);
     setOffered(null);
-    setUnticked(new Set());
+    setPicked(new Set());
     setImportsUnticked(new Set());
+    setAppPicks(new Map());
     setExpanded(false);
     setQueryText("");
     setCommitError(null);
@@ -178,15 +199,22 @@ export function useWelcomeRecipes({
   }));
   const NONE = useMemo(() => new Set<string>(), []);
   const savedIds = rows.map((row) => row.queueId);
-  const savedChosen = chosenIds(savedIds, unticked, addedIds);
+  const savedChosen = pickedIds(savedIds, picked, addedIds);
   const importsKept = chosenIds(importIds, importsUnticked, NONE);
   const savedChosenSet = new Set(savedChosen);
-  const selected = new Set([...savedChosen, ...importsKept]);
-  const total = savedChosen.length + importsKept.length;
-  // Saved recipes are picked in the RecipePrinter tile, ticked there to start
-  // with; only the picked ones are listed here, so unticking one in the tile
-  // takes it out of this list (Amelia, 2026-12-20).
-  const everything = [...importSummaries, ...rows.filter((row) => savedChosenSet.has(row.queueId))];
+  // One already in the book (imported another way meanwhile) isn't a pick.
+  const appChosen = Array.from(appPicks.values()).filter((pick) => !addedIds.has(pick.summary.queueId));
+  const appChosenIds = appChosen.map((pick) => pick.summary.queueId);
+  const selected = new Set([...savedChosen, ...importsKept, ...appChosenIds]);
+  const total = savedChosen.length + importsKept.length + appChosen.length;
+  // Saved recipes are picked in the RecipePrinter tile, none to start with;
+  // only the picked ones are listed here, so unticking one in the tile takes
+  // it out of this list (Amelia, 2026-12-20).
+  const everything = [
+    ...importSummaries,
+    ...appChosen.map((pick) => pick.summary),
+    ...rows.filter((row) => savedChosenSet.has(row.queueId)),
+  ];
   const visible = filterImportSummaries(everything, queryText);
   const visibleIds = visible.map((row) => row.queueId);
   const allVisibleChosen = visibleIds.filter((id) => !addedIds.has(id)).every((id) => selected.has(id));
@@ -203,8 +231,8 @@ export function useWelcomeRecipes({
   async function createCookbook() {
     if (!config || adding.current || finished.current) return;
     const leaving = importIds.filter((id) => importsUnticked.has(id));
-    const picked = rows.filter((row) => savedChosen.includes(row.queueId));
-    if (picked.length === 0) {
+    const chosenRows = rows.filter((row) => savedChosen.includes(row.queueId));
+    if (chosenRows.length === 0 && appChosen.length === 0) {
       if (leaving.length > 0) config.onRemove(leaving);
       finish(
         importsKept.length === 0
@@ -217,10 +245,14 @@ export function useWelcomeRecipes({
     setCommitting(true);
     setCommitError(null);
     try {
-      const added = await config.onAddSaved(copiesOfLibraryRows(picked.map((entry) => entry.row)));
-      // Only once the saved recipes are in: if that fails, nothing has moved.
+      // The app picks are read first: if one can't be, nothing has moved and
+      // Create cookbook tries them all again.
+      const fromApps = await readPicks(appChosen);
+      const added = chosenRows.length > 0 ? await config.onAddSaved(copiesOfLibraryRows(chosenRows.map((entry) => entry.row))) : 0;
+      const addedFromApps = fromApps.length > 0 ? await handlers!.onAddReadyRecipes(fromApps) : 0;
+      // Only once the picked recipes are in: if that fails, nothing has moved.
       if (leaving.length > 0) config.onRemove(leaving);
-      finish({ via: "created", recipeStep, savedCount: rows.length, picked: added, kept: importsKept.length });
+      finish({ via: "created", recipeStep, savedCount: rows.length, picked: added + addedFromApps, kept: importsKept.length });
     } catch {
       setCommitError("We couldn't add those recipes. Please try again.");
     } finally {
@@ -230,15 +262,26 @@ export function useWelcomeRecipes({
   }
 
   function toggle(id: string) {
-    if (importIdSet.has(id)) setImportsUnticked((current) => toggleUnticked(current, id));
-    else if (!addedIds.has(id)) setUnticked((current) => toggleUnticked(current, id));
+    if (appPicks.has(id)) dropAppPicks([id]);
+    else if (importIdSet.has(id)) setImportsUnticked((current) => toggleIn(current, id));
+    else if (!addedIds.has(id)) setPicked((current) => toggleIn(current, id));
   }
 
   function toggleAll() {
     // One answer for both kinds: all on unless every one already is.
     const untick = allVisibleChosen;
-    setImportsUnticked((current) => setAllUnticked(current, visibleIds.filter((id) => importIdSet.has(id)), NONE, untick));
-    setUnticked((current) => setAllUnticked(current, visibleIds.filter((id) => !importIdSet.has(id)), addedIds, untick));
+    // Listed only while picked, so these only ever come off.
+    if (untick) dropAppPicks(visibleIds.filter((id) => appPicks.has(id)));
+    setImportsUnticked((current) => setAllIn(current, visibleIds.filter((id) => importIdSet.has(id)), NONE, untick));
+    setPicked((current) => setAllIn(current, visibleIds.filter((id) => !importIdSet.has(id)), addedIds, !untick));
+  }
+
+  function dropAppPicks(ids: string[]) {
+    setAppPicks((current) => {
+      const next = new Map(current);
+      ids.forEach((id) => next.delete(id));
+      return next;
+    });
   }
 
   /** The RecipePrinter tile, picking into this step rather than adding
@@ -251,13 +294,24 @@ export function useWelcomeRecipes({
           addedIds,
           selectedIds: savedChosenSet,
           onToggle: (id) => {
-            if (!addedIds.has(id)) setUnticked((current) => toggleUnticked(current, id));
+            if (!addedIds.has(id)) setPicked((current) => toggleIn(current, id));
           },
-          onToggleAll: (ids, on) => setUnticked((current) => setAllUnticked(current, ids, addedIds, !on)),
+          onToggleAll: (ids, on) => setPicked((current) => setAllIn(current, ids, addedIds, on)),
           loading: offered === null,
         },
       }
     : null;
+
+  /** The Paprika and CookPilot lists, picking into this step (libraryPicks). */
+  const libraryPicks: LibraryPicks = {
+    selectedIds: new Set(appChosenIds),
+    setPicked: (picks, on) =>
+      setAppPicks((current) => {
+        const next = new Map(current);
+        picks.forEach((pick) => (on ? next.set(pick.summary.queueId, pick) : next.delete(pick.summary.queueId)));
+        return next;
+      }),
+  };
 
   /* Which way in, for `recipe_import_submitted`, the same as the Add dialog. */
   const handlers = config && {
@@ -348,6 +402,7 @@ export function useWelcomeRecipes({
         : [
             savedChosen.length > 0 ? `${savedChosen.length} imported before` : null,
             importsKept.length > 0 ? `${importsKept.length} newly imported` : null,
+            appChosen.length > 0 ? `${appChosen.length} from apps` : null,
           ].filter(Boolean);
     return (
       <div className="cookbook-tour__picked">
@@ -404,20 +459,26 @@ export function useWelcomeRecipes({
     return (
       <div className="cookbook-tour__recipes">
         <SavedRecipesContext.Provider value={savedSource}>
-          <ImportPanel
-            items={config.items}
-            initialMode={config.primarySource ? "apps" : config.lastSource}
-            primarySource={config.primarySource}
-            showAllModes
-            // The step's own words introduce it; a cursor in the field would
-            // pull a phone's keyboard over them.
-            autoFocusUrl={false}
-            // Until a recipe is chosen, adding one is the thing to do; then
-            // Create cookbook is (Amelia, 2026-12-16: empty books don't sell).
-            submitVariant={total > 0 ? "secondary" : "primary"}
-            homeSpacing
-            {...handlers!}
-          />
+          <LibraryPicksContext.Provider value={libraryPicks}>
+            <ImportPanel
+              items={config.items}
+              initialMode={config.primarySource ? "apps" : config.lastSource}
+              primarySource={config.primarySource}
+              showAllModes
+              // The step's own words introduce it; a cursor in the field would
+              // pull a phone's keyboard over them.
+              autoFocusUrl={false}
+              // Until a recipe is chosen, adding one is the thing to do; then
+              // Create cookbook is (Amelia, 2026-12-16: empty books don't sell).
+              submitVariant={total > 0 ? "secondary" : "primary"}
+              homeSpacing
+              // A book takes several recipes from an app, up to its free size,
+              // whatever the cook's plan says about cards.
+              librarySingleSelect={false}
+              bookRoom={config.bookRoom ?? null}
+              {...handlers!}
+            />
+          </LibraryPicksContext.Provider>
         </SavedRecipesContext.Provider>
         {renderLatest()}
         {renderSelected()}

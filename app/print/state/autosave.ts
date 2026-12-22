@@ -60,6 +60,7 @@ export function useAutosave({ cookbookMode, autosaveEnabledForCurrentMode, curre
           saveInFlight: saveInFlightRef.current,
           saveQueued: queuedSaveRef.current !== null,
           lastSavedFingerprint: lastSavedFingerprintRef.current,
+          refusedAsOutOfDate: saveStatus === "conflict",
         },
         () => printProjectFingerprint(items, projectMeta.meta, currentLayoutSettings()),
       );

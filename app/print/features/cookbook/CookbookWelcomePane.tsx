@@ -33,9 +33,11 @@ export interface CookbookWelcomePaneProps {
   recipeChoiceAnchorPresent: boolean;
   bookCapOpen: boolean;
   showProUpgradeDialog: boolean;
+  /** Room left in an unbought book's free preview, or null (lib/cookbookFreeSize). */
+  bookRoom: number | null;
 }
 
-export function CookbookWelcomePane({ cookbookPrice, partner, studio, recipeCount, cookbookMode, cookbookProjectId, cookPilotUser, cookPilotAuthReady, savedRecipesSource, recipeChoiceAnchorPresent, bookCapOpen, showProUpgradeDialog }: CookbookWelcomePaneProps): ReactNode {
+export function CookbookWelcomePane({ cookbookPrice, partner, studio, recipeCount, cookbookMode, cookbookProjectId, cookPilotUser, cookPilotAuthReady, savedRecipesSource, recipeChoiceAnchorPresent, bookCapOpen, showProUpgradeDialog, bookRoom }: CookbookWelcomePaneProps): ReactNode {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { showCookbookOfferDialog, setShowCookbookOfferDialog, showCookPilotLogin, welcomeAddSource } = usePageDialogsStore();
   const { recipeChoice } = useRecipeChoiceStore();
@@ -75,10 +77,11 @@ export function CookbookWelcomePane({ cookbookPrice, partner, studio, recipeCoun
       onSourceUsed: projectMeta.setLastImportSource,
       savedSource: savedRecipesSource,
       primarySource: welcomeAddSource ?? undefined,
+      bookRoom,
     }),
     // The queue's add methods are stable.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cookPilotUser, cookPilotAuthReady, cookbookProjectId, queue.items, projectMeta.meta.lastImportSource, savedRecipesSource, removeFromJob, welcomeAddSource],
+    [cookPilotUser, cookPilotAuthReady, cookbookProjectId, queue.items, projectMeta.meta.lastImportSource, savedRecipesSource, removeFromJob, welcomeAddSource, bookRoom],
   );
 
   /** Recipes in the book now, importing ones included. */
