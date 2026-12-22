@@ -3,8 +3,10 @@
 import { contentsLineText } from "@/lib/book/contentsHeading";
 import { cleanSourceUrl } from "@/lib/sourceUrl";
 import {
+  DEFAULT_PRINTED_WORDS,
   DEFAULT_RECIPE_HEADINGS,
   recipeCardWords,
+  headingIsDefault,
   recipeHeading,
   recipeTextDirection,
   type RecipeHeadingKind,
@@ -81,7 +83,7 @@ import {
   type HeaderPart,
   extraPrinted,
 } from "@/lib/recipeFields";
-import { useFieldSwitches } from "@/lib/recipeFieldsContext";
+import { useBookHeadings, useBookWords, useFieldSwitches } from "@/lib/recipeFieldsContext";
 import { PROMO_CREDIT_TEXT, usePromoCredit } from "@/lib/promoCredit";
 import { listStyle } from "@/lib/recipeLists";
 
@@ -745,6 +747,10 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   const photoFocus = usePhotoFocus();
   const themeArt = useThemeArt();
   const fieldSwitches = useFieldSwitches();
+  // The book's own section headings, under any the recipe has (lib/recipeHeadings.ts).
+  const bookHeadings = useBookHeadings();
+  // And its printed words, "on back", "continued", "Serves" (lib/recipeHeadings.ts).
+  const bookWords = useBookWords();
   // "(continued)", "(on back)", "(next page)": off for the whole book when
   // the cook switches them off. A removed heading then leaves nothing.
   const sayContinued = extraPrinted(fieldSwitches, "continued");
@@ -774,7 +780,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
           ...(servesOn ? {} : { servings: undefined, yield: undefined }),
           ...(ovenOn ? {} : { ovenTemp: undefined }),
         };
-  const meta = metaParts(factsRecipe);
+  const meta = metaParts(factsRecipe, bookWords);
   // "This text can be clicked and typed into." True for the active card at all
   // times now -- see `activeInlineEdit`.
   const canEdit = Boolean(inlineEdit);
@@ -1050,7 +1056,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
    */
   function factLabel(kind: RecipeLabelKind, className: string, element: "facts-labels" | "byline-labels") {
     const target: RecipeCardEditTarget = { kind: "label", label: kind };
-    const text = recipeLabel(recipe, kind);
+    const text = recipeLabel(recipe, kind, bookWords);
     if (canEdit && inlineEdit && sameTarget(inlineEdit.editingTarget, target)) {
       return (
         <input
@@ -1307,12 +1313,12 @@ export const RecipeCardFace = memo(function RecipeCardFace({
         </strong>
       );
     if (meta) {
-      const labelShown = recipeLabel(recipe, field) || editingNow({ kind: "label", label: field });
+      const labelShown = recipeLabel(recipe, field, bookWords) || editingNow({ kind: "label", label: field });
       return (
         <bdi key={field} className="recipe-card__meta-serves recipe-card__fact--byline">
           {canEdit && inlineEdit
             ? factLabel(field, "recipe-card__inline-input--meta recipe-card__meta-label", "facts-labels")
-            : recipeLabel(recipe, field) && <span {...el(labels)}>{recipeLabel(recipe, field)}</span>}
+            : recipeLabel(recipe, field, bookWords) && <span {...el(labels)}>{recipeLabel(recipe, field, bookWords)}</span>}
           {labelShown ? " " : null}
           {valueNode}
         </bdi>
@@ -1633,7 +1639,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   // The card's own words ("Ingredients", "on back") in the recipe's
   // language, or ours with `lang="en"` when lib/recipeHeadings doesn't have
   // it.
-  const cardWords = recipeCardWords(recipe.language);
+  const cardWords = recipeCardWords(recipe.language, bookWords);
 
   // How the ingredients and steps are marked (lib/recipeLists.ts). Their
   // default is each list's own look in every theme, drawn as ever. Numbered
@@ -1657,8 +1663,8 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     ) : null;
 
   /** A list's headings, its own "Ingredients" and the section headings in
-      it, are an element of their own: sized apart from the lines, following
-      them until the cook gives the headings a size (lib/pageLooks.tsx). */
+      it, are an element of their own, sized apart from the lines: at the
+      book's Text size until the cook gives them one (lib/pageLooks.tsx). */
   function headingsElement(kind: Exclude<RecipeHeadingKind, "notesHeading"> | "ingredientSection" | "instructionSection") {
     return kind === "ingredientsHeading" || kind === "ingredientSection" ? "ingredients-headings" : "steps-headings";
   }
@@ -1670,12 +1676,13 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     const notes = kind === "notesHeading";
     const headings = notes ? {} : el(headingsElement(kind));
     const H2 = notes ? "p" : "h2";
-    const heading = recipeHeading(recipe, kind);
-    const defaultHeading = cardWords[kind];
-    const defaultLang = cardWords.lang;
-    // A cook's own heading is in whatever they typed, so it inherits the
-    // recipe's language.
-    const headingLang = recipe[kind] === undefined ? defaultLang : undefined;
+    const heading = recipeHeading(recipe, kind, bookHeadings);
+    // A removed heading brought back opens on the book's word, if it has one.
+    const defaultHeading = bookHeadings?.[kind] ?? cardWords[kind];
+    const defaultLang = bookHeadings?.[kind] ? undefined : cardWords.lang;
+    // A cook's own heading (or the book's) is in whatever they typed, so it
+    // inherits the recipe's language.
+    const headingLang = headingIsDefault(recipe, kind, bookHeadings) ? defaultLang : undefined;
     if (canEdit && inlineEdit && sameTarget(inlineEdit.editingTarget, target)) {
       return (
         <H2 {...headings} className="recipe-card__label">
@@ -2101,7 +2108,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 {metaServesShown && (
                   <span className="recipe-card__meta-serves">
                     {factLabel("servings", "recipe-card__inline-input--meta recipe-card__meta-label", "facts-labels")}
-                    {recipeLabel(recipe, "servings") || editingNow({ kind: "label", label: "servings" }) ? " " : null}
+                    {recipeLabel(recipe, "servings", bookWords) || editingNow({ kind: "label", label: "servings" }) ? " " : null}
                     <input
                       {...el("facts-values")}
                       ref={focusIfEditing({ kind: "servings" })}
@@ -2142,7 +2149,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 {metaOvenShown && (
                   <span className="recipe-card__meta-serves">
                     {factLabel("oven", "recipe-card__inline-input--meta recipe-card__meta-label", "facts-labels")}
-                    {recipeLabel(recipe, "oven") || editingNow({ kind: "label", label: "oven" }) ? " " : null}
+                    {recipeLabel(recipe, "oven", bookWords) || editingNow({ kind: "label", label: "oven" }) ? " " : null}
                     <input
                       {...el("facts-values")}
                       ref={focusIfEditing({ kind: "ovenTemp" })}
@@ -3786,6 +3793,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
   inlineEdit?: TableOfContentsInlineEdit;
 }) {
   const el = useElements();
+  const bookWords = useBookWords();
   const canEdit = Boolean(inlineEdit);
   // Which of the two headings is open, if any — local for the same reason a
   // cover's is: they write straight through `onKickerChange`/`onTitleChange`,
@@ -3804,13 +3812,15 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
   const titleText = inlineEdit ? inlineEdit.title : contentsLineText("title", title);
   // The heading is set once, on the first page; a continuation just says so
   // quietly and gives the rest of the page to the list. Only in the cook's
-  // own label: one they cleared stays cleared here too, and "continued" goes
-  // when the book switches it off (lib/recipeFields `PrintedExtraId`).
-  const sayContinued = extraPrinted(useFieldSwitches(), "continued");
+  // own label: one they cleared stays cleared here too. "continued" is the
+  // book's word for it (lib/recipeHeadings.ts), and goes when the book
+  // switches it off (lib/recipeFields `PrintedExtraId`) or removes the word.
+  const continuedWord = bookWords?.continued ?? DEFAULT_PRINTED_WORDS.continued;
+  const sayContinued = extraPrinted(useFieldSwitches(), "continued") && Boolean(continuedWord);
   const heading =
     continued && kickerText ? (
       <p {...el("kicker")} className="recipe-card__toc-kicker recipe-card__toc-kicker--continued">
-        {sayContinued ? `${kickerText} continued` : kickerText}
+        {sayContinued ? `${kickerText} ${continuedWord}` : kickerText}
       </p>
     ) : null;
   return (
@@ -3905,7 +3915,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
                 <span className="recipe-card__toc-chapter-name">
                   {entry.title}
                   {entry.continued && sayContinued && (
-                    <span className="recipe-card__toc-chapter-continued"> (continued)</span>
+                    <span className="recipe-card__toc-chapter-continued"> ({continuedWord})</span>
                   )}
                 </span>
                 {entry.pageNumber !== undefined && (

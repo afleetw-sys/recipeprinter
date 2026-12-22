@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
 import { firestoreRunning, savedProjectText, signIn } from "./account";
-import { deckSettled, openRecipePage, selectedPage, showBookSettings, startCookbook } from "./workspace";
+import { deckSettled, openRecipePage, openThemes, selectedPage, startCookbook } from "./workspace";
 
 /**
  * "Newer version found" keeps both tabs' work when they changed different
@@ -35,7 +35,7 @@ test("answering keeps the other tab's recipe edit and this tab's theme", async (
   await expect.poll(async () => servingsSix.test(await savedProjectText(request, book.uid, book.projectId)), { timeout: 60_000 }).toBe(true);
 
   // The laptop, opened before that save, changes the theme and is refused.
-  await showBookSettings(laptop);
+  await openThemes(laptop);
   await laptop.getByRole("button", { name: "Pantry", exact: true }).click();
   const conflict = laptop.getByRole("button", { name: /newer version/i }).first();
   await expect(conflict).toBeVisible({ timeout: 45_000 });
@@ -57,7 +57,7 @@ test("answering keeps the other tab's recipe edit and this tab's theme", async (
   expect(asked).toEqual([]);
   await openRecipePage(laptop);
   await expect(field(laptop, "Servings")).toHaveValue("6");
-  await showBookSettings(laptop);
+  await openThemes(laptop);
   await expect(laptop.getByRole("button", { name: "Pantry", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(laptop.getByRole("button", { name: /newer version/i })).toHaveCount(0);
 });

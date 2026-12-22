@@ -11,8 +11,9 @@ const FORMATS: readonly ExportOutput[] = ["pdf", "png", "jpg"];
 /**
  * The arrow on the Print split button: the other ways to get the cards out.
  *
- * The button's main half is whichever of Print, PDF, PNG and JPG was used last
- * (`primary`); this lists the rest, so the one it replaced is never lost.
+ * The button's main half is whichever of Print, PDF, PNG, JPG and Copy recipe
+ * text was used last (`primary`); this lists the rest, so the one it replaced
+ * is never lost.
  * "Download", not "Save as image", because one of the three is a PDF. Recipe
  * cards only: a cookbook's Print already ends in its own download.
  */
@@ -91,7 +92,8 @@ export function PrintDownloadMenu({
               {PRINT_ACTION_LABEL[output]}
             </button>
           ))}
-          {onCopyText && (
+          {/* Not while it's the button's main half already. */}
+          {onCopyText && primary !== "copy" && (
             <>
               <div className="rp-save-menu__rule" role="separator" />
               <button

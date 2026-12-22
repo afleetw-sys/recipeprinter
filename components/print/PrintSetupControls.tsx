@@ -2,13 +2,14 @@
 
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { CheckboxGroup, SelectTile } from "@/components/Controls";
+import { MenuSelect } from "@/components/MenuSelect";
+import { DesignRow } from "@/components/print/ThemeCustomizePanel";
 import { PrintFormatToggle } from "@/components/print/PrintFormatToggle";
 import type { PrintCardSize } from "@/components/RecipeCardPrint";
 import { BOOK_PHOTO_OPTIONS, PHOTO_STYLE_OPTIONS, PhotoStylePreview, type PhotoChoice } from "@/components/print/photoStyle";
 import { PhotoStyleTip, type PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import type { Access } from "@/lib/access/plans";
 import { StudioCrown } from "@/components/print/StudioFieldGate";
-import { PrintedExtrasFields } from "@/app/print/features/config/PrintedExtrasFields";
 
 interface PrintSetupControlsProps {
   cookbookMode: boolean;
@@ -45,6 +46,10 @@ interface PrintSetupControlsProps {
   /** Cut lines / two-sided, pre-rendered by the page — see
       `renderPrintSettingsFields`. */
   cardSettingsFields: ReactNode;
+  /** Recipe design splits these: "print" is the card Size and Card settings
+      (how it prints, kept apart from the design), "photos" is Photos (the
+      recipes' layout, under Layout). Absent: both. */
+  part?: "print" | "photos";
 }
 
 /**
@@ -71,12 +76,15 @@ export function PrintSetupControls({
   setShowSourceUrl,
   hasPrintSettingsFields,
   cardSettingsFields,
+  part,
 }: PrintSetupControlsProps) {
+  const showPrint = part !== "photos";
+  const showPhotos = part !== "print";
   return (
     <>
       {/* Print format is a recipe-card concept only. A cookbook is always
           bound letter pages, so this control is hidden in cookbook mode. */}
-      {!cookbookMode && (
+      {showPrint && !cookbookMode && (
         <div className="recipe-config-section recipe-config-section--size">
           <span className="recipe-config-label">Size</span>
           <PrintFormatToggle
@@ -104,7 +112,7 @@ export function PrintSetupControls({
           Full Page can still need its back-side toggle, and hiding the
           section only because Card isn't selected would have taken that
           away. */}
-      {!cookbookMode && hasPrintSettingsFields && (
+      {showPrint && !cookbookMode && hasPrintSettingsFields && (
         <CheckboxGroup
           label="Card settings"
           className="recipe-config-section recipe-config-section--card-settings"
@@ -113,12 +121,9 @@ export function PrintSetupControls({
         </CheckboxGroup>
       )}
 
-      {/* The words a book prints on its own, each the cook's to switch off. */}
-      {cookbookMode && (
-        <CheckboxGroup label="Print on pages" className="recipe-config-section recipe-config-section--printed-extras">
-          <PrintedExtrasFields cookbook />
-        </CheckboxGroup>
-      )}
+      {/* The words a book prints on its own, each the cook's to switch off,
+          are in Recipe design's Recipe headings & fields, beside the words
+          themselves (renderBookHeadings). */}
 
       {/* The book's optional pages (covers, dedication, contents) are not
           settings: each has its own Delete on the page, and a deleted one is
@@ -130,7 +135,7 @@ export function PrintSetupControls({
           back later on its own — which reads as a control that was removed,
           not one that is waiting. It also has to be settable BEFORE the photos
           arrive, since it is what every photo added afterwards inherits. */}
-      {cookbookMode && (
+      {showPhotos && cookbookMode && (
         <div className="recipe-config-section recipe-config-section--photos">
           {/* No book-wide Description switch. Imports no longer bring a
               website's description (see `withoutWebsiteDescription` in
@@ -146,43 +151,33 @@ export function PrintSetupControls({
           {/* The same section label as Themes below it. It was plain text while
               an "Every recipe" eyebrow headed this group; with the Book tab
               saying what these apply to, Photos is a section like Themes. */}
+          {/* Where each recipe's photo goes, a row with its dropdown
+              (Amelia's mockup, 2026-12-21; tiles before). */}
           <div
             data-photo-style-section
             className={`recipe-photo-style-group ${photoStyleTip ? "is-highlighted" : ""}`}
           >
-            <span className="recipe-config-label" id="recipe-photos-label">
-              Photos
-            </span>
-            <div
-              className="recipe-photo-style recipe-photo-style--two-rows"
-              role="radiogroup"
-              aria-labelledby="recipe-photos-label"
-            >
-              {BOOK_PHOTO_OPTIONS.map((option) => (
-                <SelectTile
-                  key={option.id}
-                  selected={bookPhotoStyle === option.id}
-                  className="recipe-photo-style__tile"
-                >
-                  <input
-                    type="radio"
-                    name="recipe-photo-style"
-                    className="sr-only"
-                    checked={bookPhotoStyle === option.id}
-                    onChange={() => applyBookPhotoStyle(option.id)}
-                  />
-                  <PhotoStylePreview id={option.id} />
-                  <span className="recipe-photo-style__tile-label">{option.short}</span>
-                  {(option.id === "full" || option.id === "above") && (
-                    <StudioCrown
-                      tool="layout"
-                      variant="overlay"
-                      tooltip={option.id === "full" ? "Full-page photos are part of Studio" : "Photos above the recipe are part of Studio"}
-                    />
-                  )}
-                </SelectTile>
-              ))}
-            </div>
+            <DesignRow label="Photo placement">
+              <MenuSelect<PhotoChoice>
+                label="Photo placement"
+                labelHidden
+                // Recipes set apart from one another: none is the book's.
+                placeholder="Mixed"
+                value={bookPhotoStyle}
+                options={BOOK_PHOTO_OPTIONS.map((option) => ({
+                  value: option.id,
+                  label: option.short,
+                  badge:
+                    option.id === "full" || option.id === "above" ? (
+                      <StudioCrown
+                        tool="layout"
+                        tooltip={option.id === "full" ? "Full-page photos are part of Studio" : "Photos above the recipe are part of Studio"}
+                      />
+                    ) : undefined,
+                }))}
+                onChange={(value) => value && applyBookPhotoStyle(value)}
+              />
+            </DesignRow>
             {photoStyleTip && onDismissPhotoStyleTip && (
               <PhotoStyleTip onDismiss={onDismissPhotoStyleTip} />
             )}
@@ -194,13 +189,23 @@ export function PrintSetupControls({
       {/* Recipe cards: no "Every recipe" group (Amelia, 2026-11-04). A link a
           card doesn't want is deleted on the page; whether the cards show
           their photos is the same Photos choice a cookbook has, None or In
-          card. With one card possible, that card's own photo picker is the
-          setting, so this waits until there can be more. */}
-      {!cookbookMode && access.can({ kind: "several_recipes" }) && anyRecipeHasImage && (
-        <CardPhotosTiles
-          showPhoto={bookPhotoStyle === null ? null : bookPhotoStyle === "card"}
-          setShowPhoto={(value) => setShowPhoto(value)}
-        />
+          card. Shown for one card too, and before it has a photo (Amelia,
+          2026-12-21): a setting that comes and goes reads as one removed,
+          the way a cookbook's Photos did (above). */}
+      {showPhotos && !cookbookMode && (
+        <DesignRow label="Photo placement">
+          <MenuSelect<"none" | "card">
+            label="Photo placement"
+            labelHidden
+            placeholder="Mixed"
+            value={bookPhotoStyle === null ? null : bookPhotoStyle === "card" ? "card" : "none"}
+            options={[
+              { value: "none", label: "None" },
+              { value: "card", label: "In card" },
+            ]}
+            onChange={(value) => value && setShowPhoto(value === "card")}
+          />
+        </DesignRow>
       )}
     </>
   );

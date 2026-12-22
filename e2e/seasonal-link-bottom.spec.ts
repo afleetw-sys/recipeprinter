@@ -1,4 +1,5 @@
 import { expect, test } from "./guarded";
+import { pickTheme } from "./workspace";
 
 /**
  * Christmas printed the recipe link high up the card, above the full-width
@@ -33,9 +34,7 @@ test("the recipe link sits on the bottom line of every seasonal card", async ({ 
 
     let plainGap = 0;
     for (const theme of THEMES) {
-      const option = page.locator(`.recipe-template-option--${theme}`).filter({ visible: true });
-      if ((await option.count()) === 0) await page.getByRole("button", { name: /seasonal themes/i }).click();
-      await option.first().click();
+      await pickTheme(page, theme);
       const card = page.locator(`#recipe-page-deck .recipe-template--${theme} .recipe-card`).first();
       await expect(card.locator(".recipe-card__footer-source")).toBeVisible();
 

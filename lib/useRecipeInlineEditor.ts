@@ -3,7 +3,7 @@
 import { formatOvenTemp } from "@/lib/ovenTemp";
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { printableRecipe } from "@/lib/queue";
-import { storedRecipeHeading, withRecipeLabel } from "@/lib/recipeHeadings";
+import { storedRecipeHeading, withRecipeLabel, type BookHeadings, type BookWords } from "@/lib/recipeHeadings";
 import { ingredientText } from "@/lib/recipeCardLayout";
 import { splitNote } from "@/lib/recipeNote";
 import {
@@ -208,6 +208,10 @@ export function applyRecipeTargetEdit(
   target: RecipeCardEditTarget,
   value: string,
   includeDescription: boolean,
+  /** The book's own headings: typing one back follows the book again. */
+  bookHeadings?: BookHeadings,
+  /** The book's own labels, the same way. */
+  bookWords?: BookWords,
 ): Recipe {
   const trimmed = value.trim();
   if (target.kind === "title") {
@@ -325,7 +329,7 @@ export function applyRecipeTargetEdit(
     });
   }
   if (target.kind === "label") {
-    return printableRecipe(withRecipeLabel(recipe, target.label, value));
+    return printableRecipe(withRecipeLabel(recipe, target.label, value, bookWords));
   }
   if (target.kind === "noteLine") {
     // One line of the notes. Emptied, it goes; typed or pasted with line
@@ -344,7 +348,7 @@ export function applyRecipeTargetEdit(
   if (target.kind === "ingredientsHeading" || target.kind === "stepsHeading" || target.kind === "notesHeading") {
     // Emptied is removed (`""`), the default typed back follows the default
     // again: see lib/recipeHeadings.ts.
-    return printableRecipe({ ...recipe, [target.kind]: storedRecipeHeading(target.kind, value, recipe.language) });
+    return printableRecipe({ ...recipe, [target.kind]: storedRecipeHeading(target.kind, value, recipe.language, bookHeadings) });
   }
   const text = stripStepPrefix(trimmed);
   if (!text) {
@@ -422,6 +426,10 @@ interface UseRecipeInlineEditorOptions {
       splitter needs it: an edit made with the blurb switched OFF was never
       looking at it and must leave it alone. See lib/recipeNote.ts. */
   includeDescription?: boolean;
+  /** The book's own section headings (lib/recipeHeadings.ts). */
+  bookHeadings?: BookHeadings;
+  /** The book's own printed words (lib/recipeHeadings.ts). */
+  bookWords?: BookWords;
   /**
    * Told about a bulk line delete, so the page can say what went and offer it
    * back. Deleting one line at a time is small enough to just retype; a
@@ -459,6 +467,8 @@ export function useRecipeInlineEditor({
   onLinesDeleted,
   onRemoveBranding,
   includeDescription = true,
+  bookHeadings,
+  bookWords,
 }: UseRecipeInlineEditorOptions) {
   // Read through a ref so the page can pass a fresh closure every render
   // without re-making `activeInlineEdit` (see the memo below).
@@ -498,11 +508,11 @@ export function useRecipeInlineEditor({
         (target?.kind === "step" && !recipe.instructions[target.index]?.text.trim()) ||
         (target?.kind === "noteLine" && !noteLines(recipe.note)[target.index]?.trim()))
     ) {
-      updateRecipe(editingRecipeItem.id, applyRecipeTargetEdit(recipe, target, "", includeDescription));
+      updateRecipe(editingRecipeItem.id, applyRecipeTargetEdit(recipe, target, "", includeDescription, bookHeadings, bookWords));
     }
     setEditingEdit(null);
     setEditValue("");
-  }, [editingEdit, editingRecipeItem, updateRecipe, includeDescription]);
+  }, [editingEdit, editingRecipeItem, updateRecipe, includeDescription, bookHeadings, bookWords]);
 
   // Route every edit through the queue hook, the single content owner: it
   // updates its React `items` (which the deck derives from) and storage
@@ -524,12 +534,12 @@ export function useRecipeInlineEditor({
       if (closedByListRef.current) return;
       if (!editingEdit || !editingRecipeItem?.recipe) return;
       const target = editingEdit.target;
-      const nextRecipe = applyRecipeTargetEdit(editingRecipeItem.recipe, target, value, includeDescription);
+      const nextRecipe = applyRecipeTargetEdit(editingRecipeItem.recipe, target, value, includeDescription, bookHeadings, bookWords);
       applyRecipeUpdate(editingRecipeItem.id, nextRecipe);
       setEditingEdit(null);
       setEditValue("");
     },
-    [editValue, editingEdit, editingRecipeItem, applyRecipeUpdate, includeDescription],
+    [editValue, editingEdit, editingRecipeItem, applyRecipeUpdate, includeDescription, bookHeadings, bookWords],
   );
 
   /**
@@ -651,7 +661,7 @@ export function useRecipeInlineEditor({
       const inProgress = liveValue ?? editValue;
       const recipe =
         editingEdit?.recipeId === activeRecipeItem.id
-          ? applyRecipeTargetEdit(activeRecipeItem.recipe, editingEdit.target, inProgress, includeDescription)
+          ? applyRecipeTargetEdit(activeRecipeItem.recipe, editingEdit.target, inProgress, includeDescription, bookHeadings, bookWords)
           : activeRecipeItem.recipe;
 
       // A note line is its own title, so turning it into one, or back, only
@@ -746,7 +756,7 @@ export function useRecipeInlineEditor({
         setEditValue(title);
       }
     },
-    [activeRecipeItem, editingEdit, editValue, applyRecipeUpdate, includeDescription],
+    [activeRecipeItem, editingEdit, editValue, applyRecipeUpdate, includeDescription, bookHeadings, bookWords],
   );
 
   const setList = useCallback(
@@ -758,7 +768,7 @@ export function useRecipeInlineEditor({
       const inProgress = liveValue ?? editValue;
       const editing = editingEdit?.recipeId === activeRecipeItem.id ? editingEdit : null;
       const recipe = editing
-        ? applyRecipeTargetEdit(activeRecipeItem.recipe, editing.target, inProgress, includeDescription)
+        ? applyRecipeTargetEdit(activeRecipeItem.recipe, editing.target, inProgress, includeDescription, bookHeadings, bookWords)
         : activeRecipeItem.recipe;
       // The line stays open, its marker beside it. Set before the recipe,
       // whose update can redraw the field at once.
@@ -769,7 +779,7 @@ export function useRecipeInlineEditor({
       }, 0);
       applyRecipeUpdate(activeRecipeItem.id, printableRecipe(withListStyle(recipe, list, style)));
     },
-    [activeRecipeItem, editingEdit, editValue, applyRecipeUpdate, includeDescription],
+    [activeRecipeItem, editingEdit, editValue, applyRecipeUpdate, includeDescription, bookHeadings, bookWords],
   );
 
   const insertIngredientAt = useCallback(
@@ -780,7 +790,7 @@ export function useRecipeInlineEditor({
       // never race and recreate the preceding row.
       const recipe =
         editingEdit?.recipeId === activeRecipeItem.id
-          ? applyRecipeTargetEdit(activeRecipeItem.recipe, editingEdit.target, editValue, includeDescription)
+          ? applyRecipeTargetEdit(activeRecipeItem.recipe, editingEdit.target, editValue, includeDescription, bookHeadings, bookWords)
           : activeRecipeItem.recipe;
       const section = sectionForInsertion(recipe.ingredients, index, sectionOverride);
       // An empty section's blank row (see `onlyRowOfSection`) is the slot to
@@ -799,7 +809,7 @@ export function useRecipeInlineEditor({
       setEditingEdit({ recipeId: activeRecipeItem.id, target: { kind: "ingredient", index } });
       setEditValue("");
     },
-    [activeRecipeItem, editValue, editingEdit, applyRecipeUpdate, includeDescription],
+    [activeRecipeItem, editValue, editingEdit, applyRecipeUpdate, includeDescription, bookHeadings, bookWords],
   );
 
   const insertStepAt = useCallback(
@@ -807,7 +817,7 @@ export function useRecipeInlineEditor({
       if (!activeRecipeItem?.recipe) return;
       const recipe =
         editingEdit?.recipeId === activeRecipeItem.id
-          ? applyRecipeTargetEdit(activeRecipeItem.recipe, editingEdit.target, editValue, includeDescription)
+          ? applyRecipeTargetEdit(activeRecipeItem.recipe, editingEdit.target, editValue, includeDescription, bookHeadings, bookWords)
           : activeRecipeItem.recipe;
       const section = sectionForInsertion(recipe.instructions, index, sectionOverride);
       const blank = recipe.instructions[index];
@@ -825,7 +835,7 @@ export function useRecipeInlineEditor({
       setEditingEdit({ recipeId: activeRecipeItem.id, target: { kind: "step", index } });
       setEditValue("");
     },
-    [activeRecipeItem, editValue, editingEdit, applyRecipeUpdate, includeDescription],
+    [activeRecipeItem, editValue, editingEdit, applyRecipeUpdate, includeDescription, bookHeadings, bookWords],
   );
 
   const insertNoteAt = useCallback(
@@ -836,7 +846,7 @@ export function useRecipeInlineEditor({
       // dropped by that save, which moves the lines after it up one.
       const editing = editingEdit?.recipeId === activeRecipeItem.id ? editingEdit.target : null;
       const recipe = editing
-        ? applyRecipeTargetEdit(activeRecipeItem.recipe, editing, editValue, includeDescription)
+        ? applyRecipeTargetEdit(activeRecipeItem.recipe, editing, editValue, includeDescription, bookHeadings, bookWords)
         : activeRecipeItem.recipe;
       const before = noteLines(activeRecipeItem.recipe.note).length;
       const after = noteLines(recipe.note).length;
@@ -849,7 +859,7 @@ export function useRecipeInlineEditor({
       setEditingEdit({ recipeId: activeRecipeItem.id, target: { kind: "noteLine", index: Math.min(at, lines.length - 1) } });
       setEditValue("");
     },
-    [activeRecipeItem, editValue, editingEdit, applyRecipeUpdate, includeDescription],
+    [activeRecipeItem, editValue, editingEdit, applyRecipeUpdate, includeDescription, bookHeadings, bookWords],
   );
 
   // Enter mid-ingredient/mid-step splits the line at the cursor: the text

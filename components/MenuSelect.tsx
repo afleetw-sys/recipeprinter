@@ -35,7 +35,7 @@ export function MenuSelect<T extends string>({
       while it is the choice (a Pro crown, say). `style` draws its label in
       the list only (a font's name in that font, say); the trigger stays in
       the app's own type, like every other control. */
-  options: Array<{ value: T; label: string; badge?: ReactNode; style?: CSSProperties }>;
+  options: Array<{ value: T; label: string; badge?: ReactNode; style?: CSSProperties; short?: string }>;
   onChange: (value: T | null) => void;
   /** Adds a first row that clears the choice. Omit where there is always one. */
   clearLabel?: string;
@@ -99,7 +99,10 @@ export function MenuSelect<T extends string>({
         disabled={disabled}
         onClick={() => setOpen((isOpen) => !isOpen)}
       >
-        <span>{current ? current.label : placeholder}</span>
+        {/* `short` names the choice once the list is closed, where the
+            list's fuller label would say too much ("Manrope", not
+            "Manrope (default)"). */}
+        <span>{current ? current.short ?? current.label : placeholder}</span>
         {current?.badge}
         <ChevronDownIcon size={ICON_SIZE.sm} />
       </button>

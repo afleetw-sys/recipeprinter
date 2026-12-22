@@ -1,5 +1,5 @@
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough, deckSettled } from "./workspace";
+import { closeCookbookWalkthrough, deckSettled, pickTheme, openThemes } from "./workspace";
 
 /**
  * A chapter opener's photo set to Background fills the whole page behind the
@@ -57,6 +57,8 @@ test("a Background chapter photo fills the page in every theme", async ({ page }
   await page.goto("/print");
   await closeCookbookWalkthrough(page);
 
+  await openThemes(page);
+
   const themes = await page
     .locator(".recipe-template-option")
     .evaluateAll((options) => {
@@ -69,7 +71,7 @@ test("a Background chapter photo fills the page in every theme", async ({ page }
 
   const misses: string[] = [];
   for (const theme of themes) {
-    await page.locator(".recipe-template-option").filter({ has: page.locator(`.recipe-template--${theme}`) }).first().click();
+    await pickTheme(page, theme);
     await page.locator(".recipe-page-rail__item-main").filter({ hasText: "Dinners" }).first().click();
     await deckSettled(page);
     const chapter = page.locator(`.recipe-page-canvas .recipe-template--${theme} .recipe-card--chapter`).first();
