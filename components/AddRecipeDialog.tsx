@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ImportTab } from "@/types/recipe";
 import { IMAGE_SUBMIT_LABEL, ImportPanel, PDF_SUBMIT_LABEL } from "@/components/ImportPanel";
-import { MenuSelect } from "@/components/MenuSelect";
+import { ChapterSelect } from "@/components/print/ChapterSelect";
 import { BookRecipePicker, type BookRecipe } from "@/components/BookRecipePicker";
 import { ICON_SIZE, SpinnerIcon, XIcon } from "@/components/icons";
 import type { PrimaryImportSource } from "@/components/import/RecipeAppsPanel";
@@ -70,6 +70,9 @@ export function AddRecipeDialog({
     options: { id: string; label: string }[];
     value: string | null;
     onChange: (sectionId: string) => void;
+    /** "Add chapter" in the menu: makes an empty chapter and aims the add
+        at it, the same menu the Move button opens. */
+    onNewChapter?: () => void;
   };
   /**
    * The recipes the book already holds, so a chapter can take some of them
@@ -185,15 +188,14 @@ export function AddRecipeDialog({
             {chapterTarget ? " to" : ""}
           </h2>
           {chapterTarget && (
-            <MenuSelect
+            <ChapterSelect
+              variant="inline"
               label="Adding to"
-              labelHidden
-              placeholder="Choose a chapter"
+              heading="Add recipes to"
               value={chapterTarget.value}
-              options={chapterTarget.options.map((option) => ({ value: option.id, label: option.label }))}
-              onChange={(value) => {
-                if (value !== null) chapterTarget.onChange(value);
-              }}
+              options={chapterTarget.options.map((option) => ({ id: option.id, title: option.label }))}
+              onSelect={chapterTarget.onChange}
+              onNewChapter={chapterTarget.onNewChapter}
             />
           )}
         </div>

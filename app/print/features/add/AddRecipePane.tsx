@@ -16,7 +16,7 @@ export interface AddRecipePaneProps {
   multiRecipeAddLocked: boolean;
   singleRecipeOnly: boolean;
   openProUpgradeDialog: (trigger: string) => void;
-  addChapterTarget: { options: { id: string; label: string; }[]; value: string | null; onChange: (sectionId: string) => void; } | undefined;
+  addChapterTarget: { options: { id: string; label: string; }[]; value: string | null; onChange: (sectionId: string) => void; onNewChapter?: () => void; } | undefined;
   sections: Section[];
   /** Recipes an unbought cookbook's free preview still has room for; null
       when there's no cap (lib/cookbookFreeSize.ts). */
