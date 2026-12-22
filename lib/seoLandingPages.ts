@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { EXAMPLE_COOKBOOK } from "@/lib/exampleCookbook";
 import { pageMetadata, SITE_NAME } from "@/lib/seo";
 import type { ImportTab } from "@/types/recipe";
 import type { FeatureCard } from "@/lib/seoAssets";
@@ -251,6 +252,15 @@ export type SeoLandingPage = {
   /** Leave out the "Why RecipePrinter" reasons and photo, keeping only the
       customer quote that follows them. */
   proofQuoteOnly?: boolean;
+  /** A short example-cookbook card (components/seo/ExampleCookbook, `inline`)
+      for a page with no feature row to carry it: after the how-to steps or
+      after one of the plain sections. `body` is one sentence in the page's
+      terms. */
+  exampleCookbookCard?: { heading?: string; body?: string } & (
+    | { afterHowTo: true }
+    /** The plain section (by heading) the card follows. */
+    | { afterPlainSection: string }
+  );
   /** Leave out the whole proof section, reasons and customer quote both:
       for a comparison page whose quote is about a different competitor. */
   noProof?: boolean;
@@ -367,6 +377,10 @@ export type SeoLandingPage = {
     /** Names a specific visual, overriding the one `proof` would pick. Use when
         two rows would otherwise land on the same image. */
     image?: string;
+    /** Draw the example cookbook (components/seo/ExampleCookbook) in the
+        row's image slot instead of a photo: a few of its real pages, with
+        links to view or download the whole PDF. */
+    exampleCookbook?: boolean;
     /** Page-specific alt text when the shared image is evidence for a more
         specific claim on this page. */
     imageAlt?: string;
@@ -2937,7 +2951,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     featureSections: [
       {
         heading: "How many recipes should a cookbook have?",
-        image: "addrecipes-cookbook",
+        exampleCookbook: true,
         body:
           "There's no right number. A small gift book can feel complete with 20 or 30 recipes, and a full family collection can run past 100. Start with the recipes you'd be sorry to lose, then add the ones people always ask you for.",
         afterBody:
@@ -3116,7 +3130,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "A cookbook that puts itself together",
-        image: "organize-cookbook",
+        exampleCookbook: true,
         body:
           "Your recipes are automatically arranged into pages, with a cover, table of contents and page numbers. Add recipes, rearrange chapters or make changes without having to redesign the rest of your book.",
       },
@@ -3304,6 +3318,13 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     ],
     proofQuoteOnly: true,
     proofAfterPlainSections: true,
+    // What a print-ready file looks like, after the things to check before
+    // printing.
+    exampleCookbookCard: {
+      afterPlainSection: "What to consider before printing your cookbook",
+      heading: "See a print-ready cookbook",
+      body: `Apt 305 Recipes is a real RecipePrinter download: ${EXAMPLE_COOKBOOK.pageCount} US Letter pages, edge to edge, with a cover, contents page and page numbers.`,
+    },
     faqHeading: "Questions about printing your own cookbook",
     faqs: [
       {
@@ -3345,12 +3366,18 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "printable-cookbook-pdf",
-    contentUpdated: "2026-12-01",
+    contentUpdated: "2026-12-21",
+    copyReviewed: "2026-12-21",
     // Export facts come from lib/cookbookPresets.ts (what the download dialog
     // builds), the same source /how-to-print-a-cookbook is written from. No
-    // print-shop prices: those are the shops' to set.
+    // print-shop prices: those are the shops' to set. Where to print and
+    // binding detail live on /how-to-print-a-cookbook, not here.
     primaryKeyword: "printable cookbook PDF",
     secondaryKeywords: [
+      "cookbook PDF maker",
+      "create your own cookbook PDF",
+      "printable recipe book maker",
+      "make a cookbook from your own recipes",
       "cookbook PDF",
       "print a cookbook anywhere",
       "print a cookbook at a copy shop",
@@ -3361,101 +3388,86 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     intent: "Organization SEO",
     startsCookbook: true,
     layout: "capture-first",
-    heroImage: "printed-cookbook",
+    // The book and the files it was printed from, until there's a photo of
+    // the printed book beside its PDF on a screen.
+    heroImage: "print-cookbook",
+    // Straight from the hero into the steps: no "Why RecipePrinter" reasons
+    // or customer quote (Amelia, 2026-12-21).
+    noProof: true,
     importSubmitLabel: "Start a cookbook",
-    title: "Printable Cookbook PDF: Make It Once, Print It Anywhere | RecipePrinter",
+    importHint: "Preview your cookbook for free.",
+    title: "Create a Printable Cookbook PDF | RecipePrinter",
     description:
-      "Turn your recipes into a cookbook PDF you keep, and print it at home or at a print shop as often as you like. Design it with RecipePrinter Studio.",
-    h1: "A cookbook PDF you can print anywhere",
+      "Turn your own recipes into a printable cookbook PDF. RecipePrinter automatically imports and formats your recipes. Preview your cookbook for free.",
+    h1: "Create your own printable cookbook PDF",
     anchor: "Make a printable cookbook PDF",
     lede:
-      "Build a cookbook from your recipes in RecipePrinter and download it as a PDF. The file is yours to keep, so you can print it wherever you like, as often as you like.",
+      "RecipePrinter automatically imports and formats your recipes into a cookbook you can personalize. Download your finished cookbook as a PDF that's yours to keep and print as often as you like.",
     howToHeading: "How to make a printable cookbook PDF",
     howTo: [
       {
         name: "Add your recipes",
-        text: "Paste links, upload photos or screenshots, type them in, or bring them over from apps like Paprika.",
+        text: "Paste recipe links, upload photos or screenshots, or import recipes from apps like Paprika.",
       },
       {
-        name: "Arrange the cookbook",
-        text: "Sort the recipes into chapters, pick a theme, and add a cover and a dedication if you like.",
+        name: "Personalize your cookbook",
+        text: "Choose your design, customize your cover and organize your recipes into chapters.",
       },
       {
-        name: "Download the PDF",
-        text: "Page through your cookbook in the preview, then download the finished book as one PDF.",
+        name: "Download your PDF",
+        text: "Preview your cookbook for free and download your print-ready PDF with Studio.",
       },
       {
-        name: "Print it",
-        text: "Print it at home or take the file to any print shop, as many times as you like.",
+        name: "Print your cookbook",
+        text: "Print at home or order copies through your preferred printing service.",
       },
     ],
     featureSections: [
       {
-        heading: "What you get",
-        image: "print-cookbook",
+        heading: "Your entire cookbook, ready to print",
         body:
-          "A finished cookbook downloads as a PDF with a cover, a dedication if you add one, a table of contents, chapter openers, and a page for every recipe, with page numbers throughout. Your theme carries through every page.",
-        afterBody: [
-          "For printing at home or at a copy shop, it's one US Letter (8.5 × 11 in) PDF with the cover as its first page. For a print service like Lulu or Blurb, RecipePrinter sizes the pages for the book you pick and makes a separate cover file to fit its spine.",
-          `Change something later and download it again. With Studio, updated copies cost nothing extra.`,
-        ],
+          "From the cover and chapter dividers to the table of contents and page numbers, RecipePrinter formats your entire cookbook for you.",
+        exampleCookbook: true,
       },
       {
-        heading: "Where to print it",
+        heading: "Choose how you want to print",
+        body:
+          "Download your cookbook as a standard letter-size PDF for home printing, or choose a book size and binding style for professional printing. RecipePrinter prepares the files for you.",
+        links: [{ phrase: "professional printing", href: "/how-to-print-a-cookbook" }],
         image: "spiral-and-binder",
-        body:
-          "Print it on your own printer, or take the PDF to an office or print store, a local print shop, or an online print service. Most shops let you upload the file on their website or bring it in.",
-        afterBody:
-          "Each shop sets its own paper, binding options and prices, so ask yours what they offer. There's more on each option in how to print a cookbook.",
-        links: [{ phrase: "how to print a cookbook", href: "/how-to-print-a-cookbook" }],
+        imageAlt: "A family cookbook printed two ways: spiral-bound from a print shop, and printed at home in a 3-ring binder.",
       },
       {
-        heading: "Binding options",
-        image: "bound-cookbook",
+        heading: "Make it once, print it whenever you like",
         body:
-          "A spiral or comb binding lets the book lie flat on the counter while you cook. A three-ring binder lets you add pages as the collection grows. A short book can simply be stapled.",
-        afterBody:
-          "When you download, choose Spiral, comb or 3-ring for a home or copy-shop print. Online print services can also bind a hardcover.",
-      },
-      {
-        heading: "One PDF for every copy you print",
+          "Your downloaded PDF is yours to keep. Print copies for yourself, share them with family or reprint your cookbook whenever you need another copy without paying RecipePrinter again.",
         image: "cookbook-cover-wide",
-        body:
-          "The PDF doesn't run out. Print one for every family member, keep one in the kitchen, and give one away. Extra copies cost only the printing.",
-        afterBody: "When you add recipes, download the updated PDF and print a fresh copy.",
-      },
-      {
-        heading: "No shipping wait",
-        image: "binder-dedication",
-        body:
-          "Print it at home and you can have the book the same day. A local print shop may be just as quick, so ask when you drop off the file. That makes it a good fit for a last-minute gift.",
-        links: [{ phrase: "last-minute gift", href: "/recipe-book-gift" }],
       },
     ],
     faqHeading: "Questions about printable cookbook PDFs",
     faqs: [
       {
-        question: "Can I print it at a copy shop?",
+        question: "Can I create a cookbook PDF for free?",
+        answer: `You can import recipes and preview your cookbook for free. RecipePrinter Studio costs ${STUDIO_MONTHLY_PRICE} a month and includes unlimited cookbook creation, customization and PDF downloads. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE}`,
+      },
+      {
+        question: "What size is the cookbook PDF?",
         answer:
-          "Yes. Choose Spiral, comb or 3-ring when you download and you get one US Letter PDF with the cover as its first page, ready for a copy shop to print and bind. Ask the shop which bindings it offers.",
+          "Choose a page size and binding option to suit your printer, including standard US Letter for printing at home or at a print shop.",
       },
       {
-        question: "What size is it?",
+        question: "Can I send my cookbook PDF to a printing company?",
         answer:
-          "It depends on how you'll print it. Home, copy-shop and Lulu books are US Letter (8.5 × 11 inches). The Blurb hardcover is 8 × 10 inches.",
+          "Yes. Download your cookbook and upload it to your preferred printing service. You'll pay them directly for the physical printing.",
       },
       {
-        question: "Can I print more copies later?",
+        question: "Can I print more copies after canceling Studio?",
+        answer: "Yes. Any PDFs you've already downloaded are yours to keep and print as often as you like.",
+      },
+      {
+        question: "Can I update my cookbook and download it again?",
         answer:
-          "Yes. Keep the PDF and print it whenever you like, or download it again from your cookbook.",
-      },
-      {
-        question: `Can I keep changing my cookbook?`,
-        answer: `Yes. It's always saved, and you can add recipes and fix mistakes whenever you like. Rearranging chapters, changing the design or downloading an updated PDF takes RecipePrinter Studio.`,
-      },
-      {
-        question: "How much does it cost?",
-        answer: `Downloading the PDF is RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE} Printing is separate and set by whoever prints it.`,
+          "Yes. Your cookbooks stay saved, and you can download updated versions whenever you have an active Studio subscription.",
       },
     ],
     links: cookbookLinks("how-to-print-a-cookbook", "cookbook-maker", "make-your-own-cookbook", "paprika-to-cookbook", "family-recipe-book"),
@@ -3741,6 +3753,12 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     importSubmitLabel: "Start a cookbook",
     importHint: "Preview your cookbook for free.",
     proofQuoteOnly: true,
+    // A real gift cookbook, right after "Print and give".
+    exampleCookbookCard: {
+      afterHowTo: true,
+      heading: "See a cookbook made as a gift",
+      body: `Apt 305 Recipes was made for a set of roommates: ${EXAMPLE_COOKBOOK.recipeCount} recipes they cooked together, in ${EXAMPLE_COOKBOOK.chapterCount} chapters, with a dedication and photos from their nights in.`,
+    },
     title: "Personalized Recipe Book Gift Ideas | RecipePrinter",
     description:
       "Create a personalized recipe book gift for a friend, family member or special occasion. Automatically import recipes, customize your cookbook and print it.",
@@ -4761,7 +4779,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         heading: "A cookbook designed around your recipes",
-        image: "cookbook-contents",
+        exampleCookbook: true,
         body:
           "Choose your favorite cookbook design, personalize your cover and organize your recipes into chapters. RecipePrinter takes care of the page layouts, table of contents and page numbering as your cookbook comes together.",
       },
