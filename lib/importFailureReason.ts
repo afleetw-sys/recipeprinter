@@ -63,6 +63,13 @@ export interface FailureClass {
 /** Our side failed, so there's nothing for the cook to change but the moment. */
 export const OUR_SIDE_FAILURE_COPY = "Something went wrong on our end. Try again in a minute.";
 
+/**
+ * Our site loads but Google doesn't, so the cook's connection is blocking the
+ * import (lib/googleReachability). Changing networks is the fix, not waiting.
+ */
+export const CONNECTION_BLOCKED_COPY =
+  "Your connection is blocking our recipe reader. A VPN, firewall or content blocker usually causes this. Turn it off or switch networks, then try again.";
+
 /** Reasons that are our own fault, answered with `OUR_SIDE_FAILURE_COPY`, not CookPilot's sentence. */
 const OUR_FAULT_REASONS = new Set(["ai-unavailable"]);
 

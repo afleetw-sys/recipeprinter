@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ImportError } from "@/lib/parser";
 import { parseImages, parseText, parseUrlAll } from "@/lib/parser";
+import { CONNECTION_BLOCKED_COPY, OUR_SIDE_FAILURE_COPY } from "@/lib/importFailureReason";
+import { connectionBlocksGoogle, resetConnectionBlockForTests } from "@/lib/googleReachability";
 
 // What these tests are about is one decision: after `/api/parse` fails, do we
 // go on to run CookPilot's parser AGAIN through its client callable? The route
@@ -768,6 +770,45 @@ describe("a dropped connection when the cook's own connection is fine", () => {
       expect(failure).toBeInstanceOf(ImportError);
       expect(failure.code).toBe(expected);
       expect(failure.meta?.errorDetail).toContain("internal");
+    }
+  }, 10_000);
+});
+
+describe("a connection that lets our site through but blocks Google", () => {
+  // 2026-12-21: a visitor on a VPN in Frankfurt tried photo and text imports
+  // for eight hours. Not one request reached Google, our site loaded fine, and
+  // every failure said "Something went wrong on our end", so they kept trying.
+  // Our site answering is only our fault when Google answers too.
+  const dropped = () => Object.assign(new Error("internal [0]"), { code: "functions/internal" });
+  const imports: Array<[string, () => Promise<unknown>]> = [
+    ["pasted text", () => parseText("Ingredients\n2 cups flour\nInstructions\nBake it.")],
+    ["photos", () => parseImages(["data:image/jpeg;base64,AAAA"])],
+  ];
+
+  afterEach(() => resetConnectionBlockForTests());
+
+  it.each(imports)("%s: tells the cook their connection is the cause only when Google doesn't answer", async (_, run) => {
+    for (const [googleAnswers, expectedCode, expectedCopy] of [
+      [false, "network", CONNECTION_BLOCKED_COPY],
+      [true, "backend_unavailable", OUR_SIDE_FAILURE_COPY],
+    ] as const) {
+      resetConnectionBlockForTests();
+      callable.mockReset();
+      callable.mockRejectedValue(dropped());
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) => {
+          if (String(url).includes("googleapis.com") && !googleAnswers) throw new TypeError("Failed to fetch");
+          return { ok: true, status: 200 };
+        }),
+      );
+
+      const failure = (await run().catch((err: unknown) => err)) as ImportError;
+
+      expect(failure).toBeInstanceOf(ImportError);
+      expect(failure.code).toBe(expectedCode);
+      expect(failure.message).toBe(expectedCopy);
+      expect(connectionBlocksGoogle()).toBe(!googleAnswers);
     }
   }, 10_000);
 });
