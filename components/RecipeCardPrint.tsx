@@ -1,5 +1,6 @@
 "use client";
 
+import { contentsLineText } from "@/lib/book/contentsHeading";
 import { cleanSourceUrl } from "@/lib/sourceUrl";
 import {
   DEFAULT_RECIPE_HEADINGS,
@@ -78,6 +79,7 @@ import {
   tailFields,
   headerParts,
   type HeaderPart,
+  extraPrinted,
 } from "@/lib/recipeFields";
 import { useFieldSwitches } from "@/lib/recipeFieldsContext";
 import { PROMO_CREDIT_TEXT, usePromoCredit } from "@/lib/promoCredit";
@@ -652,6 +654,12 @@ function placeOpenedCaret(field: HTMLTextAreaElement, pending: { current: CaretR
     first group has no heading of its own. A section that starts on this face
     keeps its heading. Printing it again on a card's back read as the heading
     twice (Amelia, 2026-12-11); a cook who wants it there can type it in. */
+/** Each chunk's section id, as one array that stays the same while the pattern does. */
+function useSectionPattern(chunks: ReadonlyArray<{ groupId: number }>): number[] {
+  const pattern = chunks.map((chunk) => chunk.groupId).join(",");
+  return useMemo(() => (pattern ? pattern.split(",").map(Number) : []), [pattern]);
+}
+
 function faceSectionGroups<T extends { section?: string }>(lines: T[], all: readonly T[] | undefined) {
   const groups = sectionGroups(lines);
   const first = groups[0];
@@ -737,6 +745,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
   const photoFocus = usePhotoFocus();
   const themeArt = useThemeArt();
   const fieldSwitches = useFieldSwitches();
+  // "(continued)", "(on back)", "(next page)": off for the whole book when
+  // the cook switches them off. A removed heading then leaves nothing.
+  const sayContinued = extraPrinted(fieldSwitches, "continued");
   // A quiet book's recipe pages wear only the theme's edge, softened, on every
   // page, the way an older book's continued pages already do (lib/bookTheme).
   const quietTheme = useQuietTheme() && Boolean(cookbookMode);
@@ -832,12 +843,18 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     [instructionGroups, recipe.instructions],
   );
   // A short list stays one column down the left (MIN_INGREDIENTS_FOR_COLUMNS).
+  // Each chunk's section, so the split keeps sections together. Keyed on the
+  // pattern, not the chunks: those are rebuilt every render, and a new array
+  // each time would re-measure the columns on every render.
+  const ingredientSections = useSectionPattern(ingredientChunks);
+  const instructionSections = useSectionPattern(instructionChunks);
   const ingredientColumns = useWideColumns(
     ingredientsWide && ingredients.length >= MIN_INGREDIENTS_FOR_COLUMNS,
     ingredientChunks.length,
     ingredients,
+    ingredientSections,
   );
-  const methodColumns = useWideColumns(methodWide, instructionChunks.length, instructions);
+  const methodColumns = useWideColumns(methodWide, instructionChunks.length, instructions, instructionSections);
   // The photo only rides along on the front face (where the header lives). If
   // the source image 404s or is hotlink-blocked we drop it rather than print a
   // broken-image box.
@@ -1357,7 +1374,7 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     // Renamed or removed on the card like Ingredients and Steps.
     const label = sectionLabel(
       "notesHeading",
-      !startsHere ? (
+      !startsHere && sayContinued ? (
         <span className="recipe-card__continued-inline" lang={cardWords.lang}>
           {cardWords.note(cardWords.continued)}
         </span>
@@ -1991,6 +2008,18 @@ export const RecipeCardFace = memo(function RecipeCardFace({
                 onBlur={commitEdit}
                 onKeyDown={handleEditKeyDown}
               />
+            ) : recipe.titleRemoved ? (
+              // Deleted on the page: nothing prints. While the page shows what
+              // can be put back, a muted copy of the name opens it again.
+              showEmpty && canEdit ? (
+                <h1
+                  {...el("title")}
+                  className="recipe-card__title recipe-card__title--empty"
+                  onClick={(event) => startEdit({ kind: "title" }, recipe.title, event)}
+                >
+                  {recipe.title}
+                </h1>
+              ) : null
             ) : (
               <h1
                 {...el("title")}
@@ -2355,7 +2384,9 @@ export const RecipeCardFace = memo(function RecipeCardFace({
               "stepsHeading",
               // Only while the steps really do carry on: a face can have a back
               // that holds nothing but the end of the notes.
-              side === "front" && hasBackFace && !continued && !lastStepHere ? (
+              !sayContinued ? (
+                ""
+              ) : side === "front" && hasBackFace && !continued && !lastStepHere ? (
                 // A cookbook continues on the NEXT LEAF, never on the back of
                 // this one (see `continueOnBack` in lib/usePrintSheets.tsx —
                 // duplex is the recipe-card path only), so "on back" sent the
@@ -2855,6 +2886,8 @@ export const DividerFace = memo(function DividerFace({
   // words. It used to be a full-width band across the top, so the same choice
   // made a different kind of page on the cover and on the chapter opener.
   const cardPhotoInset = hasCardPhoto && !cardPhotoFull;
+  // Each layout keeps its own crop of the photo (lib/pageLooks `photoCropFor`).
+  const chapterPhotoLayout = cardPhotoFull ? "background" : "card";
   // While the title's live edit buffer is open it's the one the cook is
   // actually looking at (see `DividerCardInlineEdit`'s own note on why title
   // is buffered) — react to IT for the gradient below, not to the throttled
@@ -2881,7 +2914,7 @@ export const DividerFace = memo(function DividerFace({
     <>
       {cardPhotoMode === "photo" && cardPhotoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img referrerPolicy="no-referrer" src={cardPhotoUrl} alt="" className="recipe-card__chapter-image" {...photoFocus("photo", cardPhotoUrl)} />
+        <img referrerPolicy="no-referrer" src={cardPhotoUrl} alt="" className="recipe-card__chapter-image" {...photoFocus("photo", cardPhotoUrl, chapterPhotoLayout)} />
       ) : cardPhotoMode === "grid" && cardGridLayout ? (
         <div
           className="recipe-card__cover-photo recipe-card__cover-photo--grid recipe-card__chapter-photo--grid"
@@ -2895,7 +2928,7 @@ export const DividerFace = memo(function DividerFace({
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img referrerPolicy="no-referrer" src={url} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), url)} />
+              <img referrerPolicy="no-referrer" src={url} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), url, chapterPhotoLayout)} />
               <span className="photo-unavailable-message">Photo unavailable</span>
             </span>
           ))}
@@ -3277,6 +3310,12 @@ export const CoverFace = memo(function CoverFace({
           }
         >
           {withLineBreaks(text)}
+          {/* Rewording a line is Studio's, but taking one off never is
+              (Amelia, 2026-12-21: nothing printed is forced on anyone). A
+              line only reads fine empty when it has no stand-in. */}
+          {canEdit && !coverOpen && !fallback && (
+            <FieldRemoveButton noun={placeholder} onRemove={() => onChange("")} />
+          )}
         </Tag>
       );
     }
@@ -3335,14 +3374,14 @@ export const CoverFace = memo(function CoverFace({
               className={`recipe-card__cover-grid-cell ${firstSpans && index === 0 ? "recipe-card__cover-grid-img--wide" : ""}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image)} />
+              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image, "card")} />
               <span className="photo-unavailable-message">Photo unavailable</span>
             </span>
           ))
         ) : (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img referrerPolicy="no-referrer" src={imageUrl} alt="" className="recipe-card__cover-inset-image" {...photoFocus("photo", imageUrl)} />
+            <img referrerPolicy="no-referrer" src={imageUrl} alt="" className="recipe-card__cover-inset-image" {...photoFocus("photo", imageUrl, "card")} />
             <span className="photo-unavailable-message">Photo unavailable</span>
           </>
         )}
@@ -3415,13 +3454,13 @@ export const CoverFace = memo(function CoverFace({
                   }`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image)} />
+                  <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image, "background")} />
                   <span className="photo-unavailable-message">Photo unavailable</span>
                 </span>
               ))}
             {dedicationMode === "photo" && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl)} />
+              <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl, "background")} />
             )}
             {dedicationMode === "photo" && <span className="photo-unavailable-message">Photo unavailable</span>}
           </div>
@@ -3529,13 +3568,13 @@ export const CoverFace = memo(function CoverFace({
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image)} />
+                <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image, "background")} />
                 <span className="photo-unavailable-message">Photo unavailable</span>
               </span>
             ))}
           {backCoverMode === "photo" && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl)} />
+            <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl, "background")} />
           )}
           {backCoverMode === "photo" && <span className="photo-unavailable-message">Photo unavailable</span>}
         </div>
@@ -3638,13 +3677,13 @@ export const CoverFace = memo(function CoverFace({
               }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image)} />
+              <img referrerPolicy="no-referrer" src={image} alt="" className="recipe-card__cover-grid-img" {...photoFocus(collagePhotoElement("photo", index), image, "background")} />
               <span className="photo-unavailable-message">Photo unavailable</span>
             </span>
           ))}
         {coverMode === "photo" && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl)} />
+          <img referrerPolicy="no-referrer" src={draft.imageUrl} alt="" className="recipe-card__cover-image" {...photoFocus("photo", draft.imageUrl, "background")} />
         )}
         {coverMode === "photo" && <span className="photo-unavailable-message">Photo unavailable</span>}
       </div>
@@ -3759,15 +3798,21 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
     event.preventDefault();
     setEditingField(name);
   };
-  const kickerText = (inlineEdit ? inlineEdit.kicker : kicker) || "Contents";
-  const titleText = (inlineEdit ? inlineEdit.title : title) || "What's inside";
+  // "" once the cook clears a line: then it isn't printed (see
+  // lib/book/contentsHeading).
+  const kickerText = inlineEdit ? inlineEdit.kicker : contentsLineText("kicker", kicker);
+  const titleText = inlineEdit ? inlineEdit.title : contentsLineText("title", title);
   // The heading is set once, on the first page; a continuation just says so
-  // quietly and gives the rest of the page to the list.
-  const heading = continued ? (
-    <p {...el("kicker")} className="recipe-card__toc-kicker recipe-card__toc-kicker--continued">
-      {kickerText} continued
-    </p>
-  ) : null;
+  // quietly and gives the rest of the page to the list. Only in the cook's
+  // own label: one they cleared stays cleared here too, and "continued" goes
+  // when the book switches it off (lib/recipeFields `PrintedExtraId`).
+  const sayContinued = extraPrinted(useFieldSwitches(), "continued");
+  const heading =
+    continued && kickerText ? (
+      <p {...el("kicker")} className="recipe-card__toc-kicker recipe-card__toc-kicker--continued">
+        {sayContinued ? `${kickerText} continued` : kickerText}
+      </p>
+    ) : null;
   return (
     <article
       className="recipe-card recipe-card--toc"
@@ -3776,10 +3821,10 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
       {/* No `TemplateDecoration`: the contents is type alone. */}
       <div className="recipe-card__toc-content">
         {heading}
-        {/* Click the words to change them, as on every other page. Neither
-            line can be missing — each prints a default when nobody types one —
-            so neither has an empty state to reveal, and both are always here to
-            be clicked. The entries below them are generated and are not. */}
+        {/* Click the words to change them, as on every other page. A line
+            the cook clears is gone until the page toolbar puts it back, like
+            any cleared line in a book. The entries below them are generated
+            and are not editable. */}
         {continued ? null : canEdit && editingField === "kicker" ? (
           <textarea
             {...el("kicker")}
@@ -3798,7 +3843,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
               }
             }}
           />
-        ) : (
+        ) : !kickerText ? null : (
           <p
             {...el("kicker")}
             className={`recipe-card__toc-kicker ${canEdit ? "recipe-card__opener-field--editable" : ""}`}
@@ -3825,7 +3870,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
               }
             }}
           />
-        ) : (
+        ) : !titleText ? null : (
           <h1
             {...el("title")}
             className={`recipe-card__toc-title ${canEdit ? "recipe-card__opener-field--editable" : ""}`}
@@ -3859,7 +3904,7 @@ export const TableOfContentsFace = memo(function TableOfContentsFace({
               >
                 <span className="recipe-card__toc-chapter-name">
                   {entry.title}
-                  {entry.continued && (
+                  {entry.continued && sayContinued && (
                     <span className="recipe-card__toc-chapter-continued"> (continued)</span>
                   )}
                 </span>

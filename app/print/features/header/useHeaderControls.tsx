@@ -10,7 +10,7 @@ import { headerUpgradeShown, TOPBAR_IN_BOOK_TRIGGER } from "@/lib/upgradeOffer";
  * button. Moved out of the page unchanged; no effects.
  */
 import { SAVE_FAILURES, SAVE_STATUS_LABEL } from "@/components/AccountControl";
-import { projectDisplayTitle } from "@/lib/project";
+import { projectDisplayTitle, signedOutProjectTitle } from "@/lib/project";
 import { track } from "@/lib/analytics";
 import { CrownIcon, ICON_SIZE } from "@/components/icons";
 import { type FoldedSave, PrintMoreMenu } from "@/components/print/PrintMoreMenu";
@@ -26,6 +26,8 @@ export interface HeaderControlsDeps {
   savedToProfile: boolean;
   cookPilotUser: User | null;
   handleSaveProject: (projectIdOverride?: string) => Promise<void>;
+  /** Save pressed on an empty card job: open Add recipe instead. */
+  onNothingToSave?: () => void;
   recipeCount: number;
   makeCookbookOffered: boolean;
   openPrintAsCards: (ids?: string[]) => void;
@@ -41,7 +43,7 @@ export interface HeaderControlsDeps {
   collectRecipes: CollectRecipesEntry | null;
 }
 
-export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog, collectRecipes }: HeaderControlsDeps) {
+export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfile, cookPilotUser, handleSaveProject, onNothingToSave, recipeCount, makeCookbookOffered, openPrintAsCards, openMakeCookbook, editHistory, currentPlan, place, saleLive, openProUpgradeDialog, collectRecipes }: HeaderControlsDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cookPilotLoginReason } = usePageDialogsStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -123,9 +125,11 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
         savedAt={lastSavedAt}
         signedIn={Boolean(cookPilotUser)}
         // Signed out, an empty job still gets its door to sign-in; signed in,
-        // an empty card job has nothing to write. A cookbook always does.
-        disabled={Boolean(cookPilotUser) && !cookbookMode && !items?.length}
-        onSave={() => void handleSaveProject()}
+        // an empty card job has nothing to write, so the press opens Add
+        // recipe rather than sitting disabled. A cookbook always has a book.
+        onSave={() =>
+          Boolean(cookPilotUser) && !cookbookMode && !items?.length ? onNothingToSave?.() : void handleSaveProject()
+        }
         size={size}
         // Beside the name in the header, no box (Amelia, 2026-12-19).
         bare={size === "header"}
@@ -138,21 +142,29 @@ export function useHeaderControls({ cookbookMode, handleRetrySave, savedToProfil
    * or tap renames in place (ProjectTitle, 2026-12-20), and the save cloud
    * to its right. Before it's saved, only the cloud, in the same spot, so
    * saving doesn't move it. A failed save's retry words sit there too.
+   * Signed out, "Untitled" (or what they renamed it) beside the cloud
+   * (Amelia, 2026-12-21); the cloud asks them to sign in to save it, and so
+   * does renaming it.
    */
   function renderProjectCenter() {
     return (
       <div className="rp-project-center">
-        {savedToProfile && <ProjectTitle name={projectName()} onRename={renameProject} />}
+        {(savedToProfile || !cookPilotUser) && <ProjectTitle name={projectName()} onRename={renameProject} />}
         {renderSaveControl("header")}
       </div>
     );
   }
   function projectName() {
+    if (!cookPilotUser) return signedOutProjectTitle(projectMeta.meta);
     return projectDisplayTitle(projectMeta.meta, items?.find((item) => item.recipe)?.recipe?.title);
   }
   function renameProject(name: string) {
     projectMeta.setProjectTitle(name);
     track("project_renamed", { from: "project", kind: cookbookMode ? "cookbook" : "printProject" });
+    // Signed out, a name is only worth giving to something kept: the name
+    // stays, and the save cloud's own ask follows, to sign in and save it
+    // (Amelia, 2026-12-21).
+    if (!cookPilotUser) void handleSaveProject();
   }
   /** Whole-job actions the "⋯" holds besides folded undo and redo. */
   const printAsCardsOffered = cookbookMode && recipeCount > 0;

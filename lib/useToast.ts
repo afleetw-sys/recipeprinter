@@ -3,7 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 /** How long a toast stays up before it dismisses itself. */
 export const TOAST_DURATION_MS = 5200;
 
-export type ToastTone = "info" | "error";
+/** `done`: something finished, with the next step on it ("Ready for your
+    next recipe?" after a print). Shown with a check. */
+export type ToastTone = "info" | "error" | "done";
 
 /**
  * The print page's one toast: a message, how long it lives, and how to clear it.
@@ -73,6 +75,11 @@ export function useToast() {
     setToast({ message, tone: "error", action });
   }, []);
 
+  /** Something finished, with what to do next as its action. */
+  const showDoneToast = useCallback((message: string, action: ToastAction | null = null) => {
+    setToast({ message, tone: "done", action });
+  }, []);
+
   const clearToast = useCallback(() => {
     setToast((current) => ({ ...current, message: null, action: null }));
   }, []);
@@ -85,6 +92,7 @@ export function useToast() {
     toastAction: toast.action,
     showToast,
     showErrorToast,
+    showDoneToast,
     clearToast,
   };
 }

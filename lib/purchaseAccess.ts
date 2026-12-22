@@ -24,22 +24,6 @@ export function purchaseGate({
   return "continue";
 }
 
-// "protect-purchase" (prompting a signed-out buyer to make an account right
-// after printing) was retired along with the per-template purchase it
-// existed for: a cookbook purchase uses its own persistent banner instead,
-// and RecipePrinter Pro checkout requires signing in before it can even
-// start (see `openProUpgradeDialog` in app/print/page.tsx), so there is no
-// remaining signed-out purchase for this to protect.
-export type PostPrintAction = "donate" | "none";
-
-export function postPrintPrompt(
-  action: PostPrintAction,
-  donationAlreadyShown: boolean,
-): "donate" | null {
-  if (action === "none" || donationAlreadyShown) return null;
-  return "donate";
-}
-
 export function revenueCatIdentityTransition(
   currentUserId: string | null,
   targetUserId: string,

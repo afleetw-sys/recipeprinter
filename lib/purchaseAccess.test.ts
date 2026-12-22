@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  postPrintPrompt,
   purchaseGate,
   revenueCatIdentityTransition,
 } from "./purchaseAccess";
@@ -27,15 +26,6 @@ describe("paid purchase access", () => {
     expect(
       purchaseGate({ cookbookLocked: false, proLocked: false }),
     ).toBe("continue");
-  });
-
-  it("shows nothing after a Pro or cookbook purchase, which have their own prompts", () => {
-    expect(postPrintPrompt("none", false)).toBeNull();
-  });
-
-  it("shows the donation prompt at most once", () => {
-    expect(postPrintPrompt("donate", false)).toBe("donate");
-    expect(postPrintPrompt("donate", true)).toBeNull();
   });
 
   it("aliases a new anonymous purchase even when the account was linked before", () => {

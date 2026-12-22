@@ -55,6 +55,8 @@ import {
 } from "@/lib/pageLooks";
 import { photoScaleVars, type PhotoScale } from "@/lib/photoScale";
 import { useQuietTheme } from "@/lib/bookTheme";
+import { extraPrinted } from "@/lib/recipeFields";
+import { useFieldSwitches } from "@/lib/recipeFieldsContext";
 
 /**
  * A physical sheet rendered at true page size, scaled down by `scale` on
@@ -216,6 +218,7 @@ function ScaledPageBody({
   // `presetCardDims`). A plain card project keeps its own fixed page.
   const bookPreset = getCookbookPreset(preset);
   const quietTheme = useQuietTheme();
+  const fieldSwitches = useFieldSwitches();
   const photoFocus = usePhotoFocus();
   const wantsPhotoPreview = useWantsPhotoPreview();
   const dims = cookbookMode ? presetCardDims(bookPreset) : PAGE_DIMS[size];
@@ -805,14 +808,18 @@ function ScaledPageBody({
                 sheet.pageNumber !== undefined &&
                 !sheet.layoutKind && (
                   <>
-                    {sheet.runningHeader && (
+                    {/* Each goes when the book switches it off (Amelia,
+                        2026-12-21: nothing printed is forced on anyone). */}
+                    {sheet.runningHeader && extraPrinted(fieldSwitches, "runningHeader") && (
                       <div className="recipe-book-runhead" aria-hidden {...pageFootProps("runhead")}>
                         {sheet.runningHeader}
                       </div>
                     )}
-                    <div className="recipe-book-folio" aria-hidden {...pageFootProps("folio")}>
-                      {sheet.pageNumber}
-                    </div>
+                    {extraPrinted(fieldSwitches, "pageNumbers") && (
+                      <div className="recipe-book-folio" aria-hidden {...pageFootProps("folio")}>
+                        {sheet.pageNumber}
+                      </div>
+                    )}
                   </>
                 )}
               {/* Page-level copy of bistro's checker spine, drawn OUTSIDE the

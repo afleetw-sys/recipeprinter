@@ -69,11 +69,29 @@ if (downloadRate) console.log(`\nCard download failure rate: ${downloadRate}.`);
 for (const [title, event, property] of [
   ["Card download failures by reason", "card_download_failed", "reason"],
   ["Account save failures by reason", "project_save_failed", "reason"],
+  ["\"Newer version found\", how it ended", "project_conflict_resolved", "answer"],
 ]) {
   const results = await breakdown(event, property);
   if (!results.length) continue;
   console.log(`\n## ${title}\n\n| Reason | Events | People |\n|---|---|---|`);
   for (const [value, n, people] of results) console.log(`| ${value} | ${n} | ${people} |`);
+}
+
+// "Newer version found" (app/print/state/saveActions.ts). Combined answers keep
+// both versions; a chosen one throws `discarded` changes away; a conflict with
+// no answer at all leaves that tab's changes only on its device.
+const [[conflictPeople, answeredPeople, discarded]] = await hogql(`
+  select
+    count(distinct if(event = 'project_save_failed' and properties.reason = 'conflict', person_id, null)),
+    count(distinct if(event = 'project_conflict_resolved', person_id, null)),
+    sum(if(event = 'project_conflict_resolved', toInt(properties.discarded), 0))
+  from events
+  where timestamp > now() - interval ${days} day and event in ('project_save_failed', 'project_conflict_resolved')`);
+if (conflictPeople > 0) {
+  console.log(
+    `\n"Newer version found": ${conflictPeople} ${conflictPeople === 1 ? "person" : "people"}, ${answeredPeople} answered; ` +
+      `${discarded ?? 0} changes thrown away by a chosen answer. Unanswered conflicts leave work only on that device.`,
+  );
 }
 
 const sizes = await hogql(`

@@ -108,6 +108,9 @@
   /* A true red, deliberately not a deepened clay: error must not speak in the
      accent's voice. */
   --cp-error: #a8322a;
+  /* Green, for "done" only: a finished thing's check (the after-print toast,
+     Amelia, 2026-12-21). 4.4:1 on white, past the 3:1 an icon needs. */
+  --cp-done: #2f8a4a;
   /* Reserved for non-field error surfaces such as failed import queue cards. */
   --cp-error-soft: color-mix(in srgb, var(--cp-error) 6%, transparent);
   --cp-error-border: color-mix(in srgb, var(--cp-error) 16%, transparent);

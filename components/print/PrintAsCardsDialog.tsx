@@ -72,7 +72,10 @@ export function PrintAsCardsDialog({
         </button>
       </div>
       <div className="recipe-add-dialog__body">
-        <BookRecipePicker recipes={recipes} selectedIds={selected} onSelectedIdsChange={setSelected} />
+        <BookRecipePicker recipes={recipes} selectedIds={selected} onSelectedIdsChange={(ids) => {
+            setSelected(ids);
+            setError(null);
+          }} />
       </div>
       {/* The choice sits in the footer with the button, always in view, not at
           the end of a list that can run to hundreds of recipes (Amelia,
@@ -91,8 +94,13 @@ export function PrintAsCardsDialog({
         <button
           type="button"
           className="btn btn-primary w-full"
-          disabled={busy || count === 0}
+          disabled={busy}
           onClick={async () => {
+            // Pressable with nothing ticked: say what to do instead of greying out.
+            if (count === 0) {
+              setError("Tick the recipes you want to print as cards.");
+              return;
+            }
             setBusy(true);
             setError(null);
             try {

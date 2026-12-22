@@ -59,6 +59,7 @@ function NewBook({ arrival }: { arrival: MutableRefObject<"paprika" | null> }) {
       recipeChoiceAnchorPresent={false}
       bookCapOpen={false}
       showProUpgradeDialog={false}
+      bookRoom={null}
     />
   );
 }

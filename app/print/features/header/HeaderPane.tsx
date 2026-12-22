@@ -10,6 +10,8 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ImportsUncountedHere } from "@/components/ImportUsageBadge";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
+import { useCopyRecipeText } from "@/app/print/features/print-button";
+import type { Recipe } from "@/types/recipe";
 import { ICON_SIZE, PrintIcon, DownloadIcon, SpinnerIcon } from "@/components/icons";
 import { PrintPrimaryAction } from "@/lib/printPrimaryAction";
 import { ExportOutput } from "@/types/export";
@@ -25,7 +27,9 @@ export interface HeaderPaneProps {
   printPrimary: PrintPrimaryAction;
   renderDownloadPrimary: (output: ExportOutput, className: string) => JSX.Element;
   printEmphasis: "btn-secondary" | "btn-primary";
-  printBlocked: boolean;
+  /** A purchase is in flight. An empty deck no longer disables Print: the
+      press opens Add recipe (docs/design-system.md, Disabled controls). */
+  printBusy: boolean;
   pressPrint: (event: ReactPointerEvent) => void;
   warmPrint: () => void;
   handlePrint: (options?: { deferred?: boolean; }) => Promise<void>;
@@ -42,9 +46,12 @@ export interface HeaderPaneProps {
   hasGiftCredit: boolean;
   handleDownloadCards: (output: ExportOutput) => Promise<void>;
   handleNavigateHome: () => void;
+  /** The recipe that's open, for "Copy recipe text"; absent on a page that isn't one. */
+  openRecipe?: Recipe;
 }
 
-export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBlocked, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome }: HeaderPaneProps) {
+export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProjectCenter, historyControls, renderMoreMenu, printPrimary, renderDownloadPrimary, printEmphasis, printBusy, pressPrint, warmPrint, handlePrint, printSpinner, cookbookLocked, importsUncounted, downloadSellsStudio = false, bookOrStudio = false, hasGiftCredit, handleDownloadCards, handleNavigateHome, openRecipe }: HeaderPaneProps) {
+  const copyRecipeText = useCopyRecipeText(openRecipe);
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { coolPrint, cardDownloadBusy } = usePrintOutputStore();
   return (
@@ -78,7 +85,7 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProject
                 {/* Print is always here, as it is on a phone's bottom bar:
                     the page is for printing, and a button that appears only
                     once a recipe lands makes the header jump. With nothing to
-                    print it is disabled (`printBlocked` covers an empty deck). */}
+                    print a press opens Add recipe; it is disabled only while a purchase is in flight. */}
       
                 {/*
                   One button, not two. Buying and printing are not separate
@@ -95,7 +102,7 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProject
                 <button
                   type="button"
                   className={`btn ${printEmphasis} btn-header`}
-                  disabled={printBlocked}
+                  disabled={printBusy}
                   onPointerDown={pressPrint}
                   onPointerEnter={warmPrint}
                   onFocus={warmPrint}
@@ -148,9 +155,10 @@ export function HeaderPane({ renderProUpgradeButton, cookbookMode, renderProject
                   <PrintDownloadMenu
                     compact
                     primary={printPrimary}
-                    disabled={printBlocked || cardDownloadBusy}
+                    disabled={printBusy || cardDownloadBusy}
                     onPrint={() => void handlePrint()}
                     onDownload={(output) => void handleDownloadCards(output)}
+                    onCopyText={copyRecipeText}
                   />
                 )}
                 </span>

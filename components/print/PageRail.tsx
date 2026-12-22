@@ -66,6 +66,7 @@ import { SearchField } from "@/components/SearchField";
 import { BUY_AND_ADD_RECIPES } from "@/lib/bookCapAdd";
 import { AnchoredMenu } from "@/components/AnchoredMenu";
 import { ChapterNameInput } from "@/components/print/ChapterNameInput";
+import { ReplaceRun } from "@/components/print/ReplaceRun";
 import {
   ORGANIZE_FILTER_OPTIONS,
   isOrganizeViewActive,
@@ -143,7 +144,8 @@ export function LazyRailThumb({
 }
 
 /** A page a cookbook can go without, and the one control that puts it back:
-    the rail's short "Add …" button standing where it would be. */
+    an "Add …" item in the Add button's menu. The rail used to keep a dashed
+    "Add …" button where the page had been, which read as an empty page. */
 export type BookPageSlot = "cover" | "dedication" | "toc" | "back-cover";
 
 export const BOOK_PAGE_ADD_LABEL: Record<BookPageSlot, string> = {
@@ -153,13 +155,9 @@ export const BOOK_PAGE_ADD_LABEL: Record<BookPageSlot, string> = {
   "back-cover": "Add back cover",
 };
 
-/** The front of the book, in the order it prints. A missing one's button sits
-    after the last of these that is still there. */
-const FRONT_PAGES: Array<{ page: BookPageSlot; isPage: (nav: NavItem | null) => boolean }> = [
-  { page: "cover", isPage: (nav) => nav?.recipeId === "cover-front" },
-  { page: "dedication", isPage: (nav) => nav?.recipeId === "cover-dedication" },
-  { page: "toc", isPage: (nav) => nav?.kind === "toc" },
-];
+/** The book's optional pages in the order they print, which is the order
+    their "Add …" items take in the Add menu. */
+const BOOK_PAGE_ORDER: readonly BookPageSlot[] = ["cover", "dedication", "toc", "back-cover"];
 
 interface PageRailProps {
   /** Whether the queue already holds — or is already fetching — at least one
@@ -266,9 +264,8 @@ interface PageRailProps {
   addMenuOpen: boolean;
   setAddMenuOpen: Dispatch<SetStateAction<boolean>>;
   addMenuRef: MutableRefObject<HTMLDivElement | null>;
-  /** The book's optional pages that have been deleted. Each gets a short
-      "Add …" button in the rail where the page would be, in place of a
-      thumbnail. Cookbook view only. */
+  /** The book's optional pages that have been deleted. Each gets an
+      "Add …" item in the Add button's menu. Cookbook view only. */
   missingBookPages: readonly BookPageSlot[];
   onAddBookPage: (page: BookPageSlot) => void;
   /** "Also in Family Cookbook" under a recipe linked into other projects, or
@@ -796,19 +793,7 @@ export function PageRail(props: PageRailProps) {
     next.click();
   };
 
-  const renderAddPages = (pages: readonly BookPageSlot[]) =>
-    pages.map((page) => (
-      <button
-        key={`add-page-${page}`}
-        type="button"
-        className="recipe-page-rail__add-page"
-        onClick={() => onAddBookPage(page)}
-      >
-        <PlusIcon size={ICON_SIZE.sm} />
-        <span>{BOOK_PAGE_ADD_LABEL[page]}</span>
-      </button>
-    ));
-  const showBookPageAdds = Boolean(projectMeta.meta.cookbookMode) && !organizeMode;
+  const bookPagesToAdd = BOOK_PAGE_ORDER.filter((page) => missingBookPages.includes(page));
 
   return (
         <nav
@@ -926,6 +911,22 @@ export function PageRail(props: PageRailProps) {
                             Add blank page
                           </button>
                         )}
+                        {bookPagesToAdd.map((page) => (
+                          <button
+                            key={page}
+                            type="button"
+                            role="menuitem"
+                            className="cp-menu__item"
+                            onClick={() => {
+                              setAddMenuOpen(false);
+                              onAddBookPage(page);
+                            }}
+                          >
+                            <PagePlusIcon size={ICON_SIZE.sm} />
+                            {BOOK_PAGE_ADD_LABEL[page]}{" "}
+                            <StudioCrown tool="cover" tooltip="Book pages are part of Studio" />
+                          </button>
+                        ))}
                       </div>,
                       document.body,
                     )}
@@ -1295,27 +1296,15 @@ export function PageRail(props: PageRailProps) {
                       </IconButton>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-header recipe-organize-bar__replace-run"
-                    disabled={replaceTargets.length === 0}
-                    onClick={runReplace}
-                  >
-                    {replaceTargets.length === 0
-                      ? "Replace"
-                      : `${replaceText ? "Replace in" : "Remove from"} ${replaceTargets.length} ${
-                          replaceTargets.length === 1 ? "recipe" : "recipes"
-                        }`}
-                  </button>
-                  <p className="recipe-organize-bar__replace-note" aria-live="polite">
-                    {!searchQuery.trim()
-                      ? "Type what to find above. The recipes it's in show here, with each change."
-                      : replacePlans.size === 0
-                        ? null
-                        : replaceTargetCount === 1
-                          ? "1 match. Untick a recipe to leave it as it is."
-                          : `${replaceTargetCount} matches. Untick a recipe to leave it as it is.`}
-                  </p>
+                  <ReplaceRun
+                    searchQuery={searchQuery}
+                    matchCount={replacePlans.size}
+                    targetCount={replaceTargets.length}
+                    matchTotal={replaceTargetCount}
+                    removing={!replaceText}
+                    onRun={runReplace}
+                    onFocusFind={() => searchInputRef.current?.querySelector<HTMLInputElement>(".search-field__input")?.focus()}
+                  />
                 </div>
               )}
             </div>
@@ -1538,28 +1527,8 @@ export function PageRail(props: PageRailProps) {
                 const anyMatch = shownGroups.some((group) =>
                   group.units.some((unit) => unit.nav?.kind === "recipe"),
                 );
-                // Where each deleted front page's "Add …" button goes: after the
-                // group holding the last front page before it that is still
-                // there, or at the top of the rail when none is.
-                const addsAfterGroup = new Map<number, BookPageSlot[]>();
-                const addsAtTop: BookPageSlot[] = [];
-                if (showBookPageAdds) {
-                  FRONT_PAGES.forEach(({ page }, order) => {
-                    if (!missingBookPages.includes(page)) return;
-                    let anchor = -1;
-                    for (let before = order - 1; before >= 0 && anchor === -1; before -= 1) {
-                      const { isPage } = FRONT_PAGES[before];
-                      groups.forEach((group, groupIdx) => {
-                        if (group.units.some((unit) => isPage(unit.nav))) anchor = groupIdx;
-                      });
-                    }
-                    if (anchor === -1) addsAtTop.push(page);
-                    else addsAfterGroup.set(anchor, [...(addsAfterGroup.get(anchor) ?? []), page]);
-                  });
-                }
                 return (
                   <>
-                  {renderAddPages(addsAtTop)}
                   {organizeFiltering && !anyMatch && (
                     <p className="recipe-organize-empty">No recipes match.</p>
                   )}
@@ -1998,6 +1967,8 @@ export function PageRail(props: PageRailProps) {
                                 preset={projectMeta.meta.cookbookPreset}
                         pageLooks={projectMeta.meta.pageLooks}
                                 sampleLines={projectMeta.meta.sampleLines}
+                                tocKicker={projectMeta.meta.tocKicker}
+                                tocTitle={projectMeta.meta.tocTitle}
                                 photoScale={previewPhotoScale}
                                 doubleSided={continueOnBack}
                                 showDescription={previewDescriptionOn}
@@ -2071,7 +2042,6 @@ export function PageRail(props: PageRailProps) {
                     </div>
                   )}
                   </div>
-                  {renderAddPages(addsAfterGroup.get(groupIdx) ?? [])}
                   </Fragment>
                   ))}
                   </>
@@ -2148,6 +2118,8 @@ export function PageRail(props: PageRailProps) {
                         preset={projectMeta.meta.cookbookPreset}
                         pageLooks={projectMeta.meta.pageLooks}
                         sampleLines={projectMeta.meta.sampleLines}
+                        tocKicker={projectMeta.meta.tocKicker}
+                        tocTitle={projectMeta.meta.tocTitle}
                         photoScale={previewPhotoScale}
                         doubleSided={continueOnBack}
                         showDescription={previewDescriptionOn}
@@ -2185,15 +2157,6 @@ export function PageRail(props: PageRailProps) {
           {/* Keep pending imports visible without pretending a page or image
               exists yet. The real page appears only once parsing completes. */}
           {pendingAnchorRowIndex === -1 && !pendingBeforeBackCover && pendingRows}
-
-          {/* A book with every page deleted has no spreads, so the rail above
-              drew nothing to anchor the front pages to; they all go here. */}
-          {showBookPageAdds &&
-            !cookbookView &&
-            renderAddPages(missingBookPages.filter((page) => page !== "back-cover"))}
-          {showBookPageAdds &&
-            missingBookPages.includes("back-cover") &&
-            renderAddPages(["back-cover"])}
 
           {/* Add one more, at the end of the list it joins. Not shown on an
               empty project, where the deck and the rail header are both already

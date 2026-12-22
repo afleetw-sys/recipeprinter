@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { ICON_SIZE, TrashIcon } from "@/components/icons";
+import { CheckIcon, CopyIcon, ICON_SIZE, TrashIcon } from "@/components/icons";
+import { copyText } from "@/lib/copyText";
 import { textBarScale } from "@/lib/deckZoom";
 import { readLineSelection, selectionRect } from "@/lib/lineSelection";
 import { useFloatingBarPlacement } from "@/lib/useFloatingBarPlacement";
@@ -34,7 +35,14 @@ function isTypingTarget(node: Element | null): boolean {
  * or more lines. One line is a normal text selection inside one field, and
  * offering to delete the row for it would be a trap rather than a shortcut.
  *
- * It never asks first. A whole section is a lot to lose to a stray drag, so
+ * Copy comes first. Replays showed cooks dragging from the last step up to
+ * the ingredients and leaving the tab seconds later to paste it elsewhere,
+ * with only "Delete 13 lines" on offer (Amelia, 2026-12-21). Copy writes the
+ * lines out as the card numbers them (lib/recipeText.ts), and so does Ctrl+C
+ * over them; the button says "Copied" in place, since the clipboard can't be
+ * seen and the bar is already where the cook is looking.
+ *
+ * Delete never asks first. A whole section is a lot to lose to a stray drag, so
  * what protects it is the Undo on the toast rather than a dialog in the way of
  * the common case.
  */
@@ -47,6 +55,7 @@ export function LineSelectionToolbar({
   zoom?: number;
 }) {
   const [targets, setTargets] = useState<RecipeCardLineTarget[]>([]);
+  const [copied, setCopied] = useState(false);
   const barRef = useRef<HTMLDivElement | null>(null);
   // A selection is still being made while the button is down. Reading it then
   // would flash the bar up under the cursor mid-drag and re-place it on every
@@ -97,6 +106,35 @@ export function LineSelectionToolbar({
     setTargets([]);
   }, []);
 
+  // "Copied" is for this selection only; a new drag offers Copy again.
+  useEffect(() => setCopied(false), [targets]);
+
+  const copyLines = useCallback(() => {
+    if (!inlineEdit?.copyLinesText || targets.length < 2) return;
+    const text = inlineEdit.copyLinesText(targets);
+    if (!text) return;
+    void copyText(text).then((ok) => {
+      if (ok) setCopied(true);
+    });
+  }, [inlineEdit, targets]);
+
+  // Ctrl+C / Cmd+C over the lines copies the same text as the button, rather
+  // than the browser's run-together copy of the card's separate fields.
+  useEffect(() => {
+    if (!active || !inlineEdit?.copyLinesText) return;
+    const linesText = inlineEdit.copyLinesText;
+    function onCopy(event: ClipboardEvent) {
+      if (isTypingTarget(document.activeElement) || !event.clipboardData) return;
+      const text = linesText(targets);
+      if (!text) return;
+      event.clipboardData.setData("text/plain", text);
+      event.preventDefault();
+      setCopied(true);
+    }
+    document.addEventListener("copy", onCopy);
+    return () => document.removeEventListener("copy", onCopy);
+  }, [active, inlineEdit, targets]);
+
   const deleteLines = useCallback(() => {
     if (!inlineEdit || targets.length < 2) return;
     inlineEdit.onDeleteLines(targets);
@@ -143,6 +181,19 @@ export function LineSelectionToolbar({
       onMouseDown={(event) => event.preventDefault()}
     >
       <div className="recipe-page-toolbar__group" role="group" aria-label="Selected lines">
+        {inlineEdit?.copyLinesText && (
+          <button
+            type="button"
+            className="recipe-page-toolbar__btn"
+            title="Copy the selected lines"
+            onMouseDown={(event) => event.preventDefault()}
+            // A click, not the mousedown: the clipboard needs a full press.
+            onClick={copyLines}
+          >
+            {copied ? <CheckIcon size={ICON_SIZE.sm} /> : <CopyIcon size={ICON_SIZE.sm} />}
+            {copied ? "Copied" : "Copy"}
+          </button>
+        )}
         <button
           type="button"
           className="recipe-page-toolbar__btn recipe-page-toolbar__btn--danger"

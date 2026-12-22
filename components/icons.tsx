@@ -193,6 +193,13 @@ export const ShrinkIcon = (p: IconProps) => (
   </Base>
 );
 
+export const ArrowLeftIcon = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M19 12H5" />
+    <path d="M11 6l-6 6 6 6" />
+  </Base>
+);
+
 export const ArrowRightIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M5 12h14" />
@@ -355,6 +362,14 @@ export const TrashIcon = (p: IconProps) => (
     <path d="M4 7h16" />
     <path d="M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2" />
     <path d="M6 7l1 13a1 1 0 001 1h8a1 1 0 001-1l1-13" />
+  </Base>
+);
+
+// Two sheets, one over the other: copy to the clipboard.
+export const CopyIcon = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="9" y="9" width="11" height="11" rx="2" />
+    <path d="M5 15H4.5A1.5 1.5 0 013 13.5v-9A1.5 1.5 0 014.5 3h9A1.5 1.5 0 0115 4.5V5" />
   </Base>
 );
 

@@ -126,8 +126,9 @@ For each project (staging first, production only with Amelia's go-ahead):
 
 1. Product `import_pack_25`, Consumable, with the thirteen prices in the table above (customer
    title "25 extra imports", description "25 more recipe imports, used after your free ones. They
-   never expire."). Done on staging 2026-12-21.
+   never expire."). Done on staging 2026-12-21; production 2026-12-21 (`prod39967bdc5e`).
 2. Attach it to **no entitlement**.
 3. Offering `import_packs` with one package whose identifier is `import_pack_25` (the v2 API can
-   create these; a package's position must be 1 or more). Done on staging 2026-12-21.
+   create these; a package's position must be 1 or more). Done on staging 2026-12-21; production
+   2026-12-21 in the dashboard (`ofrng48cd5e8914`).
 4. The webhook is the existing one: nothing to add.

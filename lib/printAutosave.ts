@@ -48,6 +48,12 @@ export interface FlushOnHideState {
   /** A write is waiting its turn, holding a snapshot of the book. */
   saveQueued: boolean;
   lastSavedFingerprint: string | null;
+  /** The account refused the last save as out of date ("Newer version
+      found"). Only the cook's answer writes now: the autosave already stands
+      down, and a save on the way out would only be refused again (six times in
+      eight minutes for one cook switching tabs, 2026-12-20), uploading the
+      book's new photos each time and counting as a fresh failure. */
+  refusedAsOutOfDate?: boolean;
 }
 
 /**
@@ -60,6 +66,7 @@ export interface FlushOnHideState {
  */
 export function shouldFlushOnHide(state: FlushOnHideState, fingerprint: () => string): boolean {
   if (!state.autosaveEnabledForCurrentMode || !state.projectAttachChecked) return false;
+  if (state.refusedAsOutOfDate) return false;
   if (!hasSomethingToSave({ itemCount: state.itemCount, cookbook: Boolean(state.cookbook) })) return false;
   // A save is already carrying this book — either in flight or waiting its
   // turn holding a snapshot of it.
@@ -80,9 +87,10 @@ export function shouldFlushOnHide(state: FlushOnHideState, fingerprint: () => st
  * edit made during that save reaches the account.
  */
 export function shouldSaveOnLeave(
-  state: Pick<FlushOnHideState, "saveInFlight" | "saveQueued" | "lastSavedFingerprint">,
+  state: Pick<FlushOnHideState, "saveInFlight" | "saveQueued" | "lastSavedFingerprint" | "refusedAsOutOfDate">,
   fingerprint: () => string,
 ): boolean {
+  if (state.refusedAsOutOfDate) return false;
   if (state.saveInFlight || state.saveQueued) return true;
   if (state.lastSavedFingerprint === LOADED_BASELINE) return false;
   return fingerprint() !== state.lastSavedFingerprint;

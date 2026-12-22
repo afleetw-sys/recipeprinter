@@ -10,6 +10,8 @@ import type { JSX } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { PAGE_SETTINGS_TAB_ENABLED } from "@/app/print/features/config";
 import { PrintDownloadMenu } from "@/components/print/PrintDownloadMenu";
+import { useCopyRecipeText } from "@/app/print/features/print-button";
+import type { Recipe } from "@/types/recipe";
 import { phoneAddTileLabel } from "@/lib/bookCapAdd";
 import { PagesIcon, SettingsIcon, CrownIcon, ICON_SIZE, ImageIcon, PlusIcon, PrintIcon, DownloadIcon, SizeIcon, SpinnerIcon, TemplateIcon } from "@/components/icons";
 import { NavItem } from "@/lib/usePrintSheets";
@@ -42,7 +44,9 @@ export interface MobileToolbarProps {
   printEmphasis: "btn-secondary" | "btn-primary";
   pressPrint: (event: ReactPointerEvent) => void;
   handleMobilePrint: () => void;
-  printBlocked: boolean;
+  /** A purchase is in flight. An empty deck no longer disables Print: the
+      press opens Add recipe (docs/design-system.md, Disabled controls). */
+  printBusy: boolean;
   printSpinner: boolean;
   cookbookLocked: boolean;
   /** Download sells Studio (usePrintActions `downloadSellsStudio`): the
@@ -52,9 +56,12 @@ export interface MobileToolbarProps {
       so the button just says Download (lib/access/plans downloadOffer). */
   bookOrStudio?: boolean;
   handleDownloadCards: (output: ExportOutput) => Promise<void>;
+  /** The recipe that's open, for "Copy recipe text"; absent on a page that isn't one. */
+  openRecipe?: Recipe;
 }
 
-export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBlocked, printSpinner, cookbookLocked, downloadSellsStudio = false, bookOrStudio = false, handleDownloadCards }: MobileToolbarProps) {
+export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAddLocked, cookbookMode, recipeCount, bookCapReached, hasGiftCredit, pagesPanelOpen, togglePagesPanel, activeNavItem, bookSheet, setSizeMenuOpen, setBookSheet, sizeMenuOpen, mobileDrawer, setMobileDrawer, cardPhotosSheet, printPrimary, renderDownloadPrimary, printEmphasis, pressPrint, handleMobilePrint, printBusy, printSpinner, cookbookLocked, downloadSellsStudio = false, bookOrStudio = false, handleDownloadCards, openRecipe }: MobileToolbarProps) {
+  const copyRecipeText = useCopyRecipeText(openRecipe);
   // Read from the print page's stores (app/print/state/stores.tsx).
   const { cardDownloadBusy } = usePrintOutputStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
@@ -210,7 +217,7 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
         className={`btn ${printEmphasis} recipe-mobile-actions__print`}
         onPointerDown={pressPrint}
         onClick={handleMobilePrint}
-        disabled={printBlocked}
+        disabled={printBusy}
       >
         {printSpinner ? (
           <SpinnerIcon size={ICON_SIZE.md} />
@@ -229,9 +236,10 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
       {!cookbookMode && (
         <PrintDownloadMenu
           primary={printPrimary}
-          disabled={printBlocked || cardDownloadBusy}
+          disabled={printBusy || cardDownloadBusy}
           onPrint={handleMobilePrint}
           onDownload={(output) => void handleDownloadCards(output)}
+          onCopyText={copyRecipeText}
         />
       )}
       </div>

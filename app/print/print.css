@@ -1193,38 +1193,6 @@
   text-align: left;
 }
 
-/* A deleted optional page (cover, dedication, contents, back cover) keeps its
-   place in the rail as this short button instead of a thumbnail: dashed like
-   the organizer's "Add recipes" card, since it stands for a page that is not
-   there, but one line tall so it does not read as a page of its own. */
-.recipe-page-rail__add-page {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 1px dashed var(--cp-line-strong);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--cp-ink-soft);
-  font-size: var(--cp-fs-small);
-  font-weight: 700;
-  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
-}
-
-.recipe-page-rail__add-page:hover {
-  border-color: var(--cp-accent);
-  background: var(--cp-accent-soft);
-  color: var(--cp-ink);
-}
-
-.recipe-page-rail__add-page:focus-visible {
-  outline: var(--cp-focus-ring);
-  outline-offset: var(--cp-focus-ring-offset);
-}
-
 .recipe-page-rail__num {
   align-self: start;
   color: var(--cp-ink-soft);
@@ -4819,6 +4787,13 @@ textarea.recipe-page-fields__input {
   line-height: 1.35;
 }
 
+/* A finished thing's check, before its message. */
+.recipe-toast .recipe-toast__icon {
+  display: grid;
+  flex: 0 0 auto;
+  color: var(--cp-done);
+}
+
 /* The X: a bare glyph, no outline (Amelia, 2026-12-19). Its tap area grows
    to 44px around it (design-system "Tap areas"). */
 .recipe-toast button {
@@ -5343,6 +5318,17 @@ textarea.recipe-page-fields__input {
 
   .recipe-mobile-sheet__header:has(span) {
     align-items: flex-start;
+  }
+
+  /* A step inside a sheet (Edit photo) has a back arrow before its title,
+     so the title takes the room between it and the X. */
+  .recipe-mobile-sheet__title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .recipe-mobile-sheet__back {
+    flex: 0 0 auto;
+    margin-left: -8px;
   }
 
   .recipe-mobile-sheet__header h2 {
@@ -8597,6 +8583,16 @@ html[data-pages-view="closing"] .recipe-mobile-topbar__actions {
 .image-picker__close {
   flex: 0 0 auto;
 }
+/* Edit photo: a back arrow before the title, to the photos it came from. */
+.image-picker__title {
+  display: flex;
+  align-items: center;
+  gap: var(--cp-space-3);
+  min-width: 0;
+}
+.image-picker__back {
+  flex: 0 0 auto;
+}
 /* Per-recipe Photo dialog: placement (None/In-page/Full-page) sits above the
    source, so both live in one dialog. */
 .image-picker__placement {
@@ -8862,6 +8858,27 @@ button.image-picker__photo.image-picker__photo--current:hover {
   outline: var(--cp-focus-ring);
   outline-offset: 2px;
 }
+/* The pencil on every photo the dialog can edit, in the corner the remove
+   button and order badge leave free. It is drawn on the tile, so the whole
+   tile is its tap area: pressing either opens Edit photo. Cornflower: it is
+   something you press. */
+.image-picker__pencil {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--cp-line);
+  border-radius: 50%;
+  background: var(--cp-card);
+  color: var(--cp-accent);
+  pointer-events: none;
+}
+.image-picker__photo:hover .image-picker__pencil {
+  border-color: var(--cp-accent);
+}
 /* Edit photo: the frame drags (a finger too, so it never scrolls the sheet),
    and the zoom slider sits under it. */
 .photo-crop {
@@ -8895,6 +8912,11 @@ button.image-picker__photo.image-picker__photo--current:hover {
   margin: 0;
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
+}
+/* Which layout's crop this is: says it before how to change it. */
+.photo-crop__note {
+  color: var(--cp-ink);
+  font-weight: 650;
 }
 .photo-crop__zoom {
   display: flex;
@@ -8961,13 +8983,6 @@ button.image-picker__photo.image-picker__photo--current:hover {
   font-size: var(--cp-fs-caption);
   font-weight: 800;
   line-height: 1;
-}
-.image-picker__photo.is-disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-.image-picker__photo.is-disabled:hover {
-  border-color: transparent;
 }
 .image-picker__footer {
   display: flex;
@@ -10368,13 +10383,15 @@ textarea.recipe-card__toc-title {
 
 /* On a recipe card the × goes by the line's type too (above). */
 .recipe-card .recipe-card__field-prompt .recipe-card__field-remove svg,
-.recipe-card .recipe-card__editable-line > .recipe-card__field-remove svg {
+.recipe-card .recipe-card__editable-line > .recipe-card__field-remove svg,
+.recipe-card [data-field-line] > .recipe-card__field-remove svg {
   flex: none;
   width: 0.9em;
   height: 0.9em;
 }
 .recipe-card .recipe-card__field-prompt .recipe-card__field-remove,
-.recipe-card .recipe-card__editable-line > .recipe-card__field-remove {
+.recipe-card .recipe-card__editable-line > .recipe-card__field-remove,
+.recipe-card [data-field-line] > .recipe-card__field-remove {
   width: 1.4em;
   height: 1.4em;
   margin: -0.2em 0;
@@ -10395,6 +10412,7 @@ textarea.recipe-card__toc-title {
   .recipe-card textarea:placeholder-shown,
   .recipe-card__headnote--empty,
   .recipe-card__label--empty,
+  .recipe-card__title--empty,
   .recipe-card__cover-field--empty,
   .recipe-card__opener-field--empty,
   .recipe-card__field-prompt {
@@ -10811,7 +10829,8 @@ textarea.recipe-card__toc-title {
 
 /* A removed heading, shown only while the reveal is on: the default, muted,
    which is what clicking it brings back. */
-.recipe-card__label--empty {
+.recipe-card__label--empty,
+.recipe-card__title--empty {
   opacity: 0.45;
   cursor: pointer;
 }
