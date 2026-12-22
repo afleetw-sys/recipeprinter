@@ -4606,7 +4606,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "canva-cookbook-alternative",
-    contentUpdated: "2026-11-18",
+    contentUpdated: "2026-12-22",
     primaryKeyword: "Canva cookbook alternative",
     // Its own page, not a tab on /canva-recipe-card-alternative: a cookbook
     // visitor wants "Start a cookbook" and the per-book price, a card visitor
@@ -4622,114 +4622,112 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     pickerGroup: "comparison",
     intent: "Preservation and Gift SEO",
     startsCookbook: true,
+    // Lacey's quote alone, straight after the table: she made her cookbook
+    // in Canva first, so it answers this page's question better than any
+    // reason list (Amelia, 2026-12-22). Not repeated anywhere else here.
+    proofQuoteOnly: true,
     layout: "capture-first",
     heroImage: "cookbook-cover-wide",
     importSubmitLabel: "Start a cookbook",
+    importHint: "Preview your cookbook for free.",
     title: "Canva Cookbook Alternative | Make a Recipe Book Faster | RecipePrinter",
     description:
-      "In Canva, every cookbook page is filled in by hand. RecipePrinter turns recipe links, screenshots, and handwritten cards into a finished, print-ready cookbook.",
+      "Looking for an alternative to Canva cookbook templates? RecipePrinter automatically imports your recipes, lays out your cookbook and creates a printable PDF.",
     h1: "A Canva alternative for making a cookbook",
     anchor: "Canva cookbook alternative",
     lede:
-      "In Canva, a cookbook is a template you fill in page by page. RecipePrinter starts with your recipes: add links, screenshots, or handwritten cards, and each one becomes a finished page in a book with chapters, a cover, and a table of contents.",
+      "RecipePrinter automatically imports your recipes from websites, photos, screenshots and recipe apps, then lays out your cookbook for you. Choose your design and personalize your book without having to format every recipe page yourself.",
     featureSections: [
       {
-        heading: "Automatically turn recipes into cookbook pages",
+        // Checked 2026-12-22 in CookPilot: a shared Canva design's view link
+        // is read page by page, every typed recipe card coming in as its own
+        // recipe (CP-PARSER-096; release 4C live 2026-12-15, 49 of 49 and
+        // 50 of 50 cards on staging; CP-PARSER-131 live 2026-12-21 for
+        // Canva's newer page shape). Text in a picture isn't read, and a
+        // downloaded PDF reads only its first 12 pages (lib/pdfImport), so
+        // the link is what this sells; the FAQ gives the next move for both.
+        heading: "Already started your cookbook in Canva?",
+        image: "cookbook-imports",
+        body:
+          "Bring your recipes with you. Share your Canva cookbook with a view link and paste it into RecipePrinter. Every recipe you typed comes in as an editable recipe on its own cookbook page, so you don't have to start over.",
+      },
+      {
+        heading: "Spend less time formatting recipes",
         image: "addrecipes-cookbook",
         body:
-          "A Canva cookbook template gives you lovely pages, but every recipe goes in by hand: the title in one box, the ingredients in another, the steps in a third, then again for the next recipe. In RecipePrinter, you add a link, a screenshot, or a photo of the card, and the recipe lands on its own page, laid out to match the rest of the book.",
-        afterBody:
-          "One customer had spent 10 months on a cookbook in Canva and finished it in RecipePrinter in less than a week.",
+          "Add your recipe links, photos and screenshots. RecipePrinter automatically imports your ingredients and instructions and creates consistently formatted cookbook pages.",
       },
       {
-        heading: "Move a recipe and the book keeps up",
+        heading: "Change your book without redoing the design",
         image: "organize-cookbook",
         body:
-          "Move a recipe to another chapter or add a new one, and the page numbers and table of contents update on their own. Every page shares one theme, so recipes from a dozen different places still look like one book.",
+          "Add new recipes, move them between chapters or choose a different theme. Your cookbook's layouts, table of contents and page numbers update automatically.",
       },
       {
-        heading: `Make the files once, then print as many copies as you like`,
-        image: "print-cookbook",
-        body: `Canva's printed photo books are priced per copy and hold 20 to 98 inside pages. With RecipePrinter Studio you download print-ready files and reuse that PDF for as many copies as you like. You pay the printer for each copy.`,
-        afterBody:
-          "Print at home, at a copy shop, or with Lulu or Blurb, which bind the book and ship it to you.",
-        links: [{ phrase: "Lulu or Blurb", href: "/how-to-print-a-cookbook" }],
-      },
-      {
-        heading: "Where Canva is the better choice",
-        image: "spiral-and-binder",
+        heading: "Your recipes, your cookbook",
+        exampleCookbook: true,
         body:
-          "If you want to design every page from scratch, with your own layouts, illustrations, and stickers, Canva gives you far more freedom. It can also print and ship a photo book for you, so there's no separate printer to choose.",
-        afterBody:
-          "RecipePrinter is built only for recipes. You give up some design freedom for a book that takes far less time to put together.",
+          "Personalize your cover, colors, fonts and chapter pages, then download your finished cookbook to print wherever you like.",
       },
     ],
+    // Canva has an answer for every row (Grab Text, Bulk Create, PDF Print),
+    // so the table names it rather than implying the capability is missing:
+    // our edge is that RecipePrinter does it as part of making a cookbook
+    // (Amelia, 2026-12-22). No checkmarks and no photo book page limits.
     comparison: {
       competitor: "Canva",
-      checked: "November 2026",
+      heading: "RecipePrinter vs. Canva",
+      checked: "December 2026",
       sources: [
         { href: "https://www.canva.com/templates/?query=cookbook", label: "its cookbook templates" },
-        { href: "https://www.canva.com/photo-books/", label: "its photo books page" },
-        { href: "https://www.canva.com/pricing/", label: "its pricing page" },
+        { href: "https://www.canva.com/help/using-grab-text/", label: "its Grab Text help" },
+        { href: "https://www.canva.com/help/bulk-create/", label: "its Bulk Create help" },
+        { href: "https://www.canva.com/help/download-file-types/", label: "its download help" },
       ],
       groups: [
         {
-          title: "Getting recipes in",
+          title: "",
           rows: [
-            { feature: "From a recipe link", us: "Reads the recipe for you", them: "You add the recipe yourself" },
-            { feature: "From a photo of a handwritten card", us: "Reads it into editable text", them: "Place the photo, or type the recipe out" },
-            { feature: "Laying out each recipe page", us: "Done for you, in your theme", them: "Fill in a template page by page" },
-          ],
-        },
-        {
-          title: "The book",
-          rows: [
-            { feature: "Ready-made cookbook designs", us: "Recipe themes, including seasonal ones", them: "Free cookbook templates" },
-            { feature: "Free-form design with your own elements", us: false, them: "Full layout and design control" },
-            { feature: "Table of contents and page numbers", us: "Update as recipes move", them: "Arranged in your design" },
-          ],
-        },
-        {
-          title: "Printing and price",
-          rows: [
-            { feature: "Printed and shipped to you", us: false, them: "Photo books, 20 to 98 inside pages" },
-            { feature: "Recipes per book", us: "As many as you like, same Studio price", them: "As many as fit in 20 to 98 inside pages" },
-            { feature: "Print-ready PDF", us: "Included with the cookbook", them: true },
-            { feature: "What you pay", us: `Studio, ${STUDIO_MONTHLY_PRICE} a month, plus your printer`, them: "Free or Pro (US$144 a year); photo books from US$19.50 a copy" },
+            { feature: "Website and social media recipes", us: "Automatic recipe imports", them: "Add recipes to your design", plain: true },
+            { feature: "Handwritten recipe cards", us: "Import as editable recipes", them: "Grab Text or manual entry", plain: true },
+            { feature: "Cookbook page layouts", us: "Automatically formatted", them: "Templates or Bulk Create", plain: true },
+            { feature: "Table of contents", us: "Automatically generated", them: "Customize a template", plain: true },
+            { feature: "Cookbook design", us: "Customizable cookbook themes", them: "Free-form design editor", plain: true },
+            { feature: "Printable PDF", us: "Included with Studio", them: "Available", plain: true },
           ],
         },
       ],
+      priceNote: {
+        title: `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month`,
+        body: "It includes unlimited recipe imports, cookbook creation and PDF downloads. Canva offers free templates and paid design tools.",
+      },
     },
     faqHeading: "Questions about RecipePrinter and Canva cookbooks",
     faqs: [
       {
         question: "Can I make a cookbook in Canva?",
         answer:
-          "Yes. Canva has free cookbook templates, and you fill in each recipe page yourself. RecipePrinter is the faster choice when you already have the recipes as links, screenshots, or handwritten cards.",
+          "Yes. Canva offers customizable cookbook templates. RecipePrinter takes a different approach by automatically importing your recipes and formatting the cookbook pages for you.",
       },
       {
-        question: "How do I choose between them?",
+        question: "Which is better for making a cookbook, Canva or RecipePrinter?",
         answer:
-          "Choose Canva if you want to design every page yourself, or want the printed book ordered from the same place. Choose RecipePrinter if you have a pile of recipes to get into a book and don't want to lay each one out by hand.",
+          "Canva offers more flexibility if you want to design individual pages yourself. RecipePrinter is designed specifically for cookbooks and handles much of the formatting and organization automatically.",
       },
       {
-        question: "What does each one cost?",
-        answer: `RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month) is the full cookbook designer, and you can preview your own pages before you subscribe. ${STUDIO_MONTHLY_PROMISE} Canva has a free plan and Canva Pro at US$144 a year, and its printed photo books start at US$19.50 a copy. Check Canva's site for current prices.`,
-      },
-      {
-        question: "Does RecipePrinter print and ship the book?",
+        question: "Can I import a cookbook I've already started in Canva?",
         answer:
-          "RecipePrinter doesn't print or ship books. It makes the print-ready files, and you choose who prints them: at home, at a copy shop, or with Lulu or Blurb, which print, bind and ship the book to you.",
+          "Yes. In Canva, choose Share, let anyone with the link view your design, then copy the link and paste it into RecipePrinter. Every recipe you typed into the design comes in as an editable recipe. Use the link rather than a downloaded PDF, which only brings in its first 12 pages. If a recipe in your design is a photo, like a scanned card, add that photo to RecipePrinter on its own and it's read the same way.",
+      },
+      {
+        question: "How much does RecipePrinter cost compared to Canva?",
+        answer: `Canva offers free templates and paid design features. You can preview your cookbook in RecipePrinter for free. Studio costs ${STUDIO_MONTHLY_PRICE}/month and includes unlimited recipe imports, cookbook customization and PDF downloads.`,
+      },
+      {
+        question: "Can I print my RecipePrinter cookbook anywhere?",
+        answer:
+          "Yes. Download your finished cookbook as a PDF and print it at home or through your preferred printing service. Printing costs are paid directly to that service.",
         links: [{ href: "/how-to-print-a-cookbook", label: "How to print a cookbook" }],
-      },
-      {
-        question: "Do I need RecipePrinter Pro?",
-        answer: `Not for a cookbook: cookbooks are RecipePrinter Studio, which includes everything in Pro. Pro is for printing recipes: ${PRO_SHORT_PHRASE}.`,
-      },
-      {
-        question: "Can I use a cover or chapter pages I made in Canva?",
-        answer:
-          "Yes. Download each design as an image, upload it as that page's photo in RecipePrinter, and delete the words on the page. Your design fills the whole page, with nothing printed over it, and RecipePrinter still builds the recipe pages, contents and page numbers around it.",
       },
     ],
     links: [
