@@ -16323,11 +16323,10 @@ button.rp-project-title:hover {
   line-height: 1.4;
 }
 
-/* Customize's sections (Amelia, 2026-12-21): Theme customization, then a
-   line saying the rest is for every theme, then Recipe layout, Photos and
-   Recipe headings & fields. Each a name that opens and closes it, no box
-   around it, a hairline between, so the panel reads as a design sidebar
-   rather than a long form. */
+/* Layout's sections (Amelia, 2026-12-21): a line saying they apply across
+   all themes, then Recipe layout, Photos and Recipe headings & fields. Each
+   a name over what it holds, no box around it, a hairline between, so the
+   panel reads as a design sidebar rather than a long form. */
 .recipe-design-panel .recipe-config-panel__scroll:has(.recipe-design-section, .recipe-design-every) {
   gap: 0;
 }
@@ -16371,42 +16370,14 @@ button.rp-project-title:hover {
   align-items: center;
   gap: 10px;
 }
-.recipe-design-section__toggle {
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+.recipe-design-section__head {
   min-height: 40px;
-  margin-left: -4px;
-  padding: 0 0 0 4px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--cp-ink);
-  text-align: left;
-  cursor: pointer;
-}
-.recipe-design-section__toggle:focus-visible {
-  outline: var(--cp-focus-ring);
-  outline-offset: -1px;
 }
 .recipe-design-section__title {
+  margin: 0;
+  color: var(--cp-ink);
   font-size: var(--cp-fs-small);
   font-weight: 600;
-}
-.recipe-design-section__chevron {
-  flex: none;
-  color: var(--cp-ink-soft);
-  transition: transform 0.15s ease;
-}
-.recipe-design-section.is-open .recipe-design-section__chevron {
-  transform: rotate(90deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .recipe-design-section__chevron {
-    transition: none;
-  }
 }
 /* Open, its settings closer together than the old form's 22px. */
 .recipe-design-section__body {
@@ -16422,10 +16393,9 @@ button.rp-project-title:hover {
 .recipe-design-every {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 10px;
-  min-height: 34px;
-  padding-top: 10px;
+  min-height: 24px;
 }
 .recipe-design-every__label {
   color: var(--cp-ink-soft);
@@ -16433,17 +16403,13 @@ button.rp-project-title:hover {
   font-weight: 500;
 }
 .recipe-design-every + .recipe-design-section,
+.recipe-design-section--lead,
 .recipe-design-every + .recipe-design-panel__scope,
 .recipe-design-panel__scope + .recipe-design-section {
   border-top: 0;
 }
 .recipe-design-every + .recipe-design-panel__scope {
   padding: 4px 0 8px;
-}
-@media (pointer: coarse) {
-  .recipe-design-section__toggle {
-    min-height: 48px;
-  }
 }
 
 /* Customize as rows (Amelia's mockup, 2026-12-21): each setting's name on

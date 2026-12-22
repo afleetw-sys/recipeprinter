@@ -194,7 +194,7 @@ test("a phone shows text size only under Recipe design's Customize, for cards an
       await page.keyboard.press("Escape");
       await expect(textSize).toHaveCount(0);
     }
-    expect(showing, cookbook ? "cookbook" : "cards").toEqual(["Customize"]);
+    expect(showing, cookbook ? "cookbook" : "cards").toEqual(["Layout"]);
   }
 });
 

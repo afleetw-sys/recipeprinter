@@ -3,7 +3,7 @@
 import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { Access } from "@/lib/access/plans";
 import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
-import { ChevronLeftIcon, ChevronRightIcon, ICON_SIZE, XIcon } from "@/components/icons";
+import { ChevronLeftIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { MenuSelect } from "@/components/MenuSelect";
 import { SegmentedControl } from "@/components/Controls";
 import { PrintSetupControls } from "@/components/print/PrintSetupControls";
@@ -108,7 +108,6 @@ interface PrintConfigPanelProps {
 }
 
 type DesignTab = "basics" | "customize";
-type CustomizeSection = "layout" | "photos" | "words";
 type DesignScope = "book" | "recipe";
 
 /**
@@ -185,29 +184,17 @@ export function PrintConfigPanel({
   // there to pick from without a Change button first.
   const [tab, setTab] = useState<DesignTab>("basics");
   const [scope, setScope] = useState<DesignScope>("book");
-  // Customize's sections that are open. The theme's and the layout start
-  // open, the rest wait closed (Amelia, 2026-12-21: every control at once was
-  // overwhelming). Kept while the cook works, tab to tab.
-  const [openSections, setOpenSections] = useState<ReadonlySet<CustomizeSection>>(() => new Set(["layout"]));
   // Basics' chosen theme opened by its Customize button: that theme's own
   // colors and fonts in the library's place, with a way back (Amelia,
   // 2026-12-21: they belong with the theme, not with what every theme shares).
   const [themeCustomizing, setThemeCustomizing] = useState(false);
-  const toggleSection = (id: CustomizeSection) =>
-    setOpenSections((open) => {
-      const next = new Set(open);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   const photoStyleTip = photoStyleTipShown?.state ?? null;
-  // The photo-style tip points at Customize's Photos tiles, so it brings that
+  // The photo-style tip points at Layout's Photos, so it brings that
   // tab (and the book's scope) forward rather than pointing at something hidden.
   useEffect(() => {
     if (!photoStyleTip) return;
     setTab("customize");
     setScope("book");
-    setOpenSections((open) => new Set([...open, "photos"]));
   }, [photoStyleTip]);
   // A phone opens Design and Customize from buttons of their own, so its
   // sheet opens on the one pressed.
@@ -296,34 +283,16 @@ export function PrintConfigPanel({
       </span>
     );
 
-  // One of Customize's sections: a name that opens and closes it, and what
-  // it holds while open. No box around it, a hairline between.
-  const section = (id: CustomizeSection, title: string, children: ReactNode, aside?: ReactNode) => {
-    const open = openSections.has(id);
-    const bodyId = `recipe-design-section-${id}`;
-    return (
-      <section className={`recipe-design-section${open ? " is-open" : ""}`} aria-label={title}>
-        <div className="recipe-design-section__head">
-          <button
-            type="button"
-            className="recipe-design-section__toggle"
-            aria-expanded={open}
-            aria-controls={bodyId}
-            onClick={() => toggleSection(id)}
-          >
-            <ChevronRightIcon size={ICON_SIZE.sm} className="recipe-design-section__chevron" />
-            <span className="recipe-design-section__title">{title}</span>
-          </button>
-          {aside}
-        </div>
-        {open && (
-          <div className="recipe-design-section__body" id={bodyId}>
-            {children}
-          </div>
-        )}
-      </section>
-    );
-  };
+  // One of Layout's sections: its name, then what it holds. No box around
+  // it, a hairline between; all of them open (Amelia, 2026-12-21).
+  const section = (title: string, children: ReactNode) => (
+    <section className="recipe-design-section is-open" aria-label={title}>
+      <div className="recipe-design-section__head">
+        <h3 className="recipe-design-section__title">{title}</h3>
+      </div>
+      <div className="recipe-design-section__body">{children}</div>
+    </section>
+  );
 
   return (
     <aside
@@ -340,7 +309,7 @@ export function PrintConfigPanel({
         {mobileDrawer ? (
           // A phone pressed Basics or Customize for this sheet: it says
           // which, with no tabs to switch between.
-          <h2 className="recipe-config-panel__title recipe-design-panel__title">{mobileDrawer === "basics" ? "Basics" : "Customize"}</h2>
+          <h2 className="recipe-config-panel__title recipe-design-panel__title">{mobileDrawer === "basics" ? "Basics" : "Layout"}</h2>
         ) : (
           // The tabs head the panel, in the title's place: the panel names
           // itself to screen readers (its aria-label), and the two tabs say
@@ -353,7 +322,7 @@ export function PrintConfigPanel({
               onChange={setTab}
               options={[
                 { id: "basics", label: "Basics" },
-                { id: "customize", label: "Customize" },
+                { id: "customize", label: "Layout" },
               ]}
             />
           </div>
@@ -415,10 +384,9 @@ export function PrintConfigPanel({
           <>
             {/* Customize holds what every theme shares, kept through a change
                 of theme; each theme's own colors and fonts are under its
-                Customize button in Basics. One line says so, with the one
-                Reset that puts all of it back (lib/book/layoutReset). */}
+                Customize button in Basics. Its one Reset, top right, puts all
+                of it back (lib/book/layoutReset). */}
             <div className="recipe-design-every">
-              <span className="recipe-design-every__label">Applies across all themes.</span>
               {resetButton(
                 !editingRecipe && designResets.layoutCustomized
                   ? { label: "Reset settings for every theme", run: designResets.resetLayout }
@@ -447,9 +415,13 @@ export function PrintConfigPanel({
               <div className="recipe-design-section__body">{recipeScope.content}</div>
             ) : (
               <>
-                {section("layout", "Recipe layout", customize("layout"))}
-                {section("photos", "Photos", customize("photos"))}
-                {layoutExtras && section("words", "Recipe headings & fields", layoutExtras)}
+                {/* Scale and the layout tiles lead, with no heading over them
+                    (Amelia, 2026-12-21). */}
+                <section className="recipe-design-section recipe-design-section--lead is-open" aria-label="Recipe layout">
+                  <div className="recipe-design-section__body">{customize("layout")}</div>
+                </section>
+                {section("Photos", customize("photos"))}
+                {layoutExtras && section("Recipe headings & fields", layoutExtras)}
               </>
             )}
           </>

@@ -141,7 +141,7 @@ export function MobileToolbar({ mobileBarRef, openAddRecipeBelow, multiRecipeAdd
         {(
           [
             { id: "basics", label: "Basics", icon: <TemplateIcon size={ICON_SIZE.lg} /> },
-            { id: "customize", label: "Customize", icon: <SlidersIcon size={ICON_SIZE.lg} /> },
+            { id: "customize", label: "Layout", icon: <SlidersIcon size={ICON_SIZE.lg} /> },
           ] as const
         ).map((sheet) => (
           <button
