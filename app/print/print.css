@@ -16398,6 +16398,10 @@ button.rp-project-title:hover {
 .recipe-design-section--lead .recipe-text-size__head .recipe-design-group__reset {
   margin-left: 6px;
 }
+/* Hidden, it takes no room there, so Scale's value keeps to the right edge. */
+.recipe-design-section--lead .recipe-text-size__head .recipe-design-group__reset.is-idle {
+  display: none;
+}
 /* "For every theme": a quiet line over the sections every theme shares. */
 .recipe-design-every {
   display: flex;
