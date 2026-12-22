@@ -4699,8 +4699,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
         },
       ],
       priceNote: {
-        title: `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month`,
-        body: "Create and download as many cookbooks as you'd like with unlimited recipe imports and full cookbook customization. Canva offers free templates and paid design tools.",
+        title: "You can start your cookbook and preview it for free.",
+        body: `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month and includes unlimited recipe imports, cookbook customization and PDF downloads.`,
       },
     },
     faqHeading: "Questions about RecipePrinter and Canva cookbooks",
