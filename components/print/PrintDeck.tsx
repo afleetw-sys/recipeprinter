@@ -2,7 +2,7 @@
 
 import { contentsInlineEdit } from "@/lib/book/contentsHeading";
 import { heroCrop } from "@/lib/bookPhotos";
-import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { FontScale } from "@/lib/fontScale";
 import type { PhotoScale } from "@/lib/photoScale";
 import type {
@@ -59,6 +59,7 @@ import {
 } from "@/components/RecipeCardPrint";
 import { blankPageReason } from "@/lib/usePrintSheets";
 import type { NavItem, PageSheet, SheetSlot, usePrintSheets } from "@/lib/usePrintSheets";
+import { deckDraws, sampleSheets } from "@/lib/deckWindow";
 import {
   sectionHasArtPage,
   sectionDisplayTitle,
@@ -84,18 +85,6 @@ import type { CoverConfig, QueueItem, Section } from "@/types/recipe";
 
 type CoverSide = "front" | "back" | "dedication";
 
-/**
- * How many slides either side of the active one draw their real pages.
- *
- * The deck used to render every page of the book at full fidelity, always: a
- * 60-recipe cookbook mounted 65 `ScaledPage`s and 5,214 DOM nodes on load, and
- * every one of them was reconciled again on each page crossing. That cost is
- * O(book) in the one place a large book actually gets edited.
- *
- * Two is enough to cover the neighbours a scroll or an arrow key can reach
- * before the next render lands, so nothing is ever seen filling in.
- */
-const DECK_WINDOW = 2;
 
 /**
  * How far the pointer has to travel before a press counts as a drag across
@@ -554,6 +543,7 @@ export function PrintDeck(props: PrintDeckProps) {
     renderAllPages,
   } = props;
   const changeRecipeTipFor = useChangeRecipeTipFor(); // Change recipe stays out of More while its tip shows
+  const sample = useMemo(() => sampleSheets(sheets), [sheets]); // Drawn wherever you are, for Sizes (lib/deckWindow)
   useFollowOpenNote(props); // "+ Notes" on a full front opens on the back: turn to it
 
   // The deck element itself, for the page counter: the deck can be replaced
@@ -2032,8 +2022,8 @@ export function PrintDeck(props: PrintDeckProps) {
                       </div>
                     ) : null;
                   // Far from the reader, and not printing: hold the page's box
-                  // and draw nothing in it. See DECK_WINDOW.
-                  const drawn = renderAllPages || Math.abs(index - activeNavIndex) <= DECK_WINDOW;
+                  // and draw nothing in it. See lib/deckWindow.
+                  const drawn = renderAllPages || deckDraws(index, activeNavIndex, [spread.left, spread.right], sample);
                   const renderSide = (
                     sheetIndex: number | null,
                     role: "left" | "right" | "single",
@@ -2322,7 +2312,7 @@ export function PrintDeck(props: PrintDeckProps) {
                     // Being changed: the recipe's own page loads its
                     // replacement, which then lands in this same slot.
                     pendingSheet(replacingRecipe.item)
-                  ) : !(renderAllPages || Math.abs(index - activeNavIndex) <= DECK_WINDOW) ? (
+                  ) : !(renderAllPages || deckDraws(index, activeNavIndex, [navItem.sheetIndex], sample)) ? (
                     <PagePlaceholder
                       // The SAME box the real page occupies. A cookbook page is
                       // the preset's sheet (see `presetCardDims`), not the
