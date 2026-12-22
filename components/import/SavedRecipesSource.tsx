@@ -38,23 +38,6 @@ export interface SavedRecipesSourceConfig {
   /** Adds the copies. Free accounts may pick several here: they are
       previewed, and printing more than one is what asks for Pro. */
   onAdd: (items: QueueItem[]) => number | Promise<number>;
-  /** The new cookbook's welcome (components/CookbookWelcomeRecipes.tsx): the
-      recipes, and which are ticked, are the welcome's. A tick here is a pick
-      straight into the welcome's list below, with no Add of its own (Amelia,
-      2026-12-20). */
-  picks?: SavedRecipePicks;
-}
-
-/** Saved recipes picked by someone else's state: see `SavedRecipesSourceConfig.picks`. */
-export interface SavedRecipePicks {
-  rows: SavedRecipeRow[];
-  /** Already in the book: shown, never ticked. */
-  addedIds: Set<string>;
-  selectedIds: Set<string>;
-  onToggle: (id: string) => void;
-  /** Ticks every one of `ids`, or unticks them with `on` false. */
-  onToggleAll: (ids: string[], on: boolean) => void;
-  loading: boolean;
 }
 
 export const SavedRecipesContext = createContext<SavedRecipesSourceConfig | null>(null);
@@ -211,7 +194,6 @@ export function SavedRecipesSource({
   locked = false,
   singleSelect = false,
   onLockedTap,
-  picks,
 }: {
   /** Null signed out: the list is this browser's own imports. */
   uid: string | null;
@@ -226,20 +208,12 @@ export function SavedRecipesSource({
   locked?: boolean;
   singleSelect?: boolean;
   onLockedTap?: () => void;
-  /** The welcome's picks (`SavedRecipesSourceConfig.picks`): its rows and
-      ticks, and no Add. */
-  picks?: SavedRecipePicks;
 }) {
-  const own = useSavedRecipeRows({ uid, currentProjectId, items, enabled: !picks });
-  const rows = picks?.rows ?? own.rows;
-  const addedIds = picks?.addedIds ?? own.addedIds;
-  const loadError = picks ? null : own.error;
-  const loading = picks ? picks.loading : own.loading;
+  const { rows, addedIds, error: loadError, loading } = useSavedRecipeRows({ uid, currentProjectId, items });
   const [commitError, setError] = useState<string | null>(null);
   const error = commitError ?? loadError;
   const [queryText, setQueryText] = useState("");
-  const [ownSelectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const selectedIds = picks?.selectedIds ?? ownSelectedIds;
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [committing, setCommitting] = useState(false);
 
   const visibleRows = useMemo(() => filterImportSummaries(rows, queryText), [rows, queryText]);
@@ -283,10 +257,6 @@ export function SavedRecipesSource({
       allSelectableSelected={allVisibleSelected}
       onToggle={(row) => {
         if (addedIds.has(row.queueId)) return;
-        if (picks) {
-          picks.onToggle(row.queueId);
-          return;
-        }
         if (locked) {
           onLockedTap?.();
           return;
@@ -296,10 +266,6 @@ export function SavedRecipesSource({
         );
       }}
       onToggleAll={() => {
-        if (picks) {
-          picks.onToggleAll(selectableQueueIds(visibleRows, addedIds), !allVisibleSelected);
-          return;
-        }
         if (locked) return;
         if (allVisibleSelected) {
           const visible = new Set(visibleRows.map((row) => row.queueId));
@@ -310,7 +276,7 @@ export function SavedRecipesSource({
       }}
       onCommit={() => void handleCommit()}
       commitLabel={commitLabel}
-      hideCommit={Boolean(commitRef || picks)}
+      hideCommit={Boolean(commitRef)}
       onUpgrade={onLockedTap}
       locked={locked}
       singleSelect={singleSelect}

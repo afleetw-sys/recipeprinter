@@ -18,6 +18,9 @@ export function useAddDialogState() {
   const [addDialogFrom, setAddDialogFrom] = useState<"new" | "book">("new");
   /** The Add dialog is open for Swap recipe (its title, and its library picks one). */
   const [swapDialogOpen, setSwapDialogOpen] = useState(false);
+  /** The Add dialog is open as the new cookbook welcome's last step
+      (features/cookbook/CookbookWelcomePane): "Step 3 of 3" over its title. */
+  const [addDialogWelcome, setAddDialogWelcome] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const addMenuRef = useRef<HTMLDivElement | null>(null);
   return {
@@ -27,6 +30,8 @@ export function useAddDialogState() {
     setAddDialogFrom,
     swapDialogOpen,
     setSwapDialogOpen,
+    addDialogWelcome,
+    setAddDialogWelcome,
     addMenuOpen,
     setAddMenuOpen,
     addMenuRef,
@@ -37,7 +42,7 @@ export function useAddDialogState() {
 export function usePageDialogsState() {
   const [showDonateDialog, setShowDonateDialog] = useState(false);
   const [showCookbookOfferDialog, setShowCookbookOfferDialog] = useState(false);
-  /** The welcome's last step opens on this app's export (see the page's
+  /** The welcome's last step, the Add dialog, opens on this app's export (see the page's
       `arrivalAddSource`); null for the usual import tabs. Set with each new
       book's welcome. */
   const [welcomeAddSource, setWelcomeAddSource] = useState<"paprika" | null>(null);

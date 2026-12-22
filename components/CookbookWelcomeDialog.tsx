@@ -9,7 +9,6 @@ import type { CoverConfig } from "@/types/recipe";
 import { useVisitorPrices } from "@/lib/visitorCurrency";
 import { track } from "@/lib/analytics";
 import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
-import { useWelcomeRecipes, type WelcomeRecipesConfig, type WelcomeRecipesOutcome } from "@/components/CookbookWelcomeRecipes";
 
 interface TourStep {
   title: string;
@@ -48,9 +47,16 @@ const TOUR_STEPS: readonly TourStep[] = [
     image: { name: "chapters" },
   },
 ];
-/** The last step is the cook's recipes (components/CookbookWelcomeRecipes),
-    with no picture: the list and the import panel get the whole panel. */
+/**
+ * The last step is the Add dialog itself, with "Step 3 of 3" and this title
+ * over it (Amelia, 2026-12-22): the same dialog, doing what it always does,
+ * rather than a recipe step of its own with its own list of what was added.
+ * Next on the step before closes the welcome and opens it
+ * (features/cookbook/CookbookWelcomePane, features/add/AddRecipePane).
+ */
 const STEP_COUNT = TOUR_STEPS.length + 1;
+export const WELCOME_ADD_STEP = { at: STEP_COUNT, of: STEP_COUNT } as const;
+export const WELCOME_ADD_TITLE = "Let's add your recipes";
 /**
  * Where the price goes. It sat on the last step, the Studio pitch, which is
  * now the recipe step. It comes before it rather than after or beside it: a
@@ -97,7 +103,8 @@ function TourPicture({ name, first }: { name: string; first: boolean }) {
   );
 }
 
-const LAST = STEP_COUNT - 1;
+/** The last step in this dialog; Next on it goes to the Add dialog. */
+const LAST = TOUR_STEPS.length - 1;
 // A swipe has to travel this far sideways (and more sideways than down) to
 // turn the page, so a tap or a scroll never does.
 const SWIPE_PX = 48;
@@ -109,73 +116,51 @@ type StepVia = "next" | "back" | "swipe" | "key";
  * computer the picture fills the left and the words sit on the right; on a
  * phone it is a bottom sheet with the picture across its top, and the cook
  * swipes or taps Next. Escape and the X close it; there is no Skip (Amelia,
- * 2026-11-17). The last step has no picture: it is the cook's recipes, to
- * choose or import, across the whole panel.
+ * 2026-11-17). Its last step is the Add dialog (`WELCOME_ADD_STEP`).
  */
 export function CookbookWelcomeDialog({
   open,
-  suspended = false,
   price,
   partner = false,
   studio,
-  recipes,
-  onDone,
+  onAddRecipes,
   onClose,
 }: {
   open: boolean;
-  /** Stepped aside for a dialog an import on the last step opened (a link
-      that found several recipes, the upgrade dialog): hidden, but where it
-      was, and back when that closes. */
-  suspended?: boolean;
   cover?: CoverConfig;
   price: string;
   /** A partner's books are free: no price on the price step. */
   partner?: boolean;
   /** Which price step this book gets. */
   studio?: StudioWelcome;
-  /** The book and the ways into it, for the last step. */
-  recipes?: WelcomeRecipesConfig;
-  /** The last step was answered: recipes added, imported, or not yet. */
-  onDone?: (outcome: WelcomeRecipesOutcome) => void;
-  /** Dismiss and stay in the book: the X, Escape and the backdrop. With the
-      last step's version, when the cook had reached it. */
-  onClose: (recipeStep?: "pick" | "import") => void;
+  /** Next past the tour: close it and open the Add dialog as the last step. */
+  onAddRecipes: (via: "next" | "swipe" | "key") => void;
+  /** Dismiss and stay in the book: the X, Escape and the backdrop. */
+  onClose: () => void;
 }) {
   const { label: local } = useVisitorPrices();
   const [step, setStep] = useState(0);
-  const [arrivedVia, setArrivedVia] = useState<"next" | "swipe" | "key">("next");
   const swipeFrom = useRef<{ x: number; y: number } | null>(null);
-  const atEnd = step === LAST;
-  const welcomeRecipes = useWelcomeRecipes({
-    config: recipes,
-    active: open,
-    shown: open && !suspended && atEnd,
-    shownVia: arrivedVia,
-    onDone: (outcome) => onDone?.(outcome),
-  });
 
-  // Every opening starts at the beginning. Stepping aside for another
-  // dialog and coming back is not an opening.
+  // Every opening starts at the beginning.
   useEffect(() => {
     if (open) setStep(0);
   }, [open]);
 
   const go = (to: number, via: StepVia) => {
+    if (to > LAST && via !== "back") {
+      onAddRecipes(via);
+      return;
+    }
     const next = Math.max(0, Math.min(LAST, to));
     if (next === step) return;
     setStep(next);
-    // The last step is counted once its version is known (useWelcomeRecipes).
-    if (next === LAST && via !== "back") {
-      setArrivedVia(via);
-      return;
-    }
     track("cookbook_tour_step", { step: next + 1, via });
   };
 
-  // Arrow keys turn the page, but not on the last step, where they move
-  // through a list or a field, and never out of a field.
+  // Arrow keys turn the page, never out of a field.
   useEffect(() => {
-    if (!open || suspended || atEnd) return;
+    if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) return;
       if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]")) return;
@@ -187,9 +172,7 @@ export function CookbookWelcomeDialog({
   });
 
   const onPointerDown = (event: ReactPointerEvent) => {
-    // The last step scrolls a list and takes typing: a drag there is not a
-    // page turn.
-    if (event.pointerType === "mouse" || atEnd) return;
+    if (event.pointerType === "mouse") return;
     swipeFrom.current = { x: event.clientX, y: event.clientY };
   };
   const onPointerUp = (event: ReactPointerEvent) => {
@@ -202,7 +185,7 @@ export function CookbookWelcomeDialog({
     go(step + (dx < 0 ? 1 : -1), "swipe");
   };
 
-  const close = () => onClose(welcomeRecipes.version ?? undefined);
+  const close = () => onClose();
 
   const studioMode = studio?.mode ?? "pitch";
   const studioMonthly = local(STUDIO_PRICE_FALLBACKS.monthly);
@@ -242,32 +225,31 @@ export function CookbookWelcomeDialog({
   }
 
   function renderWords(at: number) {
-    const words = at === LAST ? welcomeRecipes.renderWords() : TOUR_STEPS[at]!;
+    const words = TOUR_STEPS[at]!;
     return (
       <>
         <p className="cookbook-tour__count">
           Step {at + 1} of {STEP_COUNT}
         </p>
         <h2 id="cookbook-tour-title">{words.title}</h2>
-        {words.body && <p className="cookbook-tour__body">{words.body}</p>}
+        <p className="cookbook-tour__body">{words.body}</p>
         {at === PRICE_STEP && renderPrice()}
-        {at === LAST && welcomeRecipes.renderBody()}
       </>
     );
   }
 
   return (
     <Dialog
-      open={open && !suspended}
+      open={open}
       onClose={close}
       labelledBy="cookbook-tour-title"
       className="cookbook-tour no-print"
       backdropClassName="cookbook-tour__backdrop"
-      panelClassName={`cookbook-tour__panel mobile-sheet-panel${atEnd ? " cookbook-tour__panel--recipes" : ""}`}
+      panelClassName="cookbook-tour__panel mobile-sheet-panel"
       portal
     >
       <div
-        className={`cookbook-tour__stage${atEnd ? " cookbook-tour__stage--recipes" : ""}`}
+        className="cookbook-tour__stage"
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
         onPointerCancel={() => {
@@ -275,18 +257,15 @@ export function CookbookWelcomeDialog({
         }}
       >
         {/* On a phone the X sits over the top of the picture; the one beside
-            the progress bar is the computer's, and the phone's on the last
-            step, which has no picture. */}
-        {!atEnd && (
-          <button
-            type="button"
-            className="cookbook-tour__close cookbook-tour__close--over icon-close-btn"
-            aria-label="Close"
-            onClick={close}
-          >
-            <XIcon size={ICON_SIZE.md} />
-          </button>
-        )}
+            the progress bar is the computer's. */}
+        <button
+          type="button"
+          className="cookbook-tour__close cookbook-tour__close--over icon-close-btn"
+          aria-label="Close"
+          onClick={close}
+        >
+          <XIcon size={ICON_SIZE.md} />
+        </button>
         <div className="cookbook-tour__pictures" aria-hidden>
           {TOUR_STEPS.map((item, index) => (
             <div key={item.image.name} data-picture={item.image.name} className={`cookbook-tour__picture${index === step ? " is-active" : ""}`}>
@@ -306,7 +285,7 @@ export function CookbookWelcomeDialog({
 
           {/* Keyed by step so each one's words fade in fresh. Each step is
               its own height (Amelia, 2026-12-12). */}
-          <div key={step} className="cookbook-tour__words" aria-live={atEnd ? undefined : "polite"}>
+          <div key={step} className="cookbook-tour__words" aria-live="polite">
             {renderWords(step)}
           </div>
 
@@ -317,14 +296,10 @@ export function CookbookWelcomeDialog({
                 Back
               </button>
             )}
-            {atEnd ? (
-              welcomeRecipes.renderActions()
-            ) : (
-              <button type="button" className="btn btn-primary cookbook-tour__next" onClick={() => go(step + 1, "next")}>
-                Next
-                <ChevronRightIcon size={ICON_SIZE.md} />
-              </button>
-            )}
+            <button type="button" className="btn btn-primary cookbook-tour__next" onClick={() => go(step + 1, "next")}>
+              Next
+              <ChevronRightIcon size={ICON_SIZE.md} />
+            </button>
           </div>
         </div>
       </div>

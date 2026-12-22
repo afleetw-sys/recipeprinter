@@ -12433,6 +12433,17 @@ img[data-photo-zoom] {
    from the form rather than a raised card. */
 /* "Add recipes to [chapter ▾]": the title and the chapter picker on one
    line, the picker dropping under the words when a phone runs out of room. */
+/* The new cookbook welcome's last step: "Step 3 of 3" over the title, as
+   the welcome's own steps have it (.cookbook-tour__count). */
+.recipe-add-dialog__heading {
+  min-width: 0;
+}
+.recipe-add-dialog__step {
+  margin: 0 0 6px;
+  color: var(--cp-ink-soft);
+  font-size: var(--cp-fs-small);
+  font-weight: 700;
+}
 .recipe-add-dialog__title {
   display: flex;
   flex-wrap: wrap;

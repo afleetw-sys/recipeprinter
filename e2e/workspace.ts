@@ -49,42 +49,34 @@ export async function closeCookbookWalkthrough(page: Page): Promise<void> {
   await expect(tour).toHaveCount(0);
 }
 
-/** Next through a new cookbook's welcome to its last step, the recipes. */
-export async function reachWelcomeRecipeStep(page: Page): Promise<Locator> {
+/**
+ * Next through a new cookbook's welcome to its last step, the Add dialog with
+ * "Step 3 of 3" over it. Returns the Add dialog.
+ */
+export async function reachWelcomeAddStep(page: Page): Promise<Locator> {
   const tour = page.locator(".cookbook-tour");
   await expect(tour).toBeVisible();
-  for (let i = 0; i < 3 && (await page.locator(".cookbook-tour__next").isVisible()); i++) {
+  for (let i = 0; i < 3 && (await tour.count()) > 0; i++) {
     await page.locator(".cookbook-tour__next").click();
   }
-  await expect(tour.getByText("Step 3 of 3")).toBeVisible();
-  return tour;
+  await expect(tour).toHaveCount(0);
+  const add = page.locator(".recipe-add-dialog");
+  await expect(add.getByText("Step 3 of 3")).toBeVisible();
+  return add;
 }
 
 /**
  * A new cookbook's first recipe, from one link, as a cook adds it: the
- * welcome ends on "Let's add your recipes", which imports right there. A cook
- * with saved recipes finds none of them picked (they're picked from Apps), and
- * any that are get cleared, so the book starts with the link alone. Leaves the book open with
- * the recipe in it, or on its way.
+ * welcome ends in the Add dialog, which adds it the way it always does.
+ * Leaves the book open with the recipe in it, or on its way.
  */
 export async function addFirstRecipe(page: Page, link: string = LINK): Promise<void> {
-  const tour = await reachWelcomeRecipeStep(page);
-  const field = tour.getByPlaceholder("Paste a recipe link");
+  const add = await reachWelcomeAddStep(page);
+  const field = add.getByPlaceholder("Paste a recipe link");
   await expect(field).toBeVisible();
-  await expect(tour.getByText("Finding your recipes…")).toHaveCount(0, { timeout: 15_000 });
-  const summary = tour.locator(".cookbook-tour__picked-head");
-  if (await summary.isVisible()) {
-    await summary.click();
-    await tour.getByRole("button", { name: "Clear selection" }).click();
-    // Only picked recipes are listed, so with none picked the list and its
-    // summary are gone (Amelia, 2026-12-20).
-    await expect(summary).toHaveCount(0);
-  }
   await field.fill(link);
   await field.press("Enter");
-  await expect(tour.locator(".cookbook-tour__added")).toContainText("added", { timeout: 30_000 });
-  await tour.getByRole("button", { name: "Create cookbook" }).click();
-  await expect(tour).toHaveCount(0);
+  await expect(add).toHaveCount(0);
 }
 
 /** Signs in, starts a cookbook from one link, and returns the project's id once it is on the account with that recipe. */
