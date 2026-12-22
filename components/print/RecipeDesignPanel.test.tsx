@@ -15,9 +15,14 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 type Props = ComponentProps<typeof PrintConfigPanel>;
+
+let books = 0;
 
 function renderPanel(overrides: Partial<Props> = {}) {
   const props: Props = {
@@ -65,6 +70,7 @@ function renderPanel(overrides: Partial<Props> = {}) {
     setToastMessage: vi.fn(),
     hasPrintSettingsFields: false,
     cardSettingsFields: null,
+    bookKey: `book-${++books}`,
     ...overrides,
   };
   render(<PrintConfigPanel {...props} />);
@@ -173,6 +179,34 @@ describe("Recipe design panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to recipe design" }));
     expect(document.querySelectorAll(".recipe-template-option")).toHaveLength(0);
     expect(screen.getByText("Document")).toBeTruthy();
+  });
+
+  it("offers the themes first once per book, not on every reload", () => {
+    const untouched = {
+      template: "document",
+      designResets: { layoutCustomized: false, appearanceCustomized: false, resetLayout: vi.fn(), resetAppearance: vi.fn() },
+    } as const;
+    const libraryShown = () => document.querySelectorAll(".recipe-template-option").length > 0;
+
+    // Until the book is known, the design: no library flashing up on a reload.
+    renderPanel({ ...untouched, bookKey: null });
+    expect(libraryShown()).toBe(false);
+    cleanup();
+
+    renderPanel({ ...untouched, bookKey: "pea-soup-book" });
+    expect(libraryShown()).toBe(true);
+    cleanup();
+
+    // A reload, nothing picked: the design, not the library again.
+    renderPanel({ ...untouched, bookKey: "pea-soup-book" });
+    expect(libraryShown()).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Change theme" }));
+    expect(libraryShown()).toBe(true);
+    cleanup();
+
+    // Another new book still starts on the themes.
+    renderPanel({ ...untouched, bookKey: "cake-book" });
+    expect(libraryShown()).toBe(true);
   });
 
   it("opens on the design once the starting theme has been changed", () => {

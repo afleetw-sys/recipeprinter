@@ -144,6 +144,7 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
         setToastMessage={setToastMessage}
         hasPrintSettingsFields={hasPrintSettingsFields}
         cardSettingsFields={renderPrintSettingsFields()}
+        bookKey={projectMeta.hydrated ? (projectMeta.meta.projectId ?? "unsaved") : null}
         websitePhotosField={websitePhotosField}
       />
     </>

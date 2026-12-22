@@ -2,7 +2,7 @@
 
 import type { AutoLayoutOutcome, RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import type { Access } from "@/lib/access/plans";
-import { useEffect, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
+import { useEffect, useMemo, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
 import { ChevronLeftIcon, ICON_SIZE, XIcon } from "@/components/icons";
 import { TemplateThumbnail } from "@/components/print/TemplateThumbnail";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
@@ -22,6 +22,7 @@ import type { AccentColor, SupperUtensil } from "@/lib/themeAccent";
 import type { FontRole, ThemeFont } from "@/lib/themeFonts";
 import type { PageLooks } from "@/lib/pageLooks";
 import { BookDesignerIntro } from "@/components/print/BookDesigner";
+import { noteThemeLibraryOffered, wasThemeLibraryOffered } from "@/lib/themeLibraryOffer";
 
 interface PrintConfigPanelProps {
   configPanelRef: RefObject<HTMLElement | null>;
@@ -107,6 +108,9 @@ interface PrintConfigPanelProps {
   /** Cut lines / two-sided, pre-rendered by the page (`renderPrintSettingsFields`)
       so this panel doesn't need its own copy of which fields apply when. */
   cardSettingsFields: ReactNode;
+  /** Which book this is, once known (null while the page is still loading
+      it): the themes are offered first once per book (lib/themeLibraryOffer). */
+  bookKey: string | null;
   /** See `PrintSetupControls.websitePhotosField`. */
   websitePhotosField?: ReactNode;
 }
@@ -183,6 +187,7 @@ export function PrintConfigPanel({
   hasPrintSettingsFields,
   cardSettingsFields,
   websitePhotosField,
+  bookKey,
 }: PrintConfigPanelProps) {
   // Which tab shows, kept as the cook left it while they work. A book opens
   // on Appearance: the first thing a new book asks is how it should look.
@@ -196,10 +201,17 @@ export function PrintConfigPanel({
   const [themeSettled, setThemeSettled] = useState(false);
   // A book still on the theme it started with, untouched, hasn't chosen one:
   // it opens on the library, so the first thing offered is the themes, not
-  // the fine settings of a default. No stored flag: a saved theme, or any
-  // change to Document's look, says the choice was made.
-  const themeUnchosen = template === DEFAULT_RECIPE_PRINT_TEMPLATE && !designResets.appearanceCustomized && !themeSettled;
+  // the fine settings of a default. A saved theme, or any change to
+  // Document's look, says the choice was made; and the library is offered
+  // once per book, so a reload doesn't open it again. Until the book is known
+  // it opens on the design, so a reload never flashes the library first.
+  const offeredBefore = useMemo(() => bookKey === null || wasThemeLibraryOffered(bookKey), [bookKey]);
+  const themeUnchosen =
+    !offeredBefore && template === DEFAULT_RECIPE_PRINT_TEMPLATE && !designResets.appearanceCustomized && !themeSettled;
   const choosingTheme = libraryOpen ?? themeUnchosen;
+  useEffect(() => {
+    if (bookKey !== null && themeUnchosen) noteThemeLibraryOffered(bookKey);
+  }, [bookKey, themeUnchosen]);
   const setChoosingTheme = (open: boolean) => {
     setLibraryOpen(open);
     if (!open) setThemeSettled(true);
