@@ -16,9 +16,11 @@ import type { RecipePrintTemplate } from "@/types/recipe";
  * What a cook has customized about one theme: its text size, photo size,
  * accent color, ingredients stacked or not, fonts, and for a theme whose art takes
  * turns by recipe, one piece for every recipe instead (Poster's band color, Supper's utensil).
- * Each theme keeps its own. Changing Bistro's text size leaves Garden's alone,
- * and switching back to Bistro brings Bistro's back, so trying themes never
- * costs a cook what they set up in one.
+ * Each theme keeps its own record. Its appearance (colors, fonts, background)
+ * stays with it, so switching back to Bistro brings Bistro's back. Its layout
+ * (sizes, Auto / Side by side / Stacked) is the book's and follows the cook to
+ * the next theme (`carryLayout`, below), so trying themes never costs a cook
+ * what they set up in one.
  *
  * Only how a theme LOOKS lives here. What the book holds and how it prints
  * (photos None / In page / Full page, the recipe link, size, cut lines) are
@@ -204,4 +206,80 @@ export function normalizeThemeLooks(stored: unknown, legacy: { fontScale?: unkno
   if (fontScale === DEFAULT_FONT_SCALE) return {};
   const look = { fontScale, photoScale: legacyPhotoScale(fontScale) };
   return RECIPE_PRINT_TEMPLATE_OPTIONS.reduce<ThemeLooks>((looks, option) => withLook(looks, option.id, look), {});
+}
+
+/**
+ * Recipe design (2026-12-21): a theme's look is two kinds of choice.
+ *
+ * - **Appearance** is the theme's own: its accent, Poster's band, Supper's
+ *   utensil, the background color and the fonts. Each theme keeps its own, so
+ *   switching away and back brings them back.
+ * - **Layout** is how the cook has formatted the recipes: the sizes (text,
+ *   photo, art) and Auto / Side by side / Stacked. It is the book's. A theme
+ *   switch carries it to the new theme (`carryLayout`), so trying a theme
+ *   never undoes how the recipes were set out.
+ *
+ * Both still live in the same per-theme record (`ThemeLooks`), in the same
+ * keys and shapes as before: a carried layout is written into the new theme's
+ * look at the moment of the switch. Nothing stored changes shape, every
+ * renderer keeps reading `lookFor`, and a release from before this reads the
+ * book exactly as it looks now.
+ */
+export const LAYOUT_LOOK_KEYS = ["fontScale", "photoScale", "artScale", "stacked", "sideBySide"] as const;
+export const APPEARANCE_LOOK_KEYS = ["accent", "posterColor", "utensil", "background", "titleFont", "textFont"] as const;
+
+export type LookLayout = Pick<ResolvedThemeLook, (typeof LAYOUT_LOOK_KEYS)[number]>;
+export type LookAppearance = Pick<ResolvedThemeLook, (typeof APPEARANCE_LOOK_KEYS)[number]>;
+
+export function layoutOfLook(look: ResolvedThemeLook): LookLayout {
+  return {
+    fontScale: look.fontScale,
+    photoScale: look.photoScale,
+    artScale: look.artScale,
+    stacked: look.stacked,
+    sideBySide: look.sideBySide,
+  };
+}
+
+const DEFAULT_LAYOUT: LookLayout = layoutOfLook(DEFAULT_THEME_LOOK);
+const DEFAULT_APPEARANCE: LookAppearance = {
+  accent: null,
+  posterColor: null,
+  utensil: null,
+  background: null,
+  titleFont: null,
+  textFont: null,
+};
+
+/**
+ * `looks` after switching from one theme to another: the new theme keeps its
+ * own appearance and takes the layout the cook had. The old theme keeps
+ * everything it had. Art size only travels between themes that have art to
+ * size; from a theme without, the new theme keeps its own.
+ */
+export function carryLayout(looks: ThemeLooks, from: RecipePrintTemplate, to: RecipePrintTemplate): ThemeLooks {
+  if (from === to) return looks;
+  const layout = layoutOfLook(lookFor(looks, from));
+  if (!hasSizeableArt(from)) layout.artScale = lookFor(looks, to).artScale;
+  return withLook(looks, to, layout);
+}
+
+/** This theme's layout back to how the theme ships; its appearance stays. */
+export function withoutLayout(looks: ThemeLooks, template: RecipePrintTemplate): ThemeLooks {
+  return withLook(looks, template, DEFAULT_LAYOUT);
+}
+
+/** This theme's appearance back to how the theme ships; the layout stays. */
+export function withoutAppearance(looks: ThemeLooks, template: RecipePrintTemplate): ThemeLooks {
+  return withLook(looks, template, DEFAULT_APPEARANCE);
+}
+
+/** Whether the layout differs from the default, so Reset layout has something to undo. */
+export function isLayoutCustomized(look: ResolvedThemeLook): boolean {
+  return LAYOUT_LOOK_KEYS.some((key) => look[key] !== DEFAULT_LAYOUT[key]);
+}
+
+/** Whether the theme's appearance differs from how it ships. */
+export function isAppearanceCustomized(look: ResolvedThemeLook): boolean {
+  return APPEARANCE_LOOK_KEYS.some((key) => look[key] !== DEFAULT_APPEARANCE[key]);
 }

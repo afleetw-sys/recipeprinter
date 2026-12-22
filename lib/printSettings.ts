@@ -119,8 +119,11 @@ export function initialPrintCardSize(value: string | null): PrintCardSize {
   return isPrintCardSize(value) ? value : "letter";
 }
 
+/** The theme a project starts on. */
+export const DEFAULT_RECIPE_PRINT_TEMPLATE: RecipePrintTemplate = "document";
+
 export function initialRecipePrintTemplate(value: string | null): RecipePrintTemplate {
-  return isRecipePrintTemplate(value) ? value : "document";
+  return isRecipePrintTemplate(value) ? value : DEFAULT_RECIPE_PRINT_TEMPLATE;
 }
 
 interface PrintSettingsState {

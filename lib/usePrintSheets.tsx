@@ -1,6 +1,7 @@
 "use client";
 
 import { isBookPage } from "@/lib/bookPages";
+import { recipeLayout } from "@/lib/recipeLayoutChoice";
 import type { BookPageContent } from "@/types/recipe";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePromoCredit } from "@/lib/promoCredit";
@@ -567,6 +568,12 @@ interface UsePrintSheetsOptions {
  * section, which is also the right behavior for a book with chapters), then
  * concatenated with divider/cover sheets spliced in at the boundaries.
  */
+/** A layout's part of a measurement key: a stacked recipe is a different
+    arrangement on the same card. */
+function layoutKey(layout: { stacked?: boolean; sideBySide?: boolean }): string {
+  return layout.stacked ? "s" : layout.sideBySide ? "b" : "a";
+}
+
 export function usePrintSheets({
   sections: sectionsProp,
   items,
@@ -650,6 +657,12 @@ export function usePrintSheets({
       cookbookLayouts && (itemPlacements?.[id]?.photoAbove ?? photoAbove),
     [cookbookLayouts, itemPlacements, photoAbove],
   );
+  // Each recipe's Ingredients and steps layout: its own when it has one
+  // (cards and cookbooks alike), the book's otherwise (lib/recipeLayoutChoice).
+  const layoutFor = useCallback(
+    (id: string) => recipeLayout({ stacked, sideBySide }, itemPlacements?.[id]),
+    [stacked, sideBySide, itemPlacements],
+  );
 
   // ── Measured faces (real rendered heights) ───────────────────────────────
   // `getRecipeFaces` is a text-length budget guess, not a measurement of the
@@ -675,8 +688,8 @@ export function usePrintSheets({
   // arrangement on the same card, and other fonts are other line breaks.
   const stylesKeyFor = useCallback(
     (id: string) =>
-      `${pageStylesKey(pageElements(pageLooks, recipePageAddress(id)))}::${stacked ? "s" : sideBySide ? "b" : "a"}::${fontsKey(titleFont, textFont)}${photoAboveFor(id) ? "::above" : ""}${artScale === DEFAULT_ART_SCALE ? "" : `::art${artScale}`}`,
-    [pageLooks, stacked, sideBySide, titleFont, textFont, photoAboveFor, artScale],
+      `${pageStylesKey(pageElements(pageLooks, recipePageAddress(id)))}::${layoutKey(layoutFor(id))}::${fontsKey(titleFont, textFont)}${photoAboveFor(id) ? "::above" : ""}${artScale === DEFAULT_ART_SCALE ? "" : `::art${artScale}`}`,
+    [pageLooks, layoutFor, titleFont, textFont, photoAboveFor, artScale],
   );
   const budgetScaleFor = useCallback(
     (id: string) => recipeBudgetScale(fontScale, recipeTextSizes(pageLooks, id, fontScale)),
@@ -808,12 +821,12 @@ export function usePrintSheets({
           showSourceUrl: linkOnFor(id),
           template,
           fontScale: budgetScaleFor(id),
-          forceStacked: stacked,
-          sideBySide,
+          forceStacked: layoutFor(id).stacked,
+          sideBySide: layoutFor(id).sideBySide,
           tail: tailFor(recipe),
         });
       }),
-    [measuredRecipeItems, measuredFacesFor, measuredFaces, faceKeyFor, linkOnFor, template, budgetScaleFor, stacked, sideBySide, tailFor],
+    [measuredRecipeItems, measuredFacesFor, measuredFaces, faceKeyFor, linkOnFor, template, budgetScaleFor, layoutFor, tailFor],
   );
   // A bound cookbook never uses the front/back "flip" model: a recipe's overflow
   // continues on the NEXT page (a new leaf), not the back of the same sheet.
@@ -906,8 +919,8 @@ export function usePrintSheets({
             showSourceUrl: linkOnFor(item.id),
             template,
             fontScale: budgetScaleFor(item.id),
-            forceStacked: stacked,
-            sideBySide,
+            forceStacked: layoutFor(item.id).stacked,
+            sideBySide: layoutFor(item.id).sideBySide,
             tail: tailFor(recipe),
           }).pages;
         queue.push({
@@ -1002,8 +1015,8 @@ export function usePrintSheets({
           showSourceUrl: linkOnFor(item.id),
           template,
           fontScale: budgetScaleFor(item.id),
-          forceStacked: stacked,
-          sideBySide,
+          forceStacked: layoutFor(item.id).stacked,
+          sideBySide: layoutFor(item.id).sideBySide,
           tail: tailFor(item.recipe),
         }).pages
       );
@@ -1365,7 +1378,7 @@ export function usePrintSheets({
     if (cookbookLayouts) closeSpreadGaps(out);
 
     return out;
-  }, [layoutSettled, sections, allItems, cover, backCover, dedication, tableOfContents, bookTitle, cardSize, continueOnBack, photoOnFor, linkOnFor, photoStyle, template, measuredFacesFor, cookbookMode, cookbookLayouts, cookbookResolution, itemPlacements, bookPreset, ownPhotosOnly, fontScale, pageLooks, budgetScaleFor, stacked, sideBySide, tailFor, photoAboveFor]);
+  }, [layoutSettled, sections, allItems, cover, backCover, dedication, tableOfContents, bookTitle, cardSize, continueOnBack, photoOnFor, linkOnFor, photoStyle, template, measuredFacesFor, cookbookMode, cookbookLayouts, cookbookResolution, itemPlacements, bookPreset, ownPhotosOnly, fontScale, pageLooks, budgetScaleFor, layoutFor, tailFor, photoAboveFor]);
 
   // What the rail and deck actually browse: one face per item, in physical
   // sheet order, except that a recipe's own faces (front + any continuations)
@@ -1572,8 +1585,8 @@ export function usePrintSheets({
             cardVars={cardVars}
             fontScale={fontScale}
             budgetScale={budgetScaleFor(id)}
-            forceStacked={stacked}
-            sideBySide={sideBySide}
+            forceStacked={layoutFor(id).stacked}
+            sideBySide={layoutFor(id).sideBySide}
             tail={tailFor(recipe)}
             floorScale={recipeFloorScale(fontScale, recipeTextSizes(pageLooks, id, fontScale))}
             photoScale={photoScale}

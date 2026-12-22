@@ -43,6 +43,10 @@ export interface PageField {
   label: string;
   value: string;
   multiline?: boolean;
+  /** Shown but not editable: a word switched off, say. */
+  disabled?: boolean;
+  /** Shown while empty: what the page prints without words of its own. */
+  placeholder?: string;
   onCommit: (value: string) => void;
   /** The Studio tool these words belong to: a locked field asks on focus
       (components/print/StudioFieldGate.tsx). */
@@ -217,7 +221,7 @@ function ChapterPicker({ chapter, what }: { chapter: ChapterChoice; what?: strin
  * that for the same reason. A change made on the page comes back in here once
  * this field is not the one being typed in.
  */
-function PageTextField({ field }: { field: PageField }) {
+export function PageTextField({ field }: { field: PageField }) {
   const [draft, setDraft] = useState(field.value);
   const focused = useRef(false);
   const timer = useRef<number | undefined>(undefined);
@@ -245,6 +249,8 @@ function PageTextField({ field }: { field: PageField }) {
     id: `page-field-${field.id}`,
     className: "field field--compact recipe-page-fields__input",
     value: draft,
+    placeholder: field.placeholder,
+    disabled: field.disabled,
     onFocus: (event: FocusEvent<HTMLElement>) => {
       if (!lockedFocus(event)) return;
       focused.current = true;
@@ -301,7 +307,7 @@ function PageToggleRow({ toggle }: { toggle: PageToggle }) {
  * Built from the same parts as the recipe photo tiles' previews, so every
  * picture in the panel is drawn the same way.
  */
-function LookPreview({ kind }: { kind: LookPreviewKind }) {
+export function LookPreview({ kind }: { kind: LookPreviewKind }) {
   const lines = (
     <>
       <span className="recipe-photo-preview__line" />

@@ -193,6 +193,8 @@ describe("a saved book reopens with every part it was saved with", () => {
     uploadedPhotos: ["https://example.com/upload.jpg"],
     pageLooks: { cover: { elements: { "cover-title": { textSize: 1.2 } } } },
     fieldSwitches: { contributor: true, time: false },
+    recipeHeadings: { stepsHeading: "Method" },
+    printedWords: { onBack: "over", continued: "", servings: "Makes" },
     tableOfContents: true,
     tocKicker: "In this book",
     tocTitle: "Inside",

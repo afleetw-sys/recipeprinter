@@ -122,7 +122,9 @@ test("a phone offers a page's own settings only when the desktop panel does", as
   await page.goto("/print");
   await closeCookbookWalkthrough(page);
   await expect(page.locator(".recipe-config-panel").filter({ visible: true })).toBeVisible();
-  const desktopHasPageTab = (await page.locator(".recipe-config-panel__tabs").filter({ visible: true }).count()) > 0;
+  // A Page tab, not any tab bar: Recipe design's Appearance / Layout aren't one.
+  const desktopHasPageTab =
+    (await page.locator(".recipe-config-panel__tabs").getByRole("button", { name: "Page", exact: true }).filter({ visible: true }).count()) > 0;
 
   await page.setViewportSize({ width: 390, height: 800 });
   const tiles = page.locator('.recipe-mobile-toolbar__btn[aria-haspopup="dialog"]').filter({ visible: true });
@@ -138,14 +140,14 @@ test("a phone offers a page's own settings only when the desktop panel does", as
 });
 
 /**
- * A phone sets text size in one place, Customize theme, as a desktop does.
+ * A phone sets text size in one place, Recipe design's Customize, as a desktop does.
  * When text size moved under Customize the phone kept its own Text size tile
  * on recipe cards, and a cookbook's Every recipe sheet kept a slider too, so
  * there were two. Every tile on the bar is tapped, for cards and for a book.
  *
  * Books opened from session storage: no import, nothing billed.
  */
-test("a phone shows text size only under Customize theme, for cards and cookbooks", async ({ page }) => {
+test("a phone shows text size only under Recipe design's Customize, for cards and cookbooks", async ({ page }) => {
   const textSize = page
     .locator('.recipe-config-section--text-size, [role="menu"][aria-label="Text size"]')
     .filter({ visible: true });
@@ -192,12 +194,7 @@ test("a phone shows text size only under Customize theme, for cards and cookbook
       await page.keyboard.press("Escape");
       await expect(textSize).toHaveCount(0);
     }
-    expect(showing, cookbook ? "cookbook" : "cards").toEqual([]);
-
-    await page.locator(".recipe-mobile-toolbar__btn", { hasText: "Themes" }).click();
-    await page.locator(".recipe-template-customize").filter({ visible: true }).click();
-    await expect(textSize).toHaveCount(1);
-    await page.keyboard.press("Escape");
+    expect(showing, cookbook ? "cookbook" : "cards").toEqual(["Customize"]);
   }
 });
 

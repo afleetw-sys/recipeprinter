@@ -1015,8 +1015,8 @@ const SIZE_STEPS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 2];
  * Points because that's what a printed size is measured in, the number Word
  * and Google Docs show. Stored as a multiple of the book's Text size
  * (`partScale`, lib/pageLooks.tsx), so Text size still moves a part with a
- * size of its own, and everything inside the element (an ingredients list's
- * headings, a step's number) grows with its main text.
+ * size of its own, and everything inside the element (a step's number) grows
+ * with its main text. A list's headings are sized apart (lib/pageLooks.tsx).
  */
 export function SizeDropdown({
   partLabel,
@@ -1051,14 +1051,14 @@ export function SizeDropdown({
   // Text size it's drawn at. Their ratio is its size at 1x, which stays true
   // while a change is still on its way to the page. The book's Text size is
   // on the page (`--recipe-book-font-scale`); a part's size is its own, the
-  // one set for every recipe or chapter, or else what it sits inside (an
-  // ingredients list's headings follow the list).
+  // one set for every recipe or chapter, or else the book's (a list's
+  // headings carry a part scale of 1, so they don't take the list's).
   const node = getNode();
   const numberVar = (el: Element | null | undefined, name: string) =>
     el ? parseFloat(getComputedStyle(el).getPropertyValue(name)) || undefined : undefined;
   const bookScale = numberVar(node, "--recipe-book-font-scale") ?? 1;
   const own = partScaleOf(style, bookScale);
-  const defaultPart = partScaleOf(defaultStyle, bookScale) ?? numberVar(node?.parentElement, "--recipe-part-scale") ?? 1;
+  const defaultPart = partScaleOf(defaultStyle, bookScale) ?? numberVar(node, "--recipe-part-scale") ?? 1;
   const drawnPart = own ?? defaultPart;
   const unitPoints = node ? printedPoints(node) / drawnPart : 0;
   const shownPoints = roundHalf(unitPoints * drawnPart);

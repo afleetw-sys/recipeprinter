@@ -19,8 +19,13 @@ interface ThemePickerProps {
   /** What the cook may use where they are (lib/access/plans.ts). */
   access: Access;
   setToastMessage: (message: string | null) => void;
-  setMobileDrawer: Dispatch<SetStateAction<"template" | null>>;
-  onCustomize: () => void;
+  setMobileDrawer: Dispatch<SetStateAction<"basics" | "customize" | null>>;
+  /** The chosen theme's Customize button. Absent in Recipe design, where
+      the library is a step away from the theme's settings. */
+  onCustomize?: () => void;
+  /** After a pick: Recipe design goes back to the theme's settings, in the
+      phone's sheet too. Absent: a pick closes the phone's sheet. */
+  onPicked?: () => void;
   /** Customizing needs a plan this customer hasn't got: the Customize button
       carries the crown, as Download does. */
   customizeLocked?: boolean;
@@ -55,6 +60,7 @@ export function ThemePicker({
   setToastMessage,
   setMobileDrawer,
   onCustomize,
+  onPicked,
   customizeLocked = false,
   backgroundShown,
 }: ThemePickerProps) {
@@ -101,7 +107,8 @@ export function ThemePicker({
         premium: premiumTemplate !== null,
       });
       setToastMessage(null);
-      setMobileDrawer(null);
+      if (onPicked) onPicked();
+      else setMobileDrawer(null);
     };
 
     const active = template === option.id;
@@ -136,7 +143,7 @@ export function ThemePicker({
       </div>
       {/* On the theme it changes, so it can't read as making a theme of
           your own. */}
-      {active && (
+      {active && onCustomize && (
         <button type="button" className="recipe-template-customize" onClick={onCustomize}>
           Customize
           <ChevronRightIcon size={ICON_SIZE.sm} />
@@ -148,7 +155,7 @@ export function ThemePicker({
 
   return (
     <div className="recipe-config-section recipe-config-section--template">
-      <h3 className="recipe-config-label">Themes</h3>
+      {!onPicked && <h3 className="recipe-config-label">Themes</h3>}
       <div className="recipe-template-list">{main.map(renderOption)}</div>
       {seasonal.length > 0 && (
         <>

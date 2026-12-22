@@ -1,13 +1,14 @@
 import { canUse, ON_CARDS, ownershipFromEntitlementIds } from "@/lib/access/plans";
 import { cardJobLocks, cardLooksCustomized, proLockReasons } from "@/lib/access/cardJob";
 import { normalizeFieldSwitches } from "@/lib/recipeFields";
+import { normalizeBookHeadings, normalizeBookWords } from "@/lib/recipeHeadings";
 import { PRINT_CARD_SIZE_OPTIONS, RECIPE_PRINT_TEMPLATE_OPTIONS } from "@/lib/printTemplates";
 import type { ProLockReason } from "@/lib/recipePrinterPurchases";
 import { normalizeFontScale } from "@/lib/fontScale";
 import { lookFor, normalizeThemeLooks } from "@/lib/themeLooks";
 import { normalizePageLooks } from "@/lib/pageLookRules";
 import type { ExportOutput, ExportPayload } from "@/types/export";
-import type { PrintCardSize, QueueItem, RecipePrintTemplate, Section } from "@/types/recipe";
+import type { PrintCardSize, QueueItem, RecipePagePlacement, RecipePrintTemplate, Section } from "@/types/recipe";
 
 /**
  * What `/api/card-export` will render, worked out from the request and from
@@ -119,6 +120,7 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
     look,
     pageLooks,
     recipeIds: sections.flatMap((section) => section.items.map((item) => item.id)),
+    itemPlacements: isRecord(project.itemPlacements) ? (project.itemPlacements as Record<string, RecipePagePlacement>) : undefined,
   });
   const reasons = proLockReasons(cardJobLocks({ owned, cookbookMode: false, template, cardSize, recipeCount, customized }));
   if (reasons.length > 0) return { ok: false, kind: "locked", reasons };
@@ -156,6 +158,8 @@ export function planCardExport(body: unknown, entitlements: readonly string[]): 
           photoScale,
           themeLooks,
           fieldSwitches: normalizeFieldSwitches(settings.fieldSwitches),
+          recipeHeadings: normalizeBookHeadings(settings.recipeHeadings),
+          printedWords: normalizeBookWords(settings.printedWords),
           pageLooks,
           photoAbove: settings.photoAbove === true ? true : undefined,
           cookbookMode: false,

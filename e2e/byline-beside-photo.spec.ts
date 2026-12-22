@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./guarded";
-import { closeCookbookWalkthrough, deckSettled } from "./workspace";
+import { choosePhotoPlacement, closeCookbookWalkthrough, deckSettled } from "./workspace";
 import { RECIPE_PRINT_TEMPLATE_OPTIONS } from "../lib/printTemplates";
 
 /**
@@ -63,11 +63,7 @@ async function openDeck(page: Page, deck: (typeof decks)[number], theme: string)
   await page.goto(`/print?size=${deck.size}&template=${theme}`);
   if (deck.book) {
     await closeCookbookWalkthrough(page);
-    const beside = page.getByRole("radio", { name: "Next to title" });
-    if (!(await beside.isChecked())) {
-      await page.getByRole("radiogroup", { name: "Photos" }).getByText("Next to title").click();
-      await expect(beside).toBeChecked();
-    }
+    await choosePhotoPlacement(page, "Next to title");
   }
   await deckSettled(page);
 }

@@ -76,7 +76,6 @@ export function PrintFormatToggle({
                 {option.label}
                 {locked && <ProBadge variant="inline" label={false} tooltip="Print this size with Pro" />}
               </span>
-              <span className="print-format-toggle__detail">{option.detail}</span>
             </span>
           </SelectTile>
         );

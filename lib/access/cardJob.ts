@@ -16,8 +16,9 @@
  */
 import { canUse, ON_CARDS, type Ownership, type Place } from "@/lib/access/plans";
 import { hasNonNormalTextSize, prunePageLooks, recipePageAddress, REPEATED_PART_ADDRESSES } from "@/lib/pageLookRules";
+import { recipeLayoutsCustomized } from "@/lib/recipeLayoutChoice";
 import { isProCustomized, type ResolvedThemeLook } from "@/lib/themeLooks";
-import type { PageLooks, PrintCardSize, RecipePrintTemplate } from "@/types/recipe";
+import type { PageLooks, PrintCardSize, RecipePagePlacement, RecipePrintTemplate } from "@/types/recipe";
 
 /**
  * Whether the cards are customized, which is Pro on recipe cards: anything in
@@ -29,12 +30,15 @@ export function cardLooksCustomized({
   look,
   pageLooks,
   recipeIds,
+  itemPlacements,
 }: {
   look: ResolvedThemeLook;
   pageLooks: PageLooks | undefined;
   recipeIds: readonly string[];
+  /** Each recipe's own choices: a layout of its own is Pro as the book's is. */
+  itemPlacements?: Record<string, Pick<RecipePagePlacement, "layout">>;
 }): boolean {
-  return isProCustomized(look) || partTextSized({ pageLooks, recipeIds });
+  return isProCustomized(look) || partTextSized({ pageLooks, recipeIds }) || recipeLayoutsCustomized(itemPlacements, recipeIds);
 }
 
 /** Whether a part of a recipe in this job is at a text size other than

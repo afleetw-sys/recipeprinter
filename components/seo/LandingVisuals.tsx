@@ -142,9 +142,17 @@ function boldProMentions(text: string) {
   ));
 }
 
+/** Columns by how many steps there are, so three steps share the width
+    evenly instead of leaving a fourth column empty. Literal class names, so
+    Tailwind sees them. */
+const STEP_COLUMNS: Record<number, string> = {
+  2: "sm:grid-cols-2",
+  3: "sm:grid-cols-3",
+};
+
 export function HowItWorks({ steps }: { steps: { name: string; text: string | ReactNode }[] }) {
   return (
-    <ol className="grid gap-cp-6 sm:grid-cols-2 lg:grid-cols-4">
+    <ol className={`grid gap-cp-6 ${STEP_COLUMNS[steps.length] ?? "sm:grid-cols-2 lg:grid-cols-4"}`}>
       {steps.map((step, index) => (
         <li key={step.name} className="relative">
           <div className="flex items-center gap-cp-3">

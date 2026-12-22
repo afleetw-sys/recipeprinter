@@ -9,7 +9,7 @@
  * lib/book/settings.ts.
  */
 import { layoutChange, type RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type SetStateAction } from "react";
 import { usePromoCreditSetting } from "@/lib/promoCredit";
 import { settingsFromSaved, type BookSettings } from "@/lib/book/settings";
 import { artScaleVars, type ArtScale } from "@/lib/artScale";
@@ -18,7 +18,7 @@ import type { PhotoScale } from "@/lib/photoScale";
 import { initialPrintCardSize, initialRecipePrintTemplate } from "@/lib/printSettings";
 import type { AccentColor, SupperUtensil } from "@/lib/themeAccent";
 import type { ThemeFont } from "@/lib/themeFonts";
-import { DEFAULT_THEME_LOOK, lookFor, withLook, type ResolvedThemeLook, type ThemeLooks } from "@/lib/themeLooks";
+import { carryLayout, DEFAULT_THEME_LOOK, lookFor, withLook, withoutAppearance, withoutLayout, type ResolvedThemeLook, type ThemeLooks } from "@/lib/themeLooks";
 import type { PrintCardSize, PrintProjectSettings, RecipePrintTemplate } from "@/types/recipe";
 
 export function useBookSettings(params: { get(name: string): string | null }) {
@@ -63,6 +63,22 @@ export function useBookSettings(params: { get(name: string): string | null }) {
   const setTitleFont = useCallback((value: ThemeFont | null) => setLook({ titleFont: value }), [setLook]);
   const setTextFont = useCallback((value: ThemeFont | null) => setLook({ textFont: value }), [setLook]);
   const resetThemeLook = useCallback(() => setLook(DEFAULT_THEME_LOOK), [setLook]);
+  /** Recipe design's two resets (lib/themeLooks.ts): the book's layout, or
+      the current theme's appearance, each leaving the other alone. */
+  const resetLayout = useCallback(() => setThemeLooks((looks) => withoutLayout(looks, template)), [template]);
+  const resetAppearance = useCallback(() => setThemeLooks((looks) => withoutAppearance(looks, template)), [template]);
+  /** The cook picks a theme: it brings its own appearance and takes the
+      book's layout with it (`carryLayout`). Opening a saved book sets the
+      theme and looks as saved instead (`applySaved`). */
+  const chooseTemplate = useCallback(
+    (value: SetStateAction<RecipePrintTemplate>) => {
+      const next = typeof value === "function" ? value(template) : value;
+      if (next === template) return;
+      setThemeLooks((looks) => carryLayout(looks, template, next));
+      setTemplate(next);
+    },
+    [template],
+  );
 
   /** A saved project opened: its settings replace the working copy's
       (lib/book/settings.ts says how each one is read). */
@@ -81,7 +97,7 @@ export function useBookSettings(params: { get(name: string): string | null }) {
 
   return {
     cardSize, setCardSize,
-    template, setTemplate,
+    template, setTemplate, chooseTemplate,
     doubleSided, setDoubleSided,
     showCutLines, setShowCutLines,
     twoPerSheet, setTwoPerSheet,
@@ -94,7 +110,7 @@ export function useBookSettings(params: { get(name: string): string | null }) {
     // the deck, rail, measurers and print all take it (lib/artScale.ts).
     artRootStyle: artScaleVars(themeLook.artScale),
     promoCreditOffered, setPromoCreditOffered, promoCreditSetting, setPromoCreditSetting,
-    setFontScale, setArtScale, setPhotoScale, setAccent, setPosterColor, setUtensil, setRecipeLayout, setBackground, setTitleFont, setTextFont, resetThemeLook,
+    setFontScale, setArtScale, setPhotoScale, setAccent, setPosterColor, setUtensil, setRecipeLayout, setBackground, setTitleFont, setTextFont, resetThemeLook, resetLayout, resetAppearance,
     applySaved,
   };
 }

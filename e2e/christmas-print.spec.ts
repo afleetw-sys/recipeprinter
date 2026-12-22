@@ -1,4 +1,5 @@
 import { expect, test } from "./guarded";
+import { pickTheme } from "./workspace";
 
 /**
  * Christmas's Santa hats printed as blurry blocks from Chrome. The hats were an
@@ -33,9 +34,7 @@ test("Christmas's hats go into Chrome's PDF at full resolution", async ({ page, 
     await page.goto("/print");
     await expect(page.locator("#recipe-page-deck .recipe-card").first()).toBeVisible({ timeout: 60_000 });
 
-    const christmas = page.locator(".recipe-template-option--christmas").filter({ visible: true });
-    if ((await christmas.count()) === 0) await page.getByRole("button", { name: /seasonal themes/i }).click();
-    await christmas.first().click();
+    await pickTheme(page, "christmas");
     await expect(page.locator("#recipe-page-deck .recipe-template--christmas").first()).toBeVisible();
     await expect
       .poll(() =>

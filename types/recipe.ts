@@ -615,6 +615,11 @@ export interface RecipePagePlacement {
       one recipe sets this on that recipe alone, so it never turns links on for
       the rest of the book. */
   showSourceUrl?: boolean;
+  /** Per-recipe override of the theme's Ingredients and steps layout
+      (lib/recipeLayoutChoice.ts), cards and cookbooks alike: `undefined` =
+      follow the book. Added 2026-12-21; a release before it ignores the key
+      and the recipe follows the book. */
+  layout?: "auto" | "side" | "stacked";
   /**
    * The photo this recipe was imported with, once the cook has replaced it.
    *
@@ -763,6 +768,15 @@ export interface PrintProjectSettings {
       theme (lib/recipeFields.ts, Recipe details' "Show on recipes"). Absent =
       the book as it always printed. */
   fieldSwitches?: Partial<Record<string, boolean>>;
+  /** The book's own section headings, for every recipe that hasn't renamed
+      its own (lib/recipeHeadings.ts `recipeHeading`): "Method" in place of
+      "Steps". Absent = each recipe prints the default in its own language.
+      Added 2026-12-21 (Recipe design); a release from before ignores it. */
+  recipeHeadings?: Partial<Record<"ingredientsHeading" | "stepsHeading" | "notesHeading", string>>;
+  /** The book's own printed words, "on back", "continued", "Serves"...
+      (lib/recipeHeadings.ts `BookWords`): absent is the default, `""`
+      removed. Added 2026-12-21; a release from before ignores it. */
+  printedWords?: Partial<Record<"onBack" | "nextPage" | "continued" | "time" | "servings" | "oven" | "contributedBy" | "contributor" | "category", string>>;
   /** See `ProjectMeta.sampleLines`: optional lines never written show sample
       text (lib/bookPageSamples.ts). Absent on books made before. */
   sampleLines?: boolean;

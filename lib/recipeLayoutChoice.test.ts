@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoLayoutOutcome, autoLooksStacked, layoutChange, layoutChoiceOf, type RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
+import { autoLayoutOutcome, autoLooksStacked, layoutChange, layoutChoiceOf, recipeLayout, recipeLayoutsCustomized, type RecipeLayoutChoice } from "@/lib/recipeLayoutChoice";
 import { lookFor, withLook } from "@/lib/themeLooks";
 import type { RecipeFace } from "@/lib/recipeCardLayout";
 import type { PageSheet, RecipeSheetSlot } from "@/lib/usePrintSheets";
@@ -60,5 +60,21 @@ describe("what Auto picked", () => {
     expect(autoLooksStacked({ kind: "all-stacked", count: 3 })).toBe(true);
     expect(autoLooksStacked({ kind: "mixed", side: 1, stacked: 2 })).toBe(true);
     expect(autoLooksStacked({ kind: "mixed", side: 2, stacked: 1 })).toBe(false);
+  });
+});
+
+describe("a recipe's own layout (2026-12-21)", () => {
+  const book = { stacked: true, sideBySide: false };
+  it("wins over the book's, and an unknown or absent one follows the book", () => {
+    expect(recipeLayout(book, { layout: "side" })).toEqual({ stacked: false, sideBySide: true });
+    expect(recipeLayout(book, { layout: "auto" })).toEqual({ stacked: false, sideBySide: false });
+    expect(recipeLayout(book, undefined)).toEqual(book);
+    expect(recipeLayout(book, { layout: "diagonal" } as never)).toEqual(book);
+  });
+  it("is Pro off Auto, for recipes still in the job only", () => {
+    expect(recipeLayoutsCustomized({ a: { layout: "stacked" } }, ["a"])).toBe(true);
+    expect(recipeLayoutsCustomized({ a: { layout: "auto" } }, ["a"])).toBe(false);
+    expect(recipeLayoutsCustomized({ gone: { layout: "side" } }, ["a"])).toBe(false);
+    expect(recipeLayoutsCustomized(undefined, ["a"])).toBe(false);
   });
 });

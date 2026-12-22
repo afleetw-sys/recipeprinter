@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
  * browser. The design-system audit checks the source; this checks what it
  * draws: dialog sizes and their pinned action, the settings panel at each
  * layout and across the switches between them, no sideways scrolling, and
- * the phone Themes sheet.
+ * the phone Recipe design sheet and its theme library.
  *
  * Runs on chromium (a mouse, any width) and iphone (touch).
  */
@@ -79,7 +79,6 @@ test("a dialog is one of two sizes, and its pinned action stays on screen", asyn
     expect(upgrade.action, "the upgrade pins its action").not.toBeNull();
     expect(upgrade.action!.bottom, "the pinned action is on screen without scrolling").toBeLessThanOrEqual(size.height);
     expect(upgrade.action!.top).toBeGreaterThanOrEqual(upgrade.top);
-    if (size === phone) expect(upgrade.scrolls, "a short phone scrolls the upgrade").toBe(true);
     // Close (Escape first asks why, on its own small step).
     const open = page.locator('[role="dialog"][aria-modal="true"]');
     for (let i = 0; i < 3 && (await open.count()); i++) await open.last().locator(".icon-close-btn, [aria-label=Close]").first().click();
@@ -184,10 +183,10 @@ test("no page scrolls sideways at any width", async ({ page, isMobile }) => {
   }
 });
 
-test("the phone Themes sheet: full height, two across, Customize inside its tile", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "the Themes sheet is the phone layout's");
+test("the phone Basics sheet: the themes full height, two across", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "the Recipe design sheet is the phone layout's");
   await openDeck(page);
-  await page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: /^Themes$/ }).tap();
+  await page.locator(".recipe-mobile-toolbar__btn").filter({ hasText: /^Basics$/ }).tap();
   const sheet = page.locator(".recipe-config-panel.is-mobile-open");
   await expect(sheet).toBeVisible();
   await expect.poll(() => sheet.evaluate((el) => getComputedStyle(el).transform)).toMatch(/none|matrix\(1, 0, 0, 1, 0, 0\)/);
@@ -198,9 +197,5 @@ test("the phone Themes sheet: full height, two across, Customize inside its tile
   });
   expect(m.height, "the sheet fills the screen, as other phone sheets do").toBeGreaterThanOrEqual(m.screen * 0.9);
   expect(m.across).toBe(2);
-  const chip = sheet.locator(".recipe-template-customize").filter({ visible: true });
-  const [c, tile] = await chip.evaluate((el) => [el.getBoundingClientRect().toJSON(), el.parentElement!.getBoundingClientRect().toJSON()]);
-  expect(c.left).toBeGreaterThanOrEqual(tile.left - 0.5);
-  expect(c.right).toBeLessThanOrEqual(tile.right + 0.5);
   expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(0);
 });

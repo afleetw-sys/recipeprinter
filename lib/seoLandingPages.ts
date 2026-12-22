@@ -3462,8 +3462,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
   },
   {
     slug: "handwritten-recipes-to-cookbook",
-    contentUpdated: "2026-10-12",
-    copyReviewed: "2026-10-02",
+    contentUpdated: "2026-12-21",
+    copyReviewed: "2026-12-21",
     primaryKeyword: "turn handwritten recipes into a cookbook",
     secondaryKeywords: [
       "handwritten recipe cookbook",
@@ -3483,66 +3483,65 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     intent: "Preservation and Gift SEO",
     startsCookbook: true,
     layout: "capture-first",
-    heroImage: "handwritten-card",
-    heroImageAlt: "A handwritten family recipe card ready to be digitized.",
+    // Where they'll end up, not where they start: the card lying on the
+    // cookbook page printed from it.
+    heroImage: "handwritten-to-printed-hero",
+    heroImageAlt:
+      "A handwritten recipe card for Matthew's Oatmeal Cookies beside the spiral-bound cookbook page RecipePrinter made from it, with a photo of the card on the facing page.",
+    // Straight from the hero into the steps: no "Why RecipePrinter" reasons
+    // or customer quote (Amelia, 2026-12-21).
+    noProof: true,
     importPlaceholder:
       "Upload a photo or scan of a handwritten recipe card. Add the front and back together if the recipe continues onto both sides.",
     importSubmitLabel: "Start a cookbook",
+    importHint: "Preview your cookbook for free.",
     title: "Scan Handwritten Recipes Into a Cookbook | RecipePrinter",
     description:
-      "Digitize handwritten recipe cards, clean up the recipe text, and turn family recipes into a cookbook you can edit, print, or download as a PDF.",
+      "Turn handwritten recipe cards, notebooks and old recipes into a personalized cookbook. Automatically import your recipes and preview your cookbook for free.",
     h1: "Turn handwritten recipes into a cookbook",
     lede:
-      "Photograph or scan handwritten recipe cards, review the editable recipe text, and bring recipes from different generations together in one family cookbook. Magazine clippings, printouts, and pages from other cookbooks work the same way.",
+      "Photograph or scan your handwritten recipe cards, notebooks and old recipe pages. RecipePrinter automatically turns them into editable recipes and lays out a cookbook you can personalize and print.",
     howToHeading: "How to turn handwritten recipes into a cookbook",
     howTo: [
       {
-        name: "Photograph or scan the recipe cards",
-        text: "Take a clear photo or scan of each handwritten recipe. Keep the card flat, use good lighting, and include both sides when the recipe continues onto the back.",
+        name: "Photograph or scan",
+        text: "Take clear photos of your handwritten cards, notebooks or old recipe pages.",
       },
       {
-        name: "Review the recipe",
-        text: "RecipePrinter types the handwriting up as ingredients and instructions. Read them against the card and change any words, amounts, or notes you want different.",
+        name: "Import your recipes",
+        text: "Upload your photos and RecipePrinter automatically turns them into editable recipes you can review.",
       },
       {
-        name: "Bring the family recipes together",
-        text: "Add recipes from different relatives, recipe boxes, websites, screenshots, or other sources. Every recipe gets the same clean layout, and the cook's name and notes stay with it.",
+        name: "Personalize your cookbook",
+        text: "Choose your design, customize your cover and organize your recipes into chapters.",
       },
       {
-        name: "Organize and download the cookbook",
-        text: "Arrange recipes into chapters, customize the cover and pages, then download the finished cookbook as a PDF. Print it at home or send the file to a professional printer.",
+        name: "Download and print",
+        text: "Download your finished cookbook as a PDF and print copies wherever you like.",
       },
     ],
     featureSections: [
       {
-        heading: "Preserve the original recipe card and make a clean copy",
+        heading: "Keep their handwriting in the book",
         body:
-          "The original handwritten card is part of the family history, so you don't have to replace it. Keep the original safely stored while RecipePrinter creates an editable version you can correct, print, and cook from.",
-        afterBody:
-          "This is especially useful for faded measurements, hard-to-read handwriting, or cards that are becoming too fragile for everyday use.",
-        image: "handwritten-to-printed",
+          "Include photos of the original recipe cards alongside readable ingredients and instructions, so the little notes and familiar handwriting aren't lost.",
+        image: "handwritten-card-in-book",
+        imageAlt:
+          "A family cookbook open to Mom's McCoy's Chocolate Cake, with a photo of the handwritten recipe card facing the typed recipe and the original card beside the book.",
       },
       {
-        heading: "Combine recipes from different generations",
-        image: "card-in-box",
-        imageAlt: "Family recipe cards stored behind dividers in a recipe box.",
+        heading: "All those years of recipes in one book",
         body:
-          "A family cookbook can include recipes from grandparents, parents, siblings, cousins, or anyone else whose recipes belong in the collection. Organize them by person, meal, holiday, family branch, or recipe type.",
-        afterBody:
-          "Recipes don't have to come from handwritten cards only. You can mix handwritten family recipes with recipes from websites, screenshots, photos, or pasted text.",
+          "Bring together family recipes from different generations, including handwritten cards, old notebooks, magazine clippings and online favorites. RecipePrinter handles the formatting, page layouts, table of contents and page numbers.",
+        image: "cookbook-contents",
+        imageAlt: "A cookbook's contents page listing Breads, Mains and Desserts with page numbers, beside the chapter list being reordered.",
       },
       {
-        heading: "Keep the handwriting without cooking from the fragile original",
+        heading: "Give everyone a copy",
         body:
-          "For recipes with meaningful handwriting, notes, stains, or corrections, keep a photo of the original card beside the recipe. That way the cookbook can preserve the look and history of the recipe while still giving you readable ingredients and instructions.",
-        image: "handwritten-card",
-      },
-      {
-        heading: "Keep adding recipes over time",
-        image: "bound-cookbook",
-        imageAlt: "A finished family cookbook made from collected recipes.",
-        body:
-          `RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month, lets you design and download your cookbook as often as you change it. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE}`,
+          "Download your finished cookbook as a PDF and print as many copies as you like at home or through your preferred printing service.",
+        image: "spiral-and-binder",
+        imageAlt: "Two printed family cookbooks with photo collage covers, one spiral-bound and one in a 3-ring binder.",
       },
     ],
     faqHeading: "Handwritten recipe cookbook questions",
@@ -3550,52 +3549,30 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can RecipePrinter read cursive handwriting?",
         answer:
-          "Yes. RecipePrinter reads handwritten and cursive recipe cards. Check the ingredients and instructions against the card and change anything you want before printing.",
+          "Yes. RecipePrinter can read handwritten recipes, including cursive. You can review and correct any unclear words or measurements before printing.",
       },
       {
-        question: "Should I scan the cards or photograph them?",
+        question: "Do I need a scanner?",
         answer:
-          "Either works. A scanner can capture fine detail, while a clear phone photo is usually faster. Keep the card flat, avoid shadows, and make sure the writing is easy to see.",
+          "No. Photos taken with your phone work well. Use good lighting and make sure the entire recipe is visible.",
       },
       {
-        question: "Can I preserve the original handwritten recipe card?",
-        answer:
-          "Yes. Keep the original card safely stored and use the cleaned RecipePrinter version for everyday cooking. You can also keep the photo of the original card and add it to the recipe's page in the cookbook.",
+        question: "Can I keep the original handwriting in my cookbook?",
+        answer: "Yes. You can include a photo of the original card alongside the typed recipe.",
       },
       {
-        question: "Can I combine handwritten recipes with online recipes?",
+        question: "Can I include recipes from other sources?",
         answer:
-          "Yes. A cookbook can include handwritten recipe cards alongside recipes imported from websites, screenshots, photos, pasted text, Paprika, and CookPilot.",
+          "Yes. Add recipes from websites, social media, screenshots, printed recipe pages and supported recipe apps alongside your handwritten recipes.",
       },
       {
-        question: "Can I scan printed recipes too, like magazine clippings?",
-        answer:
-          "Yes. A clipping, a printout, or a page from another cookbook works the same way as a handwritten card: take a clear photo or scan, and RecipePrinter types it up as a recipe you can edit.",
+        question: "How much does it cost to make a cookbook?",
+        answer: `You can preview your cookbook for free. RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE} a month and includes unlimited recipe imports, cookbook customization and PDF downloads. ${STUDIO_ANY_SIZE_SENTENCE} ${STUDIO_MONTHLY_PROMISE}`,
       },
       {
-        question: "How do I make a cookbook from handwritten recipe cards?",
+        question: "Does RecipePrinter print and ship my cookbook?",
         answer:
-          "Digitize and review each recipe, add the finished recipes to a cookbook, organize them into chapters, customize the cover and pages, then download the completed cookbook as a PDF.",
-      },
-      {
-        question: "How much does it cost to make the cookbook?",
-        answer:
-          `RecipePrinter Studio is ${STUDIO_PRICE_SENTENCE}. That's where you design the book, with its cover, chapters and page layouts, and download it ready to print. ${STUDIO_ANY_SIZE_SENTENCE}`,
-      },
-      {
-        question: `Can I keep editing the cookbook later?`,
-        answer:
-          `Yes. It's saved in your account, so you can add and fix recipes any time. Changing its design or downloading an updated version takes Studio.`,
-      },
-      {
-        question: "Does RecipePrinter print and ship the cookbook?",
-        answer:
-          "RecipePrinter doesn't print or ship books. It makes the print-ready files, and you choose who prints them: at home, or with a print service that binds the book and ships it to you. A copy for everyone in the family costs only the printing.",
-      },
-      {
-        question: "Can I use my own cover or chapter page designs?",
-        answer:
-          "Yes. If you've designed your own cover or chapter pages, save each one as an image, upload it as that page's photo, and delete the words on the page. Your design fills the whole page, with nothing printed over it.",
+          "RecipePrinter creates the print-ready PDF. You can print it at home or order copies through a printing service, paying them directly for printing.",
       },
     ],
     links: cookbookLinks("digitize-recipe-cards", "preserve-family-recipes", "family-recipe-book", "cookbook-maker", "make-your-own-cookbook", "bridal-shower-recipe-book"),

@@ -18,13 +18,16 @@ import type {
 import { uid } from "@/lib/ids";
 import { placementWithPhotoMode, sectionWithSlotPhoto } from "@/lib/photoChoices";
 import { normalizePageLooks, withElementStyle, type ElementStyle, type PageLooks } from "@/lib/pageLooks";
+import { withoutElementSizes } from "@/lib/pageLookRules";
 import {
   normalizeFieldSwitches,
   withFieldShown,
   type FieldSwitchId,
   type FieldSwitches,
 } from "@/lib/recipeFields";
+import { normalizeBookHeadings, normalizeBookWords, withBookHeading, withBookHeadingShown, withBookWord, withBookWordShown, type BookHeadings, type BookWords, type PrintedWordKind, type RecipeHeadingKind } from "@/lib/recipeHeadings";
 import { sessionStore } from "@/lib/storage";
+import { DEFAULT_CARD_SIZE, withoutBookLayout } from "@/lib/book/layoutReset";
 import { META_SESSION_KEY, recoverWorkingDraft, saveWorkingDraft } from "@/lib/workingDraft";
 import { noteWorkingCopyStored } from "@/lib/workingBase";
 import { blobUrlsIn, reviveLocalPhotoUrls, withRevivedUrls } from "@/lib/localPhotos";
@@ -142,6 +145,7 @@ export function recipePagePlacementHasValues(placement: RecipePagePlacement): bo
     placement.showPhoto !== undefined ||
     placement.photoAbove !== undefined ||
     placement.showSourceUrl !== undefined ||
+    placement.layout !== undefined ||
     placement.photoUrl !== undefined ||
     (placement.photoHistory?.length ?? 0) > 0
   );
@@ -192,6 +196,10 @@ export interface ProjectMeta {
   pageLooks?: PageLooks;
   /** See `PrintProjectSettings.fieldSwitches` and lib/recipeFields.ts. */
   fieldSwitches?: FieldSwitches;
+  /** See `PrintProjectSettings.recipeHeadings` and lib/recipeHeadings.ts. */
+  recipeHeadings?: BookHeadings;
+  /** See `PrintProjectSettings.printedWords` and lib/recipeHeadings.ts. */
+  printedWords?: BookWords;
   /** Whether the cookbook renders a table-of-contents page. */
   tableOfContents?: boolean;
   /** Editable TOC heading text (the entries themselves are derived from the
@@ -454,6 +462,8 @@ export function normalizeProjectMeta(value: unknown): ProjectMeta {
     projectTitle: cleanText(raw.projectTitle),
     pageLooks: normalizePageLooks(raw.pageLooks),
     fieldSwitches: normalizeFieldSwitches(raw.fieldSwitches),
+    recipeHeadings: normalizeBookHeadings(raw.recipeHeadings),
+    printedWords: normalizeBookWords(raw.printedWords),
     uploadedPhotos: cleanUploadedPhotos(raw.uploadedPhotos),
     sections: settled
       ? sections
@@ -1110,6 +1120,64 @@ export function useProjectMetaState() {
     [update],
   );
 
+  /** One page's own text sizes off, so it follows the book's again; a
+      photo's crop on it stays (Recipe design's "Reset this recipe"). */
+  const clearPageSizes = useCallback(
+    (page: string) => {
+      update((current) => {
+        const pageLooks = withoutElementSizes(current.pageLooks, page);
+        return pageLooks === current.pageLooks ? current : { ...current, pageLooks };
+      });
+    },
+    [update],
+  );
+
+  /** The book's own word for one heading on every recipe (Recipe design's
+      Layout); the default or nothing goes back to each recipe's language. */
+  const setBookHeading = useCallback(
+    (kind: RecipeHeadingKind, typed: string) => {
+      update((current) => ({ ...current, recipeHeadings: withBookHeading(current.recipeHeadings, kind, typed) }));
+    },
+    [update],
+  );
+  /** The book's own printed word ("on back", "Serves"...) on every recipe;
+      the default or nothing goes back to the default. */
+  const setBookWord = useCallback(
+    (kind: PrintedWordKind, typed: string) => {
+      update((current) => ({ ...current, printedWords: withBookWord(current.printedWords, kind, typed) }));
+    },
+    [update],
+  );
+  /** One section heading hidden on every recipe, or brought back. */
+  const setBookHeadingShown = useCallback(
+    (kind: RecipeHeadingKind, shown: boolean) => {
+      update((current) => ({ ...current, recipeHeadings: withBookHeadingShown(current.recipeHeadings, kind, shown) }));
+    },
+    [update],
+  );
+  /** Reset layout's part of the book: every recipe's part sizes, section
+      headings and printed words back to the defaults (lib/book/layoutReset.ts). */
+  const resetBookLayout = useCallback(() => {
+    update((current) => {
+      const { pageLooks, recipeHeadings, printedWords } = withoutBookLayout({
+        themeLayoutCustomized: false,
+        pageLooks: current.pageLooks,
+        recipeHeadings: current.recipeHeadings,
+        printedWords: current.printedWords,
+        cardSize: DEFAULT_CARD_SIZE,
+        cookbookMode: true,
+      });
+      return { ...current, pageLooks, recipeHeadings, printedWords };
+    });
+  }, [update]);
+  /** One printed word removed from every recipe, or brought back. */
+  const setBookWordShown = useCallback(
+    (kind: PrintedWordKind, shown: boolean) => {
+      update((current) => ({ ...current, printedWords: withBookWordShown(current.printedWords, kind, shown) }));
+    },
+    [update],
+  );
+
   const setTocKicker = useCallback(
     (value: string | undefined) => {
       // "" is kept: a cleared label isn't printed. Unset prints the default.
@@ -1495,6 +1563,12 @@ export function useProjectMetaState() {
     setElementStyle,
     setFieldShown,
     clearPageLook,
+    clearPageSizes,
+    setBookHeading,
+    setBookWord,
+    setBookWordShown,
+    resetBookLayout,
+    setBookHeadingShown,
     setRailSortMode,
     setLastImportSource,
     setTocTitle,

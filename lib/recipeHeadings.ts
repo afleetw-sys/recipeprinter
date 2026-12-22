@@ -126,9 +126,14 @@ const FULL_WIDTH_BRACKETS = new Set(["ja", "zh"]);
  */
 export function recipeCardWords(
   language: string | undefined,
+  /** The book's own printed words (`BookWords`), over the language's. */
+  book?: BookWords,
 ): RecipeCardWords & { lang?: "en"; note: (text: string) => string } {
   const row = cardWordsRow(language);
-  const [ingredientsHeading, stepsHeading, onBack, nextPage, continued] = row ?? ENGLISH;
+  const [ingredientsHeading, stepsHeading, translatedOnBack, translatedNextPage, translatedContinued] = row ?? ENGLISH;
+  const onBack = book?.onBack ?? translatedOnBack;
+  const nextPage = book?.nextPage ?? translatedNextPage;
+  const continued = book?.continued ?? translatedContinued;
   const fullWidth = row !== undefined && FULL_WIDTH_BRACKETS.has(language?.toLowerCase().split("-")[0] ?? "");
   return {
     ingredientsHeading,
@@ -137,7 +142,8 @@ export function recipeCardWords(
     onBack,
     nextPage,
     continued,
-    note: fullWidth ? (text) => `（${text}）` : (text) => ` (${text})`,
+    // A word the book removed brackets nothing: no "()" left behind.
+    note: (text) => (!text ? "" : fullWidth ? `（${text}）` : ` (${text})`),
     ...(row ? {} : { lang: "en" }),
   };
 }
@@ -168,9 +174,60 @@ export function defaultRecipeHeading(kind: RecipeHeadingKind, language?: string)
   return recipeCardWords(language)[kind];
 }
 
+/**
+ * The book's own headings (`ProjectMeta.recipeHeadings`, Recipe design's
+ * Layout): one word for every recipe in the book that hasn't renamed its own.
+ * A recipe's own heading (or its removal) wins over the book's; the book's
+ * wins over the default in the recipe's language, since it is the cook's
+ * explicit choice. Absent: the default, translated as before.
+ */
+export type BookHeadings = Partial<Record<RecipeHeadingKind, string>>;
+
+const RECIPE_HEADING_KINDS = Object.keys(DEFAULT_RECIPE_HEADINGS) as RecipeHeadingKind[];
+/** Long enough for any heading; a hand-edited document can't flood a page. */
+const MAX_BOOK_HEADING = 60;
+
+/** Stored book headings, read defensively: known kinds, words, or `""` for
+    a heading hidden on every recipe (2026-12-21; a release from before reads
+    that as the default). */
+export function normalizeBookHeadings(stored: unknown): BookHeadings | undefined {
+  if (!stored || typeof stored !== "object") return undefined;
+  const headings: BookHeadings = {};
+  for (const kind of RECIPE_HEADING_KINDS) {
+    const value = (stored as Record<string, unknown>)[kind];
+    if (value === "" || (typeof value === "string" && value.trim())) headings[kind] = value.trim().slice(0, MAX_BOOK_HEADING);
+  }
+  return Object.keys(headings).length > 0 ? headings : undefined;
+}
+
+/** The book's headings with one set as typed: the English default (any
+    case) or nothing goes back to the default, translated per recipe. */
+export function withBookHeading(headings: BookHeadings | undefined, kind: RecipeHeadingKind, typed: string): BookHeadings | undefined {
+  const trimmed = typed.trim();
+  const next: BookHeadings = { ...headings };
+  if (!trimmed || trimmed.toLocaleLowerCase() === DEFAULT_RECIPE_HEADINGS[kind].toLocaleLowerCase()) delete next[kind];
+  else next[kind] = trimmed;
+  return normalizeBookHeadings(next);
+}
+
+/** The book's headings with one hidden on every recipe, or brought back
+    (at each recipe's default). */
+export function withBookHeadingShown(headings: BookHeadings | undefined, kind: RecipeHeadingKind, shown: boolean): BookHeadings | undefined {
+  const next: BookHeadings = { ...headings };
+  if (shown) delete next[kind];
+  else next[kind] = "";
+  return normalizeBookHeadings(next);
+}
+
 /** What the card prints for this heading. `""` means it is removed. */
-export function recipeHeading(recipe: Recipe, kind: RecipeHeadingKind): string {
-  return recipe[kind] ?? defaultRecipeHeading(kind, recipe.language);
+export function recipeHeading(recipe: Recipe, kind: RecipeHeadingKind, book?: BookHeadings): string {
+  return recipe[kind] ?? book?.[kind] ?? defaultRecipeHeading(kind, recipe.language);
+}
+
+/** Whether the heading printed is the translated default, in the default's
+    language, rather than words the cook typed (theirs or the book's). */
+export function headingIsDefault(recipe: Recipe, kind: RecipeHeadingKind, book?: BookHeadings): boolean {
+  return recipe[kind] === undefined && !book?.[kind];
 }
 
 /**
@@ -184,8 +241,13 @@ export function storedRecipeHeading(
   kind: RecipeHeadingKind,
   typed: string,
   language?: string,
+  book?: BookHeadings,
 ): string | undefined {
   const trimmed = typed.trim();
+  // The book's heading typed back in follows the book again. With a book
+  // heading, the language default is a choice of its own and is stored.
+  const bookHeading = book?.[kind];
+  if (bookHeading) return trimmed.toLocaleLowerCase() === bookHeading.toLocaleLowerCase() ? undefined : trimmed;
   // The default in the recipe's language. On a German recipe "Ingredients"
   // is a choice, not the default, so it is stored.
   if (trimmed.toLocaleLowerCase() === defaultRecipeHeading(kind, language).toLocaleLowerCase()) {
@@ -195,8 +257,8 @@ export function storedRecipeHeading(
 }
 
 /** The value a removed heading's field opens with when it is brought back. */
-export function revealedHeadingValue(recipe: Recipe, kind: RecipeHeadingKind): string {
-  return recipe[kind] === "" ? defaultRecipeHeading(kind, recipe.language) : recipeHeading(recipe, kind);
+export function revealedHeadingValue(recipe: Recipe, kind: RecipeHeadingKind, book?: BookHeadings): string {
+  return recipe[kind] === "" ? (book?.[kind] || defaultRecipeHeading(kind, recipe.language)) : recipeHeading(recipe, kind, book);
 }
 
 /**
@@ -238,16 +300,17 @@ export const DEFAULT_RECIPE_LABELS: Record<RecipeLabelKind, string> = {
 };
 
 /** What prints before this fact's value. `""` means it is removed. */
-export function recipeLabel(recipe: Recipe, kind: RecipeLabelKind): string {
-  return recipe.labels?.[kind] ?? DEFAULT_RECIPE_LABELS[kind];
+export function recipeLabel(recipe: Recipe, kind: RecipeLabelKind, book?: BookWords): string {
+  return recipe.labels?.[kind] ?? book?.[kind] ?? DEFAULT_RECIPE_LABELS[kind];
 }
 
 /** The recipe with one label as the cook just typed it: the default (any
     case) follows the default again, emptied removes it. */
-export function withRecipeLabel(recipe: Recipe, kind: RecipeLabelKind, typed: string): Recipe {
+export function withRecipeLabel(recipe: Recipe, kind: RecipeLabelKind, typed: string, book?: BookWords): Recipe {
   const trimmed = typed.trim();
   const labels = { ...recipe.labels };
-  if (trimmed.toLocaleLowerCase() === DEFAULT_RECIPE_LABELS[kind].toLocaleLowerCase()) delete labels[kind];
+  // What the recipe follows with no label of its own: the book's, or ours.
+  if (trimmed.toLocaleLowerCase() === (book?.[kind] ?? DEFAULT_RECIPE_LABELS[kind]).toLocaleLowerCase()) delete labels[kind];
   else labels[kind] = trimmed;
   return { ...recipe, labels: Object.keys(labels).length > 0 ? labels : undefined };
 }
@@ -266,4 +329,62 @@ function removedLabels(recipe: Recipe): RecipeLabelKind[] {
   return (Object.keys(DEFAULT_RECIPE_LABELS) as RecipeLabelKind[]).filter(
     (kind) => has[kind] && recipe.labels?.[kind] === "",
   );
+}
+
+/**
+ * The other words a recipe prints that aren't its own text, set once for the
+ * whole book (`ProjectMeta.printedWords`, Recipe design's Layout, "Printed
+ * words"): "on back" and "next page" after the Steps heading where the method
+ * runs on, "continued" where Steps, Notes or the contents pick up again, and
+ * the labels before a fact's value ("Serves", "Cook time"). Nothing printed
+ * is forced (Amelia, 2026-12-21): each can be reworded or removed.
+ *
+ * Stored the way a recipe's labels are, three states per word:
+ * - absent: the default, translated per recipe where the card translates it;
+ * - `""`: removed;
+ * - anything else: the cook's own word, in every recipe.
+ * A recipe's own label still wins over the book's. A separate setting from
+ * `recipeHeadings`, so a release from before, which reads only those three
+ * headings, never sees (or drops) these.
+ */
+export type PrintedWordKind = "onBack" | "nextPage" | "continued" | RecipeLabelKind;
+export type BookWords = Partial<Record<PrintedWordKind, string>>;
+
+export const DEFAULT_PRINTED_WORDS: Record<PrintedWordKind, string> = {
+  onBack: ENGLISH[2],
+  nextPage: ENGLISH[3],
+  continued: ENGLISH[4],
+  ...DEFAULT_RECIPE_LABELS,
+};
+export const PRINTED_WORD_KINDS = Object.keys(DEFAULT_PRINTED_WORDS) as PrintedWordKind[];
+
+/** Stored printed words, read defensively: known kinds, words or removed. */
+export function normalizeBookWords(stored: unknown): BookWords | undefined {
+  if (!stored || typeof stored !== "object") return undefined;
+  const words: BookWords = {};
+  for (const kind of PRINTED_WORD_KINDS) {
+    const value = (stored as Record<string, unknown>)[kind];
+    // Exactly "" is hidden; spaces alone are nothing set.
+    if (value === "" || (typeof value === "string" && value.trim())) words[kind] = value.trim().slice(0, MAX_BOOK_HEADING);
+  }
+  return Object.keys(words).length > 0 ? words : undefined;
+}
+
+/** The book's words with one typed: nothing, or the default (any case),
+    goes back to the default; a removed word typed into is shown again. */
+export function withBookWord(words: BookWords | undefined, kind: PrintedWordKind, typed: string): BookWords | undefined {
+  const trimmed = typed.trim();
+  const next: BookWords = { ...words };
+  if (!trimmed || trimmed.toLocaleLowerCase() === DEFAULT_PRINTED_WORDS[kind].toLocaleLowerCase()) delete next[kind];
+  else next[kind] = trimmed;
+  return normalizeBookWords(next);
+}
+
+/** The book's words with one removed from every recipe, or brought back
+    (at the default). */
+export function withBookWordShown(words: BookWords | undefined, kind: PrintedWordKind, shown: boolean): BookWords | undefined {
+  const next: BookWords = { ...words };
+  if (shown) delete next[kind];
+  else next[kind] = "";
+  return normalizeBookWords(next);
 }
