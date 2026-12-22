@@ -577,7 +577,7 @@ function PrintPage() {
   );
 
   const [mobileDrawer, setMobileDrawer] = useState<import("@/components/print/designSheet").DesignSheet | null>(null);
-  const { offerMoreBeforePrint, offerNextRecipe, handoffPhotosRef, hasProRef, cardDeckDrawn, skipNextPostPrintPrompt } = usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, changeRecipe: () => printDifferentRecipe(undefined, "after_print_toast"), cookPilotAuthReady, customerInfoStatus, profileSettledUid });
+  const { offerMoreBeforePrint, handoffPhotosRef, hasProRef, cardDeckDrawn } = usePrintReadiness({ bookImageOf, cookbookMode, navItems, printLayoutReady, cookPilotUser, cookPilotAuthReady, customerInfoStatus, profileSettledUid });
 
   /**
    * Say what a drag-delete took, and keep the way back.
@@ -645,7 +645,7 @@ function PrintPage() {
   }
 
   /**
-   * "Change recipe" (a recipe card's toolbar, and the "Ready for your next recipe?" toast). Opens
+   * "Change recipe" (a recipe card's toolbar). Opens
    * the same Add dialog as Add more, and the recipe the cook brings in takes that recipe's place (the
    * one on screen, unless the toolbar names one): same deck, same theme and size. See `swapRecipe`.
    */
@@ -862,9 +862,7 @@ function PrintPage() {
     // `ProUpgradeDialog`'s sign-in step and `continueProCheckout`), so there
     // is no signed-out buyer to prompt for an account afterward — this
     // always resolves to "none".
-    onFreshPurchase: () => {
-      skipNextPostPrintPrompt();
-    },
+    onFreshPurchase: () => undefined,
   });
 
   // Buy & download, pressed signed out, carries on once there is an account:
@@ -989,7 +987,7 @@ function PrintPage() {
   const printBlocked = proBusy || cookbookPurchaseBusy || nothingToPrint;
   const { handlePrint, printFromButton, handlePrintRef, pressPrint, warmPrint, buyBookAndDownload } = usePrintActions({ arrivedByHandoff: ARRIVED_BY_HANDOFF, printBlocked, nothingToPrint, onNothingToPrint: () => openAddRecipeBelow(), cookbookMode, choosePrintPrimary, twoPerSheetOffered, handoffPhotosRef, handoffPassRef, cookbookPurchaseBusy, proBusy, printLayoutReady, recipeCount, cookbookLocked, downloadSellsStudio: bookDownloadOffer === "studio", bookOrStudio: bookDownloadOffer === "book_or_studio", cookbookProjectId, proLocked, purchaseCookbookAndContinue, cookPilotUser, handleSaveProject, proLockFeature, openProUpgradeDialog, activePreset, offerMoreBeforePrint });
 
-  const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro: holdsPlan(owned, "pro"), offerNextRecipe, printBusy: proBusy || cookbookPurchaseBusy, onNothingToPrint: () => openAddRecipeBelow(), sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook: downloadsEveryBook(owned) });
+  const { renderCookbookCover, renderDownloadPrimary, handleDownloadCards, exportCookbookAs } = useExportActions({ proLocked, proLockFeature, openProUpgradeDialog, choosePrintPrimary, sections, currentLayoutSettings, revenueCatUserId, browserHasPro: holdsPlan(owned, "pro"), printBusy: proBusy || cookbookPurchaseBusy, onNothingToPrint: () => openAddRecipeBelow(), sheets, cookbookAccessReady, cookbookProjectId, cookPilotUser, downloadsEveryBook: downloadsEveryBook(owned) });
 
   // A cookbook's Download is never the primary, paid or not and full or empty
   // (Amelia, 2026-12-18): a book is built by filling it, so Add recipes leads

@@ -74,8 +74,7 @@ export function PrintDialogs({
             </button>
             {/* In place of the first card print (Amelia, 2026-12-21; after it
                 from 2026-12-19): Pro puts the rest in the same print, or this
-                one prints now. Change recipe moved to the toast after the
-                print (usePrintReadiness `offerNextRecipe`). */}
+                one prints now. */}
             <h2 id="print-success-title" className="another-recipe__title">Have more recipes to print?</h2>
             <p className="another-recipe__body">Save yourself trips to the printer by adding all your recipes and printing them together.</p>
             <div className="another-recipe__actions">
