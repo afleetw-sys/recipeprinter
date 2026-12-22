@@ -3,7 +3,8 @@ import { EXAMPLE_COOKBOOK as BOOK } from "@/lib/exampleCookbook";
 
 /**
  * A real cookbook, shown as three of its own pages laid flat (cover,
- * contents, a recipe with its photo), with one link to open the whole PDF.
+ * contents, a full-page food photo); the pages and the link under them both
+ * open the whole PDF.
  * Product proof, not a call to action: the link is quiet text, so the page's
  * Start a cookbook button stays the only button. The PDF is a plain link and
  * loads only when it is asked for.
@@ -25,10 +26,9 @@ function PageGrid({ sizes }: { sizes: string }) {
       target="_blank"
       rel="noopener"
       aria-label={openLabel}
-      className="block rounded-2xl border border-line bg-page"
-      style={{ aspectRatio: "3 / 2" }}
+      className="block rounded-2xl border border-line bg-page px-[6%] py-[6%] transition-colors hover:border-line-strong"
     >
-      <span className="grid h-full grid-cols-3 content-center gap-x-[4%] px-[6%]">
+      <span className="grid grid-cols-3 gap-x-[4%]">
         {BOOK.pages.map((src) => (
           <span key={src} className="block overflow-hidden rounded-sm ring-1 ring-black/5">
             <Image
