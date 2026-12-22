@@ -137,16 +137,15 @@ describe("Recipe design panel", () => {
     expect(within(group("Recipe headings & fields")!).getByTestId("book-headings")).toBeTruthy();
   });
 
-  it("resets this theme's own, or everything every theme shares, and only while there's a change", () => {
+  it("resets this theme's own colors and fonts, only while there's a change; Layout has no Reset", () => {
     const props = renderPanel();
     fireEvent.click(document.querySelector<HTMLButtonElement>(".recipe-template-customize")!);
     fireEvent.click(within(group("Customize this theme")!).getByRole("button", { name: /reset colors and fonts/i }));
     expect(props.designResets.resetAppearance).toHaveBeenCalledTimes(1);
     expect(props.designResets.resetLayout).not.toHaveBeenCalled();
     fireEvent.click(tab("Layout"));
-    fireEvent.click(screen.getByRole("button", { name: /reset settings for every theme/i }));
-    expect(props.designResets.resetLayout).toHaveBeenCalledTimes(1);
-    expect(props.designResets.resetAppearance).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: /reset/i })).toBeNull();
+    expect(props.designResets.resetLayout).not.toHaveBeenCalled();
     cleanup();
 
     renderPanel({ designResets: { layoutCustomized: false, appearanceCustomized: false, resetLayout: vi.fn(), resetAppearance: vi.fn() } });

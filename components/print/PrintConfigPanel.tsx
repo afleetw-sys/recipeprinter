@@ -266,18 +266,6 @@ export function PrintConfigPanel({
       partSizes={partSizes}
       setPartSize={setPartSize}
       photoPlacement={section === "photos" ? setupControls("photos") : undefined}
-      // Layout holds what every theme shares, kept through a change of
-      // theme. Its one Reset, on Scale's line, puts all of it back
-      // (lib/book/layoutReset), hidden until there's a change.
-      scaleAside={
-        section === "layout"
-          ? resetButton(
-              !editingRecipe && designResets.layoutCustomized
-                ? { label: "Reset settings for every theme", run: designResets.resetLayout }
-                : null,
-            )
-          : undefined
-      }
       onBack={() => {}}
     />
   );
