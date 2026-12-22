@@ -3,7 +3,7 @@ import { EXAMPLE_COOKBOOK as BOOK } from "@/lib/exampleCookbook";
 
 /**
  * A real cookbook, shown as three of its own pages laid flat (cover,
- * contents, a full-page food photo); the pages and the link under them both
+ * contents, a recipe page); the pages and the link under them both
  * open the whole PDF.
  * Product proof, not a call to action: the link is quiet text, so the page's
  * Start a cookbook button stays the only button. The PDF is a plain link and

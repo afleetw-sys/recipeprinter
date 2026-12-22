@@ -18,11 +18,11 @@ export const EXAMPLE_COOKBOOK = {
   chapterCount: 5,
   /** 8.5 × 11 in with 0.125 in bleed on every edge (630 × 810 pt). */
   format: "US Letter, edge to edge",
-  /** Three pages, left to right: the cover, the contents page and the
-      Mai Tai's full-page photo (Amelia, 2026-12-21: a large food photo).
-      Every recipe page in this book has only a small corner photo, so the
-      photo page is the one that shows food large. */
-  pages: [1, 3, 6].map((n) => `${DIR}/page-${String(n).padStart(2, "0")}.webp`),
+  /** Three pages, left to right: the cover, the contents page and a recipe
+      page, so visitors see real ingredients and steps (Amelia, 2026-12-21).
+      Every recipe page in this book has the same small corner photo, so the
+      recipe is Peanut Butter Blossoms for the clearest one. */
+  pages: [1, 3, 21].map((n) => `${DIR}/page-${String(n).padStart(2, "0")}.webp`),
   /** Rendered size of each page image, in pixels (the PDF's 630 × 810 pt). */
   pageWidth: 640,
   pageHeight: 823,
