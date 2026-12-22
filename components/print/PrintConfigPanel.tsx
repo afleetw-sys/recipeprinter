@@ -26,8 +26,8 @@ import { noteThemeLibraryOffered, wasThemeLibraryOffered } from "@/lib/themeLibr
 
 interface PrintConfigPanelProps {
   configPanelRef: RefObject<HTMLElement | null>;
-  mobileDrawer: "template" | null;
-  setMobileDrawer: Dispatch<SetStateAction<"template" | null>>;
+  mobileDrawer: "theme" | "layout" | null;
+  setMobileDrawer: Dispatch<SetStateAction<"theme" | "layout" | null>>;
   cookbookMode: boolean;
   /** Turns this print job into a cookbook. A create action, not a view change —
       see `renderModeSwitch`'s removal in app/print/page.tsx. */
@@ -206,7 +206,8 @@ export function PrintConfigPanel({
   const offeredBefore = useMemo(() => bookKey === null || wasThemeLibraryOffered(bookKey), [bookKey]);
   const themeUnchosen =
     !offeredBefore && template === DEFAULT_RECIPE_PRINT_TEMPLATE && !designResets.appearanceCustomized && !themeSettled;
-  const choosingTheme = libraryOpen ?? themeUnchosen;
+  // A phone's Layout button opens Layout, never the library.
+  const choosingTheme = libraryOpen ?? (themeUnchosen && mobileDrawer !== "layout");
   useEffect(() => {
     if (bookKey !== null && themeUnchosen) noteThemeLibraryOffered(bookKey);
   }, [bookKey, themeUnchosen]);
@@ -225,10 +226,12 @@ export function PrintConfigPanel({
     setTab("layout");
     setScope("book");
   }, [photoStyleTip]);
-  // The phone's sheet opens on the design each time (or the library, while
-  // no theme is chosen), not wherever it was left.
+  // A phone opens Theme and Layout from buttons of their own, so its sheet
+  // opens on the one pressed (Theme on the library, while no theme is chosen).
   useEffect(() => {
     setLibraryOpen(null);
+    if (mobileDrawer === "theme") setTab("appearance");
+    if (mobileDrawer === "layout") setTab("layout");
   }, [mobileDrawer]);
   const editingRecipe = tab === "layout" && scope === "recipe" && Boolean(recipeScope);
   const themeName = RECIPE_PRINT_TEMPLATE_OPTIONS.find((option) => option.id === template)?.label ?? "Theme";
@@ -317,7 +320,8 @@ export function PrintConfigPanel({
       role={mobileDrawer ? "dialog" : undefined}
       aria-modal={mobileDrawer ? "true" : undefined}
       tabIndex={mobileDrawer ? -1 : undefined}
-      data-mobile-drawer={mobileDrawer ?? undefined}
+      // One value for either sheet: print.css styles the phone's sheet by it.
+      data-mobile-drawer={mobileDrawer ? "template" : undefined}
     >
       <div className="recipe-config-panel__header recipe-design-panel__header">
         {choosingTheme ? (
@@ -332,6 +336,10 @@ export function PrintConfigPanel({
             </button>
             <h2 className="recipe-config-panel__title recipe-design-panel__title">Themes</h2>
           </>
+        ) : mobileDrawer ? (
+          // A phone pressed Theme or Layout for this sheet: it says which,
+          // with no tabs to switch between (Amelia, 2026-12-21).
+          <h2 className="recipe-config-panel__title recipe-design-panel__title">{mobileDrawer === "theme" ? "Theme" : "Layout"}</h2>
         ) : (
           // The tabs head the panel, in the title's place: the panel names
           // itself to screen readers (its aria-label), and the two tabs say

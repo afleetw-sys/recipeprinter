@@ -196,8 +196,7 @@ test("a phone shows text size only under Recipe design's Layout, for cards and c
     }
     expect(showing, cookbook ? "cookbook" : "cards").toEqual([]);
 
-    await page.locator(".recipe-mobile-toolbar__btn", { hasText: "Design" }).click();
-    await page.getByRole("button", { name: "Layout", exact: true }).filter({ visible: true }).click();
+    await page.locator(".recipe-mobile-toolbar__btn", { hasText: "Layout" }).click();
     await expect(textSize).toHaveCount(1);
     await page.keyboard.press("Escape");
   }

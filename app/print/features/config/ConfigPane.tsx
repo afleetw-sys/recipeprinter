@@ -22,8 +22,8 @@ import { useBookSettingsStore, useProjectMetaStore, useToastStore } from "@/app/
 export { useSettingsOverlay } from "./useSettingsOverlay";
 
 export interface ConfigPaneProps {
-  mobileDrawer: "template" | null;
-  setMobileDrawer: Dispatch<SetStateAction<"template" | null>>;
+  mobileDrawer: "theme" | "layout" | null;
+  setMobileDrawer: Dispatch<SetStateAction<"theme" | "layout" | null>>;
   configPanelRef: RefObject<HTMLElement | null>;
   cookbookMode: boolean;
   fontScale: 1 | 0.85 | 0.92 | 1.1 | 1.2;

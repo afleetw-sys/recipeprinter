@@ -946,8 +946,13 @@ export function ProUpgradeDialog({
           across the top of the sheet (Amelia, 2026-12-16: bring the pictures
           back, shorter; it had been left out since 2026-11-17). After the text
           in the page so the dialog's first focus lands there, not on an
-          arrow; `order-first` draws it on top. */}
-      <ProDialogArt images={view.images} className="order-first h-[112px] shrink-0 sm:order-none sm:h-auto sm:w-[44%]" />
+          arrow; `order-first` draws it on top. A dialog offering Studio has
+          none on a phone (Amelia, 2026-12-21): with its plans and lines it was
+          too much for the screen. */}
+      <ProDialogArt
+        images={view.images}
+        className={`order-first h-[112px] shrink-0 sm:order-none sm:block sm:h-auto sm:w-[44%]${offer.plans.includes("studio") ? " hidden" : ""}`}
+      />
     </Dialog>
   );
 }

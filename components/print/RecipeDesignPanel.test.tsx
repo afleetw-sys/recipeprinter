@@ -183,6 +183,39 @@ describe("Recipe design panel", () => {
     expect(screen.getByText("Document")).toBeTruthy();
   });
 
+  it("opens a phone's Theme and Layout buttons on their own sheet, without tabs", () => {
+    const untouched = {
+      template: "document",
+      designResets: { layoutCustomized: false, appearanceCustomized: false, resetLayout: vi.fn(), resetAppearance: vi.fn() },
+    } as const;
+    const libraryShown = () => document.querySelectorAll(".recipe-template-option").length > 0;
+    const tabsShown = () => screen.queryByRole("group", { name: "Recipe design" }) !== null;
+
+    // Layout opens Layout, even on a new book that would offer the themes.
+    renderPanel({ ...untouched, mobileDrawer: "layout", cookbookMode: false });
+    expect(screen.getByRole("heading", { name: "Layout" })).toBeTruthy();
+    expect(screen.getByRole("radiogroup", { name: "Photos" })).toBeTruthy();
+    expect(libraryShown()).toBe(false);
+    expect(tabsShown()).toBe(false);
+    cleanup();
+
+    // Theme opens on the themes there.
+    renderPanel({ ...untouched, mobileDrawer: "theme" });
+    expect(libraryShown()).toBe(true);
+    cleanup();
+
+    // A chosen theme: Theme opens on it, Layout's tiles nowhere.
+    renderPanel({ mobileDrawer: "theme", cookbookMode: false });
+    expect(screen.getByRole("heading", { name: "Theme" })).toBeTruthy();
+    expect(screen.queryByRole("radiogroup", { name: "Photos" })).toBeNull();
+    expect(tabsShown()).toBe(false);
+    cleanup();
+
+    // A computer's panel keeps its tabs.
+    renderPanel({ cookbookMode: false });
+    expect(tabsShown()).toBe(true);
+  });
+
   it("offers the themes first once per book, not on every reload", () => {
     const untouched = {
       template: "document",
