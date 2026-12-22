@@ -8913,6 +8913,11 @@ button.image-picker__photo.image-picker__photo--current:hover {
   color: var(--cp-ink-soft);
   font-size: var(--cp-fs-caption);
 }
+/* Which layout's crop this is: says it before how to change it. */
+.photo-crop__note {
+  color: var(--cp-ink);
+  font-weight: 650;
+}
 .photo-crop__zoom {
   display: flex;
   align-items: center;

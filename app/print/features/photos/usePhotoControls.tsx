@@ -19,7 +19,7 @@ import { isDeckMobile } from "@/lib/useDeckScroller";
 import { markPhotoStyleTipSeen, photoStyleTipSeen, recordPhotoChoice, shouldOfferBookPhotoStyle, type PhotoStyleStreak } from "@/lib/photoStyleStreak";
 import type { PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import { track } from "@/lib/analytics";
-import { collagePhotoElement, ownPageElements, photoCropFor, recipePageAddress, sectionPageAddress } from "@/lib/pageLooks";
+import { collagePhotoElement, ownPageElements, photoCropElements, photoCropFor, recipePageAddress, sectionPageAddress } from "@/lib/pageLooks";
 import type { PhotoCrop } from "@/components/PhotoCropEditor";
 import type { CoverConfig, QueueItem, Recipe, Section } from "@/types/recipe";
 import { hasWebsitePhoto, heroCrop, historyAfterReplacing, recipePhotoChoices } from "@/lib/bookPhotos";
@@ -524,13 +524,16 @@ export function usePhotoControls({ cookbookMode, photoChoiceFor, bookImageOf, ph
     return {
       aspect: measured || fallbackAspect,
       value,
-      onChange: (next: PhotoCrop) =>
-        projectMeta.setElementStyle(page, element, {
-          focusX: next.focusX,
-          focusY: next.focusY,
-          zoom: next.zoom > 1 ? next.zoom : undefined,
-          focusFor: url,
-        }),
+      onChange: (next: PhotoCrop) => {
+        for (const target of photoCropElements(element, layout)) {
+          projectMeta.setElementStyle(page, target, {
+            focusX: next.focusX,
+            focusY: next.focusY,
+            zoom: next.zoom > 1 ? next.zoom : undefined,
+            focusFor: url,
+          });
+        }
+      },
     };
   };
   /**
