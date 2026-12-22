@@ -784,7 +784,6 @@ export function RecipeAppsPanel({
           locked={savedRecipes ? false : locked}
           singleSelect={savedRecipes ? false : effectiveSingleSelect}
           onLockedTap={onUpgradeTap}
-          picks={savedRecipes?.picks}
         />
       </div>
     );

@@ -125,7 +125,7 @@ type ProFeature =
  * `dialog` its Add-recipe dialog. The pair that matters is rail against home:
  * one is adding in place, the other is the round trip this work exists to end.
  */
-/** `welcome`: the new cookbook welcome's last step (CookbookWelcomeRecipes). */
+/** `welcome`: the new cookbook welcome's old recipe step, until 2026-12-22; its last step is the Add dialog now, so `dialog`. */
 export type ImportSurface = "home" | "capture" | "rail" | "dialog" | "welcome";
 
 /**
@@ -974,9 +974,10 @@ type EventProps = {
       at the offer stage, before any cookbook is built. */
   cookbook_onboarding_dismissed: {
     price?: string;
-    /** `skip`: Create cookbook with no recipe ticked (an empty book). */
+    /** `skip` and `look_around`: older versions of the welcome. */
     via?: "close" | "look_around" | "skip";
-    /** Which last step they had reached, if they had (lib/welcomeRecipes). */
+    /** The last step they had reached, if they had: since 2026-12-22 always
+        `import`, the Add dialog closed without adding. `pick` is older. */
     recipeStep?: "pick" | "import";
     /** Recipes in the book as the welcome closed: imports made on the last
         step stay in the book whichever way it closes. */
@@ -988,13 +989,15 @@ type EventProps = {
   cookbook_tour_step: {
     step: number;
     via: "next" | "back" | "skip" | "swipe" | "key" | "dot";
-    /** On the last step, which version it showed: choosing saved recipes or
-        importing (lib/welcomeRecipes). Sent once that is known. */
+    /** On the last step, which version it showed: since 2026-12-22 always
+        `import`, the Add dialog. `pick` (choosing saved recipes) is older. */
     recipeStep?: "pick" | "import";
     /** With `pick`: how many saved recipes were offered. */
     savedCount?: number;
   };
-  /** The walkthrough's last step put recipes in the book: saved ones added, or imports made there. */
+  /** The walkthrough's last step put recipes in the book. Since 2026-12-22
+      that step is the Add dialog, so this is its Add (`choice: "imported"`,
+      with no price); the other fields are from the older recipe step. */
   cookbook_onboarding_started: {
     price?: string;
     hasRecipes: boolean;
