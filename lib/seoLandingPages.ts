@@ -4636,7 +4636,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     h1: "A Canva alternative for making a cookbook",
     anchor: "Canva cookbook alternative",
     lede:
-      "RecipePrinter automatically imports your recipes from websites, photos, screenshots and recipe apps, then lays out your cookbook for you. Choose your design and personalize your book without having to format every recipe page yourself.",
+      "Instead of copying ingredients and instructions into a Canva template and adjusting each page, add your recipe links, photos or screenshots to RecipePrinter. We'll automatically import your recipes and lay out your cookbook so you can focus on personalizing it.",
     featureSections: [
       {
         // Checked 2026-12-22 in CookPilot: a shared Canva design's view link
