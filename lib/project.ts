@@ -554,7 +554,20 @@ function flushMetaWrites() {
   saveWorkingDraft();
 }
 
+/** The project id the working copy was last given, by any page in this tab. */
+let workingProjectIdInMemory: { id: ProjectMeta["projectId"] } | null = null;
+
+/**
+ * Which project the working copy holds now, whichever page last changed it.
+ * In memory first, so a storage write that failed (private mode, quota) can't
+ * make it stale; from storage when nothing in this tab has written it yet.
+ */
+export function workingProjectId(): ProjectMeta["projectId"] {
+  return workingProjectIdInMemory ? workingProjectIdInMemory.id : readMeta().projectId;
+}
+
 function writeMeta(meta: ProjectMeta) {
+  workingProjectIdInMemory = { id: meta.projectId };
   let serialized: string;
   try {
     serialized = JSON.stringify(meta);
