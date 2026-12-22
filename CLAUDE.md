@@ -172,8 +172,12 @@ baseline that later measurements compare against.
 
 - **Every change ships as a PR against `claude/wizardly-brahmagupta-w9htl1`** (production's branch),
   from a fresh branch in its own worktree. Work branches get no Vercel preview (see Deployment).
-  Never commit straight to that branch, and never push it. Branch protection requires the PR to be
-  up to date and CI green, admins included.
+  Never commit straight to that branch, and never push it. It merges only through GitHub's **merge
+  queue** (ruleset "Production: merge queue", 2026-12-22, admins included): CI must be green on the
+  PR, then `gh pr merge <n>` adds it to the queue, which tests it on top of the current tip plus
+  anything queued ahead and merges that exact commit when verify, rules and e2e pass. Nobody updates
+  a branch to catch up any more, and several queued PRs are tested together, so there's no need for
+  hand-made batch branches.
 - **Develop locally; use staging on purpose.** Iterate with `npm run dev` or `npm run dev:staging`.
   Put a change on staging with `scripts/stage.sh <branch> [<branch>…]`, which makes staging exactly
   production plus those branches in one build; never merge into `staging` by hand. Whether a change
@@ -185,8 +189,8 @@ baseline that later measurements compare against.
   ([docs/workstreams.md](docs/workstreams.md), 2026-12-14). Fixes, docs, tooling and work she has
   already approved merge without asking once `npm run verify` and CI are green and any staging check
   the change needs is done. A new feature or design direction, pricing,
-  credentials, configuration, deleting anything, and customer emails still need her. Never
-  `gh pr merge --auto`: auto-merge would merge before e2e finishes.
+  credentials, configuration, deleting anything, and customer emails still need her. Queue a PR
+  only once its own CI is green, since joining the queue is the decision to ship it.
 - **Which work is whose:** [docs/workstreams.md](docs/workstreams.md). Pick one workstream, claim it
   through its branch and roadmap row, and record where it stands before stopping. No workstream
   depends on a particular conversation.
