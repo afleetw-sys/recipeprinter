@@ -404,6 +404,9 @@ export type SeoLandingPage = {
     /** Under the table, before the sources, in its own box: our price as a
         heading, what it covers, and a smaller line under it. */
     priceNote?: { title: string; body: string; note?: string };
+    /** Under the table, before the sources: our price as one quiet line of
+        text, for a page where the box above would shout it. */
+    priceLine?: string;
     /** When the competitor's site and pricing were last read. Rendered under
         the table beside `sources`. It records who the claims were checked
         against and when, the same way `copyReviewed` records a content pass,
@@ -4698,10 +4701,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
           ],
         },
       ],
-      priceNote: {
-        title: "You can start your cookbook and preview it for free.",
-        body: `RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month and includes unlimited recipe imports, cookbook customization and PDF downloads.`,
-      },
+      // A quiet line, not the price box: smaller and subtler (Amelia, 2026-12-22).
+      priceLine: `You can start your cookbook and preview it for free. RecipePrinter Studio is ${STUDIO_MONTHLY_PRICE}/month and includes unlimited recipe imports, cookbook customization and PDF downloads.`,
     },
     faqHeading: "Questions about RecipePrinter and Canva cookbooks",
     faqs: [
