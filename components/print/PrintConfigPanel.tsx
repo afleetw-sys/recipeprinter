@@ -188,6 +188,9 @@ export function PrintConfigPanel({
   // colors and fonts in the library's place, with a way back (Amelia,
   // 2026-12-21: they belong with the theme, not with what every theme shares).
   const [themeCustomizing, setThemeCustomizing] = useState(false);
+  // Recipe headings & fields open on a page of their own, a step in from
+  // Layout, so Layout stays short (Amelia, 2026-12-22).
+  const [fieldsOpen, setFieldsOpen] = useState(false);
   const photoStyleTip = photoStyleTipShown?.state ?? null;
   // The photo-style tip points at Layout's Photos, so it brings that
   // tab (and the book's scope) forward rather than pointing at something hidden.
@@ -413,7 +416,18 @@ export function PrintConfigPanel({
                 />
               </div>
             )}
-            {editingRecipe && recipeScope ? (
+            {fieldsOpen && layoutExtras && !editingRecipe ? (
+              <section className="recipe-design-section recipe-design-theme is-open" aria-label="Recipe headings & fields">
+                <button type="button" className="recipe-customize__back recipe-design-theme__back" onClick={() => setFieldsOpen(false)} aria-label="Back to Layout">
+                  <ChevronLeftIcon size={ICON_SIZE.sm} />
+                  Layout
+                </button>
+                <div className="recipe-design-theme__head">
+                  <h3 className="recipe-design-theme__title">Recipe headings &amp; fields</h3>
+                </div>
+                <div className="recipe-design-section__body">{layoutExtras}</div>
+              </section>
+            ) : editingRecipe && recipeScope ? (
               <div className="recipe-design-section__body">{recipeScope.content}</div>
             ) : (
               <>
@@ -423,7 +437,12 @@ export function PrintConfigPanel({
                   <div className="recipe-design-section__body">{customize("layout")}</div>
                 </section>
                 {section("Photos", customize("photos"))}
-                {layoutExtras && section("Recipe headings & fields", layoutExtras)}
+                {layoutExtras && (
+                  <button type="button" className="recipe-design-drill" onClick={() => setFieldsOpen(true)}>
+                    <span className="recipe-design-drill__title">Recipe headings &amp; fields</span>
+                    <ChevronRightIcon size={ICON_SIZE.sm} />
+                  </button>
+                )}
               </>
             )}
           </>

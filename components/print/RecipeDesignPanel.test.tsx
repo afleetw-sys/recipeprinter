@@ -125,7 +125,7 @@ describe("Recipe design panel", () => {
     }
   });
 
-  it("sets Layout out under three headings every theme shares, all open", () => {
+  it("sets Layout out for every theme, with headings & fields a page of their own", () => {
     renderPanel();
     fireEvent.click(tab("Layout"));
     expect(themes()).toBe(0);
@@ -134,7 +134,13 @@ describe("Recipe design panel", () => {
     expect(within(group("Recipe layout")!).getByRole("radiogroup", { name: "Layout" })).toBeTruthy();
     expect(within(group("Recipe layout")!).queryByRole("button", { name: /^Photo placement/ })).toBeNull();
     expect(within(group("Photos")!).getByRole("button", { name: /^Photo placement/ })).toBeTruthy();
+    expect(screen.queryByTestId("book-headings")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Recipe headings & fields" }));
     expect(within(group("Recipe headings & fields")!).getByTestId("book-headings")).toBeTruthy();
+    expect(group("Photos")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Back to Layout" }));
+    expect(screen.queryByTestId("book-headings")).toBeNull();
+    expect(group("Photos")).toBeTruthy();
   });
 
   it("resets this theme's own colors and fonts, only while there's a change; Layout has no Reset", () => {

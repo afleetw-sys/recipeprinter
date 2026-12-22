@@ -16535,3 +16535,38 @@ span.recipe-design-words__eye {
     inset: -12px -10px;
   }
 }
+
+/* Recipe headings & fields: a row in Layout that opens their own page,
+   with a hairline above like the sections it follows (Amelia, 2026-12-22). */
+.recipe-design-drill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--cp-line);
+  background: none;
+  color: var(--cp-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.recipe-design-drill__title {
+  font-size: var(--cp-fs-small);
+  font-weight: 600;
+}
+.recipe-design-drill svg {
+  flex: none;
+  color: var(--cp-ink-soft);
+}
+.recipe-design-drill:hover svg {
+  color: var(--cp-ink);
+}
+.recipe-design-drill:focus-visible {
+  outline: var(--cp-focus-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
