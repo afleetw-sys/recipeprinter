@@ -52,9 +52,11 @@ export interface AddFlowDeps {
   setEditingSectionId: Dispatch<SetStateAction<string | null>>;
   setEditingSectionTitle: Dispatch<SetStateAction<string>>;
   setNewSectionTitleId: Dispatch<SetStateAction<string | null>>;
+  /** The Studio gate on chapters; false when it said no (and showed why). */
+  allowChapters: () => boolean;
 }
 
-export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, addMoreCookbookOffered, openAddMoreChoice, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId }: AddFlowDeps) {
+export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialog, addMoreCookbookOffered, openAddMoreChoice, cookPilotAuthReady, cookPilotUser, customerInfoStatus, profileSettledUid, activeNavItem, multiRecipeAddLocked, bookCapReached, recipeCount, cookbookPrice, purchaseCookbookAndContinue, moveProjectItem, itemIdsForSection, activeRecipeId, effectiveRailSelection, orderedRailSelection, clearRailSelection, setEditingSectionId, setEditingSectionTitle, setNewSectionTitleId, allowChapters }: AddFlowDeps) {
   // Read from the print page's stores (app/print/state/stores.tsx).
   const landing = useAddTargetStore();
   const { addTarget, aimAdd, startSwap, cancelSwap } = useAddTargetStore();
@@ -102,6 +104,15 @@ export function useAddFlow({ cookbookMode, sections, access, openProUpgradeDialo
         const section = sections.find((candidate) => candidate.id === sectionId);
         if (!section) return;
         aimAdd(chapterEndTarget(section));
+      },
+      // The Move menu's "Add chapter": an empty "New chapter" (named, since an
+      // untitled one is the ungrouped pool and would vanish), and what is
+      // added goes into it. Renamed on its page, like every new chapter.
+      onNewChapter: () => {
+        if (!allowChapters()) return;
+        const title = "New chapter";
+        const sectionId = projectMeta.addSection(title);
+        aimAdd(chapterEndTarget({ id: sectionId, title, items: [] }));
       },
     };
   })();

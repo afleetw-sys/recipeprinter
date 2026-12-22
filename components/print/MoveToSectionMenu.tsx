@@ -78,7 +78,7 @@ export function MoveToSectionMenu({
   return createPortal(
     <div
       ref={ref}
-      className="cp-menu rail-tile-menu"
+      className="cp-menu rail-tile-menu move-to-section-menu"
       role="menu"
       aria-label={heading}
       style={{ top: anchor.y, left: anchor.x }}
