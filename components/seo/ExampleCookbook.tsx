@@ -2,49 +2,48 @@ import Image from "next/image";
 import { EXAMPLE_COOKBOOK as BOOK } from "@/lib/exampleCookbook";
 
 /**
- * A real cookbook, shown as three of its own pages fanned out, with a way to
- * open or download the whole PDF. Product proof, not a call to action: the
- * links are quiet text, so the page's Start a cookbook button stays the only
- * button. The PDF is a plain link and loads only when it is asked for.
+ * A real cookbook, shown as eight of its own pages laid flat in book order,
+ * with a way to open or download the whole PDF. Product proof, not a call to
+ * action: the links are quiet text, so the page's Start a cookbook button
+ * stays the only button. The PDF is a plain link and loads only when it is
+ * asked for.
+ *
+ * Kept plain on purpose (Amelia, 2026-12-21): one light panel, no borders on
+ * the pages (tone and a faint ring separate them), even spacing, four across.
  *
  * `slot` fills a feature row's 3:2 image slot (FeatureRows), in place of a
  * photo. `inline` is a short card for a page with no feature rows, set where
  * the page's own copy is about the finished book.
  */
 
-/** Where each page sits in the fan, left to right. Percentages of the frame. */
-const FAN = [
-  { left: "8%", top: "14%", rotate: -7, z: 1 },
-  { left: "31%", top: "9%", rotate: 0, z: 3 },
-  { left: "54%", top: "14%", rotate: 7, z: 2 },
-] as const;
+const openLabel = `Open ${BOOK.title}, the example cookbook PDF, in a new tab`;
 
-function PageFan({ sizes, eager = false }: { sizes: string; eager?: boolean }) {
+function PageGrid({ sizes }: { sizes: string }) {
   return (
-    <div className="relative h-full w-full">
-      {BOOK.pages.map((page, i) => (
-        <div
-          key={page.src}
-          className="absolute w-[38%] overflow-hidden rounded-sm border border-line bg-card"
-          style={{
-            left: FAN[i].left,
-            top: FAN[i].top,
-            zIndex: FAN[i].z,
-            transform: `rotate(${FAN[i].rotate}deg)`,
-          }}
-        >
-          <Image
-            src={page.src}
-            width={BOOK.pageWidth}
-            height={BOOK.pageHeight}
-            alt={page.alt}
-            sizes={sizes}
-            loading={eager ? "eager" : "lazy"}
-            className="block h-auto w-full"
-          />
-        </div>
-      ))}
-    </div>
+    <a
+      href={BOOK.pdfHref}
+      target="_blank"
+      rel="noopener"
+      aria-label={openLabel}
+      className="block rounded-2xl border border-line bg-page"
+      style={{ aspectRatio: "3 / 2" }}
+    >
+      <span className="grid h-full grid-cols-4 content-center gap-x-[2.75%] gap-y-[4%] px-[6.5%]">
+        {BOOK.pages.map((src) => (
+          <span key={src} className="block overflow-hidden rounded-sm ring-1 ring-black/5">
+            <Image
+              src={src}
+              width={BOOK.pageWidth}
+              height={BOOK.pageHeight}
+              alt=""
+              sizes={sizes}
+              loading="lazy"
+              className="block h-auto w-full"
+            />
+          </span>
+        ))}
+      </span>
+    </a>
   );
 }
 
@@ -81,17 +80,9 @@ export function ExampleCookbook({
     return (
       <aside
         aria-label="An example cookbook"
-        className="grid items-center gap-cp-5 rounded-2xl border border-line bg-card p-cp-5 sm:grid-cols-[minmax(0,15rem)_1fr]"
+        className="grid items-center gap-cp-5 rounded-2xl border border-line bg-card p-cp-5 lg:grid-cols-[minmax(0,26rem)_1fr]"
       >
-        <a
-          href={BOOK.pdfHref}
-          target="_blank"
-          rel="noopener"
-          aria-label={`Open ${BOOK.title}, the example cookbook PDF, in a new tab`}
-          className="block aspect-[3/2] rounded-xl bg-page"
-        >
-          <PageFan sizes="(max-width: 639px) 34vw, 96px" />
-        </a>
+        <PageGrid sizes="(max-width: 1023px) 22vw, 100px" />
         <div>
           <h3 className="text-cp-body-lg font-extrabold">{heading}</h3>
           <p className="mt-cp-1 text-cp-body leading-relaxed text-ink-soft">
@@ -107,17 +98,7 @@ export function ExampleCookbook({
 
   return (
     <>
-      <a
-        href={BOOK.pdfHref}
-        target="_blank"
-        rel="noopener"
-        aria-label={`Open ${BOOK.title}, the example cookbook PDF, in a new tab`}
-        className="block overflow-hidden rounded-2xl border border-line bg-card p-1.5"
-      >
-        <div className="rounded-xl bg-page" style={{ aspectRatio: "3 / 2" }}>
-          <PageFan sizes="(max-width: 1023px) 36vw, 200px" />
-        </div>
-      </a>
+      <PageGrid sizes="(max-width: 1023px) 22vw, 120px" />
       <figcaption className="mt-cp-3 text-cp-small text-ink-soft">
         <span className="font-bold text-ink">{BOOK.title}</span>, a real RecipePrinter cookbook: {facts}.
         <span className="mt-cp-1 block">

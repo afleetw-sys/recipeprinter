@@ -3,7 +3,8 @@
  * download, hosted once under public/examples so every page links the same
  * file. The PDF is only ever a plain link, so it loads when someone asks for
  * it and never with the page. The pages shown in the preview are small WebP
- * renders of the PDF's own pages (pdftoppm, then cwebp at 640px wide).
+ * renders of the PDF's own pages (pdftoppm, then cwebp at 640px wide), named
+ * by their page number in the PDF.
  *
  * Facts below are counted from the PDF itself. Change the file and recount.
  */
@@ -18,13 +19,11 @@ export const EXAMPLE_COOKBOOK = {
   chapterCount: 5,
   /** 8.5 × 11 in with 0.125 in bleed on every edge (630 × 810 pt). */
   format: "US Letter, edge to edge",
-  /** Left to right in the fan; the middle one sits in front. */
-  pages: [
-    { src: `${DIR}/page-03.webp`, alt: "The cookbook's contents page, with five chapters and page numbers." },
-    { src: `${DIR}/page-01.webp`, alt: "The cover of Apt 305 Recipes." },
-    { src: `${DIR}/page-21.webp`, alt: "A recipe page for Peanut Butter Blossoms, with a photo of the cookies." },
-  ],
+  /** Eight pages in book order, shown four across: cover, dedication,
+      contents, a chapter opener, recipes. Light pages only, so none jumps
+      out of the set (the full-page Mai Tai photo did). */
+  pages: [1, 2, 3, 4, 5, 9, 10, 21].map((n) => `${DIR}/page-${String(n).padStart(2, "0")}.webp`),
   /** Rendered size of each page image, in pixels (the PDF's 630 × 810 pt). */
   pageWidth: 640,
   pageHeight: 823,
-} as const;
+};
