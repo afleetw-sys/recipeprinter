@@ -3386,7 +3386,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howTo: [
       {
         name: "Add your recipes",
-        text: "Automatically import recipes from websites, photos, screenshots and recipe apps.",
+        text: "Paste recipe links, upload photos or screenshots, or import recipes from apps like Paprika.",
       },
       {
         name: "Personalize your cookbook",
@@ -3394,7 +3394,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       },
       {
         name: "Download your PDF",
-        text: "Preview your finished cookbook and download it as a print-ready PDF.",
+        text: "Preview your cookbook for free and download your print-ready PDF with Studio.",
       },
       {
         name: "Print your cookbook",
@@ -3411,7 +3411,8 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         heading: "Choose how you want to print",
         body:
-          "Make a cookbook for your recipe binder, have it spiral-bound or order a professionally printed hardcover. RecipePrinter prepares your PDF for your chosen format.",
+          "Download your cookbook as a standard letter-size PDF for home printing, or choose a book size and binding style for professional printing. RecipePrinter prepares the files for you.",
+        links: [{ phrase: "professional printing", href: "/how-to-print-a-cookbook" }],
         image: "spiral-and-binder",
         imageAlt: "A family cookbook printed two ways: spiral-bound from a print shop, and printed at home in a 3-ring binder.",
       },
