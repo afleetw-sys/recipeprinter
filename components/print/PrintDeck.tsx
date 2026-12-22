@@ -1,5 +1,6 @@
 "use client";
 
+import { contentsInlineEdit } from "@/lib/book/contentsHeading";
 import { heroCrop } from "@/lib/bookPhotos";
 import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { FontScale } from "@/lib/fontScale";
@@ -841,9 +842,19 @@ export function PrintDeck(props: PrintDeckProps) {
             : []),
         ];
       }
-      // Nothing on the contents page can be missing: both of its lines print a
-      // default ("Contents", "What's inside") when nobody types one, and the
-      // entries are generated.
+      // The contents page's two lines are missing once cleared (""); unset
+      // prints the default, so putting one back unsets it. The entries are
+      // generated and can't be missing.
+      if (navItem.kind === "toc") {
+        return [
+          ...(projectMeta.meta.tocKicker === ""
+            ? [{ name: "Label", restore: () => projectMeta.setTocKicker(undefined) }]
+            : []),
+          ...(projectMeta.meta.tocTitle === ""
+            ? [{ name: "Heading", restore: () => projectMeta.setTocTitle(undefined) }]
+            : []),
+        ];
+      }
       return [];
     };
     const dividerSection =
@@ -1320,12 +1331,7 @@ export function PrintDeck(props: PrintDeckProps) {
       tocTitle={projectMeta.meta.tocTitle}
       tocEdit={
         focused && navItem.kind === "toc"
-          ? {
-              kicker: projectMeta.meta.tocKicker ?? "Contents",
-              title: projectMeta.meta.tocTitle ?? "What's inside",
-              onKickerChange: projectMeta.setTocKicker,
-              onTitleChange: projectMeta.setTocTitle,
-            }
+          ? contentsInlineEdit(projectMeta)
           : undefined
       }
     />
@@ -2387,12 +2393,7 @@ export function PrintDeck(props: PrintDeckProps) {
                     tocTitle={projectMeta.meta.tocTitle}
                     tocEdit={
                       isActive && navItem.kind === "toc"
-                        ? {
-                            kicker: projectMeta.meta.tocKicker ?? "Contents",
-                            title: projectMeta.meta.tocTitle ?? "What's inside",
-                            onKickerChange: projectMeta.setTocKicker,
-                            onTitleChange: projectMeta.setTocTitle,
-                          }
+                        ? contentsInlineEdit(projectMeta)
                         : undefined
                     }
                   />

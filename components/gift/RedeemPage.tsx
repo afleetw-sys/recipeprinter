@@ -166,6 +166,12 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
   }, [ready, user, redeem]);
 
   function submit() {
+    // Pressable with the box empty: say what's missing instead of greying out.
+    if (!code.trim()) {
+      setError("Type the code from your gift card.");
+      document.getElementById("gift-code")?.focus();
+      return;
+    }
     const normalized = normalizeGiftCode(code);
     if (!user && normalized) {
       rememberPendingGift({ action: "redeem", code: normalized });
@@ -274,10 +280,11 @@ export function RedeemPage({ initialCode = "" }: { initialCode?: string }) {
                 spellCheck={false}
                 placeholder="XXXX-XXXX"
                 disabled={busy}
+                aria-invalid={error ? true : undefined}
                 onChange={(event) => setCode(event.target.value)}
               />
               {error && <p className="field-error" role="alert">{error}</p>}
-              <button type="submit" className="btn btn-primary self-start" disabled={busy || !code.trim()} aria-busy={busy || undefined}>
+              <button type="submit" className="btn btn-primary self-start" disabled={busy} aria-busy={busy || undefined}>
                 {busy && <SpinnerIcon size={ICON_SIZE.md} />}
                 {user ? "Redeem gift" : "Sign in to redeem"}
               </button>

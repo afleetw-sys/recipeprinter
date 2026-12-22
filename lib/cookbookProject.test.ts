@@ -5,6 +5,7 @@ import {
   normalizeProjectMeta,
   projectDisplayTitle,
   recipePagePlacementHasValues,
+  signedOutProjectTitle,
   resolveCardPhotoMode,
   resolveArtPhotoMode,
   sectionHasArtPage,
@@ -450,5 +451,17 @@ describe("a chapter's description line", () => {
 
   it("keeps what was written", () => {
     expect(intro("Nana never served fewer than three.")).toBe("Nana never served fewer than three.");
+  });
+});
+
+describe("a project's name while signed out", () => {
+  it("is Untitled for cards and cookbooks alike, never the first recipe's title", () => {
+    expect(signedOutProjectTitle({})).toBe("Untitled");
+    expect(signedOutProjectTitle({ cookbookMode: true })).toBe("Untitled");
+  });
+
+  it("is the name they gave it, or the cover's title", () => {
+    expect(signedOutProjectTitle({ projectTitle: "Nana’s Kitchen" })).toBe("Nana’s Kitchen");
+    expect(signedOutProjectTitle({ cookbookMode: true, cover: { title: "Our Favorite Recipes", template: "heirloom" } })).toBe("Our Favorite Recipes");
   });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { CookbookWelcomeDialog } from "@/components/CookbookWelcomeDialog";
 import type { WelcomeRecipesConfig } from "@/components/CookbookWelcomeRecipes";
@@ -7,9 +7,32 @@ import type { QueueItem } from "@/types/recipe";
 
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 // The import panel pulls in the import backend; the step only has to show it.
-vi.mock("@/components/ImportPanel", () => ({
-  ImportPanel: () => <input placeholder="Paste a recipe link" />,
-}));
+// Its RecipePrinter tile is drawn the way RecipeAppsPanel draws it, from the
+// step's saved-recipes context.
+vi.mock("@/components/ImportPanel", async () => {
+  const { SavedRecipesSource, useSavedRecipesSource } = await import("@/components/import/SavedRecipesSource");
+  function ImportPanel() {
+    const savedRecipes = useSavedRecipesSource();
+    return (
+      <>
+        <input placeholder="Paste a recipe link" />
+        {savedRecipes && (
+          <div data-testid="recipeprinter-tile">
+            <SavedRecipesSource
+              uid={savedRecipes.uid}
+              currentProjectId={savedRecipes.currentProjectId}
+              onAdd={savedRecipes.onAdd}
+              items={[]}
+              commitLabel="Add recipes"
+              picks={savedRecipes.picks}
+            />
+          </div>
+        )}
+      </>
+    );
+  }
+  return { ImportPanel };
+});
 
 const HISTORY_KEY = "recipeprinter:recipe-history:v1";
 
@@ -64,7 +87,7 @@ describe("the welcome's last step", () => {
     expect(document.querySelector(".cookbook-tour__next")).toBeNull();
   });
 
-  test("a cook's saved recipes wait ticked behind the summary, and go in once as copies on Create", async () => {
+  test("a cook's saved recipes start unpicked, so the book starts with none of them", () => {
     localStorage.setItem(
       HISTORY_KEY,
       JSON.stringify([saved("a", "Banana Bread", 3), saved("b", "Pot Roast", 2), saved("c", "Lemon Bars", 1)]),
@@ -74,13 +97,47 @@ describe("the welcome's last step", () => {
 
     expect(screen.getByRole("heading", { name: "Let's add your recipes" })).toBeTruthy();
     expect(screen.getByPlaceholderText("Paste a recipe link")).toBeTruthy();
+    // Nothing selected: no summary, no Create cookbook, the quiet way past.
+    expect(screen.queryByRole("button", { name: /recipes? selected/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Create cookbook" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add recipes later" }));
+    expect(recipes.onAddSaved).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledWith({ via: "skip", recipeStep: "pick", savedCount: 3, imported: 0 });
+  });
+
+  test("saved recipes are picked in the RecipePrinter tile, which has no Add: its ticks are the list below, and go in once as copies", async () => {
+    localStorage.setItem(
+      HISTORY_KEY,
+      JSON.stringify([saved("a", "Banana Bread", 3), saved("b", "Pot Roast", 2), saved("c", "Lemon Bars", 1)]),
+    );
+    const recipes = config({ savedSource: { uid: null, currentProjectId: "new-book", onAdd: vi.fn() } });
+    const onDone = open(recipes);
+    const tile = await screen.findByTestId("recipeprinter-tile");
+    const ticked = (box: HTMLElement) => box.getAttribute("aria-checked") === "true" || (box as HTMLInputElement).checked === true;
+    const tileBox = (title: string) => within(tile).getByRole("checkbox", { name: new RegExp(title) });
+
+    // No saved recipe starts ticked in the tile, and the tile adds nothing itself.
+    for (const title of ["Banana Bread", "Pot Roast", "Lemon Bars"]) expect(ticked(tileBox(title))).toBe(false);
+    expect(within(tile).queryByRole("button", { name: /^Add/ })).toBeNull();
+
+    // Ticked in the tile: into the list below.
+    for (const title of ["Banana Bread", "Pot Roast", "Lemon Bars"]) fireEvent.click(tileBox(title));
     const summary = screen.getByRole("button", { name: /3 recipes selected/ });
-    expect(summary.textContent).toContain("3 saved");
-    // Behind the summary until it's opened.
-    expect(screen.queryByRole("checkbox", { name: "Don't add Pot Roast" })).toBeNull();
-    fireEvent.click(summary);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Don't add Pot Roast" }));
-    expect(screen.getByRole("button", { name: /2 recipes selected/ })).toBeTruthy();
+    expect(summary.textContent).toContain("3 imported before");
+    // Unticked in the tile: out of the list below.
+    fireEvent.click(tileBox("Pot Roast"));
+    expect(ticked(tileBox("Pot Roast"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /2 recipes selected/ }));
+    const below = document.getElementById("welcome-picked-list")!;
+    expect(within(below).queryByText("Pot Roast")).toBeNull();
+    expect(within(below).getByText("Banana Bread")).toBeTruthy();
+
+    // Unticked below: unticked in the tile too.
+    fireEvent.click(within(below).getByRole("checkbox", { name: "Don't add Lemon Bars" }));
+    expect(ticked(tileBox("Lemon Bars"))).toBe(false);
+    // Ticked again in the tile: back below.
+    fireEvent.click(tileBox("Pot Roast"));
+    expect(within(below).getByText("Pot Roast")).toBeTruthy();
 
     const create = screen.getByRole("button", { name: "Create cookbook" });
     await act(async () => {
@@ -89,25 +146,12 @@ describe("the welcome's last step", () => {
     });
     expect(recipes.onAddSaved).toHaveBeenCalledTimes(1);
     const copies = vi.mocked(recipes.onAddSaved).mock.calls[0]![0];
-    expect(copies.map((copy) => copy.title).sort()).toEqual(["Banana Bread", "Lemon Bars"]);
+    expect(copies.map((copy) => copy.title).sort()).toEqual(["Banana Bread", "Pot Roast"]);
     // Copies, under ids of their own: the saved recipe is never the book's.
     expect(copies.every((copy) => !["a", "b", "c"].includes(copy.id) && copy.status === "ready")).toBe(true);
+    expect(recipes.savedSource!.onAdd).not.toHaveBeenCalled();
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledWith({ via: "created", recipeStep: "pick", savedCount: 3, picked: 2, kept: 0 });
-  });
-
-  test("with nothing ticked, the way past is Add recipes later, and the book starts empty", () => {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify([saved("a", "Banana Bread", 2), saved("b", "Pot Roast", 1)]));
-    const recipes = config();
-    const onDone = open(recipes);
-    fireEvent.click(screen.getByRole("button", { name: /2 recipes selected/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
-    expect(screen.getByRole("button", { name: /No recipes selected/ })).toBeTruthy();
-    // Nothing chosen: no Create cookbook, a quiet way past instead.
-    expect(screen.queryByRole("button", { name: "Create cookbook" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Add recipes later" }));
-    expect(recipes.onAddSaved).not.toHaveBeenCalled();
-    expect(onDone).toHaveBeenCalledWith({ via: "skip", recipeStep: "pick", savedCount: 2, imported: 0 });
   });
 
   test("a cook with none sees the importer alone, and can add recipes later", () => {
@@ -142,8 +186,10 @@ describe("the welcome's last step", () => {
     rerender(<CookbookWelcomeDialog open price="$15.99" recipes={{ ...recipes, items: [ready] }} onDone={onDone} onClose={vi.fn()} />);
 
     expect(screen.getByText("Banana Bread added")).toBeTruthy();
-    const summary = screen.getByRole("button", { name: /2 recipes selected/ });
-    expect(summary.textContent).toContain("1 saved · 1 newly imported");
+    // Only the import: the saved Pot Roast isn't picked.
+    const summary = screen.getByRole("button", { name: /1 recipe selected/ });
+    expect(summary.textContent).toContain("1 newly imported");
+    expect(summary.textContent).not.toContain("imported before");
     fireEvent.click(summary);
     expect(screen.getAllByRole("checkbox", { name: "Don't add Banana Bread" })).toHaveLength(1);
   });

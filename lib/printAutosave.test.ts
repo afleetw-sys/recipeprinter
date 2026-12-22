@@ -50,6 +50,10 @@ describe("shouldFlushOnHide", () => {
     ["a save is already in flight", { saveInFlight: true }],
     ["a save is already waiting its turn", { saveQueued: true }],
     ["the book was just opened and has no baseline yet", { lastSavedFingerprint: LOADED_BASELINE }],
+    // Production 2026-12-20: a tab showing "Newer version found" wrote again
+    // every time the cook switched to their other tab, six refused writes in
+    // eight minutes, each uploading the book's new photos first.
+    ["the account refused this book's last save as out of date", { refusedAsOutOfDate: true }],
   ] satisfies Array<[string, Partial<FlushOnHideState>]>)("stands down when %s", (_label, change) => {
     expect(shouldFlushOnHide({ ...ready, ...change }, () => "edited")).toBe(false);
   });
@@ -80,6 +84,12 @@ describe("shouldSaveOnLeave", () => {
 
   it("saves a book edited since its last save", () => {
     expect(shouldSaveOnLeave({ ...idle, lastSavedFingerprint: "book" }, () => "book, edited")).toBe(true);
+  });
+
+  it("doesn't save over a newer version the cook hasn't answered about", () => {
+    // The answer to "Newer version found" decides what is written; leaving isn't one.
+    expect(shouldSaveOnLeave({ ...idle, lastSavedFingerprint: "book", refusedAsOutOfDate: true }, () => "book, edited")).toBe(false);
+    expect(shouldSaveOnLeave({ saveInFlight: true, saveQueued: false, lastSavedFingerprint: "book", refusedAsOutOfDate: true }, () => "book")).toBe(false);
   });
 
   it("asks for one more save behind one already under way, so an edit made during it isn't left behind", () => {

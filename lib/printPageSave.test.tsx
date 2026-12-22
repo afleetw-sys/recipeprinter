@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { createElement, isValidElement, type ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetPostPrintDialogForTest } from "@/lib/postPrintDialog";
+import { markPostPrintDialogShownOnDevice, resetPostPrintDialogForTest } from "@/lib/postPrintDialog";
 
 /* Characterizes the save EFFECTS in app/print/page.tsx by rendering the real page
    in jsdom. lib/printSaveWrite and lib/printAutosave cover the write and the
@@ -228,7 +228,7 @@ vi.mock("@/components/FeedbackButton", () => ({ FeedbackDialog: nullComponent })
     the way a cook deletes one, the deck's delete and then the dialog's confirm. */
 const surfaces = vi.hoisted(() => ({
   deck: {} as { onRequestDelete?: (navItem: { kind: string; recipeId: string }) => void },
-  dialogs: {} as { onConfirmDeleteRecipe?: () => void; showDonateDialog?: boolean },
+  dialogs: {} as { onConfirmDeleteRecipe?: () => void; onPrintThisRecipe: () => void; showDonateDialog?: boolean },
 }));
 vi.mock("@/components/PrintDialogs", () => ({
   PrintDialogs: (props: typeof surfaces.dialogs) => {
@@ -807,6 +807,8 @@ describe("Firestore's connection around a print", () => {
     vi.spyOn(window, "print").mockImplementation(() => {
       printNet.calls.push("print");
     });
+    // Past the one-time "Have more recipes to print?", which has its own test.
+    markPostPrintDialogShownOnDevice();
   });
 
   /** jsdom's `fireEvent.pointerDown` drops `button`, which `pressPrint` checks. */
@@ -860,7 +862,7 @@ describe("Firestore's connection around a print", () => {
 
   // The Output store (app/print/state/output.ts) took over the print's
   // mechanics from the page; what follows a print stays the page's.
-  it("names the PDF after its recipe, gives the tab its name back, then offers the feedback prompt once", async () => {
+  it("names the PDF after its recipe, gives the tab its name back, then offers the next recipe", async () => {
     seedRecipes(1);
     await renderPrintPage();
     await settle(100);
@@ -875,7 +877,10 @@ describe("Firestore's connection around a print", () => {
     });
     expect(document.title).toBe(pageTitle);
     await settle(1000);
-    expect(surfaces.dialogs.showDonateDialog).toBe(true);
+    // A toast with Change recipe on it, not a dialog.
+    expect(surfaces.dialogs.showDonateDialog).toBe(false);
+    expect(document.querySelector(".recipe-toast .recipe-toast__icon")).not.toBeNull();
+    expect(document.querySelector(".recipe-toast .recipe-toast__action")).not.toBeNull();
 
     // A print the page didn't start (the cook's own Ctrl+P) is left alone.
     act(() => {
@@ -883,6 +888,41 @@ describe("Firestore's connection around a print", () => {
       window.dispatchEvent(new Event("afterprint"));
     });
     expect(document.title).toBe(pageTitle);
+  });
+
+  it("the first press asks about more recipes, and Print this recipe prints inside its own click", async () => {
+    localStorage.clear();
+    resetPostPrintDialogForTest();
+    seedRecipes(1);
+    await renderPrintPage();
+    await settle(100);
+
+    press(printButton());
+    act(() => {
+      fireEvent.click(printButton());
+    });
+    expect(printNet.calls).not.toContain("print");
+    expect(surfaces.dialogs.showDonateDialog).toBe(true);
+    // The press's spinner doesn't outlive the press that printed nothing.
+    expect(printButton().querySelector("svg.spin")).toBeNull();
+
+    // Synchronously, as the dialog's button calls it: print() inside that click.
+    act(() => {
+      surfaces.dialogs.onPrintThisRecipe();
+    });
+    expect(printNet.calls.slice(-2)).toEqual(["pause", "print"]);
+    expect(surfaces.dialogs.showDonateDialog).toBe(false);
+
+    // Asked once: the next press prints.
+    act(() => {
+      window.dispatchEvent(new Event("afterprint"));
+    });
+    printNet.calls = [];
+    act(() => {
+      fireEvent.click(printButton());
+    });
+    expect(printNet.calls.slice(-2)).toEqual(["pause", "print"]);
+    expect(surfaces.dialogs.showDonateDialog).toBe(false);
   });
 
   /** The spinner on the Print button, or null once it has stopped. */

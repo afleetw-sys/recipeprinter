@@ -1,7 +1,7 @@
 /**
  * The new cookbook welcome's last step (components/CookbookWelcomeRecipes.tsx):
- * a cook who has imported recipes before chooses which go in, and one who
- * hasn't imports some. Every cookbook buyer had at least ten recipes in their
+ * a cook imports recipes, or picks ones they imported before from the Apps
+ * tab. Every cookbook buyer had at least ten recipes in their
  * book, and of 86 people who opened an empty one, none bought (Amelia,
  * 2026-12-16), so the welcome ends with recipes in the book.
  */
@@ -28,38 +28,46 @@ export function welcomeRecipeStep(input: {
 }
 
 /**
- * Everything is chosen until the cook unticks it, so `unticked` is what is
- * kept, not the selection: a recipe that arrives after the list first showed
- * (the kept imports can land after the projects) starts ticked too. Recipes
- * already in the book are never chosen again.
+ * Saved recipes start unticked (Amelia, 2026-12-21: a cook who wants recipes
+ * they imported before adds them from the Apps tab's RecipePrinter tile), so
+ * `picked` is the selection. Recipes already in the book are never chosen again.
+ */
+export function pickedIds(ids: readonly string[], picked: ReadonlySet<string>, inBook: ReadonlySet<string>): string[] {
+  return ids.filter((id) => picked.has(id) && !inBook.has(id));
+}
+
+/**
+ * Recipes imported on the step are chosen until the cook unticks them, so
+ * `unticked` is what is kept, not the selection: an import that lands after
+ * the list first showed starts ticked too.
  */
 export function chosenIds(ids: readonly string[], unticked: ReadonlySet<string>, inBook: ReadonlySet<string>): string[] {
   return ids.filter((id) => !unticked.has(id) && !inBook.has(id));
 }
 
 /**
- * Select all / Clear over what is on screen (a search narrows it), saved
- * recipes and imports alike: every one unticked when `untick`, else ticked.
- * Recipes already in the book are left alone.
+ * Select all / Clear over what is on screen (a search narrows it): every one
+ * put in `set` when `include`, else taken out. Recipes already in the book are
+ * left alone.
  */
-export function setAllUnticked(
-  unticked: ReadonlySet<string>,
+export function setAllIn(
+  set: ReadonlySet<string>,
   visible: readonly string[],
   inBook: ReadonlySet<string>,
-  untick: boolean,
+  include: boolean,
 ): Set<string> {
-  const next = new Set(unticked);
+  const next = new Set(set);
   for (const id of visible) {
     if (inBook.has(id)) continue;
-    if (untick) next.add(id);
+    if (include) next.add(id);
     else next.delete(id);
   }
   return next;
 }
 
-/** One recipe's tick. */
-export function toggleUnticked(unticked: ReadonlySet<string>, id: string): Set<string> {
-  const next = new Set(unticked);
+/** One recipe in or out of `set`. */
+export function toggleIn(set: ReadonlySet<string>, id: string): Set<string> {
+  const next = new Set(set);
   if (next.has(id)) next.delete(id);
   else next.add(id);
   return next;

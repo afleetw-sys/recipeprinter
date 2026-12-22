@@ -6,6 +6,9 @@
  * card print fields (two per sheet, cut lines) and the selected page's own
  * settings (its look, photo, fields and Delete). Moved out of the page unchanged.
  */
+import { PrintedExtrasFields } from "@/app/print/features/config/PrintedExtrasFields";
+import { chapterSubtitleField } from "@/app/print/features/config/chapterSubtitleField";
+import { contentsLineText } from "@/lib/book/contentsHeading";
 import type { JSX } from "react";
 import { recipeLinkOn } from "@/lib/recipeLink";
 import { ImagePicker } from "@/components/ImagePicker";
@@ -170,6 +173,9 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
               onChange={(event) => setDoubleSided(event.target.checked)}
           />
         )}
+        {/* Where a card's steps run on, "(on back)" and "(continued)": the
+            cook's to switch off (PrintedExtrasFields). */}
+        {hasRecipeBackSide && !projectMeta.meta.cookbookMode && <PrintedExtrasFields cookbook={false} />}
       </>
     );
   }
@@ -391,12 +397,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
               onCommit: (v) => projectMeta.updateSection(section.id, { title: v || undefined, titleOverride: undefined }),
               studioTool: "chapters",
             },
-            {
-              id: "subtitle",
-              label: "Subtitle",
-              value: section.subtitle ?? "",
-              onCommit: (v) => projectMeta.updateSection(section.id, { subtitle: v || undefined }),
-            },
+            chapterSubtitleField(section, projectMeta.meta.sampleLines, projectMeta.updateSection),
             {
               id: "intro",
               label: "Description",
@@ -443,8 +444,8 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
             page.continued
               ? undefined
               : [
-                  { id: "kicker", label: "Label", value: projectMeta.meta.tocKicker ?? "", onCommit: (v) => projectMeta.setTocKicker(v) },
-                  { id: "heading", label: "Heading", value: projectMeta.meta.tocTitle ?? "", onCommit: (v) => projectMeta.setTocTitle(v) },
+                  { id: "kicker", label: "Label", value: contentsLineText("kicker", projectMeta.meta.tocKicker), onCommit: (v) => projectMeta.setTocKicker(v) },
+                  { id: "heading", label: "Heading", value: contentsLineText("title", projectMeta.meta.tocTitle), onCommit: (v) => projectMeta.setTocTitle(v) },
                 ]
           }
           note="The list is made from your chapters and recipes, so it updates as you change them."
@@ -521,7 +522,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
             id: "link-shown",
             label: "Show the link on the page",
             checked: Boolean(recipe.sourceUrl) && recipeLinkOn(showSourceUrl, true, placement),
-            disabled: !recipe.sourceUrl,
+            needs: recipe.sourceUrl ? undefined : { fieldId: "link", message: "Add the recipe's link above, then it can show on the page." },
             // Choosing what the book already does drops the override, so the
             // recipe follows the book again (as the toolbar's toggle does).
             onChange: (shown) =>

@@ -44,17 +44,44 @@ export interface ImportAllowanceLine {
 }
 
 /**
- * What the account menu tells a free cook: how many imports they've
- * used toward the limit, from the first one on, and when it resets. `usage`
- * is the server's count; without one the line states the allowance.
+ * What the account menu tells a free cook: how many imports they have left
+ * in all, free and bought alike, from the first one used (or bought) on, and
+ * when the free ones reset (Amelia, 2026-12-21: "focus on remaining imports,
+ * regardless of where they came from"). `usage` is the server's count;
+ * without one, and with nothing bought, the line states the allowance.
  */
 export function importAllowanceLine(
   usage: { used: number; limit: number; nextFreeAt: number | null } | null,
+  extraLeft: number = 0,
 ): ImportAllowanceLine {
-  if (!usage || usage.used <= 0) return { lead: FREE_IMPORTS_LINE };
-  const used = Math.min(usage.used, usage.limit);
+  const extra = Math.max(0, extraLeft);
+  if ((!usage || usage.used <= 0) && extra === 0) return { lead: FREE_IMPORTS_LINE };
+  const left = freeLeft(usage) + extra;
   return {
-    lead: `${used} of ${usage.limit} free imports used.`,
-    ...(usage.nextFreeAt !== null ? { detail: `Resets ${formatImportReturnDate(usage.nextFreeAt)}.` } : {}),
+    lead: left === 0 ? "No imports left." : `${left} ${left === 1 ? "import" : "imports"} left.`,
+    ...(usage?.nextFreeAt != null ? { detail: `Free imports reset ${formatImportReturnDate(usage.nextFreeAt)}.` } : {}),
   };
+}
+
+function freeLeft(usage: { used: number; limit: number } | null): number {
+  return usage ? Math.max(0, usage.limit - Math.min(usage.used, usage.limit)) : FREE_IMPORTS_PER_WINDOW;
+}
+
+/**
+ * The avatar's usage ring with bought imports (Amelia, 2026-12-21). It shows
+ * the free allowance, as always, while free imports are what's being used.
+ * Once they're used up and bought ones are left, no ring at all: there's
+ * nothing to warn about. Out of both, the full red ring. Red only when nothing
+ * bought is left: a red ring beside bought imports warned about nothing. Null
+ * when there's nothing to draw.
+ */
+export function usageRingFor(
+  usage: { used: number; limit: number } | null,
+  extraLeft: number = 0,
+): { used: number; limit: number; warn: boolean } | null {
+  if (!usage || usage.limit <= 0 || usage.used <= 0) return null;
+  const hasExtra = extraLeft > 0;
+  const used = Math.min(usage.used, usage.limit);
+  if (used >= usage.limit && hasExtra) return null;
+  return { used, limit: usage.limit, warn: !hasExtra && importsNearlyOut(used, usage.limit) };
 }

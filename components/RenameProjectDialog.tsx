@@ -35,6 +35,9 @@ export function RenameProjectDialog({
   onSave: (name: string) => void;
 }) {
   const [value, setValue] = useState(name);
+  // Save stays pressable with the box empty; pressing it then says what's
+  // missing here, under the box (docs/design-system.md, Disabled controls).
+  const [blankTried, setBlankTried] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Each opening starts from the current name, with it selected so typing
@@ -43,6 +46,7 @@ export function RenameProjectDialog({
   useEffect(() => {
     if (!open) return;
     setValue(name);
+    setBlankTried(false);
     const frame = window.requestAnimationFrame(() => {
       inputRef.current?.focus();
       inputRef.current?.select();
@@ -58,7 +62,12 @@ export function RenameProjectDialog({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || !trimmed) return;
+    if (busy) return;
+    if (!trimmed) {
+      setBlankTried(true);
+      inputRef.current?.focus();
+      return;
+    }
     if (unchanged) {
       onCancel();
       return;
@@ -79,7 +88,7 @@ export function RenameProjectDialog({
       <IconButton className="absolute right-3 top-3" aria-label="Close" disabled={busy} onClick={onCancel}>
         <XIcon size={ICON_SIZE.md} />
       </IconButton>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} noValidate>
         <h2 id="rename-project-title" className="pr-10 text-cp-dialog-title font-bold tracking-tight">
           Rename project
         </h2>
@@ -95,18 +104,24 @@ export function RenameProjectDialog({
           autoComplete="off"
           enterKeyHint="done"
           disabled={busy}
+          aria-invalid={(blankTried && !trimmed) || undefined}
+          aria-describedby={blankTried && !trimmed ? "rename-project-error" : undefined}
           onChange={(event) => setValue(event.target.value)}
         />
-        {error && (
+        {blankTried && !trimmed ? (
+          <p id="rename-project-error" className="field-error mt-cp-2" role="alert" data-error="blank">
+            Give your project a name.
+          </p>
+        ) : error ? (
           <p className="field-error mt-cp-2" role="alert">
             {error}
           </p>
-        )}
+        ) : null}
         <div className="mt-cp-6 flex flex-wrap justify-end gap-cp-3">
           <button type="button" className="btn btn-ghost" disabled={busy} onClick={onCancel}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={busy || !trimmed}>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy && <SpinnerIcon size={ICON_SIZE.md} />}
             Save
           </button>

@@ -784,6 +784,19 @@ export function projectDisplayTitle(
 }
 
 /**
+ * What /print calls a project while nobody is signed in (Amelia, 2026-12-21):
+ * a name they gave it, or a cookbook's cover title, else "Untitled". Never the
+ * first recipe's title: there is no project in Projects yet to be named after
+ * it. Signed in, `projectDisplayTitle` names it.
+ */
+export function signedOutProjectTitle(
+  meta: Pick<ProjectMeta, "projectTitle" | "cover" | "stashedCookbook" | "cookbookMode">,
+): string {
+  const named = projectDisplayTitle(meta);
+  return named === "Untitled cookbook" || named === "Recipe cards" ? "Untitled" : named;
+}
+
+/**
  * Project meta's state and actions without its effects. `useProjectMeta` is
  * this plus `useProjectMetaLifecycle`; the print page holds the two apart so
  * its provider can run the effects ahead of the page's own
@@ -1099,7 +1112,8 @@ export function useProjectMetaState() {
 
   const setTocKicker = useCallback(
     (value: string | undefined) => {
-      update((current) => ({ ...current, tocKicker: value || undefined }));
+      // "" is kept: a cleared label isn't printed. Unset prints the default.
+      update((current) => ({ ...current, tocKicker: value }));
     },
     [update],
   );
@@ -1138,7 +1152,8 @@ export function useProjectMetaState() {
 
   const setTocTitle = useCallback(
     (value: string | undefined) => {
-      update((current) => ({ ...current, tocTitle: value || undefined }));
+      // "" is kept: a cleared heading isn't printed. Unset prints the default.
+      update((current) => ({ ...current, tocTitle: value }));
     },
     [update],
   );

@@ -49,8 +49,8 @@ const PRO_YEAR_PRICE = PRO_ANNUAL_PRICE_FALLBACK.replace(/\s*\/\s*(yr|year)$/i, 
 const CHOICES: GiftChoice[] = [
   // Amelia's rewrite (2026-12-10): what they'll make, then the plan it
   // comes with on its own line.
-  { kind: "studio_2mo", title: "Gift a Cookbook", buy: "Gift a Cookbook", blurb: "Give them everything they need to turn their favorite recipes into beautiful, personalized cookbooks.", includes: "Includes two months of Studio.", price: COOKBOOK_PRICE_FALLBACK },
-  { kind: "pro_year", title: "Gift a Year of Pro", buy: "Gift a Year of Pro", blurb: "A whole year of beautiful recipe cards, premium themes, customization and unlimited recipe imports.", includes: "Includes twelve months of Pro.", price: PRO_YEAR_PRICE },
+  { kind: "studio_2mo", title: "Gift a Cookbook", buy: "Gift a Cookbook", blurb: "Create personalized cookbooks from their favorite recipes.", includes: "2 months of Studio", price: COOKBOOK_PRICE_FALLBACK },
+  { kind: "pro_year", title: "Gift a Year of Pro", buy: "Gift a Year of Pro", blurb: "Unlimited recipe imports and personalized recipe printing.", includes: "12 months of Pro", price: PRO_YEAR_PRICE },
 ];
 const COOKBOOK_KIND = cookbookGiftKind();
 
@@ -256,9 +256,6 @@ export function GiftPage() {
             <h1 className="text-cp-section-sm font-extrabold leading-[1.15] tracking-[-0.03em] sm:text-cp-panel-title sm:leading-[1.1] sm:tracking-[-0.035em]">A gift for anyone who loves to cook</h1>
             <p className="mt-cp-3 text-cp-body leading-relaxed text-ink-soft sm:text-cp-body-lg">
               Give someone a way to preserve family recipes, design their own cookbooks or create beautiful recipe cards.
-            </p>
-            <p className="mt-cp-3 text-cp-small text-ink-soft">
-              Personalize a gift card to print or send instantly. No recurring payments.
             </p>
           </header>
 

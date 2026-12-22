@@ -10,6 +10,9 @@ import {
   destinationPresets,
   destinationPrinter,
   getPrintDestination,
+  firstUnansweredBookQuestion,
+  type BookChoice,
+  type BookQuestion,
 } from "@/lib/printDestinations";
 
 describe("print destinations", () => {
@@ -202,5 +205,36 @@ describe("what pressing Save produces", () => {
     for (const preset of COOKBOOK_PRESETS) {
       expect(downloadSummary(preset)).not.toMatch(/lulu|blurb|staples|shop|service|printer/i);
     }
+  });
+});
+
+describe("the first unanswered book question", () => {
+  it("asks in the dialog's order: binding, size for a hardcover, then photos", () => {
+    const cases: Array<[BookChoice, BookQuestion | null]> = [
+      [{ kind: null, size: null, photos: null }, "kind"],
+      [{ kind: null, size: "letter", photos: "standard" }, "kind"],
+      [{ kind: "hardcover", size: null, photos: "standard" }, "size"],
+      [{ kind: "hardcover", size: "8x10", photos: null }, "photos"],
+      [{ kind: "hardcover", size: "8x10", photos: "edge" }, null],
+      // A flat book has no size question.
+      [{ kind: "flat", size: null, photos: null }, "photos"],
+      [{ kind: "flat", size: null, photos: "standard" }, null],
+    ];
+    for (const [choice, expected] of cases) {
+      expect(firstUnansweredBookQuestion(choice), JSON.stringify(choice)).toBe(expected);
+    }
+  });
+
+  it("is answered exactly when the choice names a book to download", () => {
+    const kinds = [null, "hardcover", "flat"] as const;
+    const sizes = [null, "8x10", "letter"] as const;
+    const photos = [null, "standard", "edge"] as const;
+    for (const kind of kinds)
+      for (const size of sizes)
+        for (const photo of photos) {
+          const choice: BookChoice = { kind, size, photos: photo };
+          const answered = firstUnansweredBookQuestion(choice) === null;
+          expect(answered, JSON.stringify(choice)).toBe(presetForChoice(choice) !== null);
+        }
   });
 });

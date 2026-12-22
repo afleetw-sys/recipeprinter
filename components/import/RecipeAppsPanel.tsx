@@ -447,6 +447,8 @@ export function RecipeAppsPanel({
   bookRoom = null,
   onLockedTap,
   primarySource,
+  openSaved = false,
+  onViewChange,
 }: {
   items: QueueItem[];
   onAddRecipes: (recipes: QueueItem[]) => number | Promise<number>;
@@ -483,9 +485,16 @@ export function RecipeAppsPanel({
   onLockedTap?: () => void;
   /** Only this app, as a drop zone instead of the list of apps: for a page
       (or a cookbook started from one) that is about that app's export.
-      CookPilot is not offered; the cook's own RecipePrinter recipes are a
-      quiet link under the drop zone. */
+      CookPilot is not offered; the cook's own RecipePrinter recipes are one
+      of ImportPanel's other ways in, beside Link, Photo and Text (Amelia,
+      2026-12-20), opened through `openSaved`. */
   primarySource?: PrimaryImportSource;
+  /** Open the cook's RecipePrinter recipes: ImportPanel's other-ways row
+      asked for them. */
+  openSaved?: boolean;
+  /** What is on screen, and whether the cook has RecipePrinter recipes to
+      offer, for ImportPanel's other-ways row. */
+  onViewChange?: (view: { source: RecipeAppsSourceId | null; yourRecipes: boolean }) => void;
 }) {
   // /print's extras for the RecipePrinter tile (leave out the open project,
   // add straight into it). The tile itself needs only an account.
@@ -551,6 +560,16 @@ export function RecipeAppsPanel({
     rememberRecipeAppsSource(next);
     setSource(next);
   }
+
+  useEffect(() => {
+    if (openSaved && yourRecipes && source !== "saved") open("saved");
+    // `open` only sets state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openSaved, yourRecipes, source]);
+
+  useEffect(() => {
+    onViewChange?.({ source, yourRecipes });
+  }, [onViewChange, source, yourRecipes]);
 
   // ── How many recipes CookPilot holds ──────────────────────────────────
   // The LIBRARY total, from the server-side aggregation, not a tally of what
@@ -769,6 +788,7 @@ export function RecipeAppsPanel({
           locked={savedRecipes ? false : locked}
           singleSelect={savedRecipes ? false : effectiveSingleSelect}
           onLockedTap={onUpgradeTap}
+          picks={savedRecipes?.picks}
         />
       </div>
     );
@@ -854,14 +874,6 @@ export function RecipeAppsPanel({
           onDropFile={openDroppedPaprikaFile}
           onDropFolder={(folder) => void openDroppedPaprikaFolder(folder)}
         />
-        {/* The cook's own recipes stay a press away when signed in, but
-            quietly: the export is what this page is for. */}
-        {yourRecipes && (
-          <button type="button" className="btn-ghost btn-compact self-start" onClick={() => open("saved")}>
-            <LogoMark size={16} rounded={4} />
-            Your RecipePrinter recipes
-          </button>
-        )}
         {paprikaFileInput}
         {paprikaFolderInput}
         {proMessage && (

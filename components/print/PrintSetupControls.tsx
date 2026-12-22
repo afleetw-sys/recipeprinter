@@ -8,6 +8,7 @@ import { BOOK_PHOTO_OPTIONS, PHOTO_STYLE_OPTIONS, PhotoStylePreview, type PhotoC
 import { PhotoStyleTip, type PhotoStyleTipState } from "@/components/print/PhotoStyleTip";
 import type { Access } from "@/lib/access/plans";
 import { StudioCrown } from "@/components/print/StudioFieldGate";
+import { PrintedExtrasFields } from "@/app/print/features/config/PrintedExtrasFields";
 
 interface PrintSetupControlsProps {
   cookbookMode: boolean;
@@ -109,6 +110,13 @@ export function PrintSetupControls({
           className="recipe-config-section recipe-config-section--card-settings"
         >
           {cardSettingsFields}
+        </CheckboxGroup>
+      )}
+
+      {/* The words a book prints on its own, each the cook's to switch off. */}
+      {cookbookMode && (
+        <CheckboxGroup label="Print on pages" className="recipe-config-section recipe-config-section--printed-extras">
+          <PrintedExtrasFields cookbook />
         </CheckboxGroup>
       )}
 

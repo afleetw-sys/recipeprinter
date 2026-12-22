@@ -73,7 +73,26 @@ export const RECIPE_FIELD_IDS = Object.keys(RECIPE_FIELDS) as RecipeFieldId[];
  * a recipe's cook time, servings and oven temperature. Only Description and
  * Notes still matter, through `usesHeadnote`.
  */
-export type FieldSwitchId = RecipeFieldId | "time" | "servings" | "oven" | SameLineSwitchId;
+export type FieldSwitchId = RecipeFieldId | "time" | "servings" | "oven" | SameLineSwitchId | PrintedExtraId;
+
+/**
+ * Words the app prints on its own, each switched off for the whole book
+ * (Amelia, 2026-12-21: "we can't force them to keep anything"):
+ * - `continued`: "(continued)", "(on back)", "(next page)" where a recipe or
+ *   the contents carries on, cards and cookbooks;
+ * - `pageNumbers`: a cookbook page's number in its footer;
+ * - `runningHeader`: the chapter name beside it.
+ * On unless the book stored `false`. A release that doesn't know them drops
+ * them when reading (`normalizeFieldSwitches`), so they simply print again.
+ */
+export type PrintedExtraId = "continued" | "pageNumbers" | "runningHeader";
+
+export const PRINTED_EXTRA_IDS: readonly PrintedExtraId[] = ["continued", "pageNumbers", "runningHeader"];
+
+/** Whether the book prints one of the app's own words (`PrintedExtraId`). */
+export function extraPrinted(switches: FieldSwitches | undefined, id: PrintedExtraId): boolean {
+  return switches?.[id] !== false;
+}
 
 /** Contributor, Source and Category: the byline's facts, each on the byline's
     own line or on the same line as the time and servings. */
@@ -97,7 +116,7 @@ export function onSameLine(switches: FieldSwitches | undefined, field: BylineFie
   return switches?.[sameLineSwitch(field)] === true;
 }
 
-export const FIELD_SWITCH_IDS: FieldSwitchId[] = [...RECIPE_FIELD_IDS, "time", "servings", "oven", ...SAME_LINE_SWITCH_IDS];
+export const FIELD_SWITCH_IDS: FieldSwitchId[] = [...RECIPE_FIELD_IDS, "time", "servings", "oven", ...SAME_LINE_SWITCH_IDS, ...PRINTED_EXTRA_IDS];
 
 /**
  * One book's switches (`ProjectMeta.fieldSwitches`): every recipe in it,
@@ -284,8 +303,14 @@ export function fieldsKey(switches: FieldSwitches | undefined): string {
 export function cardSwitchesFromCookbook(bookSwitches: FieldSwitches | undefined): FieldSwitches {
   // The same-line choices come along as the book has them, so a card puts
   // Contributor where its book does.
-  const shown = FIELD_SWITCH_IDS.filter((id) => !id.startsWith("sameLine:")).map((id) => [id, fieldShown(bookSwitches, id, true)]);
-  const sameLine = SAME_LINE_SWITCH_IDS.filter((id) => bookSwitches?.[id] !== undefined).map((id) => [id, bookSwitches?.[id]]);
+  const asTheBookHasIt: FieldSwitchId[] = [...SAME_LINE_SWITCH_IDS, "continued"];
+  const shown = FIELD_SWITCH_IDS.filter((id) => !id.startsWith("sameLine:") && !(PRINTED_EXTRA_IDS as readonly string[]).includes(id)).map((id) => [
+    id,
+    fieldShown(bookSwitches, id, true),
+  ]);
+  // "Continued" too: a book that dropped it has cards without it. Page
+  // numbers and the footer are a cookbook's only.
+  const sameLine = asTheBookHasIt.filter((id) => bookSwitches?.[id] !== undefined).map((id) => [id, bookSwitches?.[id]]);
   return Object.fromEntries([...shown, ...sameLine]) as FieldSwitches;
 }
 

@@ -3138,7 +3138,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Can I create a cookbook online for free?",
         answer:
-          `Yes! You can add recipes and preview your cookbook for free, including automatically formatted recipe pages, a cover and a table of contents. RecipePrinter Studio, ${STUDIO_MONTHLY_PRICE} a month, unlocks unlimited recipe imports, full cookbook customization and PDF downloads.`,
+          `You can start a cookbook for free: add your recipes and see every page laid out, with a cover and a table of contents. To design your own cover and chapters, change the layout and download your cookbook to print, you'll need RecipePrinter Studio (${STUDIO_MONTHLY_PRICE} a month).`,
       },
       {
         question: "How much does the cookbook maker cost?",
@@ -3946,7 +3946,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Is it too late to make a cookbook for Christmas?",
         answer:
-          "RecipePrinter automatically imports your recipes and builds your cookbook, saving you hours of typing and formatting. Once you're finished, download your cookbook as a PDF and print it at home or at a local print shop without waiting for shipping.",
+          "No. You can make it in an afternoon and print it the same day. RecipePrinter imports your recipes and lays out every page for you, so there's no typing or formatting. Download the PDF and print it at home or at a local print shop, with no shipping to wait for.",
       },
       {
         question: "Can I include handwritten recipes?",

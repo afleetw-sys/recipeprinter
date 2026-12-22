@@ -92,6 +92,8 @@ async function openPrint(page: Page) {
   await page.addInitScript((items) => {
     sessionStorage.setItem("recipeprinter:queue:v1", items);
     sessionStorage.setItem("recipeprinter:print-job:current:v1", JSON.stringify({ ids: ["r1"] }));
+    // Past the one-time "Have more recipes to print?" (lib/postPrintDialog).
+    localStorage.setItem("recipeprinter:another-recipe-prompt-seen:v1", "1");
   }, JSON.stringify(queue));
   await page.goto("/print?ids=r1");
   await expect(page.locator("#recipe-page-deck .recipe-card").first()).toBeVisible();

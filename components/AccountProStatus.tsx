@@ -10,12 +10,14 @@ import { usePartnerMenuRow } from "@/lib/partnerMenu";
 import { ProUpgradeDialog } from "@/components/ProUpgradeDialog";
 import { PRO_BENEFITS, STUDIO_BENEFITS } from "@/lib/planBenefits";
 import { STUDIO_PRICE_FALLBACKS } from "@/lib/studioProduct";
-import { FreePlanSummary, PlanHeading } from "@/components/AccountPlanCard";
+import { FreePlanSummary } from "@/components/AccountPlanCard";
 import { isGeneralUpgradeTrigger, paywallOffer, upgradeOfferFor } from "@/lib/upgradeOffer";
 import { planOf } from "@/lib/access/plans";
 import { AccountCookbookPurchases } from "@/components/AccountCookbookPurchases";
 import { AccountGiftPurchases } from "@/components/AccountGiftPurchases";
 import { AccountAvailableGifts } from "@/components/AccountAvailableGifts";
+import { AccountSavedExtraImports } from "@/components/AccountExtraImports";
+import { useImportPackPurchase } from "@/lib/useImportPackPurchase";
 import { track } from "@/lib/analytics";
 import {
   hasProEntitlement,
@@ -65,7 +67,19 @@ export function AccountProStatus({ user }: { user: User }) {
   const [proMirrorSyncedAtMs, setProMirrorSyncedAtMs] = useState<number | null>(null);
   const [proInfoLoading, setProInfoLoading] = useState(false);
   const [proMessage, setProMessage] = useState<string | null>(null);
-  const { label: price, format: formatPaid, currency, studioAddonMonthly } = useVisitorPrices();
+  const { label: price, format: formatPaid, currency, studioAddonMonthly, importPack: importPackPrice } = useVisitorPrices();
+  // Extra imports on the Free plan (docs/import-packs.md): bought here like
+  // anywhere, and the Extra imports card below shows them once they land.
+  const noDialog = useCallback(() => undefined, []);
+  const importPack = useImportPackPurchase({
+    user,
+    trigger: "account_settings",
+    price: importPackPrice,
+    onDone: noDialog,
+    notify: setProMessage,
+    notifyError: setProMessage,
+    resumesAfterSignIn: false,
+  });
 
   const refreshProCustomerInfo = useCallback(async () => {
     const [liveResult, mirrorResult] = await Promise.allSettled([
@@ -392,7 +406,6 @@ export function AccountProStatus({ user }: { user: User }) {
             their cookbooks (Amelia, 2026-11-30); "Plans & purchases" as a free
             plan isn't a purchase (2026-12-10). */}
         <h2 className="mb-cp-3 text-cp-h2 font-extrabold text-ink">Plans &amp; purchases</h2>
-        <PlanHeading />
         {proInfoLoading ? (
           <p className="rounded-xl border border-line bg-card p-cp-4 text-cp-small text-ink-soft sm:p-cp-5">Loading…</p>
         ) : effectiveProInfo.source === "none" && effectiveProInfo.stale ? (
@@ -410,10 +423,14 @@ export function AccountProStatus({ user }: { user: User }) {
             </button>
           </div>
         ) : proDetails.active ? (
-          paidPlanCard()
+          <>
+            {paidPlanCard()}
+            <AccountSavedExtraImports />
+          </>
         ) : (
           <FreePlanSummary
             busy={proBusy}
+            importPack={importPack}
             onUpgrade={() => {
               track("paywall_viewed", accountPaywall);
               setDialog("upgrade");

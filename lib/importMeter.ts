@@ -95,9 +95,26 @@ export interface ImportUsage {
 export interface MeterAnswer {
   mode: "off" | "measure" | "enforce";
   allowed: boolean;
-  /** `limit` on a refusal; `off`, `pro` or `unidentified` when no allowance applies. */
+  /** `limit` on a refusal; `off`, `pro` or `unidentified` when no allowance applies;
+      `pack` when bought imports pay for this one. */
   reason?: string;
   usage?: ImportUsage;
+  /** Bought imports (lib/importPackProduct.ts), when the server said. */
+  extra?: ExtraImports;
+}
+
+/**
+ * Bought imports, as the server last reported them. Signed in, `left` is the
+ * account's own (after the import just reserved, on a reserve). Signed out the
+ * server only says whether the account last used here has any (`onAccount`),
+ * so the site can say to sign in to use them; `left` is then 0.
+ */
+export interface ExtraImports {
+  left: number;
+  onAccount: boolean;
+  /** Signed in: how many packs the account has bought, ever (for telling a
+      repeat purchase from a first). */
+  packsBought?: number;
 }
 
 export type Reservation =
@@ -256,8 +273,72 @@ export function clearImportsUnlimited(): void {
   rememberUnlimited(false);
 }
 
+/**
+ * Bought imports, remembered like the count (`recipeprinter:import-extra:v1`,
+ * `{left, onAccount}`) so pages that never ask the meter (the account page
+ * before it loads, the homepage) still know. Its own key, so the count's
+ * stored shape is unchanged and an older tab still reads it.
+ */
+const EXTRA_STORAGE_KEY = "recipeprinter:import-extra:v1";
+let extraRemembered: ExtraImports | undefined;
+
+export function rememberedExtraImports(): ExtraImports {
+  if (extraRemembered !== undefined) return extraRemembered;
+  extraRemembered = { left: 0, onAccount: false };
+  try {
+    const raw = localStore.get(EXTRA_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+    if (parsed) {
+      const left = typeof parsed.left === "number" && Number.isInteger(parsed.left) && parsed.left > 0 ? parsed.left : 0;
+      extraRemembered = {
+        left,
+        onAccount: parsed.onAccount === true,
+        ...(typeof parsed.packsBought === "number" && parsed.packsBought >= 0 ? { packsBought: parsed.packsBought } : {}),
+      };
+    }
+  } catch {
+    /* An unreadable cache is no cache. */
+  }
+  return extraRemembered;
+}
+
+function rememberExtra(next: ExtraImports): void {
+  const previous = rememberedExtraImports();
+  // A reserve or settle says what's left but not how many packs: keep the count.
+  const merged = next.packsBought === undefined && previous.packsBought !== undefined && !next.onAccount
+    ? { ...next, packsBought: previous.packsBought }
+    : next;
+  if (JSON.stringify(previous) === JSON.stringify(merged)) return;
+  extraRemembered = merged;
+  if (merged.left > 0 || merged.onAccount || merged.packsBought) localStore.set(EXTRA_STORAGE_KEY, JSON.stringify(merged));
+  else localStore.remove(EXTRA_STORAGE_KEY);
+  listeners.forEach((listener) => listener());
+}
+
+/**
+ * Waits for the meter to report at least `atLeast` bought imports: a pack's
+ * purchase is credited by RevenueCat's webhook, usually within a second or
+ * two of checkout closing. True once it has; false when `timeoutMs` passes
+ * first (the purchase still lands; RevenueCat keeps sending the event).
+ */
+export async function waitForExtraImports(
+  atLeast: number,
+  timeoutMs: number,
+  pollMs = 1_500,
+  now: () => number = Date.now,
+): Promise<boolean> {
+  const until = now() + timeoutMs;
+  for (;;) {
+    await refreshImportUsage();
+    if (rememberedExtraImports().left >= atLeast) return true;
+    if (now() + pollMs > until) return false;
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+  }
+}
+
 export function resetImportUsageForTest(): void {
   remembered = undefined;
+  extraRemembered = undefined;
   unlimited = undefined;
   resetWokenFunctionsForTest();
   pendingDedupeKeys.clear();
@@ -284,22 +365,45 @@ function parseUsage(record: Record<string, unknown>): ImportUsage | undefined {
   return { used, limit, nextFreeAt: typeof nextFreeAt === "number" ? nextFreeAt : null };
 }
 
-function parseAnswer(data: unknown): MeterAnswer | null {
+/** The bought imports an answer reports: a count signed in, a yes signed out, or nothing said. */
+export function parseExtra(record: Record<string, unknown>): ExtraImports | undefined {
+  const { extraLeft, extraOnAccount } = record;
+  if (typeof extraLeft === "number" && Number.isInteger(extraLeft) && extraLeft >= 0) {
+    const { packsBought } = record;
+    return {
+      left: extraLeft,
+      onAccount: false,
+      ...(typeof packsBought === "number" && Number.isInteger(packsBought) && packsBought >= 0 ? { packsBought } : {}),
+    };
+  }
+  if (extraOnAccount === true) return { left: 0, onAccount: true };
+  return undefined;
+}
+
+function parseAnswer(data: unknown, op?: "status"): MeterAnswer | null {
   if (!data || typeof data !== "object") return null;
   const record = data as Record<string, unknown>;
   if (record.mode !== "off" && record.mode !== "measure" && record.mode !== "enforce") return null;
   const usage = parseUsage(record);
+  // A status that says nothing about bought imports means there are none to
+  // tell of here (signed out, with no account behind this browser that has
+  // any); a reserve or settle that says nothing leaves what's known alone.
+  const extra = parseExtra(record) ?? (op === "status" && record.reason !== "off" && record.reason !== "unidentified"
+    ? { left: 0, onAccount: false }
+    : undefined);
   return {
     mode: record.mode,
     // Only an explicit `false` is a refusal. Anything else imports.
     allowed: record.allowed !== false,
     ...(typeof record.reason === "string" ? { reason: record.reason } : {}),
     ...(usage ? { usage } : {}),
+    ...(extra ? { extra } : {}),
   };
 }
 
 /** Keeps the remembered count in step with whatever the server just said. */
 function noteAnswer(answer: MeterAnswer): void {
+  if (answer.extra) rememberExtra(answer.extra);
   if (answer.usage) {
     // A count does NOT mean "not Pro". The server only recognises Pro on a
     // call that carried the account's sign-in, and a call from a page that
@@ -780,7 +884,7 @@ export async function refreshImportUsage(): Promise<void> {
       const { getFirebaseAuth } = await import("@/lib/firebase/client");
       await withTimeout(getFirebaseAuth().authStateReady(), IMPORT_METER_TIMEOUT_MS);
     }
-    const answer = parseAnswer(await withTimeout(callMeter({ op: "status" }), IMPORT_METER_TIMEOUT_MS));
+    const answer = parseAnswer(await withTimeout(callMeter({ op: "status" }), IMPORT_METER_TIMEOUT_MS), "status");
     if (answer) {
       noteAnswer(answer);
       void reportGraceImports();
@@ -810,6 +914,9 @@ export function importRefused(
   if (reservation.status !== "unavailable" || reservation.repeat) return false;
   const last = readRemembered();
   if (!last || !last.enforcing) return false;
+  // Bought imports left: not out, so the meter being out of reach is handled
+  // as it is for anyone with imports left (`meterUnchecked`).
+  if (rememberedExtraImports().left > 0) return false;
   const now = usageNow(last, nowMs);
   return now.used >= now.limit;
 }
@@ -837,7 +944,10 @@ export function importsLeftFor(reservation: Reservation): number | null {
   const { result } = reservation;
   if (result.mode !== "enforce" || !result.usage) return null;
   const left = Math.max(0, result.usage.limit - result.usage.used);
-  return result.reason === "duplicate" ? left + 1 : Math.max(1, left);
+  // Bought imports pay for recipes past the free ones, each its own import
+  // (`countExtraImports`). The server's `extraLeft` is after this import.
+  const extra = result.extra?.left ?? 0;
+  return (result.reason === "duplicate" ? left + 1 : Math.max(1, left)) + extra;
 }
 
 /**
@@ -972,6 +1082,8 @@ async function reportGraceImports(): Promise<void> {
  */
 export function importsSpent(nowMs: number = Date.now(), live: boolean = IMPORT_ALLOWANCE_LIVE): boolean {
   if (!live || importsKnownUnlimited()) return false;
+  // Bought imports carry on where the free ones stop.
+  if (rememberedExtraImports().left > 0) return false;
   const last = readRemembered();
   if (!last || !last.enforcing) return false;
   const now = usageNow(last, nowMs);

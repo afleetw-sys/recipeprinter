@@ -372,6 +372,59 @@ export function collagePhotoElement(base: string, index: number): string {
 }
 
 /**
+ * Where a photo's crop for one layout is kept: In page ("card") and
+ * Background frame the photo in different shapes, so the same crop shows a
+ * different slice in each (Amelia, 2026-12-21: each layout remembers its own).
+ * The page's one crop (`name`) stays the crop of a layout that has none of its
+ * own yet, and the one every release before this reads.
+ */
+export function layoutPhotoElement(name: string, layout: string): string {
+  return `${name}@${layout}`;
+}
+
+/**
+ * Where a new crop of a photo in `layout` is written: the layout's own, and
+ * the page's one crop too, so the one crop is always the latest. A layout not
+ * cropped yet starts from it, and a release from before layouts kept their
+ * own (or this one reverted) draws what the cook last made.
+ */
+export function photoCropElements(name: string, layout: string | undefined): string[] {
+  return layout ? [layoutPhotoElement(name, layout), name] : [name];
+}
+
+/** A photo's crop: its focal point in percent and its zoom (1 is the cover fit). */
+export interface PhotoCropValue {
+  focusX: number;
+  focusY: number;
+  zoom: number;
+}
+
+/**
+ * The crop a photo is drawn with in `layout`: the layout's own crop when it
+ * has one made on this photo, else the page's one crop when that was made on
+ * this photo (or on no photo in particular, the oldest), else centred.
+ */
+export function photoCropFor(
+  elements: PageElementStyles | undefined,
+  name: string,
+  url: string | undefined,
+  layout: string | undefined,
+): PhotoCropValue {
+  const own = layout ? elements?.[layoutPhotoElement(name, layout)] : undefined;
+  if (own && url && own.focusFor === url && (own.focusX !== undefined || own.zoom !== undefined)) {
+    return { focusX: own.focusX ?? 50, focusY: own.focusY ?? 50, zoom: own.zoom && own.zoom > 1 ? own.zoom : 1 };
+  }
+  const style = elements?.[name];
+  const forThis = !style?.focusFor || style.focusFor === url;
+  const placed = forThis && style?.focusX !== undefined && style.focusY !== undefined;
+  return {
+    focusX: placed ? style!.focusX! : 50,
+    focusY: placed ? style!.focusY! : 50,
+    zoom: forThis && style?.zoom && style.zoom > 1 ? style.zoom : 1,
+  };
+}
+
+/**
  * A photo zoomed `zoom` times about its focal point (x%, y%): the scale, and
  * the insets that clip it back to its own box (print.css, `[data-photo-zoom]`).
  * A point p of the unscaled box lands at o + zoom·(p − o), so what stays
@@ -447,15 +500,13 @@ export function photoTravel(image: HTMLImageElement, zoom: number): { x: number;
  * that fits its box exactly has nowhere to move, so a press on it is left
  * alone. `data-photo-drag` gives the grab cursor on a mouse (print.css).
  */
-export function usePhotoFocus(): (name: string, url: string | undefined) => PhotoFocusProps {
+export function usePhotoFocus(): (name: string, url: string | undefined, layout?: string) => PhotoFocusProps {
   const { page, elements, setStyle } = useContext(ElementPageContext);
   const wantsPreview = useWantsPhotoPreview();
-  return (name, url) => {
-    const style = elements?.[name];
-    const own = style?.focusX !== undefined && style.focusY !== undefined && (!style.focusFor || style.focusFor === url);
-    const x = own ? style!.focusX! : 50;
-    const y = own ? style!.focusY! : 50;
-    const zoom = style?.zoom && (!style.focusFor || style.focusFor === url) ? style.zoom : 1;
+  return (name, url, layout) => {
+    // `layout`: where a cover's or chapter's photo sits ("card", "background"),
+    // which keeps a crop of its own (`photoCropFor`).
+    const { focusX: x, focusY: y, zoom } = photoCropFor(elements, name, url, layout);
     const editable = Boolean(setStyle && page && url);
     const preview = previewSrc(wantsPreview, url);
     return {
@@ -482,7 +533,11 @@ export function usePhotoFocus(): (name: string, url: string | undefined) => Phot
             startFocalDrag(
               event,
               { x, y },
-              (point) => setStyle!(page!, name, { focusX: Math.round(point.x), focusY: Math.round(point.y), focusFor: url }),
+              (point) => {
+                for (const element of photoCropElements(name, layout)) {
+                  setStyle!(page!, element, { focusX: Math.round(point.x), focusY: Math.round(point.y), focusFor: url });
+                }
+              },
               travel,
             );
           }

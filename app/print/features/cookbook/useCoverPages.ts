@@ -114,10 +114,10 @@ export function useCoverPages({ defaultCover, allowCover = () => true }: CoverPa
   }
   /**
    * Puts back one of the book's optional pages (front cover, dedication,
-   * contents, back cover) and goes to it. Called from the rail's short "Add …"
-   * buttons, which stand where a deleted page used to be. These replaced the
-   * settings panel's Pages checkboxes: a page is taken out with its own Delete,
-   * like every other page, and comes back from the spot it left.
+   * contents, back cover) and goes to it. Called from the "Add …" items in the
+   * rail's Add menu. These replaced the settings panel's Pages checkboxes: a
+   * page is taken out with its own Delete, like every other page, and comes
+   * back from Add.
    */
   const missingBookPages: BookPageSlot[] = [
     !projectMeta.meta.cover && "cover",

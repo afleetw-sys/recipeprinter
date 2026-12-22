@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import { createPortal } from "react-dom";
 import { useBackDismiss } from "@/lib/useBackDismiss";
 import { useModalFocus } from "@/lib/useModalFocus";
-import { XIcon, ICON_SIZE } from "@/components/icons";
+import { ArrowLeftIcon, XIcon, ICON_SIZE } from "@/components/icons";
 
 interface MobileSheetProps {
   open: boolean;
@@ -14,6 +14,9 @@ interface MobileSheetProps {
   /** Defaults to `title` when it's a plain string. Required when `title` isn't. */
   ariaLabel?: string;
   footer?: ReactNode;
+  /** Given, a back arrow before the title: a step inside the sheet (Edit
+      photo) goes back to the one it came from. */
+  onBack?: () => void;
   /** Extra class(es) on the sheet element itself, for a caller's own content-scoped rules. */
   className?: string;
   /** Render into `document.body` instead of wherever this is called from.
@@ -50,6 +53,7 @@ export function MobileSheet({
   subtitle,
   ariaLabel,
   footer,
+  onBack,
   className,
   portal = false,
   children,
@@ -96,7 +100,12 @@ export function MobileSheet({
       >
         <div className="recipe-mobile-sheet__grabber" aria-hidden />
         <header className="recipe-mobile-sheet__header">
-          <div>
+          {onBack && (
+            <button type="button" className="icon-close-btn recipe-mobile-sheet__back" aria-label="Back" onClick={onBack}>
+              <ArrowLeftIcon size={ICON_SIZE.md} />
+            </button>
+          )}
+          <div className="recipe-mobile-sheet__title">
             <h2>{title}</h2>
             {subtitle && <span>{subtitle}</span>}
           </div>

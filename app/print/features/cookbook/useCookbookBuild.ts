@@ -31,7 +31,7 @@ export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, ac
   const { setShowCookbookOfferDialog, setWelcomeAddSource } = usePageDialogsStore();
   const { followImportAfterScaffoldRef, setFollowImportTick, setPendingFocusNavId } = useDeckFocusStore();
   // Read from the print page's stores (app/print/state/stores.tsx).
-  const { template, cardSize, setCardSize, setShowPhoto, setTemplate } = useBookSettingsStore();
+  const { template, cardSize, setCardSize, setShowPhoto, setTemplate, setThemeLooks } = useBookSettingsStore();
   const projectMeta = useProjectMetaStore();
   const { items } = usePrintJobStore();
   function defaultCover(): CoverConfig {
@@ -148,6 +148,12 @@ export function useCookbookBuild({ coverPhotoCandidates, setCookbookBuilding, ac
     projectMeta.setFieldShown("note", true, true);
     const patch = buildCookbookScaffoldPatch(projectMeta.meta, items ?? []);
     if (patch.template !== template) setTemplate(patch.template);
+    // A theme's look (fonts, colour, sizes, layout) belongs to the book it
+    // was set in. The page holds the device's last looks, so without this a
+    // new book wore whatever the last book or the cards had done to its
+    // theme (Amelia, 2026-12-20). A saved book brings its own back
+    // (lib/book/settings.ts).
+    setThemeLooks({});
     // The recipe link is on by default here, the same as on cards:
     // the book prints someone else's recipe, so it says where it came from.
     if (patch.cookbookPreset) projectMeta.setCookbookPreset(patch.cookbookPreset);

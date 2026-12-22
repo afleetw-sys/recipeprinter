@@ -1,9 +1,9 @@
 "use client";
 
-import { createContext, useContext, useState, type CSSProperties } from "react";
+import { createContext, useContext, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { AccountIcon, ICON_SIZE } from "@/components/icons";
-import { importsNearlyOut } from "@/lib/freeImports";
-import { rememberedImportUsage, usageNow } from "@/lib/importMeter";
+import { importsNearlyOut, usageRingFor } from "@/lib/freeImports";
+import { rememberedExtraImports, rememberedImportUsage, subscribeImportUsage, usageNow } from "@/lib/importMeter";
 import { useImportUsage } from "@/lib/useImportUsage";
 
 /**
@@ -27,10 +27,10 @@ export const ImportsUncountedHere = createContext(false);
  * circle, and nothing for a Pro member, who has no count.
  */
 export function ImportUsageBadge() {
-  const { hidden, usage } = useImportUsage();
+  const { hidden, usage } = useImportRing();
   const uncounted = useContext(ImportsUncountedHere);
   const fill = useNewImportFill(usage?.used ?? null);
-  if (hidden || uncounted || !usage || usage.limit <= 0 || usage.used <= 0) return null;
+  if (hidden || uncounted || !usage) return null;
   return (
     <span
       className="rp-usage-badge pointer-events-none absolute -right-1.5 -top-1.5 grid h-[18px] w-[18px] place-items-center rounded-full bg-[var(--rp-header-surface,var(--cp-page))]"
@@ -39,6 +39,7 @@ export function ImportUsageBadge() {
       <UsageRing
         used={usage.used}
         limit={usage.limit}
+        warn={usage.warn}
         fill={fill ? { key: fill.key, from: Math.min(fill.fromUsed, usage.limit) / usage.limit } : null}
       />
     </span>
@@ -61,10 +62,10 @@ export function ImportUsageBadge() {
  * `.rp-avatar-usage` in globals.css. Desktop keeps the person and the badge.
  */
 export function SignedOutAccountGlyph() {
-  const { hidden, usage } = useImportUsage();
+  const { hidden, usage } = useImportRing();
   const fill = useNewImportFill(usage?.used ?? null);
   const uncounted = useContext(ImportsUncountedHere);
-  const showRing = !hidden && !uncounted && usage && usage.limit > 0 && usage.used > 0;
+  const showRing = !hidden && !uncounted && usage;
   return (
     <>
       <AccountIcon size={ICON_SIZE.md} className={showRing ? "rp-avatar-person" : undefined} />
@@ -73,6 +74,7 @@ export function SignedOutAccountGlyph() {
           <UsageRing
             used={usage.used}
             limit={usage.limit}
+        warn={usage.warn}
             size={20}
             fill={fill ? { key: fill.key, from: Math.min(fill.fromUsed, usage.limit) / usage.limit } : null}
           />
@@ -82,20 +84,37 @@ export function SignedOutAccountGlyph() {
   );
 }
 
+const NO_EXTRA = { left: 0, onAccount: false };
+
+/**
+ * What the ring draws with bought imports counted in (`usageRingFor`): the
+ * free allowance, none while bought imports cover it, red only when every
+ * import is nearly gone. Null usage when there's nothing to draw.
+ */
+export function useImportRing(): { hidden: boolean; usage: { used: number; limit: number; warn: boolean } | null } {
+  const { hidden, usage } = useImportUsage();
+  const extra = useSyncExternalStore(subscribeImportUsage, rememberedExtraImports, () => NO_EXTRA);
+  return { hidden, usage: usageRingFor(usage, extra.left) };
+}
+
 export function UsageRing({
   used,
   limit,
   size = 14,
   fill = null,
+  warn,
 }: {
   used: number;
   limit: number;
   size?: number;
+  /** Red, when the caller knows better than the free count (bought imports
+      left). Defaults to nearly out of the free allowance. */
+  warn?: boolean;
   /** An import was just counted: fill from `from` to the new count. */
   fill?: { key: number; from: number } | null;
 }) {
   const fraction = limit > 0 ? Math.min(used, limit) / limit : 0;
-  const nearlyOut = importsNearlyOut(used, limit);
+  const nearlyOut = warn ?? importsNearlyOut(used, limit);
   const stroke = size >= 18 ? 3 : 2.5;
   const radius = (size - stroke) / 2;
   const length = 2 * Math.PI * radius;

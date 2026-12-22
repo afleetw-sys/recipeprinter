@@ -436,3 +436,93 @@ describe("ImagePicker: clicking the page's own photo opens Edit photo", () => {
     expect(screen.queryByRole("dialog", { name: "Edit photo" })).toBeNull();
   });
 });
+
+describe("ImagePicker: a pencil on each photo it can edit, and Back from Edit photo", () => {
+  const crop = (url: string) => ({ aspect: 0.77, value: { focusX: 50, focusY: 50, zoom: 1 }, onChange: () => {}, url });
+  const layoutChange = vi.fn();
+  const gridChange = vi.fn();
+
+  function Collage({ start }: { start: string[] }) {
+    const [grid, setGrid] = useState<string[]>(start);
+    return (
+      <ImagePicker
+        title="Front cover photo"
+        current={undefined}
+        images={["a.jpg", "b.jpg", "c.jpg"]}
+        gridImages={grid}
+        onSelect={() => {}}
+        onGridChange={(urls) => {
+          gridChange(urls);
+          setGrid(urls);
+        }}
+        gridCrop={(url) => crop(url)}
+        layoutChoice={{
+          label: "Photo layout",
+          value: "inset",
+          options: [
+            { id: "none", label: "None" },
+            { id: "inset", label: "In page" },
+          ],
+          onChange: layoutChange,
+        }}
+        openSignal={1}
+      />
+    );
+  }
+  function Single({ recipe }: { recipe: boolean }) {
+    const [current, setCurrent] = useState<string | undefined>("a.jpg");
+    return (
+      <ImagePicker
+        title="Chapter photo"
+        current={current}
+        images={["a.jpg", "b.jpg"]}
+        onSelect={setCurrent}
+        crop={current ? crop(current) : undefined}
+        {...(recipe
+          ? { placement: "page", placementOptions: [{ id: "page", label: "In page" }], onPlacementChange: () => {} }
+          : {})}
+        openSignal={1}
+      />
+    );
+  }
+  const tileOf = (src: string) =>
+    [...document.querySelectorAll<HTMLImageElement>(".image-picker img")].find((img) => img.getAttribute("src") === src)!
+      .closest("button")!;
+  const pencilOn = (src: string) => tileOf(src).querySelector(".image-picker__pencil");
+
+  it("every photo on the page shows a pencil, and a photo not on it shows none", () => {
+    render(<Collage start={["a.jpg", "b.jpg"]} />);
+    expect(pencilOn("a.jpg")).toBeTruthy();
+    expect(pencilOn("b.jpg")).toBeTruthy();
+    expect(pencilOn("c.jpg")).toBeNull();
+    // Pressing the pencil opens that photo in Edit photo.
+    fireEvent.click(pencilOn("b.jpg")!);
+    expect(screen.getByRole("dialog", { name: "Edit photo" }).querySelector('img[src="b.jpg"]')).toBeTruthy();
+  });
+
+  for (const [name, picker, selected] of [
+    ["a collage", <Collage key="c" start={["a.jpg", "b.jpg"]} />, "2 photos selected"],
+    ["a page's single photo", <Single key="s" recipe={false} />, null],
+    ["a recipe's photo", <Single key="r" recipe />, null],
+  ] as const) {
+    it(`Back returns to the picker with its photos and layout as they were: ${name}`, () => {
+      gridChange.mockClear();
+      layoutChange.mockClear();
+      render(picker);
+      fireEvent.click(tileOf("a.jpg"));
+      expect(screen.getByRole("dialog", { name: "Edit photo" })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      // The picker again, not closed and not still editing.
+      expect(screen.queryByRole("dialog", { name: "Edit photo" })).toBeNull();
+      expect(screen.getByRole("dialog")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+      expect(tileOf("a.jpg")).toBeTruthy();
+      if (selected) {
+        expect(screen.getByText(selected)).toBeTruthy();
+        expect(screen.getByRole("button", { name: "In page" }).getAttribute("aria-pressed")).toBe("true");
+      }
+      expect(gridChange).not.toHaveBeenCalled();
+      expect(layoutChange).not.toHaveBeenCalled();
+    });
+  }
+});
