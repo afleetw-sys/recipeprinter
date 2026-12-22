@@ -3504,16 +3504,20 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
     howToHeading: "How to turn handwritten recipes into a cookbook",
     howTo: [
       {
-        name: "Photograph or scan your recipes",
-        text: "Take clear photos of your recipe cards, notebooks or old recipe pages in good lighting.",
+        name: "Photograph or scan",
+        text: "Take clear photos of your handwritten cards, notebooks or old recipe pages.",
       },
       {
-        name: "Review your recipes",
-        text: "RecipePrinter automatically pulls in the ingredients and instructions. Review your recipes and make any necessary corrections.",
+        name: "Import your recipes",
+        text: "Upload your photos and RecipePrinter automatically turns them into editable recipes you can review.",
       },
       {
-        name: "Personalize and print",
-        text: "Choose your design, organize your chapters and download your finished cookbook to print wherever you like.",
+        name: "Personalize your cookbook",
+        text: "Choose your design, customize your cover and organize your recipes into chapters.",
+      },
+      {
+        name: "Download and print",
+        text: "Download your finished cookbook as a PDF and print copies wherever you like.",
       },
     ],
     featureSections: [
