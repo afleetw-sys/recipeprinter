@@ -17,6 +17,7 @@ import { GiftLinkTracker } from "@/components/seo/GiftLinkTracker";
 import { GiftCardDesign } from "@/components/gift/GiftCardDesign";
 import { giftCardFace, giftCardQrDataUrl } from "@/lib/giftCard";
 import { CookbookProof } from "@/components/seo/CookbookProof";
+import { ExampleCookbook } from "@/components/seo/ExampleCookbook";
 import { Breadcrumb, type Crumb } from "@/components/seo/Breadcrumb";
 import { cookbookPitchFeature } from "@/components/seo/CookbookPitch";
 import { RecipeBinderSections } from "@/components/seo/RecipeBinderSections";
@@ -284,6 +285,15 @@ export default async function SeoLandingPage({ params }: PageProps) {
     </section>
   );
 
+  // A real cookbook as proof, on a page with no feature row to carry it.
+  const exampleCard = page.exampleCookbookCard && (
+    <ExampleCookbook
+      variant="inline"
+      heading={page.exampleCookbookCard.heading}
+      body={page.exampleCookbookCard.body}
+    />
+  );
+
   const promo = activePromoFor(page.slug);
 
   const hubRow = page.hub && (
@@ -507,6 +517,8 @@ export default async function SeoLandingPage({ params }: PageProps) {
         </section>
       )}
 
+      {page.exampleCookbookCard && "afterHowTo" in page.exampleCookbookCard && exampleCard}
+
       {page.startsCookbook && !page.noProof && page.proofAfterHowTo && proof}
 
       {page.giveWays && <GiveCookbookWays images={page.giveWaysImages} />}
@@ -627,7 +639,13 @@ export default async function SeoLandingPage({ params }: PageProps) {
             {action && <div className="mt-cp-5">{action}</div>}
           </section>
         );
-      })}
+      }).flatMap((node, index) =>
+        page.exampleCookbookCard &&
+        "afterPlainSection" in page.exampleCookbookCard &&
+        page.plainSections?.[index]?.heading === page.exampleCookbookCard.afterPlainSection
+          ? [node, <Fragment key="example-cookbook">{exampleCard}</Fragment>]
+          : [node],
+      )}
 
       {page.startsCookbook && !page.noProof && page.proofAfterPlainSections && proof}
 
