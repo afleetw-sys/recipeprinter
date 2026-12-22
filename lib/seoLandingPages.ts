@@ -4714,7 +4714,7 @@ export const SEO_LANDING_PAGES: SeoLandingPage[] = [
       {
         question: "Which is better for making a cookbook, Canva or RecipePrinter?",
         answer:
-          "Canva offers more flexibility if you want to design individual pages yourself. RecipePrinter is designed specifically for cookbooks and handles much of the formatting and organization automatically.",
+          "Canva is a good option if you enjoy designing each page yourself. With RecipePrinter, you can import recipes directly from websites, social media, photos and screenshots without retyping them. Your cookbook comes together automatically, complete with chapters, page numbers and a table of contents, so you can spend your time personalizing it.",
       },
       {
         question: "Can I import a cookbook I've already started in Canva?",
