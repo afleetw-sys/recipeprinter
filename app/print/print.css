@@ -3601,8 +3601,10 @@
     padding-bottom: 26px;
   }
 
-  /* Customize's Reset bar sits on the panel's bottom edge, not 26px above. */
-  .recipe-config-panel__scroll .recipe-config-section--customize {
+  /* Customize's Reset bar sits on the panel's bottom edge, not 26px above.
+     Only with a Reset bar: without one, the pull put the last setting flush
+     on the edge (Amelia, 2026-12-21, e2e/config-panel-scroll.spec.ts). */
+  .recipe-config-panel__scroll .recipe-config-section--customize:has(> .recipe-customize__foot) {
     margin-bottom: -26px;
   }
   .recipe-config-panel__scroll .recipe-customize__foot {
