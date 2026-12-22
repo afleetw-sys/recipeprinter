@@ -193,9 +193,10 @@ export function PrintSetupControls({
       {/* Recipe cards: no "Every recipe" group (Amelia, 2026-11-04). A link a
           card doesn't want is deleted on the page; whether the cards show
           their photos is the same Photos choice a cookbook has, None or In
-          card. With one card possible, that card's own photo picker is the
-          setting, so this waits until there can be more. */}
-      {showPhotos && !cookbookMode && access.can({ kind: "several_recipes" }) && anyRecipeHasImage && (
+          card. Shown for one card too, and before it has a photo (Amelia,
+          2026-12-21): a setting that comes and goes reads as one removed,
+          the way a cookbook's Photos did (above). */}
+      {showPhotos && !cookbookMode && (
         <CardPhotosTiles
           showPhoto={bookPhotoStyle === null ? null : bookPhotoStyle === "card"}
           setShowPhoto={(value) => setShowPhoto(value)}

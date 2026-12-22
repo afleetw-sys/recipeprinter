@@ -223,4 +223,17 @@ describe("Recipe design panel", () => {
     fireEvent.click(tab("Layout"));
     expect(document.querySelector(".print-format-toggle")).toBeTruthy();
   });
+
+  it("offers a card's Photos on Layout for one card on a free account, photo or not", () => {
+    for (const anyRecipeHasImage of [true, false]) {
+      renderPanel({
+        cookbookMode: false,
+        anyRecipeHasImage,
+        access: accessFor(OWNS_NOTHING, { kind: "cards" } as never),
+      });
+      fireEvent.click(tab("Layout"));
+      expect(screen.getByRole("radiogroup", { name: "Photos" })).toBeTruthy();
+      cleanup();
+    }
+  });
 });
