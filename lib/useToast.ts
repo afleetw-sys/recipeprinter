@@ -3,8 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 /** How long a toast stays up before it dismisses itself. */
 export const TOAST_DURATION_MS = 5200;
 
-/** `done`: something finished, with the next step on it ("Ready for your
-    next recipe?" after a print). Shown with a check. */
+/** `done`: something finished, with the next step on it. Shown with a
+    check. */
 export type ToastTone = "info" | "error" | "done";
 
 /**
