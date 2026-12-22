@@ -132,8 +132,7 @@ export function ConfigPane({ mobileDrawer, setMobileDrawer, configPanelRef, cook
         anyRecipeHasSourceUrl={anyRecipeHasSourceUrl}
         bookPhotoStyle={bookPhotoStyle}
         applyBookPhotoStyle={applyBookPhotoStyle}
-        photoStyleTip={photoStyleTip?.surface === "panel" ? photoStyleTip : null}
-        onDismissPhotoStyleTip={dismissPhotoStyleTip}
+        photoStyleTip={photoStyleTip?.surface === "panel" ? { state: photoStyleTip, dismiss: dismissPhotoStyleTip } : null}
         showPhoto={showPhoto}
         setShowPhoto={setAllShowPhoto}
         showSourceUrl={showSourceUrl}

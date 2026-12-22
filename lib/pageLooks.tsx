@@ -268,6 +268,22 @@ export function partScaleVars(style: ElementStyle | undefined): CSSProperties | 
   return undefined;
 }
 
+/**
+ * A list's headings sit inside the list on the page, so with no size of their
+ * own they'd be drawn at the list's. They're sized apart: an unsized heading
+ * is at the book's Text size, whatever its list is at, so sizing a part never
+ * moves another the cook hasn't sized (Amelia, 2026-12-21). Its part scale is
+ * 1 too, so its size dropdown reads its Default as the book's, not the list's.
+ */
+const SIZED_APART = new Set(["ingredients-headings", "steps-headings"]);
+function ownSizeOnly(name: string): CSSProperties | undefined {
+  if (!SIZED_APART.has(name)) return undefined;
+  return {
+    "--recipe-font-scale": "var(--recipe-book-font-scale, 1)",
+    "--recipe-part-scale": 1,
+  } as CSSProperties;
+}
+
 /** Writes one element's style on one page (the project's `setElementStyle`). */
 export type SetElementStyle = (
   page: string,
@@ -351,7 +367,7 @@ export function elementProps(
   /** Words with no field: focusable on click, so the text bar finds them. */
   target = false,
 ): ElementProps {
-  const merged = { ...style, ...partScaleVars(elements?.[name]) } as CSSProperties;
+  const merged = { ...style, ...(partScaleVars(elements?.[name]) ?? ownSizeOnly(name)) } as CSSProperties;
   return {
     "data-element": name,
     ...(page ? { "data-element-page": page } : {}),

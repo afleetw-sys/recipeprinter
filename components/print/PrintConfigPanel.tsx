@@ -88,8 +88,7 @@ interface PrintConfigPanelProps {
   applyBookPhotoStyle: (mode: PhotoChoice) => void;
   /** Set when the cook has been choosing the same photo layout recipe by
       recipe; see components/print/PhotoStyleTip.tsx. */
-  photoStyleTip?: PhotoStyleTipState | null;
-  onDismissPhotoStyleTip?: () => void;
+  photoStyleTip?: { state: PhotoStyleTipState; dismiss: () => void } | null;
   showPhoto: boolean;
   setShowPhoto: Dispatch<SetStateAction<boolean>>;
   showSourceUrl: boolean;
@@ -174,8 +173,7 @@ export function PrintConfigPanel({
   anyRecipeHasSourceUrl,
   bookPhotoStyle,
   applyBookPhotoStyle,
-  photoStyleTip,
-  onDismissPhotoStyleTip,
+  photoStyleTip: photoStyleTipShown,
   showPhoto,
   setShowPhoto,
   showSourceUrl,
@@ -217,6 +215,7 @@ export function PrintConfigPanel({
     if (!open) setThemeSettled(true);
   };
   const [scope, setScope] = useState<DesignScope>("book");
+  const photoStyleTip = photoStyleTipShown?.state ?? null;
   // The photo-style tip points at Layout's Photos tiles, so it brings that
   // tab (and the book's scope) forward rather than pointing at something hidden.
   useEffect(() => {
@@ -246,7 +245,7 @@ export function PrintConfigPanel({
       bookPhotoStyle={bookPhotoStyle}
       applyBookPhotoStyle={applyBookPhotoStyle}
       photoStyleTip={photoStyleTip}
-      onDismissPhotoStyleTip={onDismissPhotoStyleTip}
+      onDismissPhotoStyleTip={photoStyleTipShown?.dismiss}
       showPhoto={showPhoto}
       setShowPhoto={setShowPhoto}
       showSourceUrl={showSourceUrl}

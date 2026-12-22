@@ -1656,8 +1656,8 @@ export const RecipeCardFace = memo(function RecipeCardFace({
     ) : null;
 
   /** A list's headings, its own "Ingredients" and the section headings in
-      it, are an element of their own: sized apart from the lines, following
-      them until the cook gives the headings a size (lib/pageLooks.tsx). */
+      it, are an element of their own, sized apart from the lines: at the
+      book's Text size until the cook gives them one (lib/pageLooks.tsx). */
   function headingsElement(kind: Exclude<RecipeHeadingKind, "notesHeading"> | "ingredientSection" | "instructionSection") {
     return kind === "ingredientsHeading" || kind === "ingredientSection" ? "ingredients-headings" : "steps-headings";
   }
