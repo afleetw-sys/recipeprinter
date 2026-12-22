@@ -16519,7 +16519,8 @@ span.recipe-design-words__eye {
   border: 0;
   background: none;
   color: var(--cp-ink);
-  font-size: var(--cp-fs-small);
+  /* A step under the Theme heading, so the button doesn't outweigh it. */
+  font-size: var(--cp-fs-caption);
   font-weight: 500;
   cursor: pointer;
 }
