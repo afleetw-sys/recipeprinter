@@ -206,7 +206,10 @@ type BookWordField = {
   placeholder: string;
   hidden: boolean;
   onCommit: (value: string) => void;
-  onShownChange: (shown: boolean) => void;
+  /** Absent where a switch above decides whether it prints ("continued"
+      and the other run-on words, PrintedExtrasFields): its row keeps a
+      blank where the eye would be, so the fields line up. */
+  onShownChange?: (shown: boolean) => void;
 };
 
 function BookWordRow({ field }: { field: BookWordField }) {
@@ -225,16 +228,20 @@ function BookWordRow({ field }: { field: BookWordField }) {
           disabled: field.hidden,
         }}
       />
-      <button
-        type="button"
-        className={`icon-button icon-button--bare recipe-design-words__eye${field.hidden ? " is-hidden" : ""}`}
-        aria-label={field.hidden ? `Show ${field.label}` : `Hide ${field.label}`}
-        title={field.hidden ? "Show" : "Hide"}
-        aria-pressed={field.hidden}
-        onClick={() => field.onShownChange(field.hidden)}
-      >
-        {field.hidden ? <EyeOffIcon size={ICON_SIZE.sm} /> : <EyeIcon size={ICON_SIZE.sm} />}
-      </button>
+      {field.onShownChange ? (
+        <button
+          type="button"
+          className={`icon-button icon-button--bare recipe-design-words__eye${field.hidden ? " is-hidden" : ""}`}
+          aria-label={field.hidden ? `Show ${field.label}` : `Hide ${field.label}`}
+          title={field.hidden ? "Show" : "Hide"}
+          aria-pressed={field.hidden}
+          onClick={() => field.onShownChange?.(field.hidden)}
+        >
+          {field.hidden ? <EyeOffIcon size={ICON_SIZE.sm} /> : <EyeIcon size={ICON_SIZE.sm} />}
+        </button>
+      ) : (
+        <span className="recipe-design-words__eye" aria-hidden />
+      )}
     </div>
   );
 }
@@ -242,7 +249,11 @@ function BookWordRow({ field }: { field: BookWordField }) {
 export function BookWordFields({
   headings,
   words,
+  switches,
 }: {
+  /** The book's switches for what it prints on its own (page numbers,
+      "continued"), above the words. */
+  switches?: ReactNode;
   /** The words every recipe has, first. */
   headings: BookWordField[];
   /** Then every other word a recipe prints. All of them show: they have
@@ -253,6 +264,7 @@ export function BookWordFields({
   return (
     <div className="recipe-config-section recipe-design-headings recipe-design-words">
       <p className="recipe-design-words__note">Rename or hide any word your recipes print.</p>
+      {switches && <div className="recipe-design-words__switches">{switches}</div>}
       <div className="recipe-page-fields" role="group" aria-label="Words on every recipe">
         {[...headings, ...words].map((field) => (
           <BookWordRow key={field.kind} field={field} />

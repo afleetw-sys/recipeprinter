@@ -6,6 +6,7 @@
  * card print fields (two per sheet, cut lines) and the selected page's own
  * settings (its look, photo, fields and Delete). Moved out of the page unchanged.
  */
+import { PrintedExtrasFields } from "@/app/print/features/config/PrintedExtrasFields";
 import { chapterSubtitleField } from "@/app/print/features/config/chapterSubtitleField";
 import { contentsLineText } from "@/lib/book/contentsHeading";
 import type { JSX } from "react";
@@ -29,7 +30,7 @@ import { applyRecipeTargetEdit } from "@/lib/useRecipeInlineEditor";
 import { ICON_SIZE, InfoIcon } from "@/components/icons";
 import { collagePhotoElement, ownPageAddress } from "@/lib/pageLooks";
 import { coverName, coverSidePlacement } from "@/app/print/features/photos";
-import { FieldSwitchId, RECIPE_FIELDS, fieldShown, fieldValue, usesHeadnote } from "@/lib/recipeFields";
+import { FieldSwitchId, RECIPE_FIELDS, extraPrinted, fieldShown, fieldValue, usesHeadnote } from "@/lib/recipeFields";
 import type { CoverConfig, SlotPhotoMode, BookPageContent, Section, QueueItem } from "@/types/recipe";
 import { NavItem } from "@/lib/usePrintSheets";
 import { PhotoCrop } from "@/components/PhotoCropEditor";
@@ -47,7 +48,7 @@ import {
 import { layoutChoiceOf, ownLayoutChoice, recipeAutoLayoutOutcome } from "@/lib/recipeLayoutChoice";
 import type { PageSheet } from "@/lib/usePrintSheets";
 import { recipePageAddress } from "@/lib/pageLooks";
-import { DEFAULT_PRINTED_WORDS, DEFAULT_RECIPE_HEADINGS, PRINTED_WORD_KINDS, recipeCardWords, storedRecipeHeading } from "@/lib/recipeHeadings";
+import { DEFAULT_PRINTED_WORDS, DEFAULT_RECIPE_HEADINGS, PRINTED_WORD_KINDS, recipeCardWords, storedRecipeHeading, type PrintedWordKind } from "@/lib/recipeHeadings";
 
 export interface ConfigPanelSectionsDeps {
   twoPerSheetOffered: boolean;
@@ -532,7 +533,7 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
             id: "link-shown",
             label: "Show the link on the page",
             checked: Boolean(recipe.sourceUrl) && recipeLinkOn(showSourceUrl, true, placement),
-            disabled: !recipe.sourceUrl,
+            needs: recipe.sourceUrl ? undefined : { fieldId: "link", message: "Add the recipe's link above, then it can show on the page." },
             // Choosing what the book already does drops the override, so the
             // recipe follows the book again (as the toolbar's toggle does).
             onChange: (shown) =>
@@ -678,8 +679,14 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
     // A cookbook runs on to the next page, cards on to their back.
     const wordKinds = PRINTED_WORD_KINDS.filter((kind) => kind !== (cookbookMode ? "onBack" : "nextPage"));
     const capital = (word: string) => word.charAt(0).toLocaleUpperCase() + word.slice(1);
+    // Whether a recipe says where it runs on is the book's switch (#670,
+    // PrintedExtrasFields), so those words get no eye of their own: two
+    // controls for one thing. Their rows rest while it's off.
+    const runOn: PrintedWordKind[] = ["continued", "onBack", "nextPage"];
+    const runOnPrinted = extraPrinted(projectMeta.meta.fieldSwitches, "continued");
     return (
       <BookWordFields
+        switches={<PrintedExtrasFields cookbook={cookbookMode} />}
         headings={RECIPE_HEADING_KINDS.map((kind) => ({
             kind,
             label: DEFAULT_RECIPE_HEADINGS[kind],
@@ -694,9 +701,9 @@ export function useConfigPanelSections({ twoPerSheetOffered, hasRecipeBackSide, 
             label: capital(DEFAULT_PRINTED_WORDS[kind]),
             value: bookWords?.[kind] ?? "",
             placeholder: DEFAULT_PRINTED_WORDS[kind],
-            hidden: bookWords?.[kind] === "",
+            hidden: runOn.includes(kind) ? !runOnPrinted || bookWords?.[kind] === "" : bookWords?.[kind] === "",
             onCommit: (typed: string) => projectMeta.setBookWord(kind, typed),
-            onShownChange: (shown: boolean) => projectMeta.setBookWordShown(kind, shown),
+            onShownChange: runOn.includes(kind) ? undefined : (shown: boolean) => projectMeta.setBookWordShown(kind, shown),
           }))}
       />
     );

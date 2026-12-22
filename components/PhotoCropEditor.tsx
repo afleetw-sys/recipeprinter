@@ -36,8 +36,11 @@ export function PhotoCropEditor({
   aspect,
   crop,
   onChange,
+  note,
 }: {
   url: string;
+  /** Which of the page's layouts this crop is for, when each keeps its own. */
+  note?: string;
   /** Width over height of the place the photo prints. */
   aspect: number;
   crop: PhotoCrop;
@@ -107,6 +110,7 @@ export function PhotoCropEditor({
           }}
         />
       </div>
+      {note && <p className="photo-crop__hint photo-crop__note">{note}</p>}
       <p className="photo-crop__hint">Drag the photo to move it.</p>
       <label className="photo-crop__zoom">
         <span className="recipe-config-label">Zoom</span>

@@ -44,4 +44,19 @@ describe("Recipe headings & fields' words", () => {
     expect((screen.getByRole("textbox", { name: "Steps" }) as HTMLInputElement).disabled).toBe(false);
     expect(screen.getByRole("button", { name: "Show Serves" })).toBeTruthy();
   });
+
+  it("gives a word whose printing a book switch decides no eye, and shows the switches above", () => {
+    const continued = { ...field("continued", "Continued"), onShownChange: undefined };
+    render(
+      <BookWordFields
+        headings={headings}
+        words={[continued, field("servings", "Serves")]}
+        switches={<input type="checkbox" aria-label="Continued where a recipe runs over" />}
+      />,
+    );
+    expect(screen.getByRole("checkbox", { name: /Continued where/ })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Continued" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Hide Continued" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Hide Serves" })).toBeTruthy();
+  });
 });

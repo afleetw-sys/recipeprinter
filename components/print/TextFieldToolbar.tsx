@@ -271,14 +271,13 @@ export function TextFieldToolbar({
   // selecting a whole line to delete it is fiddly with a thumb (Amelia,
   // 2026-12-03). It empties the field and closes it, and an emptied line is
   // a deleted one everywhere (a row goes, a book page's line comes back from
-  // its "+" menu). Not on a recipe's title, which keeps its name when emptied,
-  // nor on words with no field of their own (contents entries, captions).
+  // its "+" menu, a recipe's title too since 2026-12-21). Not on words with
+  // no field of their own (contents entries, captions).
   const deleteGroup =
     sizeGroup &&
     isDeckMobile() &&
     field.isConnected &&
-    (field.isContentEditable || field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) &&
-    inlineEdit?.editingTarget?.kind !== "title" ? (
+    (field.isContentEditable || field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) ? (
         <button
           type="button"
           className="recipe-page-toolbar__btn recipe-page-toolbar__btn--icon"

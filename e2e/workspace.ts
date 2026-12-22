@@ -63,8 +63,8 @@ export async function reachWelcomeRecipeStep(page: Page): Promise<Locator> {
 /**
  * A new cookbook's first recipe, from one link, as a cook adds it: the
  * welcome ends on "Let's add your recipes", which imports right there. A cook
- * with saved recipes finds them picked, listed behind the summary; those are
- * cleared first, so the book starts with the link alone. Leaves the book open with
+ * with saved recipes finds none of them picked (they're picked from Apps), and
+ * any that are get cleared, so the book starts with the link alone. Leaves the book open with
  * the recipe in it, or on its way.
  */
 export async function addFirstRecipe(page: Page, link: string = LINK): Promise<void> {

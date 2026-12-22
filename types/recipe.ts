@@ -183,6 +183,11 @@ export interface Recipe {
   ingredients: RecipeIngredient[];
   instructions: RecipeInstruction[];
 
+  /** The cook deleted the title on the page, so none prints (Amelia,
+      2026-12-21). `title` keeps the name: the rail and the contents still
+      call the recipe by it, and bringing the title back restores it. A
+      release that doesn't know this prints the title as before. */
+  titleRemoved?: boolean;
   /** The card's "Ingredients" / "Steps" headings for this recipe: absent is
       the default, `""` is removed, anything else the cook's own words. See
       lib/recipeHeadings.ts. */

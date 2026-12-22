@@ -34,6 +34,7 @@ import {
 } from "@/lib/importSelection";
 import type { QueueItem } from "@/types/recipe";
 import { EmptyState } from "@/components/EmptyState";
+import { useLibraryPicks, type LibraryPick } from "@/components/import/libraryPicks";
 import {
   RecipeSourceList,
   type LibraryCommitRef,
@@ -202,7 +203,22 @@ function SignedInCookPilotImport({
     [rows, summaries],
   );
   const visibleRows = useMemo(() => filterImportSummaries(rows, queryText), [rows, queryText]);
-  const allVisibleSelected = allSelectableSelectedIn(visibleRows, addedIds, selectedIds);
+  // The new cookbook's last step: a tick picks into the step (libraryPicks).
+  const picks = useLibraryPicks();
+  const pickFor = (row: ImportSummary, summary: CookPilotRecipeSummary): LibraryPick => ({
+    summary: row,
+    read: async () => {
+      const { items: [item] } = await loadCookPilotQueueItems(user.uid, [summary]);
+      if (!item) throw new Error("CookPilot recipe unreadable");
+      return item;
+    },
+  });
+  const pickOf = (row: ImportSummary): LibraryPick[] => {
+    const summary = byQueueId.get(row.queueId);
+    return summary ? [pickFor(row, summary)] : [];
+  };
+  const shownSelected = picks?.selectedIds ?? selectedIds;
+  const allVisibleSelected = allSelectableSelectedIn(visibleRows, addedIds, shownSelected);
 
   // The library total, fetched beside the first page rather than derived from
   // it. Its own effect because it is independent of pagination — it does not
@@ -326,6 +342,10 @@ function SignedInCookPilotImport({
   /** Local and instant: nothing is read from CookPilot until the commit. */
   function handleToggle(row: ImportSummary) {
     if (addedIds.has(row.queueId)) return;
+    if (picks) {
+      picks.setPicked(pickOf(row), !picks.selectedIds.has(row.queueId));
+      return;
+    }
     if (locked) {
       onLockedTap?.();
       return;
@@ -338,6 +358,10 @@ function SignedInCookPilotImport({
 
   async function handleToggleAll() {
     if (bulkBusy || committing || locked) return;
+    if (picks && allVisibleSelected) {
+      picks.setPicked(visibleRows.filter((row) => !addedIds.has(row.queueId)).flatMap(pickOf), false);
+      return;
+    }
     if (allVisibleSelected) {
       const visible = new Set(visibleRows.map((row) => row.queueId));
       // Only what is on screen: a selection made under an earlier search is
@@ -356,10 +380,19 @@ function SignedInCookPilotImport({
         setSummaries(allSummaries);
         setHasMore(false);
       }
-      const targets = selectableQueueIds(
-        filterImportSummaries(allSummaries.map(cookPilotImportSummary), queryText),
-        addedIds,
-      );
+      const matching = filterImportSummaries(allSummaries.map(cookPilotImportSummary), queryText);
+      const targets = selectableQueueIds(matching, addedIds);
+      if (picks) {
+        // Every summary just loaded, so each pick can find its recipe.
+        const loaded = new Map(allSummaries.map((summary) => [cookPilotQueueId(summary.id), summary] as const));
+        picks.setPicked(
+          matching
+            .filter((row) => !addedIds.has(row.queueId))
+            .map((row) => pickFor(row, loaded.get(row.queueId)!)),
+          true,
+        );
+        return;
+      }
       setSelectedIds((current) => new Set(Array.from(current).concat(targets)));
     } catch (err) {
       setError(
@@ -434,7 +467,7 @@ function SignedInCookPilotImport({
       }
       summaries={visibleRows}
       addedIds={addedIds}
-      selectedIds={selectedIds}
+      selectedIds={shownSelected}
       allSelectableSelected={allVisibleSelected}
       onToggle={handleToggle}
       onToggleAll={handleToggleAll}
@@ -443,7 +476,7 @@ function SignedInCookPilotImport({
       commitLabel={commitLabel}
       commitLeavesPage={commitLeavesPage}
       onCommitEmpty={onCommitEmpty}
-      hideCommit={Boolean(commitRef)}
+      hideCommit={Boolean(commitRef) || Boolean(picks)}
       onUpgrade={onLockedTap}
       committing={committing}
       locked={locked}

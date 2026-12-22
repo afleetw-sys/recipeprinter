@@ -74,6 +74,8 @@ interface PrintJob {
 export function printableRecipe(recipe: Recipe): Recipe {
   return {
     title: recipe.title || "Untitled recipe",
+    // Only while set: an emptied title stays deleted through every later edit.
+    ...(recipe.titleRemoved ? { titleRemoved: true } : {}),
     description: recipe.description,
     note: recipe.note,
     image: recipe.image,

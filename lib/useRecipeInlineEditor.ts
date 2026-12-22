@@ -215,7 +215,11 @@ export function applyRecipeTargetEdit(
 ): Recipe {
   const trimmed = value.trim();
   if (target.kind === "title") {
-    return printableRecipe({ ...recipe, title: trimmed || recipe.title || "Untitled recipe" });
+    // Emptied, the title is deleted from the page, not swapped for a
+    // placeholder; the name is kept for the rail and the contents, and comes
+    // back with "+" (`restoreHeadings`).
+    if (!trimmed) return printableRecipe({ ...recipe, titleRemoved: true });
+    return printableRecipe({ ...recipe, title: trimmed, titleRemoved: undefined });
   }
   if (target.kind === "description") {
     // The field holds the website's blurb and the cook's own words stacked
@@ -625,6 +629,7 @@ export function useRecipeInlineEditor({
         recipeId,
         printableRecipe({
           ...recipe,
+          titleRemoved: undefined,
           ingredientsHeading: headingBack(recipe.ingredientsHeading),
           stepsHeading: headingBack(recipe.stepsHeading),
           notesHeading: headingBack(recipe.notesHeading),

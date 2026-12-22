@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { Dialog } from "@/components/Dialog";
 import { MobileSheet } from "@/components/print/MobileSheet";
 import { IconButton } from "@/components/Controls";
-import { AlertIcon, CheckIcon, CropIcon, ICON_SIZE, ImageIcon, UploadIcon, XIcon } from "@/components/icons";
+import { AlertIcon, ArrowLeftIcon, CheckIcon, CropIcon, ICON_SIZE, ImageIcon, PencilIcon, UploadIcon, XIcon } from "@/components/icons";
 import { PhotoCropEditor, type PhotoCropTarget } from "@/components/PhotoCropEditor";
 import { friendlyPhotoUploadError } from "@/lib/friendlyErrors";
 import { partitionImageFiles } from "@/lib/imageImport";
@@ -264,6 +264,15 @@ export function ImagePicker({
     return image === current && Boolean(crop);
   }
 
+  /** The pencil on a photo the dialog can edit: drawn on the tile, so
+      pressing it presses the tile, which opens Edit photo. A photo you can
+      edit looks it (Amelia, 2026-12-21). */
+  const pencil = (
+    <span className="image-picker__pencil" aria-hidden>
+      <PencilIcon size={ICON_SIZE.sm} />
+    </span>
+  );
+
   function choose(action: () => void) {
     action();
     setError(null);
@@ -280,6 +289,11 @@ export function ImagePicker({
       onGridChange(selectedGrid.filter((url) => url !== image));
     } else if (selectedGrid.length < gridMax) {
       onGridChange([...selectedGrid, image]);
+    } else {
+      // A full collage keeps its photos pressable and says why one more won't
+      // go in, rather than greying them out (docs/design-system.md).
+      setError(`A collage holds ${gridMax} photos. Take one out to add this one.`);
+      return;
     }
     setError(null);
   }
@@ -432,10 +446,27 @@ export function ImagePicker({
   useEffect(() => {
     if (editingUpload && editing && editing === current && !editTarget) setOpen(false);
   }, [editingUpload, editing, current, editTarget]);
+  // A page whose photo can sit in more than one place keeps a crop for each
+  // (lib/pageLooks `photoCropFor`), so Edit photo says which one this is.
+  const shownLayouts = layoutChoice?.options.filter((option) => option.id !== "none") ?? [];
+  const cropLayout = shownLayouts.length > 1 ? shownLayouts.find((option) => option.id === layoutChoice?.value) : undefined;
+  const otherLayouts = shownLayouts.filter((option) => option !== cropLayout).map((option) => option.label);
+  const layoutNote = cropLayout
+    ? `This is the ${cropLayout.label} crop. ${otherLayouts.join(" and ")} ${otherLayouts.length > 1 ? "keep their" : "keeps its"} own.`
+    : undefined;
   const editorContent =
     editing && editTarget ? (
-      <PhotoCropEditor url={editing} aspect={editTarget.aspect} crop={editTarget.value} onChange={editTarget.onChange} />
+      <PhotoCropEditor
+        url={editing}
+        aspect={editTarget.aspect}
+        crop={editTarget.value}
+        onChange={editTarget.onChange}
+        note={layoutNote}
+      />
     ) : null;
+  // Edit photo goes back to the photos it was opened from, as they were;
+  // Close still closes the whole dialog.
+  const back = editorContent ? () => setEditing(null) : undefined;
   const headingTitle = editorContent
     ? "Edit photo"
     : title ?? (gridMode ? "Choose photos" : recipeMode ? "Recipe photo" : "Choose an image");
@@ -695,17 +726,13 @@ export function ImagePicker({
               if (gridMode) {
                 const order = selectedGrid.indexOf(image);
                 const inGrid = order !== -1;
-                const atMax = !inGrid && selectedGrid.length >= gridMax;
                 const editable = croppable(image);
                 const tile = (
                   <button
                     key={image}
                     type="button"
-                    className={`image-picker__photo ${inGrid ? "is-active" : ""} ${
-                      atMax ? "is-disabled" : ""
-                    }`}
+                    className={`image-picker__photo ${inGrid ? "is-active" : ""}`}
                     onClick={() => (editable ? setEditing(image) : toggleInGrid(image))}
-                    disabled={atMax}
                     aria-label={
                       editable
                         ? `Edit photo ${order + 1}`
@@ -720,6 +747,7 @@ export function ImagePicker({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img referrerPolicy="no-referrer" src={image} alt="" onError={() => markImageFailed(image)} />
                     {inGrid && <span className="image-picker__order">{order + 1}</span>}
+                    {editable && pencil}
                   </button>
                 );
                 // Clicking the photo edits it, so taking it out of the collage
@@ -757,6 +785,7 @@ export function ImagePicker({
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img referrerPolicy="no-referrer" src={image} alt="" onError={() => markImageFailed(image)} />
+                      {pencil}
                     </button>
                   ) : (
                     <span key={image} className="image-picker__photo image-picker__photo--current">
@@ -798,6 +827,7 @@ export function ImagePicker({
                   {current === image && (
                     <span className="image-picker__check"><CheckIcon size={ICON_SIZE.sm} /></span>
                   )}
+                  {croppable(image) && pencil}
                 </button>
               );
             })}
@@ -874,6 +904,7 @@ export function ImagePicker({
           open={open}
           onClose={closeSheet}
           title={headingTitle}
+          onBack={back}
           footer={editFooter ?? gridFooter}
           className="image-picker-sheet"
           // Every call site (a recipe card, a cover, a chapter opener) sits
@@ -901,7 +932,12 @@ export function ImagePicker({
               long list of photos. */}
           <div className="image-picker__scroll">
             <div className="image-picker__heading">
-              <div>
+              <div className="image-picker__title">
+                {back && (
+                  <IconButton className="image-picker__back" onClick={back} aria-label="Back">
+                    <ArrowLeftIcon size={ICON_SIZE.md} />
+                  </IconButton>
+                )}
                 <h2 id="image-picker-title">{headingTitle}</h2>
               </div>
               <IconButton className="image-picker__close" onClick={() => setOpen(false)} aria-label="Close">

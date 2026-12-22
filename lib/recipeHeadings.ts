@@ -268,6 +268,7 @@ export function revealedHeadingValue(recipe: Recipe, kind: RecipeHeadingKind, bo
  */
 export function removedHeadingsName(recipe: Recipe): string | null {
   const headings = [
+    recipe.titleRemoved === true,
     recipe.ingredients.length > 0 && recipe.ingredientsHeading === "",
     recipe.instructions.length > 0 && recipe.stepsHeading === "",
     Boolean(recipe.note?.trim()) && recipe.notesHeading === "",

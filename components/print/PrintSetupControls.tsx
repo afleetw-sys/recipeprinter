@@ -121,6 +121,10 @@ export function PrintSetupControls({
         </CheckboxGroup>
       )}
 
+      {/* The words a book prints on its own, each the cook's to switch off,
+          are in Recipe design's Recipe headings & fields, beside the words
+          themselves (renderBookHeadings). */}
+
       {/* The book's optional pages (covers, dedication, contents) are not
           settings: each has its own Delete on the page, and a deleted one is
           put back from the "Add …" button the rail shows in its place. */}
